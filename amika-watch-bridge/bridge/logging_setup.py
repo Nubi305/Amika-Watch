@@ -23,6 +23,8 @@ ALLOWED_FIELDS = frozenset({
     "source", "photo_deleted", "openamika", "error_kind", "count", "items", "blocked_for_s", "mode",
     "retry_after_s", "llm_calls", "requests",  # M5 triage: numbers only
     "turn_id", "stt_ms", "brain_ms", "tts_ms",
+    # M6/M7 operations: names and numbers only (store names, setting names, a file's base name, ages, a port).
+    "store_counts", "stores", "changed", "age_days", "port", "file", "file_mode", "keys",
 })
 
 # A per-process salt: the same IP hashes the same within one run (to spot a brute force), not across runs.

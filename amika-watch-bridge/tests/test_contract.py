@@ -13,8 +13,9 @@ from pathlib import Path
 import pytest
 
 from bridge.openamika import OpenAmikaDown
-from bridge.schemas import (AudioRequest, DisconnectRequest, DoneRequest, LookRequest, MuteRequest, ReplyRequest, SnoozeRequest,
-                            TalkRequest)
+from bridge.openamika_wipe import WipeResult
+from bridge.schemas import (AudioRequest, DeleteRequest, DisconnectRequest, DoneRequest, FeedbackRequest, HealthContextRequest,
+                            LookRequest, MuteRequest, ReplyRequest, SettingsRequest, SnoozeRequest, TalkRequest)
 
 FIXTURES = Path(__file__).resolve().parents[2] / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "bridge"
 UPDATE = os.environ.get("UPDATE_FIXTURES") == "1"
@@ -52,7 +53,23 @@ REQUESTS = {
     "snooze_request.json": (SnoozeRequest, {"thread_id": "mock-g-1", "source": "gmail", "minutes": 60, "updated_at": "2026-12-01T14:58:00-05:00"}),
     "done_request.json": (DoneRequest, {"thread_id": "mock-o-2", "source": "outlook", "done": True, "updated_at": None}),
     "disconnect_request.json": (DisconnectRequest, {"source": "gmail"}),
+    # M6/M7. settings_request: the full dictionary the iPhone sends (AmikaCore AmikaSettings.bridgeSettings).
+    "settings_request.json": (SettingsRequest, {
+        "quiet_hours_enabled": True, "quiet_start": "22:30", "quiet_end": "06:45", "hourly_enabled": True,
+        "hourly_digest_enabled": True, "auto_look_enabled": False, "manual_look_enabled": True, "voice_enabled": True,
+        "haptics_enabled": True, "haptics_only": False, "health_context_enabled": True, "voice_speed": "fast",
+        "gmail_enabled": True, "outlook_enabled": False, "imessage_enabled": False, "voice_with_voiceover": False,
+        "voice_during_workout": False}),
+    "health_context_request.json": (HealthContextRequest, {"heart_rate": 92, "steps_today": 6500, "workout_active": True,
+                                                           "workout_type": "Running"}),
+    "feedback_request.json": (FeedbackRequest, {"said": "It is 3pm in Tokyo.", "should_say": "It is 3pm here in Miami.",
+                                                "session_id": "6F1C2D3E-0000-4000-8000-000000000001"}),
+    "delete_request.json": (DeleteRequest, {"confirm": "DELETE", "force": False}),
 }
+
+# The M6/M7 fixtures come from an app with only these features, so they do not change when other features add stores.
+M6_FEATURES = ["bridge.user_settings", "bridge.health_context", "bridge.avatar", "bridge.feedback", "bridge.data_lifecycle",
+               "bridge.ops", "bridge.discovery"]
 
 
 def normalize(name: str, body: dict) -> dict:
@@ -129,3 +146,32 @@ def test_mail_triage_fixtures(client, auth, settings, log_dir):
 def test_chat_history_fixture(client, auth):
     client.post("/talk", json=REQUESTS["talk_request.json"][1], headers=auth)
     check("chat_history.json", client.get("/chat/history?limit=50", headers=auth).json())
+
+
+class BusyWiper:
+    async def wipe(self, force=False):
+        return WipeResult("busy")
+
+
+def test_m6_response_fixtures_match_the_bridge(make_client, auth, settings):
+    import dataclasses
+
+    client = make_client(features=M6_FEATURES)
+    check("settings_default.json", client.get("/settings", headers=auth).json())
+    check("settings_response.json", client.post("/settings", json=REQUESTS["settings_request.json"][1], headers=auth).json())
+    check("health_context_response.json",
+          client.post("/health-context", json=REQUESTS["health_context_request.json"][1], headers=auth).json())
+    client.post("/talk", json=REQUESTS["talk_request.json"][1], headers=auth)
+    check("avatar_state.json", client.get("/avatar-state", headers=auth).json())
+    check("feedback_response.json", client.post("/feedback", json=REQUESTS["feedback_request.json"][1], headers=auth).json())
+    check("debug.json", client.get("/debug", headers=auth).json())
+    check("delete_response.json", client.request("DELETE", "/data", json=REQUESTS["delete_request.json"][1], headers=auth).json())
+    off = client.post("/health-context", json=REQUESTS["health_context_request.json"][1], headers=auth)
+    assert off.status_code == 409
+    check("health_context_off.json", off.json())
+
+    live = make_client(features=M6_FEATURES, settings=dataclasses.replace(settings, openamika_mode="live"))
+    live.app.state.ctx.state["openamika_wiper"] = BusyWiper()
+    busy = live.request("DELETE", "/data", json=REQUESTS["delete_request.json"][1], headers=auth)
+    assert busy.status_code == 409
+    check("delete_response_busy.json", busy.json())

@@ -42,14 +42,15 @@ def create_app(
     storage: Storage | None = None,
     features: list[str] | None = None,
 ) -> FastAPI:
-    logger = logger or setup_logging(settings.log_dir, [settings.api_key, settings.bridge_token_key, settings.gmail_client_secret])
+    logger = logger or setup_logging(settings.log_dir, [settings.api_key, settings.api_key_next, settings.bridge_token_key,
+                                                        settings.gmail_client_secret])
     tz = ZoneInfo(settings.timezone)
     now = now or (lambda: datetime.now(tz))
     openamika = openamika or make_openamika(settings, logger)  # OPENAMIKA_MODE: mock | live
     describer = describer or make_describer(settings.vision_provider, ollama_base_url=settings.ollama_base_url,
                                             vision_model=settings.vision_model, openamika_base_url=settings.openamika_base_url,
                                             openamika_vision_url=settings.openamika_vision_url)
-    guard = AuthGuard(settings.api_key, logger, clock)
+    guard = AuthGuard(settings.api_key, logger, clock, next_key=settings.api_key_next)
     storage = storage or Storage(settings.db_path)
     inbox = MockInbox(now=now())
 
@@ -82,7 +83,7 @@ def create_app(
 
     authed = [Depends(require_key)]
     ctx = AppContext(settings=settings, logger=logger, storage=storage, now=now, authed=authed, openamika=openamika,
-                     describer=describer, state={"inbox": inbox, "health_opt_in": False})
+                     describer=describer, state={"inbox": inbox, "health_opt_in": False, "auth_guard": guard})
     app.state.ctx = ctx
 
     @app.get("/health", response_model=HealthResponse)
@@ -100,15 +101,21 @@ def create_app(
     @app.post("/talk", response_model=TalkResponse, dependencies=authed)
     async def talk(body: TalkRequest):
         # Health Context is opt-in (spec 2.7); a feature module flips ctx.state["health_opt_in"].
-        context_line = build_context_line(body.context, include_health=bool(ctx.state.get("health_opt_in")))
+        context = body.context
+        for enrich in ctx.state.get("talk_context_hooks", ()):  # e.g. bridge/health_context.py: the latest health values
+            context = enrich(context)
+        context_line = build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")))
         try:
             # What is left of TALK_TIMEOUT_S since the request arrived (on /audio, speech to text came out of it).
-            return await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id),
-                                          request_scope.remaining(settings.talk_timeout_s))
+            answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id),
+                                            request_scope.remaining(settings.talk_timeout_s))
+            ctx.state["avatar"] = (getattr(answer, "avatar_state", "talking"), now())  # GET /avatar-state (bridge/avatar.py)
+            return answer
         except asyncio.TimeoutError:
             reply, kind = TalkResponse(text=THINKING_TEXT, avatar_state="thinking", fallback=True, error="openamika_timeout"), "timeout"
         except OpenAmikaDown:
             reply, kind = TalkResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down"), "down"
+        ctx.state["avatar"] = (reply.avatar_state, now())
         log_event(logger, "talk fallback", logging.WARNING, event="talk_fallback", session_id=body.session_id, error_kind=kind)
         return JSONResponse({**reply.model_dump(), "fallbackText": reply.text}, status_code=503)
 

@@ -53,6 +53,25 @@ def default_log_dir() -> Path:
     return Path(__file__).resolve().parent.parent / "logs"
 
 
+# --- M6/M7 operations ---
+ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
+FLAG_VALUES = {"on": True, "true": True, "1": True, "yes": True, "off": False, "false": False, "0": False, "no": False}
+
+
+def default_backup_dir() -> Path:
+    """Where backup.sh / backup.bat write by default (spec 21.2), and where the Bridge looks for their age."""
+    return Path.home() / "AmikaBackups"
+
+
+def api_key_problem(name: str, key: str) -> str | None:
+    """None if `key` is usable as an X-API-Key (spec 7, 20.1 threat 1), else what is wrong with it."""
+    if any(marker in key.upper() for marker in PLACEHOLDER_MARKERS):
+        return f"{name} is still the placeholder from .env.example. Replace it with a random key."
+    if len(key) < MIN_KEY_LENGTH:
+        return f"{name} must be at least {MIN_KEY_LENGTH} characters (spec 7)."
+    return None
+
+
 @dataclass(frozen=True)
 class Settings:
     api_key: str
@@ -82,6 +101,11 @@ class Settings:
     gmail_client_secret: str = ""
     outlook_client_id: str = ""
     outlook_tenant: str = "common"
+    # M6/M7 operations (bridge/ops.py, bridge/discovery.py, bridge/data_lifecycle.py).
+    api_key_next: str = ""  # accepted alongside api_key while the iPhone switches keys (spec 20.1 threat 5)
+    bonjour: bool = True  # advertise _amika._tcp on the LAN (spec 17.5)
+    lan_only: bool = True  # refuse clients from public IP addresses (spec 20.1 threat 1)
+    backup_dir: Path = field(default_factory=default_backup_dir)
 
     def __repr__(self) -> str:  # never print the key, even in a traceback
         return f"Settings(host={self.host!r}, port={self.port}, openamika_mode={self.openamika_mode!r}, api_key=<hidden>)"
@@ -98,22 +122,36 @@ def _int(env: Mapping[str, str], name: str, default: int, problems: list[str]) -
         return default
 
 
+def _flag(env: Mapping[str, str], name: str, default: bool, problems: list[str]) -> bool:
+    raw = (env.get(name) or "").strip().lower()
+    if not raw:
+        return default
+    if raw not in FLAG_VALUES:
+        problems.append(f"{name} must be on or off, got {raw!r}.")
+        return default
+    return FLAG_VALUES[raw]
+
+
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     """Settings from `env` (default: the process environment after reading .env). Raises ConfigError."""
     if env is None:
         from dotenv import load_dotenv
 
-        load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+        load_dotenv(ENV_PATH)
         env = os.environ
     problems: list[str] = []
 
     key = (env.get("BRIDGE_API_KEY") or "").strip()
     if not key:
         problems.append("BRIDGE_API_KEY is missing. Generate one: python -c \"import secrets; print(secrets.token_urlsafe(32))\"")
-    elif any(marker in key.upper() for marker in PLACEHOLDER_MARKERS):
-        problems.append("BRIDGE_API_KEY is still the placeholder from .env.example. Replace it with a random key.")
-    elif len(key) < MIN_KEY_LENGTH:
-        problems.append(f"BRIDGE_API_KEY must be at least {MIN_KEY_LENGTH} characters (spec 7).")
+    elif api_key_problem("BRIDGE_API_KEY", key):
+        problems.append(str(api_key_problem("BRIDGE_API_KEY", key)))
+    # Key rotation (spec 20.1 threat 5): the next key works alongside the current one until it replaces it.
+    key_next = (env.get("BRIDGE_API_KEY_NEXT") or "").strip()
+    if key_next and api_key_problem("BRIDGE_API_KEY_NEXT", key_next):
+        problems.append(str(api_key_problem("BRIDGE_API_KEY_NEXT", key_next)))
+    elif key_next and key_next == key:
+        problems.append("BRIDGE_API_KEY_NEXT is the same as BRIDGE_API_KEY: put the new key there, or leave it empty.")
 
     port = _int(env, "BRIDGE_PORT", 8000, problems)
     if not 1 <= port <= 65535:
@@ -150,6 +188,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     gmail_id, gmail_secret = (env.get("GMAIL_CLIENT_ID") or "").strip(), (env.get("GMAIL_CLIENT_SECRET") or "").strip()
     if bool(gmail_id) != bool(gmail_secret):
         problems.append("GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET go together: set both (from the Google Cloud Desktop OAuth client) or neither.")
+    bonjour = _flag(env, "BONJOUR", True, problems)
+    lan_only = _flag(env, "BRIDGE_LAN_ONLY", True, problems)
     log_dir = Path(env["BRIDGE_LOG_DIR"]) if env.get("BRIDGE_LOG_DIR") else default_log_dir()
 
     if problems:
@@ -180,4 +220,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         gmail_client_secret=gmail_secret,
         outlook_client_id=(env.get("OUTLOOK_CLIENT_ID") or "").strip(),
         outlook_tenant=(env.get("OUTLOOK_TENANT") or "common").strip(),
+        api_key_next=key_next,
+        bonjour=bonjour,
+        lan_only=lan_only,
+        backup_dir=Path(env["BACKUP_DIR"].strip()).expanduser() if (env.get("BACKUP_DIR") or "").strip() else default_backup_dir(),
     )
