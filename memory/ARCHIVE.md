@@ -36,3 +36,10 @@ A push paths filter would also filter main, so a Linux gate job decides: main an
 **Superseded 2026-12-02:** replaced by D-022
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-023 Our Story grounding v2: one fact per clause, quotes only verbatim, closed free-word list
+bridge/journal.py grounded(): the sentence is NFKC + casefolded (the stored text is the checked text); tokens are Unicode letters. Each clause (split at and/but/or/punctuation) must come from ONE cited fact: every non-free word in that fact (same word or regular singular/plural only, no verb forms), every number with the same thing after it; no/none count as 0. FREE_WORDS is closed-class: articles, and/or/but/also/too, to/of/in/at/with/on, this/that/these/those/it/its, you-forms, today; be-forms except in a sentence that quotes the user; she/her only when the fact names Amika. A You said / Idea fact can only be quoted whole, in quotation marks, right after 'you said|mentioned|told amika' / 'idea', followed by the end or a clause starting with 'you'. Rejected: keeping reporting/action verbs free (lets 'You went to Paris' through); stemming (cars/caring). Honest limit, tested: one count fact's words in another order ('Amika asked you to look 1 time'). Many true sentences are dropped; the plain list is the floor. How often a real Ollama model's page falls back: not measured. This replaces the grounding part of the story branch's D-020, whose id the lead's Tailscale decision now holds.
+
+**Superseded 2026-12-02:** docs/reviews/v15-story-r3.md B1: v2 (D-023) treated a clause as a bag of one fact's words, so reordered and chained clau; replaced by D-024
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
