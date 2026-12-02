@@ -38,7 +38,7 @@ def test_service_record_has_the_type_port_address_and_no_secret():
     assert info.type == SERVICE_TYPE == "_amika._tcp.local."
     assert info.name == "Amika Bridge._amika._tcp.local." and info.port == 8123
     assert info.parsed_addresses() == ["192.168.1.20"]
-    assert info.properties == {b"version": __version__.encode(), b"api": b"1"}
+    assert info.properties == {b"version": __version__.encode(), b"api": b"1", b"u": b"http://192.168.1.20:8123"}
     assert "rodny" not in info.server.lower() and info.server.endswith(".local.")
     assert server_name("pc-a") != server_name("pc-b") and server_name("pc-a") == server_name("pc-a")
 
@@ -129,3 +129,12 @@ def test_default_settings_turn_bonjour_on():
     from bridge.config import load_settings
 
     assert load_settings({"BRIDGE_API_KEY": "k" * 40}).bonjour is True
+
+
+def test_contract_fixture_for_the_iphone():
+    """Pairing: AmikaCore's BonjourBridge decodes this TXT record (UPDATE_FIXTURES=1 to regenerate)."""
+    from test_contract import check
+
+    info = service_info(8000, ["192.168.1.20"], hostname="pc")
+    txt = {k.decode(): v.decode() for k, v in info.properties.items()}
+    check("bonjour_txt.json", {"service_name": "Amika Bridge", "txt": {**txt, "version": "1.0.0"}, "urls": ["http://192.168.1.20:8000"]})

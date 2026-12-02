@@ -106,6 +106,10 @@ class Settings:
     bonjour: bool = True  # advertise _amika._tcp on the LAN (spec 17.5)
     lan_only: bool = True  # refuse clients from public IP addresses (spec 20.1 threat 1)
     backup_dir: Path = field(default_factory=default_backup_dir)
+    # Pairing by QR (docs/V15_DESIGN.md section 4). Empty name: the PC's host name.
+    bridge_name: str = ""
+    pairing_ttl_s: int = 300
+    tailscale_url: str | None = None
 
     def __repr__(self) -> str:  # never print the key, even in a traceback
         return f"Settings(host={self.host!r}, port={self.port}, openamika_mode={self.openamika_mode!r}, api_key=<hidden>)"
@@ -192,6 +196,15 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     lan_only = _flag(env, "BRIDGE_LAN_ONLY", True, problems)
     log_dir = Path(env["BRIDGE_LOG_DIR"]) if env.get("BRIDGE_LOG_DIR") else default_log_dir()
 
+    pairing_ttl = _int(env, "PAIRING_TTL_S", 300, problems)
+    if not 30 <= pairing_ttl <= 900:
+        problems.append(f"PAIRING_TTL_S must be 30-900 seconds, got {pairing_ttl}.")
+    tailscale = (env.get("TAILSCALE_URL") or "").strip().rstrip("/")
+    if tailscale and not tailscale.startswith("https://"):
+        # The iPhone sends plain HTTP only to LAN addresses (spec 16.13); use `tailscale serve` or `tailscale cert`.
+        problems.append(f"TAILSCALE_URL must start with https:// (e.g. https://my-pc.tail1234.ts.net), got {tailscale!r}.")
+
+
     if problems:
         raise ConfigError(problems)
     return Settings(
@@ -224,4 +237,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         bonjour=bonjour,
         lan_only=lan_only,
         backup_dir=Path(env["BACKUP_DIR"].strip()).expanduser() if (env.get("BACKUP_DIR") or "").strip() else default_backup_dir(),
+        bridge_name=(env.get("BRIDGE_NAME") or "").strip()[:64],
+        pairing_ttl_s=pairing_ttl,
+        tailscale_url=tailscale or None,
     )

@@ -50,6 +50,7 @@ from one IP within 60 s block that IP for 10 minutes (429).
 | GET | `/digest/sources` | `{mode, sources: [{source, status, account_email, last_sync, error}], muted_senders}` |
 | POST | `/digest/disconnect` | `{source}`: deletes the Bridge's token (Google's is also revoked) |
 | GET | `/chat/history?limit=50` | `{turns: [{id, session_id, role, text, at}]}`, newest `limit` lines (1-500), oldest first. `role`: `user` or `amika`. Every `/talk` and `/audio` turn is kept in `bridge.db`, at most 500 lines; Delete All wipes them. |
+| POST | `/hourly/clip` | `{text, hour}` → `{hour, audio_base64, audio_format: "wav_pcm16_24k_mono", sample_rate, duration_ms, voice, truncated, error}`: the hourly line as a WAV notification sound under 30 s. Her TTS when one is plugged in (`ctx.state["tts"]`: a proposed interface, no piece provides it yet), else a two-note chime (`voice: "tone"`), which the apps ignore. Nothing stored, the text never logged. See `../docs/HOURLY.md`. |
 
 Every response carries `X-Server-Time` (spec 18.7). `/talk` and `/audio` also carry
 `Server-Timing: stt;dur=…, brain;dur=…, tts;dur=…` (milliseconds, numbers only).
@@ -324,3 +325,19 @@ is still 32 characters or more, that cut key applies until the next read 3 secon
 meanwhile. If
 `BRIDGE_API_KEY` is set in the system environment instead of `.env`, the file is not watched: change it there and
 restart. The Watch never holds the key (spec 2.7), so a lost Watch needs no key change.
+
+## Pair the iPhone by QR (`/pair`)
+
+On the PC that runs the Bridge, either open <http://localhost:8000/pair> in a browser, or start it with
+`python main.py --pair` (if the Bridge is already running, this asks it for a code and prints it). On the iPhone:
+**Settings > Pair Bridge**, point the camera at the code, check the name and addresses, tap **Pair**.
+
+- The code holds the Bridge's name, the addresses the iPhone tries in order (LAN IP, `<pc>.local`, then
+  `TAILSCALE_URL` if set; HTTPS only) and a one-time 128-bit token valid `PAIRING_TTL_S` seconds (default 300).
+  **The API key is not in the code**: the iPhone gets it once from `POST /pair/verify`, then the token is dead.
+- `/pair` answers only a browser on this PC (127.0.0.1 / ::1, a localhost `Host`, no `Origin` from another site,
+  no `X-Forwarded-For`); anything else gets 403. Behind `tailscale serve` or another proxy it is refused on purpose.
+- Wrong codes count toward the same lockout as wrong API keys (10 a minute, then 10 minutes blocked).
+- Manual entry (address + key in Settings) still works.
+- Bonjour (`bridge/discovery.py`) finds the Bridge on the Wi-Fi first; its TXT record also carries `u`, the one
+  address it already advertises, so the iPhone can use it. The key still comes from the QR code or by hand.

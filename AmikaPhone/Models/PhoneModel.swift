@@ -1,4 +1,5 @@
 // NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Verify with xcodebuild on a Mac.
+import ActivityKit
 import AVFoundation
 import Foundation
 import Observation
@@ -102,6 +103,7 @@ final class PhoneModel {
         pushSettings()
         connectivity.sendOrQueue(.bridgeStatus(BridgeStatus(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970,
                                                             bridgeConnected: bridgeUp, openAmikaConnected: brainUp)))
+        await flushIdeas()  // Quick Ideas that waited for the Bridge
     }
 
     func refreshDigest(force: Bool = false) async {
@@ -111,6 +113,8 @@ final class PhoneModel {
                 digest = fresh
                 digestETag = etag
                 digestError = nil
+                petDigestAt = Date()
+                publishPet()
                 connectivity.pushDigest(DigestPush(id: UUID().uuidString, digest: fresh, timestamp: Date().timeIntervalSince1970))
             case .notModified:
                 break
@@ -183,12 +187,21 @@ final class PhoneModel {
                                 at: Date().timeIntervalSince1970)
             assemblers[chunk.id] = entry
             if chunk.isFinal { lab.talkMark(chunk.id, "received") }
+            petAudioArrived()
             checkAssemblers()
         case .textRequest(let request):
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date()))
-            Task { await answerText(id: request.id, sessionId: request.sessionId, text: request.text) }
+            Task {
+                // v1.5: "Amika, look" / "What do you see?" / "Look at me" typed on the Watch is a Look, not a Talk.
+                if case .look(let side) = SpokenRequest.route(request.text) {
+                    await answerWithLook(id: request.id, sessionId: request.sessionId, camera: side)
+                } else {
+                    await answerText(id: request.id, sessionId: request.sessionId, text: request.text)
+                }
+            }
         case .talkInterrupted(let id, _):
             assemblers[id] = nil
+            petCancelled()
         case .digestRequest:
             Task { await refreshDigest() }
         case .replyRequest(let ask):
@@ -211,6 +224,18 @@ final class PhoneModel {
                 answer.id = ask.id
                 connectivity.send(.lookReply(answer))
             }
+        case .sendToPhone(let handoff):
+            // v1.5 #35: an answer sent from the Watch lands in Chat, on the clipboard and as a notification.
+            // relay() already put her answer in Chat; add it only if it isn't the latest line (e.g. it was cut).
+            if chat.last(where: { $0.fromAmika })?.text != handoff.text {
+                chat.append(ChatLine(fromAmika: true, text: handoff.text, at: Date()))
+            }
+            Task { await PhoneHandoffNotifier.deliver(handoff) }
+        case .quickIdea(let idea):
+            // v1.5 #17: saved here first (then the Watch may forget it), then sent to the Bridge.
+            ideaRelay.receive(idea)
+            connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
+            Task { await flushIdeas() }
         default:
             SparksModel.shared.attach(self)  // v1.5 approvals and jobs (SparksView.swift)
             SparksModel.shared.handle(message)
@@ -234,6 +259,7 @@ final class PhoneModel {
             case .timedOut:
                 assemblers[id] = nil
                 connectivity.send(.talkTimeout(id: id, timestamp: now))
+                petCancelled()
             }
         }
     }
@@ -248,6 +274,7 @@ final class PhoneModel {
     private func answerAudio(id: String, sessionId: String, pcm: Data) async {
         // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
         if case .lite(let why) = await liteRoute() { await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why); return }
+        petWaitingOnBridge()
         let decision: TurnDecision
         var original: TalkResponse?  // what the Watch got before lite: relayed unchanged when lite can't run
         do {
@@ -259,8 +286,14 @@ final class PhoneModel {
             decision = liteSwitch.record(.of(response.reply), now: nowStamp)
             if case .useBridgeReply(let cameBack) = decision {
                 if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
-                relay(response.reply, id: id, sessionId: sessionId)
                 if cameBack { liteCameBack() }
+                // v1.5: a spoken Look request becomes a Look. The Bridge transcribes and answers in one call, so its Talk
+                // answer is dropped here (one wasted model call per spoken Look; the Bridge's /audio is not this piece's).
+                if case .look(let side) = SpokenRequest.route(response.transcript) {
+                    await answerWithLook(id: id, sessionId: sessionId, camera: side)
+                    return
+                }
+                relay(response.reply, id: id, sessionId: sessionId)
                 return
             }
         } catch let error as BridgeError {
@@ -309,6 +342,8 @@ final class PhoneModel {
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode))
         lab.talkMark(id, "reply_sent")
         defer { lab.talkRelayed(id) }
+        petReplied(mood: AvatarState(bridge: reply.avatarState),
+                   speakingFor: Double(reply.audio?.count ?? 0) / Double(AudioFormat.bytesPerSecond))
         let chunks = AudioChunker.split(reply.audio ?? Data())
         let total = chunks.count
         let now = Date().timeIntervalSince1970
@@ -329,6 +364,29 @@ final class PhoneModel {
         }
     }
 
+    // MARK: - v1.5 Look by voice (AmikaCore SpokenRequest)
+
+    /// Her Look answer goes back as the Talk turn's reply, so the Watch shows and speaks it like any answer.
+    private func answerWithLook(id: String, sessionId: String, camera side: CameraSide) async {
+        // Spec 2.3: the camera only works while this app is in front.
+        guard UIApplication.shared.applicationState == .active else {
+            relay(TalkResponse(text: "Tap notification on phone to let Amika look", avatarState: "sad", fallback: true, error: "phone_locked"),
+                  id: id, sessionId: sessionId)
+            return
+        }
+        let answer = await lookNow(camera: side, source: .watchButton)
+        relay(TalkResponse(text: answer.description, avatarState: answer.error.isEmpty ? "talking" : "sad",
+                           fallback: !answer.error.isEmpty, error: answer.error), id: id, sessionId: sessionId)
+    }
+
+    // MARK: - v1.5 Quick Idea relay (#17)
+
+    let ideaRelay = IdeaRelay()
+
+    func flushIdeas() async {
+        guard !ideaRelay.outbox.isEmpty, let bridge = try? client() else { return }
+        await ideaRelay.flush(using: bridge)
+    }
     // MARK: - Amika Lab (docs/LAB.md)
 
     private func configureLab() {
@@ -359,6 +417,20 @@ final class PhoneModel {
             return ""
         }
     }
+
+    // MARK: - Amika Pet (pet piece; logic in Pet/PhonePet.swift)
+
+    /// Helper jobs and pending approvals, set by the jobs/approvals piece once it lands.
+    var petJobs = PetJobs()
+    var petApprovals = 0
+    /// The Watch Talk turn as the iPhone sees it (AmikaCore PetPhoneTurn).
+    var petPhone = PetPhoneTurn()
+    var petOutcome: PetOutcome?
+    var petClock = Date()
+    @ObservationIgnored var petReloadGuard = ComplicationReloadGuard()
+    @ObservationIgnored var petDigestAt = Date()
+    @ObservationIgnored var petActivity: Activity<AmikaPetAttributes>?
+    @ObservationIgnored var petActivityContent: PetActivityContent?
 }
 
 // MARK: - Lite Amika (docs/LITE.md)
@@ -495,4 +567,23 @@ extension PhoneModel {
 private enum LiteKeys {
     static let persona = "amika.lite.persona"
     static let history = "amika.lite.history"
+}
+
+// MARK: - Pair by QR and Demo Mode (docs/V15_DESIGN.md section 4, spec 16.2)
+
+extension PhoneModel {
+    /// Saves what pairing gave: the URL that answered, the key in the Keychain; pushes settings to the Watch
+    /// (saveConnection does), then checks the connection.
+    func applyPairing(_ result: PairingResult) async {
+        bridgeURL = result.bridgeURL.absoluteString
+        apiKey = result.apiKey
+        saveConnection()
+        await testConnection()
+    }
+
+    /// Spec 16.2, AmikaCore DemoMode: no key yet, or the Bridge can't be reached and there is no real digest.
+    var isDemoMode: Bool {
+        let reachable: Bool? = bridgeStatus == "Not checked" ? nil : bridgeStatus.hasPrefix("Connected")
+        return DemoMode.shouldUse(bridgeConfigured: !apiKey.isEmpty, bridgeReachable: reachable, hasRealDigest: digest != nil)
+    }
 }

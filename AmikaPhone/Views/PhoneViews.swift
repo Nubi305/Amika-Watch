@@ -23,6 +23,8 @@ struct PhoneRootView: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .amikaTheme()  // palette, tint and the user's theme (Shared/AmikaDesign.swift, steal list #38)
+        .demoModeBanner(model.isDemoMode)
+        .amikaAppLock()
     }
 }
 
@@ -44,13 +46,14 @@ struct HomeView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
                 }
-                Stage(art: "amika_idle") {
+                Stage(art: nil) {
                     VStack(spacing: AmikaSpacing.s) {
-                        Image(systemName: "person.crop.circle.fill").resizable().scaledToFit().frame(maxWidth: 140)
-                            .foregroundStyle(pink).accessibilityHidden(true)
+                        AmikaAvatar(state: model.petState, size: 220)
                         Text("Amika").amikaFont(AmikaType.phoneTitle).foregroundStyle(colors.text)
                     }
                 }
+                .onChange(of: model.petState, initial: true) { model.publishPet() }
+                PetCycleButton()
                 if let line = model.chat.last(where: \.fromAmika) {
                     ChatBubble(text: line.text, fromAmika: true, time: line.at)
                 } else {
@@ -309,6 +312,7 @@ struct PhoneSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                SideloadExpiryWarning()  // spec 16.14: only in the last day before the install expires
                 Section("Bridge") {
                     TextField("http://192.168.1.10:8000", text: $model.bridgeURL, axis: .vertical)
                         .lineLimit(1...3).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -321,11 +325,15 @@ struct PhoneSettingsView: View {
                         model.saveConnection()
                         Task { await model.testConnection() }
                     }
-                    LabeledContent("Bridge", value: model.bridgeStatus)
-                    LabeledContent("OpenAmika", value: model.openAmikaStatus)
+                    // Title over value, so a long status never squeezes the title at large text sizes; no row
+                    // icons here, which the audit flagged as only partly scaling (D-25).
+                    StatusRow(title: "Bridge", value: model.bridgeStatus)
+                    StatusRow(title: "OpenAmika", value: model.openAmikaStatus)
                     if let warning = model.urlWarning {
-                        Text("\(Image(systemName: "exclamationmark.triangle.fill")) \(warning)").font(.footnote)
+                        Text(warning).font(.footnote).foregroundStyle(.primary)
                     }
+                    NavigationLink { PairingView(model: model) } label: { Text("Pair Bridge").font(.body) }
+                        .accessibilityIdentifier("pairBridgeButton")
                 }
                 Section("Hourly") {
                     Toggle("Hourly Time Voice", isOn: $model.settings.hourlyTimeVoice)
@@ -342,8 +350,22 @@ struct PhoneSettingsView: View {
                     Toggle("Amika voice with VoiceOver", isOn: $model.settings.voiceWithVoiceOver)
                     Toggle("Haptics", isOn: $model.settings.haptics)
                 }
+                Section {
+                    Picker("Talk mode", selection: $model.settings.talkMode) {
+                        ForEach(TalkMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .accessibilityIdentifier("talkModePicker")
+                    Text(model.settings.talkMode.detail).font(.footnote)
+                    LabeledContent("Quick Ideas", value: model.ideaRelay.waitingLine ?? "All sent")
+                    if let problem = model.ideaRelay.lastError { Text(problem).font(.footnote) }  // refused, dropped or Bridge off
+                } header: {
+                    Text("Watch Talk")
+                } footer: {
+                    Text("Hands-free: Double Tap the Talk button, or run \"Talk to Amika\" from the Shortcuts app.")
+                }
                 Section("Privacy") {
                     Toggle("Health Context", isOn: $model.settings.healthContext)
+                    FaceIDLockToggle()
                 }
                 Section("Message sources") {
                     Toggle("Gmail", isOn: $model.settings.gmail)
@@ -360,6 +382,7 @@ struct PhoneSettingsView: View {
                 }
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
+                    SideloadExpiryRow()
                 }
                 Section("Debug") {
                     NavigationLink("Lab") { PhoneLabView(lab: model.lab) }
@@ -371,5 +394,19 @@ struct PhoneSettingsView: View {
             .amikaScreenBackground()
             .navigationTitle("Settings")
         }
+    }
+}
+
+/// A Settings status line: title over value, both scaling with Dynamic Type, read as one element.
+private struct StatusRow: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            Text(value).font(.subheadline).foregroundStyle(.primary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

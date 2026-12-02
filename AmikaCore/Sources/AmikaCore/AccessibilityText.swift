@@ -15,6 +15,8 @@ public enum WatchControl: String, Sendable, CaseIterable {
     case dictateReply, suggestedReply, sendReply, confirmSend, cancelSend, markDone, openOnIPhone, muteSender, snoozeThread
     // Look
     case lookNow, lookAtMe, lookTryAgain, lookCancel
+    // v1.5 Watch interaction: Home hold-to-talk area, Quick Idea, Send to Phone
+    case holdToTalk, quickIdea, quickIdeaField, saveIdea, sendToPhone
 }
 
 /// What a label may need to know. Everything is optional, so any control can be described in any state.
@@ -71,6 +73,12 @@ public enum AccessibilityText {
         case .lookAtMe: "Look at me, Amika uses the iPhone's front camera"
         case .lookTryAgain: "Try Again, double-tap to ask the iPhone again"
         case .lookCancel: "Cancel"
+        case .holdToTalk:
+            if case .listening = c.talk { "Listening, double-tap to send" } else { "Talk to Amika" }
+        case .quickIdea: "Quick Idea"
+        case .quickIdeaField: "Say your idea"
+        case .saveIdea: "Save Idea"
+        case .sendToPhone: "Send to Phone, Amika's answer goes to your iPhone"
         }
     }
 
