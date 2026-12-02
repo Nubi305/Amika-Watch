@@ -49,11 +49,14 @@ mkdir -p "{app}/Watch/Amika.app"; : > "{app}/embedded.mobileprovision"; : > "{ap
 if [ "$2" = list ]; then while [ $# -gt 0 ]; do [ "$1" = --json-output ] && cp "{devices}" "$2"; shift; done; fi
 exit 0''')
     fake(bin_dir, "security", f'cat "{profile}"')
-    env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "AMIKA_RESIDELOAD_OS": "Darwin",
+    fake(bin_dir, "launchctl", f'echo "launchctl $*" >> "{log}"')
+    home = tmp_path / "home"
+    home.mkdir()
+    env = {**os.environ, "HOME": str(home), "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "AMIKA_RESIDELOAD_OS": "Darwin",
            "AMIKA_TEAM_ID": TEAM, "AMIKA_BUNDLE_PREFIX": "com.example"}
     for name in ("AMIKA_DEVICE_ID",):
         env.pop(name, None)
-    return {"root": root, "bin": bin_dir, "log": log, "env": env, "devices": devices, "app": app}
+    return {"root": root, "bin": bin_dir, "log": log, "env": env, "devices": devices, "app": app, "home": home}
 
 
 def phone(udid=UDID, name="My iPhone", platform="iOS", paired="paired"):
@@ -89,7 +92,8 @@ def test_builds_installs_and_prints_the_new_expiry(mac):
     assert "iPhone app expires: " in result.stdout
     assert "(in 7.0 days)" in result.stdout or "(in 6.9 days)" in result.stdout
     assert "Watch app expires:" in result.stdout
-    assert "AltStore" in result.stdout
+    assert "AltStore" not in result.stdout + result.stderr  # it cannot install Watch apps (altstoreio/AltStore#229)
+    assert "--install-agent" in result.stdout  # the every-6-days agent is offered
     assert "My iPhone" in result.stdout
 
 
@@ -143,7 +147,7 @@ def test_not_a_mac_fails_clearly_and_lists_every_problem(mac):
     result = run(mac, AMIKA_RESIDELOAD_OS="Linux", AMIKA_TEAM_ID=None)
     assert result.returncode == 1
     assert "needs a Mac with Xcode" in result.stderr and "No team" in result.stderr
-    assert "AltStore" in result.stderr
+    assert "AltStore" not in result.stdout + result.stderr
 
 
 def test_dry_run_with_problems_still_shows_the_commands(mac):
@@ -155,3 +159,66 @@ def test_dry_run_with_problems_still_shows_the_commands(mac):
 def test_help(mac):
     result = run(mac, "--help")
     assert result.returncode == 0 and "AMIKA_TEAM_ID" in result.stdout
+
+
+# ---------------------------------------------------------------- every 6 days: the launchd agent
+
+def agent_plist(mac):
+    return mac["home"] / "Library/LaunchAgents/com.amika.resideload.plist"
+
+
+def test_install_agent_writes_a_private_plist_every_6_days_and_loads_it(mac):
+    result = run(mac, "--install-agent", AMIKA_DEVICE_ID=UDID)
+    assert result.returncode == 0, result.stderr
+    path = agent_plist(mac)
+    data = plistlib.loads(path.read_bytes())
+    assert data["Label"] == "com.amika.resideload"
+    assert data["StartInterval"] == 6 * 24 * 3600 and data["RunAtLoad"] is False
+    assert data["ProgramArguments"] == ["/bin/sh", str(mac["root"] / "resideload.sh")]
+    env = data["EnvironmentVariables"]
+    assert env["AMIKA_TEAM_ID"] == TEAM and env["AMIKA_BUNDLE_PREFIX"] == "com.example" and env["AMIKA_DEVICE_ID"] == UDID
+    assert data["StandardOutPath"].endswith("Library/Logs/AmikaResideload/resideload.log")
+    assert (path.stat().st_mode & 0o777) == 0o600  # the team ID is in it: only the user reads it
+    assert f"launchctl load -w {path}" in calls(mac)
+    assert not any(c.startswith(("xcodebuild build", "xcrun devicectl device install")) for c in calls(mac))  # nothing built now
+
+
+def test_install_agent_escapes_the_path_and_needs_a_team(mac, tmp_path):
+    odd = tmp_path / "a & b <c>"
+    shutil.copytree(mac["root"], odd)
+    result = subprocess.run(["sh", str(odd / "resideload.sh"), "--install-agent"], env=mac["env"], capture_output=True,
+                            text=True, timeout=60)
+    assert result.returncode == 0, result.stderr
+    assert plistlib.loads(agent_plist(mac).read_bytes())["ProgramArguments"][1] == str(odd / "resideload.sh")
+    agent_plist(mac).unlink()
+    refused = run(mac, "--install-agent", AMIKA_TEAM_ID=None)
+    assert refused.returncode == 1 and "No team" in refused.stderr and not agent_plist(mac).exists()
+
+
+def test_install_agent_does_not_need_the_iphone_connected_now(mac):
+    write_devices(mac["devices"], [])
+    assert run(mac, "--install-agent").returncode == 0 and agent_plist(mac).exists()
+
+
+def test_remove_agent_unloads_and_deletes_it_and_is_safe_twice(mac):
+    assert run(mac, "--install-agent").returncode == 0
+    path = agent_plist(mac)
+    result = run(mac, "--remove-agent")
+    assert result.returncode == 0 and not path.exists()
+    assert f"launchctl unload -w {path}" in calls(mac)
+    again = run(mac, "--remove-agent")
+    assert again.returncode == 0 and "no resideload agent" in again.stdout
+
+
+def test_no_team_id_or_prefix_of_the_user_is_committed_in_the_agent_template():
+    text = (ROOT / "resideload.sh").read_text()
+    assert "<key>AMIKA_TEAM_ID</key><string>$(xml \"$TEAM\")</string>" in text  # filled in on the user's Mac only
+
+
+def test_install_agent_works_before_xcode_is_installed_but_says_runs_will_stop(mac):
+    fake(mac["bin"], "xcodebuild", "exit 1")
+    result = run(mac, "--install-agent")
+    assert result.returncode == 0, result.stderr
+    assert "Xcode is missing" in result.stderr and "each run will stop" in result.stdout
+    assert agent_plist(mac).exists()
+    assert run(mac, "--install-agent", AMIKA_RESIDELOAD_OS="Linux").returncode == 1  # not a Mac: no agent

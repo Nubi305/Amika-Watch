@@ -57,7 +57,7 @@ Why: the spec audit found these as spec conflicts or likely device failures; eac
 ## D-012 Amika Lab: lab_* messages outside WCMessage; timings judged on the mean; clock offset from pings
 Branch claude/v15-lab. Lab WC messages (lab_ping, lab_pong, lab_arm_talk, lab_talk_marks, lab_result) are a separate LabWire enum appended to WCMessage.swift; the connectivity managers hand lab_* to the Lab first. Timings judged on the mean (spec 23.2 '10 trials, average'), p95 shown. Cross-device Talk legs use an NTP-style offset from the tightest ping (error <= RTT/2); the total uses the Watch clock only. Battery drain = least-squares slope, >= 2 samples over >= 30 min, a charge => not measured; samples only while the app is in front, plus manual readings. Mic pass threshold -30 dBFS peak is ours, not the spec's. Rejected: new WCMessage cases (merge conflicts); estimates without samples.
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 ## D-013 Quick Ideas use an ack-based IdeaOutbox + transferUserInfo, not OfflineQueue
 Chose: Quick Ideas (#17) go Watch -> iPhone -> Bridge, each hop keeping the idea in an IdeaOutbox (capacity 200, persisted) until the next hop acknowledges it (quick_idea_ack, then the Bridge's 200/201). The Watch sends with WCSession.transferUserInfo (system-queued, delivered in the background). Why: the brief requires Quick Idea to work offline; transferUserInfo survives the iPhone being away and the app being suspended; ids make resends harmless (iPhone and Bridge drop duplicates). Rejected: OfflineQueue (5 items, memory only: would drop ideas) and a 30-minute refresh timer. Accepted by the lead (decisions 1-9).
@@ -97,3 +97,13 @@ Recorded in docs/DECISIONS.md D-39..D-45 on 2026-12-02. D-39 hourly clips are th
 Why: the spec audit (docs/SPEC_STATUS.md 2.19) listed deviations with no D-number; each is a technical trade-off the lead decides under R-006.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+## D-020 Tailscale via tailscale serve, not tailscale cert
+Away-from-home access (D-34) uses tailscale serve --bg <port>: the Bridge has no TLS; serve terminates and renews HTTPS itself and sets X-Forwarded-For to the tailnet caller (tailscale ipn/ipnlocal/serve.go), which uvicorn trusts only from 127.0.0.1, so the LAN guard (100.64.0.0/10) judges the real caller. Opt-in: install.sh --tailscale / install.ps1 -Tailscale; never installs Tailscale. Rejected: tailscale cert (Bridge TLS code + manual 90-day renewal).
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-022 ipa.yml runs only by hand and on main
+Per the lead's CI rule (2026-12-02, macOS runners are the bottleneck): ipa.yml triggers are workflow_dispatch and push to main only, never claude/**; the gate job is gone. One branch run (e8c4be0) was already queued when the rule arrived and was left to finish as the only evidence before main.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->

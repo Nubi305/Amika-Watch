@@ -20,9 +20,11 @@ It describes the code on this branch. Where something is not built yet, it says 
 | Data | Where it lives | How long | How to delete |
 |---|---|---|---|
 | Your voice when you talk | Memory on the Watch, iPhone and Bridge; then OpenAmika's speech to text on your PC | One turn. The Bridge zeroes its copy after speech to text. | Nothing is kept. | <!-- bridge/app.py (/audio); AmikaWatch/Services/AudioManager.swift -->
-| "Hey Amika" snippets (Always Listening, off by default) | Memory: Watch to iPhone, checked by on-device speech recognition | The check only | Nothing is kept; only counters and your consent flag. | <!-- AmikaPhone/Services/WakeVerifier.swift; docs/ALWAYS_LISTENING.md -->
+| "Hey Amika" snippets (Always Listening, off by default) | Memory: Watch to iPhone, checked by on-device speech recognition | The check only | Nothing is kept; only counters, the speech gate's counts and timings, and your consent flag (Delete All clears them). | <!-- AmikaPhone/Services/WakeVerifier.swift; docs/ALWAYS_LISTENING.md -->
 | What you say and her replies | Bridge: `bridge.db` (text, session id, time). iPhone Chat: memory only. | The newest 500 lines | Delete All | <!-- bridge/chat_history.py; AmikaPhone/Models/PhoneModel.swift -->
 | Her memory of you | OpenAmika's own files on your PC | Until deleted | Delete All in live mode asks OpenAmika to wipe it. OpenAmika first copies it to `memory_f/backups/<id>`: delete that folder by hand. | <!-- bridge/openamika_wipe.py; bridge/data_lifecycle.py -->
+| iPhone mic while her lite voice plays (barge-in, on by default when her voice is downloaded) | Memory on the iPhone: 256 ms chunks into Silero VAD on device | Seconds: only while her reply plays, plus 1 s | Nothing is kept: no audio, no text, no counts. Off: Settings > Lite Amika > "Stop her when I talk". | <!-- AmikaPhone/Services/LiteVoice.swift (BargeInListener); docs/LITE.md -->
+| Her lite voice's model files (Kokoro, Silero VAD; no personal data) | Bridge: `MODEL_DIR`. iPhone: app storage (LiteModels). | Until deleted | Delete All or Delete Lite Data removes the iPhone copy; delete `MODEL_DIR` by hand on the PC. | <!-- bridge/model_files.py; AmikaPhone/Services/LiteVoice.swift -->
 | Lite Amika turns (PC asleep) | iPhone (at most 50 turns), then the Bridge's chat history | Until sent to the Bridge | iPhone: Settings > Lite Amika > Delete Lite Data. Bridge: Delete All. | <!-- AmikaPhone/Models/PhoneModel.swift; bridge/lite_history.py -->
 | Mail: sender, subject, snippet, how it was sorted | Bridge memory only; the iPhone's memory | Dropped once older than 24 hours | Delete All, or it ages out | <!-- bridge/messages.py; bridge/mail_sources.py -->
 | The latest digest and her last line, on the Watch | Watch app storage: at most 10 threads (sender, subject, a snippet of at most 120 characters) | Until the next one replaces it | No Watch Delete All yet (in progress). Removing the app removes it. | <!-- AmikaWatch/ViewModels/WatchViewModel.swift; AmikaCore/Sources/AmikaCore/WCMessage.swift -->
@@ -72,6 +74,9 @@ line, without content, when a message to the Watch fails. <!-- bridge/logging_se
   the pairing code. <!-- bridge/config.py; bridge/pairing.py -->
 - **Your home network:** on home Wi-Fi the iPhone may use plain HTTP, with a warning. Anyone on that network could
   read it, the API key included. The iPhone refuses plain HTTP to any address outside your LAN. <!-- AmikaCore/Sources/AmikaCore/BridgeClient.swift -->
+- **Hugging Face**, when the Bridge first fetches Lite Amika's voice files (after you tap "Download her voice from
+  your PC", or `python -m bridge.model_files fetch`): plain downloads of public files at pinned commits; nothing of
+  yours is sent. <!-- bridge/model_files.py -->
 - **Hugging Face**, only if you run the art tools, to download pinned model weights. Your reference image stays on
   your machine. <!-- art/generate.py; art/README.md -->
 - **In progress, not on this branch:** Bark alerts (encrypted end to end when you set a key), weather from Open-Meteo

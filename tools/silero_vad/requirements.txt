@@ -1,0 +1,9 @@
+# Pinned for the Silero VAD -> Core ML conversion (tools/silero_vad/convert_silero_vad.py). Change together with the
+# script's SILERO_VERSION / SAFETENSORS_SHA256, then re-run it and commit the new model and manifest.json.
+# torch 2.7.0 is the newest version coremltools 9.0 is tested with.
+torch==2.7.0
+silero-vad==6.3
+coremltools==9.0
+safetensors==0.8.0
+numpy==2.5.5
+protobuf==7.36.2

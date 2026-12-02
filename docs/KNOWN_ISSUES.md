@@ -61,6 +61,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   flight (12.9 s in CI's talk loop, 17-22 s in earlier runs; docs/TALK_LOOP.md). The streaming piece adds cancel.
 - **/audio time varies a lot** in the talk loop: 8.7-11.7 s in CI, 5.5-30 s on a cloud CPU, against a stand-in brain on
   CPU. Your PC's GPU numbers are not measured.
+- **Stress check-in shown twice (rare).** Turning Health Context off while a stress check-in is waiting for the PC's
+  answer can show two check-ins minutes apart (docs/reviews/v15-heart-r5.md B5). Fix in progress.
 - **Health Context sends nothing yet.** No app imports HealthKit on this branch (that is the heart piece), so the
   Bridge's `/health-context` gets no values (docs/LITE.md).
 - **The hourly is not in her voice.** No voice is plugged into the Bridge's `/hourly/clip`, so the hourly uses the

@@ -12,38 +12,8 @@ import AmikaCore
 // capability requirement; the Siri capability is documented for SiriKit authorization. This app adds no Siri entitlement.
 // The opt-in Always Listening switch (D-007) is a separate engine that calls WatchViewModel.startTurnFromWake().
 
-/// Requests from intents, picked up by the Home screen once the app is in front.
-@MainActor
-@Observable
-final class IntentInbox {
-    static let shared = IntentInbox()
-
-    /// Incremented for each "Talk to Amika"; Home starts a turn when it changes, and on appear if one is waiting
-    /// (a cold launch can run perform() before Home exists, and onChange does not fire for the first value).
-    private(set) var talkRequests = 0
-    private var handled = 0
-
-    func requestTalk() { talkRequests += 1 }
-
-    /// True once per request: Home calls this on appear and on change.
-    func takeTalkRequest() -> Bool {
-        guard handled < talkRequests else { return false }
-        handled = talkRequests
-        return true
-    }
-}
-
-struct TalkToAmikaIntent: AppIntent {
-    static var title: LocalizedStringResource { "Talk to Amika" }
-    static var description: IntentDescription { IntentDescription("Opens Amika and starts listening.") }
-    static var openAppWhenRun: Bool { true }
-
-    @MainActor
-    func perform() async throws -> some IntentResult {
-        IntentInbox.shared.requestTalk()
-        return .result()
-    }
-}
+// IntentInbox and TalkToAmikaIntent live in TalkIntent.swift: the complication extension compiles that file too,
+// for the Control Center control (TalkControl).
 
 struct QuickIdeaIntent: AppIntent {
     static var title: LocalizedStringResource { "Save a Quick Idea" }

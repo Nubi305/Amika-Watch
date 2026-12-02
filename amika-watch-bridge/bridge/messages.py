@@ -211,6 +211,10 @@ class MockFeed:
         self.inbox, self.marks, self.now, self.storage = inbox, marks, now, storage
 
     async def digest(self, device: str, force_refresh: bool = False) -> DigestResponse:
+        return self.cached(device)
+
+    def cached(self, device: str) -> DigestResponse:
+        """What digest() gives, without any refresh (heart's morning claim: no mail fetch or triage on its time)."""
         now = self.now()
         return build_digest(apply_marks(self.inbox.items(), self.marks.marks(), self.marks.muted(), now), now, device)
 
@@ -273,6 +277,10 @@ class LiveFeed:
     async def digest(self, device: str, force_refresh: bool = False) -> DigestResponse:
         if force_refresh or self._fetched_at is None or self.now() - self._fetched_at >= CACHE_TTL:
             await self._refresh_soon()
+        return self.cached(device)
+
+    def cached(self, device: str) -> DigestResponse:
+        """The last refresh's digest, never refreshing (heart's morning claim: no fetch or triage on its time)."""
         now = self.now()
         items = apply_marks([t.item() for group in self._triaged.values() for t in group], self.marks.marks(), self.marks.muted(), now)
         status = self.health_status()

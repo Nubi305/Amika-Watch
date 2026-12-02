@@ -413,6 +413,7 @@ struct PhoneSettingsView: View {
                     Toggle("iMessage (requires Mac Bridge)", isOn: $model.settings.iMessage)
                 }
                 LiteSettingsSection(model: model)
+                MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
                 Section("Appearance") {
                     // Steal list #38: Amika Pink (follows light/dark) / Dark / Light. Applied by .amikaTheme().
                     Picker("Theme", selection: $theme) {

@@ -106,10 +106,17 @@ class Settings:
     bonjour: bool = True  # advertise _amika._tcp on the LAN (spec 17.5)
     lan_only: bool = True  # refuse clients from public IP addresses (spec 20.1 threat 1)
     backup_dir: Path = field(default_factory=default_backup_dir)
+    # Lite Amika's on-device voice and VAD models, fetched pinned from Hugging Face and served to the iPhone
+    # (bridge/model_files.py). None: not served.
+    model_dir: Path | None = None
     # Pairing by QR (docs/V15_DESIGN.md section 4). Empty name: the PC's host name.
     bridge_name: str = ""
     pairing_ttl_s: int = 300
     tailscale_url: str | None = None
+    # Watchdog (bridge/watchdog.py): exit when the event loop has not run for this many seconds, so start-bridge.bat,
+    # launchd, systemd or the WinSW service starts a fresh Bridge. 0 = off (the default here, for tests);
+    # load_settings defaults it to 60.
+    watchdog_stall_s: int = 0
     # v1.5 alerts (bridge/alerts.py, docs/BARK.md, D-005): channels in order; Bark server, device key, encryption.
     alert_channels: tuple = ("app",)
     bark_server: str = ""
@@ -193,6 +200,9 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         problems.append(f"TIMEZONE={tz!r} is not a known IANA time zone (e.g. America/New_York).")
 
     timeout = _int(env, "TALK_TIMEOUT_S", 10, problems)
+    watchdog_stall = _int(env, "WATCHDOG_STALL_S", 60, problems)
+    if watchdog_stall != 0 and not 10 <= watchdog_stall <= 3600:
+        problems.append("WATCHDOG_STALL_S must be 0 (off) or 10 to 3600 seconds.")
 
     digest_mode = (env.get("DIGEST_MODE") or "mock").strip().lower()
     token_key = (env.get("BRIDGE_TOKEN_KEY") or "").strip()
@@ -254,6 +264,9 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         bridge_name=(env.get("BRIDGE_NAME") or "").strip()[:64],
         pairing_ttl_s=pairing_ttl,
         tailscale_url=tailscale or None,
+        watchdog_stall_s=watchdog_stall,
+        model_dir=Path(env["MODEL_DIR"].strip()).expanduser() if (env.get("MODEL_DIR") or "").strip()
+        else Path(__file__).resolve().parent.parent / "models",
         alert_channels=alert_channels,
         **bark,
     )
