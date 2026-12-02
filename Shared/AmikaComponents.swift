@@ -377,7 +377,7 @@ struct SkeletonRow: View {
         .background(Color(palette.surface), in: .amikaCard(watch: amikaOnWatch))
         .opacity(lit ? 0.55 : 1)
         .onAppear {
-            guard let shimmer = AmikaMotion.shimmer.resolved(reduceMotion: reduceMotion) else { return }
+            guard !AmikaBisect.off("noShimmer"), let shimmer = AmikaMotion.shimmer.resolved(reduceMotion: reduceMotion) else { return }
             withAnimation(.easeInOut(duration: shimmer.duration / 2).repeatForever(autoreverses: true)) { lit = true }
         }
         .accessibilityElement()

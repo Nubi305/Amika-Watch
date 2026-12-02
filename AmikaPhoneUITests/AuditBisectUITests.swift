@@ -3,9 +3,7 @@
 import XCTest
 
 final class AuditBisectUITests: XCTestCase {
-    private let variants = ["all", "", "noScreenBg", "noHidden", "noEdge", "noBg", "noProminence", "noMinimize",
-                            "noTheme", "noTint", "noScheme", "noDemo", "noLock", "noFont", "noChipFixed",
-                            "noPrimaryStyle", "noRowStyle"]
+    private let variants = ["", "noPet", "noShimmer", "noPet,noShimmer", "all,noPet,noShimmer"]
 
     func testBisectAudit() {
         for variant in variants {
