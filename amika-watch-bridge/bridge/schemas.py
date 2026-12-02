@@ -116,3 +116,64 @@ class HealthResponse(BaseModel):
     outlook: str
     server_time: str
     version: str
+
+
+# --- v1.5 approvals and helper jobs (docs/V15_DESIGN.md sections 2 and 3) ---
+
+class Approval(BaseModel):
+    id: str
+    source: Literal["bridge", "openamika_call", "openamika_job"]
+    title: str
+    detail: str
+    server: Optional[str] = None
+    job: Optional[str] = None
+    risk: Literal["low", "high"] = "high"
+    created_at: str
+    expires_at: Optional[str] = None
+
+
+class ApprovalsResponse(BaseModel):
+    approvals: List[Approval]
+    openamika: str = "up"  # "up" | "down" | "mock": with the brain down, Bridge approvals are still listed
+
+
+class ApprovalDecision(BaseModel):
+    decision: Literal["approve", "deny"]
+    text: Optional[str] = Field(default=None, max_length=MAX_TEXT)
+
+
+class ActionResult(BaseModel):
+    ok: bool
+    result: str = ""
+    error: str = ""
+
+
+class Job(BaseModel):
+    id: str
+    server: str
+    task: str
+    state: Literal["running", "waiting", "done", "failed"]
+    step: str = ""
+    started: Optional[str] = None
+    updated: Optional[str] = None
+    result: Optional[str] = None
+    error: Optional[str] = None
+    needs_you: bool = False
+    question: Optional[str] = None  # the helper's question when it waits for an answer (not an approval)
+
+
+class Helper(BaseModel):
+    name: str
+    enabled: bool
+    connected: bool
+    kind: Literal["agent", "mcp"] = "mcp"
+
+
+class JobsResponse(BaseModel):
+    jobs: List[Job]
+    helpers: List[Helper] = []
+    openamika: str = "up"
+
+
+class JobAnswer(BaseModel):
+    text: str = Field(min_length=1, max_length=MAX_TEXT)

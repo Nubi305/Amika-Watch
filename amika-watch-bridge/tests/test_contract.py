@@ -95,3 +95,29 @@ def test_request_fixtures_are_what_the_bridge_accepts(name):
     model, example = REQUESTS[name]
     assert model.model_validate(example).model_dump() == example
     check(name, example)
+
+
+# --- v1.5 approvals and helper jobs (docs/V15_DESIGN.md sections 2, 3), from the mock brain ---
+
+def test_approvals_and_jobs_fixtures_match_the_bridge(settings, log_dir, auth):
+    from fastapi.testclient import TestClient
+
+    from bridge.app import create_app
+    from bridge.logging_setup import setup_logging
+    from bridge.openamika_tools import MockBrainTools
+    from bridge.schemas import ApprovalDecision, JobAnswer
+    from bridge.storage import Storage
+    from conftest import NOW
+
+    app = create_app(settings, logger=setup_logging(log_dir, [settings.api_key], to_stdout=False), now=lambda: NOW,
+                     storage=Storage(None))
+    app.state.ctx.state["brain_tools"] = MockBrainTools(now=NOW.timestamp())
+    client = TestClient(app)
+    check("approvals_response.json", client.get("/approvals", headers=auth).json())
+    check("jobs_response.json", client.get("/jobs", headers=auth).json())
+    decision = {"decision": "approve", "text": None}
+    assert ApprovalDecision.model_validate(decision).model_dump() == decision
+    check("approval_decision_request.json", decision)
+    check("job_answer_request.json", JobAnswer(text="Rome").model_dump())
+    check("action_result.json", client.post("/approvals/oc-mock01", json={"decision": "approve"}, headers=auth).json())
+    check("action_result_unknown.json", client.post("/approvals/oc-mock01", json={"decision": "approve"}, headers=auth).json())
