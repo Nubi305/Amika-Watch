@@ -11,6 +11,8 @@ final class WatchConnectivityManager: NSObject {
     var onMessage: (@MainActor (WCMessage) -> Void)?
     var onReachability: (@MainActor (Bool) -> Void)?
     var onActivationFailed: (@MainActor (String) -> Void)?
+    /// Amika Lab messages (lab_*), handed over before WCMessage decoding (docs/LAB.md).
+    var onLab: (@MainActor (LabWire) -> Void)?
 
     private(set) var isReachable = false
     private(set) var isActivated = false
@@ -47,6 +49,22 @@ final class WatchConnectivityManager: NSObject {
 
     private func flushQueue() {
         for message in queue.drain() { sendOrQueue(message) }
+    }
+
+    // MARK: - Amika Lab (docs/LAB.md)
+
+    /// sendMessage for a Lab message; false when the iPhone is not reachable.
+    func sendLab(_ wire: LabWire) -> Bool {
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable else { return false }
+        session.sendMessage(wire.dictionary(), replyHandler: nil) { _ in }
+        return true
+    }
+
+    /// transferUserInfo for a Lab result: queued, delivered when the iPhone app runs.
+    func transferLab(_ wire: LabWire) {
+        guard WCSession.default.activationState == .activated else { return }
+        WCSession.default.transferUserInfo(wire.dictionary())
     }
 
     fileprivate func received(_ message: WCMessage) {
@@ -93,6 +111,10 @@ extension WatchConnectivityManager: WCSessionDelegate {
 
     /// Dictionaries are not Sendable: decode here, hop to the main actor with the typed message.
     nonisolated private func deliver(_ dictionary: [String: Any]) {
+        if let lab = LabWire(dictionary: dictionary) {
+            Task { @MainActor in self.onLab?(lab) }
+            return
+        }
         guard let message = WCMessage(dictionary: dictionary) else { return }
         Task { @MainActor in self.received(message) }
     }

@@ -1,0 +1,67 @@
+{
+  "runs": [
+    {
+      "app_version": "0.1.0",
+      "created_at": "2026-12-02T10:00:00-05:00",
+      "phone_os": "iOS 26.5",
+      "results": [
+        {
+          "budget": null,
+          "budget_source": null,
+          "check": "wc_round_trip",
+          "device": "watch",
+          "label": null,
+          "lost": 3,
+          "max_ms": 310.0,
+          "mean_ms": 61.0,
+          "measured_at": 1764687600.0,
+          "min_ms": 31.0,
+          "p50_ms": 48.5,
+          "p95_ms": 120.25,
+          "samples": 97,
+          "status": "info",
+          "unit": "ms",
+          "value": null
+        },
+        {
+          "budget": 5.0,
+          "budget_source": "23.2",
+          "check": "battery_watch",
+          "device": "watch",
+          "label": "Always Listening on",
+          "lost": 0,
+          "max_ms": null,
+          "mean_ms": null,
+          "measured_at": 1764702000.0,
+          "min_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 25,
+          "status": "pass",
+          "unit": "pct_per_hour",
+          "value": 3.4
+        },
+        {
+          "budget": null,
+          "budget_source": null,
+          "check": "speaker",
+          "device": "watch",
+          "label": null,
+          "lost": 0,
+          "max_ms": null,
+          "mean_ms": null,
+          "measured_at": 0.0,
+          "min_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 0,
+          "status": "not_measured",
+          "unit": "count",
+          "value": null
+        }
+      ],
+      "run_id": "lab-run-1",
+      "watch_os": "watchOS 26.5"
+    }
+  ]
+}

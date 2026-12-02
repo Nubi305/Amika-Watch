@@ -13,7 +13,11 @@ struct AmikaPhoneApp: App {
 
     var body: some Scene {
         WindowGroup {
-            PhoneRootView(model: model)
+            if ProcessInfo.processInfo.arguments.contains("-AmikaDesignShowcase") {
+                DesignShowcase().amikaTheme()
+            } else {
+                PhoneRootView(model: model)
+            }
         }
     }
 }

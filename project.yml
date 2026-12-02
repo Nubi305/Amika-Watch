@@ -23,7 +23,7 @@ targets:
   AmikaPhone:
     type: application
     platform: iOS
-    sources: [AmikaPhone]
+    sources: [AmikaPhone, Shared]
     dependencies:
       - package: AmikaCore
       - target: AmikaWatch
@@ -37,7 +37,7 @@ targets:
   AmikaWatch:
     type: application
     platform: watchOS
-    sources: [AmikaWatch]
+    sources: [AmikaWatch, Shared]
     dependencies:
       - package: AmikaCore
     settings:
