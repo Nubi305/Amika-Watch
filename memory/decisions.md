@@ -103,7 +103,7 @@ Away-from-home access (D-34) uses tailscale serve --bg <port>: the Bridge has no
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
 
-## D-021 ipa.yml gate: branch pushes build only when ipa.yml/check_ipa.py change
-A push paths filter would also filter main, so a Linux gate job decides: main and workflow_dispatch always build; a claude/** push builds only when it changes .github/workflows/ipa.yml or .github/scripts/check_ipa.py (workflow_dispatch works only for workflows on the default branch).
+## D-022 ipa.yml runs only by hand and on main
+Per the lead's CI rule (2026-12-02, macOS runners are the bottleneck): ipa.yml triggers are workflow_dispatch and push to main only, never claude/**; the gate job is gone. One branch run (e8c4be0) was already queued when the rule arrived and was left to finish as the only evidence before main.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->

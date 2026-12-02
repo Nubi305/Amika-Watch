@@ -118,51 +118,12 @@ def test_not_a_zip_fails_and_main_exits_1(tmp_path, capsys):
 WORKFLOW = (ROOT / ".github/workflows/ipa.yml").read_text()
 
 
-def test_ipa_workflow_builds_by_hand_on_main_or_when_it_changes_itself():
+def test_ipa_workflow_runs_only_by_hand_and_on_main():
+    # macOS runners are the bottleneck: never on a claude/** push (the lead's CI rule).
     on = WORKFLOW[WORKFLOW.index("\non:"):WORKFLOW.index("\nconcurrency:")]
     assert "workflow_dispatch:" in on and "bundle_prefix:" in on
-    assert 'branches: [main, "claude/**"]' in on and "paths:" not in on  # a paths filter would skip main too
-    gate = WORKFLOW[WORKFLOW.index("\n  gate:"):WORKFLOW.index("\n  ipa:")]
-    assert "runs-on: ubuntu" in gate
-    assert '[ "$EVENT" = workflow_dispatch ] || [ "$REF" = refs/heads/main ]' in gate
-    assert "ipa\\.yml" in gate and "check_ipa\\.py" in gate and "Amika" not in gate  # app pushes: no macOS minutes
-    job = WORKFLOW[WORKFLOW.index("\n  ipa:"):]
-    assert "needs: gate" in job and "if: needs.gate.outputs.build == 'true'" in job and "runs-on: macos" in job
-
-
-def test_the_gate_decides_as_documented(tmp_path):
-    import subprocess
-    gate = WORKFLOW[WORKFLOW.index("        run: |\n          build=false"):WORKFLOW.index("\n  ipa:")]
-    script = "\n".join(line[10:] for line in gate.splitlines()[1:])
-    repo = tmp_path / "r"
-    run = lambda *a: subprocess.run(a, cwd=repo, capture_output=True, text=True, check=True).stdout.strip()  # noqa: E731
-    repo.mkdir()
-    run("git", "init", "-q")
-    run("git", "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "--allow-empty", "-m", "a")
-    first = run("git", "rev-parse", "HEAD")
-    (repo / "x.swift").write_text("x")
-    run("git", "add", "-A")
-    run("git", "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "-m", "b")
-    second = run("git", "rev-parse", "HEAD")
-    (repo / ".github/workflows").mkdir(parents=True)
-    (repo / ".github/workflows/ipa.yml").write_text("x")
-    run("git", "add", "-A")
-    run("git", "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "-m", "c")
-    third = run("git", "rev-parse", "HEAD")
-
-    def decide(event, ref, before, sha):
-        out = tmp_path / "out"
-        out.write_text("")
-        env = {"EVENT": event, "REF": ref, "BEFORE": before, "GITHUB_SHA": sha, "GITHUB_OUTPUT": str(out),
-               "PATH": "/usr/bin:/bin"}
-        subprocess.run(["bash", "-e", "-c", script], cwd=repo, env=env, check=True, capture_output=True)
-        return out.read_text().strip()
-
-    assert decide("push", "refs/heads/main", first, second) == "build=true"
-    assert decide("workflow_dispatch", "refs/heads/claude/x", "", second) == "build=true"
-    assert decide("push", "refs/heads/claude/x", first, second) == "build=false"  # an app change on a branch
-    assert decide("push", "refs/heads/claude/x", second, third) == "build=true"  # the workflow itself changed
-    assert decide("push", "refs/heads/claude/x", "0" * 40, third) == "build=false"  # a new branch
+    assert "branches: [main]" in on and "claude" not in on and "pull_request" not in on
+    assert "runs-on: macos" in WORKFLOW
 
 
 def test_ipa_workflow_archives_unsigned_checks_and_uploads_for_7_days():
@@ -188,7 +149,7 @@ def test_ipa_workflow_is_valid_yaml_with_the_expected_jobs():
     # A YAML error makes GitHub fail the run with no jobs at all (it happened: a ": " in a plain `run:` scalar).
     yaml = pytest.importorskip("yaml")
     data = yaml.safe_load(WORKFLOW)
-    assert set(data["jobs"]) == {"gate", "ipa"}
+    assert set(data["jobs"]) == {"ipa"}
     on = data[True] if True in data else data["on"]  # YAML 1.1 reads the key `on` as True
     assert "workflow_dispatch" in on and "push" in on
     for step in data["jobs"]["ipa"]["steps"]:

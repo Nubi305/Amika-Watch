@@ -13,7 +13,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-installer-01 Bridge needs Python 3.12+, not 3.11 (finding, installer, 2026-12-02)
 - F-install-01 No-Mac install: AltStore/SideStore can't install Watch apps; CI-built app has no private art (finding, install, 2026-12-02)
 - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign (finding, hourly, 2026-12-02)
-- D-021 ipa.yml gate: branch pushes build only when ipa.yml/check_ipa.py change (decision, 2026-12-02)
+- D-022 ipa.yml runs only by hand and on main (decision, 2026-12-02)
 - D-020 Tailscale via tailscale serve, not tailscale cert (decision, 2026-12-02)
 - D-019 Spec-audit decisions D-39..D-45: hourly clips, Lite prompt, talk timers, mail tokens on PC, no private APIs, naming, iMe (decision, 2026-12-02)
 - D-018 Eight reuse decisions accepted: crisis card, her voice on the PC, no training on the look yet, Tailscale, no Prompt Guar (decision, 2026-12-02)
@@ -52,7 +52,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-018 Eight reuse decisions accepted: crisis card, her voice on the PC, no training on the look yet, Tailscale, no Prompt Guar
   - D-019 Spec-audit decisions D-39..D-45: hourly clips, Lite prompt, talk timers, mail tokens on PC, no private APIs, naming, iMe
   - D-020 Tailscale via tailscale serve, not tailscale cert
-  - D-021 ipa.yml gate: branch pushes build only when ipa.yml/check_ipa.py change
+  - D-022 ipa.yml runs only by hand and on main
 - `findings/hourly.md`: 1 finding
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
 - `findings/install.md`: 1 finding
@@ -63,4 +63,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
 - `findings/openamika.md`: 1 finding
   - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 3 superseded or retired entries
+- `ARCHIVE.md`: 4 superseded or retired entries
