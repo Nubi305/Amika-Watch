@@ -107,6 +107,7 @@ jobs:
       - name: Build both apps
         run: |
           set -o pipefail
+          mkdir -p build
           xcodebuild build -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/wc \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/wc-build.log | grep -E "error:|BUILD" | head -50
       - name: WatchConnectivity round trip

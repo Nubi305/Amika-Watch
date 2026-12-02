@@ -257,8 +257,15 @@ struct PhoneLabView: View {
                 Text(report.headline).accessibilityIdentifier("labHeadline")
                 Text("Counts and timings only. Every check says not measured until a run produces a number.")
                     .font(.footnote)
-                Button { Task { await lab.sendReport() } } label: { Text("Send report to Bridge").font(.body) }
-                ShareLink(item: report.markdown()) { Text("Export as markdown").font(.body) }
+                // Plain style: the default List button kept a fixed height, and the audit flagged its Dynamic Type.
+                Button { Task { await lab.sendReport() } } label: {
+                    Label("Send report to Bridge", systemImage: "paperplane").frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                ShareLink(item: report.markdown()) {
+                    Label("Export as markdown", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
                 if !lab.status.isEmpty { Text(lab.status).font(.footnote) }
                 if !lab.storedRuns.isEmpty { Text("The Bridge holds \(lab.storedRuns.count) reports").font(.footnote) }
             }
