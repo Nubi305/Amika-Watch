@@ -87,5 +87,6 @@ iPhone Home shows our own animated Amika (the same living model as the Watch, la
 
 ## D-018 Eight reuse decisions accepted: crisis card, her voice on the PC, no training on the look yet, Tailscale, no Prompt Guar
 Recorded in docs/DECISIONS.md as D-31..D-38. Crisis card (Granite Guardian beside each turn, never changes her reply); Genie-TTS CPU fallback and a lip-sync profile from her voice, on the PC only; no LoRA or THA4 student on the look for now; Tailscale for away from home; no Llama Prompt Guard; calendars via iPhone EventKit; weather via Open-Meteo with a rounded location; Home Assistant MCP only if the user runs it, every action needs a Yes on the Watch.
+Why: the user, 2026-12-02, to the eight recommendations in docs/REUSE.md section 6: "Yes to all".
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
