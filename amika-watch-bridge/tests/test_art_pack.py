@@ -307,3 +307,14 @@ def test_art_paths_are_redacted_whatever_their_case():
     from bridge.logging_setup import log_path
     for path in ["/ART/file/phone/eyes_closed.png", "/Art/File/phone/eyes_closed.png", "/art/FILE/phone/eyes_closed.png"]:
         assert "eyes_closed" not in log_path(path), path
+
+
+def test_delete_all_leaves_her_art_alone(make_client, pack, auth):
+    """Delete All removes your data; her look is not your data (setup-mac.sh --uninstall asks before removing it)."""
+    client = make_client()
+    client.app.state.ctx.state["art_pack_dir"] = pack
+    before = sorted((str(p), p.read_bytes()) for p in pack.rglob("*") if p.is_file())
+    r = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth)
+    assert r.status_code == 200, r.text
+    assert sorted((str(p), p.read_bytes()) for p in pack.rglob("*") if p.is_file()) == before
+    assert sorted(client.get("/art/manifest", headers=auth).json()["targets"]) == ["phone", "watch-41", "watch-45"]
