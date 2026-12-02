@@ -68,6 +68,8 @@ public enum TalkEvent: Sendable, Equatable {
     case audioFinished
     case timeoutFromPhone
     case interrupted(reason: String)
+    /// A paused reply carries on (spec 16.4: resume after the call). The Watch keeps her text while paused.
+    case resumed(text: String, fallback: Bool)
     case tick
     /// Her voice was queued to play until `playsUntil` (or a chunk came): the stall rule's clock (review B2).
     case audioProgress(playsUntil: TimeInterval)
@@ -146,9 +148,18 @@ public struct TalkMachine: Sendable {
             state = .idle
         case (.speaking, .interrupted(let reason)):
             state = .paused(reason: reason)
+        case (.paused, .resumed(let text, let fallback)):
+            state = .speaking(text: text, fallback: fallback)
         default:
             break
         }
         return false
+    }
+
+    /// True only for the .audioFinished that ends her reply: a repeated one (barge-in stop, a late player callback)
+    /// arrives while already idle and must not count, or Voice Chat would start listening twice.
+    public static func replyEnded(by event: TalkEvent, from before: TalkState) -> Bool {
+        guard event == .audioFinished, case .speaking = before else { return false }
+        return true
     }
 }

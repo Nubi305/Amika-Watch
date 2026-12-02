@@ -1,0 +1,79 @@
+// Runs on the macOS CI runner (.github/workflows/ci.yml); not compiled in the Linux container.
+import XCTest
+
+/// Settings > Delete All My Amika Data (spec 20.2, D-29, red team RT-13; review N4, re-review note 6).
+/// `-AmikaUITestDeleteBusy` stands in for the Bridge: the first Delete All finds OpenAmika busy, a forced one wipes.
+final class DeleteAllUITests: XCTestCase {
+    static let confirmation = "This deletes everything Amika keeps, including backups. It cannot be undone."
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func openDeleteAll() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["-AmikaUITestDeleteBusy"]
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        let button = app.buttons["deleteAllButton"]
+        var swipes = 0
+        while !(button.exists && button.isHittable) && swipes < 10 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(button.exists && button.isHittable, "Delete All is missing from Settings")
+        return app
+    }
+
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func ask(_ app: XCUIApplication, typing word: String) {
+        app.buttons["deleteAllButton"].tap()
+        let alert = app.alerts["Delete All My Amika Data?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.staticTexts[Self.confirmation].exists, "the confirmation must be D-29 word for word")
+        let field = alert.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 2))
+        field.tap()
+        field.typeText(word)
+        alert.buttons["Delete"].tap()
+    }
+
+    func testTheWrongWordDeletesNothing() {
+        let app = openDeleteAll()
+        XCTAssertTrue(app.staticTexts[Self.confirmation].exists, "the footer shows the D-29 text")
+        ask(app, typing: "delete please")
+        XCTAssertTrue(app.staticTexts["Type DELETE to confirm"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["deleteAllForceButton"].exists)
+    }
+
+    func testABusyAmikaOffersDeleteAnywayWithAWarning() {
+        let app = openDeleteAll()
+        ask(app, typing: "DELETE")
+        XCTAssertTrue(app.staticTexts["Amika is busy - try again in a few seconds, or delete anyway"].waitForExistence(timeout: 10))
+        let force = app.buttons["deleteAllForceButton"]
+        XCTAssertTrue(force.waitForExistence(timeout: 5), "a busy OpenAmika must offer Delete anyway")
+        shot(app, "phone-delete-all-busy")
+
+        // Cancel first: nothing happens.
+        force.tap()
+        let warning = app.alerts["Delete anyway?"]
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        XCTAssertTrue(warning.staticTexts["Amika is in the middle of something. Delete anyway stops it and wipes her memory now."].exists)
+        warning.buttons["Cancel"].tap()
+        XCTAssertTrue(force.waitForExistence(timeout: 5))
+
+        // Then confirm: forced, everything deleted, no more button.
+        force.tap()
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        warning.buttons["Delete anyway"].tap()
+        XCTAssertTrue(app.staticTexts["All Amika data deleted"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["deleteAllForceButton"].exists)
+        shot(app, "phone-delete-all-forced")
+    }
+}

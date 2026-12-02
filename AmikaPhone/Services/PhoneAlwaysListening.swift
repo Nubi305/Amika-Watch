@@ -223,7 +223,10 @@ final class PhoneListening {
 
     private init() {
         let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
-        verifier = WakeVerifier(transcriber: uiTest ? FixedTranscriber(texts: ["hey amika"]) : OnDeviceTranscriber())
+        // SpeechAnalyzer first, SFSpeechRecognizer when it can't run; counts both while the Lab compares them.
+        let transcriber: WakeTranscriber = uiTest ? FixedTranscriber(texts: ["hey amika"])
+            : WakeComparison.shared.transcriber(phrase: { PhoneListening.shared.phrase })
+        verifier = WakeVerifier(transcriber: transcriber)
         let saved = UserDefaults.standard.data(forKey: Keys.counters)
             .flatMap { try? JSONDecoder().decode(ListeningCounters.self, from: $0) } ?? ListeningCounters()
         core = ListeningMachine(counters: saved)
@@ -265,7 +268,10 @@ final class PhoneListening {
             return false
         }
         // No recognizer at all counts as "can't recognize on-device" too (review N10).
-        guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US")), recognizer.supportsOnDeviceRecognition else {
+        // SpeechAnalyzer (always on-device) counts too; its English model is requested now if it isn't installed.
+        let onDeviceSFSpeech = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))?.supportsOnDeviceRecognition == true
+        if AnalyzerSpeech.isAvailable { AnalyzerSpeech.requestInstall() }
+        guard onDeviceSFSpeech || AnalyzerSpeech.isAvailable else {
             permissionNote = "This iPhone can't recognize speech on-device, so Amika won't listen (audio never goes online)."
             return false
         }

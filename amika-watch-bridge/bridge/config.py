@@ -106,10 +106,23 @@ class Settings:
     bonjour: bool = True  # advertise _amika._tcp on the LAN (spec 17.5)
     lan_only: bool = True  # refuse clients from public IP addresses (spec 20.1 threat 1)
     backup_dir: Path = field(default_factory=default_backup_dir)
+    # Lite Amika's on-device voice and VAD models, fetched pinned from Hugging Face and served to the iPhone
+    # (bridge/model_files.py). None: not served.
+    model_dir: Path | None = None
     # Pairing by QR (docs/V15_DESIGN.md section 4). Empty name: the PC's host name.
     bridge_name: str = ""
     pairing_ttl_s: int = 300
     tailscale_url: str | None = None
+    # Watchdog (bridge/watchdog.py): exit when the event loop has not run for this many seconds, so start-bridge.bat,
+    # launchd, systemd or the WinSW service starts a fresh Bridge. 0 = off (the default here, for tests);
+    # load_settings defaults it to 60.
+    watchdog_stall_s: int = 0
+    # v1.5 alerts (bridge/alerts.py, docs/BARK.md, D-005): channels in order; Bark server, device key, encryption.
+    alert_channels: tuple = ("app",)
+    bark_server: str = ""
+    bark_device_key: str = ""
+    bark_encryption_key: str = ""
+    bark_encryption_mode: str = "cbc"
 
     def __repr__(self) -> str:  # never print the key, even in a traceback
         return f"Settings(host={self.host!r}, port={self.port}, openamika_mode={self.openamika_mode!r}, api_key=<hidden>)"
@@ -172,6 +185,13 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     vision = (env.get("VISION_PROVIDER") or "mock").strip().lower()
     if vision not in VISION_PROVIDERS:
         problems.append(f"VISION_PROVIDER={vision!r} is not one of: {', '.join(VISION_PROVIDERS)}.")
+    elif vision == "ollama":  # the Look route must stay on this PC, like mail triage (R-001, D-01)
+        from .triage_llm import local_model_problem
+        problem = local_model_problem((env.get("OLLAMA_BASE_URL") or "http://127.0.0.1:11434").strip(),
+                                      (env.get("VISION_MODEL") or "qwen2.5vl:7b").strip(),
+                                      var="VISION_MODEL", what="your photos", example="qwen2.5vl:7b")
+        if problem:
+            problems.append(problem)
 
     tz = (env.get("TIMEZONE") or "America/New_York").strip()
     try:
@@ -180,6 +200,9 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         problems.append(f"TIMEZONE={tz!r} is not a known IANA time zone (e.g. America/New_York).")
 
     timeout = _int(env, "TALK_TIMEOUT_S", 10, problems)
+    watchdog_stall = _int(env, "WATCHDOG_STALL_S", 60, problems)
+    if watchdog_stall != 0 and not 10 <= watchdog_stall <= 3600:
+        problems.append("WATCHDOG_STALL_S must be 0 (off) or 10 to 3600 seconds.")
 
     digest_mode = (env.get("DIGEST_MODE") or "mock").strip().lower()
     token_key = (env.get("BRIDGE_TOKEN_KEY") or "").strip()
@@ -204,6 +227,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         # The iPhone sends plain HTTP only to LAN addresses (spec 16.13); use `tailscale serve` or `tailscale cert`.
         problems.append(f"TAILSCALE_URL must start with https:// (e.g. https://my-pc.tail1234.ts.net), got {tailscale!r}.")
 
+    alert_channels, bark = _alert_settings(env, problems)
 
     if problems:
         raise ConfigError(problems)
@@ -240,4 +264,58 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         bridge_name=(env.get("BRIDGE_NAME") or "").strip()[:64],
         pairing_ttl_s=pairing_ttl,
         tailscale_url=tailscale or None,
+        watchdog_stall_s=watchdog_stall,
+        model_dir=Path(env["MODEL_DIR"].strip()).expanduser() if (env.get("MODEL_DIR") or "").strip()
+        else Path(__file__).resolve().parent.parent / "models",
+        alert_channels=alert_channels,
+        **bark,
     )
+
+
+ALERT_CHANNEL_NAMES = ("app", "bark", "apns")
+BARK_MODES = ("cbc", "gcm")
+
+
+def _alert_settings(env: Mapping[str, str], problems: list[str]) -> tuple[tuple, dict]:
+    """ALERT_CHANNELS (default "app") and BARK_* (docs/BARK.md). `apns` is refused: it needs a paid Apple Developer
+    account (D-005). BARK_SERVER=public means https://api.day.app."""
+    raw = (env.get("ALERT_CHANNELS") or "app").strip().lower()
+    channels = tuple(dict.fromkeys(c.strip() for c in raw.split(",") if c.strip())) or ("app",)
+    for name in channels:
+        if name not in ALERT_CHANNEL_NAMES:
+            problems.append(f"ALERT_CHANNELS: {name!r} is not one of: app, bark.")
+    if "apns" in channels:
+        problems.append("ALERT_CHANNELS=apns: APNs, PushKit and CallKit need a paid Apple Developer account (D-005). "
+                        "On a free Apple ID use ALERT_CHANNELS=app,bark.")
+    server = (env.get("BARK_SERVER") or "").strip().rstrip("/")
+    if server.lower() == "public":
+        server = "https://api.day.app"
+    device_key = (env.get("BARK_DEVICE_KEY") or "").strip()
+    enc_key = (env.get("BARK_ENCRYPTION_KEY") or "").strip()
+    mode = (env.get("BARK_ENCRYPTION_MODE") or "cbc").strip().lower()
+    if "bark" in channels:
+        if not _valid_bark_url(server):
+            problems.append("ALERT_CHANNELS has bark: set BARK_SERVER to your bark-server URL (e.g. http://127.0.0.1:8080) or 'public'.")
+        if not device_key or any(m in device_key.upper() for m in PLACEHOLDER_MARKERS):
+            problems.append("ALERT_CHANNELS has bark: set BARK_DEVICE_KEY (the key the Bark app shows on its first screen).")
+    if mode not in BARK_MODES:
+        problems.append(f"BARK_ENCRYPTION_MODE={mode!r} is not one of: cbc, gcm (set the same in the Bark app).")
+    if enc_key and (len(enc_key) not in (16, 24, 32) or not enc_key.isascii()):
+        problems.append("BARK_ENCRYPTION_KEY must be 16, 24 or 32 plain characters (AES-128/192/256), the same as in the Bark app.")
+    return channels, {"bark_server": server, "bark_device_key": device_key, "bark_encryption_key": enc_key,
+                      "bark_encryption_mode": mode}
+
+
+def _valid_bark_url(server: str) -> bool:
+    """A URL httpx can post to: a host with no spaces, a numeric port (review of v15-alerts: `http://pc:80a` passed)."""
+    import httpx  # the Bridge depends on it already (bridge/alerts.py)
+
+    try:
+        url = httpx.URL(server)
+        port = url.port
+    except Exception:
+        return False
+    host = url.host or ""
+    # httpx lower-cases the scheme, so HTTPS:// passes (review r2 N5); a port outside 1-65535 does not.
+    return (url.scheme in ("http", "https") and bool(host) and "%" not in host and " " not in server
+            and (port is None or 1 <= port <= 65535))

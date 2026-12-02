@@ -78,6 +78,7 @@ struct PetComplicationView: View {
                         Text("\(snap.needsReply) need\(snap.needsReply == 1 ? "s" : "") you").font(.system(.body, design: .rounded))
                         if !snap.names.isEmpty {
                             Text(snap.names.prefix(2).joined(separator: ", ")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                .privacySensitive()  // spec 20.1 T4: no names on a locked Watch
                         }
                     } else {
                         Text(snap.approvals > 0 ? "\(snap.approvals) to approve" : "All caught up")
@@ -120,5 +121,6 @@ struct AmikaPetComplication: Widget {
 struct AmikaComplicationBundle: WidgetBundle {
     var body: some Widget {
         AmikaPetComplication()
+        TalkControl()
     }
 }

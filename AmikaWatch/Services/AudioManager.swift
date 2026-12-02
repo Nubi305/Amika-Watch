@@ -10,8 +10,8 @@ final class MicRecorder: @unchecked Sendable {
     private let lock = NSLock()
     private var converter: AVAudioConverter?
     private var pending = Data()
-    private var heardVoice = false
-    private var lastVoiceAt = Date()
+    /// VAD and the level meter (AmikaCore VoiceActivity: the meter is held still for the first second).
+    private var activity = VoiceActivity(startedAt: 0)
     /// D-47: the upload is 16 kHz mono PCM16. The mic runs at the hardware's own rate (the input node's tap must use
     /// its format), and AVAudioConverter does the sample-rate conversion only, as it already did to 24 kHz before;
     /// AlwaysListeningEngine records its wake snippets at 16 kHz the same way.
@@ -22,6 +22,8 @@ final class MicRecorder: @unchecked Sendable {
     var onChunk: (@Sendable (Data) -> Void)?
     /// Called once after 1.5 s of silence following speech (spec 4.6 VAD).
     var onSilence: (@Sendable () -> Void)?
+    /// The mic level, 0...1, for the meter; on the audio thread.
+    var onLevel: (@Sendable (Double) -> Void)?
 
     func start() throws {
         let input = engine.inputNode
@@ -30,8 +32,7 @@ final class MicRecorder: @unchecked Sendable {
         converter = AVAudioConverter(from: format, to: output)
         lock.withLock {
             pending = Data()
-            heardVoice = false
-            lastVoiceAt = Date()
+            activity = VoiceActivity(startedAt: Date().timeIntervalSince1970)
         }
         input.installTap(onBus: 0, bufferSize: 1_024, format: format) { [weak self] buffer, _ in
             self?.consume(buffer)
@@ -66,15 +67,9 @@ final class MicRecorder: @unchecked Sendable {
         for i in 0..<count { peak = max(peak, abs(Int32(samples[i]))) }
 
         var ready: [Data] = []
-        var silent = false
+        var reading = VoiceActivity.Reading(level: 0, speechEnded: false)
         lock.withLock {
-            if peak > 1_500 {
-                heardVoice = true
-                lastVoiceAt = Date()
-            } else if heardVoice, Date().timeIntervalSince(lastVoiceAt) >= 1.5 {
-                silent = true
-                heardVoice = false
-            }
+            reading = activity.feed(peak: peak, at: Date().timeIntervalSince1970)
             pending.append(bytes)
             while pending.count >= AudioFormat.uploadChunkBytes {
                 ready.append(pending.prefix(AudioFormat.uploadChunkBytes))
@@ -82,7 +77,8 @@ final class MicRecorder: @unchecked Sendable {
             }
         }
         for chunk in ready { onChunk?(Data(chunk)) }
-        if silent { onSilence?() }
+        onLevel?(reading.level)
+        if reading.speechEnded { onSilence?() }
     }
 }
 
@@ -180,6 +176,26 @@ final class VoicePlayer: NSObject {
     func stop() {
         reset()
         onFinished?()
+    }
+
+    // Voice at :00 follow-up (spec 16.4-e): AirPods lost mid-reply pause her until the user picks the Watch speaker.
+    var isSpeaking: Bool { node.isPlaying || speech.isSpeaking }
+
+    func pauseForRoute() {
+        if node.isPlaying { node.pause() }
+        if speech.isSpeaking { speech.pauseSpeaking(at: .word) }
+    }
+
+    /// Continues where she paused, on whatever output the system now uses (the Watch speaker).
+    func resumeAfterRoute() {
+        if speech.isPaused { speech.continueSpeaking() }
+        guard scheduled > 0 else { return }
+        do {
+            if !engine.isRunning { try engine.start() }  // a route change can stop the engine
+            node.play()
+        } catch {
+            onFailed?()
+        }
     }
 
     private func bufferDone() {

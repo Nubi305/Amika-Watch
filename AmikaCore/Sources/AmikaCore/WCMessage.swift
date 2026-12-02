@@ -32,12 +32,19 @@ public enum WCMessage: Sendable, Equatable {
     case sendToPhone(PhoneHandoff)
     case quickIdea(QuickIdea)
     case quickIdeaAck(id: String, timestamp: TimeInterval)
+    /// iPhone -> Watch: Delete All My Amika Data (spec 20.2, RT-13): forget the cached digest, the last line and
+    /// every other store the Watch keeps (DeleteAll.swift).
+    case deleteAll(id: String, timestamp: TimeInterval)
+    /// iPhone -> Watch: speech has ended in this Talk turn's audio (VoiceCapture.swift PhoneSpeechEnd).
+    case speechEnded(id: String, timestamp: TimeInterval)
     // v1.5 approvals and helper jobs (Approvals.swift)
     case approvalsRequest(id: String, timestamp: TimeInterval)
     case approvalsPush(ApprovalsPush)
     case approvalDecision(ApprovalDecisionAsk)
     case jobStop(JobStopAsk)
     case actionResult(ActionResultPush)
+    case momentRequest(MomentAsk)  // heart & rituals (Moments.swift)
+    case momentPush(MomentPush)
     case unknown(type: String)
 
     public var type: String {
@@ -62,11 +69,15 @@ public enum WCMessage: Sendable, Equatable {
         case .sendToPhone: "send_to_phone"
         case .quickIdea: "quick_idea"
         case .quickIdeaAck: "quick_idea_ack"
+        case .deleteAll: "delete_all"
+        case .speechEnded: "speech_ended"
         case .approvalsRequest: "approvals_request"
         case .approvalsPush: "approvals_push"
         case .approvalDecision: "approval_decision"
         case .jobStop: "job_stop"
         case .actionResult: "action_result"
+        case .momentRequest: "moment_request"
+        case .momentPush: "moment_push"
         case .unknown(let type): type
         }
     }
@@ -152,6 +163,9 @@ public struct TalkReplyChunk: Sendable, Equatable {
     public var timestamp: TimeInterval
     /// Lite Amika (docs/LITE.md): the optional `mode` key, "full" when absent. Written only for lite replies.
     public var mode: ReplyMode = .full
+    /// Lite Amika's lip-sync (LipSync.frames, one byte per 25 ms of the audio), on the first chunk only. Optional
+    /// `mouth` key; absent: the mouth flaps as before.
+    public var mouth: LipSync?
 
     public init(id: String, sessionId: String, textChunk: String, textIsFinal: Bool, audioChunk: Data?, audioChunkIndex: Int,
                 audioTotalChunks: Int, audioIsFinal: Bool, avatarState: String, fallback: Bool, error: String, timestamp: TimeInterval) {
@@ -227,11 +241,25 @@ public struct DigestPush: Sendable, Equatable {
         self.moreCount = moreCount
     }
 
-    /// The Watch's copy: at most 10 items, snippets only (spec 2.7, 4.9).
+    /// The Watch's copy: at most 10 items, snippets only, each at most 120 characters (spec 2.7, 4.9, 16.6).
     public init(id: String, digest: DigestResponse, timestamp: TimeInterval) {
+        let items = digest.items.prefix(10).map { item -> DigestItem in
+            var cut = item
+            cut.snippet = Self.watchSnippet(item.snippet)
+            return cut
+        }
         self.init(id: id, digestId: digest.digestId, timestamp: timestamp, needsReplyCount: digest.needsReplyCount,
-                  waitingCount: digest.waitingCount, items: Array(digest.items.prefix(10)), summary: digest.summary,
+                  waitingCount: digest.waitingCount, items: items, summary: digest.summary,
                   moreCount: digest.moreCount + max(0, digest.items.count - 10))
+    }
+
+    /// Spec 16.6: "Do NOT include full body on Watch, only snippet 120 chars." The Bridge sends up to 200 (25.4).
+    public static let watchSnippetMax = 120
+
+    /// At most `watchSnippetMax` characters (grapheme clusters, so an emoji is never split), ending in "…" when cut.
+    public static func watchSnippet(_ text: String) -> String {
+        guard text.count > watchSnippetMax else { return text }
+        return String(text.prefix(watchSnippetMax - 1)).trimmingCharacters(in: .whitespaces) + "…"
     }
 }
 
@@ -339,6 +367,7 @@ extension WCMessage {
                   "timestamp": m.timestamp]
             if let chunk = m.audioChunk { d["audio_chunk"] = chunk }
             if m.mode != .full { d["mode"] = m.mode.rawValue }
+            if let mouth = m.mouth, !mouth.frames.isEmpty { d["mouth"] = Data(mouth.frames) }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
         case .lookReply(let m):
@@ -378,10 +407,12 @@ extension WCMessage {
         case .quickIdea(let m):
             d += ["id": m.id, "text": m.text, "created_at": m.createdAt.timeIntervalSince1970,
                   "timestamp": m.createdAt.timeIntervalSince1970]
-        case .quickIdeaAck(let id, let timestamp):
+        case .quickIdeaAck(let id, let timestamp), .deleteAll(let id, let timestamp), .speechEnded(let id, let timestamp):
             d += ["id": id, "timestamp": timestamp]
         case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
             d += approvalsDictionary() ?? [:]
+        case .momentRequest, .momentPush:
+            d += momentsDictionary() ?? [:]
         case .unknown:
             break
         }
@@ -416,6 +447,10 @@ extension WCMessage {
                 error: r.string("error") ?? "", timestamp: ts))
             if case .talkReply(var reply) = self, let mode = r.string("mode").flatMap(ReplyMode.init(rawValue:)) {
                 reply.mode = mode
+                self = .talkReply(reply)
+            }
+            if case .talkReply(var reply) = self, let mouth = d["mouth"] as? Data, !mouth.isEmpty {
+                reply.mouth = LipSync(frames: Array(mouth))
                 self = .talkReply(reply)
             }
         case "look_request":
@@ -470,7 +505,17 @@ extension WCMessage {
         case "quick_idea_ack":
             guard !id.isEmpty else { return nil }
             self = .quickIdeaAck(id: id, timestamp: ts)
+        case "delete_all":
+            self = .deleteAll(id: id, timestamp: ts)
+        case "speech_ended":
+            guard !id.isEmpty else { return nil }
+            self = .speechEnded(id: id, timestamp: ts)
         default:
+            if let decoded = WCMessage.momentsMessage(type: type, d) {
+                guard let message = decoded else { return nil }
+                self = message
+                return
+            }
             if let decoded = WCMessage.approvalsMessage(type: type, d) {
                 guard let message = decoded else { return nil }
                 self = message
@@ -583,7 +628,8 @@ public enum LabWire: Sendable, Equatable {
     /// iPhone -> Watch: the iPhone's marks for one Talk turn (iPhone clock).
     case talkMarks(LabTalkPhoneMarks)
     /// Watch -> iPhone: a finished Watch check, for the report on the iPhone. JSON of `LabResult`.
-    case result(id: String, json: Data)
+    /// `watchOS` ("watchOS 26.1"): the Watch says what it runs, so the report is not "Watch: unknown".
+    case result(id: String, json: Data, watchOS: String? = nil)
 
     public var type: String {
         switch self {
@@ -608,8 +654,9 @@ public enum LabWire: Sendable, Equatable {
             d += ["id": m.talkId, "received": m.received, "bridge_sent": m.bridgeSent, "bridge_replied": m.bridgeReplied,
                   "reply_sent": m.replySent]
             for (stage, ms) in m.serverTiming { d["server_\(stage)_ms"] = ms }
-        case .result(let id, let json):
+        case .result(let id, let json, let watchOS):
             d += ["id": id, "result": json]
+            if let watchOS { d["watch_os"] = watchOS }
         }
         return d
     }
@@ -636,7 +683,7 @@ public enum LabWire: Sendable, Equatable {
                                                 serverTiming: timing))
         case "lab_result":
             guard let json = d["result"] as? Data else { return nil }
-            self = .result(id: id, json: json)
+            self = .result(id: id, json: json, watchOS: r.string("watch_os"))
         default:
             return nil
         }

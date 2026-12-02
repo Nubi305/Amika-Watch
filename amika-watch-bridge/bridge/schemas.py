@@ -236,6 +236,10 @@ class BridgeSettings(BaseModel):
     wake_phrase: str = Field(default="Hey Amika", min_length=3, max_length=40)
     listening_battery_floor: int = Field(default=20, ge=0, le=100)
     listening_device: Literal["watch", "phone", "both"] = "watch"
+    # Heart & rituals (bridge/moments.py): one toggle per moment, default on.
+    moment_morning_enabled: bool = True
+    moment_stress_enabled: bool = True
+    moment_bedtime_enabled: bool = True
 
 
 class SettingsRequest(BaseModel):

@@ -29,7 +29,8 @@ final class InteractionUITests: XCTestCase {
         XCTAssertTrue(trace.waitForExistence(timeout: 5))
         XCTAssertEqual(trace.label, "held: Listening...")
         let stopped = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", "Listening, double-tap to send"), object: area)
-        XCTAssertEqual(XCTWaiter().wait(for: [stopped], timeout: 5), .completed, "listening must stop when the finger is up")
+        // Review r2 B2: promptly, i.e. after the 0.3 s stop tail, not at the 15 s cap.
+        XCTAssertEqual(XCTWaiter().wait(for: [stopped], timeout: 2), .completed, "listening must stop when the finger is up")
         screenshot(app, "home-after-hold")
 
         // #17: the Quick Idea button is on Home and opens the idea screen.
@@ -39,5 +40,20 @@ final class InteractionUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["quickIdeaField"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["saveIdeaButton"].exists)
         screenshot(app, "quick-idea")
+
+        // Review r2 B2: on the Talk screen a second tap sends the turn, and listening ends promptly (0.3 s tail).
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Talk, double-tap to talk to Amika"].firstMatch.tap()
+        let talk = app.buttons["talkButton"]
+        XCTAssertTrue(talk.waitForExistence(timeout: 10))
+        talk.tap()
+        let state = app.staticTexts["talkStateLabel"]
+        XCTAssertTrue(state.waitForExistence(timeout: 5))
+        let listening = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Listening..."), object: state)
+        XCTAssertEqual(XCTWaiter().wait(for: [listening], timeout: 5), .completed)
+        talk.tap()
+        let sent = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", "Listening..."), object: state)
+        XCTAssertEqual(XCTWaiter().wait(for: [sent], timeout: 2), .completed, "tap-to-send must end listening promptly")
+        screenshot(app, "talk-after-tap-to-send")
     }
 }

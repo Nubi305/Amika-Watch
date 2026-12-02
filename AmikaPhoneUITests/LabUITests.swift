@@ -10,6 +10,9 @@ final class PhoneLabUITests: XCTestCase {
         "digest_fetch", "look_end_to_end",
         "battery_watch", "battery_phone", "battery_watch_extra_4h", "battery_phone_extra_4h", "battery_watch_8h",
         "wake_word_test", "wake_false", "mcp_read",
+        "snippets_per_hour_ungated", "snippets_per_hour_gated", "speech_gate_chunk_ms", "speech_gate_cpu_ms",
+        "wake_false_analyzer", "wake_false_sfspeech",
+        "kokoro_synthesis_ms",
     ]
 
     private func openLab() -> XCUIApplication {
@@ -52,12 +55,27 @@ final class PhoneLabUITests: XCTestCase {
         screenshot(app, "lab-bottom")
     }
 
+    /// The false-wake comparison (wake_false_analyzer / wake_false_sfspeech) starts and stops from the Lab.
+    func testWakeComparisonStartsAndStops() {
+        let app = openLab()
+        let start = app.buttons["Start comparing"], stop = app.buttons["Stop comparing"]
+        for _ in 0..<12 where !start.exists && !stop.exists { app.swipeUp() }
+        if stop.exists { stop.tap() }  // left running by an earlier run on this simulator
+        XCTAssertTrue(start.waitForExistence(timeout: 5), "no Start comparing in the Lab")
+        start.tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 5), "Start comparing did not start the comparison")
+        XCTAssertTrue(app.staticTexts["lab.wakeTally"].label.hasPrefix("0 snippets"))
+        stop.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+    }
+
     func testLabPassesTheAccessibilityAudit() throws {
         let app = openLab()
+        AuditRules.settle(app)
+        // Lab is pushed inside Settings, so the tab bar is still on screen (AuditRules.swift).
+        let tabBar = app.tabBars.firstMatch.frame
         try app.performAccessibilityAudit { issue in
-            let element = issue.element
-            print("AUDIT [Lab] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' type=\(element?.elementType.rawValue ?? 0) frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)")
-            return false
+            AuditRules.handle(issue, prefix: "AUDIT", screen: "Lab", tabBar: tabBar)
         }
     }
 }
