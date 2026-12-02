@@ -1,7 +1,7 @@
 # Amika on the Mac
 
 Decision D-52: the user has a Mac laptop and no Windows PC, so the desktop companion is a native macOS app. It is the
-`AmikaMac` target in `project.yml` (SwiftUI and AppKit, macOS 26, App Sandbox on). It talks to the Bridge on the same
+`AmikaMac` target in `project.yml` (SwiftUI and AppKit; runs on macOS Sequoia 15.0 and later, built with Xcode 26.3, D-61; App Sandbox on). It talks to the Bridge on the same
 Mac directly through AmikaCore's `BridgeClient`; there is no web page inside it.
 
 How to build and run it, for someone who has never used Xcode: [BUILD_ON_MAC.md](BUILD_ON_MAC.md), section 4.
@@ -106,7 +106,7 @@ A reply is sent only from the "Yes, send" button of the confirmation that names 
 
 ## CI
 
-`.github/workflows/mac-app.yml`: builds `AmikaMac` and runs `AmikaMacUITests` on a macOS 26 runner. It runs on
+`.github/workflows/mac-app.yml`: builds `AmikaMac` and runs `AmikaMacUITests` on a `macos-15` runner (Xcode 26.3, the user's toolchain, D-61). It runs on
 demand, on main, and on `claude/v15-desktop`; on the lead branch it only builds. The UI tests launch the app with
 `-AmikaUITest`: a pretend Bridge with made-up mail (`AmikaMac/MacStub.swift`), no Keychain, microphone, hotkey or
 notifications. They run Apple's accessibility audit on every section of the full window (light, and Home and

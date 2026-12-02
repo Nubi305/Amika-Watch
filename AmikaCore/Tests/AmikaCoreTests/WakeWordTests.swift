@@ -524,6 +524,33 @@ struct ListeningReviewFixTests {
         _ = m.handle(.captureStarted, now: 0)
     }
 
+    /// N11: a snippet that is checked and does not match sends no status to the other device; a wake, a pause and a
+    /// change of pause reason still do.
+    @Test func aCheckedSnippetSendsNoStatus() {
+        var m = ListeningMachine()
+        Self.listening(&m)
+        var keys: [String] = []
+        func note() {
+            let key = m.state.statusKey + "\(m.counters.wakes)"
+            if keys.last != key { keys.append(key) }
+        }
+        note()
+        for t in stride(from: 10.0, through: 50, by: 10) {
+            _ = m.handle(.snippetReady(verifierReachable: true), now: t)
+            note()  // verifying: one tick or several, the same key
+            note()
+            _ = m.handle(.verified(matched: false), now: t + 1)
+            note()
+        }
+        #expect(keys == ["listening0"])
+        _ = m.handle(.snippetReady(verifierReachable: true), now: 60)
+        _ = m.handle(.verified(matched: true), now: 61)
+        note()
+        #expect(keys.count == 2 && keys[1].hasPrefix("triggered"))
+        #expect(ListeningState.paused(.lowBattery).statusKey != ListeningState.paused(.interrupted).statusKey)
+        #expect(ListeningState.verifying(since: 3).statusKey == ListeningState.listening.statusKey)
+    }
+
     /// B2: Listen on = iPhone. The Watch's mic stays off, but a wake the iPhone heard starts the turn on the Watch.
     @Test func phoneOnlyListeningStillStartsTheTurnOnTheWatch() {
         var m = ListeningMachine()

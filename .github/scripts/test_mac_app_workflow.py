@@ -36,3 +36,11 @@ def test_one_macos_job_with_a_time_limit():
     jobs = load()["jobs"]
     assert list(jobs) == ["mac"]
     assert jobs["mac"]["runs-on"].startswith("macos") and jobs["mac"]["timeout-minutes"] <= 60
+
+
+def test_built_with_the_users_toolchain_for_macos_sequoia():
+    """D-61: the user's Mac cannot run macOS Tahoe, so the app targets macOS 15.0 and CI uses the Xcode 26.3 runner."""
+    assert load()["jobs"]["mac"]["runs-on"] == "macos-15"
+    project = yaml.safe_load((WORKFLOW.parents[2] / "project.yml").read_text(encoding="utf-8"))
+    assert project["options"]["deploymentTarget"]["macOS"] == "15.0"
+    assert "deploymentTarget" not in project["targets"]["AmikaMac"]
