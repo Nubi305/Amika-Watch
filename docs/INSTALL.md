@@ -103,6 +103,11 @@ continues whatever was left. What it does, in order:
    A line that is not `ok` says what is missing, and "Next step" says the one thing to do about it. See this list
    again at any time, changing nothing: `./setup-mac.sh --check`.
 
+   On B-lite (every Intel Mac) the `Her voice` line is a real test: the script asks the stock voice to speak one
+   short line and reads `ok  spoke a test line: 1.4 s of sound, made in 2.1 s` only when sound came back (it is not
+   played and not kept). `PROBLEM` there means the voice answers but cannot speak; `~/Library/Logs/Amika/brain.log`
+   says why. The first line after a start is the slowest.
+
 **Option A (32 GB or more), exactly as the study lists it.** `./setup-mac.sh --tier a` runs OpenAmika's
 `scripts/setup_core.py` **without `--cpu`** (on a Mac that flag asks for PyTorch builds the Mac path does not use),
 then sets in OpenAmika's `settings.json`: `speech_device` `cpu`, the memory embedder `device` `cpu` and `dtype`

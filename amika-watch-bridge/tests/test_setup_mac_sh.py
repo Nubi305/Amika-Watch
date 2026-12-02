@@ -56,7 +56,10 @@ case "$1" in
     load) touch "$FAKE_STATE/loaded/$(basename "$last" .plist)"
           # a loaded brain answers at once, unless the test wants a slow one
           case "$(basename "$last" .plist)" in com.amika.brain|com.amika.openamika)
-              [ -n "${FAKE_BRAIN_SLOW:-}" ] || touch "$FAKE_STATE/up/brain" ;; esac ;;
+              [ -n "${FAKE_BRAIN_SLOW:-}" ] || touch "$FAKE_STATE/up/brain"
+              # in B-lite her brain serves the stock voice on :8002 itself
+              if [ -z "${FAKE_BRAIN_SLOW:-}${FAKE_VOICE_DOWN:-}" ] && grep -q "AMIKA_BRAIN_VOICE=kokoro\|<string>kokoro</string>" "$last" 2>/dev/null; then
+                  touch "$FAKE_STATE/up/voice"; fi ;; esac ;;
     unload) rm -f "$FAKE_STATE/loaded/$(basename "$last" .plist)" ;;
     list) [ -e "$FAKE_STATE/loaded/$2" ] || exit 1 ;;
 esac""",
@@ -96,7 +99,10 @@ esac""" % COMMIT,
     "fake-uv": """echo "uv $*" >> "$FAKE_LOG"
 case "$1 $2" in
     "python find") echo "$FAKE_BIN/python311" ;;
-    "sync --locked"|"venv --quiet") mkdir -p .venv/bin; printf '#!/bin/sh\\n' > .venv/bin/python; chmod 755 .venv/bin/python ;;
+    "sync --locked"|"venv --quiet") mkdir -p .venv/bin
+        # her brain's Python: asked to run voice_check.py it answers what the test says the voice did
+        printf '#!/bin/sh\\ncase "$*" in *voice_check.py*) echo "brain-python voice_check" >> "$FAKE_LOG"; echo "${FAKE_VOICE_SAYS-ok 2.1 1.4}" ;; esac\\n' > .venv/bin/python
+        chmod 755 .venv/bin/python ;;
 esac""",
     # OpenAmika's installers, as far as setup-mac.sh can tell them apart: setup_tts.py asks for "yes" on its own
     # stdin (the person's keyboard) unless her files are already there; setup_core.py makes envs/ and settings.json.
@@ -140,6 +146,7 @@ def mac(tmp_path):
     (repo / "amika-watch-bridge" / "install.sh").write_text(FAKE_BRIDGE_INSTALL)
     (repo / "amika-watch-bridge" / "install_helper.py").write_text("")
     shutil.copy(REPO / "amika-watch-bridge" / "art_unpack.py", repo / "amika-watch-bridge" / "art_unpack.py")
+    shutil.copy(REPO / "amika-watch-bridge" / "voice_check.py", repo / "amika-watch-bridge" / "voice_check.py")
     bin_dir = tmp_path / "fakebin"
     bin_dir.mkdir()
     for name, body in FAKES.items():
@@ -367,7 +374,7 @@ def test_b_lite_never_touches_her_voice(mac):
     add_brain(mac)
     result = run(mac, typed="y\nn\n", FAKE_MEM=8 * GB)
     assert not any(c.startswith(("python311", "git")) for c in calls(mac))
-    assert "Her voice     stock     B-lite speaks with a stock voice (Kokoro), not Amika's own" in result.stdout
+    assert "Her voice     ok        spoke a test line" in result.stdout and "the stock voice (Kokoro), not Amika's own" in result.stdout
     assert agents(mac) == ["com.amika.brain.plist"]
     plist = (mac["home"] / "Library/LaunchAgents/com.amika.brain.plist").read_text()
     assert "<key>AMIKA_BRAIN_VOICE</key><string>kokoro</string>" in plist and "OPENAMIKA_DIR" not in plist
@@ -707,7 +714,7 @@ def test_speech_packages_that_do_not_install_leave_her_brain_for_typed_chat_and_
     assert "Her brain answers typed messages only on this Mac for now" in result.stdout
     uv.write_text(working)  # a later copy of the folder whose packages install: the next run repairs it
     again = run(mac, "--yes", **INTEL)
-    assert line(again, "Her voice").split()[2] == "stock"
+    assert line(again, "Her voice").split()[2] == "ok"
 
 
 def test_look_uses_her_model_when_it_can_see_and_stays_off_with_a_reason_when_it_cannot(mac):
@@ -1130,3 +1137,52 @@ def test_check_refuses_an_art_pack_and_the_flag_needs_its_value(mac):
     assert run(mac, "--check", "--art-pack", "x.zip").returncode == 1
     result = run(mac, "--art-pack")
     assert result.returncode == 1 and "--art-pack needs a value" in result.stderr
+
+
+# ------------------------------------------------------------------ her voice in B-lite is a real check
+def lite(mac, **env):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    return run(mac, "--yes", "--tier", "b-lite", **env)
+
+
+def test_b_lite_voice_is_ok_only_when_it_spoke_a_test_line(mac):
+    result = lite(mac)
+    voice = line(result, "Her voice")
+    assert voice.split()[2] == "ok" and "1.4 s of sound, made in 2.1 s" in voice and "not Amika's own" in voice
+    assert "brain-python voice_check" in calls(mac)
+
+
+@pytest.mark.parametrize("says, shown", [
+    ("timeout 60", "did not speak a test line within 60 s"),
+    ("error RuntimeError: could not voice this sentence", "could not speak a test line (error RuntimeError"),
+    ("unreachable", "could not speak a test line (unreachable)"),
+    ("", "could not speak a test line (the check did not run)"),
+])
+def test_b_lite_voice_that_does_not_speak_is_a_problem_with_a_next_step(mac, says, shown):
+    (mac["state"] / "up" / "voice").touch()
+    result = lite(mac, FAKE_VOICE_SAYS=says)
+    voice = line(result, "Her voice")
+    assert voice.split()[2] == "PROBLEM" and shown in voice
+    assert "brain.log" in result.stdout.split("Next step:")[1]
+
+
+def test_b_lite_voice_not_answering_yet_is_starting_and_no_line_is_asked_for(mac):
+    result = lite(mac, FAKE_VOICE_DOWN=1)
+    assert line(result, "Her voice").split()[2] == "starting"
+    assert "brain-python voice_check" not in calls(mac)
+
+
+def test_b_lite_without_her_brain_installed_keeps_the_plain_stock_line(mac):
+    result = run(mac, "--yes", "--tier", "b-lite")
+    assert line(result, "Her voice").split()[2] == "stock"
+
+
+def test_the_intel_talk_step_is_on_demand_only_and_never_prints_the_key():
+    import yaml
+
+    steps = yaml.safe_load((REPO / ".github/workflows/setup-mac-intel.yml").read_text())["jobs"]["setup-mac-intel"]["steps"]
+    talk = next(s for s in steps if s.get("name", "").startswith("one Talk through the Bridge"))
+    assert talk["if"] == "github.event_name == 'workflow_dispatch'" and talk["continue-on-error"] is True
+    assert "/talk" in talk["run"] and "X-API-Key" in talk["run"] and "not measured" in talk["run"]
+    assert not re.search(r"(print|echo)[^\n]*\bkey\b", talk["run"]) and "cat amika-watch-bridge/.env" not in talk["run"]
