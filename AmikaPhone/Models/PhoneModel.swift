@@ -191,7 +191,8 @@ final class PhoneModel {
                 connectivity.send(.lookReply(answer))
             }
         default:
-            break
+            SparksModel.shared.attach(self)  // v1.5 approvals and jobs (SparksView.swift)
+            SparksModel.shared.handle(message)
         }
     }
 

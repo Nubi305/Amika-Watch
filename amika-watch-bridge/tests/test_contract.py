@@ -175,3 +175,29 @@ def test_m6_response_fixtures_match_the_bridge(make_client, auth, settings):
     busy = live.request("DELETE", "/data", json=REQUESTS["delete_request.json"][1], headers=auth)
     assert busy.status_code == 409
     check("delete_response_busy.json", busy.json())
+
+# --- v1.5 approvals and helper jobs (docs/V15_DESIGN.md sections 2, 3), from the mock brain ---
+
+def test_approvals_and_jobs_fixtures_match_the_bridge(settings, log_dir, auth):
+    from fastapi.testclient import TestClient
+
+    from bridge.app import create_app
+    from bridge.logging_setup import setup_logging
+    from bridge.openamika_tools import MockBrainTools
+    from bridge.schemas import ApprovalDecision, JobAction, JobAnswer
+    from bridge.storage import Storage
+    from conftest import NOW
+
+    app = create_app(settings, logger=setup_logging(log_dir, [settings.api_key], to_stdout=False), now=lambda: NOW,
+                     storage=Storage(None))
+    app.state.ctx.state["brain_tools"] = MockBrainTools(now=NOW.timestamp())
+    client = TestClient(app)
+    check("approvals_response.json", client.get("/approvals", headers=auth).json())
+    check("jobs_response.json", client.get("/jobs", headers=auth).json())
+    decision = {"decision": "approve", "text": None}
+    assert ApprovalDecision.model_validate(decision).model_dump() == decision
+    check("approval_decision_request.json", decision)
+    check("job_answer_request.json", JobAnswer(text="Rome").model_dump())
+    check("job_action_request.json", JobAction(server="hermes", job="j-q", text="Rome").model_dump())
+    check("action_result.json", client.post("/approvals/oc-mock01", json={"decision": "approve"}, headers=auth).json())
+    check("action_result_unknown.json", client.post("/approvals/oc-mock01", json={"decision": "approve"}, headers=auth).json())

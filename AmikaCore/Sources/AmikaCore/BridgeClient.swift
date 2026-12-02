@@ -335,3 +335,52 @@ public enum BridgeURLPolicy {
         }
     }
 }
+
+// MARK: - v1.5 approvals and helper jobs (docs/V15_DESIGN.md sections 2, 3)
+
+extension BridgeClient {
+    public func approvals() async throws -> ApprovalsResponse {
+        let response = try await send("GET", "approvals")
+        try Self.check(response, allow: [200])
+        return try Self.decode(ApprovalsResponse.self, response.body)
+    }
+
+    /// The user's decision. 404 (unknown or expired), 409 (already decided or IoT statement not accepted) and 502
+    /// (brain down) come back as an `ActionResult` with `ok == false`, so the caller can say why.
+    public func decide(approvalId: String, _ decision: ApprovalChoice, text: String? = nil) async throws -> ActionResult {
+        let path = "approvals/" + Self.pathSegment(approvalId)
+        let response = try await send("POST", path, body: try Self.encode(ApprovalDecisionRequest(decision: decision, text: text)))
+        try Self.check(response, allow: [200, 404, 409, 410, 502])
+        return try Self.decode(ActionResult.self, response.body)
+    }
+
+    public func jobs() async throws -> JobsResponse {
+        let response = try await send("GET", "jobs")
+        try Self.check(response, allow: [200])
+        return try Self.decode(JobsResponse.self, response.body)
+    }
+
+    /// The job is named in the body (POST /jobs/stop), not the path: the Bridge's router decodes "%2F" before it
+    /// matches a route, so a "/" in a job id would never arrive in a path segment (review N8).
+    public func stopJob(server: String, job: String) async throws -> ActionResult {
+        let response = try await send("POST", "jobs/stop", body: try Self.encode(JobActionRequest(server: server, job: job)))
+        try Self.check(response, allow: [200, 404, 422, 502])
+        return try Self.decode(ActionResult.self, response.body)
+    }
+
+    public func answerJob(server: String, job: String, text: String) async throws -> ActionResult {
+        let response = try await send("POST", "jobs/answer",
+                                      body: try Self.encode(JobActionRequest(server: server, job: job, text: text)))
+        try Self.check(response, allow: [200, 404, 422, 502])
+        return try Self.decode(ActionResult.self, response.body)
+    }
+
+    /// One URL path segment: everything but unreserved characters is percent-encoded. Fine for approval ids (letters,
+    /// digits, "-", "_", "."); not for names that may hold a "/" (the Bridge's router decodes "%2F" first): those go
+    /// in a body.
+    static func pathSegment(_ text: String) -> String {
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        return text.addingPercentEncoding(withAllowedCharacters: allowed) ?? text
+    }
+}
