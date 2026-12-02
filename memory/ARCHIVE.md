@@ -29,3 +29,10 @@ Why: the user chose this over attaching their Mac or keeping code unpushed; it k
 **Superseded 2026-12-02:** replaced by D-010
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+## D-021 ipa.yml gate: branch pushes build only when ipa.yml/check_ipa.py change
+A push paths filter would also filter main, so a Linux gate job decides: main and workflow_dispatch always build; a claude/** push builds only when it changes .github/workflows/ipa.yml or .github/scripts/check_ipa.py (workflow_dispatch works only for workflows on the default branch).
+
+**Superseded 2026-12-02:** replaced by D-022
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
