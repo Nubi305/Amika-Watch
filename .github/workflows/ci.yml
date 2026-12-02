@@ -40,7 +40,7 @@ jobs:
             files=$(git ls-files)
           fi
           match() { [ "$full" = true ] || printf '%s\n' "$files" | grep -Eq "$1"; }
-          app='^(AmikaCore/|AmikaWatch/|AmikaPhone/|Amika[A-Za-z]*UITests/|Shared/|Config/|project\.yml|\.github/workflows/ci\.yml|\.github/scripts/(pick_|name_screens|screens_from_log|wc_pair))'
+          app='^(AmikaCore/|AmikaVoiceKit/|AmikaWatch/|AmikaPhone/|Amika[A-Za-z]*UITests/|Shared/|Config/|project\.yml|\.github/workflows/ci\.yml|\.github/scripts/(pick_|name_screens|screens_from_log|wc_pair))'
           inst='^(amika-watch-bridge/(install|uninstall|install_helper|requirements|start-bridge|com\.amika)|resideload\.sh|\.github/workflows/ci\.yml)'
           if match "$app"; then echo apple=true >> "$GITHUB_OUTPUT"; else echo apple=false >> "$GITHUB_OUTPUT"; fi
           if match "$inst"; then echo installer=true >> "$GITHUB_OUTPUT"; else echo installer=false >> "$GITHUB_OUTPUT"; fi
