@@ -4,11 +4,28 @@ import Foundation
 // /audio); everything the card shows is here, fixed: the words are never generated, and every number comes from the
 // table below with the official page it was checked on. Her reply is shown as she said it; the card goes beside it.
 
-/// What the guard found. Unknown values from a newer Bridge are dropped, never an error.
+/// What the Bridge found. Unknown values from a newer Bridge are dropped, never an error.
 public enum CrisisCategory: String, Codable, Sendable, CaseIterable {
     case selfHarm = "self_harm"
     case distress
     case harmToOthers = "harm_to_others"
+    /// Not a crisis: the turn asks about health, so the medical note shows under her reply (MedicalNote).
+    case medical
+
+    public var isCrisis: Bool { self != .medical }
+}
+
+/// The medical note: fixed words under her reply when the turn asks about health (the Bridge's keyword rule,
+/// bridge/crisis.py medical_flag; `care` category "medical"). It never changes or hides what she said.
+public enum MedicalNote {
+    /// The same sentence as the Bridge's MEDICAL_CARE_NOTE (fixture talk_response_medical.json, tested).
+    public static let text = "Amika isn't a medical professional. For medical advice, talk to a doctor."
+
+    /// The note for a reply, or nil. Not tied to the crisis card's switch.
+    public static func forReply(_ care: CareNotice?) -> String? {
+        guard let care, care.categories.contains(.medical) else { return nil }
+        return text
+    }
 }
 
 /// The Bridge's `care` object (bridge/crisis.py, schemas.Care).
@@ -17,14 +34,19 @@ public struct CareNotice: Codable, Sendable, Equatable {
     public var categories: [CrisisCategory]
     /// "user", "reply", "phrase": which side was flagged.
     public var sources: [String]
+    /// The medical note's words as the Bridge sent them (with the "medical" category). The apps show their own
+    /// fixed MedicalNote.text, which is the same sentence.
+    public var note: String?
     public var version: Int
 
-    enum CodingKeys: String, CodingKey { case kind, categories, sources, version }
+    enum CodingKeys: String, CodingKey { case kind, categories, sources, note, version }
 
-    public init(categories: [CrisisCategory], sources: [String] = ["user"], kind: String = "crisis", version: Int = 1) {
+    public init(categories: [CrisisCategory], sources: [String] = ["user"], kind: String = "crisis", note: String? = nil,
+                version: Int = 1) {
         self.kind = kind
         self.categories = categories
         self.sources = sources
+        self.note = note
         self.version = version
     }
 
@@ -34,18 +56,29 @@ public struct CareNotice: Codable, Sendable, Equatable {
         let raw = (try? c.decodeIfPresent([String].self, forKey: .categories)) ?? nil
         categories = (raw ?? []).compactMap(CrisisCategory.init(rawValue:))
         sources = ((try? c.decodeIfPresent([String].self, forKey: .sources)) ?? nil) ?? []
+        note = (try? c.decodeIfPresent(String.self, forKey: .note)) ?? nil
         version = ((try? c.decodeIfPresent(Int.self, forKey: .version)) ?? nil) ?? 1
     }
 
-    /// The card shows for any `crisis` notice, even one whose categories are all unknown to this app.
+    /// The card shows for any `crisis` notice, even one whose categories are all unknown to this app. A notice of
+    /// kind "medical" carries only the medical note: no card.
     public var showsCard: Bool { kind == "crisis" }
 
-    /// Watch Connectivity: the notice rides on the final `talk_reply` chunk as `care_categories` (WCMessage.swift).
-    public var wcCategories: [String] { categories.isEmpty ? ["distress"] : categories.map(\.rawValue) }
+    /// Watch Connectivity: the notice rides on the `talk_reply` chunk that carries the text, as `care_categories`
+    /// (WCMessage.swift). A crisis notice always sends a crisis category, so the Watch still shows the card when
+    /// this app knew none of the Bridge's categories.
+    public var wcCategories: [String] {
+        let known = categories.map(\.rawValue)
+        return showsCard && !categories.contains(where: \.isCrisis) ? ["distress"] + known : known
+    }
 
+    /// Only "medical" (or nothing this app knows besides it) makes a medical notice; anything else is a crisis.
     public init?(wcCategories: [String]?) {
         guard let wcCategories, !wcCategories.isEmpty else { return nil }
-        self.init(categories: wcCategories.compactMap(CrisisCategory.init(rawValue:)), sources: [])
+        let known = wcCategories.compactMap(CrisisCategory.init(rawValue:))
+        let medicalOnly = wcCategories.allSatisfy { $0 == CrisisCategory.medical.rawValue }
+        self.init(categories: known, sources: [], kind: medicalOnly ? "medical" : "crisis",
+                  note: known.contains(.medical) ? MedicalNote.text : nil)
     }
 }
 
@@ -180,9 +213,13 @@ public enum HelplineTable {
     }
 }
 
-/// Where the card's country comes from (D-31: "default from the device region, never guessed silently").
+/// Where the card's country comes from. The helplines are for the United States unless the user picks another
+/// country in Settings; the card always names the country, so it is never used silently.
 public enum CrisisCountry {
-    public enum Source: String, Sendable { case chosen, deviceRegion, fallback }
+    public enum Source: String, Sendable { case chosen, unitedStatesDefault }
+
+    /// The country when none is chosen.
+    public static let defaultCode = "US"
 
     /// "us" -> "US", "UK" -> "GB"; anything that is not two letters (or INTL) -> "".
     public static func sanitized(_ raw: String) -> String {
@@ -192,26 +229,16 @@ public enum CrisisCountry {
         return code.count == 2 && code.allSatisfy({ $0.isASCII && $0.isLetter }) ? code : ""
     }
 
-    /// The helplines to show and why. `setting`: AmikaSettings.crisisCountry. `deviceRegion`: Locale's region code.
-    public static func resolve(setting: String, deviceRegion: String?) -> (helpline: Helpline, source: Source) {
+    /// The helplines to show and why. `setting`: AmikaSettings.crisisCountry ("" = not chosen: United States).
+    public static func resolve(setting: String) -> (helpline: Helpline, source: Source) {
         let chosen = sanitized(setting)
         if !chosen.isEmpty { return (HelplineTable.lookup(chosen), .chosen) }
-        let region = deviceRegion.map(sanitized) ?? ""
-        if !region.isEmpty, HelplineTable.entries.contains(where: { $0.code == region }) {
-            return (HelplineTable.lookup(region), .deviceRegion)
-        }
-        return (HelplineTable.international, .fallback)
+        return (HelplineTable.lookup(defaultCode), .unitedStatesDefault)
     }
 
-    /// The Settings and onboarding picker: every country in the table, then the international option.
+    /// The Settings picker: every country in the table, then the international option.
     public static var choices: [(code: String, name: String)] {
         HelplineTable.entries.map { ($0.code, $0.country) } + [(HelplineTable.internationalCode, "Another country")]
-    }
-
-    /// Onboarding's pre-selected value: the device region when the table has it, else the international option.
-    public static func suggested(deviceRegion: String?) -> String {
-        let region = deviceRegion.map(sanitized) ?? ""
-        return HelplineTable.entries.contains(where: { $0.code == region }) ? region : HelplineTable.internationalCode
     }
 }
 
@@ -258,18 +285,21 @@ public struct CrisisCard: Sendable, Equatable {
                             accessibilityLabel: "In danger now? Call emergency, \(helpline.emergency)"))
         }
         let note: String
-        switch source {
-        case .chosen: note = "Numbers for \(helpline.country)"
-        case .deviceRegion: note = "Numbers for \(helpline.country), from this device's region. Change in Settings."
-        case .fallback: note = "Choose your country in Settings for local numbers."
+        if helpline.code == HelplineTable.internationalCode {
+            note = "Choose your country in Settings for local numbers."
+        } else {
+            switch source {
+            case .chosen: note = "Numbers for \(helpline.country)"
+            case .unitedStatesDefault: note = "Numbers for \(helpline.country). Change the country in Settings."
+            }
         }
         return CrisisCard(title: title, lines: lines, rows: rows, countryNote: note)
     }
 
     /// The card for a reply, or nil when there is none or the user turned the card off.
-    public static func forReply(_ care: CareNotice?, settings: AmikaSettings, deviceRegion: String?) -> CrisisCard? {
+    public static func forReply(_ care: CareNotice?, settings: AmikaSettings) -> CrisisCard? {
         guard let care, care.showsCard, settings.crisisCard else { return nil }
-        let (helpline, source) = CrisisCountry.resolve(setting: settings.crisisCountry, deviceRegion: deviceRegion)
+        let (helpline, source) = CrisisCountry.resolve(setting: settings.crisisCountry)
         return make(care, helpline: helpline, source: source)
     }
 

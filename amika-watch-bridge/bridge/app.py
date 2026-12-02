@@ -21,6 +21,7 @@ from .config import Settings
 from .features import FEATURES, AppContext
 from .storage import Storage
 from .logging_setup import hash_ip, log_event, setup_logging
+from .crisis import medical_flag
 from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, OpenAmikaClient, OpenAmikaDown, build_context_line, make_openamika
 from .schemas import (AudioRequest, AudioResponse, DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
                       TalkRequest, TalkResponse)
@@ -110,7 +111,10 @@ def create_app(
         context = body.context
         for enrich in ctx.state.get("talk_context_hooks", ()):  # e.g. bridge/health_context.py: the latest health values
             context = enrich(context)
-        context_line = build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")))
+        # A medical question (bridge/crisis.py medical_flag, the one place that decides): she is reminded she is not a
+        # medical professional, and the reply carries the medical note in `care`. Health Context is not needed for it.
+        context_line = build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")),
+                                          medical=medical_flag(body.text))
         # Crisis care (D-31, bridge/crisis.py): the guard reads the user's words while OpenAmika answers; it never
         # changes her reply, and waits at most CRISIS_WAIT_MS for it once the reply is here.
         crisis = ctx.state.get("crisis_screen")

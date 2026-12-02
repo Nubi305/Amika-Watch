@@ -39,9 +39,11 @@ class OpenAmikaClient(Protocol):
         ...
 
 
-def build_context_line(ctx: TalkContext, include_health: bool) -> str:
+def build_context_line(ctx: TalkContext, include_health: bool, medical: bool = False) -> str:
     """The per-turn context for OpenAmika's `message.context` (spec 18.2). Never the raw photo, audio, GPS or
-    message bodies. Health only when the user turned Health Context on (spec 2.7, 17.8)."""
+    message bodies. Health only when the user turned Health Context on (spec 2.7, 17.8). `medical`: the user's words
+    ask about their health (bridge/crisis.py medical_flag decides, the caller passes it), so she is reminded she is
+    not a medical professional even when no health values are sent."""
     parts = [f"time {clean_untrusted(ctx.time, 64)}", f"timezone {clean_untrusted(ctx.timezone, 64)}",
              f"he is talking to you through his {'Apple Watch' if ctx.device == 'watch' else 'iPhone'}"]
     if ctx.location_city:
@@ -64,7 +66,7 @@ def build_context_line(ctx: TalkContext, include_health: bool) -> str:
     line = "[Context: " + "; ".join(parts) + "]"
     if outside:
         line += " " + UNTRUSTED_RULE
-    if health:
+    if health or medical:
         line += " " + MEDICAL_NOTE
     return line
 

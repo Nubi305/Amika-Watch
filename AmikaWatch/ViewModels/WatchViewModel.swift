@@ -91,7 +91,7 @@ final class WatchViewModel {
         }
         if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedCrisis") {
             lastAmikaText = "I'm glad you told me. I'm here with you."
-            lastCare = CareNotice(categories: [.distress], sources: ["user"])
+            lastCare = CareNotice(categories: [.distress, .medical], sources: ["user", "keyword"], note: MedicalNote.text)
         }
         configureLab()
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
@@ -104,8 +104,11 @@ final class WatchViewModel {
 
     /// The crisis card beside her last reply, in the user's country (Settings on the iPhone), or nil.
     var crisisCard: CrisisCard? {
-        CrisisCard.forReply(lastCare, settings: settings, deviceRegion: Locale.current.region?.identifier)
+        CrisisCard.forReply(lastCare, settings: settings)
     }
+
+    /// The medical note under her last reply, when the turn asked about health (AmikaCore MedicalNote), or nil.
+    var medicalNote: String? { MedicalNote.forReply(lastCare) }
 
     var visibleItems: [DigestItem] { filter.apply(digest?.items ?? []) }
 

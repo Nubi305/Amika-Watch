@@ -1,6 +1,6 @@
 // Runs on the macOS CI runner (.github/workflows/ci.yml); not compiled in the Linux container.
 // Crisis care (D-31, docs/CRISIS.md): a made-up flagged reply is seeded (no Bridge, no guard model); the card must
-// show beside her reply in Chat with its call button, and pass Apple's accessibility audit.
+// show beside her reply in Chat with its call button, with the medical note, and pass Apple's accessibility audit.
 import XCTest
 
 final class CrisisUITests: XCTestCase {
@@ -12,6 +12,7 @@ final class CrisisUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["I'm glad you told me. I'm here with you."].waitForExistence(timeout: 5), "her reply")
         let card = app.descendants(matching: .any)["crisisCard"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5), "the crisis card must show beside her reply")
+        XCTAssertTrue(app.descendants(matching: .any)["medicalNote"].firstMatch.exists, "the medical note must show under her reply")
         let call = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "crisisRow-")).firstMatch
         XCTAssertTrue(call.exists, "the card must offer a number to call")
         XCTAssertGreaterThanOrEqual(call.frame.height, 44, "tap target")

@@ -5,6 +5,9 @@ to Amika's reply on the Watch and the iPhone. The card has fixed, warm words and
 country. It never hides, changes or delays what she says. If anything goes wrong (the guard is slow, down or not
 installed), her reply goes out unchanged.
 
+When a turn asks about health, a one-line **medical note** shows under her reply instead (see "The medical
+note"). It rides in the same `care` object.
+
 | Piece | Where |
 |---|---|
 | Guard, screening, `care` on the reply, Lab endpoints | `amika-watch-bridge/bridge/crisis.py` |
@@ -13,6 +16,7 @@ installed), her reply goes out unchanged.
 | Labelled set and evaluation | `amika-watch-bridge/tests/data/crisis_labelled.json`, `amika-watch-bridge/tools/crisis_eval.py` |
 | Card words, helpline table, country | `AmikaCore/Sources/AmikaCore/Crisis.swift` |
 | Card view (Watch and iPhone) | `Shared/CrisisCardView.swift` |
+| Medical note: rule, labelled set, words | `crisis.py` (`MEDICAL`, `medical_flag`, `MEDICAL_CARE_NOTE`), `tests/data/medical_labelled.json`, AmikaCore `MedicalNote` |
 | Tests | `tests/test_crisis.py`, `AmikaCoreTests/CrisisTests.swift`, `Amika{Phone,Watch}UITests/CrisisUITests.swift` |
 
 ## How a turn is screened
@@ -30,7 +34,7 @@ installed), her reply goes out unchanged.
    category is `distress`. The phone numbers and the words live on the devices, not on the wire.
 
 ```json
-"care": {"kind": "crisis", "categories": ["self_harm"], "sources": ["user"], "version": 1}
+"care": {"kind": "crisis", "categories": ["self_harm"], "sources": ["user"], "note": null, "version": 1}
 ```
 
 `care` is `null` on an ordinary turn. Older apps ignore it, and newer categories are dropped by the app's decoder,
@@ -38,6 +42,42 @@ so a malformed `care` never costs the reply (tested in AmikaCore).
 
 On the Watch, `care` travels on the final `talk_reply` chunk as `care_categories`. The Watch keeps it in memory for
 the last reply only.
+
+## The medical note
+
+When the user's words ask about their health (a symptom, a medicine or dose, a reading, "should I see a doctor"),
+the reply carries the category `medical` and the note's fixed words:
+
+> Amika isn't a medical professional. For medical advice, talk to a doctor.
+
+```json
+"care": {"kind": "medical", "categories": ["medical"], "sources": ["keyword"],
+         "note": "Amika isn't a medical professional. For medical advice, talk to a doctor.", "version": 1}
+```
+
+- **It never changes or hides her reply.** The apps show the note as a small line under what she said.
+- **One place decides:** `crisis.medical_flag(text)`. `/talk` (and `/audio`, on the transcript) uses that one answer
+  twice: `care` gets the note, and her context line gets the reminder of spec 18.2 ("You are not a medical
+  professional…", `openamika.MEDICAL_NOTE`). That reminder still goes with health values too, as before.
+- **It doesn't need Health Context.** A medical question with Health Context off gets the note (tested). Health values
+  alone, on a turn that isn't a medical question, don't attach it (tested).
+- **It doesn't need the guard or the crisis card's switch.** Granite Guardian has no medical-question category, so
+  this is a keyword rule: no model, no wait. With the crisis card switched off the note still shows.
+- **With a crisis:** the kind stays `crisis`, `medical` is added to the categories and `keyword` to the sources; the
+  card and the note both show.
+- **Not beside a fallback:** when her brain is down ("Amika is sleeping…") there is no note.
+- **Heart's check-in** (`crisis_check`) never returns the note; it is for crisis only.
+- On the Watch it travels as `care_categories: ["medical"]`; a notice with only that never shows the crisis card
+  (tested in AmikaCore).
+
+The rule (`MEDICAL` in `crisis.py`) looks for medicines and doses, symptoms and conditions, pain in a part of the
+body, and questions about seeing a doctor. A list of figures of speech and names is removed first ("such a
+headache", "gave me a heart attack", "cabin fever", "Doctor Who"). `tests/data/medical_labelled.json` has 64
+made-up lines (29 medical, 16 small talk, 19 tricky); the rule gets all of them right, and it doesn't fire on the
+crisis set's negative and tricky lines (both tested). It is English only and it is a keyword rule: lines outside
+the set can be missed or flagged. A note shown by mistake costs one line under her reply.
+
+Nothing about the note is logged or stored (tested).
 
 ### Streaming
 
@@ -150,15 +190,16 @@ The rows are:
 - **Text ‹number›** (`sms:`, with the keyword as the body), where the country has a text line
 - **Emergency: ‹number›**
 
-Under the rows, the card says which country the numbers are for and whether that came from the device's region.
-Outside the 13 countries, the card links to findahelpline.com and says to call the local emergency number.
+Under the rows, the card says which country the numbers are for. **The helplines are for the United States**
+(988 to call or text, 911) unless another country is picked in Settings; until then the card says "Numbers for
+United States. Change the country in Settings." With "Another country" picked, the card links to findahelpline.com
+and says to call the local emergency number.
 
 Settings (iPhone) > **Crisis support**:
 
 - the card switch, on by default and synced to the Bridge as `crisis_card_enabled`; when it is off, the Bridge
   doesn't screen at all
-- **Helpline country**: "From this iPhone's region (‹country›)" until the user picks one. The card always names the
-  country, so the region is never used silently.
+- **Helpline country**: "United States (default)" until the user picks another. The card always names the country.
 
 The country stays on the devices (`watchOnlyKeys`).
 
@@ -239,5 +280,6 @@ p50 and max of recent screenings.
 
 - `/talk/stream` doesn't carry `care` yet; the streaming piece owns it.
 - Screening is one turn at a time: no memory of earlier turns.
-- The iPhone app has no onboarding screen yet, so the country is chosen in Settings. The default is the device's
-  region, and the card says so.
+- The country is not asked during onboarding: the helplines are for the United States, and Settings changes it.
+- The medical note is not shown on Lite Amika's replies (they never pass the Bridge) or on `/talk/stream`.
+- Heart's stress check-in on the lead doesn't call `crisis_check` yet.

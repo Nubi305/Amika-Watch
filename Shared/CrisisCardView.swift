@@ -67,7 +67,27 @@ private struct CrisisRowButton: View {
     }
 }
 
-/// The Settings rows (iPhone): the switch and the country, with where the country came from.
+/// The medical note (AmikaCore MedicalNote): fixed words under her reply when the turn asked about health. It sits
+/// beside what she said and never replaces it.
+struct MedicalNoteView: View {
+    @Environment(\.amikaPalette) var palette
+
+    var body: some View {
+        Label {
+            Text(MedicalNote.text)
+                .amikaFont(amikaOnWatch ? AmikaType.watchCaption : AmikaType.phoneCaption)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "cross.case").accessibilityHidden(true)
+        }
+        .foregroundStyle(Color(palette.textSecondary))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("medicalNote")
+    }
+}
+
+/// The Settings rows (iPhone): the switch and the country (the United States until the user picks another).
 struct CrisisSettingsRows: View {
     @Binding var settings: AmikaSettings
 
@@ -75,16 +95,11 @@ struct CrisisSettingsRows: View {
         Toggle("Crisis support card", isOn: $settings.crisisCard)
             .accessibilityIdentifier("crisisCardToggle")
         Picker("Helpline country", selection: $settings.crisisCountry) {
-            Text(regionLabel).tag("")
+            Text("United States (default)").tag("")
             ForEach(CrisisCountry.choices.map { $0.code }, id: \.self) { code in
                 Text(HelplineTable.lookup(code).country).tag(code)
             }
         }
         .accessibilityIdentifier("crisisCountryPicker")
-    }
-
-    private var regionLabel: String {
-        let (helpline, source) = CrisisCountry.resolve(setting: "", deviceRegion: Locale.current.region?.identifier)
-        return source == .deviceRegion ? "From this iPhone's region (\(helpline.country))" : "Not chosen"
     }
 }

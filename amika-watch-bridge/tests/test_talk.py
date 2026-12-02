@@ -70,6 +70,9 @@ def test_context_line_leaves_health_out_unless_opted_in():
     on = build_context_line(ctx, include_health=True)
     assert "heart rate 92" in on and "steps today 6500" in on and "in a workout (Running)" in on
     assert MEDICAL_NOTE in on
+    # A medical question (bridge/crisis.py medical_flag, passed in by /talk) brings her reminder without health values.
+    asked = build_context_line(ctx, include_health=False, medical=True)
+    assert MEDICAL_NOTE in asked and "92" not in asked
 
 
 def test_context_line_says_phone_when_on_phone_and_quiet_hours():
