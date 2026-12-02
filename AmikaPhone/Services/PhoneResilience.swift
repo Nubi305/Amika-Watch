@@ -71,7 +71,7 @@ final class PhoneResilience {
         updateWiFiVerdict()  // before the monitor's first report: a request at launch is already judged (review)
         NetworkMonitor.shared.onChange = { [weak self] in self?.pathChanged($0) }
         NetworkMonitor.shared.start()
-        NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { @Sendable [weak self] _ in
             Task { @MainActor in self?.lowPowerChanged() }
         }
         scheduleHealthCheck()
@@ -151,7 +151,7 @@ final class PhoneResilience {
     private func scheduleHealthCheck() {
         healthTimer?.invalidate()
         guard !uiTest, let delay = schedule.nextCheck(network: network) else { return }
-        healthTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
+        healthTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { @Sendable [weak self] _ in
             Task { @MainActor in await self?.model?.testConnection() }
         }
     }

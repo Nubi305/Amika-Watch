@@ -59,7 +59,7 @@ final class WatchResilience {
             self?.linkChanged()
         }
         NetworkMonitor.shared.start()
-        NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { @Sendable [weak self] _ in
             Task { @MainActor in self?.linkChanged() }
         }
     }

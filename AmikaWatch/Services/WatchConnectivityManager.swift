@@ -117,6 +117,7 @@ final class WatchConnectivityManager: NSObject {
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else { return false }
         if case .ping = wire {
+            // Both handlers run on WCSession's queue: @Sendable, and they hop (docs/ISOLATION.md).
             // A ping asks for a reply: the iPhone answers inside the same exchange (its pong), so the round trip
             // does not depend on the iPhone seeing the Watch as reachable for a message of its own.
             session.sendMessage(wire.dictionary(), replyHandler: Self.labPingReply(self),

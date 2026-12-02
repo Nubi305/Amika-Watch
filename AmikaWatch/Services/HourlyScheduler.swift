@@ -53,7 +53,7 @@ final class HourlyScheduler: NSObject {
         center.setNotificationCategories([UNNotificationCategory(identifier: HourlyNotification.categoryIdentifier,
                                                                  actions: actions, intentIdentifiers: [])])
         WKInterfaceDevice.current().isBatteryMonitoringEnabled = true  // else batteryState reads .unknown (1d)
-        NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { _ in
+        NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { @Sendable _ in
             Task { @MainActor in await HourlyScheduler.shared.replan() }  // spec 16.7: travel moves the hours
         }
     }
@@ -128,7 +128,7 @@ final class HourlyScheduler: NSObject {
                                                         lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
                                                         recentRuns: recentRuns(), calendar: .current)
         WKApplication.shared().scheduleBackgroundRefresh(withPreferredDate: date,
-                                                         userInfo: Self.refreshIdentifier as NSString) { _ in }
+                                                         userInfo: Self.refreshIdentifier as NSString) { @Sendable _ in }
     }
 
     private func recentRuns() -> [Date] {

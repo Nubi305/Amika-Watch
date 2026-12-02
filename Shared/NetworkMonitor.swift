@@ -19,7 +19,7 @@ final class NetworkMonitor {
     func start() {
         guard !started else { return }
         started = true
-        monitor.pathUpdateHandler = { [weak self] path in
+        monitor.pathUpdateHandler = { @Sendable [weak self] path in
             let snapshot = NetworkPathSnapshot(satisfied: path.status == .satisfied, wifi: path.usesInterfaceType(.wifi),
                                                cellular: path.usesInterfaceType(.cellular), other: path.usesInterfaceType(.other),
                                                hasAnyInterface: !path.availableInterfaces.isEmpty)
