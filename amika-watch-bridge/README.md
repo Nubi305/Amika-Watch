@@ -187,21 +187,24 @@ All need `X-API-Key`. Field names are snake_case (spec 25.4 style, docs/DECISION
 | POST | `/health-context` | `{heart_rate, steps_today, workout_active, workout_type}`. Only the latest value is kept, in RAM, never logged. 409 `health_context_off` while Health Context is off (the iPhone should POST /settings again). /talk adds it to her context when the request carries no health values of its own and the value is under 15 minutes old. |
 | GET | `/avatar-state` | `{state, updated_at}`: the state of her last reply for 30 s, then `idle`. |
 | POST | `/feedback` | `{said, should_say, session_id?}` → `{received: true}`. Kept 30 days. Read it on the PC: `.venv/bin/python -m bridge.feedback` (JSON lines). |
-| DELETE | `/data` | Delete All. Body `{"confirm": "DELETE", "force": false}`; anything else is 400. Wipes every store the Bridge has (tables and RAM), then, with `OPENAMIKA_MODE=live`, OpenAmika's memory. Answers with counts only: `{deleted, counts, openamika_memory, openamika_backup_id, error}`. `deleted` is true only when everything is gone; otherwise 409 (OpenAmika busy: retry, or send `force: true` to stop her and wipe), 503 (OpenAmika not running), 502 (refused or unconfirmed), 500 (a Bridge store failed). A retry is always safe. |
+| DELETE | `/data` | Delete All. Body `{"confirm": "DELETE", "force": false}`; anything else is 400. Wipes every store the Bridge has (tables and RAM) and the backups in `BACKUP_DIR`, then, with `OPENAMIKA_MODE=live`, OpenAmika's memory. The iPhone asks first: "This deletes everything Amika keeps, including backups. It cannot be undone." (D-29). Answers with counts only: `{deleted, counts, openamika_memory, openamika_backup_id, error}`. `deleted` is true only when everything is gone; otherwise 202 `finishing` (another program had bridge.db open, so the deleted text is still in `bridge.db-wal`: the Bridge retries until it is gone), 409 (OpenAmika busy: retry, or send `force: true` to stop her and wipe), 503 (OpenAmika not running), 502 (refused or unconfirmed), 500 (a Bridge store failed). A retry is always safe. |
 | GET | `/debug` | For the iPhone's Debug screen and bug reports: version, uptime, OpenAmika status, last talk / digest / look time, last error kind, errors and failed logins in 24 h, blocked IPs, last purge, backup age, Bonjour status, key rotation state, Health Context on/off and the age of its value, rows per store. No message text, photo, audio, health value, key or IP. |
 
 ### What Delete All does not reach
 
 - **OpenAmika's backup of her memory.** OpenAmika copies the memory to `memory_f/backups/<openamika_backup_id>` before
   it wipes (read from its source: `launch.py`, `brain/f_reset.py`). Delete that folder on the PC for everything to be gone.
-- **Your backups** (`BACKUP_DIR`, below) hold copies of bridge.db and `.env`.
+- **Backups outside `BACKUP_DIR`.** Delete All deletes the folders `backup.sh` / `backup.bat` made there (a stamped
+  name such as `20261202-031500`, holding bridge.db or .env; links and anything else in the folder are left alone).
+  Copies you moved elsewhere are yours to delete.
 - **bridge.log** holds no message text, but does hold times, thread ids and session ids. It rotates at 10 MB.
 - In mock mode there is no OpenAmika memory to wipe (`openamika_memory: "skipped_mock"`).
 - **Old disk blocks.** Delete All (and the daily purge) deletes the rows, vacuums bridge.db and truncates its
   write-ahead log (`bridge.db-wal`) to 0 bytes, so neither file still holds the deleted text (checked in the tests by
   reading both files' raw bytes). If another program has bridge.db open at that moment (a backup running), the log
-  cannot be truncated yet: bridge.log says `wal_busy` and the next purge (03:00) does it; run Delete All again after
-  the backup to have it at once. Whether the disk or SSD still keeps the old blocks, and copies the OS made (File
+  cannot be truncated yet: Delete All then answers 202 `finishing`, never `deleted`, and the Bridge retries every
+  5 s for an hour without waiting on the other program, so other requests are not held up (bridge.log says
+  `wal_checkpoint` `done`), then the next purge (03:00). It does so after a 409 or 500 answer too. Whether the disk or SSD still keeps the old blocks, and copies the OS made (File
   History, Time Machine, shadow copies), is up to the system: **not measured**.
 
 The OpenAmika wipe is the request OpenAmika's own launcher sends (`launch.py --wipe-memory`): `POST /api/build_f/wipe`

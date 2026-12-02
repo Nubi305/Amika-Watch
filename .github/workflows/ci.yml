@@ -23,11 +23,14 @@ jobs:
       apple: ${{ steps.f.outputs.apple }}
       installer: ${{ steps.f.outputs.installer }}
       experiments: ${{ steps.f.outputs.experiments }}
+      vad: ${{ steps.f.outputs.vad }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - id: f
+        env:
+          BEFORE: ${{ github.event.before }}
         run: |
           set -eu
           ref="${GITHUB_REF#refs/heads/}"
@@ -45,6 +48,17 @@ jobs:
           if match "$app"; then echo apple=true >> "$GITHUB_OUTPUT"; else echo apple=false >> "$GITHUB_OUTPUT"; fi
           if match "$inst"; then echo installer=true >> "$GITHUB_OUTPUT"; else echo installer=false >> "$GITHUB_OUTPUT"; fi
           case "${GITHUB_EVENT_NAME}" in schedule|workflow_dispatch) echo experiments=true >> "$GITHUB_OUTPUT" ;; *) echo experiments=false >> "$GITHUB_OUTPUT" ;; esac
+          # The Silero VAD re-conversion needs a macOS runner: only when its own files change (in this push on the lead
+          # and main, in the branch's change elsewhere), and nightly / on demand. Never just because a branch is "full".
+          vad='^(tools/silero_vad/|AmikaWatch/Models/SileroVAD)'
+          vadfiles="$files"
+          if [ "$full" = true ] && [ "${GITHUB_EVENT_NAME}" = push ]; then
+            vadfiles=$(git diff --name-only "${BEFORE:-HEAD~1}" HEAD 2>/dev/null || git ls-files)
+          fi
+          case "${GITHUB_EVENT_NAME}" in
+            schedule|workflow_dispatch) echo vad=true >> "$GITHUB_OUTPUT" ;;
+            *) if printf '%s\n' "$vadfiles" | grep -Eq "$vad"; then echo vad=true >> "$GITHUB_OUTPUT"; else echo vad=false >> "$GITHUB_OUTPUT"; fi ;;
+          esac
           echo "ref=$ref full=$full"; cat "$GITHUB_OUTPUT"
 
   bridge:
@@ -163,6 +177,22 @@ jobs:
   # gets the reply (no reply, no WCError), and the iPhone reports isWatchAppInstalled=false (simctl installs the
   # Watch app on its own, not through the iPhone). So the job prints "not measured: <reason>" and does not fail the
   # run; it goes green by itself the day a pong comes back. The real numbers come from Lab check 1 on devices.
+  silero-vad:
+    needs: changes
+    if: needs.changes.outputs.vad == 'true'
+    # The Watch's speech gate model (docs/ALWAYS_LISTENING.md "Speech gate"): converts Silero VAD (MIT) again from the
+    # pinned, hash-locked wheels and fails unless it matches the committed AmikaWatch/Models/SileroVAD.mlpackage.
+    # macOS arm64: CPU-only torch wheels on PyPI, and Core ML runs here, so the converted model is checked too.
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install --require-hashes --no-deps -r tools/silero_vad/requirements.lock
+      - run: python tools/silero_vad/convert_silero_vad.py --check
+
   wc-pair:
     needs: changes
     if: needs.changes.outputs.experiments == 'true'
