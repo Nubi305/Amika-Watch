@@ -60,7 +60,7 @@ Where: the Linux build container, Swift 6.2.4 (swift.org release, signature chec
 
 ## First compile of the apps — macOS CI (2026-12-02)
 
-Judge: GitHub Actions `macos-26` runner, Xcode 26.6, iOS 26.5 / watchOS 26.5 simulator SDKs
+Judge: GitHub Actions `macos-26` runner, Xcode 26.6, iOS 26.5 / watchOS 26.5 simulator SDKs (until D-61; from then on `macos-15`, Xcode 26.3, iOS/watchOS 26.2 SDKs)
 (`.github/workflows/ci.yml`). Run 46805843172 on commit `1385435`:
 
 - AmikaCore `swift test` on macOS (Apple's Foundation): **71 passed**. The Linux results hold on Apple's Foundation.

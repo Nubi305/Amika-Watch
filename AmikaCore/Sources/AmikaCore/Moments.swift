@@ -6,9 +6,12 @@ import Foundation
 // - morning: the first wrist raise after the night's quiet hours. A short morning brief from the Bridge.
 // - bedtime: at the start of quiet hours, a wind-down offer. The only moment allowed inside quiet hours.
 // Each has its own toggle (default on). The proactive cap (2 a day, every proactive thing together) is counted by the
-// Bridge's scheduler only (docs/V15_DESIGN.md section 6): the Watch never keeps a second count. Locally it checks
+// Bridge's scheduler only (docs/V15_DESIGN.md section 6): the Watch never keeps a second count of those. The one
+// thing outside it: with Health Context off a stress check-in stays on the Watch, once a local day, on top of the 2
+// (D-49: 3 in all are possible that day). Locally it checks
 // only what it can see (toggle, quiet hours, Focus, workout, per-moment cooldown), then asks the Bridge, which
 // answers allowed or not. No answer (iPhone or Bridge away) means no moment: missing one is better than spamming.
+// The exception (D-54): a stress check-in with Health Context on and no Bridge falls back to the Watch's own.
 
 public enum MomentKind: String, Sendable, Codable, CaseIterable, Equatable {
     case morning, stress, bedtime
@@ -121,7 +124,21 @@ public struct MomentLedger: Sendable, Equatable, Codable {
 
     public func refused(_ kind: MomentKind, sameDayAs now: Date, calendar: Calendar) -> Bool {
         guard let at = last["\(kind.rawValue)_refused"] else { return false }
-        return at <= now && calendar.isDate(at, inSameDayAs: now)
+        return Self.sameDay(at, as: now, calendar: calendar)
+    }
+
+    /// How far ahead of the clock a record may be and still count: the Watch's clock was set back since.
+    public static let clockSetBack: TimeInterval = 24 * 3600
+
+    /// A record ahead of the clock by up to a day: the clock went back, and the record counts as "just now" (a limit
+    /// is not opened again by it). Further ahead, the clock was wrong when it was written: ignored.
+    public static func ahead(_ at: Date, of now: Date) -> Bool {
+        at > now && at.timeIntervalSince(now) <= clockSetBack
+    }
+
+    /// The record is on `now`'s local day, or the clock was set back behind it.
+    public static func sameDay(_ at: Date, as now: Date, calendar: Calendar) -> Bool {
+        ahead(at, of: now) || (at <= now && calendar.isDate(at, inSameDayAs: now))
     }
 }
 
@@ -175,6 +192,24 @@ public enum MomentPolicy {
                           timestamp: now.timeIntervalSince1970)
     }
 
+    /// D-54: with Health Context on, a stress ask the Bridge could not be reached for ("unreachable": the Mac asleep)
+    /// falls back to the Watch-only check-in instead of showing nothing. A refusal (the cap, quiet hours) does not.
+    public static func fallsBackToWatch(_ push: MomentPush) -> Bool {
+        push.kind == .stress && !push.allowed && push.reason == MomentBlock.unreachable.rawValue
+    }
+
+    /// The fallback itself (D-54), for an "unreachable" answer or none at all: D-49's fixed message under the Watch's
+    /// own rules as they are now (toggle, Focus, workout, quiet hours, not refused today, and one a local day whoever
+    /// showed the first). nil: nothing is shown. The ask keeps its id, so the Bridge's answer, if it comes after
+    /// all, is recorded and not shown on top (`handling`, r5 B5).
+    public static func watchFallback(_ kind: MomentKind, _ c: MomentConditions, ledger: MomentLedger) -> MomentPush? {
+        guard kind == .stress, !stressStaysOnWatch(c.settings) else { return nil }
+        var alone = c
+        alone.settings.healthContext = false
+        guard localBlock(.stress, alone, ledger: ledger) == nil else { return nil }
+        return watchOnlyPush(.stress, at: c.now)
+    }
+
     /// How late a proactive push may arrive (after its ask) and still be shown. The morning greeting says the time it
     /// was claimed ("It's 7:05am"): 10 minutes at most (heart review r4, note 3). A stress check-in has no time in it:
     /// its resend window. Bedtime is never asked by the Watch.
@@ -187,11 +222,30 @@ public enum MomentPolicy {
     /// so nothing). `waiting`: the push came within the Watch's 30 s wait. However late, an answer or a refusal is
     /// recorded (heart review r4, note 1: else the Watch asks again under a new id); it is shown only if allowed and
     /// within `presentWindow`.
-    public static func handling(_ push: MomentPush, askedAt: Date?, waiting: Bool, now: Date)
+    /// `lastShown`: when the ledger last showed this kind. A stress check-in shown since the ask (the Watch's own,
+    /// after Health Context went off with the ask still out) is the one for this pattern: the answer is recorded and
+    /// not shown on top of it (heart review r5, B5). A morning answer older than `morningPresentLate` by the iPhone's
+    /// stamp is not shown either, waiting or not (r5, NB3: it says the time it was made).
+    public static func handling(_ push: MomentPush, askedAt: Date?, waiting: Bool, now: Date, lastShown: Date? = nil)
         -> (record: Bool, refuse: Bool, present: Bool)? {
         guard let askedAt else { return nil }
-        let inTime = waiting || (now >= askedAt && now.timeIntervalSince(askedAt) <= presentWindow(push.kind))
+        var inTime = waiting || (now >= askedAt && now.timeIntervalSince(askedAt) <= presentWindow(push.kind))
+        if push.kind == .stress, let lastShown, lastShown >= askedAt { inTime = false }
+        if oldMorning(push, now: now) { inTime = false }
         return (recordsAnswer(push), recordsRefusal(push), push.allowed && inTime)
+    }
+
+    /// An allowed morning answer the iPhone stamped more than `morningPresentLate` from now (either way): its "It's
+    /// 7:05am" is no longer the time. No stamp (0, an older iPhone): unknown, taken as in time.
+    static func oldMorning(_ push: MomentPush, now: Date) -> Bool {
+        guard push.kind == .morning, push.allowed, push.timestamp > 0 else { return false }
+        return abs(now.timeIntervalSince1970 - push.timestamp) > morningPresentLate
+    }
+
+    /// An old copy of a morning answer that came while the Watch waits for the answer to a resend of the same id (the
+    /// iPhone's queue delivered it first): not the answer. The Watch keeps waiting for the fresh one (r5, NB3).
+    public static func staleAnswer(_ push: MomentPush, waiting: Bool, now: Date) -> Bool {
+        waiting && oldMorning(push, now: now)
     }
 
     /// A refused stress check-in (not "unreachable": the Bridge never answered) is held until the end of the local
@@ -222,16 +276,18 @@ public enum MomentPolicy {
         case .stress:
             if ledger.refused(.stress, sameDayAs: c.now, calendar: c.calendar) { return .capReached }
             // D-49: Watch-only (Health Context off): one a local day, the Watch's own limit.
-            if stressStaysOnWatch(c.settings), let last = ledger.lastShown(.stress), last <= c.now,
-               c.calendar.isDate(last, inSameDayAs: c.now) { return .capReached }
+            // A clock set back does not open it again (MomentLedger.sameDay).
+            if stressStaysOnWatch(c.settings), let last = ledger.lastShown(.stress),
+               MomentLedger.sameDay(last, as: c.now, calendar: c.calendar) { return .capReached }
             if c.workoutActive { return .workout }
             if let ended = c.lastWorkoutEnded, c.now >= ended, c.now.timeIntervalSince(ended) < afterWorkout { return .workout }
             if c.settings.quietHours.contains(c.now, calendar: c.calendar) { return .quietHours }
-            if let last = ledger.lastShown(.stress), c.now.timeIntervalSince(last) < stressCooldown, c.now >= last { return .cooldown }
+            if let last = ledger.lastShown(.stress),
+               (c.now >= last && c.now.timeIntervalSince(last) < stressCooldown) || MomentLedger.ahead(last, of: c.now) { return .cooldown }
         case .morning:
             if c.settings.quietHours.contains(c.now, calendar: c.calendar) { return .quietHours }
             guard let start = morningStart(before: c.now, c), c.now.timeIntervalSince(start) < morningWindow else { return .notNow }
-            if let last = ledger.lastShown(.morning), last >= start, last <= c.now { return .cooldown }
+            if let last = ledger.lastShown(.morning), last >= start, last <= c.now || MomentLedger.ahead(last, of: c.now) { return .cooldown }
         case .bedtime:
             guard let start = bedtimeStart(atOrBefore: c.now, c), c.now.timeIntervalSince(start) < bedtimeWindow else { return .notNow }
             if let last = ledger.lastShown(.bedtime), last >= start, last <= c.now { return .cooldown }
@@ -311,6 +367,10 @@ public enum MomentText {
         return morning ? morningFallback(at: date, calendar: calendar, clock: clock)
             : "Hi. It's \(TimeText.spoken(date, calendar: calendar, clock: clock))."
     }
+
+    /// The iPhone's Settings > Moments footer. "2 a day" is the shared count; with Health Context off the heart
+    /// check-in is the Watch's own and comes on top (D-49).
+    public static let limitFooter = "At most 2 a day in all; with Health Context off, a heart check-in stays on your Watch and can add one more that day. Never in quiet hours (bedtime comes as they start), Focus or a workout. The heart check-in says what Amika noticed and offers a minute of breathing. It is not medical advice."
 
     /// Words a stress check-in must never use (tested): she notices, she does not diagnose.
     public static let diagnosisWords = ["stress", "anxiety", "anxious", "panic", "attack", "arrhythmia", "condition",
@@ -712,46 +772,64 @@ public enum ExerciseSignal {
 /// The id each proactive ask goes under. While an ask is unanswered (its moment_push lost: the wrist went down), the
 /// next ask of the same kind within `MomentPolicy.resendWindow` reuses its id, so the Bridge answers from its memory
 /// (ClaimMemory) and does not count it again. A push that comes late for a pending id is still taken.
-public struct MomentAskIds: Sendable, Equatable {
-    private var open: [MomentKind: (id: String, at: Date)] = [:]
+public struct MomentAskIds: Sendable, Equatable, Codable {
+    /// One ask: its id, kind and when it was first made. Saved by the Watch, so asks survive a relaunch (r5, NB1).
+    struct Entry: Sendable, Equatable, Codable {
+        var id: String
+        var kind: String
+        var at: Date
+
+        var momentKind: MomentKind? { MomentKind(rawValue: kind) }
+    }
+
+    /// The unanswered ask per kind (keyed by the kind's raw value).
+    private var open: [String: Entry] = [:]
     /// Every proactive id asked and not yet answered, however old (the last `askedLimit`): a refusal that comes back
     /// hours late is still recorded (heart review r4, note 1).
-    private var asked: [(id: String, kind: MomentKind, at: Date)] = []
+    private var asked: [Entry] = []
     public static let askedLimit = 16
 
     public init() {}
 
+    enum CodingKeys: String, CodingKey { case open, asked }
+
+    /// Entries of a kind this build does not know are dropped: saved data never stops the app.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let savedOpen = (try? c.decodeIfPresent([String: Entry].self, forKey: .open)) ?? [:]
+        let savedAsked = (try? c.decodeIfPresent([Entry].self, forKey: .asked)) ?? []
+        open = savedOpen.filter { $0.value.momentKind != nil && $0.value.kind == $0.key && !$0.value.id.isEmpty }
+        asked = Array(savedAsked.filter { $0.momentKind != nil && !$0.id.isEmpty }.suffix(Self.askedLimit))
+    }
+
     public mutating func id(for kind: MomentKind, now: Date, make: () -> String) -> String {
-        if let pending = open[kind], now >= pending.at, now.timeIntervalSince(pending.at) <= MomentPolicy.resendWindow(kind) {
+        if let pending = open[kind.rawValue], now >= pending.at,
+           now.timeIntervalSince(pending.at) <= MomentPolicy.resendWindow(kind) {
             return pending.id
         }
-        let fresh = make()
-        open[kind] = (fresh, now)
-        asked.append((fresh, kind, now))
+        let fresh = Entry(id: make(), kind: kind.rawValue, at: now)
+        open[kind.rawValue] = fresh
+        asked.append(fresh)
         if asked.count > Self.askedLimit { asked.removeFirst(asked.count - Self.askedLimit) }
-        return fresh
+        return fresh.id
     }
 
     /// The kind and ask time of an id this Watch asked and has no answer for yet, at any age.
     public func asked(_ id: String) -> (kind: MomentKind, at: Date)? {
-        asked.last(where: { $0.id == id }).map { ($0.kind, $0.at) }
+        guard let entry = asked.last(where: { $0.id == id }), let kind = entry.momentKind else { return nil }
+        return (kind, entry.at)
     }
 
     /// The kind of a pending (unanswered) id still within its resend window at `now`, or nil: a push that comes back
     /// hours later is not shown (heart review r3, B2).
     public func pending(_ id: String, now: Date) -> MomentKind? {
-        guard let (kind, ask) = open.first(where: { $0.value.id == id }).map({ ($0.key, $0.value) }) else { return nil }
+        guard let ask = open.values.first(where: { $0.id == id }), let kind = ask.momentKind else { return nil }
         return now >= ask.at && now.timeIntervalSince(ask.at) <= MomentPolicy.resendWindow(kind) ? kind : nil
     }
 
     public mutating func answered(_ id: String) {
         open = open.filter { $0.value.id != id }
         asked.removeAll { $0.id == id }
-    }
-
-    public static func == (a: MomentAskIds, b: MomentAskIds) -> Bool {
-        a.open.mapValues(\.id) == b.open.mapValues(\.id) && a.open.mapValues(\.at) == b.open.mapValues(\.at)
-            && a.asked.map(\.id) == b.asked.map(\.id) && a.asked.map(\.at) == b.asked.map(\.at)
     }
 }
 

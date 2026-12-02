@@ -121,5 +121,6 @@ struct AmikaPetComplication: Widget {
 struct AmikaComplicationBundle: WidgetBundle {
     var body: some Widget {
         AmikaPetComplication()
+        TalkControl()
     }
 }

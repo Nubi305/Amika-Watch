@@ -43,7 +43,7 @@ jobs:
             files=$(git ls-files)
           fi
           match() { [ "$full" = true ] || printf '%s\n' "$files" | grep -Eq "$1"; }
-          app='^(AmikaCore/|AmikaWatch/|AmikaPhone/|Amika[A-Za-z]*UITests/|Shared/|Config/|project\.yml|\.github/workflows/ci\.yml|\.github/scripts/(pick_|name_screens|screens_from_log|wc_pair))'
+          app='^(AmikaCore/|AmikaVoiceKit/|AmikaWatch/|AmikaPhone/|Amika[A-Za-z]*UITests/|Shared/|Config/|project\.yml|\.github/workflows/ci\.yml|\.github/scripts/(pick_|name_screens|screens_from_log|wc_pair))'
           inst='^(amika-watch-bridge/(install|uninstall|install_helper|requirements|start-bridge|com\.amika|pyproject\.toml|uv\.lock|\.python-version)|resideload\.sh|\.github/workflows/ci\.yml)'
           if match "$app"; then echo apple=true >> "$GITHUB_OUTPUT"; else echo apple=false >> "$GITHUB_OUTPUT"; fi
           if match "$inst"; then echo installer=true >> "$GITHUB_OUTPUT"; else echo installer=false >> "$GITHUB_OUTPUT"; fi
@@ -76,13 +76,15 @@ jobs:
         run: |
           cd amika-watch-bridge && bandit -q -r bridge main.py -b bandit-baseline.json
           pip-audit -r requirements.txt
-      - name: "Art tests (no models; torch and diffusers are stubbed)"
-        run: pip install pillow==13.0.0 pytest==9.1.1 && python -m pytest art -q
+      - name: "Art tests (no models: torch, diffusers and THA3 are stubbed or faked)"
+        run: pip install pillow==13.0.0 numpy==2.5.5 pytest==9.1.1 && python -m pytest art -q
 
   apple:
     needs: changes
     if: needs.changes.outputs.apple == 'true'
-    runs-on: macos-26
+    # D-61: macos-15 carries Xcode 26.3 (iOS/watchOS 26.2 SDKs), the newest Xcode the user's Mac (macOS Sequoia, no
+    # Tahoe) can run, so CI builds with the user's toolchain. These runners also start much sooner than macos-26.
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

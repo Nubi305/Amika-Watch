@@ -24,4 +24,17 @@ final class LiteChatUITests: XCTestCase {
         for _ in 0..<6 where !header.exists { app.swipeUp() }
         XCTAssertTrue(header.exists, "Settings must say whether Lite Amika runs on this iPhone")
     }
+
+    /// Her Kokoro voice (LiteVoice): Settings says whether it is here, offers the download, and has the barge-in switch.
+    func testSettingsOffersHerVoiceAndBargeIn() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest"]
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        let status = app.descendants(matching: .any)["liteVoiceStatus"]
+        for _ in 0..<8 where !status.exists { app.swipeUp() }
+        XCTAssertTrue(status.exists, "Settings must say whether her voice is downloaded")
+        XCTAssertTrue(app.buttons["liteVoiceDownload"].exists, "a fresh install offers the download")
+        XCTAssertTrue(app.switches["liteBargeIn"].exists)
+    }
 }

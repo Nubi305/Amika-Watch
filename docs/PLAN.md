@@ -19,7 +19,7 @@ Goal: Amika Watch v1 as in `AMIKA_WATCH_SPEC.md`; done = spec section 13, checke
 ## How every change is tested
 
 - **Bridge:** `pytest` (spec 25.7 asks for 80%+ coverage). No network: OpenAmika, Gmail and Ollama are faked.
-- **Swift:** XCTest via `xcodebuild test`. These run only on a Mac with Xcode 26.5. Until the user runs them, they
+- **Swift:** XCTest via `xcodebuild test`. These run only on a Mac with Xcode 26.3 or newer (D-61). Until the user runs them, they
   are reported as **not run**, never as passing.
 - **Device-only checks** (speaker, haptics, battery, sideload): the user runs them. Each is reported as **not measured**
   until they do.

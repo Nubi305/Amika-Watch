@@ -13,7 +13,8 @@ Watch ──talk_request──▶ iPhone ──/audio or /talk──▶ Bridge �
                     LiteAmika (Apple Foundation Models, on device)
                           │ instructions = cached persona summary + lite note + context
                           ▼
-Watch ◀──talk_reply {…, fallback: true, mode: "lite"}── iPhone        Watch speaks it with the system voice
+Watch ◀──talk_reply {…, fallback: true, mode: "lite"}── iPhone        her Kokoro voice if downloaded (below),
+                                                                     else the Watch's system voice
 ```
 
 - **Model:** Apple's Foundation Models framework (`SystemLanguageModel.default`, iOS 26). On device, free, no network,
@@ -115,12 +116,72 @@ deletes it, purge keeps it). Logs carry only `event`, `source`, `error_kind`: ne
 `POST /chat/history` (X-API-Key), above. Module `bridge/lite_history.py`; logs `event`, `count` only. Fixtures:
 `lite_history_request.json` (what AmikaCore encodes) and `lite_history_response.json`.
 
+## Speech, voice and barge-in (docs/REUSE.md section 1 item 2)
+
+**Speech to text: SpeechAnalyzer first.** Lite's spoken turns (`LiteListener.transcribe`) and the wake check
+(`WakeVerifier`, the listening piece's default `AnalyzerWakeTranscriber`) use Apple's SpeechAnalyzer +
+SpeechTranscriber (iOS 26 SDK; the system installs and shares the English model). `AnalysisContext.contextualStrings`
+always carries "Amika" and "Hey Amika" (plus the wake phrase's own strings); the snippet is handed over whole and the
+analyzer is finalized through its last sample (the end of the turn). When SpeechTranscriber isn't available, its
+model isn't installed yet (an install is requested), or it fails or times out, SFSpeechRecognizer on-device runs as
+before. Code: `AmikaPhone/Services/AnalyzerSpeech.swift`.
+
+**False wakes compared (Lab).** Settings > Debug > Lab > "Wake word: false wakes" > Start comparing: every snippet is
+then checked by both engines and AmikaCore `WakeEngineTally` counts, per engine, the snippets that would have woken
+her (`wake_false_analyzer`, `wake_false_sfspeech`, counts only, no text). Run it for an hour without saying the wake
+word; the lower count is the better engine. Snippets an engine could not answer are not counted for it.
+
+**Her voice: Kokoro through FluidAudio.** FluidAudio 0.18.5 (Apache-2.0), TTS trait only, behind the
+`AmikaVoiceKit` wrapper package (XcodeGen can't pass traits). `KokoroAneManager`, `.legacy` chain, voice `af_heart`.
+A lite answer is synthesized on the iPhone (24 kHz, PCM16) and goes to the Watch as the reply's audio, so the Watch
+plays her voice instead of the system voice. Lip-sync: AmikaCore `LipSync` turns `synthesizeDetailed`'s per-token
+`predictedDurations` (25 ms frames) and the token's phoneme into a mouth openness per 25 ms (vowels open, p/b/m
+closed, other consonants half, pauses shut), stretched to the real audio length; it rides the reply's first chunk
+(optional `mouth` key, bytes) and the Watch's code-drawn face follows it (`LipSyncClock`). The PNG avatar still flaps.
+
+**Model files come from the Bridge, pinned.** `bridge/model_manifest.json` lists 53 files (95.9 MB): the Kokoro
+CoreML chain, `vocab.json`, `af_heart.bin`, the G2P pair and `us_lexicon_cache.json` from
+`FluidInference/kokoro-82m-coreml` at commit `2a6fab11d9a58509115c37b56a82a1b3357893b9`, and Silero VAD from
+`FluidInference/silero-vad-coreml` at `b419383c55c110e2c9271fa6ee0ea83d03c70d96`; each with size and SHA-256 (LFS
+oids from Hugging Face; small files hashed after download). `GET /models/manifest` and `GET /models/files/{sha256}`
+(X-API-Key; Range supported) serve them; the Bridge fetches a file from huggingface.co at the pinned commit the first
+time and keeps it only if size and SHA-256 match (`python -m bridge.model_files fetch` gets all at once; MODEL_DIR,
+default `amika-watch-bridge/models/`, git-ignored). The iPhone downloads only when you tap "Download her voice from
+your PC" in Settings > Lite Amika, checks every SHA-256 again, and writes the files where FluidAudio looks.
+FluidAudio only checks that files exist, so it downloads nothing; its registry is pointed at `models.invalid` so a
+missing file fails instead of reaching Hugging Face.
+
+The lead's Kokoro pin `f3ff3571791e` is for `hexgrad/Kokoro-82M` (the PyTorch weights the PC stand-in uses).
+FluidAudio runs FluidInference's CoreML conversion, a different repository, so it is pinned separately, above.
+
+**Crash guard.** FluidAudio's own code warns that on iOS 26.4 and later Kokoro "can intermittently crash synthesis
+in libBNNS" and that no OS version is shown safe for long sessions (our target is iOS 26.5). AmikaCore
+`LiteVoiceGuard` marks each synthesis on disk; if the app starts with the mark still set, Kokoro is switched off and
+the Watch's system voice is used until "Use her voice again" in Settings. The mark counts syntheses (a timed-out one
+can still be running when the next starts). Kokoro gets 6 s per answer (AmikaCore `Deadline`); later than that the
+answer goes as text and the Watch speaks it with the system voice.
+
+**Licenses.** FluidAudio: Apache-2.0. Model repos on Hugging Face: `FluidInference/kokoro-82m-coreml` Apache-2.0,
+`FluidInference/silero-vad-coreml` MIT (as their model cards state; read, not legally reviewed).
+
+**Barge-in: Silero VAD on the iPhone mic.** While a lite reply with audio plays on the Watch, the iPhone mic (voice
+processing on) feeds 4096-sample chunks at 16 kHz to FluidAudio's streaming Silero VAD. AmikaCore `BargeInGate`
+ignores the first 0.4 s (the Watch hasn't started) and stops listening 1 s after the audio should have ended; on
+speech start the iPhone sends `talk_interrupted` for that turn and the Watch stops her voice (the text stays). Only
+when the mic is already allowed, and not while the iPhone's own Always Listening holds the mic. Switch: Settings >
+Lite Amika > "Stop her when I talk". The listen session is released when it ends (voice processing off,
+`setActive(false)`). The iPhone app has no background-audio mode, so barge-in only works while iOS keeps the app
+running (in front, or just after); in the background the mic start fails and she simply plays to the end.
+
+Off: FluidAudio's Parakeet EOU (never called) and Sortformer (Diarizer trait off); the NeMo text normalizer trait is
+off too, so numbers and symbols reach Kokoro's G2P unnormalized.
+
 ## Decisions
 
 | What | Why | Rejected |
 |---|---|---|
 | Persona summary = verbatim excerpts, cut, no LLM summarizing | Spec 18.2: persona lives in OpenAmika, never rewritten; no paid model | Asking an LLM to summarize her (a rewrite); shipping a persona in app code |
-| Lite replies are `fallback: true`, no audio, `mode: "lite"` key | The Watch already speaks fallback text with the system voice; `mode` is additive and absent = full | A new message type; reusing `error` as a marker |
+| Lite replies are `fallback: true`, `mode: "lite"` key; audio only from Kokoro (else none) | Without her voice the Watch speaks fallback text with the system voice; `mode` is additive and absent = full | A new message type; reusing `error` as a marker |
 | `mode` written only when lite | Old Watches and every existing message stay byte-identical | Always writing `mode: "full"` |
 | 401/429 never switch to lite | A config problem must be seen to be fixed | Lite for every failure |
 | Lite only where it can run; otherwise every turn tries the Bridge | Nothing worse than before on iPhones without Apple Intelligence (review B2) | Lite state blind to availability |
@@ -131,6 +192,15 @@ deletes it, purge keeps it). Logs carry only `event`, `source`, `error_kind`: ne
 | Lite's "down" = ErrorMatrix's `bridgeDown`/`openAmikaDown` rows and M4's outage replies only | One decision about when she's down, not two | Treating every `fallback: true` reply as down |
 | When lite can't run, relay the Bridge's original reply/error text | Nothing is worse than before Lite | A lite-specific "unavailable" text |
 | On-device speech for spoken lite turns | The Watch's main input is voice; STT normally runs on the PC | Lite for typed turns only |
+| SpeechAnalyzer first, SFSpeechRecognizer fallback, for lite and the wake check | Apple's newer on-device engine with contextual strings; the old one stays for iPhones/locales without it | Replacing SFSpeech outright (no fallback) |
+| Both engines on every snippet only while the Lab comparison runs | Compare false wakes without doubling the work every day | Always running both |
+| iPhone pre-fills FluidAudio's cache from the Bridge (API key, SHA-256 checked twice) | No token in URLs, no Hugging Face mirror protocol, every byte pinned | Serving an HF-compatible mirror to FluidAudio's own downloader (token in the path, no hash checks on its side) |
+| FluidAudio `exact: "0.18.5"` | The version read and checked | `from: "0.18.5"` |
+| KokoroAne `.legacy` | FluidAudio calls v3 unvalidated on a physical iPhone | v3 |
+| Kokoro audio sent to the Watch, not played on the iPhone | Lite turns come from the Watch; the Watch already plays reply audio | A second playback path on the iPhone |
+| Barge-in by `talk_interrupted` iPhone -> Watch | The message exists (Watch -> iPhone); the Watch now also obeys it for its current turn | A new message type |
+| Barge-in on by default | It is what was asked; the switch turns it off if the Watch's own speaker sets it off | Off by default |
+| Model download only on the user's tap | ~96 MB; the user decides when (Wi-Fi) | Downloading on first lite turn |
 
 ## Not measured
 
@@ -140,6 +210,20 @@ deletes it, purge keeps it). Logs carry only `event`, `source`, `error_kind`: ne
 - Foundation Models and on-device Speech while the iPhone app is in the background (how a Watch turn usually
   arrives; Apple documents rate limits there).
 - Real turn latency, and the worst case of a first lite turn after the PC sleeps: 10 s Bridge timeout + up to 10 s
-  on-device speech + generation, against the Watch's 30 s give-up. The margin is thin.
+  SpeechAnalyzer + up to 10 s SFSpeech fallback + generation + up to 6 s Kokoro, against the Watch's 30 s give-up.
+  On paper that worst case is past 30 s: the margin is thin to negative when every step hits its limit.
 - Whether the iOS 26 SDK marks Speech's handlers `@Sendable` (they are written `@Sendable` here either way).
 - A real OpenAmika `/api/build_f/persona/simple` answer (read from source at `eaf2a641`; tested against a fake).
+- SpeechAnalyzer: anything on a device (accuracy, latency, false wakes, whether it needs Speech Recognition
+  authorization, background use). Its symbols were checked against Apple's documentation only.
+- Kokoro on a device: time to first audio (Lab line `kokoro_synthesis_ms` measures it once run; memory has no Lab line
+  yet), synthesis speed, memory, whether the libBNNS crash happens on iOS 26.5,
+  and how she sounds. Whether the pinned CoreML bundles pass FluidAudio's OS 27 flexible-shape check (if not, it
+  tries to re-download, fails on `models.invalid`, and the system voice is used).
+- Lip-sync on the Watch (how it looks); the mapping from phoneme to openness is a first guess.
+- Whether Kokoro's CoreML models really run on the Neural Engine (FluidAudio asks for it; Core ML may route to GPU or
+  CPU): not measured.
+- Barge-in: whether the iPhone mic hears the Watch's speaker as speech (a false stop), the delay from your first
+  word to her stopping, and the VAD's battery cost.
+- The download of 95.9 MB from the Bridge to an iPhone (time; held in memory one file at a time, largest 48.9 MB).
+
