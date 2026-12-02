@@ -466,7 +466,7 @@ final class PhoneListening {
     }
 
     private func reportStatusIfChanged() {
-        let key = core.state.key + "\(core.counters.wakes)"
+        let key = core.state.statusKey + "\(core.counters.wakes)"
         guard key != lastStatusKey, phoneEnabled || lastStatusKey != "" else { return }
         lastStatusKey = key
         sendToWatch?(.listening(.listeningStatus(ListeningStatus(id: UUID().uuidString, device: "phone", state: core.state,
