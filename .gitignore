@@ -42,3 +42,6 @@ Config/Local.xcconfig
 
 # uv and WinSW downloaded by the installers (pinned, SHA-256 checked)
 .tools/
+
+# Smart Turn model, fetched at install time (bridge/smart_turn.py)
+amika-watch-bridge/models/

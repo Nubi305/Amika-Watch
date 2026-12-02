@@ -55,6 +55,7 @@ from one IP within 60 s block that IP for 10 minutes (429).
 | POST | `/hourly/clip` | `{text, hour}` → `{hour, audio_base64, audio_format: "wav_pcm16_24k_mono", sample_rate, duration_ms, voice, truncated, error}`: the hourly line as a WAV notification sound under 30 s. Her TTS when one is plugged in (`ctx.state["tts"]`: a proposed interface, no piece provides it yet), else a two-note chime (`voice: "tone"`), which the apps ignore. Nothing stored, the text never logged. See `../docs/HOURLY.md`. |
 | POST | `/talk/stream`, `/audio/stream` | The same bodies as `/talk` and `/audio`, answered as `text/event-stream`: `transcript`, `status`, `text`, `sentence` (her voice per sentence), `tool`, `approval`, then `done` or `error`. See `bridge/streaming.py` and `../docs/V15_DESIGN.md` 1 and 1a. |
 | POST | `/talk/stop` | `{session_id, played_ms?}` → `{stopped, state}`: Stop. The turn in flight ends at once with `error: "interrupted"`. |
+| WS | `/live` | Live voice (header `X-API-Key`): his microphone up as 24 kHz PCM, her answer down sentence by sentence, relayed to OpenAmika's `/ws/dialog`. One client at a time; a clear `live_busy` error when her desktop window or a browser tab holds her on the PC. Optional Smart Turn end-of-turn (`requirements-smartturn.txt`, `python -m bridge.smart_turn`). See `../docs/V15_DESIGN.md` 1b. Tested against a stand-in only. |
 
 Every response carries `X-Server-Time` (spec 18.7). `/talk` and `/audio` also carry
 `Server-Timing: stt;dur=…, brain;dur=…, tts;dur=…` (milliseconds, numbers only).

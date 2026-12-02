@@ -76,4 +76,5 @@ FEATURES.append("bridge.alerts")  # GET /alerts, POST /alerts/focus, /alerts/tes
 FEATURES.append("bridge.scheduler")  # /scheduled-tasks CRUD, cron runner via her inject, built-in daily summary
 FEATURES.append("bridge.moments")  # heart & rituals: POST /moments/claim, GET /moments/morning (docs/MOMENTS.md)
 FEATURES.append("bridge.streaming")  # v1.5: POST /talk/stream, /audio/stream (SSE, her voice per sentence), /talk/stop
+FEATURES.append("bridge.live_dialog")  # v1.5: WS /live, live voice relayed to OpenAmika's /ws/dialog, Smart Turn end of turn
 FEATURES.append("bridge.hardening")  # red team (docs/SECURITY.md): body cap, no browser requests; outermost of the features
