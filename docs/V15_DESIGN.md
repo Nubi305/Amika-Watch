@@ -274,3 +274,5 @@ Added after the heart review (2026-12-02):
   while the Bridge reports quiet hours as `passive`.
 - Delete All deletes the user's scheduled tasks; every built-in returns to its default (cron, enabled) with no run
   history, at once, without a restart. The store's count is the user's tasks only.
+- A sender may set its own earlier expiry with `data["expires_at"]` (ISO-8601 with offset); the earlier of it and the
+  kind's window wins, an unreadable one is ignored. Heart's bedtime uses quiet start + 30 min.

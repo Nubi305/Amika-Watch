@@ -370,3 +370,18 @@ def test_each_alert_carries_its_expiry_by_kind(tmp_path):
     for alert in listed:
         assert parse_time(alert["expires_at"]) - parse_time(alert["created_at"]) == EXPIRES_AFTER[alert["kind"]]
     assert EXPIRES_AFTER["call"] < EXPIRES_AFTER["notify"] < EXPIRES_AFTER["passive"]
+
+
+def test_a_senders_own_earlier_expires_at_wins_and_a_bad_one_is_ignored(tmp_path):
+    from bridge.alerts import EXPIRES_AFTER, parse_time
+    client, ctx, _, _ = make(tmp_path, at=datetime(2026, 12, 1, 23, 0, tzinfo=ZoneInfo("America/New_York")))
+    hub = ctx.state["alerts"]
+    asyncio.run(hub.deliver(Alert(kind="notify", title="Amika", body="Quiet hours are starting", quiet_exempt=True,
+                                  data={"expires_at": "2026-12-02T04:30:00+00:00"})))  # heart: quiet start + 30 min
+    asyncio.run(hub.deliver(Alert(kind="notify", title="t", body="later", data={"expires_at": "2026-12-09T00:00:00+00:00"})))
+    asyncio.run(hub.deliver(Alert(kind="notify", title="t", body="bad", data={"expires_at": "soon"})))
+    listed = {a["body"]: a for a in client.get("/alerts", headers=AUTH).json()["alerts"]}
+    assert parse_time(listed["Quiet hours are starting"]["expires_at"]) == datetime(2026, 12, 2, 4, 30, tzinfo=timezone.utc)
+    for body in ("later", "bad"):  # never later than the kind's own window (passive here: quiet hours lowered them)
+        a = listed[body]
+        assert parse_time(a["expires_at"]) - parse_time(a["created_at"]) == EXPIRES_AFTER[a["kind"]] == timedelta(hours=24)

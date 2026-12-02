@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import base64
 import json
+from contextlib import suppress
 import logging
 import secrets
 import sqlite3
@@ -398,7 +399,7 @@ class AlertHub:
         return [AlertOut(id=r["id"], kind=r["kind"], requested_kind=r["requested_kind"], title=r["title"], body=r["body"],
                          deep_link=r["deep_link"], category=r["category"], data=json.loads(r["data"]), proactive=bool(r["proactive"]),
                          created_at=r["created_at"],
-                         expires_at=received_stamp(parse_time(r["created_at"]) + EXPIRES_AFTER[r["kind"]])) for r in rows]
+                         expires_at=_expires_at(r)) for r in rows]
 
     def channel_status(self) -> list[ChannelStatus]:
         out = []
@@ -414,6 +415,16 @@ class AlertHub:
             elif name == "apns":
                 out.append(ChannelStatus(name="apns", status="needs_paid_account", detail=PAID_ACCOUNT_ERROR))
         return out
+
+
+def _expires_at(row: sqlite3.Row) -> str:
+    """The kind's window, or the sender's own earlier `data["expires_at"]` (heart's bedtime: quiet start + 30 min)."""
+    expires = parse_time(row["created_at"]) + EXPIRES_AFTER[row["kind"]]
+    own = json.loads(row["data"]).get("expires_at")
+    if own:
+        with suppress(ValueError, TypeError):
+            expires = min(expires, parse_time(own))
+    return received_stamp(expires)
 
 
 def _purge(conn: sqlite3.Connection, now: datetime) -> int:
