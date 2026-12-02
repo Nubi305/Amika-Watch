@@ -113,7 +113,7 @@ GPU guard refuses only Look (non-GET heavy routes) and only to callers with a va
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
 
-## D-023 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
+## D-024 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
 2026-12-02, branch claude/v15-voice-b. (1) AmikaWatch/Info.plist keeps mindfulness, drops alarm: SmartAlarmPlan.inThisBuild=false, the chain never arms, Settings say 'Not in this build'; WatchSessionTypeTests ties plist and flag. Rejected: keeping alarm (breaks heart's breathing session), listing both (Apple: one type; behaviour not measured). Needs the lead's D-number; user may reverse. (2) B1: ListeningMachine .ownVoice(until)/.ownVoiceEnded, tail 3 s, cap 60 s; Watch and iPhone captures drop audio while her voice plays. (3) B2: VoiceHourLedger + VoiceLab.unaccounted record every Companion/smart-alarm hour as spoken, late (>10 s) or missed when the app next runs. (4) B3: SmartAlarmPlan.disarmReason re-checked on mute, settings, foreground, session start and :00. (5) AudioDisruptionPolicy named in the brief does not exist on the lead; SpeechRouteChange stays the one policy.
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":[]} -->
