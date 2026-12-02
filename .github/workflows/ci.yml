@@ -72,6 +72,7 @@ jobs:
       - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main --cov-fail-under=80
       - run: python -m pytest .github/scripts -q -p no:cacheprovider  # CI tools' own tests (ci_summary)
       - run: python3 .github/scripts/lint_plists.py
+      - run: python3 .github/scripts/lint_isolation.py  # framework callbacks from @MainActor code are @Sendable (docs/ISOLATION.md)
       - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
         run: |
           cd amika-watch-bridge && bandit -q -r bridge main.py -b bandit-baseline.json
@@ -81,7 +82,8 @@ jobs:
 
   apple:
     needs: changes
-    if: needs.changes.outputs.apple == 'true'
+    # macOS runners are the bottleneck: on a push only the lead and main use them (any branch: run it by hand).
+    if: needs.changes.outputs.apple == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg' || github.event_name != 'push')
     # D-61: macos-15 carries Xcode 26.3 (iOS/watchOS 26.2 SDKs), the newest Xcode the user's Mac (macOS Sequoia, no
     # Tahoe) can run, so CI builds with the user's toolchain. These runners also start much sooner than macos-26.
     runs-on: macos-15
@@ -181,7 +183,8 @@ jobs:
   # run; it goes green by itself the day a pong comes back. The real numbers come from Lab check 1 on devices.
   silero-vad:
     needs: changes
-    if: needs.changes.outputs.vad == 'true'
+    # macOS runners are the bottleneck: on a push only the lead and main use them (any branch: run it by hand).
+    if: needs.changes.outputs.vad == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg' || github.event_name != 'push')
     # The Watch's speech gate model (docs/ALWAYS_LISTENING.md "Speech gate"): converts Silero VAD (MIT) again from the
     # pinned, hash-locked wheels and fails unless it matches the committed AmikaWatch/Models/SileroVAD.mlpackage.
     # macOS arm64: CPU-only torch wheels on PyPI, and Core ML runs here, so the converted model is checked too.
@@ -197,7 +200,8 @@ jobs:
 
   wc-pair:
     needs: changes
-    if: needs.changes.outputs.experiments == 'true'
+    # macOS runners are the bottleneck: on a push only the lead and main use them (any branch: run it by hand).
+    if: needs.changes.outputs.experiments == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg' || github.event_name != 'push')
     runs-on: macos-26
     timeout-minutes: 45
     continue-on-error: true
@@ -408,7 +412,8 @@ jobs:
 
   install-macos:
     needs: changes
-    if: needs.changes.outputs.installer == 'true'
+    # macOS runners are the bottleneck: on a push only the lead and main use them (any branch: run it by hand).
+    if: needs.changes.outputs.installer == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg' || github.event_name != 'push')
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -480,6 +485,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: "Isolation harness (docs/ISOLATION.md): the old callback shape traps, the fixed one runs"
+        run: cd testkit/IsolationHarness && swift test
       - name: Bridge venv
         run: |
           apt-get update -qq && apt-get install -y -qq python3-venv curl > /dev/null

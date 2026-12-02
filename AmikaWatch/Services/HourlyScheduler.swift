@@ -53,7 +53,7 @@ final class HourlyScheduler: NSObject {
         center.setNotificationCategories([UNNotificationCategory(identifier: HourlyNotification.categoryIdentifier,
                                                                  actions: actions, intentIdentifiers: [])])
         WKInterfaceDevice.current().isBatteryMonitoringEnabled = true  // else batteryState reads .unknown (1d)
-        NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { _ in
+        NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { @Sendable _ in
             Task { @MainActor in await HourlyScheduler.shared.replan() }  // spec 16.7: travel moves the hours
         }
     }
@@ -128,7 +128,7 @@ final class HourlyScheduler: NSObject {
                                                         lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
                                                         recentRuns: recentRuns(), calendar: .current)
         WKApplication.shared().scheduleBackgroundRefresh(withPreferredDate: date,
-                                                         userInfo: Self.refreshIdentifier as NSString) { _ in }
+                                                         userInfo: Self.refreshIdentifier as NSString) { @Sendable _ in }
     }
 
     private func recentRuns() -> [Date] {
@@ -148,12 +148,16 @@ final class HourlyScheduler: NSObject {
         let device = WKInterfaceDevice.current()
         let charging = device.batteryState == .charging || device.batteryState == .full
         let level = device.batteryLevel >= 0 ? Double(device.batteryLevel) : nil
-        let report = WatchStateReport(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, charging: charging,
-                                      batteryLevel: level, mute: mute).dictionary()
+        let state = WatchStateReport(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, charging: charging,
+                                     batteryLevel: level, mute: mute)
+        let report = state.dictionary()
         let session = WCSession.default
         guard session.activationState == .activated else { return }
         if session.isReachable {
-            session.sendMessage(report, replyHandler: nil) { _ in WCSession.default.transferUserInfo(report) }
+            // On WCSession's queue: @Sendable, so it carries the typed report, not the dictionary (docs/ISOLATION.md).
+            session.sendMessage(report, replyHandler: nil) { @Sendable _ in
+                WCSession.default.transferUserInfo(state.dictionary())
+            }
         } else {
             session.transferUserInfo(report)
         }

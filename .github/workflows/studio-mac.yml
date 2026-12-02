@@ -5,12 +5,7 @@
 # user's look and voice are never involved (D-009).
 name: Studio on a Mac
 on:
-  push:
-    branches: [main, "claude/**"]
-    paths:
-      - "amika-watch-bridge/studio/requirements-voice.txt"
-      - "amika-watch-bridge/studio/requirements-motion-mac.txt"
-      - ".github/workflows/studio-mac.yml"
+  # By hand only: macOS runners are the bottleneck (the Linux studio.yml runs on every push).
   workflow_dispatch:
 
 concurrency:
