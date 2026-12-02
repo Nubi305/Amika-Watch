@@ -119,7 +119,7 @@ if [ "$PROBLEMS" -gt 0 ]; then
         say "Dry run: $PROBLEMS problem(s) above; a real run would stop here. The commands it would run:"
         TEAM=${TEAM:-<AMIKA_TEAM_ID>}
         DEVICE=${DEVICE:-<iPhone udid>}
-        [ -n "$PREFIX" ] && [ "$PREFIX" != com.yourname ] || PREFIX="<AMIKA_BUNDLE_PREFIX>"
+        if [ -z "$PREFIX" ] || [ "$PREFIX" = com.yourname ]; then PREFIX="<AMIKA_BUNDLE_PREFIX>"; fi
     else
         altstore >&2
         exit 1
