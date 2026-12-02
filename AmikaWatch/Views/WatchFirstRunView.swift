@@ -98,8 +98,12 @@ final class WatchFirstRunStore {
 
 /// Wraps the Watch's home: first run when it is due, the app otherwise.
 struct WatchFirstRunGate<Content: View>: View {
-    @ViewBuilder var content: Content
-    @Bindable private var store = WatchFirstRunStore.shared
+    let content: Content
+    private let store = WatchFirstRunStore.shared
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
 
     var body: some View {
         if let run = store.run {

@@ -8,10 +8,15 @@ import AmikaCore
 /// Wraps the app's root: first-run when it is due, the app otherwise. Never both.
 struct PhoneFirstRunGate<Content: View>: View {
     let model: PhoneModel
-    @ViewBuilder var content: Content
-    @Bindable private var onboarding = PhoneOnboarding.shared
-    @Bindable private var navigator = AppNavigator.shared
+    let content: Content
+    private let onboarding = PhoneOnboarding.shared
+    private let navigator = AppNavigator.shared
     @Environment(\.scenePhase) private var scenePhase
+
+    init(model: PhoneModel, @ViewBuilder content: () -> Content) {
+        self.model = model
+        self.content = content()
+    }
 
     var body: some View {
         Group {
