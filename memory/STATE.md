@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T18:47:30.941Z"
+updated: "2026-12-02T18:51:06.805Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 1,210 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 1,150 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: User has a Mac laptop and no Windows PC (D-52, F-setup-01): desktop pivoted to a native macOS app (docs/briefs/mac-app.md), companion-web paused, D-51 not implemented. Merged lite and watch-interaction (lead 4bf6a56). Story and studio got fix sessions on Fable.
+- **Last step**: OpenAmika-on-Mac study done (docs/OPENAMIKA_ON_MAC.md). D-53/D-54 from the day-in-life simulation. Duplicates stopped (perf-b, alive-b, context-b, crisis-b, alive-art-b, companion-web paused).
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -23,9 +23,8 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - (none)
 
 ## Next
-- [ ] T-016 OpenAmika-on-Mac feasibility study (Fable agent) running; then a Mac-first install guide/setup session
-- [ ] T-017 Reviews running: perf cf4b9ff, alive 0daacc3, context a0c47bb (workflow wf1zaex8u); merge as they pass
-- [ ] T-014 Fable sessions: voice-b, alive-art-b, crisis-b, bridge-ops-b, talkloop-b, heart-b, story-b, studio-b, phone-wiring, onboarding, watch-screens, resilience, streaming, dayinlife, desktop (now the native Mac app per D-52); perf-b/alive-b/context-b stopped (originals pushed); companion-web paused
+- [ ] T-017 Waiting on: user's Mac chip/memory; reviews wf1zaex8u (perf, alive, context) and wxlvah2o0 (voice vs voice-b, crisis, alive-art); heart-b D-54 and bridge-ops-b D-53 follow-ups; context-b push; then merge in order perf, voice, alive, context(-b), crisis, alive-art, heart-b, bridge-ops-b
+- [ ] T-014 New Fable sessions: mac-brain, mac-setup; desktop = native Mac app
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
