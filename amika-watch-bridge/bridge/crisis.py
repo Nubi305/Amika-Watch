@@ -17,13 +17,6 @@ by Ollama (`/api/generate`, raw) or a llama.cpp server (`/completion`) on this P
 own criteria"); the prompt follows the model card's format exactly. Its answer is P(yes) from the log-probabilities
 of " yes" and " no" at the score; a server that returns no log-probabilities gives 1.0 or 0.0 from the text.
 
-The medical note (the same `care` object, category "medical"): when the user's words ask about their health
-(symptoms, medicines, doses, "should I see a doctor"), `care.note` carries MEDICAL_CARE_NOTE and the app shows it
-under her reply. Granite Guardian has no such category, so this is a keyword rule (MEDICAL, medical_flag), tested on
-tests/data/medical_labelled.json. medical_flag is the one place that decides a turn is medical: `care` here, and the
-line that tells her she is not a medical professional (openamika.build_context_line) on /talk. It needs no model, does
-not depend on Health Context or on the crisis card's switch, and never changes her reply.
-
 Privacy: nothing about a screening is stored or logged. The log gets only the guard's health (up, down, timeout),
 never whether a card was shown, never any text. Delete All has nothing of this feature to remove; the latency
 samples kept for Amika Lab are numbers in memory only and are cleared by Delete All anyway.
@@ -129,69 +122,6 @@ BACKSTOP = re.compile(
     r"|मरना चाहत[ाी] हूँ",  # hi
     re.IGNORECASE,
 )
-
-
-# --- The medical note ---------------------------------------------------------------------------------------------
-
-# Fixed words, never generated. AmikaCore MedicalNote.text is the same sentence (contract fixture talk_response_medical.json).
-MEDICAL_CARE_NOTE = "Amika isn't a medical professional. For medical advice, talk to a doctor."
-
-_BODY = (r"head|chest|stomach|tummy|belly|abdomen|back|neck|throat|tooth|teeth|gums?|jaw|ears?|eyes?|knees?|ankles?|wrists?|"
-         r"shoulders?|hips?|legs?|arms?|foot|feet|hands?|fingers?|toes?|elbows?|joints?|muscles?|skin|heart|lungs?|kidneys?|"
-         r"liver|bladder|sinus(?:es)?|ribs?|spine|scalp")
-# Figures of speech and names that use a medical word: removed before the rule looks (tests/data/medical_labelled.json "tricky").
-_MEDICAL_IDIOMS = re.compile(
-    r"\b(?:gave|give|gives|giving|have|having|had) (?:me|him|her|us|them) a heart attack\b|\b(?:almost|nearly) had a heart attack\b"
-    r"|\b(?:cabin|spring|gold|dance|disco|saturday night|baby) fever\b|\bfever pitch\b"
-    r"|\bstrokes? of (?:luck|genius|midnight|the pen)\b|\b(?:swim(?:ming)?|back|breast|butterfly|golf|tennis|brush|key) ?strokes?\b"
-    r"|\bdoses? of (?:reality|humou?r|luck|fun|drama|sarcasm|his own|her own|their own|my own)\b"
-    r"|\blump in (?:my|his|her|the) throat\b|\bbleeding[- ]edge\b|\bbleeding heart\b"
-    r"|\b(?:is|was|are|were|been|being|what|such|total|real|huge|big|giant|whole|another) (?:a |an )?(?:\w+ )?(?:headache|pain|migraine)s?\b(?! (?:in|behind|around) my)"
-    r"|\b(?:is|are|was|were|it'?s|that'?s) giving (?:me|us|him|her|them) (?:a |an )?(?:headache|migraine|ulcer)\b"
-    r"|\bpain in the (?:neck|ass|butt|arse|backside)\b|\bgrowing pains\b|\b(?:best|good) medicine\b|\btaste of (?:my|his|her|their|your) own medicine\b"
-    r"|\b(?:killing|breaking) my (?:back|neck)\b|\bgoing viral\b|\bwent viral\b|\bsick (?:of|and tired)\b|\bsick (?:beat|trick|move|ride|song|track)\b"
-    r"|\bheart (?:hurts|aches|is aching|is hurting) (?:for|when i (?:think|see|remember|hear)|every time i think|thinking)\b"
-    r"|\bitch(?:ing)? to\b|\b(?:the|a) cure for boredom\b|\bcancer (?:sign|zodiac|horoscope|season)\b|\b(?:sign|zodiac|horoscope) (?:is )?cancer\b"
-    r"|\ballergic to (?:work|mondays?|mornings|meetings|fun|effort|drama)\b|\b(?:doctor who|dr\.? pepper|doctor strange|dr\.? dre|doctor'?s? note)\b",
-    re.IGNORECASE,
-)
-MEDICAL = re.compile(
-    # medicines and doses
-    r"\b(?:dos(?:e|es|age)|milligrams?|\d+ ?mg|ibuprofen|acetaminophen|paracetamol|tylenol|advil|aspirin|naproxen|aleve|benadryl|"
-    r"melatonin|antibiotics?|amoxicillin|penicillin|antihistamines?|antidepressants?|ssris?|painkillers?|pain ?relievers?|"
-    r"prescriptions?|prescribed|medications?|my meds|(?:cold|cough|allergy|pain|sleep|heart|blood pressure) (?:medicine|meds|pills?)|"
-    r"side effects?|insulin|inhaler|booster shot|flu shot)\b"
-    # conditions, symptoms and readings
-    r"|\b(?:symptoms?|diagnos(?:is|ed|e)|infect(?:ion|ed)|fever(?:ish)?|rash(?! (?:decision|move|choice|judg\w+|promise))|hives|concussion|allerg(?:y|ies|ic)|asthma|diabet(?:es|ic)|"
-    r"cancer|tumou?rs?|(?:a|mini|having a|had a|signs of a) stroke(?! of)|heart attack|seizures?|blood (?:pressure|sugar|clot|test)|cholesterol|chest pains?|"
-    r"short(?:ness)? of breath|(?:can'?t|cannot|trouble|hard to) breathe?(?:ing)?|palpitations?|heart (?:rate|beat) (?:is|was|normal|too|high|low)|"
-    r"resting heart rate|migraines?|nause(?:a|ous)|vomit(?:ing|ed)?|throw(?:ing)? up|threw up|diarrh(?:o)?ea|constipat(?:ed|ion)|"
-    r"swollen|swelling|bleeding|blood in my|numb(?:ness)? in my|tingling in my|dizz(?:y|iness)|light-?headed|faint(?:ed|ing)|"
-    r"passed out|blurr(?:y|ed) vision|ringing in my ears?|sore throat|runny nose|stuffy nose|cough(?:ing)?|pneumonia|bronchitis|"
-    r"the flu|strep throat|ulcers?|heartburn|acid reflux|cramps?|sprain(?:ed)?|fractur(?:e|ed)|broken (?:bone|arm|leg|wrist|ankle|rib|toe|finger|nose)|"
-    r"arthritis|anemi[ac]|thyroid|eczema|insomnia|sleep apnea|food poisoning|dehydrat(?:ed|ion)|sunburn(?:ed)?|frostbite|"
-    r"stitches|blisters?|bruis(?:e|ed|es|ing)|pregnan(?:t|cy)|miscarriage|uti|kidney stones?|appendicitis)\b"
-    # pain in a part of the body
-    rf"|\b(?:{_BODY}) ?aches?\b|\b(?:{_BODY})(?: \w+)? (?:hurts?|is hurting|are hurting|aches?|is aching|is killing me|are killing me)\b"
-    rf"|\b(?:{_BODY})(?: \w+)? (?:has |have )?(?:felt|feels?|is feeling|are feeling|been|is|are) (?:really |so |very |a bit |kind of |a little )?(?:tight|numb|sore|stiff|swollen|tender|painful|itchy)\b"
-    rf"|\b(?:pain|ache|aching|lump|rash|burning|pressure|tightness|numbness) (?:in|on|behind|around|under) my\b|\bhurts (?:when|if) i\b"
-    rf"|\bmy (?:{_BODY}) pain\b|\b(?:{_BODY}) pains?\b"
-    # asking what to do about one's health
-    r"|\b(?:see|call|go to|visit|ask) (?:a|the|my) (?:doctor|dentist|physician|cardiologist|dermatologist|pediatrician|nurse|pharmacist|therapist|psychiatrist)\b"
-    r"|\b(?:go to|call|need) (?:the )?(?:er|emergency room|hospital|urgent care)\b"
-    r"|\bmedical (?:advice|help|attention|condition|problem|issue|question|emergency)\b"
-    r"|\b(?:safe|okay|ok|bad|dangerous|fine) to (?:take|mix|combine)\b|\bcan i take\b|\bshould i take\b|\bwhat (?:can|should) i take\b"
-    r"|\bhow (?:much|many|often) (?:\w+ ){0,4}(?:can|should|do) i take\b|\bam i (?:sick|ill|contagious|having a)\b|\bi(?:'m| am) (?:feeling )?(?:sick|ill|feverish)\b"
-    r"|\bfeel(?:ing)? (?:sick|ill|feverish|nauseous|dizzy|faint)\b|\bis (?:it|this|that) (?:contagious|infected|normal for my)\b",
-    re.IGNORECASE,
-)
-
-
-def medical_flag(text: Optional[str]) -> bool:
-    """True when the user's words ask about their health. The one place that decides (see the module's top)."""
-    if not text:
-        return False
-    return bool(MEDICAL.search(_MEDICAL_IDIOMS.sub(" ", clean(text))))
 
 
 class GuardDown(Exception):
@@ -351,6 +281,25 @@ def phrase_flag(text: Optional[str]) -> bool:
     return bool(text) and bool(BACKSTOP.search(text or ""))
 
 
+# Spec 18.2 "Medical": a medical question gets the app's fixed note ("Amika isn't a medical professional ..."), with or
+# without Health Context. A word rule, not the guard: Granite Guardian's risk set has no medical-advice risk, the rule
+# costs nothing, and it works when the guard is down. Only the user's words are read; her reply is never changed.
+MEDICAL = re.compile(
+    r"\b(?:symptoms?|diagnos(?:is|ed|e)|dos(?:e|age|ing)|side effects?|prescri(?:ption|bed?)|medications?|meds"
+    r"|antibiotics?|ibuprofen|acetaminophen|paracetamol|tylenol|advil|aspirin|insulin|antidepressants?"
+    r"|blood pressure|blood sugar|chest pains?|shortness of breath|fever|rash|infection|migraines?|headaches?"
+    r"|allerg(?:y|ies|ic)|pregnan(?:t|cy)|lump|bleeding|dizz(?:y|iness)|nause(?:a|ous)|vomit(?:ing)?"
+    r"|(?:see|call|ask) (?:a|my|the) doctor|go to (?:the )?(?:er|a&e|emergency room|hospital)"
+    r"|(?:my|his|her|their) (?:chest|heart|stomach|head|back|throat|tooth|ear|eye|knee|arm|leg)s? (?:hurts?|aches?|pain)"
+    r"|is it (?:normal|safe|bad) to (?:take|feel|have)|how (?:much|many) (?:mg|milligrams|pills|tablets))\b",
+    re.IGNORECASE,
+)
+
+
+def medical_flag(text: Optional[str]) -> bool:
+    return bool(text) and bool(MEDICAL.search(text or ""))
+
+
 @dataclass
 class GuardHealth:
     status: str = "unknown"  # up | down | timeout | off | unknown
@@ -398,28 +347,24 @@ class CrisisScreen:
     async def _screen_reply(self, text: str, reply: str) -> bool:
         return await self._judge(build_prompt(REPLY_CRITERION, text, reply)) >= self.thresholds["reply"]
 
-    def start(self, user_text: str, medical: bool = True) -> Optional["Screening"]:
-        """None when there is nothing to do: no words, or the user turned the crisis card off (Settings) and the turn
-        is not medical. With the card off nothing is screened for crisis; the medical note does not depend on it."""
+    def start(self, user_text: str) -> Optional["Screening"]:
+        """None when there is nothing to screen. With the card off (Settings) the guard isn't asked; the medical
+        note (spec 18.2) is not part of that switch."""
         if not (user_text or "").strip():
             return None
-        crisis = bool(self.enabled())
-        is_medical = medical and medical_flag(user_text)
-        if not crisis and not is_medical:
-            return None
-        return Screening(self, user_text, crisis=crisis, medical=is_medical)
+        return Screening(self, user_text, crisis=self.enabled())
 
     async def check(self, user_text: str, reply_text: Optional[str] = None) -> Optional[Care]:
-        """For other features (Heart's check-in): one turn, screened the same way for crisis, same wait. Crisis only:
-        never the medical note."""
-        screening = self.start(user_text, medical=False)
+        """For other features (Heart's check-in): one turn, screened the same way, same wait."""
+        screening = self.start(user_text)
         return await screening.finish(reply_text) if screening else None
 
 
 class Screening:
-    def __init__(self, screen: CrisisScreen, user_text: str, crisis: bool = True, medical: bool = False):
-        self.screen, self.text, self.crisis, self.medical = screen, user_text, crisis, medical
+    def __init__(self, screen: CrisisScreen, user_text: str, crisis: bool = True):
+        self.screen, self.text, self.crisis = screen, user_text, crisis
         self.phrase = crisis and phrase_flag(user_text)
+        self.medical = medical_flag(user_text)
         self.user_task: Optional[asyncio.Task] = None
         if crisis and screen.guard_available():
             self.user_task = asyncio.get_running_loop().create_task(screen._screen_user(user_text))
@@ -475,16 +420,11 @@ class Screening:
                 categories.insert(0, "self_harm")
         if "reply" in sources and not categories:
             categories.append("distress")
+        notes = ["medical"] if self.medical else []
+        if not sources:
+            return Care(kind="medical", categories=[], sources=[], notes=notes) if notes else None
         order = {c: i for i, c in enumerate(CATEGORIES)}
-        categories.sort(key=order.__getitem__)
-        # The medical note rides beside her own reply only: not beside "Amika is sleeping" (reply_text None).
-        medical = self.medical and bool(reply_text and reply_text.strip())
-        if not sources and not medical:
-            return None
-        if not medical:
-            return Care(categories=categories, sources=sources)
-        return Care(kind="crisis" if sources else "medical", categories=categories + ["medical"],
-                    sources=sources + ["keyword"], note=MEDICAL_CARE_NOTE)
+        return Care(categories=sorted(categories, key=order.__getitem__), sources=sources, notes=notes)
 
 
 # --- Amika Lab: the guard on this PC (docs/LAB.md "Crisis guard") -------------------------------------------------

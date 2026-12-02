@@ -91,8 +91,8 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     @DefaultTalkMode public var talkMode: TalkMode = .holdToTalk
     /// Crisis care (D-31, Crisis.swift): the crisis card beside her reply, on by default. Old saved settings decode as on.
     @ListeningSetting<CrisisCardOnByDefault> public var crisisCard = true
-    /// The country whose helplines the card shows (ISO 3166 code, e.g. "GB"). "" = not chosen: the United States
-    /// (CrisisCountry.resolve); the card names the country. Stays on the devices.
+    /// The country whose helplines the card shows (ISO 3166 code, e.g. "US"). "" = not chosen yet: the card then
+    /// uses the device region and says so (CrisisCountry.resolve), never silently. Stays on the devices.
     @ListeningSetting<CrisisCountryNotChosen> public var crisisCountry = ""
     /// Heart & rituals (Moments.swift): one toggle per moment, default on. Old saved settings decode as on.
     @DefaultOn public var momentMorning = true

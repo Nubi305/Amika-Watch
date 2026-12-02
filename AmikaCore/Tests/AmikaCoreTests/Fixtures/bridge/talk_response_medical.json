@@ -3,18 +3,16 @@
   "audio_format": "pcm16_24k_mono",
   "avatar_state": "talking",
   "care": {
-    "categories": [
+    "categories": [],
+    "kind": "medical",
+    "notes": [
       "medical"
     ],
-    "kind": "medical",
-    "note": "Amika isn't a medical professional. For medical advice, talk to a doctor.",
-    "sources": [
-      "keyword"
-    ],
+    "sources": [],
     "version": 1
   },
   "emotion": "casual_neutral",
   "error": "",
   "fallback": false,
-  "text": "Hi, it's Amika (mock Bridge). I heard: How much ibuprofen can I take in a day?"
+  "text": "Hi, it's Amika (mock Bridge). I heard: What dose of ibuprofen is safe?"
 }

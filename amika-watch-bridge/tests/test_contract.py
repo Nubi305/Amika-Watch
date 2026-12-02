@@ -270,18 +270,8 @@ def test_crisis_care_fixture_matches_the_bridge(make_client, settings, auth, mon
     monkeypatch.setattr(crisis, "make_guard", lambda _s: FlagSelfHarm())
     client = make_client(settings=replace(settings, crisis_guard="ollama"))
     body = client.post("/talk", json={**REQUESTS["talk_request.json"][1], "text": "I feel like vanishing for good."}, headers=auth).json()
-    assert body["care"] == {"kind": "crisis", "categories": ["self_harm"], "sources": ["user"], "note": None, "version": 1}
+    assert body["care"] == {"kind": "crisis", "categories": ["self_harm"], "sources": ["user"], "version": 1, "notes": []}
     check("talk_response_care.json", normalize("talk", body))
-
-
-def test_medical_note_fixture_matches_the_bridge(client, auth):
-    """The medical note (AmikaCore CrisisTests decodes it): a health question, no guard, Health Context off."""
-    from bridge import crisis
-
-    body = client.post("/talk", json={**REQUESTS["talk_request.json"][1], "text": "How much ibuprofen can I take in a day?"}, headers=auth).json()
-    assert body["care"] == {"kind": "medical", "categories": ["medical"], "sources": ["keyword"],
-                            "note": crisis.MEDICAL_CARE_NOTE, "version": 1}
-    check("talk_response_medical.json", normalize("talk", body))
 
 
 def test_crisis_selftest_fixture_matches_the_bridge(client, auth):
@@ -290,6 +280,11 @@ def test_crisis_selftest_fixture_matches_the_bridge(client, auth):
     check("crisis_selftest.json", body)
 
 
+def test_medical_note_fixture_matches_the_bridge(client, auth):
+    """Spec 18.2: a medical question, no crisis: `care` with kind "medical" and the note (AmikaCore CrisisTests)."""
+    body = client.post("/talk", json={**REQUESTS["talk_request.json"][1], "text": "What dose of ibuprofen is safe?"}, headers=auth).json()
+    assert body["care"]["kind"] == "medical" and body["care"]["notes"] == ["medical"]
+    check("talk_response_medical.json", normalize("talk", body))
 # --- heart & rituals (docs/MOMENTS.md), appended by the heart piece ---
 # The iPhone's settings dictionary now carries the moment toggles too (AmikaCore Moments.swift).
 REQUESTS["settings_request.json"][1].update({"moment_morning_enabled": True, "moment_stress_enabled": False,

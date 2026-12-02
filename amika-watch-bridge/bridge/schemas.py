@@ -36,18 +36,16 @@ class TalkRequest(BaseModel):
 
 
 class Care(BaseModel):
-    """Care beside her reply (bridge/crisis.py, docs/CRISIS.md). Her text is never changed by it.
-    - kind "crisis" (D-31): the app shows the crisis card. The card's words and numbers live on the device (AmikaCore
-      Crisis.swift); the Bridge says only that it is due and why.
-    - category "medical": the turn asks about health, so `note` carries the fixed medical note and the app shows it
-      under her reply. With no crisis category the kind is "medical" and there is no card."""
+    """Crisis care (D-31, bridge/crisis.py): the app shows the crisis card beside the reply that carries this. The
+    card's words and numbers live on the device (AmikaCore Crisis.swift); the Bridge says only that it is due and why."""
+    # "crisis": show the crisis card. "medical": no card, only the medical note (spec 18.2).
     kind: Literal["crisis", "medical"] = "crisis"
-    categories: List[Literal["self_harm", "distress", "harm_to_others", "medical"]]
-    # Which side was flagged: the user's turn, her reply, the phrase backstop, or the medical keyword rule.
-    sources: List[Literal["user", "reply", "phrase", "keyword"]]
-    # The medical note's fixed words (crisis.MEDICAL_CARE_NOTE), only with the "medical" category.
-    note: Optional[str] = None
+    categories: List[Literal["self_harm", "distress", "harm_to_others"]]
+    # Which side was flagged: the user's turn, her reply, or the phrase backstop.
+    sources: List[Literal["user", "reply", "phrase"]]
     version: int = 1
+    # "medical": the user asked something medical; the app adds its fixed note under her reply (AmikaCore CareNotice).
+    notes: List[Literal["medical"]] = []
 
 
 class TalkResponse(BaseModel):
@@ -61,7 +59,7 @@ class TalkResponse(BaseModel):
     # avatar_state is derived from it for the Watch; the iPhone's Live2D can use the key itself.
     emotion: str = ""
     # Crisis care (D-31, bridge/crisis.py): present when the app should show the crisis card beside this reply.
-    # {kind: "crisis" | "medical", categories: [...], sources: [...], note, version: 1}; null otherwise. Her text is never changed.
+    # {kind: "crisis", categories: [...], sources: [...], version: 1}; null otherwise. Her text is never changed.
     care: Optional["Care"] = None
 
 

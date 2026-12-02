@@ -11,10 +11,8 @@ final class CrisisUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
         XCTAssertTrue(app.staticTexts["I'm glad you told me. I'm here with you."].waitForExistence(timeout: 10), "her reply")
-        let note = app.descendants(matching: .any)["medicalNote"].firstMatch
         let card = app.descendants(matching: .any)["crisisCard"].firstMatch
         for _ in 0..<4 where !card.exists { app.swipeUp() }
-        XCTAssertTrue(note.exists, "the medical note must show under her reply on the Watch")
         XCTAssertTrue(card.waitForExistence(timeout: 5), "the crisis card must show under her reply on the Watch")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "watch-crisis-card"

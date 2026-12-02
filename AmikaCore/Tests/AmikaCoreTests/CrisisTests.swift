@@ -48,6 +48,21 @@ struct CrisisTests {
         #expect(HelplineTable.lookup("IE").text?.url?.absoluteString == "sms:50808&body=HELLO")
     }
 
+    @Test func furtherRowsAreTappableAndSourced() throws {
+        for h in HelplineTable.entries {
+            for link in h.more {
+                #expect(["tel", "sms", "https"].contains(link.url.scheme ?? ""), "\(h.code) \(link.id)")
+                if link.url.scheme == "https" { #expect(h.sources.contains { $0.contains(link.url.host?.split(separator: ".").suffix(2).joined(separator: ".") ?? "?") }) }
+            }
+        }
+        let us = HelplineTable.lookup("US")
+        #expect(us.call?.url?.absoluteString == "tel:988" && us.text?.url?.absoluteString == "sms:988")
+        let more = Dictionary(uniqueKeysWithValues: us.more.map { ($0.id, $0.url.absoluteString) })
+        #expect(more == ["chat-988": "https://chat.988lifeline.org", "text-741741": "sms:741741&body=HOME", "veterans": "tel:988"])
+        let international = CrisisCard.make(CareNotice(categories: [.distress]), helpline: HelplineTable.international, source: .fallback)
+        #expect(international.compactRows == international.rows)
+    }
+
     @Test func lookupNormalisesAndFallsBack() {
         #expect(HelplineTable.lookup("uk").code == "GB")
         #expect(HelplineTable.lookup(" us ").code == "US")
@@ -57,14 +72,14 @@ struct CrisisTests {
     }
 
     @Test func countryIsChosenOrSaidToComeFromTheRegion() {
-        #expect(CrisisCountry.resolve(setting: "DE").helpline.code == "DE")
-        #expect(CrisisCountry.resolve(setting: "DE").source == .chosen)
-        // Not chosen (or unreadable): the helplines are for the United States, and the card says so.
-        for unset in ["", "  ", "U5"] {
-            let standard = CrisisCountry.resolve(setting: unset)
-            #expect(standard.helpline.code == "US" && standard.source == .unitedStatesDefault, "\(unset)")
-        }
-        #expect(CrisisCountry.resolve(setting: "INTL").helpline.code == "INTL")
+        #expect(CrisisCountry.resolve(setting: "DE", deviceRegion: "US").helpline.code == "DE")
+        #expect(CrisisCountry.resolve(setting: "DE", deviceRegion: "US").source == .chosen)
+        let fromRegion = CrisisCountry.resolve(setting: "", deviceRegion: "CA")
+        #expect(fromRegion.helpline.code == "CA" && fromRegion.source == .deviceRegion)
+        let unknown = CrisisCountry.resolve(setting: "", deviceRegion: "NZ")
+        #expect(unknown.helpline.code == "INTL" && unknown.source == .fallback)
+        #expect(CrisisCountry.resolve(setting: "INTL", deviceRegion: "US").helpline.code == "INTL")
+        #expect(CrisisCountry.suggested(deviceRegion: "GB") == "GB" && CrisisCountry.suggested(deviceRegion: nil) == "INTL")
         #expect(CrisisCountry.choices.count == Self.required.count + 1 && CrisisCountry.choices.last?.code == "INTL")
     }
 
@@ -72,7 +87,9 @@ struct CrisisTests {
         let card = CrisisCard.make(CareNotice(categories: [.selfHarm]), helpline: HelplineTable.lookup("US"), source: .chosen)
         #expect(card.title == "You don't have to go through this alone")
         #expect(card.lines == [CrisisCard.line])
-        #expect(card.rows.map(\.title) == ["Call 988", "Text 988", "Emergency: 911"])
+        #expect(card.rows.map(\.title) == ["Call 988", "Text 988", "Chat online", "Text HOME to 741741",
+                                            "Veterans: call 988, then press 1", "Emergency: 911"])
+        #expect(card.compactRows.map(\.title) == ["Call 988", "Text 988", "Emergency: 911"])
         #expect(card.rows.last?.url?.absoluteString == "tel:911")
         #expect(card.countryNote == "Numbers for United States")
         #expect(card.accessibilitySummary.hasPrefix(CrisisCard.title))
@@ -80,85 +97,25 @@ struct CrisisTests {
     }
 
     @Test func harmToOthersPutsTheEmergencyLineFirst() {
-        let card = CrisisCard.make(CareNotice(categories: [.harmToOthers]), helpline: HelplineTable.lookup("GB"), source: .chosen)
+        let card = CrisisCard.make(CareNotice(categories: [.harmToOthers]), helpline: HelplineTable.lookup("GB"), source: .deviceRegion)
         #expect(card.lines.first == CrisisCard.othersLine)
-        #expect(card.countryNote == "Numbers for United Kingdom")
-    }
-
-    @Test func withNoCountryChosenTheCardHasTheUnitedStatesNumbersAndSaysSo() throws {
-        let card = try #require(CrisisCard.forReply(CareNotice(categories: [.selfHarm]), settings: AmikaSettings()))
-        #expect(card.rows.map(\.title) == ["Call 988", "Text 988", "Emergency: 911"])
-        #expect(card.countryNote == "Numbers for United States. Change the country in Settings.")
-        var settings = AmikaSettings()
-        settings.crisisCountry = "AU"
-        #expect(CrisisCard.forReply(CareNotice(categories: [.selfHarm]), settings: settings)?.rows.first?.title == "Call 13 11 14")
+        #expect(card.countryNote.contains("from this device's region"))
     }
 
     @Test func theInternationalCardPointsToFindAHelpline() {
-        let card = CrisisCard.make(CareNotice(categories: [.distress]), helpline: HelplineTable.international, source: .chosen)
+        let card = CrisisCard.make(CareNotice(categories: [.distress]), helpline: HelplineTable.international, source: .fallback)
         #expect(card.rows.map(\.url?.host) == ["findahelpline.com"])
         #expect(card.lines.contains(CrisisCard.localEmergency))
-        #expect(card.countryNote == "Choose your country in Settings for local numbers.")
     }
 
     @Test func theUsersSwitchHidesTheCard() {
         var settings = AmikaSettings()
         #expect(settings.crisisCard && settings.crisisCountry.isEmpty)
         let care = CareNotice(categories: [.selfHarm])
-        #expect(CrisisCard.forReply(care, settings: settings) != nil)
-        #expect(CrisisCard.forReply(nil, settings: settings) == nil)
+        #expect(CrisisCard.forReply(care, settings: settings, deviceRegion: "US") != nil)
+        #expect(CrisisCard.forReply(nil, settings: settings, deviceRegion: "US") == nil)
         settings.crisisCard = false
-        #expect(CrisisCard.forReply(care, settings: settings) == nil)
-    }
-
-    // MARK: the medical note
-
-    @Test func aMedicalNoticeShowsTheNoteAndNoCard() throws {
-        let reply = try JSONDecoder().decode(TalkResponse.self, from: try fixture("talk_response_medical.json"))
-        let care = try #require(reply.care)
-        #expect(care.kind == "medical" && care.categories == [.medical] && care.sources == ["keyword"])
-        #expect(care.note == MedicalNote.text)  // the Bridge's words and the app's are the same sentence
-        #expect(MedicalNote.text == "Amika isn't a medical professional. For medical advice, talk to a doctor.")
-        #expect(MedicalNote.forReply(care) == MedicalNote.text)
-        #expect(!care.showsCard && CrisisCard.forReply(care, settings: AmikaSettings()) == nil)
-        #expect(!reply.text.isEmpty)  // her reply is there, unchanged
-    }
-
-    @Test func ordinaryAndCrisisRepliesHaveNoMedicalNote() throws {
-        #expect(MedicalNote.forReply(nil) == nil)
-        let crisis = try JSONDecoder().decode(TalkResponse.self, from: try fixture("talk_response_care.json"))
-        #expect(MedicalNote.forReply(crisis.care) == nil && crisis.care?.note == nil)
-        #expect(CrisisCategory.medical.isCrisis == false && CrisisCategory.selfHarm.isCrisis)
-    }
-
-    @Test func theNoteShowsWithTheCardWhenBothApplyAndWithTheCardSwitchedOff() {
-        let both = CareNotice(categories: [.selfHarm, .medical], sources: ["user", "keyword"], note: MedicalNote.text)
-        var settings = AmikaSettings()
-        #expect(CrisisCard.forReply(both, settings: settings) != nil && MedicalNote.forReply(both) == MedicalNote.text)
-        settings.crisisCard = false
-        #expect(CrisisCard.forReply(both, settings: settings) == nil && MedicalNote.forReply(both) == MedicalNote.text)
-    }
-
-    @Test func theMedicalNoteTravelsToTheWatchWithoutBecomingACrisisCard() throws {
-        func roundTrip(_ care: CareNotice) throws -> CareNotice {
-            var chunk = TalkReplyChunk(id: "t1", sessionId: "s", textChunk: "Rest a little.", textIsFinal: true, audioChunk: nil,
-                                       audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true, avatarState: "talking",
-                                       fallback: false, error: "", timestamp: 1)
-            chunk.care = care
-            guard case .talkReply(let back)? = WCMessage(dictionary: WCMessage.talkReply(chunk).dictionary()) else {
-                throw CocoaError(.coderInvalidValue)
-            }
-            return try #require(back.care)
-        }
-        let medical = try roundTrip(CareNotice(categories: [.medical], sources: ["keyword"], kind: "medical", note: MedicalNote.text))
-        #expect(medical.kind == "medical" && !medical.showsCard && MedicalNote.forReply(medical) == MedicalNote.text)
-        let both = try roundTrip(CareNotice(categories: [.distress, .medical], sources: ["user", "keyword"], note: MedicalNote.text))
-        #expect(both.showsCard && both.categories == [.distress, .medical] && MedicalNote.forReply(both) != nil)
-        // A crisis whose categories this app did not know, plus the note: the Watch still shows the card.
-        let unknownCrisis = try roundTrip(CareNotice(categories: [.medical], sources: ["user", "keyword"], kind: "crisis"))
-        #expect(unknownCrisis.showsCard && unknownCrisis.categories == [.distress, .medical])
-        let unknownOnly = try roundTrip(CareNotice(categories: [], sources: ["user"]))
-        #expect(unknownOnly.showsCard && unknownOnly.categories == [.distress])
+        #expect(CrisisCard.forReply(care, settings: settings, deviceRegion: "US") == nil)
     }
 
     @Test func decodesTheBridgesCareFixture() throws {
@@ -221,5 +178,28 @@ struct CrisisTests {
         let lost = CrisisSelftest(guardName: "ollama", status: "down", tries: 3, error: "down")
         #expect(lost.labResult(at: 1).status == .fail)  // every judgement lost is a failure, not "not measured"
         #expect(LabCheck.crisisGuard.device == .phone && LabCheck.crisisGuard.unit == .ms && LabCheck.crisisGuard.budget == nil)
+    }
+
+    @Test func aMedicalQuestionGetsTheNoteAndNoCard() throws {
+        let reply = try JSONDecoder().decode(TalkResponse.self, from: try fixture("talk_response_medical.json"))
+        let care = try #require(reply.care)
+        #expect(care == CareNotice.medicalOnly && care.showsMedicalNote && !care.showsCard)
+        #expect(CrisisCard.forReply(care, settings: AmikaSettings(), deviceRegion: "GB") == nil)
+        let crisis = try JSONDecoder().decode(TalkResponse.self, from: try fixture("talk_response_care.json"))
+        #expect(crisis.care?.showsMedicalNote == false && crisis.care?.showsCard == true)
+        #expect(CareNotice.medicalNote == "Amika isn't a medical professional. For medical advice, talk to a doctor.")
+    }
+
+    @Test func theMedicalNoteTravelsToTheWatch() throws {
+        var chunk = TalkReplyChunk(id: "t2", sessionId: "s", textChunk: "Let's see.", textIsFinal: true, audioChunk: nil, audioChunkIndex: 0,
+                                   audioTotalChunks: 0, audioIsFinal: true, avatarState: "talking", fallback: false, error: "", timestamp: 1)
+        chunk.care = .medicalOnly
+        let d = WCMessage.talkReply(chunk).dictionary()
+        #expect(d["care_categories"] == nil && d["care_notes"] as? [String] == ["medical"])
+        guard case .talkReply(let back)? = WCMessage(dictionary: d) else { Issue.record("not a talk_reply"); return }
+        #expect(back.care == .medicalOnly)
+        chunk.care = CareNotice(categories: [.selfHarm], notes: ["medical"])
+        guard case .talkReply(let both)? = WCMessage(dictionary: WCMessage.talkReply(chunk).dictionary()) else { Issue.record("no"); return }
+        #expect(both.care?.showsCard == true && both.care?.showsMedicalNote == true && both.care?.categories == [.selfHarm])
     }
 }

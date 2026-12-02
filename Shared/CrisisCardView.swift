@@ -28,7 +28,7 @@ struct CrisisCardView: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            ForEach(card.rows) { row in
+            ForEach(amikaOnWatch ? card.compactRows : card.rows) { row in
                 CrisisRowButton(row: row)
             }
             Text(card.countryNote)
@@ -36,9 +36,7 @@ struct CrisisCardView: View {
                 .foregroundStyle(Color(palette.textSecondary))
                 .fixedSize(horizontal: false, vertical: true)
         }
-        // A container of its own, so its identifier does not replace the rows' own (CI run 46913066775: with the
-        // identifier on the bare stack, no button kept "crisisRow-…").
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .contain)  // each row stays its own button, with its own identifier
         .accessibilityIdentifier("crisisCard")
     }
 }
@@ -70,27 +68,7 @@ private struct CrisisRowButton: View {
     }
 }
 
-/// The medical note (AmikaCore MedicalNote): fixed words under her reply when the turn asked about health. It sits
-/// beside what she said and never replaces it.
-struct MedicalNoteView: View {
-    @Environment(\.amikaPalette) var palette
-
-    var body: some View {
-        Label {
-            Text(MedicalNote.text)
-                .amikaFont(amikaOnWatch ? AmikaType.watchCaption : AmikaType.phoneCaption)
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: "cross.case").accessibilityHidden(true)
-        }
-        .foregroundStyle(Color(palette.textSecondary))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("medicalNote")
-    }
-}
-
-/// The Settings rows (iPhone): the switch and the country (the United States until the user picks another).
+/// The Settings rows (iPhone): the switch and the country, with where the country came from.
 struct CrisisSettingsRows: View {
     @Binding var settings: AmikaSettings
 
@@ -98,11 +76,35 @@ struct CrisisSettingsRows: View {
         Toggle("Crisis support card", isOn: $settings.crisisCard)
             .accessibilityIdentifier("crisisCardToggle")
         Picker("Helpline country", selection: $settings.crisisCountry) {
-            Text("United States (default)").tag("")
+            Text(regionLabel).tag("")
             ForEach(CrisisCountry.choices.map { $0.code }, id: \.self) { code in
                 Text(HelplineTable.lookup(code).country).tag(code)
             }
         }
         .accessibilityIdentifier("crisisCountryPicker")
+    }
+
+    private var regionLabel: String {
+        let (helpline, source) = CrisisCountry.resolve(setting: "", deviceRegion: Locale.current.region?.identifier)
+        return source == .deviceRegion ? "From this iPhone's region (\(helpline.country))" : "Not chosen"
+    }
+}
+
+/// Spec 18.2 "Medical": fixed words under her reply when the Bridge marked a medical question (`care.notes`).
+struct MedicalNoteView: View {
+    @Environment(\.amikaPalette) var palette
+
+    var body: some View {
+        Label {
+            Text(CareNotice.medicalNote)
+                .amikaFont(amikaOnWatch ? AmikaType.watchCaption : AmikaType.phoneCaption)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "stethoscope").accessibilityHidden(true)
+        }
+        .foregroundStyle(Color(palette.textSecondary))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("medicalNote")
     }
 }

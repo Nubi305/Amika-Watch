@@ -69,10 +69,10 @@ def test_stored_value_reaches_talk_only_when_opted_in(opted_in, brain, auth):
     assert opted_in.post("/health-context", json=READING, headers=auth).json() == {"ok": True, "stored": True, "error": ""}
     opted_in.post("/talk", json=TALK, headers=auth)
     assert "heart rate 92" in brain.lines[-1] and "steps today 6500" in brain.lines[-1]
-    assert "in a workout (Running)" in brain.lines[-1] and "medical" in brain.lines[-1]
+    assert "in a workout (Running)" in brain.lines[-1]
     opted_in.post("/settings", json={"health_context_enabled": False}, headers=auth)
     opted_in.post("/talk", json=TALK, headers=auth)
-    assert "heart rate" not in brain.lines[-1] and "medical" not in brain.lines[-1]
+    assert "heart rate" not in brain.lines[-1]
 
 
 def test_turning_it_off_forgets_the_value(opted_in, auth):

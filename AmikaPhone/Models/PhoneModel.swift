@@ -693,11 +693,11 @@ extension PhoneModel {
         chat.append(ChatLine(fromAmika: true, text: "I'm here, the short version of me. Your PC is asleep.", at: Date(), mode: .lite))
     }
 
-    /// -AmikaUITest -AmikaSeedCrisis: one made-up exchange the guard flagged (with the medical note too), so the UI test sees the card and the note beside her reply.
+    /// -AmikaUITest -AmikaSeedCrisis: one made-up exchange the guard flagged, so the UI test sees the card beside her reply.
     fileprivate func seedCrisisForUITest() {
         chat.append(ChatLine(fromAmika: false, text: "Everything feels like too much today.", at: Date()))
         chat.append(ChatLine(fromAmika: true, text: "I'm glad you told me. I'm here with you.", at: Date(),
-                             care: CareNotice(categories: [.distress, .medical], sources: ["user", "keyword"], note: MedicalNote.text)))
+                             care: CareNotice(categories: [.distress], sources: ["user"])))
     }
 }
 
