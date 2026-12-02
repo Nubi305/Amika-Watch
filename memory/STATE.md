@@ -1,12 +1,12 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T18:14:36.804Z"
+updated: "2026-12-02T18:46:26.014Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 1,220 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 1,340 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
@@ -41,6 +41,14 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-012 Round 3 reviews running (workflow wsthn5cwa): alive 9bc6189, artpack b2d6101 (base 9bc6189), alive-art 55e45d9, installer f0e1001, lite, listening, lab, watch-interaction, pairing; then crisis and studio when they report
 - [ ] T-007 After the usage reset (Dec 5 01:00 UTC): re-review story (3144dae) and lite (3133679) whose reviewers died; alive pushes 96c9aa5+26e582f; perf (skip clock + D-47), voice (3 blocking), context, alive-art, watch-interaction, crisis, studio, bridge-ops, ci-guards report; heart B5 follow-up; talkloop name-memory failure on the lead
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
+
+## Tasks (the agent's own list)
+_Copied from the agent's task tool calls in session bb488ffb, 2026-12-02._
+- [in progress] #1 Studio core: CLI, preflight, resume state, pins/download, estimates
+- [to do] #2 Lip-sync profile job (MFCC port + cross-check fixture)
+- [to do] #3 Voice fallback: Genie conversion job + Bridge fallback_voice feature
+- [to do] #4 Motion library job + manifest + AmikaCore MotionManifest
+- [to do] #5 Docs, CI workflow, push, CI green, report to lead
 
 ## Files
 - (none)
