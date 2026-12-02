@@ -36,6 +36,9 @@ struct CrisisCardView: View {
                 .foregroundStyle(Color(palette.textSecondary))
                 .fixedSize(horizontal: false, vertical: true)
         }
+        // A container of its own, so its identifier does not replace the rows' own (CI run 46913066775: with the
+        // identifier on the bare stack, no button kept "crisisRow-…").
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("crisisCard")
     }
 }
