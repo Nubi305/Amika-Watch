@@ -328,3 +328,21 @@ def test_cron_from_follows_a_setting_that_changes(tmp_path):
     bedtime["cron"] = "not a cron"  # a broken answer falls back to the stored cron
     tick(ctx, datetime(2026, 12, 2, 23, 0, tzinfo=NY))
     assert ran == ["22:30", "23:00"]
+
+
+def test_a_failing_builtin_does_not_stop_the_tasks_after_it(tmp_path):
+    client, ctx, _, _ = make(tmp_path, at=datetime(2026, 12, 1, 12, 0, tzinfo=NY))
+    scheduler = ctx.state["scheduler"]
+
+    async def broken(now):
+        raise RuntimeError("bug")
+
+    async def fine(now):
+        return Alert(kind="notify", title="ok", body="still here")
+
+    scheduler.register_builtin(BuiltinTask(id="builtin-broken", title="b", cron="0 16 * * *", run=broken))
+    scheduler.register_builtin(BuiltinTask(id="builtin-fine", title="f", cron="0 16 * * *", run=fine))
+    tick(ctx, datetime(2026, 12, 1, 16, 0, tzinfo=NY))
+    assert [a["body"] for a in alerts(client)] == ["still here"]
+    rows = {t["id"]: t for t in client.get("/scheduled-tasks", headers=AUTH).json()["tasks"]}
+    assert rows["builtin-broken"]["last_status"] == "failed"

@@ -363,7 +363,12 @@ class Scheduler:
         if proactive and self.hub.proactive_left() <= 0:
             return None, "capped"  # do not wake her brain for an alert that cannot go out
         if builtin and builtin.run is not None:
-            made = await builtin.run(local)
+            try:
+                made = await builtin.run(local)
+            except Exception as exc:  # another feature's bug must not stop the tasks after it in this tick
+                log_event(self.ctx.logger, "built-in task failed", logging.WARNING, event="scheduled_task",
+                          task_id=builtin.id, error_kind=type(exc).__name__)
+                return None, "failed"
             if made is None:
                 return None, "nothing_to_send"
             made.proactive = made.proactive or proactive
