@@ -247,6 +247,7 @@ final class WatchViewModel {
                 if !ready.isEmpty {
                     player.enqueue(ready, isLast: playback.isFinished)
                     lab.talkPlaybackStarted(talkId)
+                    if r.audioChunkIndex == 0 { LipSyncClock.shared.start(r.mouth) }  // Lite Amika's Kokoro voice; nil: flap
                 }
                 if let gap = playback.gap { connectivity.send(.chunkMissing(id: talkId, missingIndex: gap, timestamp: now)) { _ in } }
             }
@@ -269,6 +270,11 @@ final class WatchViewModel {
                                       isFinal: false, timestamp: now, context: WatchContext())
                 connectivity.send(.talkRequest(chunk)) { _ in }
             }
+        case .talkInterrupted(let id, _) where id == talkId:
+            // The iPhone heard you speak over her lite reply (barge-in, docs/LITE.md): her voice stops, the text stays.
+            player.stop()
+            LipSyncClock.shared.stop()
+            event(.audioFinished)
         case .talkTimeout(let id, _) where id == talkId:
             event(.timeoutFromPhone)
             Haptics.play(.failure, enabled: settings.haptics)

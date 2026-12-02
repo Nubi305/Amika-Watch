@@ -138,3 +138,32 @@ struct LiteVoiceTests {
         #expect(r13)
     }
 }
+
+@Suite("Lite Amika voice: model files from the Bridge")
+struct LiteModelClientTests {
+    let base = URL(string: "http://192.168.1.10:8000")!
+
+    @Test func fetchesTheManifestWithTheKey() async throws {
+        let transport = FakeTransport([HTTPResponse(status: 200, body: try fixture("model_manifest.json"))])
+        let manifest = try await BridgeClient(baseURL: base, apiKey: "KEY", transport: transport).modelManifest()
+        #expect(manifest.files.count == 3)
+        let request = try #require(transport.sent.first)
+        #expect(request.url.absoluteString == "http://192.168.1.10:8000/models/manifest")
+        #expect(request.headers["X-API-Key"] == "KEY")
+    }
+
+    @Test func fetchesOneFileBySha256WithALongTimeoutAndChecksItsSize() async throws {
+        let sha = String(repeating: "ab", count: 32)
+        let file = LiteModelFile(group: "silero_vad", local: "x/y", size: 3, sha256: sha, repo: "r", revision: "v", path: "y", ready: true)
+        let transport = FakeTransport([HTTPResponse(status: 200, body: Data([1, 2, 3])), HTTPResponse(status: 200, body: Data([1]))])
+        let client = try BridgeClient(baseURL: base, apiKey: "KEY", transport: transport)
+        #expect(try await client.modelFile(file) == Data([1, 2, 3]))
+        #expect(transport.sent.first?.url.absoluteString == "http://192.168.1.10:8000/models/files/\(sha)")
+        #expect(transport.sent.first?.timeout == 300)
+        await #expect(throws: BridgeError.self) { try await client.modelFile(file) }  // short body
+        var bad = file
+        bad.sha256 = "../../health"
+        await #expect(throws: BridgeError.self) { try await client.modelFile(bad) }
+        #expect(transport.sent.count == 2)  // the bad name never went out
+    }
+}

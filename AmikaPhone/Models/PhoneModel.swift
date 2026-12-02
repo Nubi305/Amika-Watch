@@ -202,6 +202,7 @@ final class PhoneModel {
             }
         case .talkInterrupted(let id, _):
             assemblers[id] = nil
+            LiteVoice.shared.stopListening()  // you stopped her on the Watch: no barge-in needed
             petCancelled()
         case .digestRequest:
             Task { await refreshDigest() }
@@ -341,7 +342,21 @@ final class PhoneModel {
     }
 
     /// Her reply to the Watch as talk_reply messages: the text with the first audio chunk, then the rest (spec 22.2, 22.3).
-    private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full) {
+    /// A lite answer in her Kokoro voice when the iPhone has it (LiteVoice), with lip-sync; otherwise text only and
+    /// the Watch speaks it with the system voice. While it plays, the iPhone mic listens for you (barge-in).
+    private func relayLite(_ answer: String, id: String, sessionId: String) async {
+        var reply = TalkResponse.lite(answer)
+        let voice = await LiteVoice.shared.speak(answer)
+        if let voice { reply.audioBase64 = voice.audio.base64EncodedString() }
+        relay(reply, id: id, sessionId: sessionId, mode: .lite, mouth: voice?.mouth)
+        guard let voice, !PhoneListening.shared.isListening else { return }  // the iPhone mic is already busy
+        LiteVoice.shared.listenForBargeIn(id: id, seconds: Double(voice.audio.count) / Double(AudioFormat.bytesPerSecond)) { [weak self] id in
+            // talk_interrupted to the Watch: it stops her playback (the same message the Watch sends when you tap Stop).
+            self?.connectivity.send(.talkInterrupted(id: id, timestamp: Date().timeIntervalSince1970))
+        }
+    }
+
+    private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full, mouth: LipSync? = nil) {
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode))
         lab.talkMark(id, "reply_sent")
         defer { lab.talkRelayed(id) }
@@ -359,11 +374,14 @@ final class PhoneModel {
             return
         }
         for (index, chunk) in chunks.enumerated() {
-            connectivity.send(.talkReply(TalkReplyChunk(id: id, sessionId: sessionId, textChunk: index == 0 ? reply.text : "",
-                                                        textIsFinal: index == 0, audioChunk: chunk, audioChunkIndex: index,
-                                                        audioTotalChunks: total, audioIsFinal: index == total - 1,
-                                                        avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error,
-                                                        timestamp: now)))
+            var part = TalkReplyChunk(id: id, sessionId: sessionId, textChunk: index == 0 ? reply.text : "",
+                                      textIsFinal: index == 0, audioChunk: chunk, audioChunkIndex: index,
+                                      audioTotalChunks: total, audioIsFinal: index == total - 1,
+                                      avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error,
+                                      timestamp: now)
+            part.mode = mode
+            if index == 0 { part.mouth = mouth }
+            connectivity.send(.talkReply(part))
         }
     }
 
@@ -512,7 +530,7 @@ extension PhoneModel {
                 self?.liteDraft = partial
             }
             liteDraft = ""
-            relay(.lite(answer), id: id, sessionId: sessionId, mode: .lite)
+            await relayLite(answer, id: id, sessionId: sessionId)
             liteHistory.append(LiteTurn(sessionId: sessionId, user: text, amika: answer, at: ISO8601.string(Date(), timeZone: .current)))
             saveLiteHistory()
         } catch LiteError.refused {
@@ -558,6 +576,7 @@ extension PhoneModel {
         persona = .neutral
         UserDefaults.standard.removeObject(forKey: LiteKeys.persona)
         lite.reset()
+        LiteVoice.shared.wipe()
     }
 
     /// -AmikaUITest -AmikaSeedLite: one lite exchange in Chat, so the UI test can see the label.

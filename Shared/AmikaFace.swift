@@ -21,9 +21,11 @@ struct AmikaFace: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { context in
-            let frame = still
+            var frame = still
                 ? PetFrame.at(0, state: state, reduceMotion: true)
                 : PetFrame.at(context.date.timeIntervalSinceReferenceDate, state: state, reduceMotion: false)
+            // Lite Amika's Kokoro voice: her mouth follows the phonemes instead of flapping (LipSyncClock).
+            if !still, state == .talking, let open = LipSyncClock.shared.openness(at: context.date) { frame.mouthOpen = open }
             AmikaDrawing(state: state, frame: frame, dimmed: luminanceReduced)
                 .frame(width: size, height: size)
         }
