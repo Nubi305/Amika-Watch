@@ -211,7 +211,7 @@ struct BridgeClientTests {
             Issue.record("expected an error")
         } catch let error as BridgeError {
             guard case .unreachable = error else { Issue.record("got \(error)"); return }
-            #expect(error.userMessage == "Bridge offline - Check PC is on")
+            #expect(error.userMessage == "Bridge offline - Check Mac is on")
         }
     }
 

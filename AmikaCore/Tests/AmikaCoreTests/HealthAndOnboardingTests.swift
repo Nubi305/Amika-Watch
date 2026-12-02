@@ -253,7 +253,7 @@ struct ConnectionAndDemoTests {
     @Test func unreachableShowsTheExactErrorAndHowToFix() {
         let test = ConnectionTest.evaluate(health: .failure(.unreachable("Could not connect")), keyCheck: .success(()))
         #expect(test.bridge == .failed && test.openAmika == .unknown && !test.bridgeOK)
-        #expect(test.error == "Bridge offline - Check PC is on")
+        #expect(test.error == "Bridge offline - Check Mac is on")
         for word in ["Firewall", "Mac asleep", "Wrong IP"] { #expect(test.hints.contains { $0.contains(word) }, "\(word)") }
     }
 

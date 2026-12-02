@@ -93,7 +93,7 @@ final class WatchViewModel {
         watchAudioDisruptions()
         if uiTestMode { iPhoneReachable = true }
         if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") {
-            lastAmikaText = "I'm here, the short version of me. Your PC is asleep."
+            lastAmikaText = "I'm here, the short version of me. Your Mac is asleep."
             lastReplyMode = .lite
         }
         configureLab()
@@ -409,7 +409,7 @@ final class WatchViewModel {
             bridgeConnected = status.bridgeConnected
             openAmikaConnected = status.openAmikaConnected
             if !status.bridgeConnected {
-                banner = digestFreshness.map { "Bridge offline - \($0.lowercased())" } ?? "Bridge offline - Check PC is on"
+                banner = digestFreshness.map { "Bridge offline - \($0.lowercased())" } ?? "Bridge offline - Check Mac is on"
             } else if !status.openAmikaConnected {
                 banner = "Amika is sleeping - her brain is down"
             } else if banner?.hasPrefix("Bridge offline") == true || banner?.hasPrefix("Amika is sleeping") == true {

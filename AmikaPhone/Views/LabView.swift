@@ -155,7 +155,7 @@ final class PhoneLab {
 
     // MARK: - MCP read-only question
 
-    static let mcpQuestion = "What's my PC doing?"
+    static let mcpQuestion = "What's my Mac doing?"
 
     func askPC() async {
         guard !mcpAsking else { return }
@@ -299,7 +299,7 @@ struct PhoneLabView: View {
                 Button(lab.digestRunning ? "Fetching..." : "Run digest fetch (5 times)") { Task { await lab.runDigest() } }
                     .disabled(lab.digestRunning)
             }
-            Section("Ask her about your PC") {
+            Section("Ask her about your Mac") {
                 Text(LabCheck.mcpRead.instruction).font(.footnote)
                 if let answer = lab.mcpAnswer {
                     Text(answer)

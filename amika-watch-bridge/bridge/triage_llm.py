@@ -197,15 +197,15 @@ def local_model_problem(base_url: str, model: str, *, var: str = "OLLAMA_MODEL",
     `var`, `what` and `example` name the setting and the data in the message (mail triage, the Look route)."""
     name = (model or "").strip().lower()
     if name.endswith(("-cloud", ":cloud")):
-        return (f"{var}={model!r} is an Ollama cloud model, so {what} would leave this PC. "
+        return (f"{var}={model!r} is an Ollama cloud model, so {what} would leave this Mac. "
                 f"Use a local model, e.g. {var}={example} (free, D-01).")
     parts = urlsplit(base_url or "")
     host = (parts.hostname or "").lower()
     if parts.scheme not in ("http", "https") or not host:
         return f"OLLAMA_BASE_URL={base_url!r} is not an http:// or https:// address."
     if not _is_local_host(host):
-        return (f"OLLAMA_BASE_URL points at {host}, which is not this PC or your home network, so {what} would "
-                "leave it. Use http://127.0.0.1:11434, or the LAN / Tailscale address of your own PC.")
+        return (f"OLLAMA_BASE_URL points at {host}, which is not this Mac or your home network, so {what} would "
+                "leave it. Use http://127.0.0.1:11434, or the LAN / Tailscale address of your own Mac.")
     return None
 
 

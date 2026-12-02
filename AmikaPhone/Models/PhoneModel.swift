@@ -115,7 +115,7 @@ final class PhoneModel {
             bridgeStatus = error.userMessage
             if case .unreachable = error { liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp) }
         } catch {
-            bridgeStatus = "Bridge offline - Check PC is on"
+            bridgeStatus = "Bridge offline - Check Mac is on"
             liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp)
         }
         liteAvailability = lite.availability
@@ -739,7 +739,7 @@ extension PhoneModel {
     /// -AmikaUITest -AmikaSeedLite: one lite exchange in Chat, so the UI test can see the label.
     fileprivate func seedLiteForUITest() {
         chat.append(ChatLine(fromAmika: false, text: "Are you there?", at: Date(), mode: .lite))
-        chat.append(ChatLine(fromAmika: true, text: "I'm here, the short version of me. Your PC is asleep.", at: Date(), mode: .lite))
+        chat.append(ChatLine(fromAmika: true, text: "I'm here, the short version of me. Your Mac is asleep.", at: Date(), mode: .lite))
     }
 }
 
@@ -813,7 +813,7 @@ extension PhoneModel {
             chat.append(ChatLine(fromAmika: true, text: error.userMessage, at: Date()))
             return TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge")
         } catch {
-            return TalkResponse(text: "Bridge offline - Check PC is on", avatarState: "sad", fallback: true, error: "bridge")
+            return TalkResponse(text: "Bridge offline - Check Mac is on", avatarState: "sad", fallback: true, error: "bridge")
         }
     }
 }

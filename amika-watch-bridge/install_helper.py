@@ -347,9 +347,9 @@ def print_pairing(bridge_dir: Path, out=None, get=http_get, ip=lan_ip) -> str:
     if status == 200 and body:
         print("Pair your iPhone: open Amika on the iPhone, Settings > Pair Bridge, and scan this code.", file=out or sys.stdout)
         print(body.decode("utf-8", errors="replace"), file=out or sys.stdout)
-        print(f"(A new code any time: http://localhost:{port}/pair in a browser on this PC.)", file=out or sys.stdout)
+        print(f"(A new code any time: http://localhost:{port}/pair in a browser on this Mac.)", file=out or sys.stdout)
         return "qr"
-    address = ip() or "<this PC's IP address>"
+    address = ip() or "<this Mac's IP address>"
     print("Pair your iPhone by hand: open Amika on the iPhone, Settings > Bridge, and type:", file=out or sys.stdout)
     print(f"  Address: http://{address}:{port}", file=out or sys.stdout)
     print(f"  API key: {env.get('BRIDGE_API_KEY', '(not set: see .env)')}", file=out or sys.stdout)

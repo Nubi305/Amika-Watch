@@ -140,7 +140,7 @@ struct DeleteAllTests {
         let client = try BridgeClient(baseURL: URL(string: "http://192.168.1.10:8000")!, apiKey: "K", transport: transport)
         let response = try await client.deleteAllData()
         #expect(!response.deleted && response.error == "finishing")
-        #expect(response.userMessage == "Almost done - the PC is finishing the last step on its own")
+        #expect(response.userMessage == "Almost done - the Mac is finishing the last step on its own")
         #expect(response.userMessage != "All Amika data deleted")
     }
 

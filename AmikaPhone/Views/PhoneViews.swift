@@ -172,7 +172,7 @@ struct PhoneDigestView: View {
                                               visibleCount: model.searchedDigest.count, loadingTooLong: loadingTooLong) {
                 case .loading(let slow):
                     if slow {
-                        Banner(.warning, title: "Still waiting for the Bridge", message: "Check the PC is on.", actionTitle: "Retry") {
+                        Banner(.warning, title: "Still waiting for the Bridge", message: "Check the Mac is on.", actionTitle: "Retry") {
                             Task { await model.refreshDigest(force: true) }
                         }
                         .listRowSeparator(.hidden)

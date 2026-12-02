@@ -8,7 +8,7 @@ struct ErrorMatrixTests {
     let spec: [AmikaFailure: (watch: String?, phone: String?, log: String?)] = [
         .watchBluetoothDisconnected: ("iPhone not connected", "Watch not connected", nil),
         .iPhoneWiFiOff: ("No internet", "No internet", nil),
-        .bridgeDown: ("Bridge offline", "Bridge offline - Check PC is on", nil),
+        .bridgeDown: ("Bridge offline", "Bridge offline - Check Mac is on", nil),
         .openAmikaDown: ("Amika is sleeping", "OpenAmika down - Restart OpenAmika", "OpenAmika 503"),
         .gmailAuthExpired: ("Gmail disconnected", "Gmail disconnected - Reconnect", "Gmail 401"),
         .outlookAuthExpired: ("Outlook disconnected", "Outlook disconnected - Reconnect", "Graph 401"),
@@ -20,7 +20,7 @@ struct ErrorMatrixTests {
         .photoTooDark: ("It's too dark to see", "It's too dark to see", "Vision dark"),
         .bridgeAuthFailed: ("Bridge auth failed - Check API key", "Bridge auth failed - Check API key", "401"),
         .watchStorageFull: ("Storage full - clearing old digest", nil, nil),
-        .pcAsleep: ("PC asleep - Wake PC to talk to Amika", "PC asleep - Wake PC to talk to Amika", nil),
+        .pcAsleep: ("Mac asleep - Wake Mac to talk to Amika", "Mac asleep - Wake Mac to talk to Amika", nil),
         .wcSessionNotActivated: ("Watch not paired - Check iPhone", nil, nil),
         .iPhoneNotReachable: ("iPhone not reachable - Open iPhone app", nil, nil),
         .messageTooLarge: ("Message too large - Retrying", nil, nil),
@@ -65,7 +65,7 @@ struct ErrorMatrixTests {
         #expect(ErrorMatrix.row(.iPhoneWiFiOff).watchMessage(lastDigestAge: "1h") == "No internet - last digest 1h ago")
         #expect(ErrorMatrix.row(.bridgeDown).watchMessage(lastDigestAge: "1h") == "Bridge offline - last digest 1h ago")
         #expect(ErrorMatrix.row(.bridgeDown).watchMessage(lastDigestAge: nil) == "Bridge offline")
-        #expect(ErrorMatrix.row(.pcAsleep).watchMessage(lastDigestAge: "1h") == "PC asleep - Wake PC to talk to Amika")
+        #expect(ErrorMatrix.row(.pcAsleep).watchMessage(lastDigestAge: "1h") == "Mac asleep - Wake Mac to talk to Amika")
         #expect(ErrorMatrix.row(.healthDenied).watchMessage(lastDigestAge: "1h") == nil, "Health denied: feature off, no error")
     }
 
