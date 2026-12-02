@@ -125,9 +125,12 @@ final class VoicePlayer: NSObject {
     }
 
     /// Spec 22.4: play-and-record, so she can be heard while the mic is ready. Routes to AirPods when connected.
+    /// `.allowBluetoothA2DP` (watchOS 3+): her voice may go to AirPods while the mic stays the Watch's. Apple documents
+    /// it as required for A2DP output with playAndRecord; whether watchOS also routes without it: not documented, not
+    /// measured. `.defaultToSpeaker` does not exist on watchOS (docs/VOICE.md, AirPods).
     static func activateSession() throws {
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playAndRecord, mode: .voiceChat)
+        try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetoothA2DP])
         try session.setActive(true)
     }
 

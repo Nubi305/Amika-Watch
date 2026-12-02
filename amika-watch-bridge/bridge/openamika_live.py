@@ -34,7 +34,7 @@ import socketio
 
 from . import request_scope, timing
 from .audio import load_dsp, trim_leading_silence, wav_to_pcm16_24k_mono, wav_wrap
-from .emotion import (Segment, avatar_state_for, clean_spoken, dominant_emotion, drop_repeated_opening, parse_tagged,
+from .emotion import (DEFAULT_EMOTION, Segment, avatar_state_for, clean_spoken, dominant_emotion, drop_repeated_opening, parse_tagged,
                       resolve_emotion, segments_from_brain, split_sentences, tts_language)
 from .logging_setup import log_event
 from .openamika import DID_NOT_HEAR, OpenAmikaDown
@@ -479,6 +479,21 @@ class LiveOpenAmika:
         log_event(self.logger, "fallback voice used", event="tts", turn_id=turn_id, mode="fallback_voice",
                   count=len(parts))
         return parts
+
+    async def synthesize(self, text: str) -> bytes:
+        """Her voice for a line she did not answer in a turn: the hourly (bridge/hourly_voice.py, docs/VOICE.md).
+        The same voice-server path as Talk, one request per sentence in her neutral voice, as one 24 kHz mono PCM16.
+        All or nothing: raises when any sentence fails or nothing could be said (the caller falls back to the tone)."""
+        sentences = [(sentence, DEFAULT_EMOTION) for sentence in _voiced(text)]
+        if not sentences:
+            raise ValueError("nothing to say")
+        parts = await self._speak(f"hourly-{uuid.uuid4().hex[:12]}", 0, sentences)
+        if parts is None:
+            raise RuntimeError("her voice failed")
+        pcm = b"".join(parts)
+        if len(pcm) < 2:
+            raise RuntimeError("her voice was empty")
+        return pcm
 
     def _on_voice(self, event: str, data: dict) -> None:
         request = self._voice.get(str(data.get("task_id") or ""))  # the server may broadcast: filter by task_id
