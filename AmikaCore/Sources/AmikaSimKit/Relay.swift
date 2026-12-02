@@ -31,11 +31,16 @@ public struct RelayPolicy: Codable, Sendable, Equatable {
     public var gapRetryBackoff: Double = ChunkAssembler.gapWait
     /// ChunkAssembler probeEndAfter: ask for the next index once no chunk came this long and the end is unknown.
     public var endProbeAfter: Double?
+    /// The Watch's skip clock starts only once her queued voice ran out (PlaybackBuffer.takePlayable(at:playsUntil:);
+    /// re-review B1). false = it starts when the gap shows in the buffer, cutting resends that came in time.
+    public var watchSkipsWhenDry: Bool = false
 
     public init(phoneTickSeconds: Double?, phoneRetransmitsReply: Bool, gapRequestAfter: Double? = nil, watchGapSkip: Double? = nil,
                 watchTickSeconds: Double? = nil, watchKnowsTotal: Bool = false, phoneRemembersFinished: Bool = false,
-                watchAnnouncesTurn: Bool = false, gapRequests: Int = 1, endProbeAfter: Double? = nil) {
+                watchAnnouncesTurn: Bool = false, gapRequests: Int = 1, endProbeAfter: Double? = nil,
+                watchSkipsWhenDry: Bool = false) {
         self.endProbeAfter = endProbeAfter
+        self.watchSkipsWhenDry = watchSkipsWhenDry
         self.watchAnnouncesTurn = watchAnnouncesTurn
         self.gapRequests = gapRequests
         self.phoneTickSeconds = phoneTickSeconds
@@ -53,7 +58,10 @@ public struct RelayPolicy: Codable, Sendable, Equatable {
     public static let current = RelayPolicy(phoneTickSeconds: 0.5, phoneRetransmitsReply: true,
                                             gapRequestAfter: ChunkAssembler.quickGapRequest, watchGapSkip: PlaybackBuffer.gapSkipAfter,
                                             watchTickSeconds: 0.5, watchKnowsTotal: true, phoneRemembersFinished: true,
-                                            watchAnnouncesTurn: true, gapRequests: 3, endProbeAfter: ChunkAssembler.quickEndProbe)
+                                            watchAnnouncesTurn: true, gapRequests: 3, endProbeAfter: ChunkAssembler.quickEndProbe,
+                                            watchSkipsWhenDry: true)
+    /// `current` before the re-review fix: the skip clock starts when the gap shows (as shipped at 244c9a5).
+    public static let skipOnGapSeen: RelayPolicy = { var p = RelayPolicy.current; p.watchSkipsWhenDry = false; return p }()
     /// `current` before the spec-audit change: one request per upload gap, and a lost final chunk waits out 5 s.
     public static let auditBaseline: RelayPolicy = { var p = RelayPolicy.current; p.gapRequests = 1; p.endProbeAfter = nil; return p }()
     /// The policy the review found at 8b52e1c (quick gap request, resend, skip on arrival only), to show B1 and B2.
@@ -245,6 +253,11 @@ public struct DownlinkOutcome: Sendable {
     /// Whether the Watch reached the end of her reply (PlaybackBuffer.isFinished -> the player's isLast ->
     /// audioFinished) within the horizon. false = "Speaking..." until Stop (review B2).
     public var finished: Bool = false
+    /// Chunks of her voice the Watch skipped as lost (her speech cut there).
+    public var voiceSkipped: Int = 0
+    /// Skipped chunks that then arrived before the voice queued at the skip had finished playing: cut although
+    /// they came in time (re-review B1). 0 when the skip waits for the player to run dry.
+    public var skippedInTime: Int = 0
 }
 
 /// The iPhone relays her reply (AmikaCore ReplyRelay, as PhoneModel) at `start`; the Watch plays with AmikaCore's
@@ -297,6 +310,8 @@ func runDownlink(batches: [(Double, [TalkReplyChunk])], profile: LinkProfile, po
     var stalls = 0
     var retransmits = 0
     var ticking = false
+    var skippedWhilePlaying: [Int: Double] = [:]  // skipped index -> when the voice queued at the skip ran out
+    var skippedInTime = 0
     func ask(_ t: Double, _ queue: inout EventQueue<Event>, _ rng: inout SeededRandom) {
         // As shipped (watchKnowsTotal): every missing chunk once, a lost final too. Before: the lowest hole only.
         let indices = policy.watchKnowsTotal ? playback.missingChunks(at: t) : playback.gap.map { [$0] } ?? []
@@ -306,7 +321,16 @@ func runDownlink(batches: [(Double, [TalkReplyChunk])], profile: LinkProfile, po
         }
     }
     func play(_ t: Double) {
-        let ready = policy.watchGapSkip.map { playback.takePlayable(at: t, skipAfter: $0) } ?? playback.takePlayable()
+        let skippedBefore = playback.skipped.count
+        let ready: [Data]
+        if let skip = policy.watchGapSkip {
+            ready = policy.watchSkipsWhenDry
+                ? playback.takePlayable(at: t, playsUntil: first == nil ? nil : playheadFree, skipAfter: skip)
+                : playback.takePlayable(at: t, skipAfter: skip)
+        } else {
+            ready = playback.takePlayable()
+        }
+        for index in playback.skipped.dropFirst(skippedBefore) { skippedWhilePlaying[index] = max(playheadFree, t) }
         guard !ready.isEmpty else { return }
         if first == nil { first = t; playheadFree = t } else if t > playheadFree + 0.001 { stalls += 1 }
         playheadFree = max(playheadFree, t) + ready.reduce(0) { $0 + WAV.duration(ofPCMBytes: $1.count) }
@@ -321,6 +345,7 @@ func runDownlink(batches: [(Double, [TalkReplyChunk])], profile: LinkProfile, po
             if let arrival = down.send(at: t, bytes: payloadBytes(carried), rng: &rng) { queue.push(arrival, .watchGets(decoded)) }
         case .watchGets(let r):
             guard let chunk = r.audioChunk else { continue }  // text only: the system voice, not modelled
+            if let dryAt = skippedWhilePlaying.removeValue(forKey: r.audioChunkIndex), t < dryAt { skippedInTime += 1 }
             if policy.watchKnowsTotal {
                 playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal, total: r.audioTotalChunks, at: t)
             } else {
@@ -347,5 +372,6 @@ func runDownlink(batches: [(Double, [TalkReplyChunk])], profile: LinkProfile, po
             }
         }
     }
-    return DownlinkOutcome(firstVoiceAt: first, stalls: stalls, retransmits: retransmits, finished: playback.isFinished)
+    return DownlinkOutcome(firstVoiceAt: first, stalls: stalls, retransmits: retransmits, finished: playback.isFinished,
+                           voiceSkipped: playback.skipped.count, skippedInTime: skippedInTime)
 }

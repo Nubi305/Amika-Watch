@@ -608,3 +608,113 @@ struct UploadReplyFormatTests {
         #expect(samples.count == AudioFormat.uploadSampleRate * 10)
     }
 }
+
+/// Re-review B1: the skip clock starts once her queued voice runs out, not when the gap shows in the buffer.
+@Suite("Voice gap skip waits for the player to run dry")
+struct SkipWhenDryTests {
+    static let chunk = Data(count: wcMaxChunkBytes)  // 0.2 s of her voice
+    static let total = 30
+
+    /// The reviewer's probe: chunks 0-19 arrive with 10 lost; 0-9 (2.0 s) are handed to the player at 1.71 s.
+    func buffer() -> PlaybackBuffer {
+        var b = PlaybackBuffer()
+        for i in 0..<20 where i != 10 { b.add(index: i, data: Self.chunk, isFinal: false, total: Self.total, at: 1.71) }
+        return b
+    }
+
+    @Test func aResendThatComesWhileSheStillSpeaksIsPlayed() {
+        var b = buffer()
+        var playsUntil: TimeInterval = 0
+        func drain(_ now: TimeInterval) -> [Data] {
+            let out = b.takePlayable(at: now, playsUntil: playsUntil)
+            playsUntil = max(playsUntil, now) + Double(out.reduce(0) { $0 + $1.count }) / Double(AudioFormat.replyBytesPerSecond)
+            return out
+        }
+        #expect(drain(1.71).count == 10)
+        #expect(abs(playsUntil - 3.71) < 1e-9)
+        #expect(drain(2.72).isEmpty)  // 1 s after the gap showed, but she speaks until 3.71: no skip
+        b.add(index: 10, data: Self.chunk, isFinal: false, total: Self.total, at: 2.9)
+        #expect(drain(2.9).count == 10)  // 10-19, nothing cut
+        #expect(b.skipped.isEmpty && b.skippedThenArrived == 0)
+    }
+
+    @Test func theOldClockCutsThatResend() {
+        var b = buffer()
+        #expect(b.takePlayable(at: 1.71).count == 10)
+        #expect(b.takePlayable(at: 2.72).count == 9)  // skipped 10 while 0-9 still play
+        b.add(index: 10, data: Self.chunk, isFinal: false, total: Self.total, at: 2.9)
+        #expect(b.skipped == [10] && b.skippedThenArrived == 1)
+    }
+
+    @Test func aGapThatNeverComesIsSkippedOneSecondAfterTheVoiceRanOut() {
+        var b = buffer()
+        _ = b.takePlayable(at: 1.71, playsUntil: nil)
+        #expect(b.takePlayable(at: 3.71, playsUntil: 3.71).isEmpty)  // dry now: the clock starts
+        #expect(b.takePlayable(at: 4.6, playsUntil: 3.71).isEmpty)
+        #expect(b.takePlayable(at: 4.71, playsUntil: 3.71).count == 9)
+        #expect(b.skipped == [10])
+    }
+
+    @Test func beforeAnythingPlaysTheClockStartsWhenTheGapShows() {
+        var b = PlaybackBuffer()
+        b.add(index: 0, data: Self.chunk, isFinal: false, total: 3, at: 0)
+        b.add(index: 2, data: Self.chunk, isFinal: true, total: 3, at: 0.1)
+        #expect(b.takePlayable(at: 0.1, playsUntil: nil).count == 1)  // the end is known: 0 plays, until 0.3
+        #expect(b.takePlayable(at: 1.2, playsUntil: 0.3).isEmpty)  // gap seen at 0.1, dry at 0.3: skip at 1.3
+        #expect(b.takePlayable(at: 1.3, playsUntil: 0.3).count == 1)  // 2, after skipping 1
+        #expect(b.skipped == [1] && b.isFinished)
+    }
+
+    @Test func aLostEndIsStillSkippedSoTheReplyFinishes() {
+        var b = PlaybackBuffer()
+        for i in 0..<2 { b.add(index: i, data: Self.chunk, isFinal: false, total: 3, at: 0) }
+        let out = b.takePlayable(at: 0, playsUntil: nil)
+        #expect(out.count == 2 && !b.isFinished)
+        #expect(b.takePlayable(at: 0.5, playsUntil: 0.4).isEmpty)  // dry at 0.4; the end counts as missing at tailWait
+        #expect(b.takePlayable(at: 1.4, playsUntil: 0.4).isEmpty)
+        _ = b.takePlayable(at: 1.5, playsUntil: 0.4)
+        #expect(b.isFinished && b.skipped == [2])
+    }
+}
+
+/// Re-review N1: her voice playing moves Thinking to Speaking even if the chunk with her text never comes.
+@Suite("Speaking starts with her voice")
+struct SpeakingStartsWithVoiceTests {
+    @Test func voiceBeforeTextIsSpeaking() {
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.audioPlaying(playsUntil: 4), now: 3)
+        #expect(m.state == .speaking(text: "", fallback: false))
+        m.handle(.tick, now: 40)  // no "taking too long" while she speaks
+        #expect(m.state == .speaking(text: "", fallback: false))
+        m.handle(.reply(text: "Hi there", hasAudio: true, fallback: false), now: 3.5)  // her text, late
+        #expect(m.state == .speaking(text: "Hi there", fallback: false))
+        #expect(!m.audioStalled(at: 6.9) && m.audioStalled(at: 7))
+        m.handle(.audioFinished, now: 7)
+        #expect(m.state == .idle)
+    }
+
+    @Test func textNeverComingStillEnds() {
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.audioPlaying(playsUntil: 4), now: 3)
+        #expect(m.audioStalled(at: 7))  // the 3 s grace after her voice ran out
+    }
+
+    @Test func playingWhileIdleChangesNothing() {
+        var m = TalkMachine()
+        m.handle(.audioPlaying(playsUntil: 4), now: 3)
+        #expect(m.state == .idle)
+    }
+
+    @Test func aSecondReplyDoesNotReplaceShownText() {
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.reply(text: "One", hasAudio: true, fallback: false), now: 2)
+        m.handle(.reply(text: "OneOne", hasAudio: true, fallback: false), now: 2.5)
+        #expect(m.state == .speaking(text: "One", fallback: false))
+    }
+}

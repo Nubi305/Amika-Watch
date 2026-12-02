@@ -20,6 +20,7 @@ guard let profile = LinkProfile.all.first(where: { $0.name == profileName }) els
 let policy: RelayPolicy = switch argument("--policy", "current") {
 case "v1": .v1
 case "reviewed": .reviewed  // as reviewed at 8b52e1c (docs/reviews/v15-perf.md), to show the gate catches B1/B2
+case "skip-on-gap-seen": .skipOnGapSeen  // as at 244c9a5: the skip clock starts when a gap shows (re-review B1)
 default: .current
 }
 let lengths = argument("--lengths", "1,3,10,15").split(separator: ",").compactMap { Double($0) }

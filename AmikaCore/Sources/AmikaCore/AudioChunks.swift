@@ -194,11 +194,19 @@ public struct PlaybackBuffer: Sendable {
     private var expectedLast: Int?
     private var lastArrivalAt: TimeInterval?
     private var asked: Set<Int> = []
+    /// Chunks skipped as lost, in the order they were skipped: her voice cut there (re-review B1: the lab counts them).
+    public private(set) var skipped: [Int] = []
+    /// Skipped chunks that arrived afterwards anyway (too late to play).
+    public private(set) var skippedThenArrived = 0
+    private var skippedPending: Set<Int> = []
 
     public init() {}
 
     public mutating func add(index: Int, data: Data, isFinal: Bool) {
-        guard index >= nextIndex else { return }  // already played: a duplicate
+        guard index >= nextIndex else {  // already played (a duplicate), or skipped
+            if skippedPending.remove(index) != nil { skippedThenArrived += 1 }
+            return
+        }
         chunks[index] = data
         if isFinal { finalIndex = index }
     }
@@ -263,12 +271,15 @@ public struct PlaybackBuffer: Sendable {
         return nextIndex > end
     }
 
-    /// Spec 22.3: "if chunk missing ... else plays with gap". How long a gap may hold playback before it is skipped.
+    /// Spec 18.8: "requests retransmit (max 1 retry), else plays with gap". How long a gap may hold playback before
+    /// it is skipped.
     public static let gapSkipAfter: TimeInterval = 1.0
     private var gapSeenAt: (index: Int, at: TimeInterval)?
 
-    /// Like `takePlayable()`, but a gap that has held playback for `skipAfter` seconds is skipped, so her voice
-    /// can never stall forever on a chunk that is not coming (docs/PERF.md). Call it on every chunk and on a timer.
+    /// Like `takePlayable()`, but a gap is skipped `skipAfter` seconds after it first shows in the buffer, so her
+    /// voice can never stall forever on a chunk that is not coming. That clock starts even while seconds of her voice
+    /// are still queued, which cuts resends that would have come in time (re-review B1): the Watch now calls
+    /// `takePlayable(at:playsUntil:)`; this one stays for the lab's `reviewed` policy.
     public mutating func takePlayable(at now: TimeInterval, skipAfter: TimeInterval = PlaybackBuffer.gapSkipAfter) -> [Data] {
         var out = takePlayable()
         guard let missing = holdingGap(at: now) else {
@@ -277,18 +288,50 @@ public struct PlaybackBuffer: Sendable {
         }
         if gapSeenAt?.index != missing { gapSeenAt = (missing, now) }
         // Resume at the next chunk that came; with none after a missing end, the reply is over (review B2).
-        guard let seen = gapSeenAt, now - seen.at >= skipAfter,
-              let resume = chunks.keys.filter({ $0 > missing }).min() ?? lastIndex.map({ $0 + 1 }) else {
+        guard let seen = gapSeenAt, now - seen.at >= skipAfter, let before = skip(missing) else { return out }
+        out += before
+        out += takePlayable(at: now, skipAfter: skipAfter)
+        return out
+    }
+
+    /// Like `takePlayable(at:skipAfter:)`, but the skip clock starts only once her voice has run dry: `playsUntil` is
+    /// when the voice already handed to the player ends (nil or past = nothing playing). A gap behind seconds of
+    /// queued voice holds nothing yet, so its resend still has that long to come (re-review B1: the clock used to
+    /// start when the gap showed in the buffer, and in-time resends were cut). `bytesPerSecond`: her voice's rate.
+    public mutating func takePlayable(at now: TimeInterval, playsUntil: TimeInterval?, skipAfter: TimeInterval = PlaybackBuffer.gapSkipAfter,
+                                      bytesPerSecond: Int = AudioFormat.replyBytesPerSecond) -> [Data] {
+        var out = takePlayable()
+        let queuedUntil = max(playsUntil ?? now, now) + Double(out.reduce(0) { $0 + $1.count }) / Double(bytesPerSecond)
+        guard let missing = holdingGap(at: now) else {
+            gapSeenAt = nil
             return out
         }
+        if gapSeenAt?.index != missing { gapSeenAt = (missing, now) }
+        guard now >= queuedUntil, let seen = gapSeenAt else { return out }  // still playing: the gap holds nothing yet
+        let clock = max(seen.at, playsUntil ?? seen.at)  // held since it showed or since the voice ran out, the later
+        guard now - clock >= skipAfter, let before = skip(missing) else { return out }
+        out += before
+        let until = queuedUntil + Double(before.reduce(0) { $0 + $1.count }) / Double(bytesPerSecond)
+        out += takePlayable(at: now, playsUntil: until, skipAfter: skipAfter, bytesPerSecond: bytesPerSecond)
+        return out
+    }
+
+    /// Skips the gap at `missing`: returns what came before it (not started yet) and resumes at the next chunk that
+    /// came; with none after a missing end, the reply is over (review B2). nil = nothing to resume at.
+    private mutating func skip(_ missing: Int) -> [Data]? {
+        guard let resume = chunks.keys.filter({ $0 > missing }).min() ?? lastIndex.map({ $0 + 1 }) else { return nil }
+        var out: [Data] = []
         while let before = chunks.removeValue(forKey: nextIndex) {  // not started yet: play what came before the gap
             out.append(before)
             nextIndex += 1
         }
+        for index in nextIndex..<max(nextIndex, resume) where chunks[index] == nil {
+            skipped.append(index)
+            skippedPending.insert(index)
+        }
         nextIndex = resume
         started = true
         gapSeenAt = nil
-        out += takePlayable(at: now, skipAfter: skipAfter)
         return out
     }
 

@@ -117,7 +117,8 @@ Under the assumptions above, simulated, not measured on devices:
   queues behind them (≈ 2.4 s at 120 KB/s for a 6 s reply). Pacing the relay (a few chunks ahead of playback) would
   let resends through. Under 10% at p50; it is p95.
 - **The Watch never played past a gap that stays missing** (spec 18.8 says "plays with gap"). AmikaCore now has
-  `PlaybackBuffer.takePlayable(at:skipAfter:)`: a gap that has held playback for 1 s (`gapSkipAfter`) is skipped,
+  `PlaybackBuffer.takePlayable(at:skipAfter:)`: a gap is skipped 1 s (`gapSkipAfter`) after it shows (since the
+  re-review, 1 s after her queued voice runs out: see "Re-review fixes"),
   including a lost first chunk. The lab's "current" policy uses it. **WatchViewModel still calls
   `takePlayable()`**: it needs to call `takePlayable(at:)` on each chunk and on its timer (not this piece's file).
 
@@ -161,6 +162,47 @@ open.
 - The report tables now say which Watch the lab simulated, and show "never finished" and "sent twice". Rows 2,
   4, 5 and 6 of Results predate the Watch gap skip and these fixes; their "never" counts only voice that never
   started.
+
+## Re-review fixes (docs/reviews/v15-perf-r2.md on the lead, re-review of 244c9a5)
+
+Simulated, not measured on devices.
+
+- **B1 (blocking): the Watch's skip clock started when a gap showed, not when her voice ran out.** The Watch hands
+  every in-order chunk to the player at once, so a gap usually sits behind seconds of queued voice, and the
+  iPhone's resend waits behind the rest of the reply on the link. The 1 s clock ran out first, and the resend that
+  then came in time was dropped. Now `PlaybackBuffer.takePlayable(at:playsUntil:)` starts the clock at the later of
+  "the gap showed" and "the voice handed to the player runs out" (`playsUntil`). WatchViewModel passes its
+  `voicePlaysUntil`; the lab's `current` policy has `watchSkipsWhenDry: true`, and `--policy skip-on-gap-seen`
+  replays 244c9a5. The lab now counts **voice skipped** (chunks the Watch skipped as lost) and **cut in time**
+  (skipped chunks that then arrived before the voice queued at the skip had played); the report shows both as
+  its last two columns. Six-second replies, downlink only, 400 seeds each (test "Voice skipped in the lab"):
+
+  | profile | voice skipped, before -> after | cut in time, before -> after |
+  |---|---|---|
+  | lossy (2%) | 131 -> 67 chunks | 29 -> 0 |
+  | ci-lossy (5%) | 333 -> 197 chunks | 69 -> 0 |
+
+  First voice is the same seed by seed (the skip only acts after playback started), so `perf/budget.json` does not
+  move: the gate re-run gives p50 within 2 ms of it, never played / never finished / sent twice all 0. The
+  reviewer's own model gave 636 -> 301 and 1,533 -> 914 skips over 2,000 replies, with 0 in-time drops after.
+  Unit tests: "Voice gap skip waits for the player to run dry" (the reviewer's 30-chunk probe: the resend at 2.9 s
+  now plays; the old clock still cuts it).
+- **N1: Talk sat on Thinking while she spoke** when the chunk carrying her text (and its resend) were lost. New
+  `TalkEvent.audioPlaying(playsUntil:)`, sent by the Watch when voice is handed to the player, moves Thinking to
+  Speaking (with no text yet); her text, if it comes later, fills it in. The stall rule ends the turn when the
+  voice stops. Tests: "Speaking starts with her voice".
+- **N2: a resent chunk doubled her text.** The Watch ignores text for a talk once its text was final.
+- **N3: `replyHasAudio` / `replyFallback` were never reset per turn,** so a text-only reply after a voiced one was
+  never spoken. Reset in `startListening`.
+- **N4: after Stop the Watch kept draining** and played voice behind a gap about 1 s later. Draining, asking for
+  missing chunks and playing late chunks now happen only while Talk is Thinking or Speaking.
+- **N8: the `var result` warning** in Relay.swift was already gone (removed in f2bf14a); a clean build warns of
+  nothing.
+- **NB6:** the `gapSkipAfter` doc comment now cites spec 18.8 ("requests retransmit (max 1 retry), else plays with gap").
+
+N1 to N4 are Watch app code, not compiled on Linux: the pytest `test_the_watch_keeps_the_re_review_fixes` pins the
+calls, and CI's apple job builds them. Not covered: a resend reordered ahead of the original on WatchConnectivity
+(the lab's link delivers in order).
 
 ## Spec audit items (docs/SPEC_STATUS.md section 2.2 on the lead)
 

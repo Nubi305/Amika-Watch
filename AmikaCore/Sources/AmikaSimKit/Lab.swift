@@ -56,6 +56,9 @@ public struct RunRecord: Codable, Sendable {
     public var replyFinished: Bool?
     /// How many times the iPhone called the Bridge for this utterance; above 1 fails the gate (review B1).
     public var bridgeCalls: Int?
+    /// Chunks of her voice the Watch skipped as lost, and how many of those had come in time (re-review B1).
+    public var voiceSkipped: Int?
+    public var skippedInTime: Int?
 }
 
 public struct LabMeta: Codable, Sendable {
@@ -162,6 +165,8 @@ public struct Lab {
         record.downRetransmits = down.retransmits
         record.stalls = down.stalls
         record.replyFinished = down.finished
+        record.voiceSkipped = down.voiceSkipped
+        record.skippedInTime = down.skippedInTime
         guard let first = down.firstVoiceAt else { record.error = "downlink_hang"; return record }
         record.downlinkMs = (first - ready - bridge) * 1000
         record.totalMs = (first - length) * 1000
@@ -223,6 +228,8 @@ public struct Lab {
         record.downRetransmits = down.retransmits
         record.stalls = down.stalls
         record.replyFinished = down.finished
+        record.voiceSkipped = down.voiceSkipped
+        record.skippedInTime = down.skippedInTime
         guard let first = down.firstVoiceAt else { record.error = "downlink_hang"; return record }
         record.downlinkMs = (first - firstArrival) * 1000
         record.totalMs = (first - length) * 1000

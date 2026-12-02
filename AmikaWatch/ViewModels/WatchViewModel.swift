@@ -60,6 +60,8 @@ final class WatchViewModel {
     private var replyText = ""
     private var replyFallback = false
     private var replyHasAudio = false
+    /// Her text for this talk is complete: a resent chunk carrying it again is ignored (re-review N2).
+    private var replyTextFinal = false
     private var lookId = ""
     private var ticker: Timer?
 
@@ -135,6 +137,9 @@ final class WatchViewModel {
         chunkIndex = 0
         sentChunks = SentVoiceChunks()
         replyText = ""
+        replyTextFinal = false
+        replyHasAudio = false  // per turn: a text-only reply after a voiced one is spoken (re-review N3)
+        replyFallback = false
         playback = PlaybackBuffer()
         voicePlaysUntil = 0
         player.reset()
@@ -191,18 +196,19 @@ final class WatchViewModel {
         lab.talkRecordEnded(talkId)
     }
 
-    /// Plays what is ready; a gap that has held her voice for PlaybackBuffer.gapSkipAfter is skipped (docs/PERF.md).
+    /// Plays what is ready; a gap is skipped once it has held her voice for PlaybackBuffer.gapSkipAfter after the
+    /// queued voice ran out (re-review B1), so a resend that comes while she still speaks is played, not cut.
     /// Called on every reply chunk and on the 0.5 s tick, so a chunk that never comes cannot stall playback.
     private func drainPlayback() {
         let wasFinished = playback.isFinished
-        let taken = playback.takePlayable(at: now)
+        let taken = playback.takePlayable(at: now, playsUntil: voicePlaysUntil)
         voicePlaysUntil = max(voicePlaysUntil, now) + taken.reduce(0) { $0 + WAV.duration(ofPCMBytes: $1.count) }
         // A quiet-hours wake turn is text + haptic only: its audio is dropped (D-007; review B3).
         let ready = replyVoice.playable(taken)
         if !ready.isEmpty {
             player.enqueue(ready, isLast: playback.isFinished)
             lab.talkPlaybackStarted(talkId)
-            noteVoice(until: voicePlaysUntil)
+            notePlaying(until: voicePlaysUntil)
         } else if !wasFinished && playback.isFinished && replyVoice.speaks {
             player.enqueue([], isLast: true)  // a skipped lost end: nothing more to play, so her reply is over
         }
@@ -216,6 +222,19 @@ final class WatchViewModel {
         }
     }
 
+    /// Her voice is playing: Thinking becomes Speaking even when the chunk with her text was lost (re-review N1).
+    private func notePlaying(until: TimeInterval) {
+        if voiceWanted { event(.audioPlaying(playsUntil: until)) }
+    }
+
+    /// Only a turn that waits for or plays her voice drains and asks for it; after Stop, nothing more plays (re-review N4).
+    private var voiceWanted: Bool {
+        switch talk.state {
+        case .thinking, .speaking: true
+        default: false
+        }
+    }
+
     /// Every missing chunk of her voice, each once: holes, and a lost final once the end is known (review B2).
     private func askForMissingVoice() {
         for gap in playback.missingChunks(at: now) {
@@ -225,7 +244,7 @@ final class WatchViewModel {
 
     private func tick() {
         event(.tick)
-        if replyHasAudio && !playback.isFinished {
+        if replyHasAudio && !playback.isFinished && voiceWanted {
             drainPlayback()
             askForMissingVoice()
         }
@@ -278,21 +297,26 @@ final class WatchViewModel {
     private func handle(_ message: WCMessage) {
         switch message {
         case .talkReply(let r) where r.id == talkId:
-            if !r.textChunk.isEmpty { replyText += r.textChunk }
-            if !r.textChunk.isEmpty { streaming.append(r.textChunk) }  // #4: shown as it arrives
-            if r.textIsFinal { streaming.finish(fullText: replyText) }
-            if r.textIsFinal { petReplyAvatar = AvatarState(bridge: r.avatarState) }
+            // A resend of the chunk that carried her text brings it again: once the text is final, ignore it (N2).
+            let newText = !replyTextFinal
+            if newText && !r.textChunk.isEmpty { replyText += r.textChunk }
+            if newText && !r.textChunk.isEmpty { streaming.append(r.textChunk) }  // #4: shown as it arrives
+            if newText && r.textIsFinal { streaming.finish(fullText: replyText) }
+            if newText && r.textIsFinal { petReplyAvatar = AvatarState(bridge: r.avatarState) }
             replyFallback = replyFallback || r.fallback
             lab.talkAudioArrived(talkId)
             if let chunk = r.audioChunk {
                 replyHasAudio = true
                 // audio_total_chunks makes a lost final chunk a gap that is asked for and skipped (review B2).
                 playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal, total: r.audioTotalChunks, at: now)
-                noteVoice(until: max(voicePlaysUntil, now))
-                drainPlayback()
-                askForMissingVoice()
+                if voiceWanted {  // after Stop, a late chunk is kept out of the speaker (re-review N4)
+                    noteVoice(until: max(voicePlaysUntil, now))
+                    drainPlayback()
+                    askForMissingVoice()
+                }
             }
-            if r.textIsFinal {
+            if newText && r.textIsFinal {
+                replyTextFinal = true
                 lastReplyMode = r.mode
                 UserDefaults.standard.set(r.mode.rawValue, forKey: "amika.lastReplyMode")  // the badge survives a relaunch
                 lastAmikaText = replyText

@@ -349,3 +349,36 @@ struct UploadFormatTests {
         }
     }
 }
+
+/// Re-review B1 in the lab: chunks of her voice cut although their resend came in time.
+@Suite("Voice skipped in the lab")
+struct VoiceSkippedTests {
+    static let sixSeconds = TalkResponse(text: "Hi", audioBase64: Data(count: AudioFormat.replyBytesPerSecond * 6).base64EncodedString())
+
+    static func run(_ policy: RelayPolicy, profile: LinkProfile, seeds: Int = 400) -> (skipped: Int, inTime: Int, firsts: [Double?], unfinished: Int) {
+        var skipped = 0, inTime = 0, unfinished = 0
+        var firsts: [Double?] = []
+        for seed in 1...seeds {
+            var rng = SeededRandom(seed: UInt64(seed))
+            let out = simulateDownlink(reply: sixSeconds, start: 0, profile: profile, policy: policy, rng: &rng)
+            skipped += out.voiceSkipped
+            inTime += out.skippedInTime
+            firsts.append(out.firstVoiceAt)
+            if out.firstVoiceAt != nil && !out.finished { unfinished += 1 }
+        }
+        return (skipped, inTime, firsts, unfinished)
+    }
+
+    @Test func skippingOnlyWhenDryCutsNothingThatCameInTime() {
+        for profile in [LinkProfile.lossy, .ciLossy] {
+            let before = Self.run(.skipOnGapSeen, profile: profile)
+            let after = Self.run(.current, profile: profile)
+            print("SKIP \(profile.name): skipped \(before.skipped) -> \(after.skipped), cut in time \(before.inTime) -> \(after.inTime)")
+            #expect(before.inTime > 0)  // the finding, reproduced
+            #expect(after.inTime == 0)
+            #expect(after.skipped < before.skipped)
+            #expect(after.firsts == before.firsts)  // first voice unchanged, seed by seed
+            #expect(after.unfinished == 0 && after.firsts.allSatisfy { $0 != nil })
+        }
+    }
+}

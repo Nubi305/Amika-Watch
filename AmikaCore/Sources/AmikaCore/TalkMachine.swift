@@ -71,6 +71,9 @@ public enum TalkEvent: Sendable, Equatable {
     case tick
     /// Her voice was queued to play until `playsUntil` (or a chunk came): the stall rule's clock (review B2).
     case audioProgress(playsUntil: TimeInterval)
+    /// Her voice started playing (handed to the player) and runs until `playsUntil`. Moves Thinking to Speaking even
+    /// when the chunk with her text was lost, so Talk never sits on Thinking while she speaks (re-review N1).
+    case audioPlaying(playsUntil: TimeInterval)
 }
 
 public struct TalkMachine: Sendable {
@@ -102,6 +105,11 @@ public struct TalkMachine: Sendable {
             audioPlaysUntil = max(audioPlaysUntil ?? until, until)
             return false
         }
+        if case .audioPlaying(let until) = event {
+            audioPlaysUntil = max(audioPlaysUntil ?? until, until)
+            if case .thinking = state { state = .speaking(text: "", fallback: false) }  // her text follows, or never comes
+            return false
+        }
         switch (state, event) {
         case (_, .tapTalk(let reachable, let micAllowed)):
             audioPlaysUntil = nil
@@ -123,6 +131,9 @@ public struct TalkMachine: Sendable {
             // No audio from the Bridge: speak the text with the system voice (spec 4.6 fallback), never stay silent.
             state = .speaking(text: text, fallback: fallback || !hasAudio)
             if !hasAudio { audioPlaysUntil = nil }  // the system voice: the stall rule never cuts it
+        case (.speaking(let shown, _), .reply(let text, _, let fallback)) where shown.isEmpty:
+            // Her voice started before her text came (re-review N1): show the text, keep playing.
+            state = .speaking(text: text, fallback: fallback)
         case (.thinking, .timeoutFromPhone):
             state = .failed(.didNotHear)
         case (.listening, .timeoutFromPhone):

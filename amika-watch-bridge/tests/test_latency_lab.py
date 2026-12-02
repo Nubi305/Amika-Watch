@@ -223,7 +223,9 @@ def test_the_shipped_apps_call_what_the_lab_models():
     watch = (ROOT / "AmikaWatch" / "ViewModels" / "WatchViewModel.swift").read_text()
     phone = (ROOT / "AmikaPhone" / "Models" / "PhoneModel.swift").read_text()
     relay = (ROOT / "AmikaCore" / "Sources" / "AmikaSimKit" / "Relay.swift").read_text()
-    assert "playback.takePlayable(at: now)" in watch and "playback.takePlayable()" not in watch  # watchGapSkip
+    # watchGapSkip + watchSkipsWhenDry (re-review B1): the skip clock starts once her queued voice ran out
+    assert "playback.takePlayable(at: now, playsUntil: voicePlaysUntil)" in watch and "playback.takePlayable()" not in watch
+    assert "watchSkipsWhenDry: true" in relay
     assert "total: r.audioTotalChunks, at: now)" in watch and "playback.missingChunks(at: now)" in watch  # watchKnowsTotal
     assert "Timer.scheduledTimer(withTimeInterval: 0.5" in watch and "watchTickSeconds: 0.5" in relay  # the Watch's timer
     assert "SentVoiceChunks()" in watch and "talk.audioStalled(at: now)" in watch
@@ -245,3 +247,29 @@ def test_the_shipped_apps_upload_what_the_lab_models():
     assert "sampleRate: PhoneWakeCapture.sampleRate))" in phone and "static let sampleRate = AudioFormat.uploadSampleRate" in listening
     assert "LiteListener.transcribe(pcm, sampleRate: sampleRate)" in phone and "sampleRate: Double(sampleRate)" in lite
     assert "bytesPerSecond: Int = AudioFormat.uploadBytesPerSecond, chunkBytes: Int = AudioFormat.uploadChunkBytes" in relay
+
+
+def test_the_watch_keeps_the_re_review_fixes():
+    """Re-review N1-N4 (docs/reviews/v15-perf-r2.md on the lead), read from WatchViewModel: not compiled on Linux."""
+    watch = (ROOT / "AmikaWatch" / "ViewModels" / "WatchViewModel.swift").read_text()
+    assert "event(.audioPlaying(playsUntil: until))" in watch  # N1: Speaking on the first audio that plays
+    assert "let newText = !replyTextFinal" in watch and "replyTextFinal = true" in watch  # N2: text once per talk
+    start = watch.index("private func startListening()")
+    body = watch[start:watch.index("private func stopListening()")]
+    assert "replyHasAudio = false" in body and "replyFallback = false" in body and "replyTextFinal = false" in body  # N3
+    assert "replyHasAudio && !playback.isFinished && voiceWanted" in watch  # N4: no draining after Stop
+    assert "if voiceWanted {  // after Stop" in watch
+
+
+def test_report_counts_voice_skipped_and_cut_in_time():
+    """Re-review B1: the lab reports chunks of her voice skipped, and those of them that had come in time."""
+    import latency_report as lr
+    runs = [{"utteranceS": 3, "run": i, "totalMs": 1000.0, "upRetransmits": 0, "downRetransmits": 0, "stalls": 0,
+             "replyFinished": True, "bridgeCalls": 1, "voiceSkipped": i, "skippedInTime": 1 if i == 2 else 0}
+            for i in range(3)]
+    summary = lr.summarize({"runs": runs})[3.0]
+    assert (summary["skipped"], summary["skipped_in_time"]) == (3, 1)
+    old = lr.summarize({"runs": [{k: v for k, v in r.items() if k not in ("voiceSkipped", "skippedInTime")} for r in runs]})[3.0]
+    assert (old["skipped"], old["skipped_in_time"]) == (0, 0)  # an older lab file reads as none
+    assert "skips a voice gap after 1.0 s once her queued voice ran out" in lr.watch_line(
+        {"watchGapSkip": 1.0, "watchSkipsWhenDry": True, "watchTickSeconds": 0.5})

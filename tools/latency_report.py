@@ -58,7 +58,10 @@ def summarize(result: dict) -> dict[float, dict]:
                        # Played but never reached her last chunk: "Speaking..." until Stop (review B2).
                        "unfinished": sum(1 for r in runs if r.get("totalMs") is not None and r.get("replyFinished") is False),
                        # One utterance sent to the Bridge more than once (review B1).
-                       "doubled": sum(1 for r in runs if (r.get("bridgeCalls") or 0) > 1)}
+                       "doubled": sum(1 for r in runs if (r.get("bridgeCalls") or 0) > 1),
+                       # Chunks of her voice skipped as lost, and those of them that had come in time (re-review B1).
+                       "skipped": sum(r.get("voiceSkipped") or 0 for r in runs),
+                       "skipped_in_time": sum(r.get("skippedInTime") or 0 for r in runs)}
     return out
 
 
@@ -66,7 +69,8 @@ def watch_line(policy: dict) -> str:
     """Which Watch the lab simulated (review non-blocking 5)."""
     skip = policy.get("watchGapSkip")
     tick = policy.get("watchTickSeconds")
-    parts = [f"skips a voice gap after {skip} s" if skip else "never skips a voice gap",
+    when = " once her queued voice ran out" if policy.get("watchSkipsWhenDry") else " from when it shows"
+    parts = [f"skips a voice gap after {skip} s{when}" if skip else "never skips a voice gap",
              f"runs on a {tick} s timer" if tick else "acts only when a chunk arrives",
              "reads audio_total_chunks and asks for every missing chunk, a lost final too" if policy.get("watchKnowsTotal")
              else "asks only for the lowest hole"]
@@ -89,12 +93,12 @@ def report(result: dict, title: str) -> str:
              "",
              "Stop speaking -> first audio sample on the Watch, in ms:", "",
              "| utterance | runs | never played | never finished | sent twice | p50 | p95 | max | "
-             + " | ".join(name + " p50" for _, name in HOPS) + " |",
-             "|---" * (8 + len(HOPS)) + "|"]
+             + " | ".join(name + " p50" for _, name in HOPS) + " | voice skipped (chunks) | cut in time |",
+             "|---" * (10 + len(HOPS)) + "|"]
     for length, s in summarize(result).items():
         lines.append(f"| {length:g} s | {s['n']} | {s['hangs']} | {s['unfinished']} | {s['doubled']} | "
                      f"{fmt(s['p50'])} | {fmt(s['p95'])} | {fmt(s['max'])} | "
-                     + " | ".join(fmt(s["hops"][key]) for key, _ in HOPS) + " |")
+                     + " | ".join(fmt(s["hops"][key]) for key, _ in HOPS) + f" | {s['skipped']} | {s['skipped_in_time']} |")
     return "\n".join(lines) + "\n"
 
 
