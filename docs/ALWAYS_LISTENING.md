@@ -36,8 +36,8 @@ Watch: ListeningMachine ─► stop the wake mic ─► start a Talk turn (the T
 |---|---|---|
 | `WakePhraseMatcher`, `EnergyVAD`, `PreRollBuffer`, `WakeSnippetCollector`, `SnippetRateLimiter`, `AlwaysListeningPolicy`, `ListeningMachine`, `UtteranceRecorder`, the WC messages, `WakeSnippetAssembler` | `AmikaCore/Sources/AmikaCore/WakeWord.swift` | `WakeWordTests.swift` (Linux + macOS CI) |
 | Settings `alwaysListening`, `wakePhrase`, `listeningBatteryFloor`, `listeningDevice` (old saved settings still decode) | `Settings.swift` | `WakeWordTests.swift` |
-| Watch engine: capture, VAD, snippet relay, interruptions, resume notification, battery / Low Power Mode | `AmikaWatch/Services/AlwaysListeningEngine.swift` | macOS CI build + UI test |
-| Watch screens: Home status line, Settings › Always Listening (Start / Stop / "That wasn't me" / Debug) | `AmikaWatch/Views/AlwaysListeningViews.swift` | UI test `ListeningUITests` |
+| Watch engine: capture, VAD, snippet relay, interruptions, resume notification, battery / Low Power Mode | `AmikaWatch/Services/AlwaysListeningEngine.swift` | macOS CI build + UI steps `AlwaysListeningSteps` (in the Watch walk-through) |
+| Watch screens: Home status line, Settings › Always Listening (Start / Stop / "That wasn't me" / Debug) | `AmikaWatch/Views/AlwaysListeningViews.swift` | UI steps `AlwaysListeningSteps` |
 | iPhone verifier (on-device recognizer, injectable fake) | `AmikaPhone/Services/WakeVerifier.swift` | macOS CI build |
 | iPhone engine (listen on iPhone, answer on iPhone when no Watch) | `AmikaPhone/Services/PhoneAlwaysListening.swift` | macOS CI build |
 | iPhone Settings switch + consent screen + options + Debug | `AmikaPhone/Views/AlwaysListeningViews.swift` | UI test `ListeningUITests` |
@@ -82,7 +82,7 @@ A custom phrase from Settings works the same way ("Hello Luna").
 | `wake_result` | `id, matched, origin: watch_snippet\|phone, error, timestamp` | iPhone → Watch |
 | `listening_status` | `id, device, state, reason, timestamp, snippets_sent, snippets_checked, skipped_unreachable, skipped_rate_limited, wakes, false_wakes_reported, pauses` | both ways |
 
-Settings keys (settings sync): `always_listening`, `wake_phrase`, `listening_battery_floor`, `listening_device`
+Settings keys (settings sync, and the Bridge's `/settings` mirror — settings only, never audio): `always_listening`, `wake_phrase`, `listening_battery_floor`, `listening_device`
 (`watch` default, `phone`, `both`).
 
 ## Decisions made here (and what was rejected)

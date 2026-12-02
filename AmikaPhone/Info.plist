@@ -34,6 +34,10 @@
 	<string>With Always Listening on, your iPhone checks short clips on-device for "Hey Amika". Clips are never stored and never leave your devices.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Amika needs mic to hear you</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>So Amika knows your heart rate and whether you are in a workout. Amika's health comments are not medical advice.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Amika does not write health data; iOS asks for this text alongside reading.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Amika needs local network to find your PC Bridge</string>
 	<key>NSBonjourServices</key>

@@ -48,8 +48,13 @@ Why: the user's answer replaces D-003's 'main waits for the user's own xcodebuil
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
 
-## D-011 Always Listening built: Watch VAD snippets checked on the iPhone on-device
-Branch claude/v15-listening. Watch: energy VAD (hysteresis, adaptive floor) + 0.5 s pre-roll + up to 2 s speech = snippet, 16 kHz PCM16 in 9,600-byte wake_snippet chunks, only on speech, max 20/min, skipped when iPhone unreachable. iPhone: on-device SFSpeechRecognizer (requiresOnDeviceRecognition, contextualStrings) + WakePhraseMatcher; wake_result carries only matched. ListeningMachine (AmikaCore) owns the rules: consent, tap to start, battery floor 20 (0=never), Low Power Mode pause, quiet hours = text+haptic, 2 s cooldown, 4 s verify timeout, interruption -> 'Paused - tap to resume' + notification. One WCMessage.listening case wraps ListeningMessage (fewer merge conflicts). Wake calls tapTalk() here; becomes startTurnFromWake() once watch-interaction is merged. Rejected: mu-law snippets (accuracy unmeasured), streaming all audio (battery). Contract: docs/ALWAYS_LISTENING.md.
-Why: watchOS has no Speech framework and recording must start from a foreground tap (F-listening-01); the user asked for an always-on switch (D-007) with audio kept on their own devices.
+## D-011 Spec-audit decisions: complication ID, no heart rate in logs, no extended session for Talk, bridge_status polling
+2026-12-02, from a read-only spec traceability audit. (1) Complication bundle ID = <prefix>.amikawatch.watchkitapp.complication (Apple requires the containing app's prefix; spec 17.1's form would be rejected). (2) Heart rate never in bridge.log; spec 8.2's log check is done via authed /debug and the Lab report (spec 16.12/25.5 forbid health in logs; privacy wins). (3) Talk starts no WKExtendedRuntimeSession; foreground-started recording continues via the audio background mode. (4) iPhone polls /health every 5 min and pushes bridge_status to the Watch. docs/DECISIONS.md D-20..D-23.
+Why: the spec audit found these as spec conflicts or likely device failures; each choice follows Apple's rules or the spec's privacy sections.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+## D-012 Always Listening built: Watch VAD relays snippets, iPhone verifies on-device
+What: opt-in Hey Amika (D-007). Watch energy VAD sends 0.5 s pre-roll + up to 2 s snippets (16 kHz PCM16, 9,600 B WC chunks, max 20/min, skipped when iPhone unreachable); iPhone checks with on-device SFSpeechRecognizer + WakePhraseMatcher and returns wake_result (matched only). Interruptions pause with a Tap to resume notification; battery floor 20 (0 = never), Low Power Mode pauses, quiet hours text+haptic, 2 s cooldown. The four settings keys also join the Bridge's /settings mirror (one key set everywhere). Why: watchOS has no Speech framework and recording must start from a tap; streaming all audio costs radio/battery. Rejected: mu-law snippets (unmeasured accuracy hit), one big message (>10 KB), streaming all audio, three new WCMessage cases (one .listening case instead). Details: docs/ALWAYS_LISTENING.md. Battery, false/missed wakes, latency: not measured.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
