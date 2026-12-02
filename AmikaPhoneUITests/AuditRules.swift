@@ -19,6 +19,13 @@ enum AuditRules {
         Thread.sleep(forTimeInterval: 0.5)
     }
 
+    /// The tab bar's frame, or .zero when the screen hides it (Lab hides it; asking a missing bar for its frame
+    /// fails the test, as LabUITests did on CI run 46932585760).
+    static func tabBarFrame(_ app: XCUIApplication) -> CGRect {
+        let bar = app.tabBars.firstMatch
+        return bar.exists ? bar.frame : .zero
+    }
+
     /// The handler for `performAccessibilityAudit`: true = ignored (logged), false = a failure (logged).
     static func handle(_ issue: XCUIAccessibilityAuditIssue, prefix: String, screen: String, tabBar: CGRect) -> Bool {
         let element = issue.element
