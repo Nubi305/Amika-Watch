@@ -90,6 +90,7 @@ def test_debug_says_when_the_next_key_is_set_and_in_use(make_client, settings):
 @pytest.mark.parametrize("host, local", [
     ("127.0.0.1", True), ("192.168.1.23", True), ("10.0.0.5", True), ("172.20.1.1", True), ("169.254.3.3", True),
     ("100.101.102.103", True),  # Tailscale
+    ("100.64.0.0", True), ("100.127.255.255", True), ("100.63.255.255", False), ("100.128.0.0", False),  # its edges
     ("::1", True), ("fe80::1", True), ("fd7a:115c:a1e0::1", True), ("::ffff:192.168.1.9", True),
     ("8.8.8.8", False), ("93.184.216.34", False), ("172.32.0.1", False), ("2001:4860:4860::8888", False),
     ("203.0.113.7", True),  # a documentation range: Python counts it as private, and it never comes from the internet
