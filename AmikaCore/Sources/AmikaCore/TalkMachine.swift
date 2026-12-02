@@ -116,4 +116,11 @@ public struct TalkMachine: Sendable {
         }
         return false
     }
+
+    /// True only for the .audioFinished that ends her reply: a repeated one (barge-in stop, a late player callback)
+    /// arrives while already idle and must not count, or Voice Chat would start listening twice.
+    public static func replyEnded(by event: TalkEvent, from before: TalkState) -> Bool {
+        guard event == .audioFinished, case .speaking = before else { return false }
+        return true
+    }
 }

@@ -21,10 +21,7 @@ struct AmikaFace: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { context in
-            let frame = still
-                ? PetFrame.at(0, state: state, reduceMotion: true)
-                : PetFrame.at(context.date.timeIntervalSinceReferenceDate, state: state, reduceMotion: false)
-            AmikaDrawing(state: state, frame: frame, dimmed: luminanceReduced)
+            AmikaDrawing(state: state, frame: frame(at: context.date), dimmed: luminanceReduced)
                 .frame(width: size, height: size)
         }
         .frame(width: size, height: size)
@@ -32,6 +29,16 @@ struct AmikaFace: View {
         .accessibilityLabel(state.spokenLabel)
         .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("amikaFace")
+    }
+
+    /// Computed outside the ViewBuilder (an assignment there does not compile).
+    private func frame(at date: Date) -> PetFrame {
+        var frame = still
+            ? PetFrame.at(0, state: state, reduceMotion: true)
+            : PetFrame.at(date.timeIntervalSinceReferenceDate, state: state, reduceMotion: false)
+        // Lite Amika's Kokoro voice: her mouth follows the phonemes instead of flapping (LipSyncClock).
+        if !still, state == .talking, let open = LipSyncClock.shared.openness(at: date) { frame.mouthOpen = open }
+        return frame
     }
 }
 
