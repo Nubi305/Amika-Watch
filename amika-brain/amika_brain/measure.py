@@ -97,7 +97,7 @@ def one_turn(mind: OllamaMind, history: list[tuple[str, str]], context: str, tex
 def measure_model(ollama: Ollama, model: str, num_ctx: int, keep_alive: str) -> dict[str, Any]:
     if not ollama.has_model(model):
         return {"model": model, "error": "not pulled"}
-    persona = Persona(user_name="Sam", city="Miami")
+    persona = Persona(user_name="Sam", city="Larkhaven")
     clock = [datetime(2026, 11, 30, 8, 5)]
     mind = OllamaMind(ollama, model, persona, num_ctx=num_ctx, keep_alive=keep_alive, clock=lambda: clock[0])
     out: dict[str, Any] = {"model": model, "num_ctx": num_ctx}

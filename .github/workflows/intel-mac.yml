@@ -52,7 +52,7 @@ jobs:
       - name: Install amika-brain without PyTorch (does every package have a macOS x86_64 build?)
         working-directory: amika-brain
         run: |
-          python -m pip install -r requirements.txt -r requirements-voice-intel.txt pytest==9.2.0 httpx==0.28.1
+          python -m pip install -r requirements.txt -r requirements-voice-intel.txt pytest==9.2.0
           python -m pip list --format=freeze | grep -i -E "^(torch|onnxruntime|ctranslate2|faster-whisper|numpy|spacy|misaki)=" || true
           ! python -m pip list --format=freeze | grep -i "^torch="
       - name: Models cache (Hugging Face, pinned commits)
