@@ -81,6 +81,9 @@ private struct ScreenBackground: ViewModifier {
     func body(content: Content) -> some View {
         content
             .scrollContentBackground(.hidden)
+            // A hard edge under the floating tab bar: text scrolled behind it stays legible (the audit measured
+            // rows half under the glass bar as failing contrast).
+            .scrollEdgeEffectStyle(.hard, for: .bottom)
             .background(Color(palette.background).ignoresSafeArea())
     }
 }

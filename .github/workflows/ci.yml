@@ -57,7 +57,8 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build
-          xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
+          # One retry: the watchOS simulator sometimes fails to launch the app ("Failed to get launch progress").
+          xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -600
       - name: watchOS design screenshots on Ultra
         if: always()
@@ -65,7 +66,7 @@ jobs:
           set -o pipefail
           mkdir -p build
           [ -n "$WATCH_ULTRA" ] || { echo "no Ultra simulator on this runner"; exit 0; }
-          xcodebuild test -scheme AmikaWatch -destination "id=$WATCH_ULTRA" -only-testing:AmikaWatchUITests/DesignUITests \
+          xcodebuild test -scheme AmikaWatch -destination "id=$WATCH_ULTRA" -only-testing:AmikaWatchUITests/DesignUITests -retry-tests-on-failure -test-iterations 2 \
             -resultBundlePath build/watch-ultra.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-ultra.log \
             | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -300
       - name: Export screenshots

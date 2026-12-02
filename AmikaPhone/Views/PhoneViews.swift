@@ -245,7 +245,12 @@ struct CameraView: View {
                             Text(look.at, style: .time).amikaFont(AmikaType.phoneCaption).foregroundStyle(Color(palette.textSecondary))
                         }
                     } else {
-                        EmptyState(symbol: AmikaSymbol.look, title: "Amika hasn't looked yet - Tap Look Now")
+                        // Compact on purpose: rows pushed below the fold under large text fail Apple's audit.
+                        Label {
+                            Text("Amika hasn't looked yet - Tap Look Now").amikaFont(AmikaType.phoneBody)
+                        } icon: {
+                            Image(systemName: AmikaSymbol.look).foregroundStyle(Color(palette.accentText))
+                        }
                     }
                     AmikaButton(looking ? "Amika is looking..." : "Look Now", systemImage: AmikaSymbol.camera) {
                         looking = true

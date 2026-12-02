@@ -148,16 +148,19 @@ struct AmikaPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
+        // A rounded rectangle that reads as a capsule at one line (radius 26 on a 52 pt button) and still fits two
+        // lines at large Dynamic Type sizes without clipping (CI's audit flagged clipped text in a true capsule).
+        let shape = RoundedRectangle(cornerRadius: minHeight / 2, style: .continuous)
         configuration.label
             .amikaFont(amikaOnWatch ? AmikaType.watchDigestName : AmikaType.phoneHeadline)
             .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, AmikaSpacing.s)
+            .lineLimit(nil)
             .foregroundStyle(Color(palette.onAccent))
             .padding(.horizontal, AmikaSpacing.l)
+            .padding(.vertical, AmikaSpacing.m + 2)
             .frame(minHeight: minHeight)
-            .background(Color(palette.accentFill).opacity(isEnabled ? 1 : 0.45), in: .capsule)
-            .contentShape(.capsule)
+            .background(Color(palette.accentFill).opacity(isEnabled ? 1 : 0.45), in: shape)
+            .contentShape(shape)
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
             .animation(.amika(AmikaMotion.press, reduceMotion: reduceMotion), value: configuration.isPressed)
     }
@@ -375,7 +378,7 @@ struct SkeletonRow: View {
 struct Stage<Fallback: View>: View {
     /// The private image to try first, e.g. "amika_idle".
     var art: String?
-    var height: CGFloat = amikaOnWatch ? 110 : 300
+    var height: CGFloat = amikaOnWatch ? 110 : 240
     var label = "Amika"
     @ViewBuilder var fallback: Fallback
     @Environment(\.amikaPalette) var palette
