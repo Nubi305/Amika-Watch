@@ -44,7 +44,9 @@ analyses it (`MouthTrack`): downsampled to 12 kHz, a 30 ms window every 10 ms.
   formants ×0.95/1.0/1.05), standardized; a test recomputes it. It is **not** her voice and **not** the Kokoro
   stand-in: installing Kokoro in the build container was refused, so the stand-in calibration is still to do. A
   profile from her real voice is the user's decision (REUSE.md Decision 2). `LipSyncProfile.calibrate` makes one from
-  MFCC frames per phoneme; profiles are Codable, so one can ship as data.
+  MFCC frames per phoneme; profiles are Codable JSON. The players load the private data asset
+  `amika_lipsync_profile` when it is bundled (Studio's `amika-studio lipsync` writes it), checked whole by
+  `LipSyncProfile.decode`, else the default.
 - **Phoneme timings** (preferred whenever the TTS reports them): `MouthTrack(timings:loudness:)` maps Kokoro/misaki
   phonemes to the Preston Blair set (rest, MBP, FV, AI, E, O, U, WQ, L, etc). Loudness from the audio track picks how
   wide vowels open; the mouth leads the sound by 30 ms and each change cross-fades over two 30 fps frames. The art

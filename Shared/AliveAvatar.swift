@@ -20,7 +20,7 @@ import AmikaCore
 final class VoiceMouth {
     static let shared = VoiceMouth()
 
-    private var track = MouthTrack()
+    private var track = MouthTrack(profile: AliveArt.lipSyncProfile)
     private var startedAt: Date?
     /// Seconds of audio appended so far (the track's own clock).
     private var appended: TimeInterval = 0
@@ -31,7 +31,7 @@ final class VoiceMouth {
 
     /// A new reply starts.
     func begin() {
-        track = MouthTrack()
+        track = MouthTrack(profile: AliveArt.lipSyncProfile)
         startedAt = nil
         appended = 0
     }
@@ -61,7 +61,7 @@ final class VoiceMouth {
     func finish() { track.finish() }
 
     func stop() {
-        track = MouthTrack()
+        track = MouthTrack(profile: AliveArt.lipSyncProfile)
         startedAt = nil
         appended = 0
         position = nil
@@ -207,6 +207,16 @@ enum AliveArt {
         #else
         return nil
         #endif
+    }()
+
+    /// The lip-sync profile calibrated on her voice (private catalog), else the synthetic default.
+    static let lipSyncProfile: LipSyncProfile = {
+        #if canImport(UIKit)
+        if let data = NSDataAsset(name: LipSyncProfile.assetName)?.data, let profile = try? LipSyncProfile.decode(data) {
+            return profile
+        }
+        #endif
+        return .default
     }()
 
     /// The targets to try, best first: the iPhone's set, or the Watch sets nearest to this screen's width.

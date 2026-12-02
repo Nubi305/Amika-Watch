@@ -274,6 +274,42 @@ public struct LipSyncProfile: Codable, Sendable, Equatable {
         return LipSyncProfile(name: name, entries: entries, means: means, standardDeviations: sd.map { max($0.squareRoot(), 1e-6) })
     }
 
+    /// The private catalog's data asset holding a profile calibrated on her voice (Studio's `amika-studio lipsync`
+    /// writes it); the players fall back to `default` without it.
+    public static let assetName = "amika_lipsync_profile"
+
+    public enum Problem: Error, Equatable {
+        case notJSON
+        case invalid(String)
+    }
+
+    /// Decodes and checks a profile: at least one entry, 12 finite MFCCs each, and means with standard deviations
+    /// (both or neither, 12 each, deviations above 0). A profile the analyser cannot use is rejected whole.
+    public static func decode(_ data: Data) throws -> LipSyncProfile {
+        let profile: LipSyncProfile
+        do {
+            profile = try JSONDecoder().decode(LipSyncProfile.self, from: data)
+        } catch {
+            throw Problem.notJSON
+        }
+        let n = ULipSync.mfccCount
+        guard !profile.entries.isEmpty else { throw Problem.invalid("entries") }
+        for entry in profile.entries where entry.mfcc.count != n || !entry.mfcc.allSatisfy({ $0.isFinite }) {
+            throw Problem.invalid("entries.\(entry.phoneme.rawValue)")
+        }
+        switch (profile.means, profile.standardDeviations) {
+        case (nil, nil):
+            break
+        case let (means?, sd?):
+            guard means.count == n, sd.count == n, means.allSatisfy({ $0.isFinite }), sd.allSatisfy({ $0.isFinite && $0 > 0 }) else {
+                throw Problem.invalid("standardization")
+            }
+        default:
+            throw Problem.invalid("standardization")
+        }
+        return profile
+    }
+
     /// Scores per entry (sum 1), in `entries` order.
     public func scores(_ mfcc: [Double]) -> [Double] {
         let n = Double(mfcc.count)

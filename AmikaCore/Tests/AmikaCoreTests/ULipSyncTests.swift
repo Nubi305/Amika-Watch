@@ -62,6 +62,27 @@ struct ULipSyncTests {
         #expect(LipPhoneme.n.mouth == .closed && LipPhoneme.a.mouth == .a)
     }
 
+    /// The private profile asset (Studio writes it) is checked before use; a bad one falls back to the default.
+    @Test func profileAssetIsValidatedWhole() throws {
+        let good = try JSONEncoder().encode(LipSyncProfile.default)
+        #expect(try LipSyncProfile.decode(good) == LipSyncProfile.default)
+        let plain = #"{"name":"v","entries":[{"phoneme":"A","mfcc":[1,2,3,4,5,6,7,8,9,10,11,12]},{"phoneme":"N","mfcc":[0,0,0,0,0,0,0,0,0,0,0,0]}]}"#
+        let decoded = try LipSyncProfile.decode(Data(plain.utf8))
+        #expect(decoded.entries.map(\.phoneme) == [.a, .n] && decoded.means == nil)
+        let bad: [(String, LipSyncProfile.Problem)] = [
+            ("nope", .notJSON),
+            (#"{"name":"v","entries":[]}"#, .invalid("entries")),
+            (#"{"name":"v","entries":[{"phoneme":"A","mfcc":[1,2]}]}"#, .invalid("entries.A")),
+            (#"{"name":"v","entries":[{"phoneme":"X","mfcc":[1,2,3,4,5,6,7,8,9,10,11,12]}]}"#, .notJSON),
+            (#"{"name":"v","entries":[{"phoneme":"A","mfcc":[1,2,3,4,5,6,7,8,9,10,11,12]}],"means":[0,0,0,0,0,0,0,0,0,0,0,0]}"#, .invalid("standardization")),
+            (#"{"name":"v","entries":[{"phoneme":"A","mfcc":[1,2,3,4,5,6,7,8,9,10,11,12]}],"means":[0,0,0,0,0,0,0,0,0,0,0,0],"standardDeviations":[1,1,1,1,1,1,1,1,1,1,1,0]}"#, .invalid("standardization")),
+        ]
+        for (json, problem) in bad {
+            #expect(throws: problem) { try LipSyncProfile.decode(Data(json.utf8)) }
+        }
+        #expect(LipSyncProfile.assetName == "amika_lipsync_profile")
+    }
+
     /// The shipped default is reproducible: recomputed from its recipe it matches the literal in ULipSync.swift.
     @Test func defaultProfileIsTheSyntheticCalibration() {
         var frames: [LipPhoneme: [[Double]]] = [:]
