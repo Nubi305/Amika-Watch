@@ -4,6 +4,9 @@
   "backup_age_days": null,
   "blocked_ips": 0,
   "bonjour": "off",
+  "capabilities": [
+    "export"
+  ],
   "errors_24h": 0,
   "gmail": "not_connected",
   "gpu": {

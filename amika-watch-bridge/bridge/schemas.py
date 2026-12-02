@@ -359,6 +359,8 @@ class DebugResponse(BaseModel):
     health_context_enabled: bool = False
     health_context_age_s: Optional[int] = None
     store_counts: Dict[str, Optional[int]] = {}
+    # Optional endpoints this Bridge has (e.g. "export"), so the iPhone never shows a button for a missing one.
+    capabilities: list[str] = Field(default_factory=list)
     # bridge-ops, additive (spec 21.1, 17.3, 17.4, 24.3). None: that part is not on this Bridge.
     user_id: Optional[str] = None
     gmail: Optional[str] = None

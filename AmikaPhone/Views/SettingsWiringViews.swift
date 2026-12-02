@@ -1,0 +1,286 @@
+// Written on Linux; judged by the macOS CI (docs/DECISIONS.md D-07).
+// phone-wiring: the Settings screens for what the Bridge client already does (spec 4.1, 16.2, 16.6, 20.2, 20.3,
+// 21.4, 21.5; D-42, D-45). Rules and text: AmikaCore PhoneWiring.swift.
+import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
+import AmikaCore
+
+/// A status line: title over value (as Settings' own rows), read as one element.
+struct WiringStatusRow: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            Text(value).font(.subheadline).foregroundStyle(.primary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Under Settings > Bridge: the PC clock warning (spec 16.2), hints after a failed test, and "Bridge moved? Re-scan".
+struct ConnectionHelpRows: View {
+    let model: PhoneModel
+
+    var body: some View {
+        let wiring = model.wiring
+        if let warning = wiring.clockWarning {
+            Text(warning).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("clockWarning")
+        }
+        ForEach(wiring.trouble.hints, id: \.self) { hint in
+            Text(hint).font(.footnote).foregroundStyle(.primary)
+        }
+        if let moved = wiring.movedPrompt {
+            NavigationLink { PairingView(model: model) } label: { Text(moved).font(.body) }
+                .accessibilityIdentifier("bridgeMovedLink")
+        }
+    }
+}
+
+/// Settings > Hourly: when Quiet Hours start and end (spec 4.1, US10).
+struct QuietHoursLink: View {
+    let model: PhoneModel
+
+    var body: some View {
+        NavigationLink { QuietHoursScreen(model: model) } label: {
+            WiringStatusRow(title: "Quiet Hours times",
+                            value: "\(model.settings.quietHours.start.text) to \(model.settings.quietHours.end.text)")
+        }
+        .accessibilityIdentifier("quietHoursLink")
+    }
+}
+
+struct QuietHoursScreen: View {
+    @Bindable var model: PhoneModel
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Quiet Hours", isOn: $model.settings.quietHours.enabled)
+                DatePicker("Start", selection: start, displayedComponents: .hourAndMinute)
+                    .accessibilityIdentifier("quietHoursStart")
+                DatePicker("End", selection: end, displayedComponents: .hourAndMinute)
+                    .accessibilityIdentifier("quietHoursEnd")
+            } footer: {
+                Text(model.settings.quietHours.note).foregroundStyle(.primary).accessibilityIdentifier("quietHoursNote")
+            }
+        }
+        .onChange(of: model.settings) { model.pushSettings() }
+        .amikaScreenBackground()
+        .navigationTitle("Quiet Hours")
+    }
+
+    private var start: Binding<Date> {
+        Binding(get: { model.settings.quietHours.start.date(on: Date(), calendar: .current) },
+                set: { model.settings.quietHours.start = ClockTime(date: $0, calendar: .current) })
+    }
+
+    private var end: Binding<Date> {
+        Binding(get: { model.settings.quietHours.end.date(on: Date(), calendar: .current) },
+                set: { model.settings.quietHours.end = ClockTime(date: $0, calendar: .current) })
+    }
+}
+
+/// Settings > Message sources > Accounts: each account's address and state, Reconnect, Disconnect (spec 16.6, 20.2).
+struct MailAccountsScreen: View {
+    let model: PhoneModel
+    @State private var reconnecting: MessageSource?
+    @State private var disconnecting: MessageSource?
+    @State private var working = false
+    @State private var note = ""
+
+    var body: some View {
+        Form {
+            ForEach(MailAccountRow.rows(model.wiring.mailSources)) { row in
+                Section(row.source.displayName) {
+                    Text(row.detail).accessibilityIdentifier("mailAccount-\(row.source.rawValue)")
+                    if row.needsReconnect {
+                        Button(MailReconnect.title(row.source)) { reconnecting = row.source }
+                            .accessibilityIdentifier("mailReconnect-\(row.source.rawValue)")
+                    }
+                    if row.canDisconnect {
+                        Button("Disconnect \(row.source.displayName)", role: .destructive) { disconnecting = row.source }
+                            .disabled(working)
+                            .accessibilityIdentifier("mailDisconnect-\(row.source.rawValue)")
+                    }
+                }
+            }
+            if let muted = model.wiring.mailSources?.mutedSenders, !muted.isEmpty {
+                Section {
+                    ForEach(muted, id: \.self) { sender in
+                        Button(MutedSenders.unmuteTitle(sender)) { unmute(sender) }
+                            .disabled(working)
+                    }
+                } header: {
+                    Text(MutedSenders.title)
+                } footer: {
+                    Text(MutedSenders.note).foregroundStyle(.primary)
+                }
+            }
+            if !note.isEmpty {
+                Section { Text(note).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("mailAccountsNote") }
+            }
+        }
+        .refreshable { await model.wiring.refreshMailSources() }
+        .task { await model.wiring.refreshMailSources() }
+        .amikaScreenBackground()
+        .navigationTitle("Mail Accounts")
+        .sheet(item: $reconnecting) { source in ReconnectSheet(model: model, source: source) }
+        .alert("Disconnect \(disconnecting?.displayName ?? "")?", isPresented: asking, presenting: disconnecting) { source in
+            Button("Disconnect", role: .destructive) { disconnect(source) }
+            Button("Cancel", role: .cancel) {}
+        } message: { source in
+            Text(MailDisconnect.confirmation(source))
+        }
+    }
+
+    private var asking: Binding<Bool> {
+        Binding(get: { disconnecting != nil }, set: { if !$0 { disconnecting = nil } })
+    }
+
+    private func unmute(_ sender: String) {
+        working = true
+        Task {
+            note = await model.wiring.unmute(sender)
+            working = false
+        }
+    }
+
+    private func disconnect(_ source: MessageSource) {
+        working = true
+        Task {
+            note = await model.wiring.disconnect(source)
+            working = false
+        }
+    }
+}
+
+/// Settings > Debug > Debug info (spec 21.4): statuses, times and versions, and a report to copy or share.
+struct DebugScreen: View {
+    let model: PhoneModel
+    @State private var copied = false
+
+    var body: some View {
+        let snapshot = model.wiring.snapshot()
+        let report = DebugReport.text(snapshot, now: Date())
+        Form {
+            Section("Status") {
+                ForEach(DebugReport.rows(snapshot, now: Date())) { row in
+                    WiringStatusRow(title: row.title, value: row.value)
+                }
+            }
+            Section {
+                Button("Copy Report", systemImage: "doc.on.doc") {
+                    UIPasteboard.general.string = report
+                    copied = true
+                }
+                .accessibilityIdentifier("copyReportButton")
+                ShareLink("Share Report", item: report)
+                    .accessibilityIdentifier("shareReportButton")
+                if copied {
+                    Text(DebugReport.copied).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("reportCopied")
+                }
+            } header: {
+                Text("Report Bug")
+            } footer: {
+                Text(DebugReport.note).foregroundStyle(.primary)
+            }
+        }
+        .refreshable { await model.wiring.loadDebug() }
+        .task { await model.wiring.loadDebug() }
+        .amikaScreenBackground()
+        .navigationTitle("Debug Info")
+    }
+}
+
+/// What Export My Data hands to the share sheet: the Bridge's bytes, never written to disk by this app.
+struct ExportFile: Transferable {
+    let data: Data
+    let name: String
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation<ExportFile>(exportedContentType: .data) { file in file.data }
+            .suggestedFileName { file in file.name }
+    }
+}
+
+/// Settings > Debug > Feedback & My Data (spec 21.5, 20.3). Export shows only when the Bridge says it can
+/// (GET /debug `capabilities`): never a button that does nothing.
+struct FeedbackScreen: View {
+    let model: PhoneModel
+    @State private var said = ""
+    @State private var shouldSay = ""
+    @State private var status = ""
+    @State private var sending = false
+    @State private var exporting = false
+    @State private var exported: ExportFile?
+    @State private var exportNote = ""
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("What Amika said", text: $said, axis: .vertical)
+                    .lineLimit(2...6)
+                    .accessibilityIdentifier("feedbackSaid")
+                TextField("What she should have said (optional)", text: $shouldSay, axis: .vertical)
+                    .lineLimit(2...6)
+                    .accessibilityIdentifier("feedbackShouldSay")
+                Button("Send Feedback") { send() }
+                    .disabled(sending || FeedbackForm.request(said: said, shouldSay: shouldSay) == nil)
+                    .accessibilityIdentifier("sendFeedbackButton")
+                if !status.isEmpty {
+                    Text(status).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("feedbackStatus")
+                }
+            } header: {
+                Text("Send Feedback")
+            } footer: {
+                Text(FeedbackForm.intro).foregroundStyle(.primary)
+            }
+            if ExportData.isAvailable(model.wiring.debug) {
+                Section {
+                    Button(exporting ? "Exporting..." : ExportData.title) { export() }
+                        .disabled(exporting)
+                        .accessibilityIdentifier("exportDataButton")
+                    if let exported {
+                        ShareLink(item: exported, preview: SharePreview(exported.name)) { Text("Save or share \(exported.name)") }
+                            .accessibilityIdentifier("exportShareLink")
+                    }
+                    if !exportNote.isEmpty {
+                        Text(exportNote).font(.footnote).foregroundStyle(.primary)
+                    }
+                } footer: {
+                    Text(ExportData.note).foregroundStyle(.primary)
+                }
+            }
+        }
+        .task { await model.wiring.loadCapabilities() }  // no connection test: only what the Bridge can do
+        .amikaScreenBackground()
+        .navigationTitle("Feedback & My Data")
+    }
+
+    private func send() {
+        sending = true
+        Task {
+            let result = await model.wiring.sendFeedback(said: said, shouldSay: shouldSay)
+            status = result.line
+            if result.sent {
+                said = ""
+                shouldSay = ""
+            }
+            sending = false
+        }
+    }
+
+    private func export() {
+        exporting = true
+        Task {
+            let result = await model.wiring.export()
+            exported = result.file.map { ExportFile(data: $0.data, name: $0.filename) }
+            exportNote = result.line ?? ""
+            exporting = false
+        }
+    }
+}

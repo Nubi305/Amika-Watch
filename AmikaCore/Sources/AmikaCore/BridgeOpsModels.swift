@@ -318,6 +318,8 @@ public struct DebugInfo: Codable, Sendable, Equatable {
     public var healthContextEnabled: Bool
     public var healthContextAgeS: Int?
     public var storeCounts: [String: Int?]
+    /// Optional endpoints this Bridge has ("export"). nil from a Bridge older than phone-wiring.
+    public var capabilities: [String]?
     // bridge-ops (spec 21.1, 17.3, 17.4, 24.3): nil from an older Bridge or when that part is not on it.
     public var userId: String?
     public var gmail: String?
@@ -344,7 +346,7 @@ public struct DebugInfo: Codable, Sendable, Equatable {
         case errors24h = "errors_24h", authFailures24h = "auth_failures_24h", blockedIps = "blocked_ips"
         case lastPurgeAt = "last_purge_at", lastPurgeRows = "last_purge_rows", backupAgeDays = "backup_age_days", bonjour
         case lanOnly = "lan_only", apiKeyRotation = "api_key_rotation", healthContextEnabled = "health_context_enabled"
-        case healthContextAgeS = "health_context_age_s", storeCounts = "store_counts"
+        case healthContextAgeS = "health_context_age_s", storeCounts = "store_counts", capabilities
         case userId = "user_id", gmail, outlook, pc, gpu, mac, pcWokeAt = "pc_woke_at"
         case openamikaDownSince = "openamika_down_since"
         case openamikaRestarts = "openamika_restarts", openamikaRestart = "openamika_restart"

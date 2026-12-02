@@ -316,6 +316,11 @@ public final class BridgeClient: Sendable {
 
     // MARK: - plumbing
 
+    /// An authenticated request whose body is not JSON the client decodes (GET /export).
+    func raw(_ method: String, _ path: String, timeout: TimeInterval? = nil) async throws -> HTTPResponse {
+        try await send(method, path, timeout: timeout)
+    }
+
     private func send(_ method: String, _ path: String, headers: [String: String] = [:], body: Data? = nil,
                       authenticated: Bool = true, timeout: TimeInterval? = nil) async throws -> HTTPResponse {
         guard let url = URL(string: path, relativeTo: baseURL.appendingSlash()) else { throw BridgeError.invalidResponse }
