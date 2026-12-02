@@ -177,7 +177,14 @@ CI (`.github/workflows/ci.yml`) attaches screenshots that the log carries as bas
 - iPhone, every tab in light and dark (`AmikaPhoneUITests/DesignUITests`), the showcase in both, the theme picker.
 - Watch, every screen on the smallest current Watch simulator (40/41/42 mm) and on an Ultra
   (`AmikaWatchUITests/DesignUITests`; names carry the screen width in points).
-- Apple's accessibility audit on every iPhone tab, light (`LookUITests`) and dark (`DesignUITests`).
+- Apple's accessibility audit on every iPhone tab, light (`LookUITests`) and dark (`DesignUITests`), and on Lab,
+  all through one rule set (`AmikaPhoneUITests/AuditRules.swift`). It skips only "Dynamic Type partially
+  unsupported" (D-46: Apple's audit reports it on stock system text styles too) and contrast under the tab bar
+  (D-25), logging each as AUDIT-IGNORED. Everything else fails. `DynamicTypeUITests` replaces the skipped check:
+  at the largest accessibility size each screen's key text (Home, Chat, Digest, Camera, Settings, Lab, Pair) must
+  be reachable and taller than at the default size.
+- Labels in List rows carry `.fixedSize(horizontal: false, vertical: true)`: without it the audit flags them as
+  "Text clipped".
 
 Not measured here: Always On dimmed legibility on a real Watch, haptics, the largest Dynamic Type sizes on device,
 VoiceOver order by ear, and how the private PNGs look on the stage (only the user's builds have them).

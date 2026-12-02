@@ -17,7 +17,7 @@ struct AmikaFace: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
 
-    private var still: Bool { !animated || reduceMotion || luminanceReduced || state == .sleeping || AmikaBisect.off("noPet") }
+    private var still: Bool { !animated || reduceMotion || luminanceReduced || state == .sleeping }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { context in

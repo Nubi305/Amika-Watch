@@ -21,10 +21,11 @@ struct PhoneRootView: View {
             Tab("Camera", systemImage: "eye.fill") { CameraView(model: model) }
             Tab("Settings", systemImage: "gearshape.fill") { PhoneSettingsView(model: model) }
         }
-        .bisect("noMinimize") { $0.tabBarMinimizeBehavior(.onScrollDown) }
-        .bisect("noTheme") { $0.amikaTheme() }  // palette, tint and the user's theme (Shared/AmikaDesign.swift, steal list #38)
-        .bisect("noDemo") { $0.demoModeBanner(model.isDemoMode) }
-        .bisect("noLock") { $0.amikaAppLock() }
+        .tabBarMinimizeBehavior(.onScrollDown)
+        .amikaTheme()  // palette, tint and the user's theme (Shared/AmikaDesign.swift, steal list #38)
+        // The Demo Mode banner is set per screen (inside each NavigationStack, below its bar): on the TabView it
+        // didn't inset the tabs' content on iOS 26 and covered "Good morning" (CI audit, lead run 46865233056).
+        .amikaAppLock()
     }
 }
 
@@ -86,6 +87,7 @@ struct HomeView: View {
             .padding(.horizontal, AmikaSpacing.phonePadding)
             .padding(.vertical, AmikaSpacing.l)
         }
+        .demoModeBanner(model.isDemoMode)  // a top inset of the ScrollView: content starts below it
         .amikaScreenBackground()
     }
 
@@ -130,6 +132,7 @@ struct ChatView: View {
             }
             .defaultScrollAnchor(model.chat.isEmpty ? .center : .bottom)
             .amikaScreenBackground()
+            .demoModeBanner(model.isDemoMode)
             .navigationTitle("Chat")
         }
     }
@@ -193,6 +196,7 @@ struct PhoneDigestView: View {
                 try? await Task.sleep(for: .seconds(10))
                 loadingTooLong = true
             }
+            .demoModeBanner(model.isDemoMode)
             .navigationTitle(model.digest.map { "\($0.needsReplyCount) need you" } ?? "Digest")
         }
     }
@@ -269,11 +273,14 @@ struct CameraView: View {
                         }
                     } else {
                         // Compact on purpose: rows pushed below the fold under large text fail Apple's audit.
+                        // Vertical fixedSize: without it the audit flags a Label in a List row as "Text clipped"
+                        // (the Home helper Labels, which have it, pass).
                         Label {
                             Text("Amika hasn't looked yet - Tap Look Now").amikaFont(AmikaType.phoneBody)
                         } icon: {
                             Image(systemName: AmikaSymbol.look).foregroundStyle(Color(palette.accentText))
                         }
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                     AmikaButton(looking ? "Amika is looking..." : "Look Now", systemImage: AmikaSymbol.camera) {
                         looking = true
@@ -284,10 +291,8 @@ struct CameraView: View {
                     }
                     .disabled(looking)
                     .accessibilityIdentifier("lookNowButton")
-                    .bisect("noRowStyle") {
-                        $0.listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets(top: AmikaSpacing.s, leading: 0, bottom: AmikaSpacing.s, trailing: 0))
-                    }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: AmikaSpacing.s, leading: 0, bottom: AmikaSpacing.s, trailing: 0))
                     if !answer.isEmpty { Text(answer).font(.footnote) }
                 }
                 Section("Toggles") {
@@ -300,8 +305,9 @@ struct CameraView: View {
                 }
             }
             .onChange(of: model.settings) { model.pushSettings() }
-            .bisect("noProminence") { $0.headerProminence(.increased) }
+            .headerProminence(.increased)
             .amikaScreenBackground()
+            .demoModeBanner(model.isDemoMode)
             .navigationTitle("Eyes")
         }
     }
@@ -394,8 +400,9 @@ struct PhoneSettingsView: View {
                 AlwaysListeningSettingsSection(model: model)
             }
             .onChange(of: model.settings) { model.pushSettings() }
-            .bisect("noProminence") { $0.headerProminence(.increased) }
+            .headerProminence(.increased)
             .amikaScreenBackground()
+            .demoModeBanner(model.isDemoMode)
             .navigationTitle("Settings")
         }
     }

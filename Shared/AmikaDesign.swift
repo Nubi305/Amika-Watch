@@ -56,8 +56,8 @@ struct AmikaThemeModifier: ViewModifier {
         let palette = AmikaPalette.phone(theme, scheme)
         content
             .environment(\.amikaPalette, palette)
-            .bisect("noTint") { $0.tint(Color(palette.accentText)) }
-            .bisect("noScheme") { $0.preferredColorScheme(forced.map { $0 == .dark ? ColorScheme.dark : .light }) }
+            .tint(Color(palette.accentText))
+            .preferredColorScheme(forced.map { $0 == .dark ? ColorScheme.dark : .light })
     }
 }
 
@@ -80,14 +80,11 @@ private struct ScreenBackground: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .bisect("noScreenBg") { view in
-                view
-                    .bisect("noHidden") { $0.scrollContentBackground(.hidden) }
-                    // A hard edge under the floating tab bar: text scrolled behind it stays legible (the audit measured
-                    // rows half under the glass bar as failing contrast).
-                    .bisect("noEdge") { $0.scrollEdgeEffectStyle(.hard, for: .bottom) }
-                    .bisect("noBg") { $0.background(Color(palette.background).ignoresSafeArea()) }
-            }
+            .scrollContentBackground(.hidden)
+            // A hard edge under the floating tab bar: text scrolled behind it stays legible (the audit measured
+            // rows half under the glass bar as failing contrast).
+            .scrollEdgeEffectStyle(.hard, for: .bottom)
+            .background(Color(palette.background).ignoresSafeArea())
     }
 }
 
@@ -140,7 +137,7 @@ private struct AmikaFont: ViewModifier {
         #if os(watchOS)
         content.font(.system(size: size, weight: token.weight.swiftUI, design: .rounded))
         #else
-        content.bisect("noFont") { $0.font(.system(token.relativeTo.swiftUI, design: .rounded, weight: token.weight.swiftUI)) }
+        content.font(.system(token.relativeTo.swiftUI, design: .rounded, weight: token.weight.swiftUI))
         #endif
     }
 }
@@ -202,20 +199,3 @@ extension Shape where Self == RoundedRectangle {
     }
 }
 
-// MARK: Audit bisect (TEMPORARY, CI only: finds which modifier makes Apple's audit flag Dynamic Type; removed after)
-
-enum AmikaBisect {
-    /// `-AmikaBisect noEdge,noBg` turns those modifiers off; "all" turns every one off. Empty in normal runs.
-    static func off(_ name: String) -> Bool {
-        let value = UserDefaults.standard.string(forKey: "AmikaBisect") ?? ""
-        if value.isEmpty { return false }
-        let parts = value.split(separator: ",").map(String.init)
-        return parts.contains("all") || parts.contains(name)
-    }
-}
-
-extension View {
-    @ViewBuilder func bisect<V: View>(_ name: String, @ViewBuilder _ transform: (Self) -> V) -> some View {
-        if AmikaBisect.off(name) { self } else { transform(self) }
-    }
-}

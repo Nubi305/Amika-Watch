@@ -84,7 +84,7 @@ struct StatusChip: View {
         .padding(.horizontal, AmikaSpacing.s)
         .padding(.vertical, AmikaSpacing.xs)
         .background(Color(fill), in: .capsule)
-        .bisect("noChipFixed") { $0.fixedSize(horizontal: false, vertical: true) }
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
     }
 }
@@ -123,7 +123,7 @@ struct AmikaButton: View {
         switch kind {
         case .primary:
             Button(action: action) { label.frame(maxWidth: fullWidth ? .infinity : nil) }
-                .bisect("noPrimaryStyle") { $0.buttonStyle(AmikaPrimaryButtonStyle()) }
+                .buttonStyle(AmikaPrimaryButtonStyle())
         case .secondary:
             Button(action: action) {
                 label.amikaFont(amikaOnWatch ? AmikaType.watchDigestName : AmikaType.phoneHeadline)
@@ -155,6 +155,7 @@ struct AmikaPrimaryButtonStyle: ButtonStyle {
             .amikaFont(amikaOnWatch ? AmikaType.watchDigestName : AmikaType.phoneHeadline)
             .multilineTextAlignment(.center)
             .lineLimit(nil)
+            .fixedSize(horizontal: false, vertical: true)  // grows instead of clipping (CI audit "Text clipped")
             .foregroundStyle(Color(palette.onAccent))
             .padding(.horizontal, AmikaSpacing.l)
             .padding(.vertical, AmikaSpacing.m + 2)
@@ -377,7 +378,7 @@ struct SkeletonRow: View {
         .background(Color(palette.surface), in: .amikaCard(watch: amikaOnWatch))
         .opacity(lit ? 0.55 : 1)
         .onAppear {
-            guard !AmikaBisect.off("noShimmer"), let shimmer = AmikaMotion.shimmer.resolved(reduceMotion: reduceMotion) else { return }
+            guard let shimmer = AmikaMotion.shimmer.resolved(reduceMotion: reduceMotion) else { return }
             withAnimation(.easeInOut(duration: shimmer.duration / 2).repeatForever(autoreverses: true)) { lit = true }
         }
         .accessibilityElement()
