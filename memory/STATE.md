@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T14:49:32.294Z"
+updated: "2026-12-02T16:12:30.219Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 1,110 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 1,160 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Lead at 212f467+ (pushed): merged art, approvals, lite, lab, design, pet, pairing, interaction, hourly, listening, installer, red team. Running sessions: perf, alerts, heart (fixing reviews), story, voice, talkloop, alive-art, alive, crisis, context, studio, red team follow-ups (iPhone Delete All), design (audit), lab (builder kit), lite/listening/interaction/installer (REUSE follow-ups). User decisions today: D-26..D-38 (speaks at :00, fully alive, our own model, Delete All includes backups, no CORS, crisis card, her voice on PC, no look training, Tailscale, no Prompt Guard, EventKit,…
+- **Last step**: Lead at 87c65c9: talkloop merged (D-48). Spec audit in docs/SPEC_STATUS.md; lead fixes (vision cloud refusal, Watch snippet 120, BridgeSettingsSync, privacySensitive names, plist duplicates, clips out of backups) pushed. Decisions D-39..D-48 recorded (D-46 audit filter for the 'partially unsupported' false positive; D-47 16 kHz uploads). Round 2 reviews published in docs/reviews; fixes sent to perf, heart, alerts, redteam, voice, story, context. New sessions: bridge-ops, ci-guards. No-Mac path: CI .ipa works (installer), art pack from the Bridge (alive). macOS runners are the bottleneck; all…
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -23,11 +23,10 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - (none)
 
 ## Next
-- [ ] T-007 Merge in order as each fixes its review: perf (B1 duplicate turns, B2 stuck Speaking), alerts (cap race, error isolation, approval re-ring, DST), heart (after alerts; add HealthKitManager.shared.companionActive = { CompanionMode.shared.isActive } when the second of heart/voice lands), then story; review each new branch first (docs/reviews/)
-- [ ] T-008 Start streaming once perf is merged (docs/briefs/streaming.md, includes Smart Turn)
-- [ ] T-009 main fast-forwards only to a fully green lead run (D-019); blocker: iPhone accessibility audits (design session's plain-List experiment run)
-- [ ] T-010 Act on docs/SPEC_STATUS.md when the completeness-audit workflow finishes: route gaps to owners; lead owns M7 docs (README, PRIVACY, CHANGELOG, KNOWN_ISSUES)
-- [ ] T-011 Avatar: user saw v3 (lip-sync + body movement), wants a real full-body animated character: studio (PC GPU motion library), alive-art (See-through), alive runtime (uLipSync, rig) are on it; private preview scripts live in the lead's private scratch folder only (D-009)
+- [ ] T-007 Merge in order as fixes land and re-reviews pass: perf -> voice+heart (add companionActive wiring) -> alerts -> redteam -> story, context; design+pairing together once design's audit run is green
+- [ ] T-012 Round 3 reviews running (workflow wsthn5cwa): alive 9bc6189, artpack b2d6101 (base 9bc6189), alive-art 55e45d9, installer f0e1001, lite, listening, lab, watch-interaction, pairing; then crisis and studio when they report
+- [ ] T-013 After design/pairing/redteam/perf merge: create sessions for phone-wiring, onboarding, watch-screens, resilience (briefs committed in bffccd5); streaming after perf
+- [ ] T-009 Fast-forward main only on a fully green lead run (D-019)
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -37,6 +36,9 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-004 User: run docs/BUILD_ON_MAC.md (swift test, xcodegen, xcodebuild test for both schemes) and report; then fast-forward main
 - [ ] T-005 M2b: Look from Watch when the iPhone is locked (Time Sensitive notification), real-device check
 - [ ] T-006 M3: WidgetKit complication (4 families) + hourly local notifications + spoken time
+- [ ] T-008 Start streaming once perf is merged (docs/briefs/streaming.md, includes Smart Turn)
+- [ ] T-010 Act on docs/SPEC_STATUS.md when the completeness-audit workflow finishes: route gaps to owners; lead owns M7 docs (README, PRIVACY, CHANGELOG, KNOWN_ISSUES)
+- [ ] T-011 Avatar: user saw v3 (lip-sync + body movement), wants a real full-body animated character: studio (PC GPU motion library), alive-art (See-through), alive runtime (uLipSync, rig) are on it; private preview scripts live in the lead's private scratch folder only (D-009)
 
 ## Files
 - (none)
