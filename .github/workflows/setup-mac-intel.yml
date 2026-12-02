@@ -99,8 +99,10 @@ jobs:
           key, port = env.get("BRIDGE_API_KEY", "").strip("\"'"), env.get("BRIDGE_PORT", "8000") or "8000"
           print("the Bridge waits TALK_TIMEOUT_S=%s for her reply" % env.get("TALK_TIMEOUT_S", "(unset)"))
           for number, text in enumerate(("Good morning, Amika.", "What should I have for lunch?", "Goodnight."), start=1):
-              body = json.dumps({"session_id": "intel-runner", "text": text,
-                                 "context": {"time": "2026-01-01T08:05:00", "device": "phone"}}).encode()
+              # the shape of the apps' own request (AmikaCore's contract fixture bridge/talk_request.json)
+              body = json.dumps({"user_id": "main", "session_id": "6F1C2D3E-0000-4000-8000-00000000000%d" % number, "text": text,
+                                 "context": {"time": "2026-12-01T08:05:00-05:00", "timezone": "America/New_York",
+                                             "device": "phone", "quiet_hours": False, "workout_active": False}}).encode()
               request = urllib.request.Request("http://127.0.0.1:%s/talk" % port, data=body,
                                                headers={"X-API-Key": key, "Content-Type": "application/json"})
               started = time.monotonic()

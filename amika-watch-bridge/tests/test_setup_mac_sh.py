@@ -67,7 +67,7 @@ case "$1" in
               [ -n "${FAKE_BRAIN_SLOW:-}" ] || touch "$FAKE_STATE/up/brain"
               [ "$(basename "$last" .plist)" != com.amika.brain ] || warm
               # in B-lite her brain serves the stock voice on :8002 itself
-              if [ -z "${FAKE_BRAIN_SLOW:-}${FAKE_VOICE_DOWN:-}" ] && grep -q "AMIKA_BRAIN_VOICE=kokoro\|<string>kokoro</string>" "$last" 2>/dev/null; then
+              if [ -z "${FAKE_BRAIN_SLOW:-}${FAKE_VOICE_DOWN:-}" ] && grep -q "AMIKA_BRAIN_VOICE=kokoro\\|<string>kokoro</string>" "$last" 2>/dev/null; then
                   touch "$FAKE_STATE/up/voice"; fi ;; esac ;;
     unload) rm -f "$FAKE_STATE/loaded/$(basename "$last" .plist)" ;;
     list) [ -e "$FAKE_STATE/loaded/$2" ] || exit 1 ;;
@@ -1223,3 +1223,53 @@ def test_check_never_restarts_her_brain_and_a_fresh_install_is_not_restarted_twi
     before = len(calls(mac))
     run(mac, "--check")
     assert not any("kickstart" in c for c in calls(mac)[before:])
+
+
+def test_the_intel_talk_steps_own_request_is_accepted_by_the_real_bridge(client, tmp_path, monkeypatch, capsys):
+    """The step's embedded Python, run here against the real Bridge app (mock brain): a refused request fails on
+    Linux, not on the runner. Its urlopen is pointed at the test client; everything else is the step's own code."""
+    import io
+    import urllib.error
+    import urllib.request
+
+    import yaml
+    from conftest import API_KEY
+
+    steps = yaml.safe_load((REPO / ".github/workflows/setup-mac-intel.yml").read_text())["jobs"]["setup-mac-intel"]["steps"]
+    run_text = next(s for s in steps if s.get("name", "").startswith("one Talk through the Bridge"))["run"]
+    code = run_text.split("<<'EOF'\n", 1)[1].rsplit("\nEOF", 1)[0]
+    contract = json.loads((REPO / "AmikaCore/Tests/AmikaCoreTests/Fixtures/bridge/talk_request.json").read_text())
+    (tmp_path / "amika-watch-bridge").mkdir()
+    (tmp_path / "amika-watch-bridge" / ".env").write_text(f'# a comment\nBRIDGE_API_KEY="{API_KEY}"\nBRIDGE_PORT=8000\nTALK_TIMEOUT_S=20\n')
+    monkeypatch.chdir(tmp_path)
+    sent = []
+
+    class Answer(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+    def urlopen(request, timeout=None):
+        assert request.full_url == "http://127.0.0.1:8000/talk"
+        body = json.loads(request.data)
+        sent.append(body)
+        r = client.post("/talk", content=request.data, headers=dict(request.header_items()))
+        if r.status_code != 200:
+            raise urllib.error.HTTPError(request.full_url, r.status_code, "refused", {}, io.BytesIO(r.content))
+        return Answer(r.content)
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    exec(compile(code, "talk-step", "exec"), {"__name__": "talk-step"})
+    out = capsys.readouterr().out
+    assert len(sent) == 3 and all(set(body) <= set(contract) and set(body["context"]) <= set(contract["context"]) for body in sent)
+    talks = [text for text in out.splitlines() if text.startswith("talk ")]
+    assert len(talks) == 3 and all("HTTP 200, whole reply in" in t and "fallback=False" in t and "sound: " in t for t in talks), out
+    assert "none came back" not in out and API_KEY not in out and "TALK_TIMEOUT_S=20" in out
+
+    # and a refusal is shown with its status and the start of its body, never as "no answer"
+    (tmp_path / "amika-watch-bridge" / ".env").write_text("BRIDGE_API_KEY=wrong-key-" + "y" * 40 + "\n")
+    exec(compile(code, "talk-step", "exec"), {"__name__": "talk-step"})
+    refused = capsys.readouterr().out
+    assert refused.count("not measured: the Bridge answered HTTP 401") == 3 and "wrong-key" not in refused
