@@ -87,11 +87,18 @@ class Storage:
             self.wal_left = bool(busy)
             return counts
 
-    def checkpoint(self) -> bool:
+    def checkpoint(self, busy_ms: int = 0) -> bool:
         """Copies bridge.db-wal into bridge.db and truncates it (RT-09: Delete All retries this while a reader holds
-        it). Returns True when the WAL is still there, i.e. `wal_left`."""
+        it). Returns True when the WAL is still there, i.e. `wal_left`. It waits at most `busy_ms` for the other
+        reader (default: not at all), so a retry never holds the lock, and every other request, for the 5 s busy
+        timeout: the callers pause between tries instead, off the lock."""
         with self._lock:
-            busy = self._conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+            usual = int(self._conn.execute("PRAGMA busy_timeout").fetchone()[0])
+            self._conn.execute(f"PRAGMA busy_timeout = {max(0, int(busy_ms))}")
+            try:
+                busy = self._conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+            finally:
+                self._conn.execute(f"PRAGMA busy_timeout = {usual}")
             self.wal_left = bool(busy)
             return self.wal_left
 

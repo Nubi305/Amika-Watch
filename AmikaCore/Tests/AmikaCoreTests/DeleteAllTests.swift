@@ -39,16 +39,55 @@ struct DeleteAllTests {
         #expect(known.subtracting(found).sorted() == [])
     }
 
-    @Test func everyDefaultsKeyGoesButTheBridgeAddress() {
+    @Test func everyDefaultsKeyGoesButTheBridgeAddressAndTheLock() {
         let domain = ["amika.lite.history", "amika.lite.persona", "amika.settings", "amika.bridgeURL", "amika.digest",
-                      "amika.lastText", "amika.phoneIdeaOutbox", "amikaTheme", "AmikaScheme", "some.future.key"]
+                      "amika.lastText", "amika.phoneIdeaOutbox", "amikaTheme", "AmikaScheme", "some.future.key",
+                      "amika.faceIDLock"]
         let doomed = DeleteAll.keysToRemove(from: domain)
-        #expect(doomed.count == domain.count - 1 && !doomed.contains("amika.bridgeURL"))
+        #expect(Set(domain).subtracting(doomed) == ["amika.bridgeURL", "amika.faceIDLock"])
         #expect(doomed.contains("some.future.key"))  // a key nobody listed still goes
     }
 
+    @Test func aWipeNeverTurnsOffTheFaceIDLock() throws {
+        // Review N3: the key AppLock reads is the one Delete All keeps.
+        let source = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Services/AppLock.swift"),
+                                encoding: .utf8)
+        #expect(source.contains(#"static let defaultsKey = "amika.faceIDLock""#))
+        #expect(DeleteAll.keysToRemove(from: ["amika.faceIDLock"]).isEmpty)
+    }
+
+    @Test func aBusyOpenAmikaOffersDeleteAnyway() {
+        // Review N4: only a busy OpenAmika gets the force button; everything else is retried as it is.
+        func response(_ memory: String, deleted: Bool = false, error: String = "") -> DeleteDataResponse {
+            DeleteDataResponse(deleted: deleted, counts: [:], openamikaMemory: memory, openamikaBackupId: nil, error: error)
+        }
+        let busy = DeleteAll.outcome(of: response("busy", error: "openamika_busy"))
+        #expect(busy.offerForce && busy.line == "Amika is busy - try again in a few seconds, or delete anyway")
+        #expect(!DeleteAll.outcome(of: response("wiped", deleted: true)).offerForce)
+        #expect(!DeleteAll.outcome(of: response("unreachable", error: "openamika_unreachable")).offerForce)
+        #expect(!DeleteAll.outcome(of: response("refused", error: "openamika_refused")).offerForce)
+        #expect(!DeleteAll.bridgeUnreachable.offerForce)
+        #expect(DeleteAll.forceWarning.contains("stops") && DeleteAll.forceWarning.contains("wipes her memory"))
+    }
+
+    @Test func deleteAnywaySendsForce() async throws {
+        let body = #"{"deleted": true, "counts": {}, "openamika_memory": "wiped", "openamika_backup_id": "b", "error": ""}"#
+        let transport = FakeTransport([HTTPResponse(status: 200, body: Data(body.utf8))])
+        let client = try BridgeClient(baseURL: URL(string: "http://192.168.1.10:8000")!, apiKey: "K", transport: transport)
+        _ = try await client.deleteAllData(force: true)
+        let sent = try #require(transport.sent.first?.body)
+        let json = try #require(try JSONSerialization.jsonObject(with: sent) as? [String: Any])
+        #expect(json["force"] as? Bool == true && json["confirm"] as? String == "DELETE")
+    }
+
+    @Test func bridgeAnswersAreNeverCachedOnDisk() {
+        // Review N5: the shared URLSession's cache would keep digest snippets in Library/Caches past Delete All.
+        #expect(URLSessionTransport.session.configuration.urlCache == nil)
+        #expect(URLSessionTransport.session.configuration.requestCachePolicy == .reloadIgnoringLocalCacheData)
+    }
+
     @Test func everyDefaultsKeyTheAppsNameIsCoveredByTheWipe() {
-        // The literal keys in the sources: none may be kept but the Bridge address.
+        // The literal keys in the sources: none may be kept but the Bridge address, the lock and the Watch's last wipe.
         var keys: Set<String> = []
         let literal = try! NSRegularExpression(pattern: #"(?:AppStorage\(\s*"([^"]+)"|"(amika\.[A-Za-z.]+)")"#)
         for (_, text) in Self.appSources() {
@@ -60,7 +99,8 @@ struct DeleteAllTests {
             }
         }
         #expect(keys.contains("amika.lite.history") && keys.contains("amika.lastText"))
-        #expect(Set(keys).subtracting(DeleteAll.keysToRemove(from: keys)) == ["amika.bridgeURL"])
+        let kept = Set(keys).subtracting(DeleteAll.keysToRemove(from: keys))
+        #expect(kept.isSubset(of: DeleteAll.keptKeys) && kept.isSuperset(of: ["amika.bridgeURL", "amika.faceIDLock"]))
     }
 
     @Test func theConfirmationIsD29WordForWord() {

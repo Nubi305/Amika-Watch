@@ -49,6 +49,23 @@ final class PhoneConnectivityManager: NSObject {
         if WCSession.default.isReachable { send(message) } else { WCSession.default.transferUserInfo(message.dictionary()) }
     }
 
+    /// Delete All (review N6). First cancels what is still on its way to the Watch (digest pushes, hourly clips),
+    /// so nothing arrives after it wiped; then sends `delete_all` now when the Watch is there AND queued with
+    /// transferUserInfo (survives a failed sendMessage and a closed Watch app). The Watch carries out each id once.
+    func sendDeleteAll(_ message: WCMessage) {
+        let session = WCSession.default
+        guard session.activationState == .activated else { return }
+        session.outstandingUserInfoTransfers.forEach { $0.cancel() }
+        session.outstandingFileTransfers.forEach { $0.cancel() }
+        let wire = message.dictionary()
+        if session.isReachable {
+            session.sendMessage(wire, replyHandler: nil) { error in
+                print("[amika] delete_all sendMessage failed (the queued copy follows): \(error.localizedDescription)")
+            }
+        }
+        session.transferUserInfo(wire)
+    }
+
     /// A Lab message to the Watch (pong, Talk marks): sendMessage, dropped when the Watch is away.
     func sendLab(_ wire: LabWire) {
         let session = WCSession.default

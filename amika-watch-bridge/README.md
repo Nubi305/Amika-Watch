@@ -203,7 +203,8 @@ All need `X-API-Key`. Field names are snake_case (spec 25.4 style, docs/DECISION
   write-ahead log (`bridge.db-wal`) to 0 bytes, so neither file still holds the deleted text (checked in the tests by
   reading both files' raw bytes). If another program has bridge.db open at that moment (a backup running), the log
   cannot be truncated yet: Delete All then answers 202 `finishing`, never `deleted`, and the Bridge retries every
-  5 s for an hour (bridge.log says `wal_checkpoint` `done`), then the next purge (03:00). Whether the disk or SSD still keeps the old blocks, and copies the OS made (File
+  5 s for an hour without waiting on the other program, so other requests are not held up (bridge.log says
+  `wal_checkpoint` `done`), then the next purge (03:00). It does so after a 409 or 500 answer too. Whether the disk or SSD still keeps the old blocks, and copies the OS made (File
   History, Time Machine, shadow copies), is up to the system: **not measured**.
 
 The OpenAmika wipe is the request OpenAmika's own launcher sends (`launch.py --wipe-memory`): `POST /api/build_f/wipe`

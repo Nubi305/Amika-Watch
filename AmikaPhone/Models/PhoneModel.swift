@@ -47,6 +47,9 @@ final class PhoneModel {
     private(set) var persona: PersonaSummary = PhoneModel.loadPersona()
     private(set) var liteHistory: LiteHistory = PhoneModel.loadLiteHistory()
     private(set) var liteDraft = ""
+    /// Delete All (review N7): lite uploads on their way, and how many times lite data was wiped.
+    @ObservationIgnored private var liteUploadsInFlight = 0
+    @ObservationIgnored private var liteWipes = 0
     private let lite = LiteAmika()
     private var personaFetchedAt: TimeInterval = -.infinity  // one brain GET an hour at most (review note 11)
     private var healthTicker: Timer?
@@ -561,9 +564,13 @@ extension PhoneModel {
         let turns = liteHistory.drain()
         guard !turns.isEmpty else { return }
         saveLiteHistory()
+        let wipesBefore = liteWipes
+        liteUploadsInFlight += 1
+        defer { liteUploadsInFlight -= 1 }
         do {
             _ = try await client().addLiteHistory(turns)
         } catch {
+            guard liteWipes == wipesBefore else { return }  // Delete All came meanwhile: these turns are gone
             liteHistory.restore(turns)
             saveLiteHistory()
         }
@@ -572,6 +579,7 @@ extension PhoneModel {
     /// Settings > Lite Amika > Delete Lite Data (after a confirmation). The iPhone's Delete All, when it lands, must
     /// call this too, or his lite words would survive it and be uploaded again.
     func wipeLite() {
+        liteWipes += 1
         liteHistory.wipe()
         saveLiteHistory()
         persona = .neutral
@@ -581,25 +589,42 @@ extension PhoneModel {
 
     // MARK: - Delete All My Amika Data (spec 20.2, docs/DECISIONS.md D-29, red team RT-13)
 
-    /// Asks the Bridge to delete (its stores, OpenAmika's memory and its backups), then wipes this iPhone whatever
-    /// the Bridge answered, then tells the Watch to wipe too (queued if it is away). Returns the line to show.
-    func deleteAllMyData() async -> String {
-        let bridgeLine: String
+    /// Review N7: first stops and wipes what this iPhone would send to the Bridge (waiting ideas, lite turns, and
+    /// an upload already on its way), so nothing reaches the Bridge after its wipe; then asks the Bridge to delete
+    /// (its stores, OpenAmika's memory and its backups); then wipes the rest of this iPhone whatever the Bridge
+    /// answered, and tells the Watch (now and queued: review N6). `force` is "Delete anyway" (review N4).
+    func deleteAllMyData(force: Bool = false) async -> DeleteAll.Outcome {
+        wipeLite()
+        ideaRelay.wipe()
+        await ideaRelay.waitUntilIdle()
+        await waitForLiteUploads()
+        let outcome: DeleteAll.Outcome
         do {
-            bridgeLine = try await client().deleteAllData().userMessage
+            outcome = DeleteAll.outcome(of: try await client().deleteAllData(force: force))
         } catch {
-            bridgeLine = "This iPhone and the Watch are wiped, but the Bridge could not be reached - delete again when the PC is on"
+            outcome = DeleteAll.bridgeUnreachable
         }
         await wipeThisPhone()
-        connectivity.sendOrQueue(.deleteAll(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
-        return bridgeLine
+        connectivity.sendDeleteAll(.deleteAll(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
+        return outcome
+    }
+
+    /// A lite history upload already sent: wait for its answer (at most 20 s), so a failed one cannot put the turns
+    /// back after the wipe, and a late one does not land after the Bridge's.
+    private func waitForLiteUploads() async {
+        var waited = 0
+        while liteUploadsInFlight > 0, waited < 200 {
+            try? await Task.sleep(for: .milliseconds(100))
+            waited += 1
+        }
     }
 
     /// Every store this app keeps (DeleteAll.Store; AmikaCore's DeleteAllTests fails when a new one is not listed).
     /// Only the Bridge address and its key in the Keychain stay, so deleting the data does not unpair the iPhone.
     private func wipeThisPhone() async {
-        wipeLite()
+        wipeLite()  // again: a lite turn may have been saved while the Bridge was answering
         ideaRelay.wipe()
+        URLCache.shared.removeAllCachedResponses()  // the Bridge's own session keeps none; anything else (review N5)
         await HourlyClipRenderer.shared.wipe()  // Library/Sounds and its pending notifications
         await AmikaNotifications.shared.wipe()  // alert notifications and the pending Look
         AlertsFetcher.shared.wipe()  // the alerts cursor (AmikaNotifications.wipe does it too; harmless twice)

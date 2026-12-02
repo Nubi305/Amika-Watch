@@ -5,14 +5,20 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import dataclasses
 import sqlite3
+import threading
+import time
 from pathlib import Path
 
 import pytest
 
 from conftest import read_log
+from bridge.alerts import Alert
 from bridge.data_lifecycle import CONFIRMATION_TEXT, DailyPurge, finish_wal
+from bridge.openamika_wipe import WipeResult
 from bridge.storage import Storage
+from test_data_lifecycle import FakeWiper
 from test_diagnostics import RUN
 
 MARK = "QQRTWIPE"
@@ -40,6 +46,12 @@ def fill_every_store(client, auth) -> None:
         client.post("/health-context", json={"heart_rate": 77, "workout_active": True, "workout_type": f"{MARK} run"},
                     headers=auth),
     ]
+    # The stores merged later (review N13): ideas, scheduled tasks, alerts.
+    ok.append(client.post("/ideas", json={"text": f"{MARK} idea {long}"[:900]}, headers=auth))
+    ok.append(client.post("/scheduled-tasks", json={"cron": "0 8 * * *", "prompt": f"{MARK} task {long}"[:500]},
+                          headers=auth))
+    hub = client.app.state.ctx.state["alerts"]
+    asyncio.run(hub.deliver(Alert(kind="notify", title=f"{MARK} alert", body=f"{MARK} body {long}"[:900])))
     run = copy.deepcopy(RUN)
     run["results"][1]["label"] = f"{MARK} label"
     ok.append(client.post("/diagnostics", json=run, headers=auth))
@@ -66,6 +78,7 @@ def test_delete_all_leaves_no_text_from_any_store_on_disk(db_client, auth):
     assert len(disk_bytes(db).get("bridge.db-wal", b"")) == 0
     counts = r.json()["counts"]
     assert counts["feedback"] >= 1 and counts["approvals"] >= 1 and counts["lab_runs"] >= 1
+    assert counts["ideas"] >= 1 and counts["scheduled_tasks"] >= 1 and counts["alerts"] >= 1
 
 
 def test_delete_all_twice_and_after_new_text(db_client, auth):
@@ -144,6 +157,83 @@ def test_the_finisher_gives_up_politely_and_the_daily_purge_still_finishes(db_cl
     reader.close()
     DailyPurge(client.app.state.ctx).run_once()
     assert leftovers(db) == set()
+
+
+def test_a_retry_never_stalls_the_bridge_while_a_reader_holds_the_wal(db_client, auth):
+    """Review N1: with sqlite's usual 5 s busy timeout, each retry held the storage lock for 5 s, and every request
+    waited behind it (measured 21.6 s for one Delete All). A retry now does not wait at all."""
+    client, db, storage = db_client  # the usual busy timeout: no shortening here
+    fill_every_store(client, auth)
+    reader = hold_a_reader(db)
+    started = time.monotonic()
+    assert storage.checkpoint() is True  # the reader still holds it ...
+    took = time.monotonic() - started
+    other = {}
+    worker = threading.Thread(target=lambda: other.update(rows=storage.query("SELECT 1")))
+    worker.start()
+    worker.join(2)
+    reader.close()
+    assert took < 1.0, took  # ... and the answer came at once, not after 5 s
+    assert other.get("rows") is not None  # another request was not kept waiting
+    assert int(storage.query("PRAGMA busy_timeout")[0][0]) == 5000  # the usual timeout is back for everything else
+
+
+def test_a_busy_openamika_still_finishes_the_wal(make_client, settings, tmp_path, auth):
+    """Review N2: the finisher started only on the 'would be 200' path. A 409 (OpenAmika busy) or a 500 left the
+    wiped text in bridge.db-wal until the 03:00 purge."""
+    db = tmp_path / "data" / "bridge.db"
+    storage = Storage(db)
+    storage.execute("PRAGMA busy_timeout = 50")
+    fill_every_store(make_client(storage=storage), auth)  # through the mock brain: live /talk needs OpenAmika
+    client = make_client(settings=dataclasses.replace(settings, openamika_mode="live"), storage=storage)
+    ctx = client.app.state.ctx
+    ctx.state["openamika_wiper"] = FakeWiper(WipeResult("busy"))
+    ctx.state["wal_retry_sleep"] = no_sleep
+    reader = hold_a_reader(db)
+
+    async def let_go(_seconds):
+        reader.close()
+
+    ctx.state["wal_finish_sleep"] = let_go
+    with client:
+        r = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth)
+        assert (r.status_code, r.json()["error"]) == (409, "openamika_busy")
+        task = ctx.state["wal_finisher"]
+
+        async def finished():
+            return await asyncio.wait_for(task, 5)
+
+        assert client.portal.call(finished) is True
+    assert leftovers(db) == set()
+
+
+def test_the_finisher_stops_with_the_bridge(make_client, settings, tmp_path, auth):
+    db = tmp_path / "data" / "bridge.db"
+    storage = Storage(db)
+    storage.execute("PRAGMA busy_timeout = 50")
+    client = make_client(storage=storage)
+    ctx = client.app.state.ctx
+    ctx.state["wal_retry_sleep"] = no_sleep
+
+    async def forever(_seconds):
+        await asyncio.Event().wait()
+
+    ctx.state["wal_finish_sleep"] = forever
+    fill_every_store(client, auth)
+    reader = hold_a_reader(db)
+    with client:
+        assert client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth).status_code == 202
+        task = ctx.state["wal_finisher"]
+    reader.close()
+    assert task.cancelled()
+
+
+def test_a_backup_dir_that_is_a_file_holds_no_backups(db_client, auth, settings):
+    client, _, _ = db_client
+    settings.backup_dir.parent.mkdir(parents=True, exist_ok=True)
+    settings.backup_dir.write_text("not a folder")
+    r = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth)
+    assert r.status_code == 200 and r.json()["counts"]["backups"] == 0
 
 
 # ---- RT-10 / D-29: the backups go too ----

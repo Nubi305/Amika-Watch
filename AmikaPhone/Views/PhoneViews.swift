@@ -407,7 +407,8 @@ private struct DeleteAllSection: View {
     @State private var asking = false
     @State private var typed = ""
     @State private var working = false
-    @State private var outcome: String?
+    @State private var outcome: DeleteAll.Outcome?
+    @State private var askingForce = false
 
     var body: some View {
         Section {
@@ -418,7 +419,14 @@ private struct DeleteAllSection: View {
             .disabled(working)
             .accessibilityIdentifier("deleteAllButton")
             if working { ProgressView() }
-            if let outcome { Text(outcome).font(.footnote).foregroundStyle(.primary) }
+            if let outcome {
+                Text(outcome.line).font(.footnote).foregroundStyle(.primary)
+                if outcome.offerForce {  // review N4: OpenAmika was busy; her memory is not wiped yet
+                    Button(DeleteAll.forceButton, role: .destructive) { askingForce = true }
+                        .disabled(working)
+                        .accessibilityIdentifier("deleteAllForceButton")
+                }
+            }
         } footer: {
             Text(DeleteAll.confirmation).foregroundStyle(.primary)  // full contrast for the audit (D-25)
         }
@@ -428,18 +436,28 @@ private struct DeleteAllSection: View {
                 .autocorrectionDisabled()
             Button("Delete", role: .destructive) {
                 guard typed.trimmingCharacters(in: .whitespaces) == DeleteAll.confirmWord else {
-                    outcome = "Type \(DeleteAll.confirmWord) to confirm"
+                    outcome = DeleteAll.Outcome(line: "Type \(DeleteAll.confirmWord) to confirm")
                     return
                 }
-                working = true
-                Task {
-                    outcome = await model.deleteAllMyData()
-                    working = false
-                }
+                run(force: false)
             }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(DeleteAll.confirmation)
+        }
+        .alert("\(DeleteAll.forceButton)?", isPresented: $askingForce) {
+            Button(DeleteAll.forceButton, role: .destructive) { run(force: true) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(DeleteAll.forceWarning)
+        }
+    }
+
+    private func run(force: Bool) {
+        working = true
+        Task {
+            outcome = await model.deleteAllMyData(force: force)
+            working = false
         }
     }
 }

@@ -73,7 +73,7 @@ def delete_backups(backup_dir: Path) -> int:
     things in). Returns how many went; an OSError (permissions) propagates, and Delete All then says it failed."""
     try:
         entries = list(backup_dir.iterdir())
-    except FileNotFoundError:
+    except (FileNotFoundError, NotADirectoryError):  # no backups there (a BACKUP_DIR naming a file holds none)
         return 0
     removed = 0
     for entry in sorted(entries):
@@ -166,7 +166,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         failed: list[str] = []
         counts = ctx.storage.wipe_all(on_error=lambda store, exc: failed.append(store))
         try:
-            counts["backups"] = delete_backups(settings.backup_dir)
+            counts["backups"] = await asyncio.to_thread(delete_backups, settings.backup_dir)
         except OSError:
             failed.append("backups")
         ctx.state["backup_age_days"] = backup_age_days(settings.backup_dir, ctx.now())
@@ -189,14 +189,15 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             status, error = 500, "store_wipe_failed"
         elif not memory_gone:
             status, error = WIPE_STATUS.get(result.status, 502), f"openamika_{result.status}"
-        elif wal_left:  # RT-09: the text is still in bridge.db-wal; say so, and finish it in the background
+        elif wal_left:  # RT-09: the text is still in bridge.db-wal; say so (it is finished in the background below)
             status, error = 202, "finishing"
-            previous = ctx.state.get("wal_finisher")
+        else:
+            status, error = 200, ""
+        if wal_left:  # on every path (a 409 busy OpenAmika or a 500 store failure too): the wiped rows must not wait
+            previous = ctx.state.get("wal_finisher")  # in bridge.db-wal for the 03:00 purge
             if previous is None or previous.done():
                 ctx.state["wal_finisher"] = asyncio.create_task(
                     finish_wal(ctx, sleep=ctx.state.get("wal_finish_sleep", asyncio.sleep)))
-        else:
-            status, error = 200, ""
         log_event(ctx.logger, "delete all", logging.INFO if status == 200 else logging.WARNING, event="delete_all",
                   count=sum(counts.values()), store_counts=counts, stores=failed or None, openamika=result.status,
                   status=status, error_kind=error or None)
@@ -213,8 +214,11 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         try:
             yield
         finally:
-            task.cancel()
-            with suppress(asyncio.CancelledError):
-                await task
+            tasks = [task, ctx.state.get("wal_finisher")]  # a Delete All still finishing stops with the Bridge too
+            for running in filter(None, tasks):
+                running.cancel()
+            for running in filter(None, tasks):
+                with suppress(asyncio.CancelledError):
+                    await running
 
     add_lifespan(app, purge_job)

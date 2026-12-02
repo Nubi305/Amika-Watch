@@ -10,8 +10,36 @@ public enum DeleteAll {
     public static let confirmation = "This deletes everything Amika keeps, including backups. It cannot be undone."
     /// Spec 20.2: "type DELETE to confirm"; the same word the Bridge checks.
     public static let confirmWord = "DELETE"
-    /// UserDefaults keys that survive: how to reach the Bridge, not Amika's data.
-    public static let keptKeys: Set<String> = ["amika.bridgeURL"]
+    /// UserDefaults keys that survive: how to reach the Bridge, the Face ID lock (a wipe never lowers security:
+    /// review N3; the Bridge key stays in the Keychain, so an unlocked app would still reach the Bridge), and which
+    /// Delete All the Watch already did (so the queued copy of the same one does not wipe again). None is Amika's data.
+    public static let keptKeys: Set<String> = ["amika.bridgeURL", "amika.faceIDLock", handledKey]
+    /// The Watch keeps the id of the last `delete_all` it carried out. The iPhone sends it twice (now and queued:
+    /// review N6), and a copy that arrives later must not wipe what came after.
+    public static let handledKey = "amika.watchDeleteAllID"
+
+    /// Review N4: OpenAmika was busy, so her memory was not wiped. The iPhone offers "Delete anyway" with this warning
+    /// (DELETE /data with force: the Bridge tells her to stop what she is doing and wipe now).
+    public static let forceButton = "Delete anyway"
+    public static let forceWarning = "Amika is in the middle of something. Delete anyway stops it and wipes her memory now."
+
+    /// What the iPhone shows after asking the Bridge, and whether to offer `forceButton`.
+    public struct Outcome: Sendable, Equatable {
+        public var line: String
+        public var offerForce: Bool
+        public init(line: String, offerForce: Bool = false) {
+            self.line = line
+            self.offerForce = offerForce
+        }
+    }
+
+    public static func outcome(of response: DeleteDataResponse) -> Outcome {
+        Outcome(line: response.userMessage, offerForce: !response.deleted && response.openamikaMemory == "busy")
+    }
+
+    /// The Bridge did not answer (the PC is off): this iPhone and the Watch are wiped all the same.
+    public static let bridgeUnreachable = Outcome(
+        line: "This iPhone and the Watch are wiped, but the Bridge could not be reached - delete again when the PC is on")
 
     /// Every key of the app's own UserDefaults domain (and of its App Group) except `keptKeys`: whatever key a future
     /// piece adds, it goes too, without being listed anywhere.
