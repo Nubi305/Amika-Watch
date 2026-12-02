@@ -351,7 +351,7 @@ public struct HomeStatus: Codable, Sendable, Equatable {
 
     /// The Settings row's status line.
     public var line: String {
-        if openamika == "down" { return "Amika's PC is not answering." }
+        if openamika == "down" { return "Amika's Mac is not answering." }
         guard server != nil else {
             return configured ? "Add Home Assistant to OpenAmika's Tools, named home_assistant (docs/CONTEXT.md)."
                 : "Not set up. Only if you run Home Assistant."

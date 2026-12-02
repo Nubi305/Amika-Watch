@@ -5,6 +5,8 @@
   "blocked_ips": 0,
   "bonjour": "off",
   "errors_24h": 0,
+  "gmail": null,
+  "gpu": null,
   "health_context_age_s": 0,
   "health_context_enabled": true,
   "lan_only": true,
@@ -15,8 +17,25 @@
   "last_purge_at": null,
   "last_purge_rows": null,
   "last_talk_at": "2026-12-01T15:00:00-05:00",
+  "mac": null,
   "openamika": "mock",
+  "openamika_api_fingerprint": null,
+  "openamika_down_since": null,
   "openamika_mode": "mock",
+  "openamika_pinned": null,
+  "openamika_restart": null,
+  "openamika_restarts": null,
+  "openamika_version": null,
+  "outlook": null,
+  "pc": {
+    "cpu_pct": 12.5,
+    "ram_pct": 41.0,
+    "ram_total_mb": 32000,
+    "ram_used_mb": 13120,
+    "source": "psutil"
+  },
+  "pc_woke_at": null,
+  "persona_hash": null,
   "server_time": "2026-12-01T15:00:00-05:00",
   "started_at": "2026-12-01T15:00:00-05:00",
   "store_counts": {
@@ -27,5 +46,6 @@
   },
   "timezone": "America/New_York",
   "uptime_s": 0,
+  "user_id": "main",
   "version": "0.1.0"
 }

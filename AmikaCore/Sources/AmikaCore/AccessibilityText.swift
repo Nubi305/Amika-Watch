@@ -126,6 +126,7 @@ public enum AccessibilityText {
         case .needsReply: "Needs reply"
         case .waiting: "Waiting"
         case .done: "Done"
+        case .suspicious: "Suspicious, not read aloud"
         }
     }
 

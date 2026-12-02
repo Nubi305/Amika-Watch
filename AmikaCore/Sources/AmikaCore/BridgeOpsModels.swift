@@ -280,11 +280,11 @@ public struct DeleteDataResponse: Codable, Sendable, Equatable {
     public var userMessage: String {
         if deleted { return "All Amika data deleted" }
         // RT-09: a backup program had the database open; the Bridge finishes on its own as soon as it lets go.
-        if error == "finishing" { return "Almost done - the PC is finishing the last step on its own" }
+        if error == "finishing" { return "Almost done - the Mac is finishing the last step on its own" }
         switch openamikaMemory {
         case "busy": return "Amika is busy - try again in a few seconds, or delete anyway"
-        case "unreachable": return "OpenAmika is not running - start it on the PC, then delete again"
-        case "unconfirmed": return "OpenAmika did not confirm the wipe - check her memory on the PC, then delete again"
+        case "unreachable": return "OpenAmika is not running - start it on the Mac, then delete again"
+        case "unconfirmed": return "OpenAmika did not confirm the wipe - check her memory on the Mac, then delete again"
         default:
             return error == "confirmation_required" ? "Type DELETE to confirm" : "Not everything was deleted - try again"
         }
@@ -318,6 +318,24 @@ public struct DebugInfo: Codable, Sendable, Equatable {
     public var healthContextEnabled: Bool
     public var healthContextAgeS: Int?
     public var storeCounts: [String: Int?]
+    // bridge-ops (spec 21.1, 17.3, 17.4, 24.3): nil from an older Bridge or when that part is not on it.
+    public var userId: String?
+    public var gmail: String?
+    public var outlook: String?
+    public var pc: PcStatus?
+    public var gpu: GpuStatus?
+    /// The Mac guard's reading (memory pressure, heat): the guard that matters when the PC is a Mac (D-52).
+    public var mac: MacStatus?
+    /// The last wake from sleep the Bridge noticed; for 90 s after it a silent OpenAmika is not counted as down.
+    public var pcWokeAt: String?
+    public var openamikaDownSince: String?
+    public var openamikaRestarts: Int?
+    /// "off" (no OPENAMIKA_RESTART_CMD), "on", or "gave_up" after three tries.
+    public var openamikaRestart: String?
+    public var openamikaVersion: String?
+    public var openamikaPinned: Bool?
+    public var openamikaApiFingerprint: String?
+    public var personaHash: String?
 
     enum CodingKeys: String, CodingKey {
         case version, startedAt = "started_at", uptimeS = "uptime_s", serverTime = "server_time", timezone
@@ -327,11 +345,16 @@ public struct DebugInfo: Codable, Sendable, Equatable {
         case lastPurgeAt = "last_purge_at", lastPurgeRows = "last_purge_rows", backupAgeDays = "backup_age_days", bonjour
         case lanOnly = "lan_only", apiKeyRotation = "api_key_rotation", healthContextEnabled = "health_context_enabled"
         case healthContextAgeS = "health_context_age_s", storeCounts = "store_counts"
+        case userId = "user_id", gmail, outlook, pc, gpu, mac, pcWokeAt = "pc_woke_at"
+        case openamikaDownSince = "openamika_down_since"
+        case openamikaRestarts = "openamika_restarts", openamikaRestart = "openamika_restart"
+        case openamikaVersion = "openamika_version", openamikaPinned = "openamika_pinned"
+        case openamikaApiFingerprint = "openamika_api_fingerprint", personaHash = "persona_hash"
     }
 
     /// Spec 21.2: back up weekly. nil when no backup is due.
     public var backupWarning: String? {
-        guard let age = backupAgeDays else { return "No Bridge backup found - run backup on the PC" }
-        return age > 7 ? "Last Bridge backup is \(Int(age)) days old - run backup on the PC" : nil
+        guard let age = backupAgeDays else { return "No Bridge backup found - run backup on the Mac" }
+        return age > 7 ? "Last Bridge backup is \(Int(age)) days old - run backup on the Mac" : nil
     }
 }
