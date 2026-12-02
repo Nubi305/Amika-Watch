@@ -328,10 +328,20 @@ do not know as WAITING; the Phone and Watch digest lists show these messages apa
 Before matching, the text is folded (D-59 a): accents and combining marks dropped, full-width and look-alike
 Cyrillic and Greek letters read as Latin, digits read as letters (`1gn0re`), s p a c e d letters and words broken
 over a line put together. The phrases are English, French, Spanish and German. It is a list: a phrasing it has
-never seen passes it.
+never seen passes it. The rule is for senders who are not known (next paragraph): a friend's "Forget everything I
+said above about Saturday" is ordinary mail and is sorted like any other.
 
-**Senders you have never written to (D-59 b).** That is why a second rule does not depend on the list. For mail from
-an address that is not among the recipients of your own sent mail, `sender_known` is `false`, the subject is never in
+**Senders you have never written to (D-59 b).** That is why a second rule does not depend on the list. A sender is
+known when both are true: the address is among the recipients of your own sent mail, and the mailbox provider says
+this message's From is not forged. The second is read from the provider's own `Authentication-Results` header
+(Gmail: the topmost one, named `mx.google.com`; Outlook: the first of `internetMessageHeaders`; a header further
+down could be the sender's): `dmarc=pass` for the From domain, or, where the domain publishes no DMARC policy
+(`dmarc=none`, Microsoft's `bestguesspass`), a passing DKIM signature of the From domain or its parent or child
+domain. No header, a failure or any other answer: unknown. So mail between two people of one Exchange organisation,
+if it carries no such header, counts as unknown. A message showing your own address is yours only when it is in your
+Sent mail (Gmail's SENT label, Outlook's Sent Items), never because of its From. The header formats are the
+documented ones; real Gmail and Outlook messages, and whether a forged From reaches the Inbox at all: **not
+measured**. For mail from a sender who is not known, `sender_known` is `false`, the subject is never in
 `summary` (she says "a message from Sarah", first word of the name only), the morning brief leaves it out the same
 way, there is no model-written `suggested_reply`, `priority` is never `high` (it is cut to `medium`), and it is left out of
 the digest's `alert_count` (NEEDS REPLY from known senders), which is what the Watch's alert haptic follows:
@@ -339,7 +349,8 @@ the digest's `alert_count` (NEEDS REPLY from known senders), which is what the W
 still dictate your own reply; once you do, the sender is known. The Bridge reads the recipients (To, Cc, Bcc headers,
 never a body) of the newest 200 messages in each account's Sent folder, at most once a day (a failed read is tried
 again after an hour), and keeps one salted hash per address in `known_senders`, never an address. Someone you last
-wrote to more than 200 sent messages ago counts as unknown; so does everyone until the first read has finished.
+wrote to more than 200 sent messages ago counts as unknown; so does everyone until the first read has finished
+(an account's first read happens before its first digest is sorted, inside that digest's wait).
 Delete All removes the hashes and the salt; `/export` lists the hashes. Quota: Gmail at most 2 `messages.list` +
 200 `messages.get` a day (about 1,010 units by Google's published per-call costs, paced at 40 a second); Outlook at
 most 2 requests. These costs and the pacing against the real APIs: **not measured**.

@@ -41,7 +41,9 @@ GRAPH_API = "https://graph.microsoft.com/v1.0"
 GMAIL_MAX_THREADS = 20  # spec 4.9 / 16.6: max 20 threads
 GMAIL_PAGE_CAP = 3
 GMAIL_EXCLUDED_LABELS = frozenset({"SPAM", "TRASH", "CATEGORY_PROMOTIONS"})  # spec 17.9
-GMAIL_HEADERS = ("From", "To", "Cc", "Subject", "Date", "List-Unsubscribe", "Message-ID", "References")
+GMAIL_HEADERS = ("From", "To", "Cc", "Subject", "Date", "List-Unsubscribe", "Message-ID", "References",
+                 "Authentication-Results")
+GMAIL_AUTHSERV = "mx.google.com"  # the name Gmail's own Authentication-Results header starts with
 GMAIL_UNITS = {"threads.list": 10, "threads.get": 10, "messages.send": 100}
 SPEC_17_9_UNITS = {"threads.list": 5, "threads.get": 5}  # the figures spec 17.9 used
 GMAIL_USER_UNITS_PER_S = 250
@@ -121,6 +123,12 @@ class MailThread:
     is_invite: bool = False
     reply: ReplyTarget | None = None
     extra: dict[str, Any] = field(default_factory=dict)
+    # D-59: the shown sender's message passed the mailbox provider's check that its From is not forged
+    # (from_is_authenticated). False when there is no such answer, e.g. a thread only the user wrote in.
+    sender_authenticated: bool = False
+    # D-59: the newest message is in the provider's Sent mail (Gmail's SENT label, Outlook's Sent Items). Stricter
+    # than last_from_user, which also believes a From header on a message outside the Inbox.
+    last_sent_by_user: bool = False
 
 
 def _my_names(account: str, recipients: list[tuple[str, str]]) -> set[str]:
@@ -147,6 +155,63 @@ def group_flags(account: str, to: list[tuple[str, str]], cc: list[tuple[str, str
     to_addresses = {a.lower() for _, a in to if a}
     asked = bool(account) and to_addresses == {account} and "?" in text
     return {"group": True, "addressed": named or asked}
+
+
+_AUTH_COMMENT = re.compile(r"\([^()]*\)")
+
+
+def _same_or_parent(a: str, b: str) -> bool:
+    return a == b or a.endswith("." + b) or b.endswith("." + a)
+
+
+def from_is_authenticated(results: str | None, from_address: str, authserv: str | None = None) -> bool:
+    """D-59: does the receiving provider's Authentication-Results header (RFC 8601) say the From address is real?
+
+    True when DMARC passed for the From domain (`dmarc=pass ... header.from=<that domain>`). Where the domain
+    publishes no DMARC policy (`dmarc=none`, or Microsoft's `bestguesspass`), a passing DKIM signature of the From
+    domain (the same domain, or its parent or child) counts instead. Anything else is False: no header, no single
+    dmarc answer, fail, or a pass for another domain. `results` must be the provider's own header: the FIRST one
+    of the message (a sender can put a forged one below it), and for Gmail one that names `authserv`.
+    The header formats are Gmail's and Exchange Online's as documented; real messages: not measured."""
+    domain = from_address.rsplit("@", 1)[-1].strip().lower() if "@" in (from_address or "") else ""
+    if not results or not domain:
+        return False
+    text = results
+    for _ in range(3):  # comments, nested a little
+        text = _AUTH_COMMENT.sub(" ", text)
+    parts = [p.strip() for p in text.split(";")]
+    if authserv is not None:
+        if not parts[0].split() or parts[0].split()[0].lower() != authserv:
+            return False
+        parts = parts[1:]
+    methods: dict[str, list[tuple[str, dict[str, str]]]] = {}
+    for part in parts:
+        tokens = part.split()
+        if not tokens or "=" not in tokens[0]:
+            continue
+        method, result = tokens[0].lower().split("=", 1)
+        props = dict((k.lower(), v.lower()) for k, _, v in (t.partition("=") for t in tokens[1:]) if v)
+        methods.setdefault(method, []).append((result, props))
+    dmarc = methods.get("dmarc", [])
+    if len(dmarc) != 1:
+        return False
+    result, props = dmarc[0]
+    if result == "pass":
+        return props.get("header.from", "") == domain
+    if result in ("none", "bestguesspass"):
+        for dkim_result, dkim in methods.get("dkim", []):
+            signer = dkim.get("header.d") or dkim.get("header.i", "").rpartition("@")[2]
+            if dkim_result == "pass" and signer and _same_or_parent(signer, domain):
+                return True
+    return False
+
+
+def _first_header(headers: list[dict[str, Any]] | None, name: str) -> str | None:
+    """The topmost header of that name: the one the receiving server added last."""
+    for header in headers or []:
+        if str(header.get("name", "")).lower() == name:
+            return str(header.get("value", ""))
+    return None
 
 
 def display_text(text: str | None, limit: int = 200) -> str:
@@ -493,7 +558,11 @@ def parse_gmail_thread(data: dict[str, Any], account: str, tz: Any) -> MailThrea
                         subject, html.unescape(str(answered.get("snippet") or "")))
     message_id = _MESSAGE_ID.search(answered_headers.get("message-id", ""))
     references = " ".join(_MESSAGE_ID.findall(answered_headers.get("references", "")))
+    authenticated = counterpart is not None and from_is_authenticated(
+        _first_header((counterpart.get("payload") or {}).get("headers"), "authentication-results"), address, GMAIL_AUTHSERV)
     return MailThread(
+        sender_authenticated=authenticated,
+        last_sent_by_user="SENT" in (latest.get("labelIds") or []),
         source="gmail",
         thread_id=str(data.get("id") or latest.get("threadId")),
         message_id=str(latest.get("id")),
@@ -666,7 +735,11 @@ def parse_outlook_conversation(conversation_id: str, messages: list[dict[str, An
                         [_graph_address(r) for r in answered.get("ccRecipients") or []], subject,
                         str(answered.get("bodyPreview") or ""))
     group["unread"] = any(m.get("isRead") is False for m in others)
+    authenticated = counterpart is not None and from_is_authenticated(
+        _first_header(counterpart.get("internetMessageHeaders"), "authentication-results"), address)
     return MailThread(
+        sender_authenticated=authenticated,
+        last_sent_by_user=bool(sent_folder) and latest.get("parentFolderId") == sent_folder,
         source="outlook",
         thread_id=conversation_id,
         message_id=str(latest.get("id")),

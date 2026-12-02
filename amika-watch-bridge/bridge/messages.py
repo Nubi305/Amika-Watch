@@ -250,7 +250,8 @@ class Triaged:
                           urgency=c.status, urgency_reason=c.reason,
                           suggested_reply=c.suggested_reply if c.status == "NEEDS_REPLY" else None,
                           received_at=t.received_at.isoformat(timespec="seconds"), source=t.source, priority=c.priority,
-                          has_attachment=t.has_attachment, is_invite=t.is_invite)
+                          has_attachment=t.has_attachment, is_invite=t.is_invite,
+                          sender_known=False)  # LiveFeed._stranger_rules says who is known
 
 
 class LiveFeed:
@@ -286,33 +287,44 @@ class LiveFeed:
     def cached(self, device: str) -> DigestResponse:
         """The last refresh's digest, never refreshing (heart's morning claim: no fetch or triage on its time)."""
         now = self.now()
-        mine = {source.account_email().lower() for source in self.sources.values()} - {""}
-        items = apply_marks([self._stranger_rules(t.item(), mine) for group in self._triaged.values() for t in group],
+        items = apply_marks([self._stranger_rules(t) for group in self._triaged.values() for t in group],
                             self.marks.marks(), self.marks.muted(), now)
         status = self.health_status()
         summary = SYNCING if self._fetched_at is None else live_summary(items, status)
         return build_digest(items, now, device, status, summary)
 
-    def _stranger_rules(self, item: DigestItem, mine: set[str]) -> DigestItem:
-        """D-59 (b): mail from an address the user has never written to keeps no model-written reply, and is marked
-        so the spoken line leaves its subject out. Looked up at every digest, so it follows the set as it is now.
-        `mine`: the connected accounts' own addresses (a note to oneself is not from a stranger)."""
-        if item.sender_email.strip().lower() in mine or (self.known is not None and self.known.known(item.sender_email)):
-            return item
+    def _trusted(self, thread: MailThread) -> bool:
+        """D-59: the shown sender is known. Either the newest message is the user's own (the provider's Sent label
+        or folder says so, never a From header: a forged From with the user's address is a stranger's), or the user
+        has written to that address AND the provider says this message's From is not forged."""
+        if thread.last_sent_by_user:
+            return True
+        return thread.sender_authenticated and self.known is not None and self.known.known(thread.sender_email)
+
+    def _stranger_rules(self, triaged: Triaged) -> DigestItem:
+        """D-59 (b): mail from a sender who is not known keeps no model-written reply, is never high priority, and
+        is marked so the spoken line leaves its subject out and the alert haptic does not count it. Looked up at
+        every digest, so it follows the set as it is now."""
+        item = triaged.item()
+        if self._trusted(triaged.thread):
+            return item.model_copy(update={"sender_known": True})
         # The lead's addition to D-59 (b): a stranger's mail may still need a reply (a real new contact), but never
         # at high priority, so a fooled model cannot give it the alert or the top of the spoken line.
         priority = "medium" if item.priority == "high" else item.priority
         return item.model_copy(update={"sender_known": False, "suggested_reply": None, "priority": priority})
 
-    async def _refresh_known(self, generation: int) -> None:
-        """After the mail itself: each connected account's Sent recipients, at most once a day (a failed try again
-        after an hour). Never raises; until it has worked once, every sender is unknown."""
+    async def _refresh_known(self, generation: int, never_read: bool = False) -> None:
+        """Each connected account's Sent recipients, at most once a day (a failed try again after an hour): the
+        first read of an account before the mail is sorted (`never_read`), the daily re-reads after it. Never
+        raises; until it has worked once, every sender is unknown."""
         if self.known is None:
             return
         for name, source in self.sources.items():
             now = self.now()
             tried = self._known_tried.get(name)
             if self.tokens.status(name) != "connected" or not self.known.due(name, now):
+                continue
+            if never_read and self.known.refreshed_at(name) is not None:
                 continue
             if tried is not None and timedelta(0) <= now - tried < RETRY_AFTER:
                 continue
@@ -348,6 +360,8 @@ class LiveFeed:
         generation = self._generation
         try:
             fetched = await asyncio.gather(*(self._fetch(source) for source in self.sources.values()))
+            # An account whose Sent folder was never read: read it before sorting, which depends on who is known.
+            await self._refresh_known(generation, never_read=True)
             sorted_, learned = await self._classify(dict(zip(self.sources, fetched)))
             if generation == self._generation:  # a Delete All during the refresh wins: nothing is put back
                 self._triaged.update(sorted_)
@@ -391,7 +405,7 @@ class LiveFeed:
                 continue
             results = []
             for thread in threads:
-                result = rule_for(thread, muted)
+                result = rule_for(thread, muted, trusted=self._trusted(thread))
                 key = (thread.source, thread.thread_id, thread.message_id)
                 if result is None and key in self._llm_cache:
                     result = self._llm_cache[key][0]

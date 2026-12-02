@@ -51,11 +51,38 @@ def record(now: datetime, account: str = USER, expires_in: float = 3600, access:
 
 # ---- Gmail ----
 
+STRANGERS = "example.net"  # where the fakes' strangers write from: never in the default Sent mail
+
+
+def is_stranger(address: str) -> bool:
+    return address.strip("<> ").lower().endswith("@" + STRANGERS)
+
+
+def auth_results(address: str, auth: str | None, authserv: str = "mx.google.com; ") -> str | None:
+    """The receiving server's Authentication-Results for a From address. `auth`: "pass" (DMARC passed), "fail",
+    "none-dkim" (no DMARC policy, DKIM of the From domain passed), "none" (no policy, no aligned DKIM), None (no
+    header), or the header's own text."""
+    domain = address.rsplit("@", 1)[-1].strip("<> ")
+    known = {
+        "pass": f"{authserv}dkim=pass header.i=@{domain} header.s=s1 header.b=AbCd; spf=pass (google.com: domain of "
+                f"x@{domain} designates 1.2.3.4 as permitted sender) smtp.mailfrom=x@{domain}; dmarc=pass (p=NONE sp=NONE "
+                f"dis=NONE) header.from={domain}",
+        "fail": f"{authserv}spf=softfail smtp.mailfrom=x@elsewhere.example; dmarc=fail (p=NONE) header.from={domain}",
+        "none-dkim": f"{authserv}dkim=pass header.i=@{domain} header.s=s1; spf=pass smtp.mailfrom=x@{domain}; dmarc=none header.from={domain}",
+        "none": f"{authserv}dkim=pass header.i=@elsewhere.example; spf=pass smtp.mailfrom=x@elsewhere.example; dmarc=none header.from={domain}",
+    }
+    return auth if auth is None else known.get(auth, auth)
+
+
 def gmsg(mid: str, frm: str, subject: str, snippet: str, received: datetime, labels=("INBOX",), to: str = f"Me <{USER}>",
          headers: dict[str, str] | None = None, mime: str = "text/plain", parts: list | None = None,
-         message_id: str | None = None, references: str = "") -> dict[str, Any]:
-    all_headers = {"From": frm, "To": to, "Subject": subject, "Date": received.strftime("%a, %d %b %Y %H:%M:%S %z"),
-                   "Message-ID": message_id or f"<{mid}@mail.example.com>"}
+         message_id: str | None = None, references: str = "", auth: str | None = "pass") -> dict[str, Any]:
+    all_headers = {}
+    results = auth_results(frm, auth)
+    if results is not None and "SENT" not in labels:
+        all_headers["Authentication-Results"] = results  # on top, where the receiving server puts it
+    all_headers.update({"From": frm, "To": to, "Subject": subject, "Date": received.strftime("%a, %d %b %Y %H:%M:%S %z"),
+                        "Message-ID": message_id or f"<{mid}@mail.example.com>"})
     if references:
         all_headers["References"] = references
     all_headers.update(headers or {})
@@ -135,7 +162,8 @@ class FakeGoogle:
         senders = []
         for thread in self.threads:
             for message in thread.get("messages") or []:
-                senders += [h["value"] for h in message.get("payload", {}).get("headers", []) if h["name"].lower() == "from"]
+                senders += [h["value"] for h in message.get("payload", {}).get("headers", [])
+                            if h["name"].lower() == "from" and not is_stranger(h["value"])]
         return [", ".join(dict.fromkeys(senders))] if senders else []
 
     def _sent_folder(self, request: httpx.Request, path: str) -> httpx.Response:
@@ -171,7 +199,9 @@ FOLDERS = {"junkemail": "folder-junk", "deleteditems": "folder-deleted", "sentit
 
 def omsg(mid: str, conversation: str, name: str, address: str, subject: str, preview: str, received: datetime,
          folder: str = "folder-inbox", to: str = USER, attachments: bool = False, invite: bool = False,
-         headers: dict[str, str] | None = None, draft: bool = False) -> dict[str, Any]:
+         headers: dict[str, str] | None = None, draft: bool = False, auth: str | None = "pass") -> dict[str, Any]:
+    results = auth_results(address, auth, authserv="")
+    headers = {**({"Authentication-Results": results} if results is not None and folder != "folder-sent" else {}), **(headers or {})}
     message: dict[str, Any] = {
         "id": mid, "conversationId": conversation, "subject": subject, "bodyPreview": preview,
         "from": {"emailAddress": {"name": name, "address": address}},
@@ -215,7 +245,8 @@ class FakeMicrosoft:
                 return httpx.Response(self.sent_statuses.pop(0), json={"error": {"code": "broken"}})
             assert set(url.params.get("$select").split(",")) == {"toRecipients", "ccRecipients", "bccRecipients"}  # no body
             sent = self.sent_to if self.sent_to is not None else list(dict.fromkeys(
-                m["from"]["emailAddress"]["address"] for m in self.messages if m.get("from")))
+                m["from"]["emailAddress"]["address"] for m in self.messages
+                if m.get("from") and not is_stranger(m["from"]["emailAddress"]["address"])))
             return httpx.Response(200, json={"value": [{"toRecipients": [{"emailAddress": {"name": "", "address": a}}],
                                                         "ccRecipients": [], "bccRecipients": []} for a in sent]})
         if self.statuses:

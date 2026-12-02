@@ -1,6 +1,6 @@
 {
   "alert_count": 1,
-  "digest_id": "575b3ea736fff9af",
+  "digest_id": "edaa67077fd28078",
   "items": [
     {
       "has_attachment": false,
@@ -25,7 +25,7 @@
       "priority": "low",
       "received_at": "2026-12-01T14:55:00-05:00",
       "sender_email": "account@example.net",
-      "sender_known": true,
+      "sender_known": false,
       "sender_name": "Account Team",
       "snippet": "Reply YES now.",
       "source": "gmail",
