@@ -99,8 +99,8 @@ def check(settings: config.Settings, args: argparse.Namespace) -> dict[str, Any]
     except (OSError, ValueError) as exc:
         items["memory"] = {"ok": False, "detail": f"{settings.memory_path}: {exc}"}
     answers = voice_server_answers(settings.voice_url)
-    voice = choose_voice(settings.voice, settings.voice_url)
-    why = why_this_voice(settings.voice, voice, settings.voice_url)
+    voice = choose_voice(settings.voice, settings.voice_url, settings.own_voice_live)
+    why = why_this_voice(settings.voice, voice, settings.voice_url, settings.own_voice_live)
     own = _own_voice_runs(args) if voice == "openamika" and settings.voice == "auto" else ""
     if own:  # what answers on :8002 is the amika-brain that is already running, not OpenAmika
         voice = own
@@ -177,7 +177,7 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
     except Exception as exc:  # not installed, or its files could not be fetched: she still answers typed text
         log.warning("no speech to text: %s", type(exc).__name__)
         ear = NoEar()
-    voice = choose_voice(settings.voice, settings.voice_url)
+    voice = choose_voice(settings.voice, settings.voice_url, settings.own_voice_live)
     services: dict[str, tuple[Any, int]] = {}
     genie = None
     if voice == "genie":

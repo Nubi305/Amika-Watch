@@ -10,6 +10,9 @@ on:
       - "testkit/openamika_standin/**"
       - "amika-watch-bridge/bridge/**"
       - "amika-watch-bridge/requirements*.txt"
+      - "AmikaCore/Sources/AmikaCore/Honesty.swift"                # the honesty rule's Swift copy, generated from amika-brain
+      - "AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json"     # its vectors, shared with amika-brain's tests
+      - "AmikaPhone/Services/LiteAmika.swift"
       - ".github/workflows/amika-brain.yml"
       - ".github/workflows/intel-mac.yml"
       - ".github/scripts/test_intel_mac_workflow.py"

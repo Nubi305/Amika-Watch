@@ -121,10 +121,15 @@ What amika-brain does about it:
   has macOS x86_64 builds) and Kokoro-82M through ONNX Runtime 1.23.2, the last ONNX Runtime with a macOS x86_64
   build (`amika_brain/onnx_voice.py`; the same model and voice as the PyTorch one, exported by onnx-community,
   Apache-2.0, pinned by commit and SHA-256).
-- **Her own voice needs Genie.** OpenAmika's voice server (GPT-SoVITS) pins a PyTorch that has no Intel-Mac build.
-  Her model converted to ONNX and spoken by Genie-TTS on the CPU is the route to her own voice here (`voice: auto`
-  picks it once the studio has converted it, see "Her voice"); its speed on an Intel Mac is measured by the studio's
-  own job, not here. Until then she speaks with Kokoro's stock voice `af_heart`.
+- **Live replies in the Kokoro voice, not her own** (decision D-69). OpenAmika's voice server (GPT-SoVITS) pins a
+  PyTorch that has no Intel-Mac build, so her own voice on this Mac is Genie: her model converted to ONNX, on the
+  CPU. That is too slow to talk with: the studio's job measured it on GitHub's Intel macOS runner (run 46971494324,
+  4 cores, 14 GB, with a stand-in voice model) at 1.5 to 3.8 times slower than the speech plays, first sound after 2
+  to 24 s, about 5.4 GB of memory; Kokoro (full precision) at 0.74, first sound after 1.4 s, 0.5 GB (the 8-bit Kokoro
+  model was slower, 1.76, and is not used: amika-brain loads `onnx/model.onnx`). So with `voice: auto` on an Intel
+  Mac she answers in Kokoro's stock voice `af_heart`, and her own voice is for lines the Bridge makes ahead of time
+  (hourly lines, greetings). `own_voice_live: true` puts her own voice in live replies anyway, slower. None of this
+  is measured on your Mac.
 
 `python -m amika_brain.measure --models gemma3:4b,gemma3:1b --threads 6,12` times her on the machine it runs on
 (first word, tokens per second, her voice and ears; `--threads` times the first model again with those numbers of
@@ -138,8 +143,9 @@ threads) and prints the table; run it on your own Mac to know your own Mac.
   2. **Genie**: her own voice on the CPU, when `amika-studio voice` (docs/STUDIO.md) has converted her GPT-SoVITS
      model to ONNX (a `voice.json` in `~/AmikaStudio/voice`) and the studio's voice venv is there. amika-brain serves
      port 8002 itself and speaks through the studio's own worker (`studio/genie_worker.py`, in its own process). Her
-     voice in one tone (one reference clip), at 32 kHz. This is the way to her own voice on an Intel Mac.
+     voice in one tone (one reference clip), at 32 kHz.
   3. **Kokoro**: a pleasant stock voice, not hers.
+  On an Intel Mac 2 and 3 change places (Kokoro first; "Intel Mac" above says why) unless `own_voice_live` is on.
   4. Nothing installed: the Watch and iPhone use the system voice.
   `python -m amika_brain --check` says which voice it is and why (for example "nothing answers at
   http://127.0.0.1:8002; no converted voice in ~/AmikaStudio/voice").
@@ -175,6 +181,7 @@ command line (wins over both). All optional.
 | `openamika_dir` | `AMIKA_BRAIN_OPENAMIKA_DIR` | none |
 | `ear` | `AMIKA_BRAIN_EAR` | `small.en`; `base.en` on an Intel Mac (`none`) |
 | `learn` | `AMIKA_BRAIN_LEARN` | `true`: in quiet moments the model notes facts about you; `false`: only what you plainly say |
+| `own_voice_live` | `AMIKA_BRAIN_OWN_VOICE_LIVE` | with `voice: auto`, live replies may use her own voice through Genie: `true` on Apple Silicon, `false` on an Intel Mac |
 | | `AMIKA_BRAIN_HOME` | `~/Library/Application Support/AmikaBrain` |
 
 ## Start at login
@@ -219,6 +226,12 @@ Intel runner `gemma3:4b` answered "What? No. I'm... I'm just me." So it is a rul
   not a yes.
 
 The rule reads English. In another language the question is not recognised and only her persona's line applies.
+
+Amika Lite on the iPhone runs the same rule (`AmikaCore/Sources/AmikaCore/Honesty.swift`, applied in
+`AmikaPhone/Services/LiteAmika.swift`). Its patterns are written from `honesty.py` by
+`python amika-brain/tools/gen_honesty_swift.py`, and both are scored on one vector file
+(`AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json`); a test here fails while the Swift copy is behind. The Swift
+side is not compiled or run on the build machine: CI's `swift test` does that.
 
 ## What she is not
 

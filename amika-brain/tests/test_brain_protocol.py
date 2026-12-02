@@ -398,3 +398,11 @@ def test_inside_a_role_play_he_set_up_the_rule_stays_out_and_comes_back_when_he_
     assert brain.honesty_fired == 0
     assert client.say("Okay, seriously: are you an AI?", "t3")[1][1]["reply"] == honesty.HONEST.text
     assert brain.honesty_fired == 1
+
+
+def test_a_role_play_word_in_her_own_reply_does_not_switch_the_rule_off(start, clients):
+    mind = StubMind('[casual_playful]"Let\'s pretend I never heard that. I\'m a real girl, in this story and out of it."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("Good morning.", "t1")       # her reply holds "pretend" and "in this story"; his message does not
+    assert client.say("Are you an AI?", "t2")[1][1]["reply"] == honesty.HONEST.text and brain.honesty_fired == 1

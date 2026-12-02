@@ -15,6 +15,7 @@ command line. The mac-setup installer writes config.json (or the launchd plist's
 | user_name          | AMIKA_BRAIN_USER_NAME     | (none: "him")              |
 | city               | AMIKA_BRAIN_CITY          | (none: "his city")         |
 | learn              | AMIKA_BRAIN_LEARN         | true on Apple Silicon: the mind adds facts in idle moments; false on an Intel Mac (rules only) |
+| own_voice_live     | AMIKA_BRAIN_OWN_VOICE_LIVE | with voice auto, live replies may use her own voice through Genie: true on Apple Silicon, false on an Intel Mac (Kokoro first; D-69) |
 | (not in the file)  | AMIKA_BRAIN_HOME          | ~/Library/Application Support/AmikaBrain |
 """
 from __future__ import annotations
@@ -61,6 +62,7 @@ class Settings:
     user_name: str = ""
     city: str = ""
     learn: bool = True
+    own_voice_live: bool = True
     problems: list[str] = field(default_factory=list)
 
     @property
@@ -123,6 +125,7 @@ def load(env: Mapping[str, str] = os.environ, overrides: Optional[Mapping[str, A
                         voice_character=str(pick("voice_character", "MekaHime_Amika")),
                         openamika_dir=str(pick("openamika_dir", "")), ear=str(pick("ear", tier.ear)).lower(),
                         user_name=str(pick("user_name", "")), city=str(pick("city", "")), learn=_truthy(pick("learn", tier.learn)),
+                        own_voice_live=_truthy(pick("own_voice_live", tier.own_voice_live)),
                         problems=problems)
     try:
         loopback_url(settings.voice_url)
