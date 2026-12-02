@@ -12,6 +12,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, openamika, 2026-12-02)
 - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
 - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign (finding, hourly, 2026-12-02)
+- F-audio-01 D-47 upload rate travels in audio_format (finding, audio, 2026-12-02)
 - D-017 The iPhone shows our own Amika by default; OpenAmika's Live2D model is an optional switch (decision, 2026-12-02)
 - D-016 Amika is fully alive: blinks, breathes, lip-syncs, from the locked look (decision, 2026-12-02)
 - D-015 Amika speaks at :00 by herself; build every route that can make the Watch talk (decision, 2026-12-02)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - D-010 A green macOS CI run counts as the user's Mac: main fast-forwards to green commits (decision, 2026-12-02)
 - D-009 Amika's look follows a private reference photo; the likeness never enters the public repo (decision, 2026-12-02)
 - D-008 Amika art: generated with free local open models, one image first; vector Amika stays for complications (decision, 2026-12-02)
-- D-007 Always Listening: an opt-in switch the user can keep on (decision, 2026-12-02)
 
 ## Every entry
 
@@ -49,6 +49,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-015 Amika speaks at :00 by herself; build every route that can make the Watch talk
   - D-016 Amika is fully alive: blinks, breathes, lip-syncs, from the locked look
   - D-017 The iPhone shows our own Amika by default; OpenAmika's Live2D model is an optional switch
+- `findings/audio.md`: 1 finding
+  - F-audio-01 D-47 upload rate travels in audio_format
 - `findings/hourly.md`: 1 finding
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
 - `findings/listening.md`: 1 finding
