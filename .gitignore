@@ -31,3 +31,8 @@ AmikaWatch.xcodeproj/
 
 # Agent worktrees (local only)
 .claude/worktrees/
+
+# Private art in the likeness of a real person (D-009): never committed
+AmikaWatch/PrivateAssets.xcassets/
+AmikaPhone/PrivateAssets.xcassets/
+art/private/
