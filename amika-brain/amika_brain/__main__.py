@@ -42,6 +42,25 @@ def _voice_requirements(settings: config.Settings) -> str:
     return "requirements-voice.txt" if settings.tier.name != "Intel" else "requirements-voice-intel.txt"
 
 
+def _own_kokoro_runs(args: argparse.Namespace) -> bool:
+    """Is an amika-brain already running here with its own Kokoro voice? (Its gateway says which voice speaks.)"""
+    import http.client
+
+    from .voice import KOKORO_VOICE
+
+    conn = http.client.HTTPConnection("127.0.0.1", args.gateway_port, timeout=1.5)
+    try:
+        conn.request("GET", "/health")
+        health = json.loads(conn.getresponse().read() or b"{}")
+        conn.request("GET", "/api/voice_map")
+        state = json.loads(conn.getresponse().read() or b"{}")
+        return health.get("app") == "amika-brain" and state.get("voice") == KOKORO_VOICE
+    except (OSError, ValueError, http.client.HTTPException, AttributeError):
+        return False
+    finally:
+        conn.close()
+
+
 def check(settings: config.Settings, args: argparse.Namespace) -> dict[str, Any]:
     """What is ready. Every item: {ok, detail, fix?}. `ready` = she can answer (text); `voice`/`ears` say how."""
     from .voice import choose_voice, kokoro_installed, voice_server_answers
@@ -82,7 +101,10 @@ def check(settings: config.Settings, args: argparse.Namespace) -> dict[str, Any]
         items["memory"] = {"ok": False, "detail": f"{settings.memory_path}: {exc}"}
     answers = voice_server_answers(settings.voice_url)
     voice = choose_voice(settings.voice, settings.voice_url)
-    if voice == "openamika":
+    if voice == "openamika" and settings.voice == "auto" and _own_kokoro_runs(args):
+        voice = "kokoro"  # what answers on :8002 is the amika-brain that is already running, not OpenAmika
+        items["voice"] = {"ok": True, "detail": f"Kokoro (not her own voice), served by the amika-brain that is running, at {settings.voice_url}"}
+    elif voice == "openamika":
         items["voice"] = {"ok": answers is not None,
                           "detail": f"OpenAmika's voice server at {settings.voice_url}: {answers or 'not answering'} (her own voice)"}
         if answers is None:
@@ -127,7 +149,7 @@ def print_check(report: dict[str, Any]) -> None:
 async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
     from aiohttp import web
 
-    from .brain import AmikaBrain
+    from .brain import AmikaBrain, guard
     from .ears import Ear, NoEar
     from .voice import MacGateway, choose_voice, kokoro_state, no_voice_state, openamika_voice_state
 
@@ -142,6 +164,7 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
         ollama = Ollama(settings.ollama_url)
         mind = OllamaMind(ollama, settings.model, persona, num_ctx=settings.num_ctx, keep_alive=settings.keep_alive)
     brain = AmikaBrain(mind, store, persona, testing=args.testing, learn=settings.learn)
+    brain.on_forget = lambda: config.forget_him(settings.home)  # Delete All: his name and city too
 
     try:
         ear: Any = NoEar() if settings.ear == "none" else Ear(settings.ear)
@@ -159,7 +182,9 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
 
             kokoro = load_kokoro()
             kokoro.speak("Ready.")  # the first call pays for warming up, not the first turn
-            services["voice"] = (VoiceServer(kokoro, AMIKA_VOICE).app, args.voice_port)
+            server = VoiceServer(kokoro, AMIKA_VOICE)
+            server.app.middlewares.append(guard)  # as the brain and the gateway: no web page may use her voice
+            services["voice"] = (server.app, args.voice_port)
         except Exception as exc:
             log.warning("no Kokoro voice: %s", type(exc).__name__)
             voice = "none"

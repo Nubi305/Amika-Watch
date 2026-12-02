@@ -170,7 +170,11 @@ Stop and remove: `launchctl bootout gui/$(id -u)/com.amika.brain`, then delete t
 - Her memory file is readable by your user only (folder 700, file 600). What you say is never written to the log.
 - Delete All: `POST /api/build_f/wipe` (OpenAmika's route, with its header and its confirmation word) deletes the
   database file and its journal files and starts empty. While she is answering it waits up to `wait_s`, then says
-  busy (409), unless forced. There is no backup to recover from.
+  busy (409), unless forced. There is no backup to recover from. It also takes `user_name` and `city` out of
+  `config.json` (the other settings stay). What stays: a name or city given as `AMIKA_BRAIN_USER_NAME` or
+  `AMIKA_BRAIN_CITY` in the launchd file (remove it there), Ollama's own files, and the downloaded speech models.
+- If the model writes nothing that can be spoken, the Bridge gets an error for that turn and she does not
+  remember it.
 
 ## What she is not
 

@@ -263,7 +263,9 @@ class MemoryStore:
         with self.lock:
             before = self.counts()
             self.close()
-            for suffix in ("", "-wal", "-shm", "-journal"):
-                Path(str(self.path) + suffix).unlink(missing_ok=True)
-            self._open()
+            try:
+                for suffix in ("", "-wal", "-shm", "-journal"):
+                    Path(str(self.path) + suffix).unlink(missing_ok=True)
+            finally:
+                self._open()  # also when a file could not be removed: she must still be able to answer afterwards
             return before

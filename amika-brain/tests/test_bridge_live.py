@@ -59,7 +59,7 @@ def mac(host, home):
     asked: list[str] = []  # the text of each voice request, with its 【tag】
 
     async def build(state):
-        brain = AmikaBrain(mind, store, Persona(user_name="Sam", city="Miami"))
+        brain = AmikaBrain(mind, store, Persona(user_name="Sam", city="Larkhaven"))
         server = VoiceServer(voice, "af_heart")
         put = server.queue.put
 

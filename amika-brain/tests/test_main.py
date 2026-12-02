@@ -164,3 +164,64 @@ def test_the_launchd_template_is_a_plist_that_starts_her(env):
     assert plist["StandardErrorPath"].startswith("/Users/sam/Library/Logs/AmikaBrain/")
     assert "__" not in json.dumps(plist) and plist["ThrottleInterval"] >= 10
     assert all(key.startswith("AMIKA_BRAIN_") or key == "PATH" for key in plist.get("EnvironmentVariables", {}))
+
+
+# ------------------------------------------------------------------------------------------------ review fixes
+def test_delete_all_also_takes_his_name_and_city_out_of_the_settings_file(home):
+    (home / "config.json").write_text(json.dumps({"model": "gemma3:4b", "user_name": "Sam", "city": "Larkhaven"}))
+    assert config.forget_him(home) is True
+    assert json.loads((home / "config.json").read_text()) == {"model": "gemma3:4b"}
+    assert config.forget_him(home) is False and config.forget_him(home / "nowhere") is False
+    (home / "config.json").write_text("not json")
+    assert config.forget_him(home) is False and (home / "config.json").read_text() == "not json"
+
+
+def test_the_voice_address_must_be_this_mac(home):
+    settings = config.load({"AMIKA_BRAIN_HOME": str(home), "AMIKA_BRAIN_VOICE_URL": "http://voice.example.com:8002"})
+    assert settings.voice_url == "http://127.0.0.1:8002" and any("voice_url" in problem for problem in settings.problems)
+    settings = config.load({"AMIKA_BRAIN_HOME": str(home), "AMIKA_BRAIN_VOICE_URL": "http://localhost:9002"})
+    assert settings.voice_url == "http://localhost:9002" and not settings.problems
+
+
+def test_her_kokoro_voice_server_refuses_a_web_page(host):
+    import numpy as np
+
+    from amika_brain.brain import guard
+    from openamika_protocol.voice import VoiceServer
+
+    class Quiet:
+        def speak(self, text, voice=""):
+            return np.zeros(2400, dtype=np.float32)
+
+    def build():
+        server = VoiceServer(Quiet(), "af_heart")
+        server.app.middlewares.append(guard)
+        return server.app
+
+    url = host.start(host.run(_make(build)))
+    try:
+        assert httpx.get(url + "/ping").status_code == 200
+        assert httpx.get(url + "/ping", headers={"Origin": "https://evil.example"}).status_code == 403
+        assert httpx.get(url + "/ping", headers={"Host": "evil.example"}).status_code == 403
+        assert httpx.get(url + "/socket.io/?EIO=4&transport=polling", headers={"Origin": "https://evil.example"}).status_code == 403
+    finally:
+        host.stop(url)
+
+
+async def _make(build):
+    return build()
+
+
+def test_check_does_not_take_its_own_kokoro_for_openamikas_voice(env, fake_ollama, monkeypatch, capsys):
+    """With `voice: auto`, an amika-brain that is already running answers on the voice port itself."""
+    import amika_brain.__main__ as cli
+
+    monkeypatch.setattr("amika_brain.voice.voice_server_answers", lambda url, timeout_s=1.5: "ok")
+    monkeypatch.setattr(cli, "_own_kokoro_runs", lambda args: True)
+    assert main(["--check", "--json", *ports()]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["voice"] == "kokoro" and "not her own voice" in report["items"]["voice"]["detail"]
+    monkeypatch.setattr(cli, "_own_kokoro_runs", lambda args: False)
+    main(["--check", "--json", *ports()])
+    report = json.loads(capsys.readouterr().out)
+    assert report["voice"] == "openamika" and "her own voice" in report["items"]["voice"]["detail"]

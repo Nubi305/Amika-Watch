@@ -22,7 +22,7 @@ import asyncio
 import collections
 import logging
 import threading
-from typing import Optional
+from typing import Callable, Optional
 
 from aiohttp import web
 
@@ -34,6 +34,10 @@ from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, parse_reply, ta
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]", "::1")
 NO_BACKUP = "amika-brain-no-backup"  # the Bridge wants an id; there is no backup folder to delete afterwards
 log = logging.getLogger("amika_brain")
+
+
+class EmptyReply(RuntimeError):
+    """The model wrote nothing that can be spoken."""
 
 
 @web.middleware
@@ -56,6 +60,8 @@ class _Unkept(list):
 
 
 class AmikaBrain(Brain):
+    on_forget: Optional[Callable[[], None]] = None  # Delete All also runs this (his name and city in config.json)
+
     def __init__(self, mind, store: MemoryStore, persona: Optional[Persona] = None, max_turns: int = 12,
                  testing: bool = False, learn: bool = True, learn_idle_s: float = 20.0):
         super().__init__(mind, max_turns)
@@ -146,7 +152,13 @@ class AmikaBrain(Brain):
         self.reset()
         self._window_first = None
         self.seen.clear()
-        return await asyncio.to_thread(self.store.wipe)
+        if self.persona is not None:
+            self.persona.user_name = self.persona.city = ""
+        try:
+            return await asyncio.to_thread(self.store.wipe)
+        finally:
+            if self.on_forget is not None:
+                await asyncio.to_thread(self.on_forget)
 
     # ------------------------------------------------------------------------------------------------ HTTP
     async def wipe(self, request: web.Request) -> web.Response:
@@ -232,6 +244,8 @@ class AmikaBrain(Brain):
                     await surface("say+think")  # her first sentence, while the rest is still being written
             if turn.stop.is_set():
                 return  # dropped by a newer message: no `end` (PROTOCOL 1.3)
+            if not said:
+                raise EmptyReply()  # nothing to say aloud: an error for the Bridge, and not a turn she remembers
             turn.reply = " ".join(segment.text for segment in said)
             turn.raw = tagged(said)  # type: ignore[attr-defined]
             if proactive:

@@ -20,7 +20,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # With amika-brain's own pinned packages, on the Python it targets (amika-brain/.python-version: 3.12).
   tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: amika-brain/requirements.txt
+      - run: pip install -r amika-brain/requirements.txt pytest==9.2.0 httpx==0.28.1
+      - run: python -m pytest amika-brain/tests -q -p no:cacheprovider --ignore=amika-brain/tests/test_bridge_live.py
+
+  # The Bridge's real live client against amika-brain, with the Bridge's own packages (Python 3.13, as ci.yml).
+  with-the-bridge:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

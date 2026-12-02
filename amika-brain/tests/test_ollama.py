@@ -15,7 +15,7 @@ NOW = datetime(2026, 11, 30, 15, 0)
 
 
 def mind_for(fake, model="qwen3:8b", **kw) -> OllamaMind:
-    return OllamaMind(Ollama(fake.url), model, Persona(user_name="Sam", city="Miami"), clock=lambda: NOW, **kw)
+    return OllamaMind(Ollama(fake.url), model, Persona(user_name="Sam", city="Larkhaven"), clock=lambda: NOW, **kw)
 
 
 @pytest.mark.parametrize("url", ["https://openrouter.ai/api/v1", "http://openrouter.ai", "https://127.0.0.1:11434",
@@ -64,7 +64,7 @@ def test_what_never_changes_comes_first_so_a_cpu_reads_it_once(fake_ollama):
     """Ollama keeps what it has read while the beginning of the prompt is unchanged: nothing that changes from turn
     to turn (the time, the context, her memory) may come before the conversation."""
     clock = [datetime(2026, 11, 30, 15, 0)]
-    mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona(user_name="Sam", city="Miami"), clock=lambda: clock[0])
+    mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona(user_name="Sam", city="Larkhaven"), clock=lambda: clock[0])
     mind.reply([], "Hi", "[Context: Time 3pm]\n\nWhat you remember about him:\n- His name is Sam.", threading.Event())
     clock[0] = datetime(2026, 12, 1, 23, 30)  # another day, another scene, another context
     mind.reply([("Hi", '[casual_happy]"Hi there."')], "Still up?", "[Context: Time 11pm, heart rate 58]", threading.Event())

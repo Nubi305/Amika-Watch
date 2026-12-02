@@ -45,7 +45,7 @@ def test_the_file_is_private_to_the_user(home):
     ("My favorite color is green.", [("favorite:color", "His favorite color is green.")]),
     ("My dog is called Max.", [("named:dog", "His dog is called Max.")]),
     ("My sister's name is Ana", [("named:sister", "His sister is called Ana.")]),
-    ("I live in Miami, by the water.", [("home", "He said he lives in or comes from Miami.")]),
+    ("I live in Larkhaven, by the water.", [("home", "He said he lives in or comes from Larkhaven.")]),
     ("My birthday is on March 3rd.", [("birthday", "His birthday is March 3rd.")]),
 ])
 def test_rules_pick_up_what_he_plainly_says(said, expected):
@@ -133,4 +133,21 @@ def test_wipe_leaves_nothing_on_disk(home):
         assert b"lighthouse" not in path.read_bytes() and b"Sam" not in path.read_bytes(), path.name
     store.add_turn("t2", "Hello again.", "Hi.", "Hi.")  # still usable after the wipe
     assert store.counts()["turns"] == 1
+    store.close()
+
+
+def test_a_wipe_that_cannot_remove_the_file_still_leaves_her_a_memory_that_works(home, monkeypatch):
+    store = MemoryStore(home / "memory.sqlite3")
+    store.add_turn("t1", "My name is Sam.", "Hi Sam.", '[casual_happy]"Hi Sam."')
+
+    def refuse(self, missing_ok=False):
+        raise PermissionError("locked")
+
+    monkeypatch.setattr(Path, "unlink", refuse)
+    with pytest.raises(PermissionError):
+        store.wipe()
+    monkeypatch.undo()
+    assert store.counts()["turns"] == 1  # nothing was deleted, and nothing is broken: the next turn still works
+    store.add_turn("t2", "Still there?", "Yes.", '[casual_smile]"Yes."')
+    assert store.wipe()["turns"] == 2 and store.counts() == {"turns": 0, "facts": 0}
     store.close()

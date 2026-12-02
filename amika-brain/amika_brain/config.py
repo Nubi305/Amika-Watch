@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any, Mapping, Optional
 
 from .hardware import Tier, chip, memory_gb, tier_for
+from .ollama import loopback_url
 
 APP_FOLDER = "AmikaBrain"
 PORTS = {"brain": 5202, "gateway": 53000, "voice": 8002}  # OpenAmika's own ports: the Bridge's defaults
@@ -71,6 +72,23 @@ def _truthy(value: Any) -> bool:
     return str(value).strip().lower() not in ("0", "false", "no", "off", "")
 
 
+def forget_him(home: Path) -> bool:
+    """Delete All: take his name and his city out of config.json (the other settings stay). True when the file
+    changed. A name given by AMIKA_BRAIN_USER_NAME or AMIKA_BRAIN_CITY is not in this file and stays where it was set."""
+    path = Path(home) / "config.json"
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8-sig"))
+        if not isinstance(loaded, dict) or not ({"user_name", "city"} & set(loaded)):
+            return False
+        kept = {key: value for key, value in loaded.items() if key not in ("user_name", "city")}
+        temporary = path.with_name(path.name + ".tmp")
+        temporary.write_text(json.dumps(kept, indent=1) + "\n", encoding="utf-8")
+        os.replace(temporary, path)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
 def load(env: Mapping[str, str] = os.environ, overrides: Optional[Mapping[str, Any]] = None) -> Settings:
     home = data_dir(env)
     problems: list[str] = []
@@ -106,6 +124,11 @@ def load(env: Mapping[str, str] = os.environ, overrides: Optional[Mapping[str, A
                         openamika_dir=str(pick("openamika_dir", "")), ear=str(pick("ear", "small.en")).lower(),
                         user_name=str(pick("user_name", "")), city=str(pick("city", "")), learn=_truthy(pick("learn", tier.learn)),
                         problems=problems)
+    try:
+        loopback_url(settings.voice_url)
+    except ValueError:
+        problems.append("voice_url is not this Mac (like http://127.0.0.1:8002); using http://127.0.0.1:8002")
+        settings.voice_url = "http://127.0.0.1:8002"
     if settings.voice not in ("auto", "openamika", "kokoro", "none"):
         problems.append(f"voice {settings.voice!r} is not auto, openamika, kokoro or none; using auto")
         settings.voice = "auto"
