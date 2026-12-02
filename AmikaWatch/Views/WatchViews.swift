@@ -222,6 +222,10 @@ struct WatchSettingsView: View {
             LabeledContent("Auto Look", value: s.autoLook ? "On" : "Off")
             LabeledContent("iPhone", value: model.iPhoneReachable ? "Connected" : "Not connected")
             Text("Change settings in the Amika app on your iPhone.").font(.footnote).foregroundStyle(.secondary)
+            Section("Debug") {
+                NavigationLink("Lab") { WatchLabView(lab: model.lab) }
+                    .accessibilityIdentifier("labLink")
+            }
         }
     }
 }

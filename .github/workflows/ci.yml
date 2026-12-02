@@ -85,3 +85,59 @@ jobs:
             build/*.log
             build/screens-*
           retention-days: 7
+
+  # Amika Lab (docs/LAB.md): a real WatchConnectivity round trip between a paired iPhone and Watch simulator.
+  # Both apps run (iPhone app in front on its simulator, Watch app launched with -AmikaLabWCSelfTest), the Watch
+  # sends 20 lab_ping messages and prints how many pongs came back. Its own job, so it runs beside `apple`.
+  wc-pair:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen
+      - name: Pair simulators
+        run: |
+          read IPHONE WATCH <<< "$(python3 .github/scripts/wc_pair.py)"
+          [ -n "$IPHONE" ] && [ -n "$WATCH" ] || { echo "no simulator pair"; exit 1; }
+          echo "IPHONE=$IPHONE" >> $GITHUB_ENV
+          echo "WATCH=$WATCH" >> $GITHUB_ENV
+          xcrun simctl list pairs
+      - name: Build both apps
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild build -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/wc \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/wc-build.log | grep -E "error:|BUILD" | head -50
+      - name: WatchConnectivity round trip
+        run: |
+          PHONE_APP=$(find build/wc/Build/Products -maxdepth 2 -path "*iphonesimulator/*.app" | head -1)
+          WATCH_APP=$(find build/wc/Build/Products -maxdepth 2 -path "*watchsimulator/*.app" | head -1)
+          echo "phone app: $PHONE_APP"; echo "watch app: $WATCH_APP"
+          PHONE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$PHONE_APP/Info.plist")
+          WATCH_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$WATCH_APP/Info.plist")
+          xcrun simctl boot "$IPHONE" || true
+          xcrun simctl boot "$WATCH" || true
+          xcrun simctl bootstatus "$IPHONE" -b
+          xcrun simctl bootstatus "$WATCH" -b
+          xcrun simctl install "$IPHONE" "$PHONE_APP"
+          xcrun simctl install "$WATCH" "$WATCH_APP"
+          xcrun simctl launch "$IPHONE" "$PHONE_ID"
+          sleep 10
+          xcrun simctl launch --console-pty "$WATCH" "$WATCH_ID" -AmikaLabWCSelfTest > build/wc.log 2>&1 &
+          CONSOLE=$!
+          for i in $(seq 1 60); do grep -q "AMIKA-LAB-WC" build/wc.log && break; sleep 5; done
+          kill $CONSOLE 2>/dev/null || true
+          LINE=$(grep "AMIKA-LAB-WC" build/wc.log || true)
+          echo "result: ${LINE:-no result line within 5 minutes}"
+          RECEIVED=$(echo "$LINE" | sed -n 's/.*received=\([0-9]*\).*/\1/p')
+          if [ -z "$RECEIVED" ] || [ "$RECEIVED" -lt 1 ]; then
+            echo "::error::No WatchConnectivity round trip between the paired simulators"
+            tail -40 build/wc.log
+            exit 1
+          fi

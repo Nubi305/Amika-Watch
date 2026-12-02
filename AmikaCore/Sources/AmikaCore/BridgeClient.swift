@@ -108,6 +108,13 @@ public final class BridgeClient: Sendable {
         return try Self.decode(AudioResponse.self, response.body)
     }
 
+    /// `audio(_:)` plus the Bridge's stage timings from its `Server-Timing` header (empty when it sent none). For Amika Lab.
+    public func audioTimed(_ request: AudioRequest) async throws -> (AudioResponse, [String: Double]) {
+        let response = try await send("POST", "audio", body: try Self.encode(request))
+        try Self.check(response, allow: [200, 503])
+        return (try Self.decode(AudioResponse.self, response.body), ServerTiming.parse(response.header("Server-Timing")))
+    }
+
     public func digest(device: BridgeDevice, etag: String? = nil, forceRefresh: Bool = false) async throws -> DigestFetch {
         var path = "hourly-digest?device=\(device.rawValue)"
         if forceRefresh { path += "&force_refresh=true" }
@@ -235,6 +242,22 @@ public final class BridgeClient: Sendable {
 
     /// The Bridge allows OpenAmika up to 120 s for a memory wipe; a little more so the answer is not cut off.
     public static let deleteTimeout: TimeInterval = 130
+
+    // MARK: - Amika Lab (docs/LAB.md): counts and timings only
+
+    /// Stores a Lab report on the Bridge (POST /diagnostics).
+    public func postDiagnostics(_ report: LabReport) async throws -> DiagnosticsStored {
+        let response = try await send("POST", "diagnostics", body: try report.json())
+        try Self.check(response, allow: [200])
+        return try Self.decode(DiagnosticsStored.self, response.body)
+    }
+
+    /// The Lab reports the Bridge holds, newest first (GET /diagnostics).
+    public func listDiagnostics() async throws -> DiagnosticsList {
+        let response = try await send("GET", "diagnostics")
+        try Self.check(response, allow: [200])
+        return try Self.decode(DiagnosticsList.self, response.body)
+    }
 
     // MARK: - plumbing
 

@@ -212,3 +212,12 @@ def test_persona_summary_fixture_matches_the_bridge(client, auth):
 def test_lite_history_fixtures_match_the_bridge(client, auth):
     body = json.loads((FIXTURES / "lite_history_request.json").read_text(encoding="utf-8"))
     check("lite_history_response.json", client.post("/chat/history", json=body, headers=auth).json())
+
+
+# Amika Lab (docs/LAB.md): the report the iPhone posts and what the Bridge answers, decoded by AmikaCore LabTests.
+def test_diagnostics_fixtures_match_the_bridge(client, auth):
+    from test_diagnostics import RUN
+
+    check("diagnostics_request.json", RUN)
+    check("diagnostics_post_response.json", client.post("/diagnostics", json=RUN, headers=auth).json())
+    check("diagnostics_list.json", client.get("/diagnostics", headers=auth).json())

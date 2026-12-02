@@ -31,6 +31,8 @@ final class PhoneModel {
     private(set) var cameraLog: [String] = []
     private(set) var watchReachable = false
     var digestSearch = ""
+    // Amika Lab (docs/LAB.md)
+    let lab = PhoneLab()
 
     private let connectivity: PhoneConnectivityManager
     private let camera = CameraManager()
@@ -60,6 +62,7 @@ final class PhoneModel {
         healthTicker = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.testConnection() }
         }
+        configureLab()
     }
 
     // MARK: - Bridge
@@ -179,6 +182,7 @@ final class PhoneModel {
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
                                 at: Date().timeIntervalSince1970)
             assemblers[chunk.id] = entry
+            if chunk.isFinal { lab.talkMark(chunk.id, "received") }
             checkAssemblers()
         case .textRequest(let request):
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date()))
@@ -247,7 +251,10 @@ final class PhoneModel {
         let decision: TurnDecision
         var original: TalkResponse?  // what the Watch got before lite: relayed unchanged when lite can't run
         do {
-            let response = try await client().audio(AudioRequest(sessionId: sessionId, pcm: pcm, context: context()))
+            lab.talkMark(id, "bridge_sent")
+            let (response, timing) = try await client().audioTimed(AudioRequest(sessionId: sessionId, pcm: pcm, context: context()))
+            lab.talkMark(id, "bridge_replied")
+            lab.talkServerTiming(id, timing)
             original = response.reply
             decision = liteSwitch.record(.of(response.reply), now: nowStamp)
             if case .useBridgeReply(let cameBack) = decision {
@@ -300,6 +307,8 @@ final class PhoneModel {
     /// Her reply to the Watch as talk_reply messages: the text with the first audio chunk, then the rest (spec 22.2, 22.3).
     private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full) {
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode))
+        lab.talkMark(id, "reply_sent")
+        defer { lab.talkRelayed(id) }
         let chunks = AudioChunker.split(reply.audio ?? Data())
         let total = chunks.count
         let now = Date().timeIntervalSince1970
@@ -317,6 +326,37 @@ final class PhoneModel {
                                                         audioTotalChunks: total, audioIsFinal: index == total - 1,
                                                         avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error,
                                                         timestamp: now)))
+        }
+    }
+
+    // MARK: - Amika Lab (docs/LAB.md)
+
+    private func configureLab() {
+        connectivity.onLab = { [weak self] in self?.lab.handle($0) }
+        var ports = PhoneLabPorts()
+        ports.send = { [weak self] wire in self?.connectivity.sendLab(wire) }
+        ports.client = { [weak self] in
+            guard let self else { throw BridgeError.unreachable("gone") }
+            return try client()
+        }
+        ports.battery = {
+            let device = UIDevice.current
+            device.isBatteryMonitoringEnabled = true
+            guard device.batteryLevel >= 0 else { return nil }
+            return (Double(device.batteryLevel), device.batteryState == .charging || device.batteryState == .full)
+        }
+        ports.ask = { [weak self] text in await self?.labAsk(text) ?? "" }
+        lab.ports = ports
+    }
+
+    /// One typed question for the Lab's MCP step. Her reply is shown in the Lab only (not added to Chat or sent on).
+    private func labAsk(_ text: String) async -> String {
+        do {
+            return try await client().talk(TalkRequest(sessionId: "lab-\(UUID().uuidString)", text: text, context: context())).text
+        } catch let error as BridgeError {
+            return error.userMessage
+        } catch {
+            return ""
         }
     }
 }
