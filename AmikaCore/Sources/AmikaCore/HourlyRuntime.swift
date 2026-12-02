@@ -54,9 +54,17 @@ public enum HourlyRuntime {
 
     // MARK: clips
 
-    /// The newest clip made for exactly this hour (an instant: after a zone change an old clip never matches).
+    /// The Bridge's `voice` for a clip in her voice; "tone" is the two-note chime it sends when no TTS is plugged in.
+    public static let spokenVoice = "amika"
+
+    /// A clip in her voice. A chime is not her line: it is never played for it, nor used as the iPhone's sound
+    /// (review B1); the Watch then reads the line with the system voice, the iPhone uses the default sound.
+    public static func isSpoken(_ clip: HourlyClipMeta) -> Bool { clip.voice == spokenVoice }
+
+    /// The newest clip in her voice made for exactly this hour (an instant: after a zone change an old clip never
+    /// matches). Chime clips are ignored.
     public static func clip(for hour: Date, in clips: [HourlyClipMeta]) -> HourlyClipMeta? {
-        clips.filter { abs($0.hourStart - hour.timeIntervalSince1970) < 1 }.max { $0.timestamp < $1.timestamp }
+        clips.filter { isSpoken($0) && abs($0.hourStart - hour.timeIntervalSince1970) < 1 }.max { $0.timestamp < $1.timestamp }
     }
 
     /// Would her voice be heard this hour? M3's plan says whether the hour notifies at all; the policy adds the voice
@@ -117,6 +125,44 @@ public enum HourlyRuntime {
         }
     }
 
+    // MARK: the iPhone's own hours (review B2-B4)
+
+    /// The iPhone's hourly notifications. The iPhone books its own hours ahead (launch, foreground, its background
+    /// refresh, each Watch report), so a Watch that dies or is left at home still leaves an hourly (criterion 8):
+    /// - every planned hour while it is the speaker (Watch charging = off the wrist, not paired, or silent for 2 h);
+    /// - otherwise only hours from 2 h after the Watch's last on-wrist report (or after now, never heard from it):
+    ///   each fresh report pushes the start out, and the caller removes the nearer ones as stale ids. The cost: a
+    ///   Watch whose reports stop reaching the iPhone gets both, the Watch's own and the iPhone's (mirrored to it).
+    /// Snooze / Mute Today: the newer of the Watch's (in its report) and the iPhone's own.
+    public static func phoneNotifications(now: Date, hours: Int, calendar: Calendar, clock: HourClock, settings: AmikaSettings,
+                                          phoneMute: HourlyMute?, digest: HourlyDigestInfo?, watchPaired: Bool,
+                                          watchAppInstalled: Bool, lastReport: WatchStateReport?) -> [HourlyNotification] {
+        let mute = [lastReport?.mute, phoneMute].compactMap { $0 }.reduce(nil as HourlyMute?) { a, b in a.map { HourlyMute.latest($0, b) } ?? b }
+        let notes = HourlyNotificationPlan.notifications(after: now, hours: hours, calendar: calendar, clock: clock,
+                                                         settings: settings, mute: mute, digest: digest)
+        let from: Date
+        if speaker(watchPaired: watchPaired, watchAppInstalled: watchAppInstalled, lastReport: lastReport, now: now) == .phone {
+            from = .distantPast
+        } else {
+            let reportedAt = lastReport.map { Date(timeIntervalSince1970: $0.timestamp) } ?? now
+            from = reportedAt.addingTimeInterval(watchReportStaleAfter)
+        }
+        return notes.filter { $0.fireDate >= from }
+    }
+
+    /// When the digest was last confirmed by the Bridge: a failed refresh keeps the old time, so a digest from 9am
+    /// is not read out at 6pm as current (spec 4.4 "Do NOT show stale as fresh"). Nil until one has been fetched.
+    public static func digestConfirmedAt(previous: Date?, refreshSucceeded: Bool, now: Date) -> Date? {
+        refreshSucceeded ? now : previous
+    }
+
+    /// Whether she speaks at this hour (the policy's voice rules: voice off, haptics only, VoiceOver, workout, mute,
+    /// quiet hours). Used when the hourly arrives with the app open or is tapped (review non-blocking 1).
+    public static func speaksAt(_ hour: Date, calendar: Calendar, settings: AmikaSettings, mute: HourlyMute?,
+                                conditions: DeviceConditions) -> Bool {
+        HourlyPolicy.decide(at: hour, calendar: calendar, settings: settings, mute: mute, conditions: conditions, needsReply: 0).speak
+    }
+
     // MARK: who speaks
 
     /// The Watch speaks unless it is on its charger (the only public sign it is off the wrist, docs/HOURLY.md 1d),
@@ -147,7 +193,21 @@ public struct HourlyClipRequest: Codable, Sendable, Equatable {
         let formatter = ISO8601DateFormatter()
         formatter.timeZone = timeZone
         formatter.formatOptions = [.withInternetDateTime]
-        self.init(text: String(text.prefix(300)), hour: formatter.string(from: hour))
+        self.init(text: Self.cut(text), hour: formatter.string(from: hour))
+    }
+
+    /// The Bridge allows 300 code points (pydantic counts Python str length). Cut on a grapheme boundary at or
+    /// under that, so a flag emoji is never split (review non-blocking 6).
+    static func cut(_ text: String, limit: Int = 300) -> String {
+        guard text.unicodeScalars.count > limit else { return text }
+        var out = "", count = 0
+        for character in text {
+            let n = character.unicodeScalars.count
+            if count + n > limit { break }
+            out.append(character)
+            count += n
+        }
+        return out
     }
 }
 

@@ -1,38 +1,59 @@
 // NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Verify with xcodebuild on a Mac.
+import BackgroundTasks
 import Foundation
 import UserNotifications
 import WatchConnectivity
 import AmikaCore
 
-/// The iPhone's half of the hourly (docs/HOURLY.md section 2). When the Watch reports in (its background refresh at
-/// about :45 sends `watch_state`, which wakes this app), the iPhone:
-/// 1. refreshes the digest (which also goes to the Watch),
-/// 2. asks the Bridge for the next hour's line in her voice (`POST /hourly/clip`, a WAV under 30 s),
-/// 3. sends the clip to the Watch with `transferFile` (played there when the hourly is tapped: watchOS has no
-///    custom notification sounds, 1a),
-/// 4. and when the Watch is on its charger, silent for 2 hours or absent (`HourlyRuntime.speaker`), schedules its own
-///    notification for that hour with the clip as its sound: she speaks from the iPhone (spec 13 criterion 8).
-///    Otherwise it removes that notification, so the Watch's own hourly is not doubled by a mirrored one.
-/// Clips live in Library/Sounds (where UNNotificationSound(named:) looks) only until their hour has passed.
+/// The iPhone's half of the hourly (docs/HOURLY.md section 2, review docs/reviews/v15-hourly.md B1-B4).
+/// It runs at launch, when the app comes to the foreground, at its own background refresh (BGAppRefreshTask, spec
+/// 18.6) and whenever the Watch reports in (`watch_state`, sent at the Watch's wake at about :45). Each run:
+/// 1. refreshes the digest (which also goes to the Watch) and notes when the Bridge last answered,
+/// 2. asks the Bridge for the next hour's line in her voice (`POST /hourly/clip`); a chime ("tone") is dropped,
+/// 3. sends a voiced clip to the Watch with `transferFile` (played there when the hourly is tapped),
+/// 4. books the iPhone's own hours ahead (`HourlyRuntime.phoneNotifications`): every hour while the Watch is off the
+///    wrist, absent or silent for 2 h, else only hours from 2 h after its last on-wrist report, so a Watch that dies
+///    still leaves an hourly here; the clip, when there is one, is the sound: she speaks from the iPhone (criterion 8).
+/// Snooze / Mute Today from the Watch (in its report) or from the iPhone's own notification silence these hours.
 @MainActor
-final class HourlyClipRenderer {
+final class HourlyClipRenderer: NSObject {
     static let shared = HourlyClipRenderer()
+    static let refreshIdentifier = "amika-hourly-phone-refresh"
+    static let hoursAhead = 12
 
     private static let reportKey = "amika.watchState"
     private static let clipsKey = "amika.phoneHourlyClips"
+    private static let muteKey = "amika.phoneHourlyMute"
+    private static let digestAtKey = "amika.phoneDigestConfirmedAt"
+    private static let runsKey = "amika.phoneHourlyRefreshRuns"
     private weak var model: PhoneModel?
     private(set) var lastReport: WatchStateReport?
     private(set) var clips: [HourlyClipMeta] = []
-    private var rendering = false
+    private(set) var mute: HourlyMute?
+    /// When the Bridge last answered a digest request (review B4): the digest's age, not "now".
+    private(set) var digestConfirmedAt: Date?
+    private var running = false
 
-    init() {
+    override init() {
+        super.init()
         let defaults = UserDefaults.standard
         lastReport = (defaults.dictionary(forKey: Self.reportKey)).flatMap(WatchStateReport.init(dictionary:))
         clips = (defaults.array(forKey: Self.clipsKey) as? [[String: Any]] ?? []).compactMap(HourlyClipMeta.init(dictionary:))
+        if let data = defaults.data(forKey: Self.muteKey) { mute = try? JSONDecoder().decode(HourlyMute.self, from: data) }
+        digestConfirmedAt = defaults.object(forKey: Self.digestAtKey) as? Date
     }
 
+    /// At launch. Sets the notification delegate (actions and foreground presentation of the iPhone's hourly) and
+    /// adds the hourly category next to any others, then books the hours.
     func attach(_ model: PhoneModel) {
         self.model = model
+        let center = UNUserNotificationCenter.current()
+        if center.delegate == nil { center.delegate = self }
+        guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
+        Task {
+            await addCategory()
+            await prepareNextHour()
+        }
     }
 
     static var soundsDirectory: URL {
@@ -40,7 +61,7 @@ final class HourlyClipRenderer {
         return library.appendingPathComponent("Sounds", isDirectory: true)
     }
 
-    /// A `watch_state` from the Watch (charging = off the wrist, docs/HOURLY.md 1d).
+    /// A `watch_state` from the Watch (charging = off the wrist, docs/HOURLY.md 1d; plus its Snooze / Mute).
     func watchReported(_ report: WatchStateReport) {
         if let last = lastReport, last.timestamp > report.timestamp { return }  // an older one arrived late
         lastReport = report
@@ -48,44 +69,68 @@ final class HourlyClipRenderer {
         Task { await prepareNextHour() }
     }
 
-    /// Steps 1-4 above. Safe to call often: it renders an hour once.
+    /// The iPhone's background refresh (spec 18.6): book the next one first, then run.
+    func backgroundRefresh(now: Date = Date()) async {
+        let runs = recentRuns().filter { now.timeIntervalSince($0) < 3600 } + [now]
+        UserDefaults.standard.set(runs.map(\.timeIntervalSince1970), forKey: Self.runsKey)
+        scheduleNextRefresh(now: now)
+        await prepareNextHour(now: now)
+    }
+
+    func scheduleNextRefresh(now: Date = Date()) {
+        let request = BGAppRefreshTaskRequest(identifier: Self.refreshIdentifier)
+        request.earliestBeginDate = BackgroundRefreshPlanner.nextRefresh(
+            after: now, device: .phone, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, recentRuns: recentRuns(),
+            calendar: .current)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
+    /// Steps 1-4 above. Safe to call often: it renders an hour once and re-books the same ids.
     func prepareNextHour(now: Date = Date()) async {
-        guard let model, !rendering else { return }
-        rendering = true
-        defer { rendering = false }
-        cleanUp(now: now)
+        guard let model, !running else { return }
+        running = true
+        defer { running = false }
         await model.refreshDigest()
+        digestConfirmedAt = HourlyRuntime.digestConfirmedAt(previous: digestConfirmedAt, refreshSucceeded: model.digestError == nil,
+                                                            now: now)
+        UserDefaults.standard.set(digestConfirmedAt, forKey: Self.digestAtKey)
         let calendar = Calendar.current
-        let settings = model.settings
-        let speaker = self.speaker(now: now)
-        let digest = model.digest.map { HourlyDigestInfo(summary: $0.summary, needsReplyCount: $0.needsReplyCount, receivedAt: now) }
-        if let hour = HourlyRuntime.hourToRender(now: now, calendar: calendar, settings: settings, mute: nil, existing: clips),
+        let mute = effectiveMute()
+        if let hour = HourlyRuntime.hourToRender(now: now, calendar: calendar, settings: model.settings, mute: mute, existing: clips),
            let note = HourlyNotificationPlan.notifications(after: now, hours: 1, calendar: calendar, clock: HourClock.preferred(),
-                                                           settings: settings, mute: nil, digest: digest).first,
+                                                           settings: model.settings, mute: mute, digest: digestInfo()).first,
            note.fireDate == hour {
             await render(hour: hour, text: note.body, digestId: model.digest?.digestId ?? "", model: model)
         }
-        await schedulePhoneHour(now: now, speaker: speaker)
+        let planned = await schedulePhoneHours(now: now)
+        cleanUp(now: now, plannedHours: planned + HourlySchedule.hoursAhead(after: now, count: 2, calendar: calendar))
+        scheduleNextRefresh(now: now)
     }
 
-    func speaker(now: Date) -> HourlySpeaker {
-        let session = WCSession.default
-        let active = session.activationState == .activated
-        return HourlyRuntime.speaker(watchPaired: active && session.isPaired, watchAppInstalled: active && session.isWatchAppInstalled,
-                                     lastReport: lastReport, now: now)
+    private func digestInfo() -> HourlyDigestInfo? {
+        guard let digest = model?.digest, let at = digestConfirmedAt else { return nil }
+        return HourlyDigestInfo(summary: digest.summary, needsReplyCount: digest.needsReplyCount, receivedAt: at)
+    }
+
+    /// The newer of the Watch's mute (in its report) and the iPhone's own.
+    private func effectiveMute() -> HourlyMute? {
+        [lastReport?.mute, mute].compactMap { $0 }.reduce(nil as HourlyMute?) { a, b in a.map { HourlyMute.latest($0, b) } ?? b }
     }
 
     private func render(hour: Date, text: String, digestId: String, model: PhoneModel) async {
         do {
             let request = HourlyClipRequest(text: text, hour: hour, timeZone: .current)
             let response = try await model.client().hourlyClip(request)
-            guard let wav = response.wav else { return }
+            // A chime is not her line (review B1): no clip, so the Watch reads the line with the system voice and the
+            // iPhone's notification uses the default sound.
+            guard response.voice == HourlyRuntime.spokenVoice, let wav = response.wav else { return }
             let name = HourlyRuntime.clipFileName(for: hour)
             try FileManager.default.createDirectory(at: Self.soundsDirectory, withIntermediateDirectories: true)
             let url = Self.soundsDirectory.appendingPathComponent(name)
             try wav.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            let meta = HourlyClipMeta(id: UUID().uuidString, timestamp: now(), hourStart: hour.timeIntervalSince1970, fileName: name,
-                                      text: text, durationMs: response.durationMs, voice: response.voice, digestId: digestId)
+            let meta = HourlyClipMeta(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, hourStart: hour.timeIntervalSince1970,
+                                      fileName: name, text: text, durationMs: response.durationMs, voice: response.voice,
+                                      digestId: digestId)
             clips.removeAll { $0.fileName == name }
             clips.append(meta)
             save()
@@ -99,60 +144,131 @@ final class HourlyClipRenderer {
         }
     }
 
-    /// The iPhone's own notification for the next hour: only when it is the speaker, with her clip as the sound.
-    /// M3's HourlyNotificationPlan decides whether the hour notifies (quiet hours, toggles) and its text.
-    private func schedulePhoneHour(now: Date, speaker: HourlySpeaker) async {
-        guard let model else { return }
+    /// Books the iPhone's own hours (review B2) and removes those no longer wanted. Returns their hours.
+    private func schedulePhoneHours(now: Date) async -> [Date] {
+        guard let model else { return [] }
         let center = UNUserNotificationCenter.current()
-        let pending = await center.pendingNotificationRequests().map(\.identifier)
         let calendar = Calendar.current
-        var note: HourlyNotification?
-        if speaker == .phone {
-            let digest = model.digest.map { HourlyDigestInfo(summary: $0.summary, needsReplyCount: $0.needsReplyCount, receivedAt: now) }
-            note = HourlyNotificationPlan.notifications(after: now, hours: 1, calendar: calendar, clock: HourClock.preferred(),
-                                                        settings: model.settings, mute: nil, digest: digest).first
-        }
-        let id = note.map { HourlyRuntime.phoneIdentifier(for: $0.fireDate) }
-        center.removePendingNotificationRequests(withIdentifiers: HourlyRuntime.staleIdentifiers(
-            pending: pending, keep: id.map { [$0] } ?? [], phone: true))
-        guard let note, let id else { return }
+        let session = WCSession.default
+        let active = session.activationState == .activated
+        let notes = HourlyRuntime.phoneNotifications(
+            now: now, hours: Self.hoursAhead, calendar: calendar, clock: HourClock.preferred(), settings: model.settings,
+            phoneMute: mute, digest: digestInfo(), watchPaired: active && session.isPaired,
+            watchAppInstalled: active && session.isWatchAppInstalled, lastReport: lastReport)
+        let ids = notes.map { HourlyRuntime.phoneIdentifier(for: $0.fireDate) }
+        let pending = await center.pendingNotificationRequests().map(\.identifier)
+        center.removePendingNotificationRequests(withIdentifiers: HourlyRuntime.staleIdentifiers(pending: pending, keep: ids, phone: true))
+        guard !notes.isEmpty else { return [] }
         _ = try? await center.requestAuthorization(options: [.alert, .sound])
-        let speaks = HourlyRuntime.speaks(note, calendar: calendar, settings: model.settings, mute: nil,
-                                          conditions: DeviceConditions(lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled))
-        let content = UNMutableNotificationContent()
-        content.title = note.title
-        content.body = HourlyRuntime.body(for: note, clips: clips)
-        switch HourlyRuntime.sound(for: note, speaks: speaks, clips: clips, customSounds: true) {
-        case .clip(let fileName): content.sound = UNNotificationSound(named: UNNotificationSoundName(fileName))
-        case .systemDefault: content.sound = .default
-        case .silent: content.sound = nil
+        let conditions = DeviceConditions(lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
+        for (note, id) in zip(notes, ids) {
+            let speaks = HourlyRuntime.speaks(note, calendar: calendar, settings: model.settings, mute: effectiveMute(),
+                                              conditions: conditions)
+            let content = UNMutableNotificationContent()
+            content.title = note.title
+            content.body = HourlyRuntime.body(for: note, clips: clips)
+            switch HourlyRuntime.sound(for: note, speaks: speaks, clips: clips, customSounds: true) {
+            case .clip(let fileName): content.sound = UNNotificationSound(named: UNNotificationSoundName(fileName))
+            case .systemDefault: content.sound = .default
+            case .silent: content.sound = nil
+            }
+            content.categoryIdentifier = note.categoryIdentifier
+            content.threadIdentifier = note.threadIdentifier
+            content.userInfo = ["hour_start": note.fireDate.timeIntervalSince1970]
+            let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: note.fireDate)
+            try? await center.add(UNNotificationRequest(identifier: id, content: content,
+                                                        trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
         }
-        // The category's actions (Open Digest, Snooze 1h, Mute Hourly Today) are registered by the alerts piece's
-        // Notifications.swift: setNotificationCategories replaces the whole set, so it is set in one place only.
-        content.categoryIdentifier = note.categoryIdentifier
-        content.threadIdentifier = note.threadIdentifier
-        content.userInfo = ["hour_start": note.fireDate.timeIntervalSince1970]
-        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: note.fireDate)
-        let request = UNNotificationRequest(identifier: id, content: content,
-                                            trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
-        try? await center.add(request)
+        return notes.map(\.fireDate)
+    }
+
+    /// The hourly's actions (Open Digest / Snooze 1h / Mute Hourly Today), added to whatever categories exist:
+    /// setNotificationCategories replaces the whole set, so the others are kept.
+    private func addCategory() async {
+        let center = UNUserNotificationCenter.current()
+        let existing = await center.notificationCategories()
+        guard !existing.contains(where: { $0.identifier == HourlyNotification.categoryIdentifier }) else { return }
+        let actions = HourlyNotificationAction.allCases.map { action in
+            UNNotificationAction(identifier: action.rawValue, title: action.title,
+                                 options: action.opensApp ? [.foreground] : action == .muteToday ? [.destructive] : [])
+        }
+        center.setNotificationCategories(existing.union([UNNotificationCategory(identifier: HourlyNotification.categoryIdentifier,
+                                                                                actions: actions, intentIdentifiers: [])]))
+    }
+
+    /// An action on the iPhone's hourly: Snooze / Mute apply here at once (spec 16.3).
+    func handle(action identifier: String) async {
+        guard let action = HourlyNotificationAction(rawValue: identifier) else { return }
+        if action == .openDigest { await model?.refreshDigest() }
+        let new = HourlyNotificationPlan.apply(action, now: Date(), calendar: .current, mute: effectiveMute())
+        guard new != effectiveMute() else { return }
+        mute = new
+        if let data = try? JSONEncoder().encode(new) { UserDefaults.standard.set(data, forKey: Self.muteKey) }
+        _ = await schedulePhoneHours(now: Date())
     }
 
     /// Clips are deleted once their hour has passed (docs/HOURLY.md: they live only until played).
-    private func cleanUp(now: Date) {
+    private func cleanUp(now: Date, plannedHours: [Date]) {
         let dir = Self.soundsDirectory
         let files = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
-        let upcoming = HourlySchedule.hoursAhead(after: now, count: 2, calendar: .current)
-        let doomed = HourlyRuntime.clipsToDelete(files: files, clips: clips, now: now, plannedHours: upcoming)
+        let doomed = HourlyRuntime.clipsToDelete(files: files, clips: clips, now: now, plannedHours: plannedHours)
         for name in doomed { try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
         let gone = Set(doomed)
         clips.removeAll { gone.contains($0.fileName) }
         save()
     }
 
+    /// For the app's Delete All (spec 20.x, review 12): clips, their lines, the mute, the Watch report and the
+    /// pending hourly notifications that carry the line.
+    func wipe() async {
+        let center = UNUserNotificationCenter.current()
+        let pending = await center.pendingNotificationRequests().map(\.identifier)
+        center.removePendingNotificationRequests(withIdentifiers: pending.filter { $0.hasPrefix(HourlyRuntime.phonePrefix) })
+        try? FileManager.default.removeItem(at: Self.soundsDirectory)
+        clips = []
+        mute = nil
+        lastReport = nil
+        digestConfirmedAt = nil
+        for key in [Self.reportKey, Self.clipsKey, Self.muteKey, Self.digestAtKey, Self.runsKey] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }
+
+    private func recentRuns() -> [Date] {
+        (UserDefaults.standard.array(forKey: Self.runsKey) as? [Double] ?? []).map(Date.init(timeIntervalSince1970:))
+    }
+
     private func save() {
         UserDefaults.standard.set(clips.map { $0.dictionary() }, forKey: Self.clipsKey)
     }
+}
 
-    private func now() -> TimeInterval { Date().timeIntervalSince1970 }
+extension HourlyClipRenderer: UNUserNotificationCenterDelegate {
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        let action = response.actionIdentifier
+        let done = PhoneCompletion(completionHandler)
+        guard response.notification.request.content.categoryIdentifier == HourlyNotification.categoryIdentifier else {
+            done.call()
+            return
+        }
+        Task { @MainActor in
+            await HourlyClipRenderer.shared.handle(action: action)
+            done.call()
+        }
+    }
+
+    /// The iPhone's hourly while the app is open: shown and sounded (her clip) as when it is closed (review 8).
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        // Other categories keep the system's default for an open app (not shown), as before this delegate existed.
+        let hourly = notification.request.content.categoryIdentifier == HourlyNotification.categoryIdentifier
+        completionHandler(hourly ? [.banner, .list, .sound] : [])
+    }
+}
+
+/// The delegate's completion handler, carried into the main-actor task that finishes the action.
+private struct PhoneCompletion: @unchecked Sendable {
+    let call: () -> Void
+    init(_ call: @escaping () -> Void) { self.call = call }
 }

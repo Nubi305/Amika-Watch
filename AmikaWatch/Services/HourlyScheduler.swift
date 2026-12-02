@@ -31,6 +31,10 @@ final class HourlyScheduler: NSObject {
     var onOpenDigest: (@MainActor () -> Void)?
     /// Set by the view model: what the plan is built from.
     var inputs: (@MainActor () -> (settings: AmikaSettings, digest: HourlyDigestInfo?))?
+    /// Set by the view model: true while a Talk turn is in progress (its audio session must not be touched).
+    var isTalking: (@MainActor () -> Bool)?
+    /// The re-plan in progress: runs are chained, so an older one never re-adds an hour a newer one removed (review 5).
+    private var replanTask: Task<Void, Never>?
 
     override init() {
         super.init()
@@ -61,7 +65,18 @@ final class HourlyScheduler: NSObject {
     // MARK: plan (M3's HourlyNotificationPlan; clips from HourlyRuntime)
 
     /// Rebuilds the next hours' notifications. Silent hours get none; old ones of ours are removed.
-    func replan(now: Date = Date()) async {
+    /// Called from many places (digest, settings, clips, zone change, actions, wakes): one run at a time, in order.
+    func replan(now: Date? = nil) async {
+        let previous = replanTask
+        let task = Task { @MainActor in
+            await previous?.value
+            await self.replanNow(now: now ?? Date())
+        }
+        replanTask = task
+        await task.value
+    }
+
+    private func replanNow(now: Date) async {
         guard let inputs = inputs?() else { return }
         let calendar = Calendar.current
         let notes = HourlyNotificationPlan.notifications(after: now, hours: Self.hoursAhead, calendar: calendar,
@@ -102,8 +117,7 @@ final class HourlyScheduler: NSObject {
     func backgroundRefresh(now: Date = Date()) async {
         recordRun(now)
         scheduleNextRefresh(now: now)  // first, so a task cut short still leaves the next one booked
-        reportWatchState()
-        requestDigest()
+        reportWatchState()  // the iPhone answers with a fresh digest and the next clip (no digest request needed here)
         await replan(now: now)
     }
 
@@ -124,14 +138,16 @@ final class HourlyScheduler: NSObject {
         UserDefaults.standard.set(kept.map(\.timeIntervalSince1970), forKey: Self.runsKey)
     }
 
-    /// Charging = off the wrist (the only public sign, 1d): the iPhone then speaks the hour (criterion 8).
-    /// sendMessage wakes the iPhone app; without a link it is queued with transferUserInfo.
+    /// Charging = off the wrist (the only public sign, 1d): the iPhone then speaks the hour (criterion 8). Also carries
+    /// Snooze / Mute Today, so the iPhone's own hours obey them (review B3). sendMessage reaches the iPhone app only
+    /// while the Watch side is reachable (not measured from a background wake); otherwise transferUserInfo, which is
+    /// delivered when the iPhone app next runs.
     func reportWatchState() {
         let device = WKInterfaceDevice.current()
         let charging = device.batteryState == .charging || device.batteryState == .full
         let level = device.batteryLevel >= 0 ? Double(device.batteryLevel) : nil
         let report = WatchStateReport(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, charging: charging,
-                                      batteryLevel: level).dictionary()
+                                      batteryLevel: level, mute: mute).dictionary()
         let session = WCSession.default
         guard session.activationState == .activated else { return }
         if session.isReachable {
@@ -141,16 +157,18 @@ final class HourlyScheduler: NSObject {
         }
     }
 
-    private func requestDigest() {
-        WatchConnectivityManager.shared.sendOrQueue(.digestRequest(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
-    }
-
     // MARK: her voice on tap
 
-    /// The user tapped the hourly (or it arrived with the app open): her clip, else the system voice reads the line.
-    func speak(hour: Date, text: String) {
+    /// The user tapped the hourly (`arrived: false`) or it arrived with the app open (`arrived: true`): her clip in
+    /// her voice, else the system voice reads the line. Only when the hour's policy lets her speak (voice off,
+    /// haptics only, VoiceOver, workout...; on arrival also Snooze / Mute), and never over a Talk turn (review 1).
+    func speak(hour: Date, text: String, arrived: Bool) {
         let settings = inputs?().settings ?? AmikaSettings()
-        guard settings.voice else { return }
+        let conditions = DeviceConditions(lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+                                          voiceOverRunning: WKAccessibilityIsVoiceOverRunning())
+        guard HourlyRuntime.speaksAt(hour, calendar: .current, settings: settings, mute: arrived ? mute : nil,
+                                     conditions: conditions),
+              isTalking?() != true else { return }
         if HourlyVoiceClips.shared.play(hour: hour) { return }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
@@ -162,7 +180,7 @@ final class HourlyScheduler: NSObject {
 
     func handle(action identifier: String, hour: Date, text: String) async {
         if identifier == UNNotificationDefaultActionIdentifier {
-            speak(hour: hour, text: text)
+            speak(hour: hour, text: text, arrived: false)
             return
         }
         guard let action = HourlyNotificationAction(rawValue: identifier) else { return }
@@ -171,8 +189,22 @@ final class HourlyScheduler: NSObject {
         if new != mute {
             mute = new
             if let data = try? JSONEncoder().encode(new) { UserDefaults.standard.set(data, forKey: Self.muteKey) }
+            reportWatchState()  // the iPhone's own hours obey it too (review B3)
         }
         await replan()
+    }
+}
+
+extension HourlyScheduler {
+    /// For the app's Delete All (review 12): pending hourlies (they carry the line), clips, mute and wake history.
+    func wipe() async {
+        let pending = await center.pendingNotificationRequests().map(\.identifier)
+        center.removePendingNotificationRequests(withIdentifiers: HourlyRuntime.staleIdentifiers(pending: pending, keep: [], phone: false))
+        HourlyVoiceClips.shared.wipe()
+        mute = nil
+        lastPlan = []
+        UserDefaults.standard.removeObject(forKey: Self.muteKey)
+        UserDefaults.standard.removeObject(forKey: Self.runsKey)
     }
 }
 
@@ -184,8 +216,12 @@ extension HourlyScheduler: UNUserNotificationCenterDelegate {
         let hour = Date(timeIntervalSince1970: content.userInfo["hour_start"] as? Double ?? Date().timeIntervalSince1970)
         let action = response.actionIdentifier
         let text = content.body
-        Task { @MainActor in await HourlyScheduler.shared.handle(action: action, hour: hour, text: text) }
-        completionHandler()
+        // Completion only once the action is applied (Snooze / Mute re-plan before the app is suspended, review 3).
+        let done = UncheckedCompletion(completionHandler)
+        Task { @MainActor in
+            await HourlyScheduler.shared.handle(action: action, hour: hour, text: text)
+            done.call()
+        }
     }
 
     /// The hour arrives while the app is open: show it and let her say it right away.
@@ -195,9 +231,15 @@ extension HourlyScheduler: UNUserNotificationCenterDelegate {
         guard content.categoryIdentifier == HourlyNotification.categoryIdentifier else { completionHandler([.banner, .sound]); return }
         let hour = Date(timeIntervalSince1970: content.userInfo["hour_start"] as? Double ?? Date().timeIntervalSince1970)
         let text = content.body
-        Task { @MainActor in HourlyScheduler.shared.speak(hour: hour, text: text) }
+        Task { @MainActor in HourlyScheduler.shared.speak(hour: hour, text: text, arrived: true) }
         completionHandler([.banner])
     }
+}
+
+/// The delegate's completion handler, carried into the main-actor task that finishes the action.
+private struct UncheckedCompletion: @unchecked Sendable {
+    let call: () -> Void
+    init(_ call: @escaping () -> Void) { self.call = call }
 }
 
 /// The planned hours, for the user and for the UI test (`-AmikaUITest -AmikaHourlyList`, fixed clock).

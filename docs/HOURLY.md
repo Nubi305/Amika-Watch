@@ -105,36 +105,40 @@ the Watch is on Silent) plus the text. She speaks when the user taps the notific
 
 ## 2. The design that follows
 
-| At :00 | Watch on the wrist | Watch on its charger (or silent for 2 h) |
+| At :00 | Watch on the wrist | Watch on its charger, absent, or no on-wrist report for 2 h |
 |---|---|---|
 | Who notifies | The Watch's own local notification (Watch-only routing, 1f) | The iPhone's local notification |
-| Sound | System default: tap + chime (1a: no custom sound on watchOS) | **Her voice clip** as the notification sound (`UNNotificationSound(named:)` from the iPhone's Library/Sounds, WAV under 30 s) |
+| Sound | System default: tap + chime (1a: no custom sound on watchOS) | **Her voice clip** as the notification sound (`UNNotificationSound(named:)` from the iPhone's Library/Sounds, WAV under 30 s), **only once a TTS is plugged into the Bridge**; until then the default sound |
 | Text | "It's 3pm. You have 2 that need you: Sarah about dinner." | the same |
-| Her voice on the Watch | **On tap.** The notification opens the app, which plays that hour's pre-rendered clip at once from the Watch's own copy (no round trip). If there is no clip, it falls back to her live line or the system voice. | — |
-| Actions | Open Digest · Snooze 1h · Mute Today (category `amika-hourly`) | the same |
+| Her voice on the Watch | **On tap.** The notification opens the app, which plays that hour's pre-rendered clip in her voice from the Watch's own copy (no round trip). With no voiced clip (no TTS yet: the Bridge sends a chime, which is ignored) the system voice reads the line. | — |
+| Actions | Open Digest · Snooze 1h · Mute Today (category `amika.hourly`) | the same; a Snooze/Mute on either device silences both |
 
 **So, plainly: at :00 the Watch taps and shows the line; Amika speaks on the Watch when the user taps it.** She speaks
-by herself at :00 only on the iPhone, when the Watch is off the wrist. Criterion #2 as written ("speaks at :00 on the
+by herself at :00 only on the iPhone, when the Watch is off the wrist, and only once a TTS is plugged into the Bridge:
+no piece provides one yet (`bridge/hourly_voice.py`), so today it is the default sound with the line as text. Criterion #2 as written ("speaks at :00 on the
 Watch speaker") is **not achievable** with public watchOS APIs. That gap is the user's to accept, or to trade for the
 smart-alarm option below.
 
 Flow, every hour:
 1. At each wake booked by M3's `BackgroundRefreshPlanner` (:00/:15/:30/:45, 1 an hour in Low Power; needs Amika
    on the active face, 1c), the Watch's background refresh does the following within its few seconds:
-   - reports `watch_state` (charging, battery) to the iPhone;
-   - asks for a fresh digest;
+   - reports `watch_state` (charging, battery, Snooze/Mute) to the iPhone; the iPhone answers with a fresh digest;
    - re-plans the next 12 hours of notifications with M3's `HourlyNotificationPlan` (quiet hours, snooze, mute,
      toggles, ids, bodies, actions; a silent hour gets no notification, and the complication still updates);
      `HourlyRuntime` adds only the clip parts and the Watch-vs-iPhone speaker;
    - deletes old clips (`clipsToDelete`);
    - schedules the next refresh before it completes (spec 4.4 step 8).
-2. The iPhone (woken by the Watch's message):
-   - fetches the digest;
-   - composes the next hour's line with AmikaCore `TimeText`;
-   - asks the Bridge `POST /hourly/clip` for it in her voice;
-   - `transferFile`s the WAV to the Watch with `hourly_clip` metadata;
-   - if `HourlyRuntime.speaker(...)` says `.phone`, also schedules its own notification for that hour with the clip
-     as the sound. Otherwise it removes it.
+2. The iPhone, at launch, on each return to the foreground, at its own background refresh (BGAppRefreshTask,
+   spec 18.6) and when a Watch report arrives:
+   - fetches the digest and notes when the Bridge last answered (a failed fetch keeps the old time, so an old
+     digest is never read out as fresh);
+   - asks the Bridge `POST /hourly/clip` for the next hour's line in her voice; a chime (`voice: "tone"`) is dropped;
+   - `transferFile`s a voiced WAV to the Watch with `hourly_clip` metadata;
+   - books its own next 12 hours (`HourlyRuntime.phoneNotifications`): all of them while the Watch is off the
+     wrist, absent or silent for 2 h; otherwise only those from 2 h after the Watch's last on-wrist report. Each
+     fresh report pushes that start out and the nearer ones are removed. So a Watch that dies or is left at home
+     still leaves an hourly on the iPhone. The cost: if the Watch's reports stop reaching the iPhone while it is
+     worn, both ring from 2 h on.
 3. The Watch stores the clip under its own Library/Caches. The clip is never put in the notification, since watchOS
    cannot play it there. When the user taps the notification or opens the app within the hour, she says it.
 
@@ -155,7 +159,8 @@ Rejected:
 Every device behaviour above is from documentation, **not measured**:
 - the tap and chime at :00;
 - whether a background refresh at :45 actually happens with Amika on the face;
-- the iPhone waking for `watch_state`;
+- the iPhone waking for `watch_state` (sendMessage reaches it only while the Watch side is reachable; otherwise
+  transferUserInfo, delivered when the iPhone app next runs), and how often its BGAppRefreshTask really runs;
 - `transferFile` arriving before :00;
 - the iPhone playing the clip as the notification sound while the Watch charges;
 - the time from tap to voice.
@@ -191,3 +196,35 @@ iPhone, not the Watch, whenever the iPhone is unlocked and in use. A Watch-sched
 **Watch** schedules its own hourly, and the iPhone schedules one only when `HourlyRuntime.speaker` says `.phone`.
 If the alerts piece's iPhone `HourlyScheduler` schedules every hour, the Watch gets each hour twice whenever the
 iPhone is locked. It should either be gated on `speaker == .phone` or not schedule the hourly at all.
+
+## 5. Review of da772f5 (docs/reviews/v15-hourly.md on the lead branch)
+
+Blocking, each fixed with a test that failed before the fix (`AmikaCore/Tests/AmikaCoreTests/HourlyReviewTests.swift`;
+the run against the old rules failed 6 of 6 tests with 17 issues):
+
+| # | Finding | Fix |
+|---|---|---|
+| B1 | A chime clip played instead of her line | `HourlyRuntime.clip(for:)` returns only `voice == "amika"` clips; the iPhone drops a tone response; the Watch refuses a tone file. Test `aToneClipIsTreatedAsNoClip`. |
+| B2 | The iPhone hourly started only from a Watch report and booked 1 hour | `HourlyRuntime.phoneNotifications` books 12 hours, from 2 h after the last on-wrist report (all of them when off the wrist / absent / stale); run at launch, foreground, BGAppRefreshTask (`amika-hourly-phone-refresh`, Info.plist) and on reports. Test `theIPhonePreBooksHoursTheWatchMayNotCover`. |
+| B3 | The iPhone ignored Snooze/Mute | `WatchStateReport.mute` carries the Watch's mute; the Watch reports at once after an action; the iPhone has its own delegate and category actions; the newer mute wins; `hourToRender` gets the mute. Test `theWatchsMuteSilencesTheIPhone`. |
+| B4 | The digest was stamped "now" | `HourlyRuntime.digestConfirmedAt`: a failed refresh keeps the old time. Test `aDigestKeptAfterAFailedRefreshIsNotReadAsFresh`. |
+
+Non-blocking:
+
+| # | Status |
+|---|---|
+| 1 | Fixed: speaking on arrival or tap follows `HourlyRuntime.speaksAt` (VoiceOver, haptics only, voice off; on arrival also Snooze/Mute) and never during a Talk turn, so Talk's audio session is not touched. Test `speakingOnArrivalFollowsThePolicy`. |
+| 2 | Not changed: M3's rule (`playsSound` = there is a haptic). watchOS has no haptic-only notification sound; `.default` is the only way to get the tap. The 3-tap NEEDS-REPLY pattern cannot be played by a notification; it is the app's when open. |
+| 3 | Fixed: the completion handler is called after the action is applied (Watch and iPhone). |
+| 4 | Fixed by M3's `HourlyNotificationPlan.apply` (since 355e311): Snooze counts from the tap, and it keeps an earlier Mute Today. |
+| 5 | Fixed: Watch re-plans are chained, one at a time in call order. |
+| 6 | Fixed: the request is cut at 300 Unicode scalars on a character boundary. Test `theLineIsCutToThreeHundredScalars`. |
+| 7 | Answered: the TTS interface is a proposal, now said so in `hourly_voice.py` and the README; no resampling. With B1 a chime is never mistaken for her voice. |
+| 8 | Fixed: the iPhone's delegate presents its hourly with sound while the app is open (other categories unchanged). |
+| 9 | Not changed: Open Digest refreshes the digest but does not navigate. Navigation is in WatchViews (not this piece's file). The lead asked for tap-to-hear now, so a default tap speaks. |
+| 10 | Not changed: no complication target exists on the lead branch yet; whoever adds it reloads it at the wake. |
+| 11 | Fixed: the background `requestDigest` is gone; the iPhone answers `watch_state` with a digest push. |
+| 12 | Fixed in part: `HourlyScheduler.wipe()` / `HourlyVoiceClips.wipe()` (Watch) and `HourlyClipRenderer.wipe()` (iPhone) clear clips, lines, mute, report and pending hourlies. No app-side Delete All exists yet to call them. iPhone clips are now cleaned at every run, not only on Watch reports. |
+| 13 | Answered: PhoneServices, WatchConnectivityManager and AmikaPhoneApp are edited, a few lines each, because the receive paths and app entry points live there. The Watch's `setNotificationCategories` is the only Watch registration on the lead branch; the iPhone now adds its category to the existing set. The Watch books background refreshes through M3's planner; if watch-interaction owns that, the hourly's work moves into its wake. |
+| 14 | Done in 355e311: M3's plan and planner are used; `HourlyRuntime.plan/nextRefresh` are gone. |
+| 15 | macOS CI now builds and runs both apps. See the reply to the lead for the run. |

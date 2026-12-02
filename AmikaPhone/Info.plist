@@ -50,6 +50,11 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>amika-hourly-phone-refresh</string>
 	</array>
 </dict>
 </plist>

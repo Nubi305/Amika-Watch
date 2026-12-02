@@ -315,6 +315,7 @@ extension WatchViewModel {
             return (self.settings, snapshot)
         }
         scheduler.onOpenDigest = { [weak self] in self?.refreshDigest() }
+        scheduler.isTalking = { [weak self] in self.map { $0.talk.state != .idle } ?? false }
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
         scheduler.scheduleNextRefresh()
         Task {

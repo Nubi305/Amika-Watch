@@ -86,6 +86,14 @@ final class HourlyVoiceClips: NSObject {
         player = nil
     }
 
+    /// For the app's Delete All (review 12): every clip file and the lines kept with them.
+    func wipe() {
+        stop()
+        try? FileManager.default.removeItem(at: Self.directory)
+        clips = []
+        UserDefaults.standard.removeObject(forKey: Self.indexKey)
+    }
+
     private func save() {
         UserDefaults.standard.set(clips.map { $0.dictionary() }, forKey: Self.indexKey)
     }

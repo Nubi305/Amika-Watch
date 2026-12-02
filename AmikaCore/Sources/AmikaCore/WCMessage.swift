@@ -552,24 +552,37 @@ public struct WatchStateReport: Sendable, Equatable {
     public var charging: Bool
     public var batteryLevel: Double?  // 0...1, nil when unknown
 
-    public init(id: String, timestamp: TimeInterval, charging: Bool, batteryLevel: Double?) {
+    /// The Watch's Snooze 1h / Mute Today (spec 16.3), so the iPhone's own hourly obeys it too (review B3).
+    public var mute: HourlyMute?
+
+    public init(id: String, timestamp: TimeInterval, charging: Bool, batteryLevel: Double?, mute: HourlyMute? = nil) {
         self.id = id
         self.timestamp = timestamp
         self.charging = charging
         self.batteryLevel = batteryLevel
+        self.mute = mute
     }
 
     public func dictionary() -> [String: Any] {
         var d: [String: Any] = ["type": Self.type, "protocol_version": wcProtocolVersion, "id": id, "timestamp": timestamp,
                                 "charging": charging]
         if let batteryLevel { d["battery_level"] = batteryLevel }
+        if let mute {
+            d["mute_updated_at"] = mute.updatedAt.timeIntervalSince1970
+            if let until = mute.snoozedUntil { d["snoozed_until"] = until.timeIntervalSince1970 }
+            if let day = mute.mutedDay { d["muted_day"] = day }
+        }
         return d
     }
 
     public init?(dictionary d: [String: Any]) {
         let r = Reader(d)
         guard r.string("type") == Self.type, let charging = r.bool("charging") else { return nil }
+        let mute = r.double("mute_updated_at").map {
+            HourlyMute(snoozedUntil: r.double("snoozed_until").map(Date.init(timeIntervalSince1970:)), mutedDay: r.string("muted_day"),
+                       updatedAt: Date(timeIntervalSince1970: $0))
+        }
         self.init(id: r.string("id") ?? "", timestamp: r.double("timestamp") ?? 0, charging: charging,
-                  batteryLevel: r.double("battery_level"))
+                  batteryLevel: r.double("battery_level"), mute: mute)
     }
 }
