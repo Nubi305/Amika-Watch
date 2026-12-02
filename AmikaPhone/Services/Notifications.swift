@@ -1,5 +1,6 @@
 // NOT COMPILED HERE (written on Linux; docs/DECISIONS.md D-07). Judged by the macOS CI.
 import AVFoundation
+import Observation
 import Foundation
 import UIKit
 import UserNotifications
@@ -21,6 +22,8 @@ final class AmikaNotifications: NSObject {
 
     private weak var model: PhoneModel?
     private(set) var pendingLook: PendingLook?
+    /// The Look notification the user tapped while the app was still coming to the front.
+    private var tappedLookId: String?
     private let speech = AVSpeechSynthesizerBox()
 
     override init() {
@@ -102,16 +105,28 @@ final class AmikaNotifications: NSObject {
         try? await center.add(UNNotificationRequest(identifier: pending.notificationIdentifier, content: content, trigger: nil))
     }
 
-    /// The app is in front (after the tap, or opened by hand): take the photo for a fresh pending Look and answer the
-    /// Watch with the same id, so even a late answer lands on the Watch's Look screen.
+    /// After a tap on the Look notification: take the photo for that fresh pending Look and answer the Watch with
+    /// the same id, so even a late answer lands on the Watch's Look screen. Review of v15-alerts (privacy): opening
+    /// the app by hand never takes it; only the tap does (`tappedId` is required).
     func answerPendingLook(tappedId: String? = nil) async {
-        guard let model, UIApplication.shared.applicationState == .active,
-              let look = PendingLook.take(pendingLook, tappedId: tappedId, now: Date().timeIntervalSince1970) else { return }
+        guard let tappedId else { return }
+        guard UIApplication.shared.applicationState == .active else {
+            tappedLookId = tappedId  // the tap is still opening the app: answered when it is in front
+            return
+        }
+        tappedLookId = nil
+        guard let model, let look = PendingLook.take(pendingLook, tappedId: tappedId, now: Date().timeIntervalSince1970) else { return }
         clearPendingLook()
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [look.notificationIdentifier])
         var answer = await model.lookNow(camera: look.side, source: .watchButton)
         answer.id = look.id
         PhoneConnectivityManager.shared.send(.lookReply(answer))
+    }
+
+    /// The app came to the front: answer the Look only if its notification was the way in.
+    func answerTappedLook() async {
+        guard let id = tappedLookId else { return }
+        await answerPendingLook(tappedId: id)
     }
 
     private func clearPendingLook() {
@@ -129,8 +144,16 @@ final class AmikaNotifications: NSObject {
         case .approval(let id, let choice):
             SparksModel.shared.attach(model)
             await SparksModel.shared.refresh()
-            if let approval = SparksModel.shared.approvals.first(where: { $0.id == id }) {
-                _ = await SparksModel.shared.decide(approval, choice)
+            // Review of v15-alerts: a failed Approve / Deny says so, as a failed Reply does.
+            guard let approval = SparksModel.shared.approvals.first(where: { $0.id == id }) else {
+                await notifyFailure(choice == .approve ? "Not approved" : "Not denied",
+                                    "Amika couldn't find that request. It may be answered already, or the Bridge is away.")
+                return
+            }
+            let result = await SparksModel.shared.decide(approval, choice)
+            if !result.ok && !result.alreadyHandled {
+                await notifyFailure(choice == .approve ? "Not approved" : "Not denied",
+                                    result.error.isEmpty ? "The Bridge didn't take it. Open Amika to try again." : result.error)
             }
         case .reply(let threadId, let source, let text):
             let item = DigestItem(id: threadId, senderName: "", senderEmail: "", subject: "", snippet: "", urgency: .needsReply,
@@ -147,8 +170,8 @@ final class AmikaNotifications: NSObject {
             speech.speak(found.map { $0.result ?? $0.error ?? "\($0.server) is still working on it." } ?? "I couldn't find that job.")
         case .look(let id):
             await answerPendingLook(tappedId: id)
-        case .open:
-            break  // the app is already in front (`.foreground` actions and taps); its tabs stay where they were
+        case .open(let link):
+            AppNavigator.shared.open(link)  // the app is in front (`.foreground` actions and taps): select the tab
         case .ignore:
             break
         }
@@ -165,6 +188,7 @@ final class AmikaNotifications: NSObject {
     /// Delete All (spec 16.8): the pending Look and the notifications this piece posted.
     func wipe() async {
         clearPendingLook()
+        tappedLookId = nil
         let center = UNUserNotificationCenter.current()
         let ids = await center.deliveredNotifications().map(\.request.identifier).filter {
             $0.hasPrefix(AlertNotificationContent.identifierPrefix) || $0.hasPrefix(PendingLook.notificationIdentifierPrefix)
@@ -214,5 +238,21 @@ final class AVSpeechSynthesizerBox {
 
     func speak(_ text: String) {
         synthesizer.speak(AVSpeechUtterance(string: text))
+    }
+}
+
+/// Which tab the iPhone shows; `amika://` links select one (AmikaCore DeepLink, review of v15-alerts).
+@MainActor
+@Observable
+final class AppNavigator {
+    static let shared = AppNavigator()
+    var tab: PhoneTab = .amika
+
+    func open(_ url: URL) {
+        if let tab = DeepLink.tab(for: url) { self.tab = tab }
+    }
+
+    func open(_ link: String) {
+        if let tab = DeepLink.tab(for: link) { self.tab = tab }
     }
 }

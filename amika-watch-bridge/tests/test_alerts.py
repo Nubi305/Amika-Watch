@@ -64,6 +64,11 @@ def make(tmp_path, env: dict | None = None, at: datetime = datetime(2026, 12, 1,
     return TestClient(app), app.state.ctx, clock, log_dir
 
 
+def no_quiet_hours(ctx) -> None:
+    """Quiet hours off, for cap tests that run at night (proactive alerts are held in quiet hours, lead decision)."""
+    ctx.state["bridge_settings"] = ctx.state["bridge_settings"].model_copy(update={"quiet_hours_enabled": False})
+
+
 def deliver(ctx, alert: Alert):
     return asyncio.run(ctx.state["alerts"].deliver(alert))
 
@@ -167,6 +172,7 @@ def test_quiet_hours_and_focus_downgrade_only_one_step(tmp_path):
 # ------------------------------------------------------------------------------------------------ proactive cap
 def test_proactive_alerts_are_capped_at_two_a_day_and_the_cap_resets_at_local_midnight(tmp_path):
     client, ctx, clock, _ = make(tmp_path, at=datetime(2026, 12, 1, 9, 0, tzinfo=NY))
+    no_quiet_hours(ctx)  # 23:59 and midnight are tested for the cap, not for quiet hours
     hub = ctx.state["alerts"]
     assert hub.proactive_left() == 2
     assert deliver(ctx, Alert(kind="notify", title="t", body="1", proactive=True)).delivered
@@ -200,6 +206,7 @@ def test_cap_counts_the_local_day_across_a_utc_midnight(tmp_path):
 ])
 def test_cap_holds_on_dst_days(tmp_path, day, times):
     _, ctx, clock, _ = make(tmp_path)
+    no_quiet_hours(ctx)  # the DST hours are at night
     results = []
     for t in times:
         clock.at = datetime.fromisoformat(t)
@@ -239,7 +246,8 @@ def test_bark_self_hosted_plain_sends_the_alert_and_a_call_rings(tmp_path):
     sent = bark.requests[0]
     assert sent["url"] == "http://127.0.0.1:8080/push"
     assert sent["json"] == {"device_key": "devkey123", "title": "Job done", "body": "The trip plan is ready.", "group": "Amika",
-                            "level": "timeSensitive", "call": "1", "url": "amika://sparks", "id": result.alert_id}
+                            "level": "timeSensitive", "call": "1", "url": "amika://sparks", "id": result.alert_id,
+                            "isArchive": "0"}
     deliver(ctx, Alert(kind="passive", title="t", body="b"))
     assert bark.requests[1]["json"]["level"] == "passive" and "call" not in bark.requests[1]["json"]
 
@@ -258,7 +266,7 @@ def test_bark_encryption_end_to_end(tmp_path, key, mode, decrypt, iv_len):
     assert b"Sarah" not in bark.raw[0] and b"Dinner" not in bark.raw[0] and b"timeSensitive" not in bark.raw[0]
     inner = json.loads(decrypt(outer["ciphertext"], key, outer["iv"]))
     assert inner == {"title": "Sarah needs you", "body": "Dinner at 7? Reply from the Watch.", "group": "Amika",
-                     "level": "timeSensitive", "call": "1", "url": "amika://home", "id": result.alert_id}
+                     "level": "timeSensitive", "call": "1", "url": "amika://home", "id": result.alert_id, "isArchive": "0"}
     assert bark.requests[1]["json"]["iv"] != outer["iv"]  # a fresh IV per push
 
 
@@ -275,7 +283,7 @@ def test_public_bark_without_a_key_gets_only_the_kind(tmp_path):
                         bark=bark)
     deliver(ctx, Alert(kind="notify", title="Sarah needs you", body="Dinner at 7?", deep_link="amika://digest/mock-g-1"))
     assert bark.requests[0]["json"] == {"device_key": "devkey123", "title": "Amika", "body": "Amika: notify", "group": "Amika",
-                                        "level": "active"}
+                                        "level": "active", "isArchive": "0"}
     deliver(ctx, Alert(kind="call", title="x", body="y"))
     assert bark.requests[1]["json"]["body"] == "Amika: call" and bark.requests[1]["json"]["call"] == "1"
 
@@ -382,6 +390,7 @@ def test_a_senders_own_earlier_expires_at_wins_and_a_bad_one_is_ignored(tmp_path
     asyncio.run(hub.deliver(Alert(kind="notify", title="t", body="bad", data={"expires_at": "soon"})))
     listed = {a["body"]: a for a in client.get("/alerts", headers=AUTH).json()["alerts"]}
     assert parse_time(listed["Quiet hours are starting"]["expires_at"]) == datetime(2026, 12, 2, 4, 30, tzinfo=timezone.utc)
-    for body in ("later", "bad"):  # never later than the kind's own window (passive here: quiet hours lowered them)
+    for body in ("later", "bad"):  # never later than the requested kind's window (lead: from the kind before the downgrade)
         a = listed[body]
-        assert parse_time(a["expires_at"]) - parse_time(a["created_at"]) == EXPIRES_AFTER[a["kind"]] == timedelta(hours=24)
+        assert a["kind"] == "passive" and a["requested_kind"] == "notify"  # quiet hours lowered them
+        assert parse_time(a["expires_at"]) - parse_time(a["created_at"]) == EXPIRES_AFTER["notify"] == timedelta(hours=6)

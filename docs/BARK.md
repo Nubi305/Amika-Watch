@@ -54,9 +54,15 @@ an unknown mode is a startup error. `apns` is refused with "needs a paid Apple D
 | `notify` | `level=active` | her proactive turns (capped at 2 a day), scheduled tasks |
 | `passive` | `level=passive` (no sound) | `deliver: digest` tasks, and anything downgraded twice |
 
-Quiet hours (Bridge settings) and a Focus reported by the iPhone (`POST /alerts/focus`) lower one step:
+Quiet hours (Bridge settings) and a Focus sent to `POST /alerts/focus` lower one step. The iPhone does not report
+its Focus yet (the Focus status API needs a paid Apple Developer account), so in practice this is quiet hours; the route
+is there for a paid account or a Shortcuts automation. One step:
 `call` to `notify`, `notify` to `passive`. Time Sensitive on the iPhone needs Bark's own entitlement; the Amika app's
 local notifications show it as active on a free Apple ID (F-hourly-01).
+
+Her own proactive turns are not sent during quiet hours at all (they stay in Chat history) and do not use one of the
+2 daily slots. Every push asks Bark not to archive it (`isArchive=0`): Bark's own history would otherwise keep alerts
+beyond the Bridge's 7 days and beyond Delete All.
 
 ## Check it
 

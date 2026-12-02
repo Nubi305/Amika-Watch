@@ -120,6 +120,8 @@ class DeliveryResult:
     downgraded_by: Optional[str]  # "quiet_hours" | "focus" | None
     capped: bool
     channels: Dict[str, str]
+    # A proactive alert in quiet hours: not sent, no slot used (lead decision, review of v15-alerts).
+    held: bool = False
 
 
 class AlertOut(BaseModel):
@@ -221,7 +223,10 @@ class BarkChannel:
     def payload(self, alert_id: str, alert: Alert) -> dict[str, Any]:
         """The JSON body for bark-server's POST /push."""
         fields: dict[str, Any] = {"title": alert.title, "body": alert.body, "group": "Amika", "level": BARK_LEVEL[alert.kind],
-                                  "url": alert.deep_link, "id": alert_id}
+                                  "url": alert.deep_link, "id": alert_id,
+                                  # Lead decision: Bark's own history would keep every alert past Delete All and the
+                                  # 7-day retention.
+                                  "isArchive": "0"}
         if alert.kind == "call":
             fields["call"] = "1"
         if self.encryption_key:
@@ -232,6 +237,7 @@ class BarkChannel:
         if self.public:
             # The public server and APNs would read it: only that there is something, never what (D-005).
             fields = {"title": "Amika", "body": f"Amika: {alert.kind}", "group": "Amika", "level": BARK_LEVEL[alert.kind],
+                      "isArchive": "0",
                       **({"call": "1"} if alert.kind == "call" else {})}
         return {"device_key": self.device_key, **fields}
 
@@ -245,7 +251,8 @@ class BarkChannel:
         if response.status_code != 200:
             return f"http_{response.status_code}"
         try:
-            ok = response.json().get("code") == 200
+            reply = response.json()
+            ok = isinstance(reply, dict) and reply.get("code") == 200
         except ValueError:
             ok = False
         return "sent" if ok else "refused"
@@ -354,13 +361,21 @@ class AlertHub:
 
     # -- delivery
     async def deliver(self, alert: Alert) -> DeliveryResult:
+        """Review of v15-alerts: everything up to the app row is synchronous (no await), so the cap check, the slot and
+        the iPhone's copy happen together; no other delivery or claim can slip in. Then each channel is tried on its
+        own: one failing never loses the app copy or the other channels."""
         if alert.kind not in KINDS:
             raise ValueError(f"unknown alert kind {alert.kind!r}")
         requested = alert.kind
+        quiet = self.quiet_now() and not alert.quiet_exempt
+        if alert.proactive and quiet:
+            # Lead decision: her own turns are not sent at night and do not use a slot; they stay in Chat history.
+            log_event(self.ctx.logger, "proactive alert held for quiet hours", event="alert", status="held", mode=requested)
+            return DeliveryResult(False, None, requested, requested, "quiet_hours", False, {}, held=True)
         if alert.proactive and self.proactive_left() <= 0:
             log_event(self.ctx.logger, "proactive alert capped", event="alert", status="capped", mode=requested)
             return DeliveryResult(False, None, requested, requested, None, True, {})
-        downgraded_by = "quiet_hours" if self.quiet_now() and not alert.quiet_exempt else "focus" if self.focus_now() else None
+        downgraded_by = "quiet_hours" if quiet else "focus" if self.focus_now() else None
         kind = DOWNGRADE[requested] if downgraded_by else requested
         category = alert.category if alert.category in CATEGORIES else None
         clean = Alert(kind=kind, title=clean_untrusted(alert.title, MAX_TITLE) or "Amika",
@@ -369,16 +384,7 @@ class AlertHub:
                       category=category, data={str(k)[:32]: clean_untrusted(str(v), 128) for k, v in list(alert.data.items())[:8]},
                       proactive=alert.proactive)
         alert_id = f"al-{uuid.uuid4().hex[:16]}"
-        statuses: dict[str, str] = {}
-        for name in self.channel_names:
-            if name == "app":
-                statuses["app"] = "queued"
-                continue
-            channel = self.channels.get(name)
-            try:
-                statuses[name] = await channel.send(alert_id, clean) if channel else "off"
-            except NeedsPaidAccount:
-                statuses[name] = "needs_paid_account"
+        statuses: dict[str, str] = {name: ("queued" if name == "app" else "pending") for name in self.channel_names}
         # Strictly increasing, so alerts made in the same instant still page correctly with `since`.
         created = self.now()
         latest = self.ctx.storage.query("SELECT MAX(created_at) AS m FROM alerts")
@@ -389,6 +395,19 @@ class AlertHub:
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (alert_id, kind, requested, clean.title, clean.body, clean.deep_link, category, json.dumps(clean.data),
              int(clean.proactive), self.local_now().date().isoformat(), received_stamp(created), json.dumps(statuses)))
+        for name in self.channel_names:
+            if name == "app":
+                continue
+            channel = self.channels.get(name)
+            try:
+                statuses[name] = await channel.send(alert_id, clean) if channel else "off"
+            except NeedsPaidAccount:
+                statuses[name] = "needs_paid_account"
+            except Exception as exc:  # a channel's bug or a bad reply: that channel failed, nothing else did
+                statuses[name] = "error"
+                log_event(self.ctx.logger, "alert channel failed", logging.WARNING, event="alert", status="error",
+                          alert_id=alert_id, error_kind=type(exc).__name__)
+        self.ctx.storage.execute("UPDATE alerts SET channels = ? WHERE id = ?", (json.dumps(statuses), alert_id))
         log_event(self.ctx.logger, "alert", event="alert", status="delivered", mode=kind, action=downgraded_by,
                   alert_id=alert_id, channel_status=statuses)
         return DeliveryResult(True, alert_id, kind, requested, downgraded_by, False, statuses)
@@ -419,7 +438,8 @@ class AlertHub:
 
 def _expires_at(row: sqlite3.Row) -> str:
     """The kind's window, or the sender's own earlier `data["expires_at"]` (heart's bedtime: quiet start + 30 min)."""
-    expires = parse_time(row["created_at"]) + EXPIRES_AFTER[row["kind"]]
+    # From the kind asked for, before any quiet-hours downgrade (lead decision): a night call keeps 30 min, not 24 h.
+    expires = parse_time(row["created_at"]) + EXPIRES_AFTER[row["requested_kind"]]
     own = json.loads(row["data"]).get("expires_at")
     if own:
         with suppress(ValueError, TypeError):

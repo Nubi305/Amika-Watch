@@ -66,5 +66,16 @@
 	<string>group.$(AMIKA_BUNDLE_PREFIX).amikawatch</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID keeps your chats with Amika private when the lock is on in Settings.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER).deeplink</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>amika</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

@@ -274,7 +274,7 @@ def _alert_settings(env: Mapping[str, str], problems: list[str]) -> tuple[tuple,
     enc_key = (env.get("BARK_ENCRYPTION_KEY") or "").strip()
     mode = (env.get("BARK_ENCRYPTION_MODE") or "cbc").strip().lower()
     if "bark" in channels:
-        if not server.startswith(("http://", "https://")):
+        if not server.startswith(("http://", "https://")) or not _valid_bark_url(server):
             problems.append("ALERT_CHANNELS has bark: set BARK_SERVER to your bark-server URL (e.g. http://127.0.0.1:8080) or 'public'.")
         if not device_key or any(m in device_key.upper() for m in PLACEHOLDER_MARKERS):
             problems.append("ALERT_CHANNELS has bark: set BARK_DEVICE_KEY (the key the Bark app shows on its first screen).")
@@ -284,3 +284,15 @@ def _alert_settings(env: Mapping[str, str], problems: list[str]) -> tuple[tuple,
         problems.append("BARK_ENCRYPTION_KEY must be 16, 24 or 32 plain characters (AES-128/192/256), the same as in the Bark app.")
     return channels, {"bark_server": server, "bark_device_key": device_key, "bark_encryption_key": enc_key,
                       "bark_encryption_mode": mode}
+
+
+def _valid_bark_url(server: str) -> bool:
+    """A URL httpx can post to: a host with no spaces, a numeric port (review of v15-alerts: `http://pc:80a` passed)."""
+    import httpx  # the Bridge depends on it already (bridge/alerts.py)
+
+    try:
+        url = httpx.URL(server)
+    except Exception:
+        return False
+    host = url.host or ""
+    return url.scheme in ("http", "https") and bool(host) and "%" not in host and " " not in server
