@@ -143,7 +143,7 @@ final class StreamingRelay {
 
     init() {
         observer = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
-                                                          queue: nil) { [weak self] note in
+                                                          queue: nil) { @Sendable [weak self] note in
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             guard raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began else { return }
             Task { @MainActor in self?.audioInterrupted() }
