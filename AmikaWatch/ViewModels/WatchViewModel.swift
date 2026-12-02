@@ -53,6 +53,8 @@ final class WatchViewModel {
     private let connectivity: WatchConnectivityManager
     private let recorder = MicRecorder()
     private let player = VoicePlayer()
+    /// Her Talk voice, for SpeechRouteGuard (AirPods lost mid-reply, docs/VOICE.md).
+    var talkVoice: VoicePlayer { player }
     private let uiTestMode = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
     private var talkId = ""
     private var sessionId = UUID().uuidString
@@ -63,6 +65,8 @@ final class WatchViewModel {
     private var replyText = ""
     private var replyFallback = false
     private var replyHasAudio = false
+    /// The iPhone is saying this reply (docs/VOICE.md, spec 13.8): shown here, not played. Set by every chunk.
+    private var replySpokenOnPhone = false
     private var lookId = ""
     private var ticker: Timer?
 
@@ -93,6 +97,7 @@ final class WatchViewModel {
             Task { @MainActor in self?.tick() }
         }
         wireAlwaysListening()
+        wireVoiceRoutes()  // voice at :00 (docs/VOICE.md)
     }
 
     var needsReplyCount: Int { digest?.needsReplyCount ?? 0 }
@@ -182,13 +187,20 @@ final class WatchViewModel {
         event(.recordingEnded(hadAudio: hadAudio))
     }
 
+    /// Sent with every chunk of a turn: whether the Watch is on its charger now, so the iPhone knows who says the
+    /// reply without waiting for a state report (D-57). nil when the battery state is unknown.
+    private var turnContext: WatchContext {
+        let state = WKInterfaceDevice.current().batteryState
+        return WatchContext(charging: state == .unknown ? nil : (state == .charging || state == .full))
+    }
+
     private func sendChunk(_ data: Data, isFinal: Bool) {
         guard !talkId.isEmpty else { return }
         let index = chunkIndex
         chunkIndex += 1
         sentChunks[index] = data
         let chunk = TalkChunk(id: talkId, sessionId: sessionId, audioData: data, chunkIndex: index,
-                              totalChunks: isFinal ? index + 1 : -1, isFinal: isFinal, timestamp: now, context: WatchContext())
+                              totalChunks: isFinal ? index + 1 : -1, isFinal: isFinal, timestamp: now, context: turnContext)
         connectivity.send(.talkRequest(chunk)) { [weak self] _ in
             Task { @MainActor in self?.banner = "iPhone not reachable - Open iPhone app" }
         }
@@ -260,6 +272,7 @@ final class WatchViewModel {
     private func handle(_ message: WCMessage) {
         switch message {
         case .talkReply(let r) where r.id == talkId:
+            replySpokenOnPhone = r.spokenOnPhone
             if !r.textChunk.isEmpty { replyText += r.textChunk }
             if !r.textChunk.isEmpty { streaming.append(r.textChunk) }  // #4: shown as it arrives
             if r.textIsFinal { streaming.finish(fullText: replyText) }
@@ -294,7 +307,7 @@ final class WatchViewModel {
         case .chunkMissing(let id, let index, _) where id == talkId:
             if let data = sentChunks[index] {
                 let chunk = TalkChunk(id: talkId, sessionId: sessionId, audioData: data, chunkIndex: index, totalChunks: -1,
-                                      isFinal: false, timestamp: now, context: WatchContext())
+                                      isFinal: false, timestamp: now, context: turnContext)
                 connectivity.send(.talkRequest(chunk)) { _ in }
             }
         case .talkInterrupted(let id, _) where id == talkId:
@@ -342,6 +355,7 @@ final class WatchViewModel {
             settings = sync.settings
             UserDefaults.standard.set(message.dictionary(), forKey: Keys.settings)
             Task { await HourlyScheduler.shared.replan() }  // hourly: quiet hours and toggles may have changed
+            voiceRoutesRefresh()  // voice at :00: switches and guards may have changed
             HealthKitManager.shared.start()  // heart: a Health toggle may have just come on (no-op once started)
             MomentsWatch.shared.planBedtime(settingsKnown: true)  // heart: quiet hours or the bedtime switch may have changed (D-62)
         case .replyResult(let r):
@@ -412,6 +426,7 @@ final class WatchViewModel {
         connectivity.wipeOutgoing()  // nothing queued for the iPhone arrives there after its own wipe
         IdeaStore.shared.wipe()
         Task { await HourlyScheduler.shared.wipe() }
+        wipeVoiceRoutes()  // voice at :00: her line stops, Companion Mode ends, the armed alarm and the Lab hours go
         MomentsWatch.shared.wipe()  // the moments ledger, disclaimer flag, asks still out and amika-moment-* notifications
         PetStore.clear()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
@@ -675,7 +690,8 @@ extension WatchViewModel {
 
     /// Whether this reply is heard: the Voice setting, and never in a quiet-hours wake turn.
     var replyVoice: ReplyVoice {
-        ReplyVoice(voiceSetting: settings.voice, quietWakeTurn: alwaysListening.mutedVoiceForQuietTurn)
+        ReplyVoice(voiceSetting: settings.voice, quietWakeTurn: alwaysListening.mutedVoiceForQuietTurn,
+                   spokenOnPhone: replySpokenOnPhone)
     }
 
     private func endQuietWakeTurn() {

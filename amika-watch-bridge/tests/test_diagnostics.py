@@ -171,3 +171,15 @@ def test_a_row_from_an_older_schema_is_skipped_not_a_500(make_client, auth, log_
     assert [r["run_id"] for r in response.json()["runs"]] == ["good"]
     log = read_log(log_dir)
     assert '"msg": "diagnostics_skipped"' in log and '"count": 1' in log
+
+
+# Voice at :00 (docs/VOICE.md): the delay from :00 to her voice may be negative (started just before the hour);
+# Companion Mode's battery is a %/hour number like the other battery checks.
+def test_voice_at_hour_may_start_before_the_hour_and_companion_battery_is_stored(client, auth):
+    battery = {"check": "battery_companion", "device": "watch", "status": "info", "samples": 7, "value": 6.2,
+               "unit": "pct_per_hour", "label": "Companion Mode on", "measured_at": 1764687600.0}
+    run = _run(results=[_leg("voice_at_hour", -120.0), battery])
+    assert client.post("/diagnostics", json=run, headers=auth).status_code == 200
+    stored = client.get("/diagnostics", headers=auth).json()["runs"][0]["results"]
+    assert [r["check"] for r in stored] == ["voice_at_hour", "battery_companion"]
+    assert stored[0]["min_ms"] == -120.0 and stored[1]["value"] == 6.2

@@ -3,10 +3,10 @@
 The iPhone composes the line ("It's 3pm. You have 2 that need you: Sarah about dinner.") with AmikaCore's
 TimeText, because the iPhone knows the user's 12h/24h setting and time zone. The Bridge only renders it:
 
-- her TTS when one is plugged in: `ctx.state["tts"]`, or `ctx.openamika.synthesize`, an async callable taking the
-  text and returning 24 kHz mono PCM16. This is a proposed interface: no piece provides it yet (M4's live client
-  has only talk/transcribe, and OpenAmika's TTS may be 44.1 kHz stereo, spec 18.8, which this does not resample).
-  Without one, or when it fails, a short two-note tone with `voice: "tone"`. The apps treat a tone as no clip
+- her TTS: `ctx.state["tts"]` when one is plugged in, else `ctx.openamika.synthesize`, an async callable taking the
+  text and returning 24 kHz mono PCM16. In live mode that is `LiveOpenAmika.synthesize` (docs/VOICE.md): her voice
+  server over the same path Talk uses, resampled to 24 kHz mono there. Mock mode has none. Without one, or when it
+  fails, a short two-note tone with `voice: "tone"`. The apps treat a tone as no clip
   (docs/reviews/v15-hourly.md B1): the Watch then reads the line with the system voice, the iPhone uses the
   default notification sound;
 - as a WAV file (RIFF, Linear PCM 16-bit, mono, 24 kHz): a format Apple lists for notification sounds, kept under
