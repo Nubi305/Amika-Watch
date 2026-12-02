@@ -196,6 +196,19 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         }
     }
 
+    /// Checks where a try that never came back is a real attempt that failed (a lost ping, a Look or digest
+    /// fetch with no answer). With every try lost the check fails rather than reading "not measured".
+    public var failsWhenAllLost: Bool {
+        switch self {
+        case .wcRoundTrip, .lookEndToEnd, .digestFetch: true
+        default: false
+        }
+    }
+
+    /// The Talk legs that subtract two devices' clocks. Within the clock offset's error (RTT/2) a short leg can
+    /// come out negative; it is kept as measured, not clamped, and the Bridge accepts signed values for these.
+    public var crossesClocks: Bool { self == .talkWatchToPhone || self == .talkPhoneToWatch }
+
     /// The checks a device's Lab screen runs itself.
     public static func runOn(_ device: LabDevice) -> [LabCheck] { allCases.filter { $0.device == device } }
 }
@@ -286,7 +299,11 @@ public struct LabResult: Codable, Sendable, Equatable, Identifiable {
     /// Timings in milliseconds, judged against the check's budget. `lost` counts tries that never came back.
     public static func timings(_ check: LabCheck, _ ms: [Double], lost: Int = 0, at now: TimeInterval) -> LabResult {
         guard let stats = LabStats(ms) else {
-            return LabResult(check: check, status: .notMeasured, samples: 0, lost: lost, measuredAt: now)
+            // Every try was made and none came back: that is a failure, not a check that was never run (spec 23.2:
+            // "Do NOT hide slow performance"). Only for checks whose tries are all real attempts; a Talk stage the
+            // Bridge did not report is still not measured.
+            let status: LabStatus = lost > 0 && check.failsWhenAllLost ? .fail : .notMeasured
+            return LabResult(check: check, status: status, samples: 0, lost: lost, measuredAt: now)
         }
         let status: LabStatus
         if let budget = check.budget {
@@ -331,6 +348,8 @@ public struct LabResult: Codable, Sendable, Equatable, Identifiable {
     public var summary: String {
         guard status != .notMeasured else { return "not measured" }
         switch unit {
+        case .ms where samples == 0:
+            return "all \(lost) lost"
         case .ms:
             let base = "p50 \(Self.ms(p50Ms)) · p95 \(Self.ms(p95Ms)) · max \(Self.ms(maxMs)) · n=\(samples)"
             return lost > 0 ? base + " · \(lost) lost" : base
@@ -627,6 +646,8 @@ public enum BatteryRunKind: String, Codable, Sendable, CaseIterable {
 /// A battery run: samples every 10 minutes for N hours, with a label.
 public struct BatteryRun: Codable, Sendable, Equatable, Identifiable {
     public static let sampleInterval: TimeInterval = 600
+    /// The Bridge keeps 60 characters of a label (bridge/diagnostics.py LABEL_MAX) and refuses more than 500.
+    public static let labelMax = 60
 
     public var id: String
     public var device: LabDevice
@@ -641,7 +662,7 @@ public struct BatteryRun: Codable, Sendable, Equatable, Identifiable {
         self.id = id
         self.device = device
         self.kind = kind
-        self.label = label
+        self.label = String(label.prefix(Self.labelMax))
         self.hours = hours
         self.startedAt = startedAt
         self.samples = samples
@@ -701,6 +722,31 @@ public struct BatteryRun: Codable, Sendable, Equatable, Identifiable {
         return result
     }
 
+    /// Every battery line for one device from all its runs, whatever order they ran in:
+    /// - drain: the latest "Amika idle" run with a drain (judged), else the latest run with one (measured only);
+    /// - extra over 4 h: the latest Amika run (idle, else custom) against the latest baseline, either one first;
+    /// - after 8 h (Watch): the latest Amika idle run that qualifies.
+    /// Lines that cannot be worked out are "not measured".
+    public static func results(_ runs: [BatteryRun], device: LabDevice, at now: TimeInterval) -> [LabResult] {
+        let mine = runs.filter { $0.device == device }
+        let drainCheck: LabCheck = device == .phone ? .batteryPhone : .batteryWatch
+        let extraCheck: LabCheck = device == .phone ? .batteryPhoneExtra4h : .batteryWatchExtra4h
+        let measured = mine.filter { $0.drainPerHour != nil }
+        let drainRun = measured.last { $0.kind == .amikaIdle } ?? measured.last
+        var out = [drainRun?.result(at: now) ?? .notMeasured(drainCheck)]
+        let amika = measured.last { $0.kind == .amikaIdle } ?? measured.last { $0.kind == .custom }
+        if let amika, let baseline = measured.last(where: { $0.kind == .baseline }) {
+            out.append(extraOver4h(run: amika, baseline: baseline, at: now))
+        } else {
+            out.append(.notMeasured(extraCheck))
+        }
+        if device == .watch {
+            out.append(mine.reversed().lazy.map { $0.eightHourResult(at: now) }.first { $0.status != .notMeasured }
+                       ?? .notMeasured(.batteryWatch8h))
+        }
+        return out
+    }
+
     /// Spec 8.2 / 16.11: extra drain over 4 hours compared to a baseline run on the same device.
     public static func extraOver4h(run: BatteryRun, baseline: BatteryRun, at now: TimeInterval) -> LabResult {
         let check: LabCheck = run.device == .phone ? .batteryPhoneExtra4h : .batteryWatchExtra4h
@@ -710,10 +756,15 @@ public struct BatteryRun: Codable, Sendable, Equatable, Identifiable {
         return LabResult.number(check, (a - b) * 4, samples: run.samples.count + baseline.samples.count, label: run.label, at: now)
     }
 
-    /// Spec 23.3: after 8 hours with hourly on and no Talk, the Watch must still have at least 20%. Only a run that
-    /// really covered 8 hours is judged.
+    /// The 8-hour check starts from a full battery: below this first reading the level left at 8 h says nothing.
+    public static let eightHourStartLevel = 0.95
+
+    /// Spec 23.3: "Run Amika for 8h with hourly ON, no Talk", the Watch must still have at least 20%. Judged only
+    /// on an "Amika idle" run (Baseline has no Amika, Custom may include Talk) that really covered 8 hours and
+    /// started at 95% or more.
     public func eightHourResult(at now: TimeInterval) -> LabResult {
-        guard device == .watch, coveredHours >= 8, !chargedDuringRun, let first = samples.first else {
+        guard device == .watch, kind == .amikaIdle, coveredHours >= 8, !chargedDuringRun, let first = samples.first,
+              first.level >= Self.eightHourStartLevel else {
             return .notMeasured(.batteryWatch8h)
         }
         let atEight = samples.last(where: { $0.at - first.at <= 8 * 3_600 + Self.sampleInterval }) ?? samples.last!
@@ -771,7 +822,9 @@ public struct WakeWordTally: Codable, Sendable, Equatable {
 
     public func results(at now: TimeInterval) -> [LabResult] {
         let done = hits + misses
-        let test = done == 0 ? LabResult.notMeasured(.wakeWordTest) : LabResult.manual(.wakeWordTest, passed: hits, tries: done, at: now)
+        var test = done == 0 ? LabResult.notMeasured(.wakeWordTest) : LabResult.manual(.wakeWordTest, passed: hits, tries: done, at: now)
+        // Pass needs all 20 tries heard (docs/LAB.md); a perfect run cut short is measured, not passed.
+        if test.status == .pass && done < Self.tries { test.status = .info }
         // False wakes are a count the user keeps; reported (info) once any wake happened or one was marked.
         let falseResult = (wakes == 0 && falseWakes == 0) ? LabResult.notMeasured(.wakeFalse)
             : LabResult(check: .wakeFalse, status: .info, samples: wakes, value: Double(falseWakes), measuredAt: now)

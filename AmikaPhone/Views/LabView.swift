@@ -199,11 +199,9 @@ final class PhoneLab {
     }
 
     private func publish(_ run: BatteryRun) {
-        let t = now
-        record(run.result(at: t))
-        if run.kind != .baseline, let baseline = finishedRuns.last(where: { $0.kind == .baseline && $0.id != run.id }) {
-            record(BatteryRun.extraOver4h(run: run, baseline: baseline, at: t))
-        }
+        // From every run, so the order of baseline and Amika runs does not matter (BatteryRun.results).
+        let runs = finishedRuns.filter { $0.id != run.id } + [run]
+        for r in BatteryRun.results(runs, device: .phone, at: now) where r.status != .notMeasured { record(r) }
         save()
     }
 

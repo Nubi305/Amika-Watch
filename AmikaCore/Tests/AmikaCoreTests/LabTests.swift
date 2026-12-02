@@ -55,7 +55,31 @@ struct LabResultTests {
         let r = LabResult.timings(.wcRoundTrip, [40, 60], lost: 3, at: 1)
         #expect(r.status == .info && r.budget == nil && r.lost == 3)
         #expect(r.summary == "p50 50 ms · p95 59 ms · max 60 ms · n=2 · 3 lost")
-        #expect(LabResult.timings(.wcRoundTrip, [], lost: 100, at: 1).status == .notMeasured)
+        #expect(LabResult.timings(.wcRoundTrip, [], lost: 0, at: 1).status == .notMeasured)  // never run
+    }
+
+    // Review non-blocking 1: every try made and none came back is a failure, not "not measured".
+    @Test func everyTryLostIsAFailureNotNotMeasured() {
+        let look = LabResult.timings(.lookEndToEnd, [], lost: 5, at: 1)
+        #expect(look.status == .fail && look.summary == "all 5 lost" && look.samples == 0)
+        #expect(LabResult.timings(.wcRoundTrip, [], lost: 100, at: 1).status == .fail)
+        #expect(LabResult.timings(.digestFetch, [], lost: 5, at: 1).status == .fail)
+        // A Talk stage the Bridge did not report is still not measured.
+        #expect(LabResult.timings(.talkTTS, [], lost: 10, at: 1).status == .notMeasured)
+    }
+
+    // Review finding B2: a cross-device leg can be negative within the offset's error; it is kept, signed.
+    @Test func aNegativeCrossDeviceLegIsKeptNotClamped() throws {
+        let watch = LabTalkWatchMarks(talkId: "t", recordEnd: 100.000, firstAudio: 101.900, playbackStart: 102.000)
+        let phone = LabTalkPhoneMarks(talkId: "t", received: 100.050, bridgeSent: 100.060, bridgeReplied: 101.800, replySent: 101.850)
+        let turn = LabTalkTurn(watch: watch, phone: phone, offset: 0.08)
+        let watchToPhone = try #require(turn.watchToPhone)
+        #expect(abs(watchToPhone + 30) < 1e-6)
+        #expect(LabCheck.talkWatchToPhone.crossesClocks && LabCheck.talkPhoneToWatch.crossesClocks)
+        #expect(LabCheck.allCases.filter(\.crossesClocks).count == 2)
+        let leg = try #require(LabTalkTurn.results([turn], at: 1).first { $0.check == .talkWatchToPhone })
+        let json = try #require(String(data: try JSONEncoder().encode(leg), encoding: .utf8))
+        #expect(json.contains("\"min_ms\":-30"))  // what the Bridge now accepts for this check (test_diagnostics.py)
     }
 
     @Test func spec232BudgetsAreTheSpecNumbers() {
@@ -187,6 +211,23 @@ struct LabAudioTests {
         #expect(Set(LabHaptics.patterns.map(\.kind)) == [.notification, .alert, .success, .failure, .click])
     }
 
+    // Review non-blocking 4: Pass needs 20 of 20 (docs/LAB.md); 3 of 3 is measured, not a pass.
+    @Test func wakeTestPassesOnlyWithAllTwenty() {
+        var short = WakeWordTally()
+        for i in 0..<3 {
+            let opened = short.startTry(now: Double(i) * 10)
+            #expect(opened)
+            short.wake(now: Double(i) * 10 + 1)
+        }
+        #expect(short.results(at: 99)[0].status == .info)
+        var full = WakeWordTally()
+        for i in 0..<WakeWordTally.tries {
+            _ = full.startTry(now: Double(i) * 10)
+            full.wake(now: Double(i) * 10 + 1)
+        }
+        #expect(full.results(at: 999)[0].status == .pass && full.testFinished)
+    }
+
     @Test func wakeTrialsCountHitsMissesAndFalseWakes() {
         var t = WakeWordTally()
         #expect(t.results(at: 0).allSatisfy { $0.status == .notMeasured })
@@ -278,6 +319,45 @@ struct LabBatteryTests {
         // Mixed devices or a non-baseline reference: no number.
         #expect(BatteryRun.extraOver4h(run: amika, baseline: run(.baseline, device: .phone, perHour: 1, hours: 4), at: 1).status == .notMeasured)
         #expect(BatteryRun.extraOver4h(run: amika, baseline: amika, at: 1).status == .notMeasured)
+    }
+
+    // Review finding B3: spec 23.3 is "Run Amika for 8h with hourly ON, no Talk": only an Amika idle run is judged.
+    @Test func eightHourRuleJudgesOnlyAmikaIdleRuns() {
+        #expect(run(.baseline, perHour: 2, hours: 8.5).eightHourResult(at: 1).status == .notMeasured)
+        #expect(run(.custom, perHour: 2, hours: 8.5).eightHourResult(at: 1).status == .notMeasured)
+        #expect(run(.amikaIdle, perHour: 2, hours: 8.5).eightHourResult(at: 1).status == .pass)
+    }
+
+    // Review non-blocking 2: starting below 95% the level at 8 h says nothing about the 23.3 rule.
+    @Test func eightHourRuleNeedsAFullStart() {
+        #expect(run(.amikaIdle, perHour: 5, hours: 8, start: 0.6).eightHourResult(at: 1).status == .notMeasured)
+        #expect(run(.amikaIdle, perHour: 5, hours: 8, start: 0.96).eightHourResult(at: 1).status == .pass)
+    }
+
+    // Review non-blocking 3: the battery lines do not depend on the order the runs were made in.
+    @Test func batteryLinesAreTheSameWhateverTheRunOrder() throws {
+        let base = run(.baseline, perHour: 1, hours: 8.5)
+        let amika = run(.amikaIdle, perHour: 4, hours: 4)
+        let first = BatteryRun.results([amika, base], device: .watch, at: 1)
+        let second = BatteryRun.results([base, amika], device: .watch, at: 1)
+        #expect(first == second)
+        let drain = try #require(first.first { $0.check == .batteryWatch })
+        let drainValue = try #require(drain.value)
+        #expect(drain.status == .pass && abs(drainValue - 4) < 1e-6)  // the Amika run, not the baseline
+        let extra = try #require(first.first { $0.check == .batteryWatchExtra4h })
+        let extraValue = try #require(extra.value)
+        #expect(abs(extraValue - 12) < 1e-6)
+        #expect(first.first { $0.check == .batteryWatch8h }?.status == .notMeasured)  // the 8 h run was the baseline
+        let onlyBase = BatteryRun.results([base], device: .watch, at: 1)
+        #expect(onlyBase[0].status == .info && onlyBase[1].status == .notMeasured)
+        let phone = BatteryRun.results([amika], device: .phone, at: 1)
+        #expect(phone.map(\.check) == [.batteryPhone, .batteryPhoneExtra4h] && phone.allSatisfy { $0.status == .notMeasured })
+    }
+
+    // Review non-blocking 6: the Bridge refuses labels over 500 characters; the run keeps the 60 it stores.
+    @Test func aLongLabelIsCutToSixty() {
+        let r = BatteryRun(device: .phone, kind: .custom, label: String(repeating: "x", count: 501), hours: 1, startedAt: 0)
+        #expect(r.label.count == BatteryRun.labelMax && BatteryRun.labelMax == 60)
     }
 
     @Test func eightHourRuleOfSpec233() {

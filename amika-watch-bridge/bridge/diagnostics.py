@@ -15,7 +15,7 @@ from datetime import datetime, timedelta
 from typing import List, Literal, Optional
 
 from fastapi import FastAPI
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from .features import AppContext
 from .logging_setup import log_event
@@ -36,6 +36,10 @@ RETENTION_DAYS = 90
 MAX_RUNS_LISTED = 20
 LABEL_MAX = 60
 MAX_MS = 3_600_000.0  # an hour: no Lab timing is longer
+# Talk legs that subtract the Watch's and the iPhone's clocks (AmikaCore LabCheck.crossesClocks). Within the clock
+# offset's error a short leg can be negative; it is a real measurement, so these accept signed values.
+SIGNED_CHECKS = frozenset({"talk_watch_to_phone", "talk_phone_to_watch"})
+_MS_FIELDS = ("min_ms", "p50_ms", "p95_ms", "max_ms", "mean_ms")
 _ID = r"^[A-Za-z0-9._:-]{1,64}$"
 
 
@@ -47,17 +51,26 @@ class DiagnosticResult(BaseModel):
     status: Literal["pass", "fail", "info", "not_measured"]
     samples: int = Field(ge=0, le=1_000_000)
     lost: int = Field(default=0, ge=0, le=1_000_000)
-    min_ms: Optional[float] = Field(default=None, ge=0, le=MAX_MS)
-    p50_ms: Optional[float] = Field(default=None, ge=0, le=MAX_MS)
-    p95_ms: Optional[float] = Field(default=None, ge=0, le=MAX_MS)
-    max_ms: Optional[float] = Field(default=None, ge=0, le=MAX_MS)
-    mean_ms: Optional[float] = Field(default=None, ge=0, le=MAX_MS)
+    min_ms: Optional[float] = Field(default=None, ge=-MAX_MS, le=MAX_MS)
+    p50_ms: Optional[float] = Field(default=None, ge=-MAX_MS, le=MAX_MS)
+    p95_ms: Optional[float] = Field(default=None, ge=-MAX_MS, le=MAX_MS)
+    max_ms: Optional[float] = Field(default=None, ge=-MAX_MS, le=MAX_MS)
+    mean_ms: Optional[float] = Field(default=None, ge=-MAX_MS, le=MAX_MS)
     value: Optional[float] = Field(default=None, ge=-1_000, le=1_000_000)
     unit: Literal["ms", "pct_per_hour", "pct", "dbfs", "count"]
     budget: Optional[float] = Field(default=None, ge=0, le=MAX_MS)
     budget_source: Optional[str] = Field(default=None, pattern=r"^[0-9.]{1,8}$")
     label: Optional[str] = Field(default=None, max_length=500)
     measured_at: float = Field(ge=0, le=10_000_000_000)
+
+    @model_validator(mode="after")
+    def _signed_only_across_clocks(self) -> "DiagnosticResult":
+        if self.check not in SIGNED_CHECKS:
+            for name in _MS_FIELDS:
+                value = getattr(self, name)
+                if value is not None and value < 0:
+                    raise ValueError(f"{name} must be >= 0 for {self.check}")
+        return self
 
     @field_validator("label")
     @classmethod
@@ -123,4 +136,14 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     @app.get("/diagnostics", response_model=DiagnosticsList, dependencies=ctx.authed)
     async def list_runs() -> DiagnosticsList:
         rows = ctx.storage.query("SELECT body FROM lab_runs ORDER BY received_at DESC, rowid DESC LIMIT ?", (MAX_RUNS_LISTED,))
-        return DiagnosticsList(runs=[DiagnosticsRun.model_validate(json.loads(row["body"])) for row in rows])
+        runs: List[DiagnosticsRun] = []
+        skipped = 0
+        for row in rows:
+            # A row stored under an older schema (say a check since renamed) is skipped, not a 500 for the whole list.
+            try:
+                runs.append(DiagnosticsRun.model_validate(json.loads(row["body"])))
+            except (ValidationError, ValueError):
+                skipped += 1
+        if skipped:
+            log_event(ctx.logger, "diagnostics_skipped", count=skipped)
+        return DiagnosticsList(runs=runs)

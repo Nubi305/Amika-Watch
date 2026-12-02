@@ -74,8 +74,11 @@ reads them, it does not time them again. "Bridge reply" is measured on the iPhon
 also holds the network both ways and the upload of your audio: Bridge reply minus the three stages is that part. A
 stage the Bridge did not report (for example voice off) stays **not measured**.
 
-The two legs that cross devices use the clock offset from the pings. Its error is at most half the best ping's
-round trip. The total uses only the Watch's own clock, so it has no offset error.
+The two legs that cross devices use the clock offset from the pings, measured again (10 pings) each time you turn
+Talk timing on; if no pong comes back, the old offset is dropped and those two legs stay not measured. Its error
+is at most half the best ping's round trip, as of that measurement (clocks drift a little afterwards). So a short
+leg can come out slightly **negative**: that is kept as measured, not clamped, and the Bridge accepts signed values
+for these two legs only. The total uses only the Watch's own clock, so it has no offset error.
 
 Budgets (spec 23.2, judged on the **mean**, as 23.2 says "10 trials, average"): total under 3 s on Wi-Fi,
 Bridge reply under 2 s. Note: 23.2 times "Tap Talk -> Amika starts speaking", which includes the time you spend
@@ -86,13 +89,18 @@ Turn Talk timing off when done. When it is on, the iPhone sends its 4 timestamps
 ### 6. Look end to end (Watch + iPhone, 5 tries)
 
 iPhone app open and unlocked. Watch Lab > **Look end to end** > **Look**, five times, waiting for each answer.
-Timed from the tap to the moment her answer arrives on the Watch (she starts speaking in the same instant). A try
-with no answer after 15 s, or an error, counts as lost. Budget: under 8 s (spec 23.2).
+Timed from the tap to the moment her answer arrives on the Watch. Spec 23.2's budget is "description spoken": the
+Watch starts speaking in the same handler, but the speech engine's start-up time is **not measured**, and with voice
+off she does not speak at all, so the number is slightly short of the spec's end point. A try with no answer after
+15 s, or an error, counts as lost; if every try is lost the check is **Fail** ("all 5 lost"), not "not measured".
+Budget: under 8 s (spec 23.2).
 
 ### 7. Digest fetch (iPhone)
 
 iPhone Lab > **Run digest fetch (5 times)**. Each fetch is a forced refresh, timed from request to decoded digest.
-Budget: under 2 s on Wi-Fi (spec 23.2; 16.11 allows 3 s on LAN, 5 s on Tailscale). Failed fetches count as lost.
+Budget: under 2 s on Wi-Fi (spec 23.2; 16.11 allows 3 s on LAN, 5 s on Tailscale). Failed fetches count as lost;
+all 5 lost is a Fail. Note: this times the iPhone's fetch from the Bridge only. On the Watch, "pull to refresh"
+also includes the Watch-iPhone legs (check 1 gives their size); that sum is **not measured** as one number.
 
 ### 8. Battery (Watch and iPhone, hours)
 
@@ -111,8 +119,12 @@ What you get:
 - **Extra drain over 4 h** (spec 8.2 / 16.11): (run's %/h − baseline's %/h) × 4, against the latest finished
   baseline run on the same device. Watch under 15%, iPhone under 10%. So: do a baseline run first, then an Amika
   run, the same length, at a similar time of day.
-- **Watch after 8 h** (spec 23.3): a Watch run that covered 8 hours must still have at least 20%. Fewer than 8
-  covered hours: not measured.
+- **Watch after 8 h** (spec 23.3, "Run Amika for 8h with hourly ON, no Talk"): an **Amika idle** Watch run that
+  covered 8 hours must still have at least 20%. **Start it at 100%** (the first reading must be 95% or more).
+  Baseline and Custom runs, fewer than 8 covered hours, or a lower start: not measured.
+- The order of runs does not matter: the drain line comes from the latest Amika idle run (else the latest run, as
+  Measured), and the extra drain compares the latest Amika run with the latest baseline, whichever came first.
+- Labels are cut to 60 characters.
 
 **Important: apps are suspended when you leave them.** The Lab samples only while its screen is open (Watch: a
 timer while the app is in front; iPhone: every 30 s check while the app is in front). Two ways to cover hours:
@@ -130,10 +142,10 @@ slope. Prefer 4 hours or more.
 ### 9. Wake word (Always Listening)
 
 - **Wake word: 20 tries**: only offered when the build has the Always Listening wake-word detector. The Lab asks
-  you to say the wake word 20 times; each try waits 5 s. Heard = hit, silence = miss. Pass only with 20 of 20.
-  Without the detector in the build, it stays **not measured**.
+  you to say the wake word 20 times; each try waits 5 s. Heard = hit, silence = miss. Pass only with 20 of 20; a
+  run stopped early is Measured, not Pass. Without the detector in the build, it stays **not measured**.
 - **Wake word: false wakes**: tap **She woke by mistake** each time she wakes without the wake word. Reported as
-  a count next to the number of wakes.
+  a count next to the number of wakes. Only offered when the build has the detector (otherwise she cannot wake).
 
 ### 10. Ask her about your PC (iPhone, read-only tool)
 
@@ -141,13 +153,16 @@ iPhone Lab > **Ask her about your PC** > **Ask "What's my PC doing?"**. This is 
 truly she has to use one of her tools on the PC (spec 18.3). Read her answer and compare it with what the PC is
 really doing (open apps, what's playing, a download). Tap **Real** if it matches, **Invented** if she made it up
 or guessed. Each answer adds to the count; Pass only if every answer was real. Her words are shown here only:
-they are not stored, not added to Chat and not in the report (only the count is).
+they are not stored on the iPhone, not added to Chat and not in the report (only the count is). They do go through
+the Bridge's `/talk` to OpenAmika (session `lab-<id>`); whether OpenAmika's own memory keeps them is **not checked**.
+Whether answering truly needs a tool is also not checked: that is what you are judging.
 
 ## Checked automatically on CI
 
 The `wc-pair` job of `.github/workflows/ci.yml` pairs an iPhone and a Watch simulator, runs both apps, and has
 the Watch send 20 `lab_ping` messages (launch argument `-AmikaLabWCSelfTest`). It passes if at least one pong
-comes back and prints the counts and timings. Simulator timings are not your devices' timings: the real numbers
+comes back and prints the counts and timings: a weak bar on purpose, because how reliably simulators deliver
+WatchConnectivity messages is not known. It proves the wiring, not the speed. Simulator timings are not your devices' timings: the real numbers
 come from check 1 on your own Watch and iPhone.
 
 ## The report

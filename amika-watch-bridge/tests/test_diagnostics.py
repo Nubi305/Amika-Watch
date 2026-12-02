@@ -5,6 +5,7 @@ Counts and timings only: a report that tries to carry text, audio or any field t
 from __future__ import annotations
 
 import copy
+import json
 from datetime import timedelta
 
 from bridge.diagnostics import CHECKS, LABEL_MAX, RETENTION_DAYS
@@ -134,3 +135,39 @@ def test_checks_match_the_swift_catalogue():
         if m:
             names.append(m.group(2) or m.group(1))
     assert tuple(names) == CHECKS
+
+
+# Review finding B2: a Talk leg that subtracts the two devices' clocks can be negative within the offset's error.
+# One such line used to make the Bridge refuse the whole report (422), and every later send with it.
+def _leg(check: str, ms: float) -> dict:
+    return {"check": check, "device": "watch", "status": "info", "samples": 1, "lost": 0, "min_ms": ms, "p50_ms": ms,
+            "p95_ms": ms, "max_ms": ms, "mean_ms": ms, "unit": "ms", "measured_at": 1764687600.0}
+
+
+def test_cross_device_talk_legs_may_be_negative(client, auth):
+    run = _run(results=[_leg("talk_watch_to_phone", -30.0), _leg("talk_phone_to_watch", -4.5)])
+    assert client.post("/diagnostics", json=run, headers=auth).status_code == 200
+    stored = client.get("/diagnostics", headers=auth).json()["runs"][0]["results"]
+    assert [r["min_ms"] for r in stored] == [-30.0, -4.5]
+
+
+def test_every_other_timing_stays_non_negative(client, auth):
+    for check in ("talk_bridge", "wc_round_trip", "talk_total", "look_end_to_end"):
+        response = client.post("/diagnostics", json=_run(results=[_leg(check, -1.0)]), headers=auth)
+        assert response.status_code == 422, check
+
+
+# Review non-blocking 10: one stored row the current schema no longer accepts must not break the whole list.
+def test_a_row_from_an_older_schema_is_skipped_not_a_500(make_client, auth, log_dir):
+    storage = Storage(None)
+    client = make_client(storage=storage)
+    assert client.post("/diagnostics", json=_run(run_id="good"), headers=auth).status_code == 200
+    old = _run(run_id="old")
+    old["results"][0]["check"] = "a_check_since_renamed"
+    storage.execute("INSERT INTO lab_runs (run_id, received_at, body) VALUES (?, ?, ?)",
+                                         ("old", NOW.isoformat(), json.dumps(old)))
+    response = client.get("/diagnostics", headers=auth)
+    assert response.status_code == 200
+    assert [r["run_id"] for r in response.json()["runs"]] == ["good"]
+    log = read_log(log_dir)
+    assert '"msg": "diagnostics_skipped"' in log and '"count": 1' in log

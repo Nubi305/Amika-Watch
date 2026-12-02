@@ -183,8 +183,9 @@ final class WatchLab {
     func armTalk(_ on: Bool) async {
         talkArmed = on
         _ = ports.send(.armTalk(id: UUID().uuidString, on: on))
-        // A clock offset is needed for the legs that cross devices; take one if there is none yet.
-        if on && clockOffset == nil { await runPings(count: 10) }
+        // The legs that cross devices need a fresh clock offset: measure it every time Talk timing is turned on,
+        // so an old offset (clocks drift) is never reused.
+        if on { await runPings(count: 10) }
     }
 
     /// Hooks from WatchViewModel (Talk). Only the first call per turn counts.
@@ -270,13 +271,9 @@ final class WatchLab {
     }
 
     private func publishBattery(_ run: BatteryRun) {
-        let t = now
-        record(run.result(at: t))
-        if let baseline = (finishedRuns + [run]).last(where: { $0.kind == .baseline && $0.id != run.id }), run.kind != .baseline {
-            record(BatteryRun.extraOver4h(run: run, baseline: baseline, at: t))
-        }
-        let eight = run.eightHourResult(at: t)
-        if eight.status != .notMeasured { record(eight) }
+        // From every run, so the order of baseline and Amika runs does not matter (BatteryRun.results).
+        let runs = finishedRuns.filter { $0.id != run.id } + [run]
+        for r in BatteryRun.results(runs, device: .watch, at: now) where r.status != .notMeasured { record(r) }
     }
 
     // MARK: - wake word (counts only; the detector is Always Listening's)
@@ -329,7 +326,9 @@ final class WatchLab {
     }
 
     private func saveClock(_ samples: [LabPingSample]) {
+        // No pongs: forget the old offset rather than reuse it (the cross-device legs then stay not measured).
         if let clock = LabClock.phoneMinusWatch(samples) { defaults.set(clock.offset, forKey: Keys.offset) }
+        else { defaults.removeObject(forKey: Keys.offset) }
     }
 
     private enum Keys {
@@ -470,7 +469,11 @@ struct WatchLabCheckView: View {
                 Text("No wake-word detector in this build: not measured.").font(.caption2)
             }
         case .wakeFalse:
-            Button("She woke by mistake") { lab.markFalseWake() }
+            if lab.wakeDetectorAvailable {
+                Button("She woke by mistake") { lab.markFalseWake() }
+            } else {
+                Text("No wake-word detector in this build: she cannot wake, so there is nothing to count.").font(.caption2)
+            }
         default:
             Text("Runs on iPhone").font(.caption2)
         }
