@@ -2,14 +2,9 @@
 import XCTest
 
 /// v1.5 Watch interaction (docs/V15_DESIGN.md section 7): Hold-to-Talk on Home, Quick Idea. Screenshots attached.
+/// One launch for the whole walk-through, like TalkUITests: relaunching the watchOS simulator app between tests was
+/// flaky on CI ("Application info provider returned nil").
 final class InteractionUITests: XCTestCase {
-    private func launch() -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITest"]  // skips the real mic and the iPhone link
-        app.launch()
-        return app
-    }
-
     private func screenshot(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "watch-\(name)"
@@ -17,29 +12,30 @@ final class InteractionUITests: XCTestCase {
         add(shot)
     }
 
-    /// #26: holding the Home talk area listens while the finger is down; letting go ends the turn.
-    func testHoldingHomeTalkAreaShowsListeningWhilePressed() {
-        let app = launch()
+    func testHoldToTalkAndQuickIdea() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest"]  // skips the real mic and the iPhone link
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
+
+        // #26: holding the Home talk area listens while the finger is down; letting go ends the turn.
         let area = app.descendants(matching: .any)["holdToTalkArea"].firstMatch
-        XCTAssertTrue(area.waitForExistence(timeout: 5))
+        XCTAssertTrue(area.waitForExistence(timeout: 10))
         XCTAssertEqual(area.label, "Talk to Amika")
         screenshot(app, "home-hold-to-talk")
         // press(forDuration:) returns after the finger is up, so the app records what it showed mid-press.
         area.press(forDuration: 1.2)
         let trace = app.staticTexts["holdTrace"]
-        XCTAssertTrue(trace.waitForExistence(timeout: 3))
+        XCTAssertTrue(trace.waitForExistence(timeout: 5))
         XCTAssertEqual(trace.label, "held: Listening...")
         XCTAssertNotEqual(area.label, "Listening, double-tap to send", "listening must stop when the finger is up")
         screenshot(app, "home-after-hold")
-    }
 
-    /// #17: the Quick Idea button is on Home and opens the idea screen.
-    func testQuickIdeaButtonIsOnHome() {
-        let app = launch()
+        // #17: the Quick Idea button is on Home and opens the idea screen.
         let button = app.buttons["quickIdeaButton"].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
         button.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["quickIdeaField"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["quickIdeaField"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["saveIdeaButton"].exists)
         screenshot(app, "quick-idea")
     }
