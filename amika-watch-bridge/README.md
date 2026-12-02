@@ -38,6 +38,7 @@ from one IP within 60 s block that IP for 10 minutes (429).
 | GET | `/hourly-digest?device=watch\|phone&force_refresh=` | `DigestResponse`: Watch 10 items / 120-char snippets, Phone 50 / 200. Sends an `ETag`; `If-None-Match` gives 304. |
 | POST | `/reply` | `{thread_id, source, text, confirmed}`. Refused without `confirmed: true`. Mock: moves the thread to WAITING. |
 | POST | `/look` | `{photo_base64}` → `LookResponse`. The photo stays in RAM and is wiped after vision; nothing is written to disk. |
+| POST | `/hourly/clip` | `{text, hour}` → `{hour, audio_base64, audio_format: "wav_pcm16_24k_mono", sample_rate, duration_ms, voice, truncated, error}`: the hourly line as a WAV notification sound under 30 s. Her TTS when one is plugged in (`ctx.state["tts"]`, M4), else a two-note chime (`voice: "tone"`). Nothing stored, the text never logged. See `../docs/HOURLY.md`. |
 
 Every response carries `X-Server-Time` (spec 18.7).
 
