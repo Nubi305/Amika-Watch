@@ -69,27 +69,23 @@ struct JournalHomeRow: View {
         .tint(.primary)  // full-contrast text (the app tint is a light pink)
         .accessibilityIdentifier("journalButton")
         .accessibilityHint("Opens your journal with Amika")
-        .sheet(isPresented: $open) { JournalView(model: model, showsDone: true) }
+        .sheet(isPresented: $open) {
+            // Closed by swiping down or VoiceOver's escape gesture; the grabber says so. No Done button: the toolbar
+            // one fails the Dynamic Type audit and AmikaButton's glass style fails contrast on light (CI, 2026-12-02).
+            JournalView(model: model)
+                .presentationDragIndicator(.visible)
+        }
     }
 }
 
 struct JournalView: View {
     @Bindable var model: PhoneModel
-    var showsDone = false
     @State private var journal = JournalModel()
     @Environment(\.amikaPalette) var palette
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             List {
-                if showsDone {
-                    // Not a toolbar "Done": the system bar button does not scale with Dynamic Type (CI audit).
-                    AmikaButton("Done", kind: .secondary, fullWidth: false) { dismiss() }
-                        .accessibilityIdentifier("journalDone")
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                }
                 if let error = journal.error, !journal.entries.isEmpty {
                     Banner(.warning, title: "Showing the last pages", message: error, actionTitle: "Retry") {
                         Task { await journal.refresh(model.client) }
