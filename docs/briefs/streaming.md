@@ -35,3 +35,18 @@ Musts: (1) Read OpenAmika's /ws/dialog protocol in /tmp/openamika/speech/api.py 
 ADDED FROM THE SPEC AUDIT (you own these too): (a) iPhone Chat gets an input field (type to Amika) and the Phone gets its own Talk button (Phone is primary speaker when the Watch isn't worn, spec 4.2); (b) audio interruptions in Talk on both devices: observe AVAudioSession interruption notifications, pause playback and recording, show 'Call interrupted Amika' with Resume (spec 16.4, 22.4); (c) the Watch must never stall on a missing voice chunk (coordinate with the perf session's fix once merged).
 
 Decision numbering: don't add numbered entries to docs/DECISIONS.md; list decisions in your report and the lead assigns IDs at merge.
+
+ADDED FROM THE REUSE SURVEY (docs/REUSE.md, read it first; these override anything above that conflicts):
+- End of turn from your voice, not from silence: Smart Turn v3.2 (pipecat-ai/smart-turn, BSD-2 code and weights, an
+  8 MB int8 ONNX on a Whisper-tiny base). Build it into the Bridge's live relay: on OpenAmika's `partial` event (32 ms
+  into a pause) run predict_endpoint on the buffered 16 kHz PCM; when the model says complete, send OpenAmika's
+  {"type":"stop"}; fake-clock tests first, including "you keep talking after an early stop" (stop resets the utterance,
+  so that speech becomes a new turn). Download the ONNX at install time pinned by hash; copy a small feature extractor
+  (BSD-2, keep the notice) instead of adding transformers to the Bridge. CPU latency on the user's PC: not measured.
+- OpenAmika's pinned GPT-SoVITS already includes semantic streaming, but main.py has streaming_mode False; do not start a
+  second stock api_v2 process (it would break her reference clips and emotion routing). Offer upstream changes to
+  OpenAmika (MIT) rather than building beside it, and say which in your report.
+- The Watch voice loop details from Home Assistant's iOS app (Apache-2.0) are being ported by the interaction piece
+  (stop tail, interruption handling, end-of-speech message): use them, don't duplicate.
+- The perf piece's relay fixes (finished-id set, final-chunk gap, takePlayable(at:)) land before you start; build on
+  them. Barge-in on the iPhone side: the lite piece is adding FluidAudio's streaming Silero VAD on the iPhone mic.

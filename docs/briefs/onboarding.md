@@ -1,0 +1,50 @@
+# Brief: onboarding (branch claude/v15-onboarding)
+
+You are one of several Claude Code sessions building Amika Watch v1.5 in parallel: an AI companion (Amika, from OpenAmika) on Apple Watch + iPhone through a Python Bridge on the user's PC. A lead session integrates every branch: session_01E2Fzvjg9MPV57DYBrUApSA.
+
+YOUR PIECE: First-run screens on the iPhone and a Watch Demo Mode, built on AmikaCore's tested OnboardingFlow, which no screen uses yet (docs/SPEC_STATUS.md 2.7). Today permissions are asked ad hoc, Demo Mode is only a banner, and the "AI companion, not a medical professional" disclaimer is never shown.
+
+Read first: AMIKA_WATCH_SPEC.md section 26 and the spec sections your piece names, docs/V15_DESIGN.md (whole), docs/DECISIONS.md, docs/PLAN.md, docs/OPENAMIKA_API.md, docs/BUILD_ON_MAC.md, amika-watch-bridge/README.md. OpenAmika's source (read-only reference, commit eaf2a641): clone it with `GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/zeekk0/openamika /tmp/openamika` if your piece talks to OpenAmika.
+
+The user's standing rules (memory/rules.md; the session-start brief repeats them):
+- R-001 "No paid models, only free models." No paid APIs or services. LLMs = local Ollama only.
+- R-002 "Don't claim anything you haven't checked. Say 'not measured' where you haven't measured."
+- R-003 "Every change gets tests, and they pass before you push."
+- R-004 Work only on your branch claude/v15-onboarding. Never push to main or any other branch. Never force-push.
+- R-005 Don't change context-librarian (the tool in .context-librarian/). When it gets something wrong, record it with `node .context-librarian/cli.mjs flag <what happened>` and keep going.
+- R-006 Ask the user only when a decision is theirs. Otherwise decide, and put what you chose and why in your report.
+Decisions already made by the user: D-005 (free Apple ID: no APNs/PushKit/CallKit yet; Bark self-hosted/public/off), D-007 (Always Listening switch), D-008/D-009 (Amika's art is generated privately in the likeness the user chose; no image, reference photo or description of a real person is ever committed, passed to an agent or written in a note: the apps load the private asset catalog when present and fall back to the drawn placeholder), D-07/D-019 (Swift logic in AmikaCore tested on Linux; app code judged by macOS CI, which counts as the user's Mac). Read docs/DECISIONS.md for the rest (D-01..D-39).
+
+Environment: the setup script should have installed Swift 6.2.4 at /opt/swift and the Bridge venv at amika-watch-bridge/.venv. If not: `cd amika-watch-bridge && python3 -m venv .venv && .venv/bin/pip install -q -r requirements-dev.txt`; Swift from download.swift.org (verify the .sig with https://www.swift.org/keys/all-keys.asc fetched with curl --compressed). No Xcode here.
+
+Judges (all must pass before you call your piece done):
+1. `cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q` (every new behaviour has a test that fails without it; no external network: fake every service).
+2. `cd AmikaCore && /opt/swift/usr/bin/swift test`.
+3. The macOS GitHub Actions CI, which runs on every push to claude/** branches (.github/workflows/ci.yml): AmikaCore swift test on macOS, xcodegen, xcodebuild test for the AmikaPhone and AmikaWatch schemes on simulators (UI tests, accessibility audit, screenshots). Read it with `gh api "repos/Nubi305/Amika-Watch/actions/runs?branch=claude/v15-onboarding&per_page=3"` and job logs via `gh api repos/Nubi305/Amika-Watch/actions/jobs/<id>/logs`. Your Apple code is done only when that CI is green on your branch. Push early to get CI feedback; fix and push again (normal pushes only).
+
+Architecture you must follow: Bridge features are their own modules with `register(app, ctx)` listed in bridge/features.py FEATURES; tables via ctx.storage.register(StoreSpec(...)) with purge + wipe hooks; logs only via log_event with whitelisted field names (never content); untrusted text via bridge/sanitize.py; snake_case JSON; contract fixtures in tests/test_contract.py (UPDATE_FIXTURES=1) decoded by AmikaCore tests. Swift: plain logic in AmikaCore with swift-testing tests; app targets stay thin; Swift 6 strict concurrency; new targets via project.yml (XcodeGen).
+Ownership: new onboarding view files on the iPhone (AmikaPhone/Onboarding/...), a Watch Demo Mode view, the AmikaCore additions they need (+ tests), a first-launch hook in the app entry points (small, additive), UI tests.
+
+When done (or when blocked and you have done all you can): make sure your branch is pushed and CI's result is known, then send ONE message to the lead with the claude-code-remote send_message tool (session_id session_01E2Fzvjg9MPV57DYBrUApSA) containing: branch, final commit, pytest and swift test counts, the CI run id and result, decisions (what, why, rejected), what is not measured, open issues. Do not open a pull request.
+
+BASE NOTE: claude/epic-brown-wgr4lg holds the merged v1 milestones (M1-M7 Bridge, AmikaCore logic, both apps) and the merged v1.5 pieces: approvals/jobs, Lite, Lab, design system, art pipeline, hourly, Always Listening, QR pairing, Amika Pet, Watch interaction. In review now: perf, heart, alerts, redteam, voice, talkloop, story, context, crisis, alive, alive-art, studio, design, pairing, installer. Use what is there; never build a second copy. Merge claude/epic-brown-wgr4lg before each CI round (`git fetch origin claude/epic-brown-wgr4lg && git merge --no-edit FETCH_HEAD`, never rebase). docs/SPEC_STATUS.md is the spec audit your piece comes from: read your section.
+
+APP-SCREEN RULES: every screen you add or change passes the accessibility audit in CI (the audits run on every tab: read AmikaPhoneUITests/ and AmikaWatchUITests/ first); use the design system (AmikaPalette, AmikaType, AmikaSpacing, Banner, StatusChip, EmptyState, ListScreenState) and its texts; put new views in NEW files and keep your edits to shared files (PhoneViews.swift, PhoneModel.swift, WatchViews.swift, WatchViewModel.swift) small and additive, because other sessions edit them too; the logic and every user-facing text decision go in AmikaCore with swift-testing tests; spec texts come from AmikaCore's ErrorMatrix/Onboarding/ScreenStates where they exist (never a second copy).
+
+CI CONVENTION: put any new CI job in its own workflow file (.github/workflows/<piece>.yml), not in ci.yml; ci.yml runs the scarce macOS jobs only when a branch touches app code or ci.yml itself. Read a run with `python3 .github/scripts/ci_summary.py --branch claude/v15-onboarding` (skill amika-ci). Pin every downloaded model by revision and SHA-256 (docs/REUSE.md, Fix first 1).
+
+PIECE SPECIFICS:
+1. (H, 16.2-a/b/c/e, 19.3) The onboarding flow on first launch, one screen per OnboardingFlow step: welcome, the
+   disclaimer "Amika is an AI companion, not a medical professional" with a short terms text (16.15-b), the Bridge
+   (pair by QR from the pairing piece, Bonjour, or type it), then each permission asked in context with why: notifications,
+   microphone (say audio is processed and deleted, never stored: 20.3), camera, Health (optional, off by default),
+   local network. Skippable where the spec allows; the flow resumes where it stopped; Settings has "Show setup again".
+   Move the ad hoc prompts (notifications at Watch launch, mic on first Talk, camera on first Look) behind the flow's
+   state so nothing asks twice; keep a fallback ask if the user skipped onboarding.
+2. (H, 16.2-d/g) Demo Mode for real: with no Bridge, the iPhone shows the mock digest and a mock reply from AmikaCore's
+   Demo data (Onboarding.swift ~337-360), clearly labelled Demo; the Watch has a Demo Mode too (mock digest, a canned
+   spoken line through the system voice).
+3. (L, 20.2) Onboarding starts again after Delete All (the redteam piece's Delete All: coordinate through the lead if it
+   isn't merged when you start).
+4. Accessibility: every screen passes the audit, works at the largest Dynamic Type and with VoiceOver; UI tests run the
+   whole flow with a fresh install (-AmikaResetOnboarding or similar launch argument) and the Demo Mode path.
