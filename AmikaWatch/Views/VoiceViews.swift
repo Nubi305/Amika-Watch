@@ -18,14 +18,14 @@ struct VoiceAtHourWatchView: View {
                 if companion.isRunning {
                     Button("Stop Companion Mode", role: .destructive) { companion.stopTapped() }
                         .accessibilityIdentifier("companionStopButton")
-                } else if companion.state == .ready {
+                } else if companion.canStart {
                     Button("Start Companion Mode") { Task { await companion.start() } }
                         .accessibilityIdentifier("companionStartButton")
                 }
             } header: {
                 Text("Companion Mode")
             } footer: {
-                Text("Runs a Mind & Body workout session so she can speak every hour on the Watch speaker. While it runs, the Watch shows a workout in progress (Mind & Body) and your Activity rings move as during any workout (DTS; how much: not measured). Battery: not measured yet (Lab). Nothing is saved to Health or the Workout app history. Ends at bedtime, on the charger, in Low Power Mode or below your battery floor.")
+                Text("Runs a Mind & Body workout session so she can speak every hour on the Watch speaker. While it runs, the Watch shows a workout in progress (Mind & Body) and your Activity rings move as during any workout (DTS; how much: not measured). Battery: not measured yet (Lab). Amika saves no workout to Health or the Workout app history; what the Watch itself records during the session (heart rate, active energy) is not measured. Ends at bedtime, on the charger, in Low Power Mode or below your battery floor.")
                     .font(.footnote)
             }
             Section {
@@ -52,6 +52,7 @@ struct VoiceAtHourWatchView: View {
     }
 
     private var smartAlarmLine: String {
+        guard SmartAlarmChain.inThisBuild else { return SmartAlarmChain.notInThisBuild }
         if let hour = chain.armedFor {
             return "Armed for \(hour.formatted(date: .omitted, time: .shortened))."
         }

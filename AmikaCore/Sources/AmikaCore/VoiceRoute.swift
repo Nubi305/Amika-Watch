@@ -153,6 +153,8 @@ public enum CompanionStop: String, Codable, Sendable, Equatable, CaseIterable {
     case userWorkout = "user_workout"
     case healthDenied = "health_denied"
     case unsupported
+    /// Amika was closed (or crashed) while Companion Mode ran: the session went with it. It never restarts by itself.
+    case interrupted
 
     public var text: String {
         switch self {
@@ -164,6 +166,7 @@ public enum CompanionStop: String, Codable, Sendable, Equatable, CaseIterable {
         case .userWorkout: "Paused: a workout is running."
         case .healthDenied: "Needs Health access to run a workout session."
         case .unsupported: "Not available on this Watch."
+        case .interrupted: "Stopped: Amika was closed. Tap Start."
         }
     }
 }
@@ -239,6 +242,12 @@ public enum CompanionGuard {
 // MARK: - smart-alarm chain (experiment)
 
 public enum SmartAlarmPlan {
+    /// Whether the Watch app is built with the smart-alarm session type (`alarm` in AmikaWatch/Info.plist
+    /// WKBackgroundModes). "Each app can only support one type of extended runtime session" (Apple), and the breathing
+    /// minute's `mindfulness` has it, so the smart alarm is built but cannot be armed. To ship it instead: swap the
+    /// plist value and this flag (a test holds the two together).
+    public static let inThisBuild = false
+
     /// The session starts this long before :00, so it is running (and the audio session is up) when the hour comes.
     public static let lead: TimeInterval = 60
     /// watchOS schedules a smart-alarm session at most 36 hours ahead (docs/HOURLY.md 1c).
@@ -246,15 +255,29 @@ public enum SmartAlarmPlan {
 
     /// The next hour to arm: the first planned hour after `now` whose voice rules let her speak, whose start (hour -
     /// lead) is still ahead, within 36 hours. Nil when none (quiet all day, voice off, muted).
-    public static func nextHour(after now: Date, calendar: Calendar, settings: AmikaSettings, mute: HourlyMute?) -> Date? {
+    public static func nextHour(after now: Date, calendar: Calendar, settings: AmikaSettings, mute: HourlyMute?,
+                                conditions: DeviceConditions = DeviceConditions()) -> Date? {
         guard settings.smartAlarmChain else { return nil }
         let slots = HourlyNotificationPlan.plan(after: now, hours: 36, calendar: calendar, clock: .twentyFour, settings: settings,
                                                 mute: mute, digest: nil)
         return slots.lazy.compactMap(\.notification).map(\.fireDate).first { hour in
             hour.addingTimeInterval(-lead) > now.addingTimeInterval(5)
                 && hour.timeIntervalSince(now) <= maxAhead
-                && HourlyRuntime.speaksAt(hour, calendar: calendar, settings: settings, mute: mute, conditions: DeviceConditions())
+                && HourlyRuntime.speaksAt(hour, calendar: calendar, settings: settings, mute: mute, conditions: conditions)
         }
+    }
+
+    /// Why the hour that is armed must not sound its alarm any more, or nil while it still should. Asked whenever
+    /// something changes (mute, snooze, settings, the app comes to the front), when the session starts and again at
+    /// :00, before the tap that shows the system alarm alert: a silent hour is silent on this route too (review B3).
+    public static func disarmReason(armedFor hour: Date, calendar: Calendar, settings: AmikaSettings, mute: HourlyMute?,
+                                    conditions: DeviceConditions, speaker: HourlySpeaker, companionRunning: Bool) -> String? {
+        guard settings.smartAlarmChain else { return "smart alarm: switch off" }
+        if speaker == .phone { return "Watch off the wrist: the iPhone speaks" }
+        if settings.companionMode, companionRunning { return "Companion Mode speaks this hour" }
+        let policy = HourlyPolicy.decide(at: hour, calendar: calendar, settings: settings, mute: mute, conditions: conditions,
+                                         needsReply: 0)
+        return policy.speak ? nil : policy.reason
     }
 
     public static func startDate(for hour: Date) -> Date { hour.addingTimeInterval(-lead) }
@@ -308,11 +331,75 @@ public struct VoiceAtHourSample: Codable, Sendable, Equatable {
 
     /// Audio start minus the top of the hour, in ms (negative = before :00).
     public var delayMs: Double? { audioStart.map { ($0 - hour) * 1000 } }
+
+    /// Spoken (within `VoiceLab.lateAfterMs` of :00), late, or missed (nothing started).
+    public var outcome: VoiceHourOutcome {
+        guard let delayMs else { return .missed }
+        return delayMs > VoiceLab.lateAfterMs ? .late : .spoken
+    }
+}
+
+public enum VoiceHourOutcome: String, Sendable, Equatable, CaseIterable {
+    case spoken, late, missed
+}
+
+/// What the Watch remembers between runs so that every hour a Watch route was meant to speak gets a line in the Lab,
+/// also the hours the app slept through (review B2). Times only.
+public struct VoiceHourLedger: Codable, Sendable, Equatable {
+    /// The last top of the hour already accounted for.
+    public var lastChecked: TimeInterval?
+    /// Companion Mode has been running since then (nil = not running).
+    public var companionSince: TimeInterval?
+
+    public init(lastChecked: TimeInterval? = nil, companionSince: TimeInterval? = nil) {
+        self.lastChecked = lastChecked
+        self.companionSince = companionSince
+    }
 }
 
 public enum VoiceLab {
     /// Samples kept (two days of hours).
     public static let keep = 48
+
+    /// Her audio starting more than this after :00 counts as late.
+    public static let lateAfterMs: Double = 10_000
+    /// The hours looked back over at most.
+    public static let lookBack: TimeInterval = 48 * 3600
+
+    /// The hours that came and went with nothing recorded: every top of the hour since the ledger's last check during
+    /// which Companion Mode was running and the voice rules let her speak (`speaks`), and the hour the smart alarm
+    /// was armed for, once they are more than `window` in the past (inside the window the caller still speaks them,
+    /// late). Run whenever the app runs: at launch, when it comes to the front, on each Companion Mode check. Returns
+    /// the missed samples to record and the ledger to save.
+    public static func unaccounted(ledger: VoiceHourLedger, smartAlarmArmedFor: Date?, now: Date, calendar: Calendar,
+                                   samples: [VoiceAtHourSample], window: TimeInterval = 120,
+                                   speaks: (Date) -> Bool) -> (missed: [VoiceAtHourSample], ledger: VoiceHourLedger) {
+        var missed: [VoiceAtHourSample] = []
+        var next = ledger
+        let cutoff = now.addingTimeInterval(-window)
+        func recorded(_ hour: Date) -> Bool {
+            (samples + missed).contains { abs($0.hour - hour.timeIntervalSince1970) < 1 }
+        }
+        if let since = ledger.companionSince, since <= now.timeIntervalSince1970 {
+            let from = max(since, ledger.lastChecked ?? since, now.timeIntervalSince1970 - lookBack)
+            let hours = HourlySchedule.hoursAhead(after: Date(timeIntervalSince1970: from), count: Int(lookBack / 3600) + 1,
+                                                  calendar: calendar).filter { $0 <= cutoff }
+            for hour in hours where !recorded(hour) && speaks(hour) {
+                missed.append(VoiceAtHourSample(hour: hour.timeIntervalSince1970, audioStart: nil, route: .companion))
+            }
+            if let last = hours.last { next.lastChecked = last.timeIntervalSince1970 }
+        }
+        if let armed = smartAlarmArmedFor, armed <= cutoff, !recorded(armed) {
+            missed.append(VoiceAtHourSample(hour: armed.timeIntervalSince1970, audioStart: nil, route: .smartAlarm))
+        }
+        return (missed, next)
+    }
+
+    /// "5 spoken, 1 late, 2 missed": the Lab line under the number.
+    public static func summary(_ samples: [VoiceAtHourSample]) -> String {
+        VoiceHourOutcome.allCases.map { outcome in "\(samples.filter { $0.outcome == outcome }.count) \(outcome.rawValue)" }
+            .joined(separator: ", ")
+    }
 
     public static func add(_ sample: VoiceAtHourSample, to samples: [VoiceAtHourSample]) -> [VoiceAtHourSample] {
         let others = samples.filter { abs($0.hour - sample.hour) >= 1 }
@@ -324,7 +411,9 @@ public enum VoiceLab {
     public static func spokeAtHourResult(_ samples: [VoiceAtHourSample], at now: TimeInterval) -> LabResult {
         guard !samples.isEmpty else { return .notMeasured(.voiceAtHour) }
         let delays = samples.compactMap(\.delayMs)
-        return LabResult.timings(.voiceAtHour, delays, lost: samples.count - delays.count, at: now)
+        var result = LabResult.timings(.voiceAtHour, delays, lost: samples.count - delays.count, at: now)
+        result.label = summary(samples)
+        return result
     }
 
     /// Companion Mode's drain in %/hour: the latest finished-or-running Companion battery run with a slope.

@@ -179,7 +179,14 @@ final class HourlyScheduler: NSObject {
         // Voice at :00 (docs/VOICE.md): Companion Mode or the smart alarm may have said this hour already.
         guard HourlyRuntime.shouldSpeak(hour: hour, onArrival: arrived, spokenHours: HourVoice.shared.spokenHours) else { return }
         HourVoice.shared.markSpoken(hour)
+        // Arriving with the app open in an hour a Watch route was to speak: the Lab has its line (review N8).
+        if arrived {
+            let planned = CompanionMode.shared.route(for: hour).route
+            if planned.playedByTheWatch { HourVoice.shared.recordSpoken(hour: hour, route: planned) }
+        }
         if HourlyVoiceClips.shared.play(hour: hour) { return }
+        // The system voice into an open wake mic: deaf for the line (its end is not reported here: the cap applies).
+        AlwaysListeningEngine.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax)
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
         utterance.rate = settings.voiceSpeed.speechRate
@@ -200,6 +207,7 @@ final class HourlyScheduler: NSObject {
             mute = new
             if let data = try? JSONEncoder().encode(new) { UserDefaults.standard.set(data, forKey: Self.muteKey) }
             reportWatchState()  // the iPhone's own hours obey it too (review B3)
+            SmartAlarmChain.shared.recheck()  // voice at :00: a muted or snoozed hour is disarmed before its alarm
         }
         await replan()
     }

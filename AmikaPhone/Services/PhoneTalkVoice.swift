@@ -38,7 +38,10 @@ final class PhoneTalkVoice {
             while !queue.isEmpty {
                 let next = queue.removeFirst()
                 let activated = activate()
+                // Her reply from this speaker must not wake her through this iPhone's own wake mic (review B1).
+                PhoneListening.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax)
                 await voice.say(text: next.text, audio: next.audio, speed: speed)
+                PhoneListening.shared.ownVoice(until: nil)
                 if activated { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
             }
             speaking = false

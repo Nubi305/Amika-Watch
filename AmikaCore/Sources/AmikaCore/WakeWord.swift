@@ -552,6 +552,12 @@ public enum ListeningEvent: Sendable, Equatable {
     case conditions(batteryPercent: Int?, lowPowerMode: Bool)
     case stopTapped
     case tick
+    /// Her own voice plays from this device (the hourly line, a reply) or is about to, until `until` (seconds since
+    /// 1970; a guess when the length is unknown). The line can hold anyone's words (an email subject), so nothing
+    /// heard meanwhile may wake her (review of voice, B1).
+    case ownVoice(until: TimeInterval)
+    /// Her own voice stopped now: wake detection comes back after `ownVoiceTail`.
+    case ownVoiceEnded
 }
 
 public enum ListeningAction: Sendable, Equatable {
@@ -567,6 +573,8 @@ public enum ListeningSkip: String, Sendable, Equatable {
     case rateLimited = "rate_limited"
     case unreachable
     case busy
+    /// Her own voice was playing: the snippet is her, not the user.
+    case ownVoice = "own_voice"
 }
 
 /// Counters for the Debug row and the measurement plan. Counts only: never audio or words.
@@ -602,6 +610,11 @@ public struct AlwaysListeningPolicy: Sendable, Equatable {
     public var cooldown: TimeInterval = 2
     public var verifyTimeout: TimeInterval = 4
     public var maxSnippetsPerMinute = 20
+    /// Wake detection stays off this long after her own voice ends: the room's echo, the snippet still being cut,
+    /// and the other device's check of what it heard from this speaker.
+    public var ownVoiceTail: TimeInterval = 3
+    /// The longest her own voice is believed to play when no end was reported (a lost "ended" must not leave her deaf).
+    public var ownVoiceMax: TimeInterval = 60
 
     public init(batteryFloor: Int = 20) {
         self.batteryFloor = min(max(batteryFloor, 0), 100)
@@ -630,6 +643,8 @@ public struct ListeningMachine: Sendable {
     public var answersRemoteWakes = false
     private var limiter: SnippetRateLimiter
     private var cooldownUntil: TimeInterval = 0
+    /// Her own voice plays until then (plus the tail): no snippet, check result or remote wake starts a turn.
+    public private(set) var deafUntil: TimeInterval = 0
     private var batteryPercent: Int?
     private var lowPowerMode = false
     private var enabled = false
@@ -647,6 +662,9 @@ public struct ListeningMachine: Sendable {
     }
 
     public mutating func reportFalseWake() { counters.falseWakesReported += 1 }
+
+    /// True while her own voice plays (and for the tail after it): the capture drops what the mic hears.
+    public func isDeaf(at now: TimeInterval) -> Bool { now < deafUntil }
 
     public mutating func handle(_ event: ListeningEvent, now: TimeInterval) -> [ListeningAction] {
         switch event {
@@ -684,7 +702,16 @@ public struct ListeningMachine: Sendable {
             state = .paused(micDenied ? .micDenied : .captureFailed)
             return micDenied ? [] : [.notifyResume(.captureFailed)]
 
+        case .ownVoice(let until):
+            deafUntil = max(deafUntil, min(until, now + policy.ownVoiceMax) + policy.ownVoiceTail)
+            return []
+
+        case .ownVoiceEnded:
+            if now < deafUntil { deafUntil = now + policy.ownVoiceTail }
+            return []
+
         case .snippetReady(let reachable):
+            guard now >= deafUntil else { lastSkip = .ownVoice; return [] }
             guard state == .listening, now >= cooldownUntil else { lastSkip = .busy; return [] }
             guard reachable else {
                 counters.skippedUnreachable += 1
@@ -704,7 +731,7 @@ public struct ListeningMachine: Sendable {
         case .verified(let matched):
             guard case .verifying = state else { return [] }
             counters.snippetsChecked += 1
-            guard matched, now >= cooldownUntil else {
+            guard matched, now >= cooldownUntil, now >= deafUntil else {
                 state = .listening
                 return []
             }
@@ -712,7 +739,8 @@ public struct ListeningMachine: Sendable {
 
         case .remoteWake:
             // With Listen on = iPhone the Watch's own listening is off, but the iPhone's wake still starts the turn here.
-            guard (enabled && consented) || answersRemoteWakes, now >= cooldownUntil else { return [] }
+            // Not while her own voice plays: the other device's mic hears this speaker too.
+            guard (enabled && consented) || answersRemoteWakes, now >= cooldownUntil, now >= deafUntil else { return [] }
             switch state {
             case .listening, .verifying, .armed, .paused, .off:
                 return trigger(now: now)
@@ -1045,5 +1073,23 @@ public struct UtteranceRecorder: Sendable {
         for i in samples.indices { samples[i] = 0 }
         samples = []
         leftover = []
+    }
+}
+
+// MARK: - her own voice (review of voice, B1)
+
+/// When the iPhone's hourly notification plays her clip as its sound, the system plays it, not the app: the app only
+/// knows the hour and the clip's length. The window in which the iPhone's wake detection must be deaf.
+public enum OwnVoiceWindow {
+    /// The notification can fire a little early or late.
+    public static let lead: TimeInterval = 2
+    public static let slack: TimeInterval = 5
+
+    /// The time her clip for the current hour is over, if `now` is inside its window; nil otherwise.
+    public static func hourlyClipEnd(now: TimeInterval, clips: [HourlyClipMeta]) -> TimeInterval? {
+        clips.compactMap { clip -> TimeInterval? in
+            let end = clip.hourStart + Double(clip.durationMs) / 1000 + slack
+            return now >= clip.hourStart - lead && now < end ? end : nil
+        }.max()
     }
 }

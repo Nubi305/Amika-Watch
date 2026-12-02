@@ -10,7 +10,7 @@ struct VoiceAtHourSettingsSection: View {
         Section {
             Toggle("Companion Mode", isOn: $model.settings.companionMode)
                 .accessibilityIdentifier("companionModeToggle")
-            Text("She speaks every hour on the Watch speaker by herself. Start it on the Watch (Settings > Amika at :00). It runs a Mind & Body workout session: the Watch shows a workout in progress and your Activity rings move as during any workout (how much: not measured). Battery: not measured yet (Lab). Nothing is saved to Health or the Workout app history. It ends at bedtime (quiet hours), on the charger, in Low Power Mode or below the battery floor.")
+            Text("She speaks every hour on the Watch speaker by herself. Start it on the Watch (Settings > Amika at :00). It runs a Mind & Body workout session: the Watch shows a workout in progress and your Activity rings move as during any workout (how much: not measured). Battery: not measured yet (Lab). Amika saves no workout to Health or the Workout app history; what the Watch itself records during the session (heart rate, active energy) is not measured. It ends at bedtime (quiet hours), on the charger, in Low Power Mode or below the battery floor.")
                 .font(.footnote)
             if model.settings.companionMode {
                 Stepper("Stop below \(model.settings.companionBatteryFloor)% battery",
@@ -19,11 +19,11 @@ struct VoiceAtHourSettingsSection: View {
             }
             Toggle("Smart alarm (experiment)", isOn: $model.settings.smartAlarmChain)
                 .accessibilityIdentifier("smartAlarmToggle")
-            Text("The Watch arms the next hour each time you open Amika there; at :00 it shows the system alarm screen and she speaks. watchOS does not let it arm the hour after by itself.")
+            Text("The Watch arms the next hour each time you open Amika there; at :00 it shows the system alarm screen and she speaks. watchOS does not let it arm the hour after by itself.\(SmartAlarmPlan.inThisBuild ? "" : " Not in this build: the Watch app can have one kind of background session, and the breathing minute uses it.")")
                 .font(.footnote)
             Toggle("Her voice on the iPhone", isOn: $model.settings.phoneVoice)
                 .accessibilityIdentifier("phoneVoiceToggle")
-            Text("When the Watch is on its charger or away, the iPhone's hourly plays her line. AirPods: iOS decides where a notification sound plays, and usually keeps it on the iPhone. To hear the line in AirPods, turn on Settings > Notifications > Announce Notifications for Amika (Siri reads it in Siri's voice).")
+            Text("When the Watch is on its charger or away, the iPhone's hourly plays her line. AirPods: iOS decides where a notification sound plays, and usually keeps it on the iPhone. To hear the line in AirPods, try Settings > Notifications > Announce Notifications for Amika (Siri would read it in Siri's voice; not checked on a device).")
                 .font(.footnote)
         } header: {
             Text("Amika at :00")

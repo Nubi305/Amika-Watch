@@ -75,6 +75,8 @@ final class HourlyVoiceClips: NSObject {
             let player = try AVAudioPlayer(contentsOf: url)
             player.delegate = self
             self.player = player
+            // Her line must not wake her through an open Always Listening mic (review of voice, B1).
+            AlwaysListeningEngine.shared.ownVoice(until: Date().timeIntervalSince1970 + player.duration)
             return player.play()
         } catch {
             return false
@@ -103,6 +105,7 @@ extension HourlyVoiceClips: AVAudioPlayerDelegate {
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         Task { @MainActor in
             self.player = nil
+            AlwaysListeningEngine.shared.ownVoice(until: nil)
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
     }

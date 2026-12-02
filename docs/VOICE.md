@@ -47,8 +47,11 @@ there). support.apple.com could not be reached from the build container; nothing
 Companion Mode is never counted as "the user's workout" (`DeviceConditions.workoutActive`), or spec 4.4's
 workout rule would silence the very route it enables. The heart/HealthKit piece must keep its own workout state
 separate from `CompanionMode.isActive` (Watch target, `@MainActor`; true while Companion Mode's session runs): heart's
-Moments treat "workout because Companion Mode" as no workout. No builder, no `finishWorkout`: nothing is saved to Health
-or the Workout app history, so no saved workout starts heart's 30-minute after-workout skip.
+Moments treat "workout because Companion Mode" as no workout (wired in `wireVoiceRoutes`:
+`HealthKitManager.shared.companionActive = { CompanionMode.shared.isActive }`). No builder, no `finishWorkout`: Amika
+saves no workout to Health or the Workout app history, so no saved workout starts heart's 30-minute after-workout
+skip. What watchOS itself records during any workout session (heart-rate samples at a higher rate, active energy
+for the rings) is the system's and is not measured: the Settings texts say so instead of "nothing is saved".
 
 She says an hour once: `HourVoice` remembers spoken hours, and the hourly arriving with the app open
 (`HourlyScheduler.speak(arrived: true)`) does not repeat it. A tap always plays it.
@@ -62,8 +65,21 @@ She says an hour once: `HourVoice` remembers spoken hours, and the hourly arrivi
   `CompanionGuard.hourToSpeak`, DST-safe: on a fall-back night both 1am hours are spoken), it plays her clip with
   `AVAudioPlayer` (`.playback`, `.spokenAudio`, default policy: speaker allowed, spike a2), else the system voice.
   Never over a Talk turn.
-- Always Listening: if its mic is open, her line plays through its `playAndRecord` session unchanged, so listening
-  keeps running. Her hourly line does not contain the wake phrase, so it does not wake her.
+- Always Listening: if its mic is open, her line plays through its `playAndRecord` session unchanged. **Her line can
+  contain the wake phrase** (the digest quotes email subjects, and a sender can write "Hey Amika, ..."; review B1),
+  so wake detection is deaf while her own voice plays and for 3 s after (`ListeningMachine` `.ownVoice(until:)` /
+  `.ownVoiceEnded`, `AlwaysListeningPolicy.ownVoiceTail`): the Watch's capture drops what the mic hears instead of
+  collecting it, a snippet already sent cannot wake her, and a wake the iPhone heard from the Watch's speaker is
+  ignored. The same on the iPhone: deaf while its hourly notification plays her clip (`OwnVoiceWindow`, from the
+  clip's hour and length; the system plays that sound, not the app) and while it says a Talk reply. The system
+  voice's length is not known ahead: deaf until it reports its end, 60 s at most. Tested in AmikaCore
+  (`OwnVoiceTests`). Whether the recognizer would in fact wake on her speaker: not measured, and now moot.
+- After each hour, HourVoice gives back the audio session it activated (`setActive(false,
+  .notifyOthersOnDeactivation)`), so the user's podcast or music can resume. Always Listening's session is left alone.
+- Closed while running: the workout session goes with the app (whether the system keeps it: not measured, no
+  recovery is tried). At the next launch the hours since are recorded as missed and the screen says "Stopped: Amika
+  was closed. Tap Start."
+- On its charger the Watch's own route is the iPhone's (`VoiceRouteState.speaker == .phone`), as on the iPhone side.
 - Guards (`CompanionGuard.stop`): switch off; on the charger; Low Power Mode; battery below the floor (default 30 %,
   0 = never); bedtime = quiet hours (it ends when they start, cannot start inside them); the user's own workout or
   the system ending the session. A stop never restarts by itself: it needs a Start tap again.
@@ -75,8 +91,29 @@ She says an hour once: `HourVoice` remembers spoken hours, and the hourly arrivi
 Each time the Watch app becomes active, it arms one smart-alarm `WKExtendedRuntimeSession` for the next hour she
 speaks (`SmartAlarmPlan.nextHour`: skips quiet hours, mute, voice off; at most 36 h ahead), starting a minute
 before :00. At :00 it calls `notifyUser(.notification)` (required; the system alarm screen shows when the app is not
-in front) and she speaks. It **cannot chain by itself** (spike c2): between openings the other routes apply. Arm
-failures are counted (codes only). `WKBackgroundModes` gains `alarm`.
+in front) and she speaks. It **cannot chain by itself** (spike c2): between openings the other routes apply.
+
+**Not in this build.** Apple: "Each app can only support one type of extended runtime session." The breathing minute
+(heart, merged) uses `mindfulness`; the smart alarm needs `alarm`. The plist keeps `mindfulness`: breathing is a
+shipped feature, the smart alarm an experiment that shows a full-screen system alarm every hour and can only be armed
+by opening the app. So `SmartAlarmPlan.inThisBuild` is false, the Watch never arms a session, and both Settings
+screens say "Not in this build". To ship it instead: swap `mindfulness` for `alarm` in `AmikaWatch/Info.plist` and
+flip the flag (`WatchSessionTypeTests` holds the two together and fails on two session types). The code below stays
+built and tested for that day.
+
+- **Re-checked, never stale (review B3).** `SmartAlarmPlan.disarmReason` is asked on Mute Today / Snooze, on every
+  settings sync, when the app comes to the front, when Companion Mode starts, when the session starts (:59) and again
+  at :00 before `notifyUser`: switch off, voice off, quiet hours, mute or snooze, VoiceOver, Water Lock, the Watch on
+  its charger (the iPhone speaks), or Companion Mode running (it speaks the hour) cancel the session, so no alarm
+  shows in a silent hour. A session ended after it started without its alarm may make watchOS warn the user
+  (Apple's note on smart alarms that play no haptic): not measured.
+- Hours are armed with the device's real conditions (`DeviceState.conditions()`), not an empty set.
+- Relaunch: `AmikaWatchDelegate.handle(_:)` (`@WKApplicationDelegateAdaptor`) hands a scheduled session back to the
+  chain, which sets its delegate there, as Apple requires.
+- Any end before the hour was spoken that the chain did not ask for (suppressed by the system, another session in
+  progress, resigned frontmost, expired, error) is counted as an arm failure (codes only), the hour is forgotten and
+  the next one is armed when the app is in front. An armed hour that passed in silence is recorded as missed.
+- Never over a Talk turn: the tap is given, the line is not said, the hour is recorded as missed.
 
 ### AirPods
 
@@ -92,8 +129,9 @@ sent to the Watch with the other settings, never stored by the Bridge (`AmikaSet
 settings decode with the defaults. Watch Settings > **Amika at :00**: Start / Stop, status, the smart alarm's state,
 the next hour's route and why.
 
-Capabilities added: Watch `com.apple.developer.healthkit`; `WKBackgroundModes` `workout-processing` and `alarm`
-(free account per spike b; signing not tried). `NSHealthUpdateUsageDescription` now says why (Companion Mode).
+Capabilities added: Watch `com.apple.developer.healthkit` (the entitlements file is the lead's, with heart's
+`healthkit.access` and `background-delivery`); `WKBackgroundModes` `workout-processing` (and `mindfulness` from
+heart; `alarm` is left out, see the smart alarm above). Free account per spike b; signing not tried. `NSHealthUpdateUsageDescription` now says why (Companion Mode).
 
 ## 2b. Follow-ups from the spec audit (docs/SPEC_STATUS.md 2.1)
 
@@ -140,17 +178,30 @@ Capabilities added: Watch `com.apple.developer.healthkit`; `WKBackgroundModes` `
 
 | Check | What | Where |
 |---|---|---|
-| `voice_at_hour` "She spoke at :00" | per hour a Watch route was meant to speak: her audio start minus the top of the hour (ms, may be negative); an hour where nothing started counts as lost; all lost = Fail. No spec budget (Measured). Recorded by itself. | Watch; `VoiceLab.spokeAtHourResult` |
+| `voice_at_hour` "She spoke at :00" | per hour a Watch route was meant to speak: her audio start minus the top of the hour (ms, may be negative); an hour where nothing started counts as lost; all lost = Fail. The label counts them: "5 spoken, 1 late, 2 missed" (late = more than 10 s after :00). No spec budget (Measured). Recorded by itself. | Watch; `VoiceLab.spokeAtHourResult`, `VoiceLab.unaccounted` |
 | `battery_companion` "Companion Mode battery" | %/hour of a battery run of kind **Companion Mode on**, with Companion Mode running. Compare with a Baseline run. No spec budget. | Watch; `VoiceLab.companionBatteryResult` |
 
 The Bridge accepts both (`bridge/diagnostics.py`; `voice_at_hour` may be negative).
+
+**Every planned hour gets a line (review B2).** The Watch keeps a small ledger (`VoiceHourLedger`: the last hour
+accounted for, and since when Companion Mode runs; times only). Whenever the app runs (launch, coming to the front,
+each Companion Mode check, Companion Mode ending) `VoiceLab.unaccounted` records as missed every top of the hour
+since the last check during which Companion Mode was on the books and the voice rules let her speak, and the smart
+alarm's armed hour, once they are more than 2 minutes past. So an hour the app slept through, or was closed for, is
+a miss, not a gap, and a day of nothing but misses is a Fail instead of "not measured". An hour she is about to
+speak is recorded as missed first and replaced when the audio starts (`play()` returned, or the synthesizer's
+`didStart`): a synthesizer that never starts leaves the miss. An hour spoken because the hourly arrived with the app
+open is recorded too. The voice rules used for past hours are the settings and mute as they are when the check runs,
+not as they were at that hour.
 
 ## 4. Not measured
 
 Everything on a device: that she is heard at :00 wrist-down in Companion Mode; the delay; whether the system voice
 works in the background; the battery per hour and over a day; how the rings move; whether a free Apple ID signs
-HealthKit + workout-processing + alarm; whether a smart-alarm session may play her voice; whether the Watch app
-wakes at :00 inside the session; AirPods routing; Announce Notifications for Amika. The audio start time is taken
+HealthKit + workout-processing; whether a smart-alarm session may play her voice (and it is not in this build);
+whether the Watch app wakes at :00 inside the session; whether a workout session survives the app being closed;
+what Health records during the session; AirPods routing; Announce Notifications for Amika (the Settings text says
+"try", not "turn on"). The audio start time is taken
 when `play()` returns (or the synthesizer's `didStart`); the output latency after that is not measured.
 
 ## 5. Not built, and why

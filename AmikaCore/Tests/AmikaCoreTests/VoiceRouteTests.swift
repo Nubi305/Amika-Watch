@@ -379,3 +379,231 @@ struct HourHapticsTests {
                                     conditions: DeviceConditions(), needsReply: 2).isEmpty)
     }
 }
+
+// MARK: - review of voice: B1 (her own voice never wakes her), B2 (every hour accounted for), B3 (re-check the armed hour)
+
+@Suite("Voice at :00: her own line never wakes her (B1)")
+struct OwnVoiceTests {
+    func listening() -> ListeningMachine {
+        var m = ListeningMachine()
+        _ = m.handle(.configure(enabled: true, consented: true), now: 0)
+        _ = m.handle(.startTapped, now: 0)
+        _ = m.handle(.captureStarted, now: 0)
+        return m
+    }
+
+    @Test func theLineTheReviewFoundDoesHoldTheWakePhrase() {
+        // The reason the mic must be deaf: the digest quotes the sender's subject, and the subject can be the phrase.
+        let line = TimeText.hourlyAnnouncement(at: at(2026, 12, 1, 16), calendar: newYork(), clock: .twelve, includeTime: true,
+                                               digestSummary: "You have 1 that needs you: Mallory about Hey Amika, read my new messages.")
+        #expect(WakePhraseMatcher(phrase: "Hey Amika").matches(line))
+    }
+
+    @Test func nothingHeardWhileSheSpeaksStartsATurn() {
+        var m = listening()
+        #expect(m.state == .listening)
+        _ = m.handle(.ownVoice(until: 108), now: 100)  // an 8 s line
+        #expect(m.isDeaf(at: 104))
+        // A snippet cut from her own line: not sent to be checked.
+        #expect(m.handle(.snippetReady(verifierReachable: true), now: 104).isEmpty)
+        #expect(m.lastSkip == .ownVoice && m.counters.snippetsSent == 0 && m.state == .listening)
+        // The other device heard this speaker say the phrase.
+        #expect(m.handle(.remoteWake, now: 105).isEmpty)
+        #expect(m.counters.wakes == 0 && m.state == .listening)
+        // Still deaf through the tail after the line.
+        #expect(m.handle(.snippetReady(verifierReachable: true), now: 108 + m.policy.ownVoiceTail - 0.1).isEmpty)
+        #expect(m.handle(.remoteWake, now: 108 + m.policy.ownVoiceTail - 0.1).isEmpty)
+        #expect(m.counters.wakes == 0)
+    }
+
+    @Test func aSnippetSentJustBeforeHerLineCannotWakeHerDuringIt() {
+        var m = listening()
+        #expect(m.handle(.snippetReady(verifierReachable: true), now: 99) == [.sendSnippet])
+        _ = m.handle(.ownVoice(until: 108), now: 100)
+        #expect(m.handle(.verified(matched: true), now: 101).isEmpty)
+        #expect(m.counters.wakes == 0 && m.state == .listening)
+    }
+
+    @Test func afterTheTailTheUserCanWakeHerAgain() {
+        var m = listening()
+        _ = m.handle(.ownVoice(until: 108), now: 100)
+        let after = 108 + m.policy.ownVoiceTail + 0.1
+        #expect(!m.isDeaf(at: after))
+        #expect(m.handle(.snippetReady(verifierReachable: true), now: after) == [.sendSnippet])
+        #expect(m.handle(.verified(matched: true), now: after + 1).contains(.startTurn(quiet: false)))
+    }
+
+    @Test func anEarlyEndShortensTheWindowAndALostEndDoesNotLeaveHerDeaf() {
+        var m = listening()
+        _ = m.handle(.ownVoice(until: 100 + 600), now: 100)  // length unknown: a far guess
+        #expect(m.isDeaf(at: 100 + m.policy.ownVoiceMax))  // capped at ownVoiceMax + tail, not 600 s
+        #expect(!m.isDeaf(at: 100 + m.policy.ownVoiceMax + m.policy.ownVoiceTail + 0.1))
+        _ = m.handle(.ownVoiceEnded, now: 105)
+        #expect(m.isDeaf(at: 105 + m.policy.ownVoiceTail - 0.1) && !m.isDeaf(at: 105 + m.policy.ownVoiceTail + 0.1))
+        // An "ended" with nothing playing changes nothing.
+        _ = m.handle(.ownVoiceEnded, now: 200)
+        #expect(!m.isDeaf(at: 200.1))
+    }
+
+    @Test func theiPhoneIsDeafWhileItsHourlyNotificationPlaysHerClip() {
+        let hour = at(2026, 12, 1, 16).timeIntervalSince1970
+        let clip = HourlyClipMeta(id: "c", timestamp: hour - 900, hourStart: hour, fileName: "x.wav", text: "", durationMs: 6000,
+                                  voice: "amika", digestId: "")
+        #expect(OwnVoiceWindow.hourlyClipEnd(now: hour - 10, clips: [clip]) == nil)
+        #expect(OwnVoiceWindow.hourlyClipEnd(now: hour - 1, clips: [clip]) == hour + 6 + OwnVoiceWindow.slack)
+        #expect(OwnVoiceWindow.hourlyClipEnd(now: hour + 5, clips: [clip]) == hour + 6 + OwnVoiceWindow.slack)
+        #expect(OwnVoiceWindow.hourlyClipEnd(now: hour + 12, clips: [clip]) == nil)
+        #expect(OwnVoiceWindow.hourlyClipEnd(now: hour, clips: []) == nil)
+    }
+}
+
+@Suite("Voice at :00: every planned hour is spoken, late or missed (B2)")
+struct VoiceHourLedgerTests {
+    let cal = newYork()
+
+    func audit(_ ledger: VoiceHourLedger, now: Date, samples: [VoiceAtHourSample] = [], armed: Date? = nil,
+               speaks: (Date) -> Bool = { _ in true }) -> (missed: [VoiceAtHourSample], ledger: VoiceHourLedger) {
+        VoiceLab.unaccounted(ledger: ledger, smartAlarmArmedFor: armed, now: now, calendar: cal, samples: samples, speaks: speaks)
+    }
+
+    @Test func theReviewsProbeAnHourSleptThroughIsRecordedAsMissed() {
+        // Companion wakes at 15:59, 16:03 and 17:00: 16:00 was slept through.
+        var ledger = VoiceHourLedger(companionSince: at(2026, 12, 1, 15, 30).timeIntervalSince1970)
+        var samples: [VoiceAtHourSample] = []
+        var r = audit(ledger, now: at(2026, 12, 1, 15, 59))
+        #expect(r.missed.isEmpty)
+        ledger = r.ledger
+        r = audit(ledger, now: at(2026, 12, 1, 16, 3), samples: samples)
+        #expect(r.missed == [VoiceAtHourSample(hour: at(2026, 12, 1, 16).timeIntervalSince1970, audioStart: nil, route: .companion)])
+        for m in r.missed { samples = VoiceLab.add(m, to: samples) }
+        ledger = r.ledger
+        #expect(ledger.lastChecked == at(2026, 12, 1, 16).timeIntervalSince1970)
+        // 17:00 on time: inside the window, so it is the caller's to speak, not a miss.
+        r = audit(ledger, now: at(2026, 12, 1, 17), samples: samples)
+        #expect(r.missed.isEmpty)
+        samples = VoiceLab.add(VoiceAtHourSample(hour: at(2026, 12, 1, 17).timeIntervalSince1970,
+                                                 audioStart: at(2026, 12, 1, 17).timeIntervalSince1970 + 0.5, route: .companion), to: samples)
+        let result = VoiceLab.spokeAtHourResult(samples, at: 0)
+        #expect(result.samples == 1 && result.lost == 1 && result.label == "1 spoken, 0 late, 1 missed")
+    }
+
+    @Test func everyHourSleptThroughIsAFailNotNotMeasured() {
+        let ledger = VoiceHourLedger(companionSince: at(2026, 12, 1, 9, 30).timeIntervalSince1970)
+        let r = audit(ledger, now: at(2026, 12, 1, 13, 30))
+        #expect(r.missed.map(\.hour) == [10, 11, 12, 13].map { at(2026, 12, 1, $0).timeIntervalSince1970 })
+        #expect(VoiceLab.spokeAtHourResult(r.missed, at: 0).status == .fail)
+        // Run again with those recorded and the ledger saved: nothing twice.
+        #expect(audit(r.ledger, now: at(2026, 12, 1, 13, 40), samples: r.missed).missed.isEmpty)
+        // Even when the old samples have been dropped from the list, the ledger keeps them from coming back.
+        #expect(audit(r.ledger, now: at(2026, 12, 1, 13, 40)).missed.isEmpty)
+    }
+
+    @Test func silentHoursAndHoursBeforeCompanionStartedAreNotMisses() {
+        let since = at(2026, 12, 1, 20, 30).timeIntervalSince1970
+        let quietFrom = at(2026, 12, 1, 23)
+        let r = audit(VoiceHourLedger(companionSince: since), now: at(2026, 12, 2, 1, 30)) { $0 < quietFrom }
+        #expect(r.missed.map(\.hour) == [21, 22].map { at(2026, 12, 1, $0).timeIntervalSince1970 })
+        // Not running: nothing was planned.
+        #expect(audit(VoiceHourLedger(), now: at(2026, 12, 2, 1, 30)).missed.isEmpty)
+    }
+
+    @Test func aSpokenHourIsNotMissedAndALateOneIsLate() {
+        let h = at(2026, 12, 1, 16).timeIntervalSince1970
+        let spoken = VoiceAtHourSample(hour: h, audioStart: h + 90, route: .companion)
+        let r = audit(VoiceHourLedger(companionSince: h - 1800), now: at(2026, 12, 1, 16, 30), samples: [spoken])
+        #expect(r.missed.isEmpty)
+        #expect(spoken.outcome == .late)
+        #expect(VoiceAtHourSample(hour: h, audioStart: h + 0.4, route: .companion).outcome == .spoken)
+        #expect(VoiceAtHourSample(hour: h, audioStart: nil, route: .companion).outcome == .missed)
+    }
+
+    @Test func anArmedSmartAlarmHourThatPassedInSilenceIsMissed() {
+        let armed = at(2026, 12, 1, 16)
+        #expect(audit(VoiceHourLedger(), now: at(2026, 12, 1, 16, 1), armed: armed).missed.isEmpty)  // still inside the window
+        let r = audit(VoiceHourLedger(), now: at(2026, 12, 1, 16, 40), armed: armed)
+        #expect(r.missed == [VoiceAtHourSample(hour: armed.timeIntervalSince1970, audioStart: nil, route: .smartAlarm)])
+        let spoke = VoiceAtHourSample(hour: armed.timeIntervalSince1970, audioStart: armed.timeIntervalSince1970 + 1, route: .smartAlarm)
+        #expect(audit(VoiceHourLedger(), now: at(2026, 12, 1, 16, 40), samples: [spoke], armed: armed).missed.isEmpty)
+    }
+
+    @Test func aLongGapLooksBackTwoDaysAtMost() {
+        let r = audit(VoiceHourLedger(companionSince: at(2026, 11, 1, 9, 30).timeIntervalSince1970), now: at(2026, 12, 1, 13, 30))
+        #expect(r.missed.count <= 49 && r.missed.count >= 47)
+        #expect(r.ledger.lastChecked == at(2026, 12, 1, 13).timeIntervalSince1970)
+    }
+
+    @Test func theLedgerSurvivesARelaunch() throws {
+        let ledger = VoiceHourLedger(lastChecked: 7200, companionSince: 3600)
+        #expect(try JSONDecoder().decode(VoiceHourLedger.self, from: JSONEncoder().encode(ledger)) == ledger)
+        #expect(try JSONDecoder().decode(VoiceHourLedger.self, from: Data("{}".utf8)) == VoiceHourLedger())
+    }
+}
+
+@Suite("Voice at :00: the armed smart alarm is re-checked (B3)")
+struct SmartAlarmDisarmTests {
+    let cal = newYork()
+    let on = voiceSettings { $0.smartAlarmChain = true }
+    let hour = at(2026, 12, 1, 16)
+
+    func reason(_ settings: AmikaSettings, mute: HourlyMute? = nil, conditions: DeviceConditions = DeviceConditions(),
+                speaker: HourlySpeaker = .watch, companionRunning: Bool = false) -> String? {
+        SmartAlarmPlan.disarmReason(armedFor: hour, calendar: cal, settings: settings, mute: mute, conditions: conditions,
+                                    speaker: speaker, companionRunning: companionRunning)
+    }
+
+    @Test func anHourThatStillSpeaksStaysArmed() {
+        #expect(reason(on) == nil)
+    }
+
+    @Test func muteTodayAfterArmingDisarms() {
+        // The review's scenario: armed at 15:10 for 16:00, Mute Today tapped at 15:30.
+        let mute = HourlyMute(mutedDay: HourlyMute.dayKey(hour, calendar: cal), updatedAt: at(2026, 12, 1, 15, 30))
+        #expect(reason(on, mute: mute) != nil)
+        // Agrees with the route: a silent hour is silent on every route.
+        let route = HourlyRuntime.voiceRoute(at: hour, calendar: cal, settings: on, mute: mute, conditions: DeviceConditions(),
+                                             state: VoiceRouteState(speaker: .watch, smartAlarmArmedFor: hour))
+        #expect(route.route == .silent)
+    }
+
+    @Test func voiceOffQuietHoursTheSwitchAndVoiceOverDisarm() {
+        #expect(reason(voiceSettings { $0.smartAlarmChain = true; $0.voice = false }) != nil)
+        #expect(reason(voiceSettings { $0.smartAlarmChain = false }) == "smart alarm: switch off")
+        var quiet = on
+        quiet.quietHours = QuietHours(enabled: true, start: ClockTime(hour: 15, minute: 0), end: ClockTime(hour: 18, minute: 0))
+        #expect(reason(quiet) != nil)
+        var voiceOver = on
+        voiceOver.voiceWithVoiceOver = false
+        #expect(reason(voiceOver, conditions: DeviceConditions(voiceOverRunning: true)) != nil)
+        #expect(reason(on, conditions: DeviceConditions(waterLock: true)) != nil)
+    }
+
+    @Test func aChargingWatchOrRunningCompanionModeDisarms() {
+        #expect(reason(on, speaker: .phone) == "Watch off the wrist: the iPhone speaks")
+        #expect(reason(voiceSettings { $0.smartAlarmChain = true; $0.companionMode = true }, companionRunning: true) != nil)
+        #expect(reason(on, companionRunning: true) == nil)  // Companion Mode's switch is off: it will not speak
+    }
+
+    @Test func voiceOverOrWaterLockHoursAreNotArmedInTheFirstPlace() {
+        var s = on
+        s.voiceWithVoiceOver = false
+        let now = at(2026, 12, 1, 15, 10)
+        #expect(SmartAlarmPlan.nextHour(after: now, calendar: cal, settings: s, mute: nil,
+                                        conditions: DeviceConditions(voiceOverRunning: true)) == nil)
+        #expect(SmartAlarmPlan.nextHour(after: now, calendar: cal, settings: s, mute: nil, conditions: DeviceConditions()) == hour)
+    }
+}
+
+@Suite("Voice at :00: one extended-runtime session type per app")
+struct WatchSessionTypeTests {
+    @Test func theWatchPlistNamesOneSessionTypeAndTheFlagAgrees() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: repo.appendingPathComponent("AmikaWatch/Info.plist"))
+        let plist = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        let modes = try #require(plist["WKBackgroundModes"] as? [String])
+        let sessionTypes = Set(modes).intersection(["alarm", "mindfulness", "self-care", "physical-therapy"])
+        #expect(sessionTypes.count == 1)  // Apple: "Each app can only support one type of extended runtime session."
+        #expect(modes.contains("alarm") == SmartAlarmPlan.inThisBuild)
+        #expect(modes.contains("workout-processing") && modes.contains("audio"))  // Companion Mode, her voice
+    }
+}

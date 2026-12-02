@@ -387,6 +387,7 @@ final class WatchViewModel {
         connectivity.wipeOutgoing()  // nothing queued for the iPhone arrives there after its own wipe
         IdeaStore.shared.wipe()
         Task { await HourlyScheduler.shared.wipe() }
+        wipeVoiceRoutes()  // voice at :00: her line stops, Companion Mode ends, the armed alarm and the Lab hours go
         MomentsWatch.shared.wipe()  // the moments ledger, disclaimer flag, asks still out and amika-moment-* notifications
         PetStore.clear()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
