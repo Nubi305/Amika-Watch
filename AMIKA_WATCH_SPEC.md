@@ -1812,3 +1812,36 @@ curl -X POST -H "X-API-Key: $BRIDGE_API_KEY" -H "Content-Type: application/json"
 - [ ] If any box unchecked, do NOT say "Done".
 
 ---
+
+---
+
+## 26. v1.5 Steal List (added 2026-12-02 from docs/STEAL_LIST.md)
+
+The ideas, not the code, from Hermes Conduit, Herald, Sona, Flash, Muse, Chums, Hermex, HermesPilot, Redde, Petey
+and others. Contracts and ownership: `docs/V15_DESIGN.md`. P0 for v1.5 (the list's tier 1 plus the audit's top 5):
+
+1. **Amika calls you when done** (#1): job done, approval needed, reminder due → a ring the user cannot miss.
+   On the free Apple ID (D-005): Bark (self-hosted, public, or off) and app notifications; CallKit/PushKit/APNs is
+   designed and switched off until a paid account. Quiet Hours: no calls, only notifications.
+2. **Live voice, interruptible** (#2): full-duplex Talk with barge-in and echo cancellation, through OpenAmika's
+   own streaming dialog (`/ws/dialog`, which allows one client at a time; see V15_DESIGN section 0).
+3. **Wrist = approval button** (#3, #27): every risky action needs the user's Yes. Approval Card on the Watch:
+   hold 0.8 s to approve (ring + haptic), tap × to deny, never auto-approve, complication badge, notification
+   actions.
+4. **Streaming replies** (#4): text streams with a cursor; voice starts at the first sentence.
+5. **Hands-free start** (#5): no always-on custom wake word is possible for a third-party watchOS app (and spec
+   16.4 forbids always-on listening). Instead: Siri App Intent ("Hey Siri, talk to Amika"), the Action Button
+   (Ultra), Double Tap on Talk, and in-app Voice Chat mode.
+6. **Three voice modes** (#6, #26): Hold-to-Talk (default), Tap-to-Talk, Voice Chat (continuous).
+7. **Amika Pet everywhere** (#7): code-drawn Amika (D-006) on the complication, Smart Stack, Watch home, iPhone
+   Live Activity (Dynamic Island, Lock Screen, StandBy) and widgets. States: idle, listening, thinking, talking,
+   working, waiting for you, happy, sad, sleeping (quiet hours).
+8. **Bots home** (#8): her helpers (Hermes, nanoMuse) as portraits on the iPhone Home. The Watch shows only Amika.
+9. **Steer / stop a run, see what she's doing** (#25): streamed status and tool-progress chips; Stop on the Watch.
+10. **Reply from notifications** (#29): every Amika notification is actionable (V15_DESIGN section 9).
+11. **Pair by QR** (#30): `/pair` QR on the PC (localhost only, one-time token, 5 minutes, no key in the QR).
+12. **Status bar and queued messages** (#31) in iPhone Chat.
+
+P1/P2 items (#9-#24, #28, #32-#42) are designed so they can be added without a rewrite (`/jobs`, `/ideas`,
+`/scheduled-tasks`, `/approvals` already exist in the contract). Never: always-on listening without consent, eight
+separate personas, cloud-only, multiplayer without invite approval, proactive spam (2 per day max, quiet hours).
