@@ -84,6 +84,8 @@ final class MomentsWatch {
         if MomentPolicy.watchOnly(kind, conditions.settings), let push = MomentPolicy.watchOnlyPush(kind, at: now) {
             ledger.record(kind, at: now)
             saveLedger()
+            askIds.markShownByWatch(kind)  // an ask still out (Health Context was on then): its answer is not shown on top
+            saveAskIds()
             present(push)
             return
         }
@@ -139,6 +141,8 @@ final class MomentsWatch {
         guard let push = MomentPolicy.watchFallback(kind, conditions, ledger: ledger) else { return }
         ledger.record(kind, at: now)
         saveLedger()
+        askIds.markShownByWatch(kind)  // the ask this stands in for: a late answer is not shown on top
+        saveAskIds()
         present(push)
     }
 
@@ -162,7 +166,8 @@ final class MomentsWatch {
         // Any id this Watch asked, however late (r4 note 1): recorded; shown only in time (r4 note 3, MomentPolicy),
         // and a stress answer never on top of a check-in shown since its ask (r5 B5: Health Context went off meanwhile).
         guard let what = MomentPolicy.handling(push, askedAt: askIds.asked(push.id)?.at, waiting: request != nil, now: now,
-                                               lastShown: ledger.lastShown(push.kind))
+                                               lastShown: ledger.lastShown(push.kind),
+                                               shownByWatch: askIds.shownByWatch(push.id))
         else { return }
         // "unreachable" (the iPhone gave up on the Bridge, which may still have counted it): keep the id for a resend.
         if push.reason != MomentBlock.unreachable.rawValue {

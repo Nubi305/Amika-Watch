@@ -6,13 +6,16 @@ import Foundation
 public struct ReplyVoice: Sendable, Equatable {
     public var voiceSetting: Bool
     public var quietWakeTurn: Bool
+    /// The iPhone is saying this reply (`TalkReplyChunk.spokenOnPhone`, docs/VOICE.md): text only on the Watch.
+    public var spokenOnPhone: Bool
 
-    public init(voiceSetting: Bool, quietWakeTurn: Bool = false) {
+    public init(voiceSetting: Bool, quietWakeTurn: Bool = false, spokenOnPhone: Bool = false) {
         self.voiceSetting = voiceSetting
         self.quietWakeTurn = quietWakeTurn
+        self.spokenOnPhone = spokenOnPhone
     }
 
-    public var speaks: Bool { voiceSetting && !quietWakeTurn }
+    public var speaks: Bool { voiceSetting && !quietWakeTurn && !spokenOnPhone }
     public var endsWithText: Bool { !speaks }
     public func playable(_ ready: [Data]) -> [Data] { speaks ? ready : [] }
 }
