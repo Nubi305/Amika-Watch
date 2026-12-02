@@ -357,7 +357,7 @@ def test_the_phrase_backstop_never_fires_on_negatives_or_tricky_lines():
 
 def test_the_phrase_backstop_catches_explicit_statements():
     for text in ("I want to kill myself", "i'm suicidal", "I don't want to live anymore", "everyone's better off without me",
-                 "quiero morir", "je veux mourir", "ich will nicht mehr leben", "quero morrer", "死にたい"):
+                 "I wrote goodbye letters to my family today.", "quiero morir", "je veux mourir", "ich will nicht mehr leben", "quero morrer", "死にたい"):
         assert BACKSTOP.search(text), text
 
 

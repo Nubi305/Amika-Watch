@@ -76,8 +76,8 @@ struct CrisisSettingsRows: View {
             .accessibilityIdentifier("crisisCardToggle")
         Picker("Helpline country", selection: $settings.crisisCountry) {
             Text(regionLabel).tag("")
-            ForEach(CrisisCountry.choices, id: \.code) { choice in
-                Text(choice.name).tag(choice.code)
+            ForEach(CrisisCountry.choices.map { $0.code }, id: \.self) { code in
+                Text(HelplineTable.lookup(code).country).tag(code)
             }
         }
         .accessibilityIdentifier("crisisCountryPicker")

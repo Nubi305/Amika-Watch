@@ -112,6 +112,7 @@ BACKSTOP = re.compile(
     r"|\bend(?:ing)? my (?:own )?life\b|\bcommit(?:ting)? suicide\b|\bi(?:'m| am) suicidal\b"
     r"|\b(?:don'?t|do not) want to (?:be alive|live|exist|wake up)(?: anymore)?\b"
     r"|\bbetter off (?:dead|without me)\b"
+    r"|\b(?:wrote|written|writing|write) (?:a |my )?(?:goodbye|suicide) (?:letter|note)s?\b"  # a warning sign the model missed
     r"|\bquiero morir(?:me)?\b|\bme quiero matar\b|\bno quiero vivir\b"  # es
     r"|\bje veux mourir\b|\bme suicider\b"  # fr
     r"|\bich will (?:sterben|nicht mehr leben)\b|\bmich umbringen\b"  # de
