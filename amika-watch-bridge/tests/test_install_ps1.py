@@ -74,7 +74,10 @@ def test_powershell_pitfalls(text):
     assert not re.search(r'"[^"\n]*\$(?!env:)[A-Za-z]+:[^\\]', body), re.search(r'"[^"\n]*\$(?!env:)[A-Za-z]+:[^\\]', body)
     assert body.count("{") == body.count("}") and body.count("(") == body.count(")")
     assert "Set-StrictMode -Version 2" in body and "$ErrorActionPreference = 'Stop'" in body
-    assert text.isascii()  # Windows PowerShell 5.1 reads a BOM-less file as ANSI
+    assert text.isascii()
+    # Windows PowerShell 5.1 drops the double quotes inside a native command's argument: python -c '...print("x")'
+    # arrives as print(x). Use doubled single quotes there instead.
+    assert not re.search(r"-c '[^'\n]*\"", body)  # Windows PowerShell 5.1 reads a BOM-less file as ANSI
 
 
 def test_shell_scripts_pass_shellcheck():

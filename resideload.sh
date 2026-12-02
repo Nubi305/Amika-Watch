@@ -129,7 +129,8 @@ fi
 # ------------------------------------------------------------------ build + install
 say "Building Amika for ${DEVICE_NAME:-$DEVICE} (team $TEAM, bundle prefix $PREFIX)"
 cd "$ROOT"
-if [ ! -d "$ROOT/AmikaWatch.xcodeproj" ] || [ "$ROOT/project.yml" -nt "$ROOT/AmikaWatch.xcodeproj" ]; then
+# Always regenerate when xcodegen is there (a few seconds), so the project matches project.yml after a git pull.
+if command -v xcodegen >/dev/null 2>&1 || [ ! -d "$ROOT/AmikaWatch.xcodeproj" ]; then
     run xcodegen generate --spec "$ROOT/project.yml"
 fi
 run xcodebuild build -project "$ROOT/AmikaWatch.xcodeproj" -scheme AmikaPhone -configuration Debug \

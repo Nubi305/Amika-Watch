@@ -213,6 +213,19 @@ jobs:
           try { Invoke-WebRequest http://127.0.0.1:8000/health -UseBasicParsing -TimeoutSec 3 | Out-Null } catch { $gone = $true }
           if (-not $gone) { throw 'the Bridge still answers after uninstall' }
           Write-Host 'install-windows: all checks passed'
+      - name: Bridge diagnostics on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP 'amika bridge'
+          Get-Content (Join-Path $env:APPDATA 'AmikaBridge\logs\bridge.log') -Tail 40 -ErrorAction SilentlyContinue
+          Set-Location $work
+          $p = Start-Process .venv\Scripts\python.exe -ArgumentList 'main.py' -NoNewWindow -PassThru `
+            -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          Start-Sleep 30
+          Get-Content out.txt, err.txt -ErrorAction SilentlyContinue
+          try { (Invoke-WebRequest http://127.0.0.1:8000/health -UseBasicParsing).Content } catch { "health: $_" }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
 
   install-macos:
     runs-on: macos-latest

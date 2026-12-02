@@ -110,7 +110,7 @@ function Start-Bridge {
 # ------------------------------------------------------------------ 1. Python
 Step 'Python'
 if ((Test-Path $VenvPy) -and (Test-PythonOk $VenvPy @())) {
-    Say ("ok       .venv already has " + (& $VenvPy -c 'import sys; print("Python %d.%d.%d" % sys.version_info[:3])'))
+    Say ("ok       .venv already has " + (& $VenvPy -c 'import sys; print(''Python %d.%d.%d'' % sys.version_info[:3])'))
 } else {
     $py = Find-Python
     if (-not $py) {
@@ -122,7 +122,7 @@ if ((Test-Path $VenvPy) -and (Test-PythonOk $VenvPy @())) {
     $pyExe = $py[0]; $pyPre = $py[1]
     & $pyExe @pyPre -m venv (Join-Path $Here '.venv')
     if ($LASTEXITCODE -ne 0) { Fail 'Could not create .venv (see above).' }
-    Say ("ok       .venv created with " + (& $VenvPy -c 'import sys; print("Python %d.%d.%d" % sys.version_info[:3])'))
+    Say ("ok       .venv created with " + (& $VenvPy -c 'import sys; print(''Python %d.%d.%d'' % sys.version_info[:3])'))
 }
 
 # ------------------------------------------------------------------ upgrade: backup + pull
@@ -213,8 +213,12 @@ if (-not $NoStart) {
         Start-Bridge
         Say 'ok       Bridge started (a minimized "Amika Bridge" window)'
     }
-    $wait = if ($env:AMIKA_INSTALL_WAIT) { $env:AMIKA_INSTALL_WAIT } else { '40' }
+    $wait = if ($env:AMIKA_INSTALL_WAIT) { $env:AMIKA_INSTALL_WAIT } else { '90' }  # first start compiles numpy/scipy
     if ((Invoke-Helper @('wait', $Here, $wait)) -ne 0) {
+        # The window may already be gone: show the end of bridge.log here.
+        $logDir = Get-EnvValue 'BRIDGE_LOG_DIR' (Join-Path $env:APPDATA 'AmikaBridge\logs')
+        $log = Join-Path $logDir 'bridge.log'
+        if (Test-Path $log) { Say "Last lines of ${log}:"; Get-Content $log -Tail 15 | ForEach-Object { Say "  $_" } }
         Fail 'The Bridge did not answer on /health. Open the "Amika Bridge" window (or bridge.log in %APPDATA%\AmikaBridge\logs) for why; docs\INSTALL.md, "When something fails".'
     }
     Say 'ok       /health answers'

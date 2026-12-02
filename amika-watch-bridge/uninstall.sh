@@ -40,7 +40,7 @@ case "$OS" in
                 systemctl --user disable --now "$UNIT" >/dev/null 2>&1 || true
             fi
             rm -f "$unit"
-            command -v systemctl >/dev/null 2>&1 && systemctl --user daemon-reload >/dev/null 2>&1 || true
+            if command -v systemctl >/dev/null 2>&1; then systemctl --user daemon-reload >/dev/null 2>&1 || true; fi
             say "removed  systemd user unit $unit (the Bridge is stopped)"
         else
             say "ok       no systemd user unit at $unit"
