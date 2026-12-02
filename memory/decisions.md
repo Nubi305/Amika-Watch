@@ -107,3 +107,8 @@ Away-from-home access (D-34) uses tailscale serve --bg <port>: the Bridge has no
 Per the lead's CI rule (2026-12-02, macOS runners are the bottleneck): ipa.yml triggers are workflow_dispatch and push to main only, never claude/**; the gate job is gone. One branch run (e8c4be0) was already queued when the rule arrived and was left to finish as the only evidence before main.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-023 amika-brain: route B on the Mac is a program in amika-brain/ (branch claude/v15-mac-brain)
+amika-brain/ serves OpenAmika's brain/gateway/voice protocols with Ollama (loopback only), a committed English persona distilled from OpenAmika's texts (its MIT LICENSE allows adapting them; the character stays MekaHime's: amika-brain/NOTICE), SQLite memory in Application Support wiped by Delete All (no backup kept), voice auto = OpenAmika's voice server on :8002 else Kokoro, ears faster-whisper small.en. The stand-in's protocol files (brain, gateway, voice, vision, models) were moved with git mv from testkit/openamika_standin/ to amika-brain/openamika_protocol/; testkit/openamika_standin/__init__.py extends its __path__ so old imports work. Deviation from OpenAmika's persona: if sincerely asked she does not deny being an AI. Rejected: generating the persona at install; SenseVoice; vision in the brain; OpenRouter. Not measured: anything on a Mac; Ollama tags gemma3:4b / qwen3:8b / gemma3:12b not checked against the registry. First commit 0d88981.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
