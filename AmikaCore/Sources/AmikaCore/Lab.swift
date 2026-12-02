@@ -120,6 +120,13 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     case snippetsPerHourGated = "snippets_per_hour_gated"
     case speechGateChunkMs = "speech_gate_chunk_ms"
     case speechGateCpuMs = "speech_gate_cpu_ms"
+    /// Lite Amika (docs/LITE.md): the same snippets checked by SpeechAnalyzer and by SFSpeechRecognizer; each one's
+    /// wakes while the user never says the wake word, i.e. its false wakes.
+    case wakeFalseAnalyzer = "wake_false_analyzer"
+    case wakeFalseSFSpeech = "wake_false_sfspeech"
+    /// Lite Amika's Kokoro voice on the iPhone: one answer's synthesis, which is also her time to first audio (the
+    /// whole answer is made before any of it is sent).
+    case kokoroSynthesisMs = "kokoro_synthesis_ms"
 
     public var title: String {
         switch self {
@@ -151,20 +158,24 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .snippetsPerHourGated: "Wake snippets per hour, speech gate"
         case .speechGateChunkMs: "Speech gate: ms per 32 ms chunk"
         case .speechGateCpuMs: "Speech gate: CPU ms per chunk"
+        case .wakeFalseAnalyzer: "Wake word: false wakes, SpeechAnalyzer"
+        case .wakeFalseSFSpeech: "Wake word: false wakes, SFSpeechRecognizer"
+        case .kokoroSynthesisMs: "Lite voice: Kokoro time to first audio"
         }
     }
 
     /// Where the check is run (where its numbers are taken).
     public var device: LabDevice {
         switch self {
-        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .crisisGuard: .phone
+        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .crisisGuard, .wakeFalseAnalyzer, .wakeFalseSFSpeech,
+             .kokoroSynthesisMs: .phone
         default: .watch
         }
     }
 
     public var unit: LabUnit {
         switch self {
-        case .speaker, .haptics, .wakeWordTest, .wakeFalse, .mcpRead: .count
+        case .speaker, .haptics, .wakeWordTest, .wakeFalse, .mcpRead, .wakeFalseAnalyzer, .wakeFalseSFSpeech: .count
         case .micLevel: .dbfs
         case .snippetsPerHourUngated, .snippetsPerHourGated: .perHour
         case .batteryWatch, .batteryPhone: .pctPerHour
@@ -191,12 +202,16 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
             "Start a battery run on the iPhone with a label. It samples every 10 minutes while the Lab is open."
         case .wakeWordTest: "Say the wake word when asked, 20 times. Each try waits 5 s for her to wake."
         case .wakeFalse: "Tap She woke by mistake whenever she wakes without the wake word."
+        case .wakeFalseAnalyzer, .wakeFalseSFSpeech:
+            "Turn on Always Listening on the iPhone, tap Start comparing and don't say the wake word for an hour (TV or talk nearby is fine). Every snippet is checked by both engines; each wake counts as false."
         case .mcpRead:
             "Ask her \"What's my PC doing?\" (a read-only tool question). Read her answer, then mark it Real if it matches your PC, Invented if not."
         case .crisisGuard:
             "Tap Run to see what screens a turn: the guard model with the phrase list, or the phrase list alone (the model is optional). With the model, the Bridge screens 3 made-up lines, times each and reads the guard's VRAM."
         case .snippetsPerHourUngated, .snippetsPerHourGated:
             "Turn on Always Listening on the Watch and leave it in a normal room (fan, music, TV) for an hour or more. Both rates come from the same listening: every snippet the energy VAD cut, and those the speech gate let through. Tap Save."
+        case .kokoroSynthesisMs:
+            "Download her voice (Settings > Lite Amika), turn the PC off, and talk to her from the Watch 5 times. Each lite answer's Kokoro synthesis on the iPhone is timed."
         case .speechGateChunkMs, .speechGateCpuMs:
             "Timed on the Watch while Always Listening runs: each 32 ms chunk the speech gate checks, wall clock and the app's CPU time. Tap Save."
         }
@@ -381,6 +396,9 @@ public struct LabResult: Codable, Sendable, Equatable, Identifiable {
         case .perHour: return "\(Self.fixed(value, 1)) per hour · n=\(samples)" + (label.map { " · \($0)" } ?? "")
         case .count:
             if check == .wakeFalse { return "\(Int(value ?? 0)) false wakes" }
+            if check == .wakeFalseAnalyzer || check == .wakeFalseSFSpeech {
+                return "\(Int(value ?? 0)) false wakes in \(samples) snippets"
+            }
             return "\(Int(value ?? 0)) of \(samples)"
         }
     }
@@ -987,5 +1005,42 @@ public struct DiagnosticsStored: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case ok, stored
         case runId = "run_id"
+    }
+}
+
+// MARK: - wake engines compared (Lite Amika, docs/LITE.md)
+
+/// Counts, per speech engine, the wakes on snippets the user marked as a no-wake-word run. Only counts: never text.
+public struct WakeEngineTally: Codable, Sendable, Equatable {
+    public private(set) var running = false
+    public private(set) var snippets = 0
+    public private(set) var analyzerWakes = 0
+    public private(set) var sfSpeechWakes = 0
+    /// Snippets where SpeechAnalyzer could not run (not available, model not installed): not counted for it.
+    public private(set) var analyzerMissing = 0
+    public private(set) var sfSpeechMissing = 0
+
+    public init() {}
+
+    public mutating func start() { self = WakeEngineTally(); running = true }
+    public mutating func stop() { running = false }
+
+    /// One snippet: whether each engine would have woken (nil: that engine gave no answer).
+    public mutating func record(analyzer: Bool?, sfSpeech: Bool?) {
+        guard running else { return }
+        snippets += 1
+        if let analyzer { if analyzer { analyzerWakes += 1 } } else { analyzerMissing += 1 }
+        if let sfSpeech { if sfSpeech { sfSpeechWakes += 1 } } else { sfSpeechMissing += 1 }
+    }
+
+    /// The two Lab rows. An engine that answered no snippet is "not measured".
+    public func results(at now: TimeInterval) -> [LabResult] {
+        [row(.wakeFalseAnalyzer, wakes: analyzerWakes, answered: snippets - analyzerMissing, at: now),
+         row(.wakeFalseSFSpeech, wakes: sfSpeechWakes, answered: snippets - sfSpeechMissing, at: now)]
+    }
+
+    private func row(_ check: LabCheck, wakes: Int, answered: Int, at now: TimeInterval) -> LabResult {
+        guard answered > 0 else { return LabResult(check: check, status: .notMeasured, samples: 0, measuredAt: now) }
+        return LabResult(check: check, status: .info, samples: answered, value: Double(wakes), measuredAt: now)
     }
 }

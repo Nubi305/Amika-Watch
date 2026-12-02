@@ -21,7 +21,8 @@ Timed work is plain functions that take `now`, so tests drive them with an injec
 
 The stress check-in text is fixed (the same words as AmikaCore MomentText.stressCheckIn): never generated, never a
 diagnosis (spec 18.2). Health values never reach the log (spec 16.12); sleep reaches her context only with Health
-Context on (spec 2.7). Answers are kept in RAM for a day so a resent claim id is not counted twice.
+Context on (spec 2.7). Answers are kept in RAM for a day so a resent claim id is not counted twice (a resent morning
+gets its brief for the time of the resend).
 """
 from __future__ import annotations
 
@@ -368,6 +369,12 @@ async def claim(ctx: AppContext, body: MomentClaim, now: datetime) -> MomentClai
     memory: ClaimMemory = ctx.state["moment_claims"]
     known = memory.get(body.id)
     if known is not None and known.kind == body.kind:
+        if known.allowed and known.kind == "morning":
+            # A resend (the Watch lost the answer, maybe an hour ago): the stored text says the time of the first
+            # claim ("It's 7:05am"). The brief again for now, as a first claim builds it (cached digest, no log
+            # line); the slot is not claimed again and the memory keeps the first claim (heart review r5, NB3).
+            fresh = (await morning_brief(ctx, now, body.sleep_minutes, voice=False)).text
+            return known.model_copy(update={"text": fresh})
         return known
     pending = memory.inflight.get(body.id)
     if pending is not None:  # the same id, still being decided: share its answer

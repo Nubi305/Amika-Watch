@@ -78,7 +78,7 @@ Apple Watch  ── WatchConnectivity ──▶  iPhone  ── HTTP(S) + API ke
   OpenAmika is configured on its own: keep its brain on Ollama models to keep everything local (PRIVACY.md).
 
 Built against OpenAmika commit `eaf2a641` (API read from source; never run against it: not measured), iOS and
-watchOS 26.5+, Xcode 26 (CI), Python 3.11+ (CI: 3.13).
+watchOS 26.0+, Xcode 26.3 (the newest Xcode that runs on macOS Sequoia; CI uses the same, D-61), Python 3.11+ (CI: 3.13).
 
 ## Repository map
 
@@ -110,7 +110,7 @@ cd amika-watch-bridge && python -m venv .venv && .venv/bin/pip install -r requir
 amika-watch-bridge/.venv/bin/python -m pytest art -q
 # Shared Swift logic (Swift 6.2: macOS, or Linux with a swift.org toolchain)
 (cd AmikaCore && swift test)
-# Apps (a Mac with Xcode 26.5+; simulator names from `xcrun simctl list devices`)
+# Apps (a Mac with Xcode 26.3+ on macOS Sequoia 15.6+; simulator names from `xcrun simctl list devices`)
 xcodegen
 xcodebuild test -scheme AmikaPhone -destination 'platform=iOS Simulator,name=iPhone 17'
 xcodebuild test -scheme AmikaWatch -destination 'platform=watchOS Simulator,name=Apple Watch Series 11 (46mm)'

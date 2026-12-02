@@ -42,6 +42,8 @@ final class PhoneModel {
     private let connectivity: PhoneConnectivityManager
     private let camera = CameraManager()
     private var assemblers: [String: (assembler: ChunkAssembler, sessionId: String)] = [:]
+    /// Per talk id: the iPhone hears the end of speech and tells the Watch (speech_ended), which may miss it on its own.
+    @ObservationIgnored private var speechEnds: [String: PhoneSpeechEnd] = [:]
     private var digestETag: String?
     private var ticker: Timer?
     // Lite Amika (docs/LITE.md): the on-device fallback when the PC is asleep.
@@ -217,6 +219,15 @@ final class PhoneModel {
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
                                 at: Date().timeIntervalSince1970)
             assemblers[chunk.id] = entry
+            if chunk.isFinal {
+                speechEnds[chunk.id] = nil
+            } else {
+                var end = speechEnds[chunk.id] ?? PhoneSpeechEnd()
+                if end.add(index: chunk.chunkIndex, data: chunk.audioData) {
+                    connectivity.send(.speechEnded(id: chunk.id, timestamp: Date().timeIntervalSince1970))
+                }
+                speechEnds[chunk.id] = end
+            }
             if chunk.isFinal { lab.talkMark(chunk.id, "received") }
             petAudioArrived()
             checkAssemblers()
@@ -232,6 +243,8 @@ final class PhoneModel {
             }
         case .talkInterrupted(let id, _):
             assemblers[id] = nil
+            LiteVoice.shared.stopListening()  // you stopped her on the Watch: no barge-in needed
+            speechEnds[id] = nil
             petCancelled()
         case .digestRequest:
             Task { await refreshDigest() }
@@ -386,7 +399,23 @@ final class PhoneModel {
     }
 
     /// Her reply to the Watch as talk_reply messages: the text with the first audio chunk, then the rest (spec 22.2, 22.3).
-    private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full) {
+    /// A lite answer in her Kokoro voice when the iPhone has it (LiteVoice), with lip-sync; otherwise text only and
+    /// the Watch speaks it with the system voice. While it plays, the iPhone mic listens for you (barge-in).
+    /// The crisis backstop reads the user's words here too (`onPhone`), so the card is there while the Mac sleeps.
+    private func relayLite(_ answer: String, id: String, sessionId: String, userText: String?, original: TalkResponse?) async {
+        var reply = onPhone(.lite(answer), userText: userText, original: original)
+        // Kokoro gets 6 s; later than that her reply goes as text and the Watch speaks it (docs/LITE.md).
+        let voice = await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(answer) }
+        if let voice { reply.audioBase64 = voice.audio.base64EncodedString() }
+        relay(reply, id: id, sessionId: sessionId, mode: .lite, mouth: voice?.mouth)
+        guard let voice, !PhoneListening.shared.isListening else { return }  // the iPhone mic is already busy
+        LiteVoice.shared.listenForBargeIn(id: id, seconds: Double(voice.audio.count) / Double(AudioFormat.bytesPerSecond)) { [weak self] id in
+            // talk_interrupted to the Watch: it stops her playback (the same message the Watch sends when you tap Stop).
+            self?.connectivity.send(.talkInterrupted(id: id, timestamp: Date().timeIntervalSince1970))
+        }
+    }
+
+    private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full, mouth: LipSync? = nil) {
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode, care: reply.care))
         lab.talkMark(id, "reply_sent")
         defer { lab.talkRelayed(id) }
@@ -410,7 +439,11 @@ final class PhoneModel {
                                       audioTotalChunks: total, audioIsFinal: index == total - 1,
                                       avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error,
                                       timestamp: now)
-            if index == 0 { part.care = reply.care }  // the card rides with the text (crisis care, D-31)
+            part.mode = mode
+            if index == 0 {
+                part.care = reply.care  // the card rides with the text (crisis care, D-31)
+                part.mouth = mouth
+            }
             connectivity.send(.talkReply(part))
         }
     }
@@ -543,10 +576,10 @@ extension PhoneModel {
             chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: .lite))  // typed turns: handle(.textRequest) adds it
             await liteText(id: id, sessionId: sessionId, text: heard, why: why, original: original)
         } catch LiteError.speechUnavailable {
-            relay(TalkResponse(text: LiteText.speechOff, avatarState: "sad", fallback: true, error: "speech_off"), id: id,
+            relay(onPhone(TalkResponse(text: LiteText.speechOff, avatarState: "sad", fallback: true, error: "speech_off"), userText: nil, original: original), id: id,
                   sessionId: sessionId, mode: .lite)
         } catch {
-            relay(TalkResponse(text: LiteText.didNotHear, avatarState: "idle", fallback: true, error: "stt_empty"), id: id,
+            relay(onPhone(TalkResponse(text: LiteText.didNotHear, avatarState: "idle", fallback: true, error: "stt_empty"), userText: nil, original: original), id: id,
                   sessionId: sessionId, mode: .lite)
         }
     }
@@ -560,8 +593,8 @@ extension PhoneModel {
                 self?.liteDraft = partial
             }
             liteDraft = ""
-            relay(onPhone(.lite(answer), userText: text, original: original), id: id, sessionId: sessionId, mode: .lite)
             liteHistory.append(LiteTurn(sessionId: sessionId, user: text, amika: answer, at: ISO8601.string(Date(), timeZone: .current)))
+            await relayLite(answer, id: id, sessionId: sessionId, userText: text, original: original)
             saveLiteHistory()
         } catch LiteError.refused {
             liteDraft = ""
@@ -612,6 +645,7 @@ extension PhoneModel {
         persona = .neutral
         UserDefaults.standard.removeObject(forKey: LiteKeys.persona)
         lite.reset()
+        LiteVoice.shared.wipe()
     }
 
     // MARK: - Delete All My Amika Data (spec 20.2, docs/DECISIONS.md D-29, red team RT-13)

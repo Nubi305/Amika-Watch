@@ -32,6 +32,8 @@ public enum WCMessage: Sendable, Equatable {
     /// iPhone -> Watch: Delete All My Amika Data (spec 20.2, RT-13): forget the cached digest, the last line and
     /// every other store the Watch keeps (DeleteAll.swift).
     case deleteAll(id: String, timestamp: TimeInterval)
+    /// iPhone -> Watch: speech has ended in this Talk turn's audio (VoiceCapture.swift PhoneSpeechEnd).
+    case speechEnded(id: String, timestamp: TimeInterval)
     // v1.5 approvals and helper jobs (Approvals.swift)
     case approvalsRequest(id: String, timestamp: TimeInterval)
     case approvalsPush(ApprovalsPush)
@@ -64,6 +66,7 @@ public enum WCMessage: Sendable, Equatable {
         case .quickIdea: "quick_idea"
         case .quickIdeaAck: "quick_idea_ack"
         case .deleteAll: "delete_all"
+        case .speechEnded: "speech_ended"
         case .approvalsRequest: "approvals_request"
         case .approvalsPush: "approvals_push"
         case .approvalDecision: "approval_decision"
@@ -156,6 +159,9 @@ public struct TalkReplyChunk: Sendable, Equatable {
     /// Crisis care (D-31, Crisis.swift): the optional `care_categories` key, on the chunk with `text_is_final`.
     /// The Watch shows the crisis card beside the reply when it is there. Older apps ignore the key.
     public var care: CareNotice? = nil
+    /// Lite Amika's lip-sync (LipSync.frames, one byte per 25 ms of the audio), on the first chunk only. Optional
+    /// `mouth` key; absent: the mouth flaps as before.
+    public var mouth: LipSync?
 
     public init(id: String, sessionId: String, textChunk: String, textIsFinal: Bool, audioChunk: Data?, audioChunkIndex: Int,
                 audioTotalChunks: Int, audioIsFinal: Bool, avatarState: String, fallback: Bool, error: String, timestamp: TimeInterval) {
@@ -360,6 +366,7 @@ extension WCMessage {
                 if care.showsCard { d["care_categories"] = care.wcCategories }
                 if !care.notes.isEmpty { d["care_notes"] = care.notes }
             }
+            if let mouth = m.mouth, !mouth.frames.isEmpty { d["mouth"] = Data(mouth.frames) }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
         case .lookReply(let m):
@@ -397,7 +404,7 @@ extension WCMessage {
         case .quickIdea(let m):
             d += ["id": m.id, "text": m.text, "created_at": m.createdAt.timeIntervalSince1970,
                   "timestamp": m.createdAt.timeIntervalSince1970]
-        case .quickIdeaAck(let id, let timestamp), .deleteAll(let id, let timestamp):
+        case .quickIdeaAck(let id, let timestamp), .deleteAll(let id, let timestamp), .speechEnded(let id, let timestamp):
             d += ["id": id, "timestamp": timestamp]
         case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
             d += approvalsDictionary() ?? [:]
@@ -440,6 +447,10 @@ extension WCMessage {
             if case .talkReply(var reply) = self, let care = CareNotice(wcCategories: d["care_categories"] as? [String],
                                                                                  wcNotes: d["care_notes"] as? [String]) {
                 reply.care = care
+                self = .talkReply(reply)
+            }
+            if case .talkReply(var reply) = self, let mouth = d["mouth"] as? Data, !mouth.isEmpty {
+                reply.mouth = LipSync(frames: Array(mouth))
                 self = .talkReply(reply)
             }
         case "look_request":
@@ -494,6 +505,9 @@ extension WCMessage {
             self = .quickIdeaAck(id: id, timestamp: ts)
         case "delete_all":
             self = .deleteAll(id: id, timestamp: ts)
+        case "speech_ended":
+            guard !id.isEmpty else { return nil }
+            self = .speechEnded(id: id, timestamp: ts)
         default:
             if let decoded = WCMessage.momentsMessage(type: type, d) {
                 guard let message = decoded else { return nil }
