@@ -10,6 +10,9 @@ struct HoldToTalkArea<Content: View>: View {
     @ViewBuilder var content: () -> Content
     /// Moving the finger further than this means the user is scrolling, not talking.
     private static var scrollSlop: CGFloat { 24 }
+    /// True while the finger is down. SwiftUI resets it when the gesture ends OR is cancelled (onEnded is skipped on a
+    /// cancel, e.g. when the system takes the touch), so the release is sent from its change, not only from onEnded.
+    @GestureState private var touching = false
 
     var body: some View {
         let mode = model.settings.talkMode
@@ -23,6 +26,9 @@ struct HoldToTalkArea<Content: View>: View {
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
         .gesture(holdGesture, including: mode == .holdToTalk ? .all : .none)
+        .onChange(of: touching) { _, down in
+            if !down && model.isHolding { model.talkInput(.release) }  // a second release is ignored by the controller
+        }
         .onTapGesture { if mode != .holdToTalk { model.talkInput(.tap) } }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
@@ -34,6 +40,7 @@ struct HoldToTalkArea<Content: View>: View {
 
     private var holdGesture: some Gesture {
         DragGesture(minimumDistance: 0)
+            .updating($touching) { _, state, _ in state = true }
             .onChanged { value in
                 if !model.isHolding {
                     model.talkInput(.pressDown)

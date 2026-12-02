@@ -28,7 +28,8 @@ final class InteractionUITests: XCTestCase {
         let trace = app.staticTexts["holdTrace"]
         XCTAssertTrue(trace.waitForExistence(timeout: 5))
         XCTAssertEqual(trace.label, "held: Listening...")
-        XCTAssertNotEqual(area.label, "Listening, double-tap to send", "listening must stop when the finger is up")
+        let stopped = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", "Listening, double-tap to send"), object: area)
+        XCTAssertEqual(XCTWaiter().wait(for: [stopped], timeout: 5), .completed, "listening must stop when the finger is up")
         screenshot(app, "home-after-hold")
 
         // #17: the Quick Idea button is on Home and opens the idea screen.
