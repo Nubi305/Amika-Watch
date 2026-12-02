@@ -151,7 +151,10 @@ final class HourlyScheduler: NSObject {
         let session = WCSession.default
         guard session.activationState == .activated else { return }
         if session.isReachable {
-            session.sendMessage(report, replyHandler: nil) { _ in WCSession.default.transferUserInfo(report) }
+            session.sendMessage(report, replyHandler: nil) { error in
+                AmikaLog.link.error("watch state sendMessage failed (queued instead): code \((error as NSError).code, privacy: .public)")
+                WCSession.default.transferUserInfo(report)
+            }
         } else {
             session.transferUserInfo(report)
         }

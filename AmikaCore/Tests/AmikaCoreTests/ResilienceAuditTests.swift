@@ -1,0 +1,159 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// The app targets cannot be compiled or run on Linux (D-07), so the rules below are checked on their source text:
+// the "Audit: search codebase for sendMessage" of spec 22.5, and the section 4 rows of docs/SPEC_STATUS.md that were
+// the lead's ("activation on launch", "digest by transferUserInfo", "settings by application context", "the next
+// refresh is booked before the current one ends"). macOS CI compiles and runs the same files.
+@Suite("Resilience: the app sources keep the rules (spec 16.12, 18.5, 21.1, 22.1, 22.5)")
+struct ResilienceAuditTests {
+    static func source(_ path: String) throws -> String {
+        try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    /// Code lines only (no `//` comment lines), with their file.
+    static func codeLines() -> [(path: String, number: Int, text: String)] {
+        var out: [(String, Int, String)] = []
+        for (path, text) in DeleteAllTests.appSources() {
+            for (index, line) in text.components(separatedBy: "\n").enumerated()
+            where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                out.append((path, index + 1, line))
+            }
+        }
+        return out
+    }
+
+    /// The text of `func name(...) { ... }` (first match), braces balanced.
+    static func body(of signature: String, in text: String) throws -> String {
+        let start = try #require(text.range(of: signature), "\(signature) not found")
+        var depth = 0
+        var began = false
+        var out = ""
+        for ch in text[start.lowerBound...] {
+            out.append(ch)
+            if ch == "{" { depth += 1; began = true }
+            if ch == "}" { depth -= 1 }
+            if began && depth == 0 { break }
+        }
+        return out
+    }
+
+    @Test func noPrintInTheApps() {
+        // Spec 16.12: "Phone/Watch logs via os_log, NOT print."
+        let prints = Self.codeLines().filter { $0.text.range(of: #"(^|[^A-Za-z_.])print\("#, options: .regularExpression) != nil }
+        #expect(prints.map { "\($0.path):\($0.number)" } == [])
+    }
+
+    @Test func bothAppsLogThroughOSLogger() throws {
+        let log = try Self.source("Shared/AmikaLog.swift")
+        #expect(log.contains("import os"))
+        #expect(log.contains("Logger(subsystem:"))
+        #expect(log.contains("Bundle.main.bundleIdentifier"))  // one subsystem per app (spec 21.1)
+    }
+
+    @Test func everySendMessageHasAnErrorHandlerThatLogs() throws {
+        // Spec 22.5: "Every sendMessage MUST have errorHandler"; SPEC_STATUS 2.9: none of them empty.
+        let sources = DeleteAllTests.appSources()
+        try #require(sources.count > 20)
+        var calls = 0
+        for (path, text) in sources {
+            let lines = text.components(separatedBy: "\n")
+            for (index, line) in lines.enumerated() where line.contains(".sendMessage(") && !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                calls += 1
+                let call = lines[index..<min(index + 14, lines.count)].joined(separator: "\n")
+                #expect(!line.contains("{ _ in }"), "\(path):\(index + 1) drops the error")
+                #expect(call.contains("errorHandler") || line.contains("error in"), "\(path):\(index + 1) has no errorHandler")
+            }
+        }
+        #expect(calls >= 5)
+        // The handlers passed by name log before anything else.
+        let watch = try Self.source("AmikaWatch/Services/WatchConnectivityManager.swift")
+        #expect(try Self.body(of: "func send(_ message: WCMessage", in: watch).contains("AmikaLog.link"))
+    }
+
+    @Test func watchConnectivityIsActivatedAtLaunchBeforeAnyUI() throws {
+        // Spec 22.1: "activate on launch, before any UI."
+        for (file, manager, model) in [("AmikaWatch/AmikaWatchApp.swift", "WatchConnectivityManager.shared.activate()", "WatchViewModel()"),
+                                       ("AmikaPhone/AmikaPhoneApp.swift", "PhoneConnectivityManager.shared.activate()", "PhoneModel()")] {
+            let initBody = try Self.body(of: "init()", in: try Self.source(file))
+            let activate = try #require(initBody.range(of: manager), "\(file) does not activate in init")
+            let made = try #require(initBody.range(of: model))
+            #expect(activate.lowerBound < made.lowerBound, "\(file): activate comes first")
+        }
+    }
+
+    @Test func digestGoesByTransferUserInfoAndSettingsByApplicationContext() throws {
+        // Spec 22.1 / 17.6: background data never by sendMessage.
+        let phone = try Self.source("AmikaPhone/Services/PhoneServices.swift")
+        let digest = try Self.body(of: "func pushDigest(", in: phone)
+        #expect(digest.contains("transferUserInfo("))
+        #expect(!digest.contains("sendMessage("))
+        let settings = try Self.body(of: "func pushSettings(", in: phone)
+        #expect(settings.contains("updateApplicationContext("))
+        #expect(!settings.contains("sendMessage("))
+    }
+
+    @Test func theWatchGuardsEverySendAndQueuesOnDisk() throws {
+        let watch = try Self.source("AmikaWatch/Services/WatchConnectivityManager.swift")
+        #expect(try Self.body(of: "func send(_ message: WCMessage", in: watch).contains("WatchSendGuard.decision("))
+        #expect(watch.contains("RetryQueue("))
+        #expect(watch.contains("RetryQueue.storageKey"))
+        #expect(!watch.contains("OfflineQueue<"))  // the queue that was lost when the app was killed
+        let model = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
+        #expect(try Self.body(of: "func lookNow(", in: model).contains("sendOrQueue(.lookRequest("))  // spec 17.6: Look is queued too
+        #expect(try Self.body(of: "private func sendChunk(", in: model).contains("TalkChunk.upload("))  // total -1 until final
+    }
+
+    @Test func theNextRefreshIsBookedBeforeTheWork() throws {
+        // Spec 2.4 / 18.5: "Always schedule next task before finishing current one."
+        for file in ["AmikaWatch/Services/HourlyScheduler.swift", "AmikaPhone/Services/HourlyClipRenderer.swift"] {
+            let body = try Self.body(of: "func backgroundRefresh(", in: try Self.source(file))
+            let booked = try #require(body.range(of: "scheduleNextRefresh("), "\(file) does not book the next refresh")
+            let firstAwait = try #require(body.range(of: "await "))
+            #expect(booked.lowerBound < firstAwait.lowerBound, "\(file): book first, then work")
+        }
+        // Spec 21.4: the iPhone asks for one refresh an hour on cellular.
+        let phone = try Self.body(of: "func scheduleNextRefresh(", in: try Self.source("AmikaPhone/Services/HourlyClipRenderer.swift"))
+        #expect(phone.contains("cellular:"))
+    }
+
+    @Test func theIPhoneShowsActivationAndPairingAndRepushesSettings() throws {
+        let phone = try Self.source("AmikaPhone/Services/PhoneServices.swift")
+        let activated = try Self.body(of: "activationDidCompleteWith", in: phone)
+        #expect(activated.contains("isPaired") && activated.contains("isWatchAppInstalled"))
+        #expect(activated.contains("AmikaLog.link"))  // spec 22.5: "Log error"
+        #expect(activated.contains("onActivated"))  // spec 16.1: settings pushed again once the session is up
+        let resilience = try Self.source("AmikaPhone/Services/PhoneResilience.swift")
+        #expect(resilience.contains("pushSettings()"))
+        let views = try Self.source("AmikaPhone/Views/PhoneViews.swift")
+        #expect(views.contains("WatchLinkRows("))  // Settings > Debug (spec 17.6)
+    }
+
+    @Test func bothAppsWatchTheNetworkAndKeepACrashMarker() throws {
+        #expect(try Self.source("Shared/NetworkMonitor.swift").contains("NWPathMonitor()"))
+        for file in ["AmikaPhone/Services/PhoneResilience.swift", "AmikaWatch/Services/WatchResilience.swift"] {
+            let text = try Self.source(file)
+            #expect(text.contains("NetworkMonitor.shared"), "\(file)")
+            #expect(text.contains("CrashMarker("), "\(file)")
+        }
+        for file in ["AmikaPhone/AmikaPhoneApp.swift", "AmikaWatch/AmikaWatchApp.swift"] {
+            let text = try Self.source(file)
+            #expect(text.contains("sceneChanged("), "\(file) does not tell the crash marker when it leaves the front")
+            #expect(text.contains(".crashPrompt()"), "\(file)")
+        }
+    }
+
+    @Test func aNewerProtocolVersionIsLoggedOnBothSides() throws {
+        for file in ["AmikaPhone/Services/PhoneServices.swift", "AmikaWatch/Services/WatchConnectivityManager.swift"] {
+            #expect(try Self.source(file).contains("versionToLog("), "\(file)")
+        }
+    }
+
+    @Test func plainHTTPIsNotSentOnPublicWiFi() throws {
+        // Spec 16.13: "Never send API key over HTTP on public WiFi."
+        let client = try Self.body(of: "func client() throws -> BridgeClient", in: try Self.source("AmikaPhone/Models/PhoneModel.swift"))
+        #expect(client.contains("blocksPlainHTTP"))
+        #expect(client.contains("PublicWiFi.warning"))
+    }
+}

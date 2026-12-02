@@ -81,8 +81,9 @@ final class HourlyClipRenderer: NSObject {
     func scheduleNextRefresh(now: Date = Date()) {
         let request = BGAppRefreshTaskRequest(identifier: Self.refreshIdentifier)
         request.earliestBeginDate = BackgroundRefreshPlanner.nextRefresh(
-            after: now, device: .phone, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, recentRuns: recentRuns(),
-            calendar: .current)
+            after: now, device: .phone, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+            cellular: PhoneResilience.shared.network.isCellular,  // spec 21.4: one refresh an hour on cellular
+            recentRuns: recentRuns(), calendar: .current)
         try? BGTaskScheduler.shared.submit(request)
     }
 
@@ -92,8 +93,9 @@ final class HourlyClipRenderer: NSObject {
         running = true
         defer { running = false }
         await model.refreshDigest()
-        digestConfirmedAt = HourlyRuntime.digestConfirmedAt(previous: digestConfirmedAt, refreshSucceeded: model.digestError == nil,
-                                                            now: now)
+        // Resilience: a fetch skipped on cellular or in Low Power (spec 21.4) confirms nothing.
+        let fetched = model.digestError == nil && !PhoneResilience.shared.lastDigestFetchSkipped
+        digestConfirmedAt = HourlyRuntime.digestConfirmedAt(previous: digestConfirmedAt, refreshSucceeded: fetched, now: now)
         UserDefaults.standard.set(digestConfirmedAt, forKey: Self.digestAtKey)
         let calendar = Calendar.current
         let mute = effectiveMute()
@@ -147,6 +149,7 @@ final class HourlyClipRenderer: NSObject {
         } catch {
             // The Bridge is down or has no clip: the Watch's hourly still taps with the text, the iPhone's (if any)
             // uses the default sound. Nothing to show here; the Digest screen already says when the Bridge is offline.
+            PhoneResilience.shared.noteWriteFailure(error)  // unless the iPhone is out of space (spec 23.5)
         }
     }
 

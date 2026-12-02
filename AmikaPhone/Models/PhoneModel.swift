@@ -56,7 +56,6 @@ final class PhoneModel {
     @ObservationIgnored private var liteWipes = 0
     private let lite = LiteAmika()
     private var personaFetchedAt: TimeInterval = -.infinity  // one brain GET an hour at most (review note 11)
-    private var healthTicker: Timer?
     private var bridgeSettings = BridgeSettingsSync()  // the Bridge's copy of `settings` (spec 16.8)
 
     init(connectivity: PhoneConnectivityManager = .shared) {
@@ -68,10 +67,9 @@ final class PhoneModel {
         }
         liteAvailability = lite.availability
         if ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") { seedLiteForUITest() }
-        // Spec 17.3: poll the Bridge's health every 5 minutes and tell the Watch (spec 16.10 rows).
-        healthTicker = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
-            Task { @MainActor in await self?.testConnection() }
-        }
+        // Spec 17.3: poll the Bridge's health every 5 minutes and tell the Watch (spec 16.10 rows). Resilience: the
+        // timer is PhoneResilience's, so a Bridge that is down is asked with backoff, and not at all while offline.
+        PhoneResilience.shared.attach(self)
         wireAlwaysListening()
         configureLab()
     }
@@ -81,6 +79,8 @@ final class PhoneModel {
     func client() throws -> BridgeClient {
         guard let url = URL(string: bridgeURL) else { throw BridgeError.insecureURL("Bridge URL must look like http://192.168.1.10:8000") }
         if case .lanHTTP(let warning) = BridgeURLPolicy.check(url) { urlWarning = warning } else { urlWarning = nil }
+        // Spec 16.13: "Never send API key over HTTP on public WiFi" (checked on every network change, AmikaCore PublicWiFi).
+        if PhoneResilience.shared.blocksPlainHTTP(url) { throw BridgeError.insecureURL(PublicWiFi.warning) }
         return try BridgeClient(baseURL: url, apiKey: apiKey, transport: URLSessionTransport())
     }
 
@@ -89,12 +89,14 @@ final class PhoneModel {
         UserDefaults.standard.set(bridgeURL, forKey: "amika.bridgeURL")
         _ = KeychainManager.save(apiKey)
         bridgeSettings.forget()  // a new URL or key may be a Bridge that never had them
+        PhoneResilience.shared.connectionSaved()  // and may be on another network: home is learned again
         pushSettings()
     }
 
     func testConnection() async {
         var bridgeUp = false
         var brainUp = false
+        var unreachable = false  // resilience: no answer at all (PC asleep, away from home), not a bad one
         do {
             let health = try await client().health()
             bridgeStatus = "Connected (Bridge \(health.version))"
@@ -105,11 +107,16 @@ final class PhoneModel {
             brainUp = health.openamika != "down"
         } catch let error as BridgeError {
             bridgeStatus = error.userMessage
-            if case .unreachable = error { liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp) }
+            if case .unreachable = error {
+                unreachable = true
+                liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp)
+            }
         } catch {
             bridgeStatus = "Bridge offline - Check PC is on"
+            unreachable = true
             liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp)
         }
+        PhoneResilience.shared.healthChecked(bridgeUp: bridgeUp, unreachable: unreachable)  // backoff, cause, Watch report
         liteAvailability = lite.availability
         bridgeSettings.health(reachable: bridgeUp)
         pushSettings()
@@ -119,6 +126,8 @@ final class PhoneModel {
     }
 
     func refreshDigest(force: Bool = false) async {
+        // Spec 21.4 / 16.3: on cellular or in Low Power an automatic fetch runs once an hour; a tap always goes.
+        guard PhoneResilience.shared.allowsDigestFetch(userAsked: force) else { return }
         do {
             switch try await client().digest(device: .phone, etag: digestETag, forceRefresh: force) {
             case .fresh(let fresh, let etag):
@@ -230,6 +239,7 @@ final class PhoneModel {
             assemblers[id] = nil
             petCancelled()
         case .digestRequest:
+            PhoneResilience.shared.userAskedForDigest()  // the Watch's refresh is the user's tap
             Task { await refreshDigest() }
         case .replyRequest(let ask):
             Task {

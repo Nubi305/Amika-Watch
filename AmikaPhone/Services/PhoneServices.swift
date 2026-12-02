@@ -16,11 +16,22 @@ final class PhoneConnectivityManager: NSObject {
     /// Amika Lab messages (lab_*), handed over before WCMessage decoding (docs/LAB.md).
     var onLab: (@MainActor (LabWire) -> Void)?
     private(set) var watchReachable = false
+    // Resilience (SPEC_STATUS 2.9): activation, isPaired and isWatchAppInstalled for Settings > Debug (spec 17.6).
+    private(set) var linkStatus = WatchLinkStatus()
+    var onLinkStatus: (@MainActor (WatchLinkStatus) -> Void)?
+    /// The session is up: settings are pushed again (spec 16.1).
+    var onActivated: (@MainActor () -> Void)?
+    /// phone_link / crash_report (AmikaCore ResilienceWire), handed over before WCMessage decoding.
+    var onResilience: (@MainActor (ResilienceWire) -> Void)?
     /// A Delete All asked for before WatchConnectivity was activated: sent on activation.
     private var pendingDeleteAll: WCMessage?
 
     func activate() {
-        guard WCSession.isSupported() else { return }
+        guard WCSession.isSupported() else {
+            AmikaLog.link.notice("WatchConnectivity is not supported on this device")
+            linkStatus.activation = .unsupported
+            return
+        }
         WCSession.default.delegate = self
         WCSession.default.activate()
     }
@@ -28,9 +39,14 @@ final class PhoneConnectivityManager: NSObject {
     /// Immediate (talk_reply, look_reply, chunk_missing, talk_timeout). Always with an error handler (spec 22.5).
     func send(_ message: WCMessage) {
         let session = WCSession.default
-        guard session.activationState == .activated, session.isReachable else { return }
-        session.sendMessage(message.dictionary(), replyHandler: nil) { error in
-            print("[amika] sendMessage failed: \(error.localizedDescription)")
+        let wire = message.dictionary()
+        let type = wire["type"] as? String ?? "?"
+        guard session.activationState == .activated, session.isReachable else {
+            AmikaLog.link.debug("not sent, Watch not reachable: \(type, privacy: .public)")
+            return
+        }
+        session.sendMessage(wire, replyHandler: nil) { error in
+            AmikaLog.link.error("sendMessage \(type, privacy: .public) failed: code \((error as NSError).code, privacy: .public)")
         }
     }
 
@@ -66,7 +82,7 @@ final class PhoneConnectivityManager: NSObject {
         let wire = message.dictionary()
         if session.isReachable {
             session.sendMessage(wire, replyHandler: nil) { error in
-                print("[amika] delete_all sendMessage failed (the queued copy follows): \(error.localizedDescription)")
+                AmikaLog.link.error("delete_all sendMessage failed (the queued copy follows): code \((error as NSError).code, privacy: .public)")
             }
         }
         session.transferUserInfo(wire)
@@ -76,7 +92,30 @@ final class PhoneConnectivityManager: NSObject {
     func sendLab(_ wire: LabWire) {
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else { return }
-        session.sendMessage(wire.dictionary(), replyHandler: nil) { _ in }
+        session.sendMessage(wire.dictionary(), replyHandler: nil) { error in
+            AmikaLog.link.error("lab sendMessage failed: code \((error as NSError).code, privacy: .public)")
+        }
+    }
+
+    /// The iPhone's link report to the Watch: now when it is there, else queued, and only the newest one waits.
+    func sendResilience(_ wire: ResilienceWire) {
+        let session = WCSession.default
+        guard session.activationState == .activated else { return }
+        let dictionary = wire.dictionary()
+        let type = dictionary["type"] as? String ?? "?"
+        if session.isReachable {
+            session.sendMessage(dictionary, replyHandler: nil) { error in
+                AmikaLog.link.error("sendMessage \(type, privacy: .public) failed: code \((error as NSError).code, privacy: .public)")
+            }
+        } else {
+            session.outstandingUserInfoTransfers.filter { $0.userInfo["type"] as? String == type }.forEach { $0.cancel() }
+            session.transferUserInfo(dictionary)
+        }
+    }
+
+    fileprivate func linkStatusChanged(_ status: WatchLinkStatus) {
+        linkStatus = status
+        onLinkStatus?(status)
     }
 
     fileprivate func received(_ message: WCMessage) { onMessage?(message) }
@@ -84,8 +123,15 @@ final class PhoneConnectivityManager: NSObject {
     fileprivate func reachability(_ reachable: Bool) {
         watchReachable = reachable
         onWatchReachability?(reachable)
+        if linkStatus.reachable != reachable {
+            linkStatus.reachable = reachable
+            onLinkStatus?(linkStatus)
+        }
     }
 }
+
+/// Spec 22.2: a newer protocol_version is logged once per version.
+private let newerProtocol = NewerProtocolLog()
 
 extension PhoneConnectivityManager: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
@@ -93,9 +139,33 @@ extension PhoneConnectivityManager: WCSessionDelegate {
         labTrace("activated state=\(activationState.rawValue) paired=\(session.isPaired) watch_app=\(session.isWatchAppInstalled) "
                  + "reachable=\(reachable) error=\((error as NSError?)?.code.description ?? "none")")
         let activated = activationState == .activated
+        // Spec 22.1-h / 22.5 "Log error" / 17.6: a failed activation is logged and reaches Settings > Debug.
+        let code = (error as NSError?)?.code
+        let status = WatchLinkStatus(activation: activated && error == nil ? .activated : .failed(code: code), paired: session.isPaired,
+                                     watchAppInstalled: session.isWatchAppInstalled, reachable: reachable)
+        if status.activation == .activated {
+            AmikaLog.link.info("activated paired=\(status.paired, privacy: .public) watch_app=\(status.watchAppInstalled, privacy: .public) reachable=\(reachable, privacy: .public)")
+        } else {
+            AmikaLog.link.error("activation failed: state \(activationState.rawValue, privacy: .public) code \(code ?? 0, privacy: .public)")
+        }
         Task { @MainActor in
+            self.linkStatusChanged(status)
             self.reachability(reachable)
             if activated, let pending = self.pendingDeleteAll { self.sendDeleteAll(pending) }
+            if activated { self.onActivated?() }
+        }
+    }
+
+    /// The Watch was paired or unpaired, or the Watch app installed or removed.
+    nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
+        let paired = session.isPaired
+        let installed = session.isWatchAppInstalled
+        AmikaLog.link.info("watch state paired=\(paired, privacy: .public) watch_app=\(installed, privacy: .public)")
+        Task { @MainActor in
+            var status = self.linkStatus
+            status.paired = paired
+            status.watchAppInstalled = installed
+            self.linkStatusChanged(status)
         }
     }
 
@@ -135,8 +205,15 @@ extension PhoneConnectivityManager: WCSessionDelegate {
             Task { @MainActor in self.onLab?(lab) }
             return
         }
+        if let version = newerProtocol.versionToLog(dictionary) {
+            AmikaLog.link.notice("the Watch app speaks protocol_version \(version, privacy: .public), newer than this app's: update the iPhone app")
+        }
         if let report = WatchStateReport(dictionary: dictionary) {  // hourly: charging = off the wrist (docs/HOURLY.md)
             Task { @MainActor in HourlyClipRenderer.shared.watchReported(report) }
+            return
+        }
+        if let wire = ResilienceWire(dictionary: dictionary) {  // resilience: the Watch's crash report
+            Task { @MainActor in self.onResilience?(wire) }
             return
         }
         guard let message = WCMessage(dictionary: dictionary) else { return }
