@@ -7,9 +7,10 @@ public struct ReplyRelay: Sendable {
     public let messages: [TalkReplyChunk]
     private var resent: Set<Int> = []
 
-    /// `mode` marks a Lite Amika reply (docs/LITE.md) on every message; "full" is not written.
+    /// `mode` marks a Lite Amika reply (docs/LITE.md) on every message; "full" is not written. `spokenOnPhone` (D-57:
+    /// the iPhone says this reply, the Watch only shows it) is set on every message, so a resend carries it too.
     public init(reply: TalkResponse, id: String, sessionId: String, timestamp: TimeInterval, mode: ReplyMode = .full,
-                mouth: LipSync? = nil) {
+                mouth: LipSync? = nil, spokenOnPhone: Bool = false) {
         let chunks = AudioChunker.split(reply.audio ?? Data())
         let total = chunks.count
         if chunks.isEmpty {
@@ -17,6 +18,7 @@ public struct ReplyRelay: Sendable {
                                        audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true, avatarState: reply.avatarState,
                                        fallback: reply.fallback, error: reply.error, timestamp: timestamp)
             only.mode = mode
+            only.spokenOnPhone = spokenOnPhone
             messages = [only]
             return
         }
@@ -25,6 +27,7 @@ public struct ReplyRelay: Sendable {
                            audioChunk: chunk, audioChunkIndex: index, audioTotalChunks: total, audioIsFinal: index == total - 1,
                            avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error, timestamp: timestamp)
             message.mode = mode
+            message.spokenOnPhone = spokenOnPhone
             if index == 0 { message.mouth = mouth }  // Lite Amika's Kokoro mouth timing rides with the first chunk
             return message
         }

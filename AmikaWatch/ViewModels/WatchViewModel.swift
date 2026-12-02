@@ -53,6 +53,8 @@ final class WatchViewModel {
     private let connectivity: WatchConnectivityManager
     private let recorder = MicRecorder()
     private let player = VoicePlayer()
+    /// Her Talk voice, for SpeechRouteGuard (AirPods lost mid-reply, docs/VOICE.md).
+    var talkVoice: VoicePlayer { player }
     private let uiTestMode = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
     private var talkId = ""
     private var sessionId = UUID().uuidString
@@ -64,6 +66,8 @@ final class WatchViewModel {
     private var voice = ReplyVoiceQueue()
     private var replyText = ""
     private var replyFallback = false
+    /// The iPhone is saying this reply (docs/VOICE.md, spec 13.8): shown here, not played. Set by every chunk.
+    private var replySpokenOnPhone = false
     private var replyMouth: LipSync?  // Lite Amika's Kokoro mouth timing, from voice chunk 0 (docs/LITE.md)
     /// Her text for this talk is complete: a resent chunk carrying it again is ignored (re-review N2).
     private var replyTextFinal = false
@@ -97,6 +101,7 @@ final class WatchViewModel {
             Task { @MainActor in self?.tick() }
         }
         wireAlwaysListening()
+        wireVoiceRoutes()  // voice at :00 (docs/VOICE.md)
     }
 
     var needsReplyCount: Int { digest?.needsReplyCount ?? 0 }
@@ -191,13 +196,20 @@ final class WatchViewModel {
         event(.recordingEnded(hadAudio: hadAudio))
     }
 
+    /// Sent with every chunk of a turn: whether the Watch is on its charger now, so the iPhone knows who says the
+    /// reply without waiting for a state report (D-57). nil when the battery state is unknown.
+    private var turnContext: WatchContext {
+        let state = WKInterfaceDevice.current().batteryState
+        return WatchContext(charging: state == .unknown ? nil : (state == .charging || state == .full))
+    }
+
     private func sendChunk(_ data: Data, isFinal: Bool) {
         guard !talkId.isEmpty else { return }
         let index = chunkIndex
         chunkIndex += 1
         sentChunks.record(index: index, data: data, isFinal: isFinal)
         let chunk = TalkChunk(id: talkId, sessionId: sessionId, audioData: data, chunkIndex: index,
-                              totalChunks: isFinal ? index + 1 : -1, isFinal: isFinal, timestamp: now, context: WatchContext())
+                              totalChunks: isFinal ? index + 1 : -1, isFinal: isFinal, timestamp: now, context: turnContext)
         connectivity.send(.talkRequest(chunk)) { [weak self] _ in
             Task { @MainActor in self?.banner = "iPhone not reachable - Open iPhone app" }
         }
@@ -324,6 +336,7 @@ final class WatchViewModel {
     private func handle(_ message: WCMessage) {
         switch message {
         case .talkReply(let r) where r.id == talkId:
+            replySpokenOnPhone = r.spokenOnPhone
             // A resend of the chunk that carried her text brings it again: once the text is final, ignore it (N2).
             let newText = !replyTextFinal
             if newText && !r.textChunk.isEmpty { replyText += r.textChunk }
@@ -356,8 +369,9 @@ final class WatchViewModel {
                 if replyVoice.endsWithText { event(.audioFinished) }
             }
         case .chunkMissing(let id, let index, _) where id == talkId:
-            // The last chunk keeps is_final, or the iPhone waits 5 s for an end it already had (docs/PERF.md).
-            if let chunk = sentChunks.resend(index: index, id: talkId, sessionId: sessionId, timestamp: now, context: WatchContext()) {
+            // The last chunk keeps is_final, or the iPhone waits 5 s for an end it already had (docs/PERF.md); the turn's
+            // context (charging, D-57) rides with the resend too.
+            if let chunk = sentChunks.resend(index: index, id: talkId, sessionId: sessionId, timestamp: now, context: turnContext) {
                 connectivity.send(.talkRequest(chunk)) { _ in }
             }
         case .talkInterrupted(let id, _) where id == talkId:
@@ -405,6 +419,7 @@ final class WatchViewModel {
             settings = sync.settings
             UserDefaults.standard.set(message.dictionary(), forKey: Keys.settings)
             Task { await HourlyScheduler.shared.replan() }  // hourly: quiet hours and toggles may have changed
+            voiceRoutesRefresh()  // voice at :00: switches and guards may have changed
             HealthKitManager.shared.start()  // heart: a Health toggle may have just come on (no-op once started)
         case .replyResult(let r):
             Haptics.play(r.success ? .success : .failure, enabled: settings.haptics)
@@ -474,6 +489,7 @@ final class WatchViewModel {
         connectivity.wipeOutgoing()  // nothing queued for the iPhone arrives there after its own wipe
         IdeaStore.shared.wipe()
         Task { await HourlyScheduler.shared.wipe() }
+        wipeVoiceRoutes()  // voice at :00: her line stops, Companion Mode ends, the armed alarm and the Lab hours go
         MomentsWatch.shared.wipe()  // the moments ledger, disclaimer flag, asks still out and amika-moment-* notifications
         PetStore.clear()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
@@ -737,7 +753,8 @@ extension WatchViewModel {
 
     /// Whether this reply is heard: the Voice setting, and never in a quiet-hours wake turn.
     var replyVoice: ReplyVoice {
-        ReplyVoice(voiceSetting: settings.voice, quietWakeTurn: alwaysListening.mutedVoiceForQuietTurn)
+        ReplyVoice(voiceSetting: settings.voice, quietWakeTurn: alwaysListening.mutedVoiceForQuietTurn,
+                   spokenOnPhone: replySpokenOnPhone)
     }
 
     private func endQuietWakeTurn() {

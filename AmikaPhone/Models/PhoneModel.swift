@@ -218,6 +218,7 @@ final class PhoneModel {
         switch message {
         case .talkRequest(let chunk):
             guard !finishedTalks.contains(chunk.id) else { break }  // a late resend after the turn finished (review B1)
+            PhoneTalkVoice.shared.noteTurn(id: chunk.id, charging: chunk.context.charging)
             var entry = assemblers[chunk.id] ?? (ChunkAssembler.iPhone(startedAt: Date().timeIntervalSince1970), chunk.sessionId)
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
                                 at: Date().timeIntervalSince1970)
@@ -236,6 +237,7 @@ final class PhoneModel {
             petAudioArrived()
             checkAssemblers()
         case .textRequest(let request):
+            PhoneTalkVoice.shared.noteTurn(id: request.id, charging: request.context.charging)
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date()))
             Task {
                 // v1.5: "Amika, look" / "What do you see?" / "Look at me" typed on the Watch is a Look, not a Talk.
@@ -435,7 +437,12 @@ final class PhoneModel {
         defer { lab.talkRelayed(id) }
         petReplied(mood: AvatarState(bridge: reply.avatarState),
                    speakingFor: Double(reply.audio?.count ?? 0) / Double(AudioFormat.replyBytesPerSecond))
-        let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970, mode: mode, mouth: mouth)
+        // D-57 (docs/VOICE.md, spec 13.8): the iPhone says the reply only while the Watch is on its charger; the Watch
+        // shows it. Otherwise the Watch that made the turn speaks it. Every message (and every resend) carries it.
+        let onPhone = PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
+        if onPhone { PhoneTalkVoice.shared.say(reply, speed: settings.voiceSpeed) }
+        let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970, mode: mode,
+                               mouth: mouth, spokenOnPhone: onPhone)
         replyRelays.append((id, relay))
         if replyRelays.count > 4 { replyRelays.removeFirst() }
         for message in relay.messages { connectivity.send(.talkReply(message)) }

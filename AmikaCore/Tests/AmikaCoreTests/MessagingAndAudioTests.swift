@@ -211,6 +211,23 @@ struct ReplyRelayTests {
         #expect(relay.messages.count == 1 && relay.messages[0].audioChunk == nil && relay.messages[0].fallback)
         #expect(relay.retransmit(index: 0) == nil)
     }
+
+    /// D-57: when the iPhone says the reply, every message says so, and so does a resend: a resent chunk without the
+    /// flag would make the Watch play her voice over the iPhone's.
+    @Test func spokenOnPhoneIsOnEveryMessageAndEveryResend() {
+        let pcm = Data(count: 9_600 * 2 + 100)
+        var onPhone = ReplyRelay(reply: TalkResponse(text: "Hi", audioBase64: pcm.base64EncodedString()), id: "t", sessionId: "s",
+                                 timestamp: 1, spokenOnPhone: true)
+        #expect(onPhone.messages.allSatisfy { $0.spokenOnPhone })
+        #expect(onPhone.retransmit(index: 2)?.spokenOnPhone == true)
+        let textOnly = ReplyRelay(reply: TalkResponse(text: "Asleep", fallback: true), id: "t", sessionId: "s", timestamp: 1,
+                                  spokenOnPhone: true)
+        #expect(textOnly.messages.count == 1 && textOnly.messages[0].spokenOnPhone)
+        var onWatch = ReplyRelay(reply: TalkResponse(text: "Hi", audioBase64: pcm.base64EncodedString()), id: "t", sessionId: "s",
+                                 timestamp: 1)
+        #expect(!onWatch.messages.contains { $0.spokenOnPhone })
+        #expect(onWatch.retransmit(index: 1)?.spokenOnPhone == false)
+    }
 }
 
 @Suite("Chunk reassembly: quick gap requests (docs/PERF.md)")
