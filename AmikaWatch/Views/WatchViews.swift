@@ -4,35 +4,7 @@ import AmikaCore
 
 private let pink = Color(red: 1, green: 0x6F / 255, blue: 0xAE / 255)  // spec 19.1 #FF6FAE
 
-/// A drawn placeholder until the six avatar PNGs exist (spec 4.5). Breathes and flaps its mouth unless Reduce Motion is on.
-struct AvatarView: View {
-    let state: AvatarState
-    var size: CGFloat = 120
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 0.1, paused: reduceMotion)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            let mouthOpen = state.frame(elapsed: t, reduceMotion: reduceMotion) == "amika_talking" && state == .talking
-            let breath = reduceMotion ? 1 : 1 + 0.03 * (sin(t * .pi) + 1) / 2  // 1.0 -> 1.03 over 2 s (spec 19.1)
-            ZStack {
-                Circle().fill(pink.opacity(0.9))
-                HStack(spacing: size * 0.18) {
-                    Capsule().frame(width: size * 0.08, height: size * (state == .thinking ? 0.04 : 0.14))
-                    Capsule().frame(width: size * 0.08, height: size * (state == .thinking ? 0.04 : 0.14))
-                }
-                .offset(y: -size * 0.08)
-                Capsule()
-                    .frame(width: size * 0.22, height: mouthOpen ? size * 0.12 : size * 0.04)
-                    .offset(y: size * 0.2)
-            }
-            .foregroundStyle(.black)
-            .frame(width: size, height: size)
-            .scaleEffect(breath)
-        }
-        .accessibilityLabel("Amika, \(state.rawValue)")
-    }
-}
+// Amika herself: AmikaAvatar (Shared/AmikaFace.swift): the PNG set when the asset catalog has it, else the drawn face.
 
 /// Screen 1: Amika home (spec 4.1).
 struct AmikaHomeView: View {
@@ -56,8 +28,8 @@ struct AmikaHomeView: View {
                         AmikaAvatar(state: model.petState, size: 110)
                             .onChange(of: model.petState, initial: true) { model.publishPet() }
                     }
+                    .buttonStyle(.plain)
                     PetCycleButton()
-                        .buttonStyle(.plain)
                     Text(model.lastAmikaText).font(.system(size: 14, design: .rounded)).lineLimit(2)
                     NavigationLink { TalkView(model: model) } label: {
                         Label("Tap to Talk", systemImage: "mic.fill").frame(maxWidth: .infinity, minHeight: 60)
@@ -92,7 +64,7 @@ struct TalkView: View {
                     Text(line).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            AmikaFace(state: model.petState, size: 60)
+            AmikaAvatar(state: model.petState, size: 60)
                 .onChange(of: model.petState) { model.publishPet() }
             Text(model.talk.state.label).font(.headline).multilineTextAlignment(.center)
                 .accessibilityIdentifier("talkStateLabel")

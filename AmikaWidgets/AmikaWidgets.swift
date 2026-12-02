@@ -6,32 +6,32 @@ import WidgetKit
 import AmikaCore
 
 struct PhonePetEntry: TimelineEntry {
-    let date: Date
-    let hourLabel: String
-    let snapshot: PetSnapshot
-    let hasData: Bool
+    /// The lead's ComplicationEntry (hour label, counts, stale label) with Amika's state (AmikaCore PetComplication).
+    let pet: PetComplicationEntry
+    var date: Date { pet.date }
 }
 
 struct PhonePetProvider: TimelineProvider {
     func placeholder(in context: Context) -> PhonePetEntry {
-        PhonePetEntry(date: .now, hourLabel: "2pm", snapshot: .placeholder, hasData: true)
+        PhonePetEntry(pet: PetComplication.placeholder(now: .now, calendar: .current, clock: .preferred()))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (PhonePetEntry) -> Void) {
-        completion(context.isPreview ? placeholder(in: context) : (Self.entries(now: .now).first ?? placeholder(in: context)))
+        let stored = PetStore.read()
+        guard !context.isPreview, stored?.snapshot.digest != nil else { return completion(placeholder(in: context)) }
+        completion(Self.timeline(now: .now, stored: stored).entries.first ?? placeholder(in: context))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<PhonePetEntry>) -> Void) {
-        let now = Date.now
-        completion(Timeline(entries: Self.entries(now: now), policy: .after(PetTimeline.nextTopOfHour(after: now, calendar: .current))))
+        // Spec 17.7 via the lead's ComplicationTimeline: now + 24 tops of the hour, `.after(next hour)`.
+        let built = Self.timeline(now: .now, stored: PetStore.read())
+        completion(Timeline(entries: built.entries, policy: .after(built.reloadAfter)))
     }
 
-    static func entries(now: Date) -> [PhonePetEntry] {
-        let stored = PetStore.read()
-        let snapshot = stored?.snapshot ?? PetSnapshot(state: .idle, needsReply: 0, waiting: 0, approvals: 0, names: [], updatedAt: now)
-        return PetTimeline.entries(from: snapshot, now: now, quietHours: stored?.quietHours ?? QuietHours(), calendar: .current,
-                                   clock: HourClock.preferred())
-            .map { PhonePetEntry(date: $0.date, hourLabel: $0.hourLabel, snapshot: $0.snapshot, hasData: stored != nil) }
+    static func timeline(now: Date, stored: (snapshot: PetSnapshot, quietHours: QuietHours)?) -> (entries: [PhonePetEntry], reloadAfter: Date) {
+        let built = PetComplication.timeline(stored?.snapshot, now: now, quietHours: stored?.quietHours ?? QuietHours(),
+                                             calendar: .current, clock: .preferred())
+        return (built.entries.map(PhonePetEntry.init(pet:)), built.reloadAfter)
     }
 }
 
@@ -40,8 +40,8 @@ struct PhonePetWidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     private var needsLine: String {
-        let snap = entry.snapshot
-        guard entry.hasData else { return "Open Amika" }
+        let snap = entry.pet
+        guard snap.hasData else { return "Open Amika" }
         if snap.needsReply > 0 { return "\(snap.needsReply) need\(snap.needsReply == 1 ? "s" : "") you" }
         return snap.approvals > 0 ? "\(snap.approvals) to approve" : "All caught up"
     }
@@ -52,12 +52,12 @@ struct PhonePetWidgetView: View {
                 if family == .systemSmall || family == .systemMedium { Color.black } else { Color.clear }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(entry.hasData ? entry.snapshot.spokenSummary : "Amika")
+            .accessibilityLabel(entry.pet.spokenSummary)
     }
 
     @ViewBuilder
     private var content: some View {
-        let snap = entry.snapshot
+        let snap = entry.pet
         switch family {
         case .systemSmall:
             VStack(spacing: 4) {
@@ -69,9 +69,9 @@ struct PhonePetWidgetView: View {
             HStack(spacing: 12) {
                 AmikaFace(state: snap.state, size: 110, animated: false)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(entry.hourLabel) · Amika").font(.system(.subheadline, design: .rounded)).foregroundStyle(AmikaColor.pink)
+                    Text("\(snap.hourLabel) · Amika").font(.system(.subheadline, design: .rounded)).foregroundStyle(AmikaColor.pink)
                     Text(needsLine).font(.system(.title3, design: .rounded).bold()).foregroundStyle(.white)
-                    if entry.hasData && !snap.names.isEmpty {
+                    if snap.hasData && !snap.names.isEmpty {
                         Text(snap.names.joined(separator: ", ")).font(.footnote).foregroundStyle(Color(amikaHex: "#8E8E93")).lineLimit(1)
                     }
                     Text(snap.state.shortLine).font(.caption).foregroundStyle(Color(amikaHex: "#8E8E93"))
@@ -81,8 +81,8 @@ struct PhonePetWidgetView: View {
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
-                AmikaFace(state: snap.state, size: 44, animated: false).offset(y: entry.hasData && snap.needsReply > 0 ? -5 : 0)
-                if entry.hasData && snap.needsReply > 0 {
+                AmikaFace(state: snap.state, size: 44, animated: false).offset(y: snap.hasData && snap.needsReply > 0 ? -5 : 0)
+                if snap.hasData && snap.needsReply > 0 {
                     Text(snap.circularText).font(.system(size: 13, weight: .heavy, design: .rounded)).offset(y: 18).widgetAccentable()
                 }
             }
@@ -92,14 +92,14 @@ struct PhonePetWidgetView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Amika").font(.headline).widgetAccentable()
                     Text(needsLine).font(.body)
-                    if entry.hasData && !snap.names.isEmpty {
+                    if snap.hasData && !snap.names.isEmpty {
                         Text(snap.names.prefix(2).joined(separator: ", ")).font(.caption).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)
             }
         default:
-            Text(entry.hasData ? snap.inlineText : "Amika")
+            Text(snap.hasData ? snap.inlineText : "Amika")
         }
     }
 }

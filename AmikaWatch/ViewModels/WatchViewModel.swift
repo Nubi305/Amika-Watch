@@ -208,6 +208,7 @@ final class WatchViewModel {
         switch message {
         case .talkReply(let r) where r.id == talkId:
             if !r.textChunk.isEmpty { replyText += r.textChunk }
+            if r.textIsFinal { petReplyAvatar = AvatarState(bridge: r.avatarState) }
             replyFallback = replyFallback || r.fallback
             if let chunk = r.audioChunk {
                 replyHasAudio = true
@@ -306,5 +307,7 @@ final class WatchViewModel {
     var petOutcome: PetOutcome?
     var petClock = Date()
     @ObservationIgnored var petPreviousTalk: PetTalkPhase = .none
-    @ObservationIgnored var petReloadGate = PetReloadGate()
+    /// avatar_state of the last reply (the Bridge's mapping of OpenAmika's emotion, M4): her mood after the turn.
+    @ObservationIgnored var petReplyAvatar: AvatarState = .talking
+    @ObservationIgnored var petReloadGuard = ComplicationReloadGuard()
 }

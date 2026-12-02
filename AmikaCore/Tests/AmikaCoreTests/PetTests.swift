@@ -58,6 +58,8 @@ struct PetStateTests {
         #expect(PetState.talking.pngFrame(elapsed: 0.05, reduceMotion: false) == "amika_talking")
         #expect(PetState.talking.pngFrame(elapsed: 0.4, reduceMotion: false) == "amika_idle")
         #expect(PetState.talking.pngFrame(elapsed: 0.4, reduceMotion: true) == "amika_talking")
+        // One mapping: the PNG names are the lead's AvatarState.assetName.
+        #expect(PetState.allCases.allSatisfy { $0.pngAsset == $0.pngAvatar?.assetName })
         #expect(PetState.sleeping.pngFrame(elapsed: 0.4, reduceMotion: false) == nil)
     }
 
@@ -69,6 +71,13 @@ struct PetStateTests {
         // A clock that jumped back does not keep her happy forever.
         #expect(derive(outcome: PetOutcome(success: true, at: now.addingTimeInterval(30))) == .idle)
         #expect(PetState.outcomeWindow == 10)
+    }
+
+    @Test func replyMoodFromTheBridgesAvatarState() {
+        // M4: the Bridge maps OpenAmika's emotion to avatar_state; the pet reads that, it has no mapping of its own.
+        #expect(PetOutcome.after(reply: AvatarState(bridge: "happy"), at: now) == PetOutcome(success: true, at: now))
+        #expect(PetOutcome.after(reply: AvatarState(bridge: "sad"), at: now) == PetOutcome(success: false, at: now))
+        #expect(PetOutcome.after(reply: .talking, at: now) == nil && PetOutcome.after(reply: .alert, at: now) == nil)
     }
 
     @Test func turnOutcomes() {
@@ -199,10 +208,17 @@ struct PetComplicationTests {
                    urgencyReason: "", receivedAt: "", source: .gmail),
     ], summary: "SECRET-SUMMARY", moreCount: 0)
 
+    func snapshot(_ state: PetState = .idle, needs: Int? = nil, approvals: Int = 0, receivedAt: Date = .now) -> PetSnapshot {
+        let d = needs.map { ComplicationDigest(digestId: "d\($0)", needsReplyCount: $0, names: $0 > 0 ? ["Sarah Lee"] : [],
+                                               receivedAt: receivedAt) }
+        return PetSnapshot(state: state, digest: d, approvals: approvals, updatedAt: receivedAt)
+    }
+
     @Test func snapshotHoldsCountsAndFirstNamesOnly() throws {
-        let snap = PetSnapshot(state: .waitingForYou, digest: digest, approvals: 1, updatedAt: Date(timeIntervalSince1970: 5))
-        #expect(snap.names == ["Sarah", "mike", "Bo"])  // NEEDS_REPLY only, first names, at most 3
-        #expect(snap.needsReply == 4 && snap.waiting == 1 && snap.approvals == 1)
+        let snap = PetSnapshot(state: .waitingForYou, digest: ComplicationDigest(push: digest, receivedAt: Date(timeIntervalSince1970: 5)),
+                               approvals: 1, updatedAt: Date(timeIntervalSince1970: 5))
+        #expect(snap.names == ["Sarah", "mike"])  // the lead's ComplicationDigest: NEEDS_REPLY only, at most two
+        #expect(snap.needsReply == 4 && snap.approvals == 1)
         let json = String(decoding: snap.encoded(), as: UTF8.self)
         for secret in ["SECRET", "example.com", "Lee", "Ruiz", "@"] {
             #expect(!json.contains(secret), "complication data leaks \(secret)")
@@ -211,79 +227,67 @@ struct PetComplicationTests {
         #expect(PetSnapshot.decode(Data("junk".utf8)) == nil && PetSnapshot.decode(nil) == nil)
     }
 
-    @Test func familyTexts() {
-        let snap = PetSnapshot(state: .idle, digest: digest, approvals: 0, updatedAt: .now)
-        #expect(snap.circularText == "4")
-        #expect(snap.inlineText == "Amika • 4 need reply")
-        #expect(snap.rectangularText(hourLabel: "2pm") == "2pm - Amika: 4 need you - Sarah, mike")
-        #expect(snap.cornerShowsDot)
-        let calm = PetSnapshot(state: .idle, needsReply: 0, waiting: 0, approvals: 0, names: [], updatedAt: .now)
-        #expect(!calm.cornerShowsDot && calm.inlineText == "Amika • all caught up")
-        #expect(calm.spokenSummary == "Amika, all caught up")
-        var approve = calm
-        approve.approvals = 2
-        #expect(approve.inlineText == "Amika • 2 to approve" && approve.cornerShowsDot)
-        #expect(snap.spokenSummary == "Amika, 4 need reply, from Sarah, mike, Bo")
+    @Test func familyTextsComeFromTheLeadsEntry() {
+        let cal = newYork()
+        let now = at(2026, 12, 1, 14, 5, cal)
+        let entry = PetComplication.timeline(snapshot(needs: 4, receivedAt: now), now: now, quietHours: QuietHours(),
+                                             calendar: cal, clock: .twelve).entries[0]
+        #expect(entry.circularText == "4" && entry.inlineText == "Amika • 4 need reply" && entry.showsDot)
+        #expect(entry.spokenSummary == "Amika, 4 need reply, from Sarah")
+        let calm = PetComplication.timeline(snapshot(needs: 0, approvals: 2, receivedAt: now), now: now,
+                                            quietHours: QuietHours(), calendar: cal, clock: .twelve).entries[0]
+        #expect(calm.inlineText == "Amika • 2 to approve" && calm.showsDot)
+        let none = PetComplication.timeline(nil, now: now, quietHours: QuietHours(), calendar: cal, clock: .twelve).entries[0]
+        #expect(!none.hasData && none.inlineText == "Amika" && none.spokenSummary == "Amika, no digest yet")
     }
 
     @Test func placeholderIsNeverEmpty() {
-        #expect(PetSnapshot.placeholder.needsReply == 2 && PetSnapshot.placeholder.names == ["Sarah", "Mike"])
+        let p = PetComplication.placeholder(now: .now, calendar: newYork(), clock: .twelve)
+        #expect(p.needsReply == 2 && p.names == ["Sarah", "Mike"] && p.state == .waitingForYou && p.entry.isSample)
     }
 
-    @Test func timelineHas24HourlyEntriesWithQuietHoursSleeping() {
+    @Test func timelineFollowsTheLeadsDatesWithQuietHoursSleeping() {
         let cal = newYork()
         let now = at(2026, 12, 1, 20, 17, cal)
-        let snap = PetSnapshot(state: .talking, needsReply: 0, waiting: 0, approvals: 0, names: [], updatedAt: now)
-        let entries = PetTimeline.entries(from: snap, now: now, quietHours: QuietHours(), calendar: cal, clock: .twelve)
-        #expect(entries.count == 24)
-        #expect(entries[0].date == now && entries[0].snapshot.state == .talking && entries[0].hourLabel == "8pm")
-        #expect(entries[1].date == at(2026, 12, 1, 21, 0, cal) && entries[1].hourLabel == "9pm")
-        #expect(entries[23].date == at(2026, 12, 2, 19, 0, cal))
-        for entry in entries.dropFirst() {
-            let hour = cal.component(.hour, from: entry.date)
-            #expect(cal.component(.minute, from: entry.date) == 0)
-            #expect(entry.snapshot.state == ((hour >= 23 || hour < 7) ? .sleeping : .idle), "at \(hour)")
+        let snap = snapshot(.talking, needs: 0, receivedAt: now)
+        let built = PetComplication.timeline(snap, now: now, quietHours: QuietHours(), calendar: cal, clock: .twelve)
+        let lead = ComplicationTimeline.build(now: now, digest: snap.digest, calendar: cal, clock: .twelve)
+        #expect(built.entries.map(\.entry) == lead.entries && built.reloadAfter == lead.reloadAfter)
+        #expect(built.entries[0].state == .talking && built.entries[0].hourLabel == "8pm")
+        for e in built.entries.dropFirst() {
+            let hour = cal.component(.hour, from: e.date)
+            #expect(e.state == ((hour >= 23 || hour < 7) ? .sleeping : .idle), "at \(hour)")
         }
-        #expect(PetTimeline.nextTopOfHour(after: now, calendar: cal) == at(2026, 12, 1, 21, 0, cal))
     }
 
     @Test func timelineKeepsWhatNeedsHer() {
         let cal = newYork()
         let now = at(2026, 12, 1, 10, 0, cal)
-        let snap = PetSnapshot(state: .idle, needsReply: 2, waiting: 0, approvals: 0, names: ["Sarah"], updatedAt: now)
-        let entries = PetTimeline.entries(from: snap, now: now, quietHours: QuietHours(enabled: false), calendar: cal, clock: .twentyFour)
-        #expect(entries.dropFirst().allSatisfy { $0.snapshot.state == .waitingForYou && $0.snapshot.names == ["Sarah"] })
-        #expect(entries[1].hourLabel == "11:00")
+        let entries = PetComplication.timeline(snapshot(needs: 2, receivedAt: now), now: now, quietHours: QuietHours(enabled: false),
+                                               calendar: cal, clock: .twentyFour).entries
+        #expect(entries.dropFirst().allSatisfy { $0.state == .waitingForYou })
+        let approvals = PetComplication.timeline(snapshot(needs: 0, approvals: 1, receivedAt: now), now: now,
+                                                 quietHours: QuietHours(), calendar: cal, clock: .twelve).entries
+        #expect(approvals.dropFirst().allSatisfy { $0.state == .waitingForYou })
         // Now, in quiet hours, an idle pet is drawn asleep.
         let night = at(2026, 12, 1, 2, 0, cal)
-        let calm = PetSnapshot(state: .idle, needsReply: 0, waiting: 0, approvals: 0, names: [], updatedAt: night)
-        #expect(PetTimeline.entries(from: calm, now: night, quietHours: QuietHours(), calendar: cal, clock: .twelve)[0].snapshot.state == .sleeping)
+        #expect(PetComplication.timeline(snapshot(needs: 0, receivedAt: night), now: night, quietHours: QuietHours(),
+                                         calendar: cal, clock: .twelve).entries[0].state == .sleeping)
     }
 
-    @Test func timelineAcrossSpringForward() {
-        let cal = newYork()
-        let now = at(2026, 3, 8, 0, 30, cal)  // 2am does not exist that night
-        let snap = PetSnapshot(state: .idle, needsReply: 0, waiting: 0, approvals: 0, names: [], updatedAt: now)
-        let entries = PetTimeline.entries(from: snap, now: now, quietHours: QuietHours(), calendar: cal, clock: .twelve)
-        #expect(entries.count == 24)
-        #expect(zip(entries, entries.dropFirst()).allSatisfy { $0.date < $1.date })
-        #expect(entries[1].hourLabel == "1am" && entries[2].hourLabel == "3am")
-    }
-
-    @Test func reloadGateAllowsFourChangesAnHour() {
-        var gate = PetReloadGate()
-        func reload(_ s: PetSnapshot, now: Date) -> Bool { gate.shouldReload(s, now: now) }
+    @Test func reloadKeyIgnoresUpdatedAt() {
         let t0 = Date(timeIntervalSince1970: 1_000_000)
-        func snap(_ n: Int) -> PetSnapshot { PetSnapshot(state: .idle, needsReply: n, waiting: 0, approvals: 0, names: [], updatedAt: t0) }
-        #expect(reload(snap(1), now: t0))
-        var same = snap(1)
-        same.updatedAt = t0.addingTimeInterval(5)
-        #expect(!reload(same, now: t0.addingTimeInterval(5)))  // unchanged: no reload
-        #expect(reload(snap(2), now: t0.addingTimeInterval(60)))
-        #expect(reload(snap(3), now: t0.addingTimeInterval(120)))
-        #expect(reload(snap(4), now: t0.addingTimeInterval(180)))
-        #expect(!reload(snap(5), now: t0.addingTimeInterval(240)))  // fifth in the hour
-        #expect(reload(snap(5), now: t0.addingTimeInterval(3601)))  // the first one aged out
+        var a = snapshot(needs: 1, receivedAt: t0)
+        let key = a.reloadKey
+        a.updatedAt = t0.addingTimeInterval(60)
+        #expect(a.reloadKey == key)
+        a.state = .happy
+        #expect(a.reloadKey != key)
+        var guardian = ComplicationReloadGuard()
+        func reload(_ s: PetSnapshot, _ dt: TimeInterval) -> Bool {
+            guardian.shouldReload(digestId: s.reloadKey, timeZone: .gmt, clock: .twelve, now: t0.addingTimeInterval(dt))
+        }
+        #expect(reload(a, 0) && !reload(a, 5))
     }
 }
 

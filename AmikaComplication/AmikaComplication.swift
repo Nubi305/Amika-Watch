@@ -5,34 +5,32 @@ import WidgetKit
 import AmikaCore
 
 struct PetEntry: TimelineEntry {
-    let date: Date
-    let hourLabel: String
-    let snapshot: PetSnapshot
-    /// False before the Watch app has written anything: show Amika, not made-up counts.
-    let hasData: Bool
+    /// The lead's ComplicationEntry (hour label, counts, stale label) with Amika's state (AmikaCore PetComplication).
+    let pet: PetComplicationEntry
+    var date: Date { pet.date }
 }
 
 struct PetComplicationProvider: TimelineProvider {
     func placeholder(in context: Context) -> PetEntry {
-        PetEntry(date: .now, hourLabel: "2pm", snapshot: .placeholder, hasData: true)
+        PetEntry(pet: PetComplication.placeholder(now: .now, calendar: .current, clock: .preferred()))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (PetEntry) -> Void) {
-        completion(context.isPreview ? placeholder(in: context) : (Self.entries(now: .now).first ?? placeholder(in: context)))
+        let stored = PetStore.read()
+        guard !context.isPreview, stored?.snapshot.digest != nil else { return completion(placeholder(in: context)) }
+        completion(Self.timeline(now: .now, stored: stored).entries.first ?? placeholder(in: context))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<PetEntry>) -> Void) {
-        let now = Date.now
-        // Spec 17.7: 24 entries, refresh `.after(next hour)`.
-        completion(Timeline(entries: Self.entries(now: now), policy: .after(PetTimeline.nextTopOfHour(after: now, calendar: .current))))
+        // Spec 17.7 via the lead's ComplicationTimeline: now + 24 tops of the hour, `.after(next hour)`.
+        let built = Self.timeline(now: .now, stored: PetStore.read())
+        completion(Timeline(entries: built.entries, policy: .after(built.reloadAfter)))
     }
 
-    static func entries(now: Date) -> [PetEntry] {
-        let stored = PetStore.read()
-        let snapshot = stored?.snapshot ?? PetSnapshot(state: .idle, needsReply: 0, waiting: 0, approvals: 0, names: [], updatedAt: now)
-        return PetTimeline.entries(from: snapshot, now: now, quietHours: stored?.quietHours ?? QuietHours(), calendar: .current,
-                                   clock: HourClock.preferred())
-            .map { PetEntry(date: $0.date, hourLabel: $0.hourLabel, snapshot: $0.snapshot, hasData: stored != nil) }
+    static func timeline(now: Date, stored: (snapshot: PetSnapshot, quietHours: QuietHours)?) -> (entries: [PetEntry], reloadAfter: Date) {
+        let built = PetComplication.timeline(stored?.snapshot, now: now, quietHours: stored?.quietHours ?? QuietHours(),
+                                             calendar: .current, clock: .preferred())
+        return (built.entries.map(PetEntry.init(pet:)), built.reloadAfter)
     }
 }
 
@@ -44,19 +42,19 @@ struct PetComplicationView: View {
         content
             .containerBackground(.clear, for: .widget)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(entry.hasData ? entry.snapshot.spokenSummary : "Amika")
+            .accessibilityLabel(entry.pet.spokenSummary)
     }
 
     @ViewBuilder
     private var content: some View {
-        let snap = entry.snapshot
+        let snap = entry.pet
         switch family {
         case .accessoryCircular:
             // Spec 4.3: mini Amika + the count.
             ZStack {
                 AccessoryWidgetBackground()
-                AmikaFace(state: snap.state, size: 40, animated: false).offset(y: entry.hasData && snap.needsReply > 0 ? -4 : 0)
-                if entry.hasData && snap.needsReply > 0 {
+                AmikaFace(state: snap.state, size: 40, animated: false).offset(y: snap.hasData && snap.needsReply > 0 ? -4 : 0)
+                if snap.hasData && snap.needsReply > 0 {
                     Text(snap.circularText)
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
                         .padding(.horizontal, 4)
@@ -71,8 +69,10 @@ struct PetComplicationView: View {
             HStack(spacing: 6) {
                 AmikaFace(state: snap.state, size: 46, animated: false)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("\(entry.hourLabel) · Amika").font(.system(.headline, design: .rounded)).widgetAccentable()
-                    if !entry.hasData {
+                    // The lead's stale label ("2h ago") once the digest is older than one cycle: never stale as fresh.
+                    Text("\(snap.hourLabel) · Amika" + (snap.entry.staleLabel.map { " · \($0)" } ?? ""))
+                        .font(.system(.headline, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8).widgetAccentable()
+                    if !snap.hasData {
                         Text("Open Amika on your Watch").font(.caption2).foregroundStyle(.secondary)
                     } else if snap.needsReply > 0 {
                         Text("\(snap.needsReply) need\(snap.needsReply == 1 ? "s" : "") you").font(.system(.body, design: .rounded))
@@ -91,14 +91,14 @@ struct PetComplicationView: View {
             // Spec 4.3: the time, and a dot when something needs a reply.
             AmikaFace(state: snap.state, size: 30, animated: false)
                 .overlay(alignment: .topTrailing) {
-                    if entry.hasData && snap.cornerShowsDot {
+                    if snap.hasData && snap.showsDot {
                         Circle().fill(Color(amikaHex: "#FF453A")).frame(width: 8, height: 8)
                     }
                 }
                 .widgetLabel { Text(entry.date, style: .time) }
         default:
             // accessoryInline: one line of text (spec 4.3 "Amika • 2 need reply").
-            Text(entry.hasData ? snap.inlineText : "Amika")
+            Text(snap.hasData ? snap.inlineText : "Amika")
         }
     }
 }

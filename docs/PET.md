@@ -47,11 +47,12 @@ the free "Apple Developer" column for iOS and for watchOS
 page adds "For the watchOS app target, the capabilities available are app groups and background modes, and don't
 depend on your program membership"). Push notifications and Time Sensitive Notifications are not in the free column.
 
-- The Watch app writes a `PetSnapshot` (state, counts, at most 3 first names, no subject, snippet or address) and the
-  quiet hours to the group's UserDefaults, then calls `WidgetCenter.reloadTimelines(ofKind:)` at most 4 times an hour,
-  and only when what the complication shows changed (spec 17.7).
-- The complication builds 24 entries (now, then each :00) and asks to be refreshed `.after(next hour)`. Future entries
-  are idle, waitingForYou or sleeping (quiet hours); talking etc. are never projected forward.
+- The Watch app writes a `PetSnapshot` (state, approvals, and the lead's `ComplicationDigest`: count and at most two
+  first names, no subject, snippet or address) and the quiet hours to the group's UserDefaults. Reloads go through the
+  lead's `ComplicationReloadGuard` (at most 4 an hour), keyed on digest id + state + approvals (spec 17.7).
+- The complication and widgets build on the lead's `ComplicationTimeline` (M3): same dates, hour labels, stale label
+  and `.after(next hour)`; `PetComplication` only adds her state per entry. Future entries are idle, waitingForYou or
+  sleeping (quiet hours); talking etc. are never projected forward.
 - If the group is not there (e.g. signing could not add it), the app falls back to its own defaults and the
   complication shows Amika without counts ("Open Amika on your Watch"), never invented counts.
 - Rejected: complication fetching the Bridge itself (needs the API key on the Watch, which spec 7 forbids); the
@@ -59,6 +60,13 @@ depend on your program membership"). Push notifications and Time Sensitive Notif
 
 Free Apple ID cost: two more App IDs (complication, widgets) toward the 10-per-7-days limit (Apple's compare-memberships
 page).
+
+## Where her state comes from (one source)
+
+Talk phases come from `TalkState`; her mood after a reply is the reply's `avatar_state`, which the Bridge derives from
+OpenAmika's emotion (M4, `bridge/emotion.py`): happy -> happy, sad -> sad, anything else -> back to idle
+(`PetOutcome.after(reply:)`). PNG names are the lead's `AvatarState.assetName`/`frame` (`PetState.pngAvatar`), plus the
+amika_blink frame. `GET /avatar-state` (M6) maps with `PetState(avatar:)`; no app polls it yet.
 
 ## Live Activity
 

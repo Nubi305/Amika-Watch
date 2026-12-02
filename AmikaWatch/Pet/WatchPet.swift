@@ -17,7 +17,9 @@ extension WatchViewModel {
     /// (at most 4 reloads an hour, only on a visible change: spec 17.7).
     func publishPet() {
         let now = Date()
-        if let outcome = PetOutcome.after(previous: petPreviousTalk, now: talk.state, at: now) {
+        // A spoken reply ends in the mood the Bridge sent (M4 emotion -> avatar_state); a failed turn is sad.
+        let ended = PetOutcome.after(previous: petPreviousTalk, now: talk.state, at: now)
+        if let outcome = ended?.success == true ? PetOutcome.after(reply: petReplyAvatar, at: now) : ended {
             petOutcome = outcome
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(PetState.outcomeWindow))
@@ -26,9 +28,11 @@ extension WatchViewModel {
             }
         }
         petPreviousTalk = PetTalkPhase(talk.state)
-        let snapshot = PetSnapshot(state: petState, digest: digest, approvals: petApprovals, updatedAt: now)
+        let received = digestUpdatedAt ?? now
+        let snapshot = PetSnapshot(state: petState, digest: digest.map { ComplicationDigest(push: $0, receivedAt: received) },
+                                   approvals: petApprovals, updatedAt: now)
         PetStore.write(snapshot, quietHours: settings.quietHours)
-        if petReloadGate.shouldReload(snapshot, now: now) {
+        if petReloadGuard.shouldReload(digestId: snapshot.reloadKey, timeZone: .current, clock: .preferred(), now: now) {
             WidgetCenter.shared.reloadTimelines(ofKind: PetStore.complicationKind)
         }
     }

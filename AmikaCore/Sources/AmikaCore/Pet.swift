@@ -68,31 +68,34 @@ public enum PetState: String, Codable, Sendable, CaseIterable {
         }
     }
 
-    /// Watch PNG set (spec 4.5: amika_idle ... amika_alert) when the asset catalog has it; nil = no matching art,
-    /// draw her with AmikaFace instead (decision D-008: generated art may arrive; code-drawn Amika is the fallback).
-    public var pngAsset: String? {
+    /// The lead's AvatarState whose PNG (AvatarState.assetName, spec 4.5) shows this state; nil = no art fits, draw her
+    /// with AmikaFace (decision D-008). Working and sleeping have no PNG; sad is drawn too, since AvatarState.sad
+    /// borrows amika_idle (a smile).
+    public var pngAvatar: AvatarState? {
         switch self {
-        case .idle: "amika_idle"
-        case .listening, .listeningForWakeWord: "amika_listening"
-        case .thinking: "amika_thinking"
-        case .talking: "amika_talking"
-        case .happy: "amika_happy"
-        case .waitingForYou: "amika_alert"
+        case .idle: .idle
+        case .listening, .listeningForWakeWord: .listening
+        case .thinking: .thinking
+        case .talking: .talking
+        case .happy: .happy
+        case .waitingForYou: .alert
         case .working, .sad, .sleeping: nil
         }
     }
+
+    public var pngAsset: String? { pngAvatar?.assetName }
 
     /// Blink frame of the private PNG set (lead, 2026-12-02): shown instead of amika_idle for 120 ms every 4 s.
     public static let blinkAsset = "amika_blink"
     public static let pngBlinkEvery: TimeInterval = 4
     public static let pngBlinkFor: TimeInterval = 0.12
 
-    /// The PNG for this instant. Talking alternates amika_talking / amika_idle every 0.3 s; an amika_idle frame
-    /// becomes amika_blink for 120 ms every 4 s. Under Reduce Motion: no flap, no blink (spec 19.1).
+    /// The PNG for this instant: the lead's AvatarState.frame (talking flaps amika_talking / amika_idle every 0.3 s),
+    /// and an amika_idle frame becomes amika_blink for 120 ms every 4 s. Under Reduce Motion: no flap, no blink.
     public func pngFrame(elapsed: TimeInterval, reduceMotion: Bool) -> String? {
-        guard let base = pngAsset else { return nil }
-        guard !reduceMotion else { return base }
-        let frame = self == .talking ? (Int(elapsed / 0.3) % 2 == 0 ? "amika_talking" : "amika_idle") : base
+        guard let avatar = pngAvatar else { return nil }
+        let frame = avatar.frame(elapsed: elapsed, reduceMotion: reduceMotion)
+        guard !reduceMotion else { return frame }
         let blinking = elapsed.truncatingRemainder(dividingBy: Self.pngBlinkEvery) < Self.pngBlinkFor
         return frame == "amika_idle" && blinking ? Self.blinkAsset : frame
     }
@@ -156,6 +159,16 @@ public struct PetOutcome: Codable, Sendable, Equatable {
         guard previous == .talking, PetTalkPhase(talk) == .none else { return nil }
         if case .replayOffered = talk { return PetOutcome(success: false, at: date) }
         return PetOutcome(success: true, at: date)
+    }
+
+    /// How a reply ended, from its avatar_state (the Bridge derives it from OpenAmika's emotion, M4 bridge/emotion.py):
+    /// happy -> happy, sad -> sad, anything else (talking, alert, surprised...) -> no outcome, back to idle.
+    public static func after(reply avatar: AvatarState, at date: Date) -> PetOutcome? {
+        switch avatar {
+        case .happy: PetOutcome(success: true, at: date)
+        case .sad: PetOutcome(success: false, at: date)
+        default: nil
+        }
     }
 
     /// Inside [at, at + 10 s). A clock that went backwards (at in the future) does not count as fresh.
@@ -265,45 +278,24 @@ public struct PetFrame: Sendable, Equatable {
 
 // MARK: - what the complication and the widgets read (spec 4.3, 17.7)
 
-/// Written by the Watch app (and the iPhone app for its widgets), read by the WidgetKit extensions.
-/// Counts and first names only: WidgetKit stores timeline entries on disk, so no subject, snippet or address.
+/// Written by the Watch app (and the iPhone app for its widgets), read by the WidgetKit extensions: Amika's state plus
+/// the lead's ComplicationDigest (counts and at most two first names; WidgetKit stores entries on disk, spec 17.7).
 public struct PetSnapshot: Codable, Sendable, Equatable {
-    public static let maxNames = 3
-
     public var state: PetState
-    public var needsReply: Int
-    public var waiting: Int
     public var approvals: Int
-    public var names: [String]
+    /// nil until a digest has arrived: the face then says so instead of "all caught up".
+    public var digest: ComplicationDigest?
     public var updatedAt: Date
 
-    public init(state: PetState, needsReply: Int, waiting: Int, approvals: Int, names: [String], updatedAt: Date) {
+    public init(state: PetState, digest: ComplicationDigest?, approvals: Int, updatedAt: Date) {
         self.state = state
-        self.needsReply = max(0, needsReply)
-        self.waiting = max(0, waiting)
+        self.digest = digest
         self.approvals = max(0, approvals)
-        self.names = Array(names.map(PetSnapshot.firstName).filter { !$0.isEmpty }.prefix(Self.maxNames))
         self.updatedAt = updatedAt
     }
 
-    /// From the Watch's cached digest: NEEDS_REPLY senders' first names, newest first.
-    public init(state: PetState, digest: DigestPush?, approvals: Int, updatedAt: Date) {
-        self.init(state: state, needsReply: digest?.needsReplyCount ?? 0, waiting: digest?.waitingCount ?? 0,
-                  approvals: approvals, names: ComplicationText.names(from: digest?.items ?? []), updatedAt: updatedAt)
-    }
-
-    /// What the gallery and previews show (spec 17.7: "Amika + 2 need you", not empty).
-    public static let placeholder = PetSnapshot(state: .waitingForYou, needsReply: 2, waiting: 1, approvals: 0,
-                                                names: ["Sarah", "Mike"], updatedAt: Date(timeIntervalSince1970: 0))
-
-    /// "Sarah Lee" -> "Sarah"; an address -> the part before @; control characters dropped.
-    static func firstName(_ name: String) -> String {
-        let clean = String(name.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) })
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let word = clean.split(separator: " ").first.map(String.init) ?? ""
-        let local = word.split(separator: "@").first.map(String.init) ?? word
-        return String(local.prefix(16))
-    }
+    public var needsReply: Int { digest?.needsReplyCount ?? 0 }
+    public var names: [String] { digest?.firstNames ?? [] }
 
     public func encoded() -> Data {
         let encoder = JSONEncoder()
@@ -319,97 +311,70 @@ public struct PetSnapshot: Codable, Sendable, Equatable {
         return try? decoder.decode(PetSnapshot.self, from: data)
     }
 
-    // Texts per family (spec 4.3).
-    public var circularText: String { ComplicationText.circular(needsReply: needsReply) }
-    public var inlineText: String {
-        approvals > 0 ? "Amika • \(approvals) to approve" : ComplicationText.inline(needsReply: needsReply)
-    }
-    public func rectangularText(hourLabel: String) -> String {
-        ComplicationText.rectangular(hourLabel: hourLabel, needsReply: needsReply, names: names)
-    }
-    public var cornerShowsDot: Bool { ComplicationText.cornerShowsDot(needsReply: needsReply) || approvals > 0 }
-    /// VoiceOver for the whole complication.
+    /// The key for the lead's ComplicationReloadGuard: a new digest, or a new look, is worth one of the 4 reloads an
+    /// hour (spec 17.7); a newer `updatedAt` alone is not.
+    public var reloadKey: String { "\(digest?.digestId ?? "-")|\(state.rawValue)|\(approvals)" }
+}
+
+/// One complication / widget entry: the lead's ComplicationEntry (hour label, counts, stale label) and Amika's state
+/// at that time.
+public struct PetComplicationEntry: Sendable, Equatable {
+    public var entry: ComplicationEntry
+    public var state: PetState
+    public var approvals: Int
+
+    public var date: Date { entry.date }
+    public var hourLabel: String { entry.hourLabel }
+    /// False before any digest: show Amika and "no digest yet", never invented counts.
+    public var hasData: Bool { entry.needsReplyCount != nil }
+    public var needsReply: Int { entry.needsReplyCount ?? 0 }
+    public var names: [String] { entry.firstNames }
+
+    public var circularText: String { entry.text(.circular) }
+    public var inlineText: String { approvals > 0 ? "Amika • \(approvals) to approve" : entry.text(.inline) }
+    public var showsDot: Bool { entry.showsDot || approvals > 0 }
+    /// VoiceOver for the whole complication or widget.
     public var spokenSummary: String {
+        guard hasData else { return state.spokenLabel + ", no digest yet" }
         var parts = [state.spokenLabel]
         parts.append(needsReply == 0 ? "all caught up" : "\(needsReply) need\(needsReply == 1 ? "s" : "") reply")
         if !names.isEmpty { parts.append("from " + names.joined(separator: ", ")) }
         if approvals > 0 { parts.append("\(approvals) to approve") }
+        if let stale = entry.staleLabel { parts.append("from \(stale)") }
         return parts.joined(separator: ", ")
     }
 }
 
-/// One timeline entry: what the complication shows from `date` on.
-public struct PetTimelineEntry: Sendable, Equatable {
-    public var date: Date
-    public var hourLabel: String
-    public var snapshot: PetSnapshot
-}
-
-/// Minimum hourly timeline for the complication (spec 4.3, 17.7): now, then the next 23 hours at :00, refreshed
-/// `.after(next hour)`. Transient states (talking, thinking...) are not projected into the future: later entries
-/// are idle, waitingForYou (something needs her user) or sleeping (quiet hours).
-public enum PetTimeline {
-    public static let entryCount = 24
-
-    public static func entries(from snapshot: PetSnapshot, now: Date, quietHours: QuietHours, calendar: Calendar,
-                               clock: HourClock) -> [PetTimelineEntry] {
-        let nextHour = nextTopOfHour(after: now, calendar: calendar)
-        var dates = [now]
-        var t = nextHour
-        while dates.count < entryCount {
-            dates.append(t)
-            t = calendar.date(byAdding: .hour, value: 1, to: t) ?? t.addingTimeInterval(3600)
+/// The pet on top of the lead's ComplicationTimeline (M3): same dates, labels, staleness and `.after` reload.
+/// Transient states (talking, thinking...) are not projected forward: later entries are idle, waitingForYou
+/// (something needs a reply or an approval) or sleeping (quiet hours).
+public enum PetComplication {
+    public static func timeline(_ snapshot: PetSnapshot?, now: Date, quietHours: QuietHours, calendar: Calendar,
+                                clock: HourClock) -> (entries: [PetComplicationEntry], reloadAfter: Date) {
+        let base = ComplicationTimeline.build(now: now, digest: snapshot?.digest, calendar: calendar, clock: clock)
+        let entries = base.entries.map { entry in
+            PetComplicationEntry(entry: entry, state: state(snapshot, at: entry.date, now: now, quietHours: quietHours,
+                                                            calendar: calendar),
+                                 approvals: snapshot?.approvals ?? 0)
         }
-        return dates.enumerated().map { index, date in
-            var s = snapshot
-            if index > 0 {
-                s.state = PetState.derive(talk: .none, jobs: PetJobs(), approvals: snapshot.approvals,
-                                          quietHours: quietHours.contains(date, calendar: calendar), lastOutcome: nil, now: date)
-                if snapshot.needsReply > 0, s.state == .idle { s.state = .waitingForYou }
-            } else if quietHours.contains(date, calendar: calendar), s.state == .idle {
-                s.state = .sleeping
-            }
-            return PetTimelineEntry(date: date, hourLabel: TimeText.spoken(topOfHour(date, calendar: calendar),
-                                                                         calendar: calendar, clock: clock), snapshot: s)
+        return (entries, base.reloadAfter)
+    }
+
+    /// The gallery sample: the lead's placeholder ("2 need you", Sarah, Mike) with Amika waiting for you.
+    public static func placeholder(now: Date, calendar: Calendar, clock: HourClock) -> PetComplicationEntry {
+        PetComplicationEntry(entry: ComplicationTimeline.placeholder(now: now, calendar: calendar, clock: clock),
+                             state: .waitingForYou, approvals: 0)
+    }
+
+    static func state(_ snapshot: PetSnapshot?, at date: Date, now: Date, quietHours: QuietHours, calendar: Calendar) -> PetState {
+        let quiet = quietHours.contains(date, calendar: calendar)
+        if date <= now, let current = snapshot?.state {
+            return current == .idle && quiet ? .sleeping : current
         }
-    }
-
-    /// Spec 17.7: `.after(nextHour)`.
-    public static func nextTopOfHour(after date: Date, calendar: Calendar) -> Date {
-        let top = topOfHour(date, calendar: calendar)
-        return calendar.date(byAdding: .hour, value: 1, to: top) ?? top.addingTimeInterval(3600)
-    }
-
-    static func topOfHour(_ date: Date, calendar: Calendar) -> Date {
-        calendar.dateInterval(of: .hour, for: date)?.start ?? date
-    }
-}
-
-/// Spec 17.7: reload the complication at most 4 times an hour, and only when what it shows changed.
-public struct PetReloadGate: Sendable, Equatable {
-    public static let maxPerHour = 4
-    public private(set) var recent: [Date] = []
-    public private(set) var last: PetSnapshot?
-
-    public init() {}
-
-    /// True when the caller should call WidgetCenter reload now (and it is counted).
-    public mutating func shouldReload(_ snapshot: PetSnapshot, now: Date) -> Bool {
-        recent = recent.filter { now.timeIntervalSince($0) < 3600 && now >= $0 }
-        guard snapshot.differsForDisplay(from: last) else { return false }
-        guard recent.count < Self.maxPerHour else { return false }
-        recent.append(now)
-        last = snapshot
-        return true
-    }
-}
-
-extension PetSnapshot {
-    /// updatedAt alone is not a reason to reload.
-    func differsForDisplay(from other: PetSnapshot?) -> Bool {
-        guard let other else { return true }
-        return state != other.state || needsReply != other.needsReply || waiting != other.waiting
-            || approvals != other.approvals || names != other.names
+        let approvals = snapshot?.approvals ?? 0
+        let projected = PetState.derive(talk: .none, jobs: PetJobs(), approvals: approvals, quietHours: quiet,
+                                        lastOutcome: nil, now: date)
+        return projected == .idle && (snapshot?.needsReply ?? 0) > 0 ? .waitingForYou : projected
     }
 }
 

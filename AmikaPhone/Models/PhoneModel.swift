@@ -91,6 +91,7 @@ final class PhoneModel {
                 digest = fresh
                 digestETag = etag
                 digestError = nil
+                petDigestAt = Date()
                 publishPet()
                 connectivity.pushDigest(DigestPush(id: UUID().uuidString, digest: fresh, timestamp: Date().timeIntervalSince1970))
             case .notModified:
@@ -249,7 +250,7 @@ final class PhoneModel {
     /// Her reply to the Watch as talk_reply messages: the text with the first audio chunk, then the rest (spec 22.2, 22.3).
     private func relay(_ reply: TalkResponse, id: String, sessionId: String) {
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date()))
-        petTalkChanged(.talking, success: reply.error.isEmpty, speakingFor: Double(reply.audio?.count ?? 0) / 48_000)
+        petTalkChanged(.talking, mood: AvatarState(bridge: reply.avatarState), speakingFor: Double(reply.audio?.count ?? 0) / 48_000)
         let chunks = AudioChunker.split(reply.audio ?? Data())
         let total = chunks.count
         let now = Date().timeIntervalSince1970
@@ -277,7 +278,8 @@ final class PhoneModel {
     var petOutcome: PetOutcome?
     var petClock = Date()
     @ObservationIgnored var petTurn = UUID()
-    @ObservationIgnored var petReloadGate = PetReloadGate()
+    @ObservationIgnored var petReloadGuard = ComplicationReloadGuard()
+    @ObservationIgnored var petDigestAt = Date()
     @ObservationIgnored var petActivity: Activity<AmikaPetAttributes>?
     @ObservationIgnored var petActivityContent: PetActivityContent?
 }

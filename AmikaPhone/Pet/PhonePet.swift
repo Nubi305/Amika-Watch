@@ -15,7 +15,8 @@ extension PhoneModel {
     }
 
     /// The relay saw Talk move to a new phase (Watch audio arriving, waiting on the Bridge, her reply going out).
-    func petTalkChanged(_ phase: PetTalkPhase, success: Bool = true, speakingFor seconds: TimeInterval = 0) {
+    /// `mood`: the reply's avatar_state, which the Bridge derives from OpenAmika's emotion (M4); it sets happy/sad after.
+    func petTalkChanged(_ phase: PetTalkPhase, mood: AvatarState = .talking, speakingFor seconds: TimeInterval = 0) {
         petTalk = phase
         publishPet()
         guard phase == .talking else { return }
@@ -26,7 +27,7 @@ extension PhoneModel {
             try? await Task.sleep(for: .seconds(max(1.5, seconds)))
             guard let self, self.petTurn == turn else { return }
             self.petTalk = .none
-            self.petOutcome = PetOutcome(success: success, at: Date())
+            self.petOutcome = PetOutcome.after(reply: mood, at: Date())
             self.publishPet()
             try? await Task.sleep(for: .seconds(PetState.outcomeWindow))
             self.petClock = Date()
@@ -37,10 +38,11 @@ extension PhoneModel {
     /// Writes the widget snapshot and moves the Live Activity along.
     func publishPet() {
         let now = Date()
-        let digestPush = digest.map { DigestPush(id: "pet", digest: $0, timestamp: now.timeIntervalSince1970) }
-        let snapshot = PetSnapshot(state: petState, digest: digestPush, approvals: petApprovals, updatedAt: now)
+        let push = digest.map { DigestPush(id: "pet", digest: $0, timestamp: now.timeIntervalSince1970) }
+        let snapshot = PetSnapshot(state: petState, digest: push.map { ComplicationDigest(push: $0, receivedAt: petDigestAt) },
+                                   approvals: petApprovals, updatedAt: now)
         PetStore.write(snapshot, quietHours: settings.quietHours)
-        if petReloadGate.shouldReload(snapshot, now: now) {
+        if petReloadGuard.shouldReload(digestId: snapshot.reloadKey, timeZone: .current, clock: .preferred(), now: now) {
             WidgetCenter.shared.reloadTimelines(ofKind: PetStore.widgetKind)
         }
         updateLiveActivity(now: now)
