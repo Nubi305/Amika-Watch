@@ -389,6 +389,7 @@ struct PhoneSettingsView: View {
                     Toggle("Amika voice with VoiceOver", isOn: $model.settings.voiceWithVoiceOver)
                     Toggle("Haptics", isOn: $model.settings.haptics)
                 }
+                VoiceAtHourSettingsSection(model: model)  // voice at :00 (docs/VOICE.md)
                 Section {
                     Picker("Talk mode", selection: $model.settings.talkMode) {
                         ForEach(TalkMode.allCases, id: \.self) { Text($0.title).tag($0) }

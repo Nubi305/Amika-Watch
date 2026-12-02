@@ -129,9 +129,13 @@ public struct WatchContext: Sendable, Equatable {
     public var stepsToday: Int?
     public var locationCity: String?
     public var device: String
+    /// The Watch is on its charger right now (off the wrist): the iPhone says the reply to this turn (D-57).
+    /// Optional key "charging"; nil when absent (an older build): the Watch's last state report decides then.
+    public var charging: Bool?
 
     public init(heartRate: Int? = nil, workoutActive: Bool = false, workoutType: String? = nil, stepsToday: Int? = nil,
-                locationCity: String? = nil, device: String = "watch") {
+                locationCity: String? = nil, device: String = "watch", charging: Bool? = nil) {
+        self.charging = charging
         self.heartRate = heartRate
         self.workoutActive = workoutActive
         self.workoutType = workoutType
@@ -156,6 +160,9 @@ public struct TalkReplyChunk: Sendable, Equatable {
     public var timestamp: TimeInterval
     /// Lite Amika (docs/LITE.md): the optional `mode` key, "full" when absent. Written only for lite replies.
     public var mode: ReplyMode = .full
+    /// Voice at :00 (docs/VOICE.md): the iPhone is saying this reply itself (the Watch is on its charger or gone quiet,
+    /// spec 13.8), so the Watch shows the text and does not play it. Optional key "spoken_on_phone", false when absent.
+    public var spokenOnPhone: Bool = false
     /// Lite Amika's lip-sync (LipSync.frames, one byte per 25 ms of the audio), on the first chunk only. Optional
     /// `mouth` key; absent: the mouth flaps as before.
     public var mouth: LipSync?
@@ -359,6 +366,7 @@ extension WCMessage {
                   "timestamp": m.timestamp]
             if let chunk = m.audioChunk { d["audio_chunk"] = chunk }
             if m.mode != .full { d["mode"] = m.mode.rawValue }
+            if m.spokenOnPhone { d["spoken_on_phone"] = true }
             if let mouth = m.mouth, !mouth.frames.isEmpty { d["mouth"] = Data(mouth.frames) }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
@@ -435,6 +443,10 @@ extension WCMessage {
                 error: r.string("error") ?? "", timestamp: ts))
             if case .talkReply(var reply) = self, let mode = r.string("mode").flatMap(ReplyMode.init(rawValue:)) {
                 reply.mode = mode
+                self = .talkReply(reply)
+            }
+            if case .talkReply(var reply) = self, r.bool("spoken_on_phone") == true {
+                reply.spokenOnPhone = true
                 self = .talkReply(reply)
             }
             if case .talkReply(var reply) = self, let mouth = d["mouth"] as? Data, !mouth.isEmpty {
@@ -530,6 +542,7 @@ extension WatchContext {
         if let v = workoutType { d["workout_type"] = v }
         if let v = stepsToday { d["steps_today"] = v }
         if let v = locationCity { d["location_city"] = v }
+        if let v = charging { d["charging"] = v }
         return d
     }
 
@@ -537,7 +550,7 @@ extension WatchContext {
         let r = Reader(d)
         self.init(heartRate: r.int("heart_rate"), workoutActive: r.bool("workout_active") ?? false,
                   workoutType: r.string("workout_type"), stepsToday: r.int("steps_today"),
-                  locationCity: r.string("location_city"), device: r.string("device") ?? "watch")
+                  locationCity: r.string("location_city"), device: r.string("device") ?? "watch", charging: r.bool("charging"))
     }
 }
 
