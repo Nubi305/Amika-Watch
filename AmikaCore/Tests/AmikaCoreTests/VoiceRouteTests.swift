@@ -353,6 +353,13 @@ struct SpeechRouteChangeTests {
         #expect(SpeechRouteChange.action(oldDeviceUnavailable: false, oldOutputs: ["BluetoothA2DPOutput"], speaking: true) == .none)
         #expect(SpeechRouteChange.action(oldDeviceUnavailable: true, oldOutputs: ["Speaker"], speaking: true) == .none)
         #expect(SpeechRouteChange.action(oldDeviceUnavailable: true, oldOutputs: [], speaking: true) == .none)
+        // The AirPods mic lost while a turn records: the turn ends (watch-interaction leaves route loss here).
+        #expect(SpeechRouteChange.action(oldDeviceUnavailable: true, oldOutputs: ["BluetoothA2DPOutput"], speaking: false,
+                                         oldInputs: ["BluetoothHFP"], listening: true) == .endListening)
+        #expect(SpeechRouteChange.action(oldDeviceUnavailable: true, oldOutputs: ["Speaker"], speaking: false,
+                                         oldInputs: ["MicrophoneBuiltIn"], listening: true) == .none)
+        #expect(SpeechRouteChange.action(oldDeviceUnavailable: false, oldOutputs: [], speaking: false,
+                                         oldInputs: ["BluetoothHFP"], listening: true) == .none)
     }
 }
 

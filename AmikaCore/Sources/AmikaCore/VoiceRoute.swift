@@ -365,6 +365,9 @@ public enum SpeechRouteChange {
     public enum Action: Sendable, Equatable {
         case none
         case pauseAndAsk
+        /// The headphones (and their mic) went away while she listened: the turn ends (talkInput(.stop)). The route
+        /// loss is this piece's; watch-interaction's AudioDisruptionPolicy leaves it here.
+        case endListening
     }
 
     public static let askTimeout: TimeInterval = 30
@@ -373,8 +376,12 @@ public enum SpeechRouteChange {
 
     /// `oldDeviceUnavailable`: the notification's reason was `.oldDeviceUnavailable`. `oldOutputs`: the previous route's
     /// output port types (raw values). `speaking`: her voice is playing now (not merely paused).
-    public static func action(oldDeviceUnavailable: Bool, oldOutputs: [String], speaking: Bool) -> Action {
-        guard oldDeviceUnavailable, speaking, oldOutputs.contains(where: headphonePorts.contains) else { return .none }
+    /// `oldInputs`: the previous route's input port types; `listening`: a Talk turn is recording.
+    public static func action(oldDeviceUnavailable: Bool, oldOutputs: [String], speaking: Bool,
+                              oldInputs: [String] = [], listening: Bool = false) -> Action {
+        guard oldDeviceUnavailable else { return .none }
+        if listening, (oldInputs + oldOutputs).contains(where: headphonePorts.contains) { return .endListening }
+        guard speaking, oldOutputs.contains(where: headphonePorts.contains) else { return .none }
         return .pauseAndAsk
     }
 

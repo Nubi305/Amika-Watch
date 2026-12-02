@@ -108,7 +108,11 @@ After the lead's review (docs/reviews/v15-voice.md on the lead branch):
 
 - On the Watch: AirPods connected to the Watch get Companion Mode's voice by themselves (the system picks the route).
 - On the iPhone: rejected as a route (d3: notification sounds are not routed by the app). The Settings text points to
-  iOS **Announce Notifications** for Amika: Siri reads the line in AirPods, in Siri's voice. Not measured.
+  iOS **Announce Notifications**, which may read the line in AirPods in Siri's voice. Not checked with Amika.
+- AirPods lost (route `.oldDeviceUnavailable`, old route had a headphone port): while she speaks, she pauses and the
+  Watch asks "Continue on Watch speaker?" (`SpeechRouteGuard`, the only route observer); while a Talk turn records,
+  the turn ends (`SpeechRouteChange.endListening`, tested). Calls, Siri and timers are the watch-interaction piece's
+  (`AudioDisruptionPolicy`: pause and resume); agreed with that session 2026-12-02.
 
 ### Settings
 
