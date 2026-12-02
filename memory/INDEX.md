@@ -57,6 +57,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-024 setup-mac.sh on an Intel Mac: gemma3:4b on the processor, Xcode 26.3 check, device versions
   - D-025 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
   - D-026 Our Story grounding v3: a sentence restates count facts in their own order or quotes the user whole
+- `findings/art.md`: 1 finding
+  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
 - `findings/audio.md`: 1 finding
   - F-audio-01 D-47 upload rate travels in audio_format
 - `findings/ci.md`: 1 finding

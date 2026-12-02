@@ -39,7 +39,7 @@ final class WatchResilience {
             case .phoneLink(let report):
                 guard let self, report.supersedes(self.phone) else { return }  // a late, older report changes nothing
                 self.phone = report
-                self?.linkChanged()
+                self.linkChanged()
             case .digestCurrent(let current):
                 self?.model?.digestConfirmed(digestId: current.digestId)
             case .crashReport:

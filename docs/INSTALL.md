@@ -148,6 +148,34 @@ answers Look with a stand-in sentence. To have Look there, choose a model that s
 the two `VISION_` lines yourself. How well and how fast a small model describes a photo on your Mac is **not
 measured**.
 
+### Her look
+
+The apps are built without Amika's own art (it is private and never in this repository), so until the Mac has it
+they show a **drawn stand-in face**. Her real look arrives as one file you were given: `amika-art-pack.zip`.
+
+```bash
+./setup-mac.sh --art-pack ~/Downloads/amika-art-pack.zip
+```
+
+Or leave the file in **Downloads** under that name and run `./setup-mac.sh`: it finds it and asks. (macOS may ask
+whether Terminal may read your Downloads folder: allow it, or pass the path with `--art-pack`. **Not measured** on a
+real Mac.) The script:
+
+- treats the zip as untrusted: it refuses it whole if anything inside has an absolute path, a `..`, a symbolic link,
+  more than 300 files or more than 50 MB, and takes out only the `.png`, `.json` and `.md` files of her eight sizes
+  (iPhone and seven Watch sizes);
+- unpacks into `~/Library/Application Support/Amika/art`, readable only by your account, **never into this folder**
+  (so it cannot be committed by accident) and never uploaded;
+- sets `ART_PACK_DIR` in the Bridge's `.env` to that folder (a folder you set there yourself is not replaced) and
+  restarts the Bridge;
+- asks the Bridge what it serves and prints `Her look  ok  her own art (8 sizes)`, or
+  `Her look  drawn  the drawn face (no art pack found: ...)` with the reason.
+
+The Bridge hands the art only to your paired iPhone and Watch, on your own network or tailnet
+([docs/ALIVE.md](ALIVE.md), "Art from your PC"). The script never prints the names of the art files. **Delete All**
+in the app does not remove her art (it is her look, not your data); `./setup-mac.sh --uninstall` asks before
+removing it. Keep the zip somewhere safe: it is the only way back. A second run with the same file changes nothing.
+
 ### Stop, start, remove
 
 | What | Command (in the `Amika-Watch` folder) |
@@ -157,6 +185,8 @@ measured**.
 | Remove the login items for her brain, her voice and keep-awake (data stays) | `./setup-mac.sh --uninstall` |
 | Remove the Bridge's login item | `./amika-watch-bridge/uninstall.sh` |
 | Delete her voice and OpenAmika's code | delete the folder `~/Library/Application Support/Amika` |
+| Give Amika her own look, or replace it | `./setup-mac.sh --art-pack PATH_TO/amika-art-pack.zip` |
+| Delete her art | `./setup-mac.sh --uninstall` and answer yes when it asks, or delete the folder `~/Library/Application Support/Amika/art` |
 | Delete her memory (the small brain's) | Amika app > Settings > Delete All, or delete the folder `~/Library/Application Support/AmikaBrain` |
 | Delete the language model | `ollama rm qwen3:8b` (the name the setup printed) |
 
@@ -261,8 +291,8 @@ art/.venv/bin/python art/generate.py               # one picture, into art/out/
 
 `art/README.md` has every setting and the models' licences (all free and open-weight). On this branch `generate.py`
 knows only `cuda` and `cpu`, so on a Mac it runs on the CPU: slow (**not measured**); Apple-GPU support is being
-added on the art branch. The apps you build in step 2 contain no private art either: until the art pack route from
-the Bridge lands (the alive work), they show Amika's drawn face. `git status` after making art must show nothing new
+added on the art branch. The apps you build in step 2 contain no private art either: they show Amika's drawn
+face until the Mac has her art pack ("Her look" in step 1). `git status` after making art must show nothing new
 under `art/`; if it does, do not commit.
 
 ## 5. Pairing
@@ -410,6 +440,8 @@ Every message the scripts print starts with `PROBLEM` and says what to do; here 
 | `Xcode  missing` / `Xcode ... is too old` | Do what its `to do` line says: Xcode 26.3 from Apple's developer downloads on Sequoia, the App Store on Tahoe 26.2+. |
 | `Xcode  waiting  ... its tools are not the ones in use yet` | Open Xcode once, then `sudo xcode-select -s /Applications/Xcode.app` (the one command here that needs your password). |
 | `iPhone  waiting  Xcode sees none` | Not a failure. Cable in, iPhone unlocked, tap Trust; the Watch shows up through its iPhone. |
+| `PROBLEM  the art pack was not used: ...` | The file is damaged or is not Amika's art pack; nothing was changed. Get the zip again and run `./setup-mac.sh --art-pack PATH`. "Her look", in step 1. |
+| `Her look  drawn  the drawn face (...)` after the pack was installed | Run `./setup-mac.sh` once more (the Bridge restarts). If `.env` names another `ART_PACK_DIR`, the line says so: set it to the folder the script printed. |
 | `iPhone` or `Watch` line says `check` or `PROBLEM` | "When Xcode refuses your iPhone or Watch", in step 2. |
 | `her brain's ears and stock voice did not install on this Mac` | Their packages have no build for this Mac yet (Intel: PyTorch). She answers typed messages; `~/Library/Logs/Amika/setup.log` has pip's reason; every later run tries again. |
 | `git is missing` | `xcode-select --install` (Apple's command-line tools; Xcode from step 2 also brings git), then run it again. |
@@ -544,6 +576,10 @@ path ("Re-signing every 7 days") is the fallback, with a borrowed or rented Mac.
    replies, `OPENAMIKA_MODE=mock`), so you can do the rest first.
 2. **Ollama** (free, optional, <https://ollama.com>) for sorting your mail. The installer only checks it and prints
    the `ollama pull` command; it never downloads a model by itself. Only free local models (no cloud models).
+   One optional model can be fetched on request, on a Mac or Linux: `cd amika-watch-bridge && ./install.sh --guard`
+   downloads the crisis guard model (5.1 GB, SHA-256 checked) into Ollama. The crisis card works without it, from a
+   list of explicit phrases; the model also catches indirect lines, and can be too slow to help on a laptop without
+   a graphics chip or much memory (docs/CRISIS.md, "Will it fit on a Mac laptop?").
 3. **Nothing to install for Python.** The installer downloads uv (<https://github.com/astral-sh/uv>, one pinned
    release, its SHA-256 checked, into `amika-watch-bridge/.tools/`), and uv installs its own Python (the version in
    `.python-version`, 3.12 or newer) without touching any Python you already have. You need `git` and an internet

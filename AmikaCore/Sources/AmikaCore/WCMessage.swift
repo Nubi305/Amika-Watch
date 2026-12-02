@@ -101,6 +101,9 @@ public struct TalkChunk: Sendable, Equatable {
     public var isFinal: Bool
     public var timestamp: TimeInterval
     public var context: WatchContext
+    /// v1.5 streaming: the optional `streams` key, false when absent. True: this Watch plays a reply whose text and
+    /// voice arrive in parts before `text_is_final` (docs/V15_DESIGN.md 1a); the iPhone then relays the stream.
+    public var streams = false
     /// The mic's rate, sent as `audio_format` (D-47: 16 kHz). A chunk from an older Watch says 24 kHz or nothing (= 24 kHz).
     public var sampleRate: Int
 
@@ -125,6 +128,8 @@ public struct TextRequest: Sendable, Equatable {
     public var text: String
     public var timestamp: TimeInterval
     public var context: WatchContext
+    /// v1.5 streaming: as `TalkChunk.streams`.
+    public var streams = false
 
     public init(id: String, sessionId: String, text: String, timestamp: TimeInterval, context: WatchContext) {
         self.id = id
@@ -174,6 +179,9 @@ public struct TalkReplyChunk: Sendable, Equatable {
     public var timestamp: TimeInterval
     /// Lite Amika (docs/LITE.md): the optional `mode` key, "full" when absent. Written only for lite replies.
     public var mode: ReplyMode = .full
+    /// Crisis care (D-31, Crisis.swift): the optional `care_categories` key, on the chunk with `text_is_final`.
+    /// The Watch shows the crisis card beside the reply when it is there. Older apps ignore the key.
+    public var care: CareNotice? = nil
     /// Voice at :00 (docs/VOICE.md): the iPhone is saying this reply itself (the Watch is on its charger or gone quiet,
     /// spec 13.8), so the Watch shows the text and does not play it. Optional key "spoken_on_phone", false when absent.
     public var spokenOnPhone: Bool = false
@@ -378,8 +386,10 @@ extension WCMessage {
                   "audio_data": m.audioData,
                   "chunk_index": m.chunkIndex, "total_chunks": m.totalChunks, "is_final": m.isFinal, "timestamp": m.timestamp,
                   "context": m.context.dictionary()]
+            if m.streams { d["streams"] = true }
         case .textRequest(let m):
             d += ["id": m.id, "session_id": m.sessionId, "text": m.text, "timestamp": m.timestamp, "context": m.context.dictionary()]
+            if m.streams { d["streams"] = true }
         case .talkReply(let m):
             d += ["id": m.id, "session_id": m.sessionId, "text_chunk": m.textChunk, "text_is_final": m.textIsFinal,
                   "audio_chunk_index": m.audioChunkIndex, "audio_total_chunks": m.audioTotalChunks,
@@ -387,6 +397,10 @@ extension WCMessage {
                   "timestamp": m.timestamp]
             if let chunk = m.audioChunk { d["audio_chunk"] = chunk }
             if m.mode != .full { d["mode"] = m.mode.rawValue }
+            if let care = m.care {
+                if care.showsCard { d["care_categories"] = care.wcCategories }
+                if !care.notes.isEmpty { d["care_notes"] = care.notes }
+            }
             if m.spokenOnPhone { d["spoken_on_phone"] = true }
             if let mouth = m.mouth, !mouth.frames.isEmpty { d["mouth"] = Data(mouth.frames) }
         case .lookRequest(let m):
@@ -465,10 +479,18 @@ extension WCMessage {
             self = .talkRequest(TalkChunk(id: id, sessionId: session, audioData: audio, chunkIndex: index, totalChunks: total,
                                           isFinal: final, timestamp: ts, context: WatchContext(d["context"] as? [String: Any] ?? [:]),
                                           sampleRate: rate))
+            if case .talkRequest(var chunk) = self, r.bool("streams") == true {
+                chunk.streams = true
+                self = .talkRequest(chunk)
+            }
         case "text_request":
             guard let session = r.string("session_id"), let text = r.string("text") else { return nil }
             self = .textRequest(TextRequest(id: id, sessionId: session, text: text, timestamp: ts,
                                             context: WatchContext(d["context"] as? [String: Any] ?? [:])))
+            if case .textRequest(var request) = self, r.bool("streams") == true {
+                request.streams = true
+                self = .textRequest(request)
+            }
         case "talk_reply":
             guard let session = r.string("session_id") else { return nil }
             self = .talkReply(TalkReplyChunk(
@@ -479,6 +501,11 @@ extension WCMessage {
                 error: r.string("error") ?? "", timestamp: ts))
             if case .talkReply(var reply) = self, let mode = r.string("mode").flatMap(ReplyMode.init(rawValue:)) {
                 reply.mode = mode
+                self = .talkReply(reply)
+            }
+            if case .talkReply(var reply) = self, let care = CareNotice(wcCategories: d["care_categories"] as? [String],
+                                                                                 wcNotes: d["care_notes"] as? [String]) {
+                reply.care = care
                 self = .talkReply(reply)
             }
             if case .talkReply(var reply) = self, r.bool("spoken_on_phone") == true {

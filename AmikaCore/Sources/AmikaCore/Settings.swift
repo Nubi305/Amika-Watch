@@ -87,8 +87,13 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     @ListeningSetting<ListeningDefaultDevice> public var listeningDevice = ListeningDevice.watch
     /// v1.5 #6/#26: how the Watch Talk control behaves. Hold-to-Talk is the default. Old saved settings decode as it.
     /// Watch-sync keys the Bridge does not store (GET/POST /settings): device-only preferences. v1.5: talk_mode.
-    public static let watchOnlyKeys: Set<String> = Set(["talk_mode"]).union(voiceRouteKeys)
+    public static let watchOnlyKeys: Set<String> = Set(["talk_mode", "crisis_country"]).union(voiceRouteKeys)
     @DefaultTalkMode public var talkMode: TalkMode = .holdToTalk
+    /// Crisis care (D-31, Crisis.swift): the crisis card beside her reply, on by default. Old saved settings decode as on.
+    @ListeningSetting<CrisisCardOnByDefault> public var crisisCard = true
+    /// The country whose helplines the card shows (ISO 3166 code, e.g. "US"). "" = not chosen yet: the card then
+    /// shows the United States numbers and says so (CrisisCountry.resolve), never silently. Stays on the devices.
+    @ListeningSetting<CrisisCountryNotChosen> public var crisisCountry = ""
     /// Voice at :00 (D-26, docs/VOICE.md, VoiceRoute.swift): one switch per route. Device preferences, synced to the
     /// Watch, not stored by the Bridge. Old saved settings decode with these defaults.
     public static let voiceRouteKeys: Set<String> = ["companion_mode", "companion_battery_floor", "smart_alarm_chain",
@@ -125,6 +130,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
             "always_listening": alwaysListening, "wake_phrase": wakePhrase, "listening_battery_floor": listeningBatteryFloor,
             "listening_device": listeningDevice.rawValue,
             "talk_mode": talkMode.rawValue,
+            "crisis_card_enabled": crisisCard, "crisis_country": crisisCountry,
             "companion_mode": companionMode, "companion_battery_floor": companionBatteryFloor,
             "smart_alarm_chain": smartAlarmChain, "phone_voice": phoneVoice,
             "calendar_context_enabled": calendarContext, "weather_enabled": weatherContext,
@@ -158,6 +164,8 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
         s.listeningBatteryFloor = r.int("listening_battery_floor").map { min(max($0, 0), 100) } ?? s.listeningBatteryFloor
         s.listeningDevice = r.string("listening_device").flatMap(ListeningDevice.init(rawValue:)) ?? s.listeningDevice
         s.talkMode = r.string("talk_mode").flatMap(TalkMode.init(rawValue:)) ?? s.talkMode
+        s.crisisCard = r.bool("crisis_card_enabled") ?? s.crisisCard
+        s.crisisCountry = r.string("crisis_country").map(CrisisCountry.sanitized) ?? s.crisisCountry
         s.companionMode = r.bool("companion_mode") ?? s.companionMode
         s.companionBatteryFloor = r.int("companion_battery_floor").map { min(max($0, 0), 100) } ?? s.companionBatteryFloor
         s.smartAlarmChain = r.bool("smart_alarm_chain") ?? s.smartAlarmChain

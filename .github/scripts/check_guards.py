@@ -402,8 +402,9 @@ def non_goals(root: Path) -> list[str]:
     """Spec 1.4, 16.16-b, 26 'never' list: no DM sources (v2), no Desk Mode (v2), no second persona prompt."""
     problems = scan_code(root, SWIFT_DIRS, re.compile(DM_NAMES.pattern, re.I), "DM source is v2 (spec 16.16)")
     problems += scan_strings(root, SWIFT_DIRS, DM_NAMES, "DM source is v2 (spec 16.16)")
-    problems += scan_code(root, SWIFT_DIRS, re.compile(r"\bdesk_?mode\b", re.I), "Desk Mode is v2 (spec 1.4)")
-    problems += scan_strings(root, SWIFT_DIRS, re.compile(r"^continuous$|desk mode", re.I), "Desk Mode is v2 (spec 1.4)")
+    # Spec 24.1 wants a disabled "Desk Mode" placeholder, so the name is fine; what is banned is Desk Mode itself:
+    # the "continuous" look mode or a desk_mode wire key.
+    problems += scan_strings(root, SWIFT_DIRS, re.compile(r"^(continuous|desk_mode)$", re.I), "Desk Mode is v2 (spec 1.4)")
     persona = re.compile(r"\byou are amika\b|\bAmika'?s personality\b|\byour personality\b", re.I)
     problems += scan_strings(root, SWIFT_DIRS, persona, "persona prompt outside Lite (spec 18.2, docs/LITE.md)",
                              skip=PERSONA_PROMPT_FILES)
@@ -419,7 +420,7 @@ def non_goals(root: Path) -> list[str]:
         code = re.sub(r"#.*", "", text)
         for m in DM_NAMES.finditer(code):
             problems.append(f"{rel(root, py)}:{line_of(code, m.start())}: {m.group(0)} (DM source is v2, spec 16.16)")
-        for m in re.finditer(r"\bdesk_?mode\b", code, re.I):
+        for m in re.finditer(r"\bdesk_mode\b", code, re.I):
             problems.append(f"{rel(root, py)}:{line_of(code, m.start())}: {m.group(0)} (Desk Mode is v2, spec 1.4)")
         # Spec 24.1: the Bridge may name "continuous" only to refuse it (400 not_in_v1) in /look.
         if re.search(r"['\"]continuous['\"]", code) and not refuses_desk_mode(bridge):

@@ -214,9 +214,15 @@ def test_a_telegram_client_in_the_app_fails(repo):
     assert any("Dm.swift" in p for p in g.non_goals(repo))
 
 
-def test_desk_mode_fails(repo):
-    plant(repo, "AmikaPhone/Desk.swift", 'let body = ["mode": "continuous"]')
+@pytest.mark.parametrize("line", ['let body = ["mode": "continuous"]', 'let body = ["desk_mode": true]'])
+def test_desk_mode_fails(repo, line):
+    plant(repo, "AmikaPhone/Desk.swift", line)
     assert any("Desk.swift" in p for p in g.non_goals(repo))
+
+
+def test_the_desk_mode_placeholder_is_fine(repo):
+    plant(repo, "AmikaPhone/Desk.swift", 'enum DeskMode { static let title = "Desk Mode" }')
+    assert g.non_goals(repo) == []
 
 
 def test_a_second_persona_prompt_fails(repo):

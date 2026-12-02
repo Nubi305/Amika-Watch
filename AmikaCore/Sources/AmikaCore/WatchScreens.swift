@@ -652,8 +652,10 @@ public enum WatchRoute: String, Sendable, Equatable {
 public enum WatchSwipe {
     /// Spec 19.2: swipe left on Home = Digest, swipe up = Settings. Home scrolls, so "up" only counts when the page
     /// is already at its end (otherwise the swipe is the scroll). Nothing while a finger holds the talk area.
-    public static func homeRoute(dx: Double, dy: Double, atBottom: Bool, holdingToTalk: Bool) -> WatchRoute? {
-        guard !holdingToTalk else { return nil }
+    /// Nothing either while an approval card covers Home: the card takes every touch.
+    public static func homeRoute(dx: Double, dy: Double, atBottom: Bool, holdingToTalk: Bool,
+                                 approvalShowing: Bool = false) -> WatchRoute? {
+        guard !holdingToTalk, !approvalShowing else { return nil }
         switch SwipeDirection.of(dx: dx, dy: dy) {
         case .left: return .digest
         case .up: return atBottom ? .settings : nil

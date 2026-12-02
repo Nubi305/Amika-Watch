@@ -139,5 +139,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **No free tool proven to install the Watch app** other than Xcode. AltStore cannot; WatchBridge is untested
   (docs/REUSE.md).
 - **No App Store crash reports** for sideloaded apps (docs/REUSE.md, section 5).
+- **Outlook Disconnect does not revoke at Microsoft:** Microsoft's sign-in service lists no revocation endpoint, so
+  the Bridge deletes its Outlook sign-in and the app tells the user to remove the app in their Microsoft account's
+  app permissions (docs/PHONE_WIRING.md, decision 2).
+- **Talk on the iPhone has no Lite fallback:** with the Mac asleep the Talk button says "Bridge offline - Check Mac is
+  on" instead of answering as Lite Amika (docs/PHONE_WIRING.md).
 - **Public Wi-Fi is told by subnet**, not by network name: a network with your home's address range passes as home.
   A crash while the app is in the background is not noticed (docs/RESILIENCE.md).

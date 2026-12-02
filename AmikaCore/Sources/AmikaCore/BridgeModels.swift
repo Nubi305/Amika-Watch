@@ -103,10 +103,13 @@ public struct TalkResponse: Codable, Sendable, Equatable {
     /// One of OpenAmika's 69 emotion keys (e.g. "casual_happy"), "" when unknown (spec 4.6). `avatarState` is derived
     /// from it for the Watch; the iPhone's Live2D can use the key itself.
     public var emotion: String
+    /// Crisis care (D-31): present when the crisis card goes beside this reply (Crisis.swift). Additive: absent or
+    /// null from a Bridge without it.
+    public var care: CareNotice? = nil
 
     enum CodingKeys: String, CodingKey {
         case text, audioBase64 = "audio_base64", audioFormat = "audio_format", avatarState = "avatar_state", fallback, error
-        case emotion
+        case emotion, care
     }
 
     public init(text: String, audioBase64: String? = nil, audioFormat: String = "pcm16_24k_mono",
@@ -129,6 +132,9 @@ public struct TalkResponse: Codable, Sendable, Equatable {
         fallback = try c.decodeIfPresent(Bool.self, forKey: .fallback) ?? false
         error = try c.decodeIfPresent(String.self, forKey: .error) ?? ""
         emotion = try c.decodeIfPresent(String.self, forKey: .emotion) ?? ""
+        // A malformed `care` never costs the user her reply; an unreadable one is dropped (CareNotice drops unknown
+        // categories itself, so a newer Bridge's extra category still shows the card).
+        care = (try? c.decodeIfPresent(CareNotice.self, forKey: .care)) ?? nil
     }
 
     /// The PCM bytes of her voice, if the Bridge sent any.
