@@ -13,7 +13,6 @@ from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
 from . import __version__, request_scope
@@ -55,8 +54,8 @@ def create_app(
     inbox = MockInbox(now=now())
 
     app = FastAPI(title="Amika Watch Bridge", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
-    # Spec 25.5: "CORS: allow * on LAN, but auth required". The apps use native HTTP, not a browser.
-    app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST", "DELETE"], allow_headers=["*"])
+    # Spec 25.5 said "CORS: allow * on LAN, but auth required" because the apps use native HTTP, not a browser. So no
+    # CORS at all: a web page gets no access to the Bridge (bridge/hardening.py refuses browser requests, RT-03).
 
     @app.middleware("http")
     async def log_requests(request: Request, call_next):

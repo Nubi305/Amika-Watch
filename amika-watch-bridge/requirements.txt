@@ -19,15 +19,18 @@ yarl==1.25.1
 numpy==2.5.5
 scipy==1.18.1
 # zeroconf (+ its dependency ifaddr): Bonjour _amika._tcp advertising (spec 17.5); wheels for Windows, Mac, Linux.
-fastapi==0.115.14
-starlette==0.46.2
+# Red team (docs/SECURITY.md RT-06): pip-audit found known CVEs in starlette 0.46.2, python-dotenv 1.1.1 and pillow 12.0.0
+# (pillow decodes the /look photo). fastapi 0.140.13 is the newest that accepts starlette 1.x without opentelemetry-api.
+fastapi==0.140.13
+annotated-doc==0.0.7
+starlette==1.10.0
 pydantic==2.14.4
 pydantic_core==2.50.5
 uvicorn==0.30.6
 httpx==0.28.1
 httpcore==1.0.9
-python-dotenv==1.1.1
-pillow==12.0.0
+python-dotenv==1.2.2
+pillow==13.0.0
 websockets==15.0.1
 anyio==4.16.0
 h11==0.16.0
