@@ -68,8 +68,18 @@ struct AmikaHomeView: View {
                     GlassEffectContainer(spacing: AmikaSpacing.s) {
                         HStack(spacing: AmikaSpacing.s) {
                             NavigationLink { DigestListView(model: model) } label: {
-                                Label("\(model.needsReplyCount)", systemImage: AmikaSymbol.digest)
-                                    .labelStyle(.titleAndIcon).frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap)
+                                // Icon with a count badge: "✉ 3" as a label clipped in a third of a 40 mm screen.
+                                Image(systemName: AmikaSymbol.digest)
+                                    .frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap)
+                                    .overlay(alignment: .topTrailing) {
+                                        if model.needsReplyCount > 0 {
+                                            Text(ComplicationText.circular(needsReply: model.needsReplyCount))
+                                                .amikaFont(AmikaType.chip)
+                                                .foregroundStyle(Color(AmikaPalette.watch.onAccent))
+                                                .padding(.horizontal, 4)
+                                                .background(Color(AmikaPalette.watch.accentFill), in: .capsule)
+                                        }
+                                    }
                             }
                             .accessibilityLabel("Digest, \(model.needsReplyCount) need reply")
                             NavigationLink { LookView(model: model) } label: {
