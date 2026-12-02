@@ -225,7 +225,7 @@ public final class BridgeClient: Sendable {
     public func deleteAllData(force: Bool = false) async throws -> DeleteDataResponse {
         let response = try await send("DELETE", "data", body: try Self.encode(DeleteDataRequest(force: force)),
                                       timeout: Self.deleteTimeout)
-        try Self.check(response, allow: [200, 400, 409, 500, 502, 503])
+        try Self.check(response, allow: [200, 202, 400, 409, 500, 502, 503])  // 202: finishing (RT-09)
         do {
             return try Self.decode(DeleteDataResponse.self, response.body)
         } catch where response.status != 200 {
@@ -327,6 +327,16 @@ extension URL {
 
 /// URLSession over the system's networking. The app uses this; tests use a fake.
 public struct URLSessionTransport: HTTPTransport {
+    /// RT-13 / review N5: nothing the Bridge answers (digest snippets, chat history, alerts) is kept on disk. The
+    /// shared session's URLCache writes responses to Library/Caches, which Delete All would not reach; this one is
+    /// ephemeral and has no cache at all. The digest's ETag is the client's own (If-None-Match, 304), not the cache's.
+    public static let session: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: configuration)
+    }()
+
     public init() {}
 
     public func send(_ request: HTTPRequest) async throws -> HTTPResponse {
@@ -334,7 +344,7 @@ public struct URLSessionTransport: HTTPTransport {
         urlRequest.httpMethod = request.method
         urlRequest.httpBody = request.body
         for (name, value) in request.headers { urlRequest.setValue(value, forHTTPHeaderField: name) }
-        let (data, response) = try await URLSession.shared.data(for: urlRequest)
+        let (data, response) = try await Self.session.data(for: urlRequest)
         guard let http = response as? HTTPURLResponse else { throw BridgeError.invalidResponse }
         var headers: [String: String] = [:]
         for (key, value) in http.allHeaderFields {

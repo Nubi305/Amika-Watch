@@ -43,14 +43,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
-- **No Delete All on the iPhone or Watch.** The Bridge has one (`DELETE /data`), but no app screen calls it. The
-  wipe functions exist on the devices and nothing calls them. Until then, the Watch keeps the last digest and her
-  last line, and both devices keep idea outboxes, hourly clips, listening counters and the complication's names
-  (docs/SECURITY.md RT-13; AmikaWatch/Interaction/QuickIdea.swift; docs/PET.md). In progress.
-- **Delete All does not delete backups.** D-29 decided it should; the change is on the red team's follow-up branch,
-  not here (docs/SECURITY.md RT-10; bridge/data_lifecycle.py). Delete `~/AmikaBackups` (or `BACKUP_DIR`) by hand.
-- **Delete All while a backup runs** leaves deleted text in `bridge.db-wal` until the next purge. The log says
-  `wal_busy`; run Delete All again (docs/SECURITY.md RT-09).
+- **Delete All on the iPhone (with the Watch and backups) is new and not run on a device.** It wipes the iPhone,
+  tells the Watch twice (message and queued transfer, or at activation), deletes the Bridge's data and backups (D-29),
+  and keeps the Bridge address and the Face ID lock. A Quick Idea said before it is dropped, one said during it waits;
+  an hourly clip made before it is dropped by the Watch (docs/reviews/v15-redteam-r2.md). Not measured on devices:
+  WatchConnectivity delivery order, and whether a clip can still arrive after the queued wipe.
+- **Delete All while a backup runs** leaves deleted text in `bridge.db-wal` until a background finisher clears it
+  (every 5 s for an hour; docs/SECURITY.md RT-09).
 - **No onboarding screen.** The first-run steps and the "Amika is an AI companion, not a medical professional"
   disclaimer exist only as logic in AmikaCore (Onboarding.swift); no app screen shows them.
 - **No Export and no Send Feedback screen.** The Bridge has `/feedback` and the client call exists, but the iPhone has

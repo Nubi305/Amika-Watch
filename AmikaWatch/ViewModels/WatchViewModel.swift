@@ -2,6 +2,7 @@
 import AVFoundation
 import Foundation
 import Observation
+import UserNotifications
 import WatchKit
 import AmikaCore
 
@@ -320,6 +321,12 @@ final class WatchViewModel {
             AlwaysListeningEngine.shared.received(m)
         case .quickIdeaAck(let id, _):
             IdeaStore.shared.acknowledge(id)
+        case .deleteAll(let id, let timestamp):
+            // The iPhone sends each Delete All twice (now and queued: review N6); a late copy must not wipe again.
+            guard UserDefaults.standard.string(forKey: DeleteAll.handledKey) != id else { break }
+            wipeThisWatch()
+            UserDefaults.standard.set(id, forKey: DeleteAll.handledKey)
+            UserDefaults.standard.set(timestamp, forKey: DeleteAll.handledAtKey)
         default:
             ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
             MomentsWatch.shared.handle(message)  // v1.5 heart & rituals (docs/MOMENTS.md)
@@ -349,6 +356,34 @@ final class WatchViewModel {
         }
         if let s = defaults.dictionary(forKey: Keys.settings), case .settings(let sync)? = WCMessage(dictionary: s) {
             settings = sync.settings
+        }
+    }
+
+    /// Delete All My Amika Data from the iPhone (spec 20.2, RT-13): the cached digest, the last line, what she saw,
+    /// approval cards, waiting ideas and messages, hourly clips and notifications, the pet snapshot and every key of
+    /// this app's UserDefaults but DeleteAll.keptKeys (DeleteAll.swift).
+    private func wipeThisWatch() {
+        if case .idle = talk.state {} else { stop() }  // a Talk turn under way ends (re-review note 5)
+        talk = TalkMachine()  // no answer or replay left on screen
+        replyText = ""
+        playback = PlaybackBuffer()
+        digest = nil
+        digestUpdatedAt = nil
+        lastAmikaText = "Hi, I'm Amika."
+        lastReplyMode = .full
+        transcript = []
+        look = .idle  // the last thing she saw (review N8)
+        lookId = ""
+        pendingLook = nil
+        streaming = StreamingText()
+        ApprovalsWatchModel.shared.wipe()  // the approval cards on screen and their queue
+        connectivity.wipeOutgoing()  // nothing queued for the iPhone arrives there after its own wipe
+        IdeaStore.shared.wipe()
+        Task { await HourlyScheduler.shared.wipe() }
+        PetStore.clear()
+        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        if let id = Bundle.main.bundleIdentifier, let domain = UserDefaults.standard.persistentDomain(forName: id) {
+            for key in DeleteAll.keysToRemove(from: domain.keys) { UserDefaults.standard.removeObject(forKey: key) }
         }
     }
 
