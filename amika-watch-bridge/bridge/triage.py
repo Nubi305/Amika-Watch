@@ -44,13 +44,25 @@ def order_items(items: Iterable[DigestItem]) -> list[DigestItem]:
     return sorted(by_time, key=lambda i: (_ORDER[i.urgency], _PRIORITY[i.priority] if i.urgency == "NEEDS_REPLY" else 0))
 
 
+def spoken_name(item: DigestItem, whole_name: bool = False) -> str:
+    """How she names one message aloud or to the model: "Sarah about dinner". From a sender the user has never
+    written to (D-59 b) the subject is left out, whatever it says: "a message from Sarah" (first word of the name,
+    24 characters at most: the name is the stranger's own text too)."""
+    words = item.sender_name.split()
+    first = cut(words[0], 24) if words else "someone"
+    if not item.sender_known:
+        return f"a message from {first}"
+    return f"{item.sender_name if whole_name else first} about {cut(item.subject, 40)}"
+
+
 def summary_line(items: list[DigestItem]) -> str:
     """What she says after the time (the Watch says the time itself, in the user's 12h/24h format). Only NEEDS_REPLY
-    is counted and named: a SUSPICIOUS message's sender and subject are never part of what she speaks (D-53)."""
+    is counted and named: a SUSPICIOUS message's sender and subject are never part of what she speaks (D-53), and
+    neither is the subject of mail from a sender the user has never written to (D-59 b)."""
     needing = [i for i in items if i.urgency == "NEEDS_REPLY"]
     if not needing:
         return "All caught up. Nothing needs you."
-    named = ", ".join(f"{i.sender_name.split()[0]} about {cut(i.subject, 40)}" for i in needing[:3])
+    named = ", ".join(spoken_name(i) for i in needing[:3])
     extra = f", and {len(needing) - 3} more" if len(needing) > 3 else ""
     return f"You have {len(needing)} that need{'s' if len(needing) == 1 else ''} you: {named}{extra}."
 

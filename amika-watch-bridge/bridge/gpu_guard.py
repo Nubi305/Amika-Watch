@@ -176,8 +176,9 @@ class GpuGuardMiddleware:
     def _has_key(self, scope: Scope) -> bool:
         sent = next((v for k, v in scope.get("headers") or () if k.lower() == b"x-api-key"), b"")
         auth = self.ctx.state.get("auth_guard")  # holds the keys as reloaded from .env (bridge/keys.py)
-        keys = [k for k, _ in auth._keys] if auth is not None else [self.ctx.settings.api_key.encode()]
-        return any(hmac.compare_digest(sent, k) for k in keys)
+        if auth is not None:
+            return auth.matches(sent)
+        return hmac.compare_digest(sent, self.ctx.settings.api_key.encode())
 
 
 def register(app: FastAPI, ctx: AppContext) -> None:

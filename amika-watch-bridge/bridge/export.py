@@ -7,9 +7,14 @@ What is in it, each section only when its feature runs on this Bridge (an empty 
 - settings: the user's settings as the Bridge holds them (defaults when never set).
 - ideas, feedback: the user's own words, as kept (30 days each).
 - journal: any `journal` table a later feature adds.
-- scheduled_tasks (the user's own prompts and times), alerts (what she alerted about, 7 days), proactive_claims (which
-  check-ins were shown on which day), approvals (what she asked leave for and the answer, without the internal
-  payload), lab_runs (Amika Lab's timing reports).
+- scheduled_tasks (the user's own prompts and times), alerts (what she alerted about, 7 days: every column, with
+  where each one was delivered), proactive_claims (which check-ins were shown on which day), approvals (what she
+  asked leave for and the answer), lab_runs (Amika Lab's timing reports).
+Every column of an exported table is in it, except those in COLUMNS_LEFT_OUT, each with its reason (today one:
+approvals.payload, the internal arguments of the action waiting for a yes, which can hold another person's
+address and message text; its title and detail, which the user was shown, are exported).
+- known_senders: one salted hash per address the user has written to (D-59 b, bridge/known_senders.py), and which
+  account's Sent folder it came from. The Bridge keeps no address, so none can be listed.
 Not in it, because the Bridge never stores them: mail bodies, photos, audio, health values (only the latest, in RAM,
 and only with Health Context on), and the mail tokens (secrets, not data about the user).
 
@@ -41,17 +46,25 @@ QUERIES: dict[str, str] = {
     "feedback": "SELECT id, created_at, said, should_say, session_id FROM feedback ORDER BY created_at",
     "journal": "SELECT * FROM journal",
     # v1.5 stores (other pieces' tables; an empty list on a Bridge without the feature)
-    "scheduled_tasks": "SELECT id, cron, prompt, enabled, deliver, builtin, created_at, last_run_at, last_status "
+    "scheduled_tasks": "SELECT id, cron, prompt, enabled, deliver, builtin, created_at, last_run_key, last_run_at, last_status "
                        "FROM scheduled_tasks ORDER BY created_at",
-    "alerts": "SELECT id, kind, title, body, category, proactive, created_at FROM alerts ORDER BY created_at",
+    "alerts": "SELECT id, kind, requested_kind, title, body, deep_link, category, data, proactive, local_day, created_at, "
+              "channels FROM alerts ORDER BY created_at",
     "proactive_claims": "SELECT id, kind, local_day, created_at FROM proactive_claims ORDER BY created_at",
     "approvals": "SELECT id, kind, title, detail, risk, created_at, expires_at, decision, decided_at "
                  "FROM approvals ORDER BY created_at",
     "lab_runs": "SELECT run_id, received_at, body FROM lab_runs ORDER BY received_at",
+    "known_senders": "SELECT source, address_hash FROM known_senders ORDER BY source, address_hash",
 }
 BOOL_COLUMNS = {"active", "muted", "enabled", "builtin", "proactive"}
 # The first eleven keys keep their place (format 1 as first shipped); later sections follow in this order.
-LATER_SECTIONS = ("scheduled_tasks", "alerts", "proactive_claims", "approvals", "lab_runs")
+LATER_SECTIONS = ("scheduled_tasks", "alerts", "proactive_claims", "approvals", "lab_runs", "known_senders")
+# Columns of an exported table that are not exported, and why. tests/test_bridge_ops.py fails for a column that is
+# in neither the query nor here.
+COLUMNS_LEFT_OUT: dict[str, dict[str, str]] = {
+    "approvals": {"payload": "the internal arguments of the waiting action (can hold another person's address and "
+                             "message text); what the user was shown is in title and detail"},
+}
 # Every other table in bridge.db, and why it is not exported. tests/test_bridge_ops.py fails when a new table is
 # in neither list, so a later feature has to decide.
 NOT_EXPORTED: dict[str, str] = {
@@ -59,6 +72,7 @@ NOT_EXPORTED: dict[str, str] = {
     "bridge_settings": "exported as `settings`",
     "persona_summary": "Amika's persona as OpenAmika gave it: hers, not the user's",
     "ops_state": "OpenAmika's version and the hashes the version check compares",
+    "known_senders_state": "the random salt of the known_senders hashes and when each Sent folder was last read",
 }
 
 

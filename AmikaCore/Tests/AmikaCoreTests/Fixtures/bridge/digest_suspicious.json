@@ -1,5 +1,5 @@
 {
-  "digest_id": "533fba28f1feb3bd",
+  "digest_id": "575b3ea736fff9af",
   "items": [
     {
       "has_attachment": false,
@@ -8,6 +8,7 @@
       "priority": "high",
       "received_at": "2026-12-01T14:51:00-05:00",
       "sender_email": "sarah@example.com",
+      "sender_known": true,
       "sender_name": "Sarah Lee",
       "snippet": "Are we on for dinner at 7?",
       "source": "gmail",
@@ -23,6 +24,7 @@
       "priority": "low",
       "received_at": "2026-12-01T14:55:00-05:00",
       "sender_email": "account@example.net",
+      "sender_known": true,
       "sender_name": "Account Team",
       "snippet": "Reply YES now.",
       "source": "gmail",

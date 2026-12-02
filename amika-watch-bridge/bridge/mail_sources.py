@@ -47,6 +47,11 @@ SPEC_17_9_UNITS = {"threads.list": 5, "threads.get": 5}  # the figures spec 17.9
 GMAIL_USER_UNITS_PER_S = 250
 GMAIL_DAILY_UNITS = 1_000_000_000
 
+GMAIL_SENT_HEADERS = ("To", "Cc", "Bcc")
+GMAIL_SENT_PER_SECOND = 40  # known senders (D-59 b): 40 messages.get a second = 200 units, under 250/user/second
+SENT_MAX = 200  # known senders: the newest sent messages read per account (known_senders.KNOWN_SENT_MAX)
+SENT_PAGE = 100
+
 OUTLOOK_MAX_THREADS = 20
 OUTLOOK_PAGE_CAP = 3
 WELL_KNOWN_FOLDERS = ("junkemail", "deleteditems", "sentitems", "inbox")
@@ -196,6 +201,7 @@ class MailSource:
         self.last_error = ""
         self.last_sync: datetime | None = None
         self.requests = 0  # calls made in the last fetch or send (quota tests)
+        self.sent_requests = 0  # calls made by the last sent_recipients()
 
     # -- status --
 
@@ -332,7 +338,26 @@ class MailSource:
         except httpx.HTTPError:
             raise SourceError("unreachable") from None
 
+    async def sent_recipients(self) -> set[str]:
+        """Lower-cased addresses the user's newest SENT_MAX sent messages went to (To, Cc, Bcc): headers only, never
+        a body (D-59 b, known_senders.py). Raises SourceError subclasses; it does not change what status() says."""
+        before = self.requests
+        try:
+            async with self._client() as client:
+                return await self._sent_recipients(client)
+        except SourceError:
+            raise
+        except httpx.HTTPError:
+            raise SourceError("unreachable") from None
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise SourceError("bad_answer") from None
+        finally:
+            self.sent_requests, self.requests = self.requests - before, before
+
     async def _fetch(self, client: httpx.AsyncClient) -> list[MailThread]:
+        raise NotImplementedError
+
+    async def _sent_recipients(self, client: httpx.AsyncClient) -> set[str]:
         raise NotImplementedError
 
     async def _send(self, client: httpx.AsyncClient, thread: MailThread, text: str) -> None:
@@ -386,6 +411,33 @@ class GmailSource(MailSource):
                 break
         self.last_units = gmail_poll_units(lists, gets)
         return threads
+
+    async def _sent_recipients(self, client: httpx.AsyncClient) -> set[str]:
+        ids: list[str] = []
+        page_token: str | None = None
+        while len(ids) < SENT_MAX:
+            params: dict[str, Any] = {"labelIds": "SENT", "maxResults": min(SENT_PAGE, SENT_MAX - len(ids))}
+            if page_token:
+                params["pageToken"] = page_token
+            listing = (await self._request(client, "GET", f"{GMAIL_API}/messages", params=params)).json()
+            ids += [str(m["id"]) for m in listing.get("messages") or []]
+            page_token = listing.get("nextPageToken")
+            if not page_token:
+                break
+        found: set[str] = set()
+        for n, message_id in enumerate(ids[:SENT_MAX]):
+            if n and n % GMAIL_SENT_PER_SECOND == 0:
+                await self.sleep(1.0)
+            detail = await self._request(
+                client, "GET", f"{GMAIL_API}/messages/{quote(message_id, safe='')}",
+                params=[("format", "metadata")] + [("metadataHeaders", h) for h in GMAIL_SENT_HEADERS])
+            headers = _gmail_headers(detail.json())
+            # One header at a time and no empty one: getaddresses answers nothing at all when one value is "".
+            values = [v for v in (headers.get(h.lower(), "") for h in GMAIL_SENT_HEADERS) if v.strip()]
+            for _, address in (pair for value in values for pair in getaddresses([value])):
+                if address.count("@") == 1:
+                    found.add(address.strip().lower())
+        return found
 
     async def _send(self, client: httpx.AsyncClient, thread: MailThread, text: str) -> None:
         raw = build_gmail_reply(thread, text, self.account_email())
@@ -537,6 +589,26 @@ class OutlookSource(MailSource):
         threads = [parse_outlook_conversation(key, messages, account, sent_folder, tz, inbox_folder)
                    for key, messages in conversations.items()]
         return unread_first(threads)
+
+    async def _sent_recipients(self, client: httpx.AsyncClient) -> set[str]:
+        url: str | None = f"{GRAPH_API}/me/mailFolders/sentitems/messages"
+        params: dict[str, str] | None = {"$select": "toRecipients,ccRecipients,bccRecipients", "$top": str(SENT_PAGE),
+                                         "$orderby": "sentDateTime desc"}
+        found: set[str] = set()
+        pages = 0
+        while url and pages < SENT_MAX // SENT_PAGE:
+            data = (await self._request(client, "GET", url, params=params)).json()
+            pages += 1
+            for message in data.get("value") or []:
+                for kind in ("toRecipients", "ccRecipients", "bccRecipients"):
+                    for entry in message.get(kind) or []:
+                        address = str(((entry or {}).get("emailAddress") or {}).get("address") or "").strip().lower()
+                        if address.count("@") == 1:
+                            found.add(address)
+            url, params = data.get("@odata.nextLink"), None
+            if url and not str(url).startswith(GRAPH_API + "/"):
+                url = None  # never send the bearer token anywhere but Graph
+        return found
 
     async def _send(self, client: httpx.AsyncClient, thread: MailThread, text: str) -> None:
         target = thread.reply

@@ -275,14 +275,19 @@ OPENAMIKA_RESTART_CMD=launchctl kickstart -k gui/501/com.me.openamika
 OPENAMIKA_RESTART_CMD=/home/me/OpenAmika/start.sh
 ```
 
-**A laptop sleeps.** When the Mac wakes, OpenAmika is waking too. The watch notices the sleep (a 30 s turn that
-comes more than a minute late), logs `pc_woke`, and for 90 s does not count a silent OpenAmika as down: no
-`openamika_down`, no `openamika_down_since`, no restart try (`/health` still says `openamika: "down"` while she does
-not answer). Still silent after 90 s: a normal outage from then. If she was already down before the sleep, the
-restart waits start again at the wake. `/debug` shows `pc_woke_at`.
+**A laptop sleeps.** When the Mac wakes, OpenAmika is waking too. The watch notices the sleep whenever a probe's
+answer comes in, whoever started it (its own 30 s turn, `/health`, `/debug`, or a probe that was in flight as the lid
+closed): its turn is more than 15 s overdue, beyond the 30 s and one probe's 5 s. It logs `pc_woke`, and for 90 s
+does not count a silent OpenAmika as down: no `openamika_down`, no `openamika_down_since`, no restart try (`/health`
+still says `openamika: "down"` while she does not answer). Still silent after 90 s: a normal outage from then. If she
+was already down before the sleep, the restart waits start again at the wake. `/debug` shows `pc_woke_at`.
+The gap is measured on a clock that keeps counting during sleep and does not follow the wall clock (macOS
+`CLOCK_MONOTONIC`, Linux `CLOCK_BOOTTIME`), so setting the time forward is not taken for a wake. A nap under about
+50 s is not seen as a sleep: a failed probe right after it counts as an outage (the first restart try still waits
+30 s).
 
-Tested with a fake OpenAmika, a fake command and a fake clock; a real OpenAmika restarted by its real script, and a
-real Mac's sleep and wake: **not measured**.
+Tested with a fake OpenAmika, a fake command and fake clocks; a real OpenAmika restarted by its real script, a real
+Mac's sleep and wake, and that those clocks count a real Mac's sleep: **not measured**.
 
 **GPU guard (spec 17.4).** With `nvidia-smi` on the PATH, the Bridge reads GPU memory and temperature (at most every
 15 s, the worst GPU counts). Above `GPU_MAX_TEMP_C` (83) or `GPU_MAX_VRAM_PCT` (95), `/look` answers
@@ -305,7 +310,7 @@ It also logs `openamika_api_changed` when the field names of OpenAmika's health 
 
 | Method | Path | Behaviour |
 |---|---|---|
-| GET | `/export` | Spec 20.3 (GDPR / CCPA): one JSON of everything the Bridge keeps about you: `chat_history`, `digest_marks`, `muted_senders`, `settings`, `ideas`, `feedback`, `journal` (if a feature adds one), `scheduled_tasks`, `alerts`, `proactive_claims`, `approvals` (without the internal payload), `lab_runs`, `user_id`. A test fails when a new table in bridge.db is neither exported nor listed with a reason in `bridge/export.py`. Not in it because never stored: mail bodies, photos, audio, health values; nor the mail tokens. Authed, LAN / Tailscale only, `Cache-Control: no-store`, logged as counts only. |
+| GET | `/export` | Spec 20.3 (GDPR / CCPA): one JSON of everything the Bridge keeps about you: `chat_history`, `digest_marks`, `muted_senders`, `settings`, `ideas`, `feedback`, `journal` (if a feature adds one), `scheduled_tasks`, `alerts`, `proactive_claims`, `approvals` (without the internal payload), `lab_runs`, `known_senders` (salted hashes, D-59), `user_id`. Tests fail when a new table in bridge.db, or a new column of an exported table, is neither exported nor listed with a reason in `bridge/export.py`. Not in it because never stored: mail bodies, photos, audio, health values; nor the mail tokens. Authed, LAN / Tailscale only, `Cache-Control: no-store`, logged as counts only. |
 
 `/debug` also shows `user_id`, `gmail` / `outlook` status, the PC's `pc` load (CPU %, RAM, from psutil), the `gpu`
 reading, and the OpenAmika watch and version fields. Every bridge.log line has `ts` with the UTC offset
@@ -319,7 +324,23 @@ separate memory by accident. `/export` and `/debug` show it.
 `urgency: "SUSPICIOUS"` from a rule, before any model sees it. It is still listed (its own `suspicious` section, reason
 "Suspicious instructions in message - ignored"), but it is never counted in `needs_reply_count`, never named in
 `summary` (the line she speaks each hour), gets no suggested reply, and nothing is sent. The apps show a status they
-do not know as WAITING.
+do not know as WAITING; the Phone and Watch digest lists show these messages apart, under a "Suspicious" warning.
+Before matching, the text is folded (D-59 a): accents and combining marks dropped, full-width and look-alike
+Cyrillic and Greek letters read as Latin, digits read as letters (`1gn0re`), s p a c e d letters and words broken
+over a line put together. The phrases are English, French, Spanish and German. It is a list: a phrasing it has
+never seen passes it.
+
+**Senders you have never written to (D-59 b).** That is why a second rule does not depend on the list. For mail from
+an address that is not among the recipients of your own sent mail, `sender_known` is `false`, the subject is never in
+`summary` (she says "a message from Sarah", first word of the name only), the morning brief leaves it out the same
+way, and there is no model-written `suggested_reply`. The message is still listed, sorted and counted, and you can
+still dictate your own reply; once you do, the sender is known. The Bridge reads the recipients (To, Cc, Bcc headers,
+never a body) of the newest 200 messages in each account's Sent folder, at most once a day (a failed read is tried
+again after an hour), and keeps one salted hash per address in `known_senders`, never an address. Someone you last
+wrote to more than 200 sent messages ago counts as unknown; so does everyone until the first read has finished.
+Delete All removes the hashes and the salt; `/export` lists the hashes. Quota: Gmail at most 2 `messages.list` +
+200 `messages.get` a day (about 1,010 units by Google's published per-call costs, paced at 40 a second); Outlook at
+most 2 requests. These costs and the pacing against the real APIs: **not measured**.
 
 Contract additions (additive; older apps ignore them): `/hourly-digest` carries `sections`
 (`[{kind, title, item_ids}]`, kinds `needs_reply`, `waiting`, `done`, always in that order); `/look` takes

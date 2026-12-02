@@ -109,7 +109,7 @@ def watch_with(brain, wall, logger, cmd=("restart-openamika",), spawned=None, fa
             raise fail
         return Process()
 
-    return OpenAmikaWatch(brain, logger, wall, cmd, spawner=spawner), spawned
+    return OpenAmikaWatch(brain, logger, wall, cmd, spawner=spawner, clock=lambda: wall().timestamp()), spawned
 
 
 def test_restart_three_times_with_backoff_then_give_up(log_dir):
@@ -190,8 +190,15 @@ def test_a_command_that_cannot_start_counts_as_a_try(log_dir):
     assert events(log_dir, "openamika_restart")[0]["error_kind"] == "restart_cmd_not_found"
 
 
+def turn(watch, wall, seconds=30):
+    """One turn of the loop, `seconds` after the last: tick, then probe."""
+    wall.advance(seconds)
+    woke = watch.tick(30)
+    return woke
+
+
 def test_a_mac_waking_from_sleep_is_not_a_crash(log_dir):
-    """D-52: the user's PC is a laptop. A late loop turn = it slept; OpenAmika gets 90 s to wake before she is "down"."""
+    """D-52: the user's PC is a laptop. An overdue loop turn = it slept; OpenAmika gets 90 s to wake before she is "down"."""
     logger = setup_logging(log_dir, [], to_stdout=False)
     brain, wall = Brain("up"), Wall()
     watch, spawned = watch_with(brain, wall, logger)
@@ -199,43 +206,124 @@ def test_a_mac_waking_from_sleep_is_not_a_crash(log_dir):
     async def scenario():
         watch.tick(30)
         await watch.probe()
-        wall.advance(30)
-        assert watch.tick(30) is False  # on time: no wake
+        assert turn(watch, wall) is False  # on time: no wake
         await watch.probe()
-        wall.advance(3 * 3600)  # the lid was closed for three hours
-        assert watch.tick(30) is True
+        assert turn(watch, wall, 3 * 3600) is True  # the lid was closed for three hours
         brain.status = "down"  # she is still waking
         assert await watch.probe() == "down"  # /health tells what the probe saw
         assert watch.down_since is None and events(log_dir, "openamika_down") == []
-        wall.advance(60)
-        watch.tick(30)
-        await watch.probe()
+        for _ in range(2):
+            turn(watch, wall)
+            await watch.probe()
         assert watch.down_since is None and spawned == []
         brain.status = "up"
-        wall.advance(30)
-        watch.tick(30)
+        turn(watch, wall)
         await watch.probe()
         assert events(log_dir, "openamika_up") == []  # she was never "down"
         # A second sleep; this time she does not come back: a normal outage once the grace is over.
-        wall.advance(3600)
-        watch.tick(30)
+        turn(watch, wall, 3600)
         brain.status = "down"
         await watch.probe()
         for _ in range(3):  # three more turns of the loop: 90 s after the wake
-            wall.advance(30)
-            watch.tick(30)
+            turn(watch, wall)
             await watch.probe()
         assert watch.down_since == wall() and len(events(log_dir, "openamika_down")) == 1
-        wall.advance(30)
-        watch.tick(30)
+        turn(watch, wall)
         await watch.probe()
         assert len(spawned) == 1  # try 1, 30 s after she counted as down
         await watch.aclose()
 
     run(scenario())
     woke = events(log_dir, "pc_woke")
-    assert len(woke) == 2 and len(events(log_dir, 'openamika_down')) == 1 and woke[0]["asleep_s"] == 3 * 3600 - 30 and woke[0]["component"] == "pc"
+    assert len(woke) == 2 and woke[0]["asleep_s"] == 3 * 3600 - 30 - 5 and woke[0]["component"] == "pc"
     assert watch.summary()["pc_woke_at"] is not None
+
+
+def test_a_health_probe_right_after_the_wake_before_the_loops_turn_is_not_a_crash(log_dir):
+    """Review B1: /health (probe()) can run before the loop's next tick(). The lead's timeline: loop turn at T, lid
+    closes 10 s later, 3 h asleep, /health 5 s after the wake finds her down."""
+    logger = setup_logging(log_dir, [], to_stdout=False)
+    brain, wall = Brain("up"), Wall()
+    watch, spawned = watch_with(brain, wall, logger)
+
+    async def scenario():
+        watch.tick(30)
+        await watch.probe()  # the loop's turn at T; it now sleeps 30 s
+        wall.advance(10 + 3 * 3600 + 5)  # lid closed at T+10, three hours, then /health 5 s after the wake
+        brain.status = "down"
+        assert await watch.probe() == "down"  # /health's probe, before any tick
+        assert watch.down_since is None and events(log_dir, "openamika_down") == []
+        assert len(events(log_dir, "pc_woke")) == 1 and watch.woke_at == wall()
+        wall.advance(15)
+        assert watch.tick(30) is False  # the loop's own turn: the wake is already known, not logged twice
+        await watch.probe()
+        assert watch.down_since is None and len(events(log_dir, "pc_woke")) == 1
+        wall.advance(30)
+        watch.tick(30)
+        await watch.probe()
+        wall.advance(30)
+        watch.tick(30)
+        await watch.probe()  # 75 s after the wake: still inside the grace
+        assert watch.down_since is None and spawned == []
+        wall.advance(30)
+        watch.tick(30)
+        await watch.probe()  # 105 s after the wake: she is down, from now
+        assert watch.down_since == wall() and len(events(log_dir, "openamika_down")) == 1
+        await watch.aclose()
+
+    run(scenario())
+
+
+def test_a_probe_in_flight_as_the_lid_closes_is_not_a_crash(log_dir):
+    logger = setup_logging(log_dir, [], to_stdout=False)
+    brain, wall = Brain("up"), Wall()
+    watch, _ = watch_with(brain, wall, logger)
+
+    class Slow(Brain):
+        async def health(self):
+            wall.advance(2 * 3600)  # the answer comes back after the sleep, as a failure
+            raise OpenAmikaDown("down")
+
+    async def scenario():
+        watch.tick(30)
+        await watch.probe()
+        wall.advance(30)
+        watch.tick(30)  # on time; the probe below is the one in flight
+        watch.client = Slow()
+        assert await watch.probe() == "down"
+        assert watch.down_since is None and len(events(log_dir, "pc_woke")) == 1
+
+    run(scenario())
+
+
+def test_a_wall_clock_jump_is_not_a_wake_and_a_short_nap_gets_no_grace(log_dir):
+    logger = setup_logging(log_dir, [], to_stdout=False)
+    brain, wall = Brain("up"), Wall()
+    steady = [1000.0]
+    watch, _ = watch_with(brain, wall, logger)
+    watch.clock = lambda: steady[0]
+
+    async def scenario():
+        watch.tick(30)
+        await watch.probe()
+        wall.advance(6 * 3600)  # the user set the clock forward; 30 s really passed
+        steady[0] += 30
+        assert watch.tick(30) is False
+        await watch.probe()
+        steady[0] += 30 + 5 + 14  # a 14 s nap (beyond the interval and one probe): under WAKE_GAP_S
+        brain.status = "down"
+        assert watch.tick(30) is False
+        await watch.probe()
+        assert watch.down_since is not None and events(log_dir, "pc_woke") == []
+
+    run(scenario())
+
+
+def test_the_continuous_clock_moves_forward():
+    from bridge.openamika_watch import continuous_clock
+
+    first = continuous_clock()
+    assert continuous_clock() >= first > 0
 
 
 def test_sleeping_through_the_backoff_neither_fires_at_once_nor_gives_up(log_dir):
@@ -247,21 +335,18 @@ def test_sleeping_through_the_backoff_neither_fires_at_once_nor_gives_up(log_dir
         watch.tick(30)
         await watch.probe()  # down at 0
         down_since = watch.down_since
-        for _ in range(3):  # tries 1-3 while awake: at 30, 150, 450 s
-            for step in (30, 120, 300)[len(spawned):len(spawned) + 1]:
-                wall.advance(step)
-                watch._last_tick = wall()  # awake: the loop kept turning
-                await watch.probe()
+        for step in (30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30):  # awake 450 s: tries at 30, 150, 450
+            turn(watch, wall, step)
+            await watch.probe()
         assert len(spawned) == 3 and not watch.gave_up
-        wall.advance(8 * 3600)  # asleep overnight, long past the 5 min after the third try
-        assert watch.tick(30) is True
+        assert turn(watch, wall, 8 * 3600) is True  # asleep overnight, long past the 5 min after the third try
         await watch.probe()
         assert not watch.gave_up and len(spawned) == 3 and watch.down_since == down_since
-        wall.advance(299)
-        watch._last_tick = wall()
-        await watch.probe()
+        for _ in range(9):  # 270 s awake
+            turn(watch, wall)
+            await watch.probe()
         assert not watch.gave_up  # 5 min awake since the wake are not over
-        wall.advance(1)
+        turn(watch, wall)
         await watch.probe()
         assert watch.gave_up and len(spawned) == 3
         await watch.aclose()
@@ -565,6 +650,44 @@ def test_every_table_in_the_database_is_exported_or_says_why_not(client):
     assert not undecided, f"decide in bridge/export.py whether GET /export holds: {sorted(undecided)}"
     body = client.get("/export", headers=AUTH).json()
     assert set(export.QUERIES) <= set(body)
+
+
+def test_every_column_of_an_exported_table_is_exported_or_says_why_not(client):
+    from bridge import export
+
+    ctx = client.app.state.ctx
+    undecided = []
+    for section, query in export.QUERIES.items():
+        table = query.split(" FROM ")[1].split()[0]
+        columns = {r["name"] for r in ctx.storage.query(f'PRAGMA table_info("{table}")')}
+        chosen = query.split("SELECT ")[1].split(" FROM ")[0]
+        exported = columns if chosen.strip() == "*" else {c.strip() for c in chosen.split(",")}
+        assert exported <= columns or not columns, (section, exported - columns)
+        undecided += [f"{table}.{c}" for c in sorted(columns - exported - set(export.COLUMNS_LEFT_OUT.get(table, {})))]
+    assert not undecided, f"decide in bridge/export.py (QUERIES or COLUMNS_LEFT_OUT): {undecided}"
+
+
+def test_export_holds_every_column_of_an_alert_and_a_tasks_run_key(client):
+    ctx = client.app.state.ctx
+    ctx.storage.execute(
+        "INSERT INTO alerts (id, kind, requested_kind, title, body, deep_link, category, data, proactive, local_day, created_at, channels) "
+        "VALUES ('al1', 'notify', 'speak', 'Stretch', 'Time to stretch', 'amika://talk', 'task', '{\"task_id\": \"t1\"}', 1, "
+        "'2026-12-01', '2026-12-01T09:00:00', '{\"watch\": \"sent\"}')")
+    ctx.storage.execute("UPDATE scheduled_tasks SET last_run_key = '2026-12-01T09:00' WHERE id = (SELECT id FROM scheduled_tasks LIMIT 1)")
+    body = client.get("/export", headers=AUTH).json()
+    assert body["alerts"] == [{"id": "al1", "kind": "notify", "requested_kind": "speak", "title": "Stretch", "body": "Time to stretch",
+                               "deep_link": "amika://talk", "category": "task", "data": '{"task_id": "t1"}', "proactive": True,
+                               "local_day": "2026-12-01", "created_at": "2026-12-01T09:00:00", "channels": '{"watch": "sent"}'}]
+    assert "2026-12-01T09:00" in [t["last_run_key"] for t in body["scheduled_tasks"]]
+
+
+def test_the_busy_guard_asks_the_auth_guard_not_its_private_list(client):
+    guard = client.app.state.ctx.state["auth_guard"]
+    assert guard.matches(API_KEY.encode()) is True and guard.matches(b"wrong") is False and guard.matches(b"") is False
+    import inspect
+
+    from bridge import gpu_guard
+    assert "_keys" not in inspect.getsource(gpu_guard)
 
 
 def test_export_holds_the_v15_stores(client):

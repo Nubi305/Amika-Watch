@@ -49,6 +49,7 @@
     }
   ],
   "journal": [],
+  "known_senders": [],
   "lab_runs": [],
   "muted_senders": [],
   "not_included": [
@@ -68,6 +69,7 @@
       "enabled": true,
       "id": "builtin-hourly",
       "last_run_at": null,
+      "last_run_key": null,
       "last_status": null,
       "prompt": ""
     },
@@ -79,6 +81,7 @@
       "enabled": true,
       "id": "builtin-daily-summary",
       "last_run_at": null,
+      "last_run_key": null,
       "last_status": null,
       "prompt": ""
     },
@@ -90,6 +93,7 @@
       "enabled": true,
       "id": "builtin-heart-bedtime",
       "last_run_at": null,
+      "last_run_key": null,
       "last_status": null,
       "prompt": ""
     }

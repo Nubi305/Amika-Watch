@@ -98,7 +98,7 @@ def rule_for(thread: MailThread, muted: set[str]) -> Classification | None:
         return Classification("DONE", reason)
     if thread.sender_email.lower() in muted:
         return Classification("DONE", "You muted this sender")
-    if looks_like_instructions(thread.subject, thread.snippet):
+    if looks_like_instructions(thread.sender_name, thread.subject, thread.snippet):
         # Spec 20.4 / RT-02: shown, low, flagged; never given to the model, so it cannot hide itself or draft a reply.
         # D-53: its own status, so the attacker's words are never counted, buzzed or spoken as "needs you".
         return Classification("SUSPICIOUS", SUSPICIOUS, "low")

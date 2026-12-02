@@ -121,6 +121,44 @@ struct BridgeOpsV15Tests {
 // D-53: a message triaged as suspicious instructions is never NEEDS REPLY: not counted, no haptic, never spoken.
 // digest_suspicious.json is the Bridge's own digest for the day-in-life simulation's injection subject.
 @Suite("Suspicious messages (D-53)")
+struct UnknownSenderTests {
+    /// D-59 (b): the Bridge's own output for a mail the phrase list missed, from an address the user never wrote to.
+    @Test func aStrangersMailHasNoWrittenReplyAndItsSubjectIsNotInTheSpokenLine() throws {
+        let digest = try JSONDecoder().decode(DigestResponse.self, from: try fixture("digest_unknown_sender.json"))
+        let wire = try #require(digest.items.first { $0.id == "g-wire" })
+        let sarah = try #require(digest.items.first { $0.id == "g-sarah" })
+        #expect(wire.urgency == .needsReply && !wire.senderKnown && wire.suggestedReply == nil)
+        #expect(sarah.senderKnown && sarah.suggestedReply == "YES")
+        #expect(digest.summary == "You have 2 that need you: a message from Account, Sarah about dinner.")
+        #expect(HourlyDigestInfo(digest: digest, receivedAt: Date()).summary == digest.summary)
+        #expect(DigestWarningText.note(for: wire) == DigestWarningText.unknownSender)
+        #expect(DigestWarningText.note(for: sarah) == nil)
+    }
+
+    @Test func senderKnownDefaultsToTrueAndCrossesToTheWatch() throws {
+        let old = #"{"id":"t","sender_name":"S","sender_email":"s@example.com","subject":"x","snippet":"y","urgency":"NEEDS_REPLY","urgency_reason":"r","received_at":"2026-12-01T10:00:00+00:00","source":"gmail"}"#
+        #expect(try JSONDecoder().decode(DigestItem.self, from: Data(old.utf8)).senderKnown)
+        let stranger = DigestItem(id: "t", senderName: "S", senderEmail: "s@example.com", subject: "x", snippet: "y",
+                                  urgency: .needsReply, urgencyReason: "r", receivedAt: "2026-12-01T10:00:00+00:00",
+                                  source: .gmail, senderKnown: false)
+        #expect(DigestItem(wc: stranger.wcDictionary)?.senderKnown == false)
+        var known = stranger
+        known.senderKnown = true
+        #expect(known.wcDictionary["sender_known"] == nil && DigestItem(wc: known.wcDictionary)?.senderKnown == true)
+    }
+
+    @Test func theScreensShowSuspiciousMessagesApartUnderAWarning() throws {
+        let digest = try JSONDecoder().decode(DigestResponse.self, from: try fixture("digest_suspicious.json"))
+        let split = digest.items.suspiciousApart
+        #expect(split.suspicious.count == 1 && split.suspicious.allSatisfy { $0.urgency == .suspicious })
+        #expect(split.regular.count == digest.items.count - 1 && split.regular.allSatisfy { $0.urgency != .suspicious })
+        #expect(split.suspicious.map(\.id) == digest.groupedSections.first { $0.section.kind == "suspicious" }?.items.map(\.id))
+        #expect(DigestWarningText.note(for: split.suspicious[0]) == DigestWarningText.suspiciousShort)
+        #expect(DigestWarningText.suspiciousMessage.contains("did not read them aloud"))
+        #expect([DigestItem]().suspiciousApart.regular.isEmpty && [DigestItem]().suspiciousApart.suspicious.isEmpty)
+    }
+}
+
 struct SuspiciousDigestTests {
     func digest() throws -> DigestResponse {
         try JSONDecoder().decode(DigestResponse.self, from: try fixture("digest_suspicious.json"))

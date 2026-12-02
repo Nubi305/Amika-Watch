@@ -189,16 +189,19 @@ public struct DigestItem: Codable, Sendable, Equatable, Identifiable {
     public var hasAttachment: Bool
     /// Spec 16.6: Outlook calendar invite badge. Never auto-accepted.
     public var isInvite: Bool
+    /// D-59: false when the user has never written to this sender. The Bridge then sends no suggested reply and
+    /// leaves the subject out of the line she speaks. Missing (an older Bridge, the mock digest) -> true.
+    public var senderKnown: Bool
 
     enum CodingKeys: String, CodingKey {
         case id, senderName = "sender_name", senderEmail = "sender_email", subject, snippet, urgency
         case urgencyReason = "urgency_reason", suggestedReply = "suggested_reply", receivedAt = "received_at", source
-        case priority, hasAttachment = "has_attachment", isInvite = "is_invite"
+        case priority, hasAttachment = "has_attachment", isInvite = "is_invite", senderKnown = "sender_known"
     }
 
     public init(id: String, senderName: String, senderEmail: String, subject: String, snippet: String, urgency: Urgency,
                 urgencyReason: String, suggestedReply: String? = nil, receivedAt: String, source: MessageSource,
-                priority: Priority = .low, hasAttachment: Bool = false, isInvite: Bool = false) {
+                priority: Priority = .low, hasAttachment: Bool = false, isInvite: Bool = false, senderKnown: Bool = true) {
         self.id = id
         self.senderName = senderName
         self.senderEmail = senderEmail
@@ -212,6 +215,7 @@ public struct DigestItem: Codable, Sendable, Equatable, Identifiable {
         self.priority = priority
         self.hasAttachment = hasAttachment
         self.isInvite = isInvite
+        self.senderKnown = senderKnown
     }
 
     /// An older Bridge (before M5) sends no priority / badges: they read as low / false.
@@ -230,6 +234,7 @@ public struct DigestItem: Codable, Sendable, Equatable, Identifiable {
         priority = try c.decodeIfPresent(Priority.self, forKey: .priority) ?? .low
         hasAttachment = try c.decodeIfPresent(Bool.self, forKey: .hasAttachment) ?? false
         isInvite = try c.decodeIfPresent(Bool.self, forKey: .isInvite) ?? false
+        senderKnown = try c.decodeIfPresent(Bool.self, forKey: .senderKnown) ?? true
     }
 
     /// `received_at` as a Date (ISO 8601 with offset, as the Bridge sends it).

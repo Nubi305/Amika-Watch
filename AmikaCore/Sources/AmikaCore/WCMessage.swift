@@ -547,6 +547,7 @@ extension DigestItem {
                                 "snippet": snippet, "urgency": urgency.rawValue, "urgency_reason": urgencyReason,
                                 "received_at": receivedAt, "source": source.rawValue]
         if let suggestedReply { d["suggested_reply"] = suggestedReply }
+        if !senderKnown { d["sender_known"] = false }
         return d
     }
 
@@ -557,7 +558,7 @@ extension DigestItem {
                   subject: r.string("subject") ?? "", snippet: r.string("snippet") ?? "",
                   urgency: Urgency(wire: r.string("urgency")),
                   urgencyReason: r.string("urgency_reason") ?? "", suggestedReply: r.string("suggested_reply"),
-                  receivedAt: r.string("received_at") ?? "", source: source)
+                  receivedAt: r.string("received_at") ?? "", source: source, senderKnown: r.bool("sender_known") ?? true)
     }
 }
 

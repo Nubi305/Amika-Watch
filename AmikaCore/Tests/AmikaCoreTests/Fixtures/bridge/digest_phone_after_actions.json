@@ -1,5 +1,5 @@
 {
-  "digest_id": "21e747e9c4316ea5",
+  "digest_id": "2fee3ef13d3705ea",
   "items": [
     {
       "has_attachment": true,
@@ -8,6 +8,7 @@
       "priority": "low",
       "received_at": "2026-12-01T12:00:00-05:00",
       "sender_email": "ana@example.net",
+      "sender_known": true,
       "sender_name": "Ana Ruiz",
       "snippet": "Sent you the photos from Saturday, thanks again!",
       "source": "gmail",
@@ -23,6 +24,7 @@
       "priority": "low",
       "received_at": "2026-12-01T13:30:00-05:00",
       "sender_email": "mike@example.org",
+      "sender_known": true,
       "sender_name": "Mike Chen",
       "snippet": "Can you look at the PR before tomorrow's standup?",
       "source": "outlook",
@@ -38,6 +40,7 @@
       "priority": "low",
       "received_at": "2026-12-01T11:00:00-05:00",
       "sender_email": "noreply@news.example.com",
+      "sender_known": true,
       "sender_name": "Weekly News",
       "snippet": "Top stories this week. Unsubscribe any time.",
       "source": "gmail",

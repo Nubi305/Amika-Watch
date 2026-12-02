@@ -40,6 +40,7 @@ from .logging_setup import log_event
 from .openamika import MEDICAL_NOTE
 from .sanitize import UNTRUSTED_RULE, clean_untrusted, untrusted
 from .storage import StoreSpec
+from .triage import spoken_name
 
 MomentKindName = Literal["morning", "stress", "bedtime"]
 
@@ -266,7 +267,7 @@ async def morning_brief(ctx: AppContext, now: datetime, sleep_minutes: int | Non
     if digest is not None:
         item = next((i for i in digest.items if i.urgency == "NEEDS_REPLY"), None)
         if item is not None:
-            first = clean_untrusted(f"{item.sender_name} about {item.subject}", 120)
+            first = clean_untrusted(spoken_name(item, whole_name=True), 120)  # D-59 b: no subject from a stranger
     approval = _first_approval(ctx)
     morning = in_morning_window(ctx, now)
     brief = MorningBrief(text=template(when, sleep, needs, first, approval, morning=morning),

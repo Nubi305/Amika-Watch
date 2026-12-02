@@ -66,6 +66,7 @@
     "feedback": 1,
     "health_context": 0,
     "ideas": 1,
+    "known_senders": 0,
     "lab_runs": 0,
     "mail_cache": null,
     "mail_tokens": 0,

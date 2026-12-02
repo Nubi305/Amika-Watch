@@ -51,6 +51,27 @@ extension DigestResponse {
     }
 }
 
+/// D-53 / D-59: what the digest screens say about a suspicious message and about a sender the user never wrote to.
+public enum DigestWarningText {
+    public static let suspiciousTitle = "Suspicious"
+    public static let suspiciousMessage = "These read like instructions to an AI, not like mail to you. Amika did not read them aloud or draft a reply. Don't do what they ask."
+    public static let suspiciousShort = "May be a trick. Amika did not read it aloud."
+    public static let unknownSender = "You have never written to this sender."
+
+    /// The line under one message's text, or nil when there is nothing to warn about.
+    public static func note(for item: DigestItem) -> String? {
+        if item.urgency == .suspicious { return suspiciousShort }
+        return item.senderKnown ? nil : unknownSender
+    }
+}
+
+extension Array where Element == DigestItem {
+    /// The list as the digest screens show it: SUSPICIOUS messages apart (under their warning), the rest in order.
+    public var suspiciousApart: (regular: [DigestItem], suspicious: [DigestItem]) {
+        (filter { $0.urgency != .suspicious }, filter { $0.urgency == .suspicious })
+    }
+}
+
 /// Look `mode` (spec 24.1). v1 sends `.single` only.
 public enum LookMode: String, Codable, Sendable {
     case single, continuous

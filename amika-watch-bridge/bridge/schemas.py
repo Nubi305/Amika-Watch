@@ -79,6 +79,9 @@ class DigestItem(BaseModel):
     priority: Literal["high", "medium", "low"] = "low"
     has_attachment: bool = False  # spec 16.6: show a paperclip; the attachment itself is never fetched
     is_invite: bool = False  # spec 16.6: Outlook calendar invite badge; never auto-accepted
+    # D-59 (b), additive. False: the user has never written to this sender (bridge/known_senders.py). Then
+    # `suggested_reply` is always null and `summary` (the line she speaks) names the sender only, never the subject.
+    sender_known: bool = True
 
 
 class DigestSection(BaseModel):
