@@ -53,6 +53,8 @@ from one IP within 60 s block that IP for 10 minutes (429).
 | POST | `/digest/disconnect` | `{source}`: deletes the Bridge's token (Google's is also revoked) |
 | GET | `/chat/history?limit=50` | `{turns: [{id, session_id, role, text, at}]}`, newest `limit` lines (1-500), oldest first. `role`: `user` or `amika`. Every `/talk` and `/audio` turn is kept in `bridge.db`, at most 500 lines; Delete All wipes them. |
 | POST | `/hourly/clip` | `{text, hour}` → `{hour, audio_base64, audio_format: "wav_pcm16_24k_mono", sample_rate, duration_ms, voice, truncated, error}`: the hourly line as a WAV notification sound under 30 s. Her TTS when one is plugged in (`ctx.state["tts"]`: a proposed interface, no piece provides it yet), else a two-note chime (`voice: "tone"`), which the apps ignore. Nothing stored, the text never logged. See `../docs/HOURLY.md`. |
+| POST | `/talk/stream`, `/audio/stream` | The same bodies as `/talk` and `/audio`, answered as `text/event-stream`: `transcript`, `status`, `text`, `sentence` (her voice per sentence), `tool`, `approval`, then `done` or `error`. See `bridge/streaming.py` and `../docs/V15_DESIGN.md` 1 and 1a. |
+| POST | `/talk/stop` | `{session_id, played_ms?}` → `{stopped, state}`: Stop. The turn in flight ends at once with `error: "interrupted"`. |
 
 Every response carries `X-Server-Time` (spec 18.7). `/talk` and `/audio` also carry
 `Server-Timing: stt;dur=…, brain;dur=…, tts;dur=…` (milliseconds, numbers only).

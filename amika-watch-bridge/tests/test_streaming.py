@@ -207,6 +207,39 @@ def test_audio_stream_says_what_it_heard_first(oa, log_dir):
         assert client.post("/audio/stream", json={**audio, "audio_base64": base64.b64encode(b"abc").decode()}, headers=AUTH).status_code == 400
 
 
+def test_helper_jobs_and_parked_calls_show_up_while_she_works(oa, log_dir, monkeypatch):
+    """`tool`, `approval` and the "tool" status line. Her brain's control API is faked by MockBrainTools' data
+    behind a live-mode name; the job's own arguments and her reasoning never go out."""
+    import bridge.streaming as streaming
+    from bridge.openamika_tools import MockBrainTools
+
+    class Tools(MockBrainTools):
+        mode = "live"
+
+    monkeypatch.setattr(streaming, "TOOLS_POLL_S", 0.05)
+    tools = Tools()
+    tools.pending, tools.jobs = [], [j for j in tools.jobs if j["job"] == "j-done"]
+    oa.brain.step_s = 0.3
+    client, app = live_client(oa, log_dir)
+    with client:
+        app.state.ctx.state["brain_tools"] = tools
+        turn = Background(lambda: stream(client, "find me a cafe"))
+        assert wait_for(lambda: oa.brain.names() == ["message"])
+        time.sleep(0.1)  # the first look is the baseline: what was there before is not repeated
+        tools.jobs.append({"server": "hermes", "job": "j-new", "task": "Find three quiet cafes", "state": "running",
+                           "step": "Reading reviews", "pending": None, "started": time.time(), "updated": time.time(),
+                           "result": None, "error": None})
+        tools.pending.append({"id": "p9", "ts": time.time(), "server": "gmail", "tool": "send_email",
+                              "arguments": {"to": "sam@example.com", "subject": "Dinner", "body": "7 works for me."}})
+        events = turn.join()
+    tool = [d for e, d in events if e == "tool"]
+    assert tool == [{"job_id": "j-new", "server": "hermes", "state": "running", "line": "Reading reviews"}]
+    assert {"phase": "tool", "detail": "Reading reviews"} in [d for e, d in events if e == "status"]
+    approvals = [d for e, d in events if e == "approval"]
+    assert len(approvals) == 1 and approvals[0]["source"] == "openamika_call" and approvals[0]["id"]
+    assert "j-done" not in json.dumps(events) and events[-1][0] == "done" and events[-1][1]["error"] == ""
+
+
 # ------------------------------------------------------------------------------------------------ barge-in
 def test_a_second_turn_does_not_wait_behind_the_first(oa, log_dir):
     """He talks over her while her brain is still working: the first turn gives way at once."""

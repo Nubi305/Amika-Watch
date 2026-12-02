@@ -157,7 +157,7 @@ def test_c_server_timing_has_every_stage_and_the_turn_is_measured(loop, card):
 # ------------------------------------------------------------------------------------------------ (d) barge-in
 def test_d_a_second_turn_while_the_first_is_in_flight_is_answered_cleanly(loop, card):
     """The user talks again while her first reply is still being made (the Watch abandons the first request).
-    Today the Bridge runs one turn at a time: the second waits for the first, then gets its own answer."""
+    The first turn gives way at once (LiveOpenAmika._preempt); before v1.5 streaming the second waited behind it."""
     first: dict = {}
 
     def abandoned_first() -> None:
@@ -184,6 +184,104 @@ def test_d_a_second_turn_while_the_first_is_in_flight_is_answered_cleanly(loop, 
                first_abandoned=bool(first.get("abandoned")), user_wer=round(heard, 2))
     assert ok, reply
     assert health["openamika"] == "up"
+    spoken_turn(loop, card, "ask_name", check_reply_audio=False)  # and the conversation goes on
+
+
+# ------------------------------------------------------------------------------------------------ (f) streamed talk
+def read_stream(response, started: float, on_event=None) -> list[tuple[str, dict, float]]:
+    """(event, data, seconds since the request went out at `started`) as each event arrives."""
+    import json
+
+    events, name = [], ""
+    for line in response.iter_lines():
+        if line.startswith("event:"):
+            name = line[6:].strip()
+        elif line.startswith("data:") and name:
+            events.append((name, json.loads(line[5:]), time.perf_counter() - started))
+            if on_event is not None:
+                on_event(events[-1])
+            name = ""
+    return events
+
+
+def say_streamed(loop, name: str, session: str = "talkloop", on_event=None):
+    pcm = talkloop.wav_pcm(talkloop.lines_dir() / f"{name}.wav")
+    body = {"session_id": session, "audio_base64": base64.b64encode(pcm).decode(), "audio_format": "pcm16_24k_mono", "context": CONTEXT}
+    started = time.perf_counter()  # the clock starts when the request goes out, as it does in say()
+    with loop.http.stream("POST", "/audio/stream", json=body) as r:
+        assert r.status_code == 200, r.read()[:500]
+        events = read_stream(r, started, on_event)
+    say_streamed.started = started
+    return events
+
+
+def test_f_her_voice_starts_at_the_first_sentence(loop, card):
+    """The same spoken lines through POST /audio (her whole reply, then her voice) and POST /audio/stream (her
+    voice sentence by sentence). Time to first voice = when the first audio reached the client. SIMULATED: the
+    stand-in's models on this machine's CPU, not OpenAmika."""
+    whole_ms, first_ms, stream_total_ms, sentence_counts = [], [], [], []
+    for name in ("greeting", "hobby", "weather"):
+        r, seconds = say(loop, name, session="talkloop-f")
+        assert r.status_code == 200 and r.json().get("audio_base64"), r.text[:300]
+        whole_ms.append(round(seconds * 1000))
+        events = say_streamed(loop, name, session="talkloop-f")
+        kinds = [e for e, _, _ in events]
+        assert kinds[0] == "transcript" and kinds[-1] == "done", kinds
+        done = events[-1][1]
+        sentences = [(d, at) for e, d, at in events if e == "sentence"]
+        assert not done["fallback"] and done["error"] == "", done
+        assert sentences and all(d.get("audio_base64") for d, _ in sentences), kinds
+        assert talkloop.wer(loop.lines[name], done["transcript"]) < USER_WER_MAX
+        assert " ".join(d["text"] for d, _ in sentences) == done["text"]
+        pcm = b"".join(base64.b64decode(d["audio_base64"]) for d, _ in sentences)
+        assert not talkloop.audio_problems(pcm)
+        assert talkloop.wer(done["text"], hear(loop, pcm)) < REPLY_WER_MAX
+        first_ms.append(round(sentences[0][1] * 1000))
+        stream_total_ms.append(round(events[-1][2] * 1000))
+        sentence_counts.append(len(sentences))
+        card.turn(f"stream_{name}", stt_ms=done["timing"].get("stt_ms"), brain_ms=done["timing"].get("brain_ms"),
+                  tts_ms=done["timing"].get("tts_ms"), total_ms=stream_total_ms[-1], user_wer=talkloop.wer(loop.lines[name], done["transcript"]))
+    median = lambda xs: sorted(xs)[len(xs) // 2]  # noqa: E731
+    # With more than one sentence her first sentence has to arrive before the stream's end.
+    earlier = all(f < t for f, t, n in zip(first_ms, stream_total_ms, sentence_counts) if n > 1)
+    card.check("f_first_voice_simulated", earlier, whole_reply_first_voice_ms=whole_ms, stream_first_voice_ms=first_ms,
+               stream_total_ms=stream_total_ms, sentences=sentence_counts, median_whole_ms=median(whole_ms),
+               median_stream_first_ms=median(first_ms))
+    assert earlier, (first_ms, stream_total_ms, sentence_counts)
+
+
+def test_g_stop_and_talking_over_her_end_the_turn_at_once(loop, card):
+    """Stop while she is still being made, then a new spoken turn over a streamed one. SIMULATED (stand-in, CPU)."""
+    stopped: dict = {}
+
+    def stop_on_thinking(event) -> None:
+        if event[0] == "status" and event[1]["phase"] == "thinking" and "at" not in stopped:
+            time.sleep(0.5)  # her brain is working on it
+            stopped["at"] = time.perf_counter()
+            stopped["answer"] = httpx.post(f"{loop.bridge.url}/talk/stop", headers={"X-API-Key": loop.bridge.api_key},
+                                           json={"session_id": "talkloop-g"}, timeout=10).json()
+
+    events = say_streamed(loop, "barge_first", session="talkloop-g", on_event=stop_on_thinking)
+    stop_ms = round((say_streamed.started + events[-1][2] - stopped["at"]) * 1000)
+    stop_ok = (events[-1][0] == "done" and events[-1][1]["error"] == "interrupted" and stopped.get("answer", {}).get("stopped")
+               and 0 <= stop_ms < 500)
+    # He talks over her: the first streamed turn is in flight when the second arrives.
+    first: dict = {}
+    thread = threading.Thread(target=lambda: first.update(events=say_streamed(loop, "barge_first", session="talkloop-g1")))
+    thread.start()
+    time.sleep(1.5)
+    second = say_streamed(loop, "barge_second", session="talkloop-g2")
+    thread.join(TALK_TIMEOUT_S)
+    done = second[-1][1]
+    voices = [at for e, d, at in second if e == "sentence" and d.get("audio_base64")]
+    over_ok = (second[-1][0] == "done" and not done["fallback"] and bool(voices)
+               and talkloop.wer(loop.lines["barge_second"], done["transcript"]) < USER_WER_MAX
+               and first["events"][-1][1].get("error") == "interrupted")
+    card.check("g_stop_and_barge_in_simulated", stop_ok and over_ok, stop_to_stream_end_ms=stop_ms,
+               second_first_voice_ms=round(voices[0] * 1000) if voices else None, second_total_ms=round(second[-1][2] * 1000),
+               first_turn=first["events"][-1][1].get("error"))
+    assert stop_ok, (stop_ms, events[-1], stopped)
+    assert over_ok, (second[-1], first["events"][-1])
     spoken_turn(loop, card, "ask_name", check_reply_audio=False)  # and the conversation goes on
 
 

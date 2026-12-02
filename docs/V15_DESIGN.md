@@ -49,6 +49,20 @@ false), `sentence` audio → audio chunks in order, `done` → `text_is_final` t
 `talk_interrupted`. The iPhone closes the stream, and the Bridge cancels the turn: a new brain `message`, or
 `stop` on a helper job.
 
+### 1a. Streaming as built (streaming piece, additive)
+
+- Also `POST /audio/stream` (body of `/audio`; a `transcript {text}` event comes first) and
+  `POST /talk/stop {session_id, played_ms?}` → `{stopped, state: "in_flight" | "playing" | "none"}`.
+- `done.timing` also has `first_audio_ms`; `done.transcript` on `/audio/stream`; an interrupted turn ends with
+  `done` and `error: "interrupted"`. Lines starting with `:` are keep-alives every 5 s of silence.
+- Any new turn (`/talk`, `/audio`, either stream, a scheduled note) ends the turn in flight at once; the older
+  request gets `error: "interrupted"` (`/talk`: `fallback: true`, empty text). Closing the stream counts as Stop.
+- Chat history keeps what he had heard of a cut reply as `"<heard> [User interrupted]"`.
+- `tool` and `approval` events come from polling the brain's tools status once a second during a live turn.
+- AmikaCore: `BridgeClient.talkStream`, `audioStream` (`AsyncThrowingStream<StreamEvent, Error>`), `stopTalk`;
+  `StreamEventParser`; fixtures `talk_stream_*.sse`, `talk_stop_*.json`.
+- Not built yet: `WS /live`, Smart Turn, the iPhone relay and the Watch playback.
+
 ## 2. Approvals (#3, #27, #29)
 
 ```

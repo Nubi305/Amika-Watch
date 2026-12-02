@@ -9,6 +9,8 @@
   | `status` | `{phase: "thinking" | "tool" | "speaking", detail}`: a short safe line, never her private reasoning |
   | `text` | `{delta}`: her words as soon as her brain has them |
   | `sentence` | `{index, text, emotion, avatar_state, audio_base64?}`: 24 kHz mono PCM16; the Watch plays from index 0 |
+  | `tool` | `{job_id, server, state, line}`: a helper job started or moved on during this turn (then `status` "tool") |
+  | `approval` | an Approval (section 2): this turn parked a tool call or a helper asks for a yes |
   | `done` | TalkResponse fields (+ `transcript`) + `timing {stt_ms, brain_ms, tts_ms, first_audio_ms}`; always last |
   | `error` | `{error, fallback_text}`, then the stream ends |
 
@@ -43,6 +45,7 @@ from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, OpenAmikaDown
 from .schemas import AudioRequest, TalkContext, TalkRequest
 
 KEEPALIVE_S = 5.0
+TOOLS_POLL_S = 1.0  # how often a turn in flight looks at her helper jobs and parked tool calls
 STREAM_PATHS = frozenset({"/talk/stream", "/audio/stream"})
 GONE = "amika.listener_gone"  # ASGI scope key: an asyncio.Event set when the client hangs up
 INTERRUPTED_MARK = "[User interrupted]"  # spec 18.2
@@ -120,6 +123,44 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             "UPDATE chat_history SET text = ? WHERE id = (SELECT MAX(id) FROM chat_history WHERE session_id = ? AND role = 'amika')",
             (f"{heard} {INTERRUPTED_MARK}".strip(), session_id))
 
+    async def watch_tools(queue: asyncio.Queue) -> None:
+        """What her helpers do while this turn runs: a job that starts or moves on becomes a `tool` event and a
+        "tool" status line, a newly parked call an `approval`. What was already there when the turn began is not
+        repeated. Only names, states and the helper's own step line, cleaned as on GET /jobs; never tool arguments
+        beyond the approval's own detail line, never her reasoning."""
+        from .approvals import call_approval, job_approvals
+        from .jobs import to_job
+        from .openamika_tools import BrainUnavailable
+
+        tools = ctx.state.get("brain_tools")
+        if tools is None or getattr(tools, "mode", "mock") == "mock":
+            return
+        jobs_seen: Optional[dict] = None
+        approvals_seen: set[str] = set()
+        while True:
+            try:
+                status = await tools.status()
+            except BrainUnavailable:
+                return
+            tz, stamp = ctx.now().tzinfo, ctx.now().isoformat(timespec="seconds")
+            jobs = [to_job(j, tz) for j in status["jobs"]]
+            approvals = [call_approval(p, tz, stamp) for p in status["pending"]] + [a for _, a in job_approvals(status["jobs"], tz, stamp)]
+            first = jobs_seen is None
+            jobs_seen = jobs_seen or {}
+            for job in jobs:
+                key, shown = (job.server, job.id), (job.state, job.step)
+                if not first and jobs_seen.get(key) != shown:
+                    line = job.step or job.task
+                    queue.put_nowait(("tool", {"job_id": job.id, "server": job.server, "state": job.state, "line": line}))
+                    if job.state == "running":
+                        queue.put_nowait(("status", {"phase": "tool", "detail": line}))
+                jobs_seen[key] = shown
+            for approval in approvals:
+                if not first and approval.id not in approvals_seen:
+                    queue.put_nowait(("approval", approval.model_dump()))
+                approvals_seen.add(approval.id)
+            await asyncio.sleep(TOOLS_POLL_S)
+
     async def whole_reply(text: str, line: str, session_id: str) -> AsyncIterator[tuple[str, dict]]:
         """A client without `talk_stream` (mock): the same events from `talk()`, which also keeps the history."""
         yield "status", {"phase": "thinking", "detail": ""}
@@ -156,6 +197,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         if streamed:
             remember(session_id, "user", text)
         task = asyncio.get_running_loop().create_task(pump())
+        tools_task = asyncio.get_running_loop().create_task(watch_tools(queue)) if streamed else None
         first_audio_ms: Optional[float] = None
         finished = False
         gone: asyncio.Event = request.scope.get(GONE) or asyncio.Event()
@@ -214,6 +256,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 yield encode(event, data)
         finally:
             hung_up.cancel()
+            if tools_task is not None:
+                tools_task.cancel()
             if not task.done():
                 task.cancel()
                 try:

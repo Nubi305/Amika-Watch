@@ -1,0 +1,3 @@
+event: done
+data: {"text":"Hi! It is","audio_base64":null,"audio_format":"pcm16_24k_mono","avatar_state":"idle","fallback":false,"error":"interrupted","emotion":"casual_smile","timing":{"brain_ms":1830.2}}
+

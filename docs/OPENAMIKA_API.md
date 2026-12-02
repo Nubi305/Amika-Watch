@@ -277,4 +277,10 @@ only); `tts` runs from her first voice request to the last audio, so it overlaps
   (which then ends as "Amika is thinking…" at the timeout): one brain, one conversation.
 - Her word map (`config/word_replace.json`, e.g. how she pronounces his name) and her 【SFX】 sounds are not applied
   to Watch audio.
-- Interrupting her (spec 18.2 Stop → `my_partial`) is not built.
+- Interrupting her (spec 18.2 Stop → `my_partial`) is built in the Bridge (v1.5 streaming, `bridge/streaming.py`,
+  `bridge/interruption.py`), tested against fakes and the stand-in only. Her brain has no stop message: the Bridge
+  ends its own turn at once, sends nothing, and puts `my_partial` (her last ~4 words he heard, estimated from what
+  was sent and `played_ms`) on the next `message`. A new `message` cancels a turn that is not yet protected. Voice
+  already asked of her voice server for later sentences cannot be cancelled; the Bridge drops it.
+- Streamed turns: `protect` goes out when her first sentence goes to the client, `speech_done` after `done`. Only
+  `surface_done` / `deep_done` are read; `surface_chunk` / `deep_chunk` are not parsed (they can carry thoughts).

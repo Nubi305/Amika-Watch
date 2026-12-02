@@ -43,8 +43,15 @@ packages are pinned in `testkit/requirements.txt`. Everything runs on CPU.
 - **(c) timing:** every turn's Server-Timing has stt, brain and tts; the mean of each and the whole turn are in the
   scorecard. Speed is judged only against a generous ceiling (`TALK_LOOP_CEILING_S`, default 45 s per turn).
 - **(d) barge-in:** the user speaks again while the first reply is still being made, and the app gives up on the first
-  request. The Bridge runs one turn at a time today, so the second turn waits for the first and then gets its own
-  answer; the check is that it is answered correctly and the Bridge stays up.
+  request. Since v1.5 streaming the first turn gives way at once (`LiveOpenAmika._preempt`): the second turn is
+  answered correctly without waiting behind it, and the Bridge stays up.
+- **(f) streamed talk:** three spoken lines through `POST /audio` and again through `POST /audio/stream`. The stream
+  must end in `done`, every sentence must carry audio, the sentences together must be the reply, and the audio must
+  be real speech matching it. The scorecard keeps when the first audio reached the client for both
+  (`f_first_voice_simulated`).
+- **(g) Stop and talking over her:** `POST /talk/stop` while a streamed turn is being made must end the stream within
+  500 ms with `error: "interrupted"`; a second streamed turn sent 1.5 s into a first is answered with voice, and the
+  first ends as interrupted (`g_stop_and_barge_in_simulated`).
 - **(e) brain down:** a TCP "cable" sits between the Bridge and her brain. The test pulls it mid-conversation:
   `/talk` and `/audio` give the documented fallback ("Amika is sleeping, Bridge is up but brain is down", 503,
   avatar sad), `/health` says `openamika: down`; the cable goes back in and the next turn is answered. Her brain is
@@ -56,6 +63,20 @@ packages are pinned in `testkit/requirements.txt`. Everything runs on CPU.
 The scorecard (JSON and Markdown) is printed at the end, written to `TALK_LOOP_SCORECARD` (default
 `testkit/.cache/scorecard.json`) and, in CI, added to the job summary and uploaded as the `talk-loop-scorecard`
 artifact.
+
+## Streaming, before and after (simulated)
+
+Simulated: the stand-in's small models on a 4-core cloud CPU, one run each, clock started when the request goes out.
+Not measured on OpenAmika, on a PC with a GPU, or on a Watch (no relay, no playback start).
+
+| | before (b0703fe) | after (v1.5 streaming) |
+|---|---|---|
+| second spoken turn while the first is in flight (d), total | 18.1 s | 4.5 s |
+| first voice at the client: greeting / hobby / weather | 6.4 / 6.1 / 8.4 s (`/audio`, whole reply; same run as "after") | 4.5 / 5.0 / 6.5 s (`/audio/stream`) |
+| Stop to end of stream (g) | no Stop | 18 ms |
+
+The stand-in's brain, like OpenAmika's `surface_done`, hands over the whole reply at once, so the gain is the voice
+for sentences after the first (2-3 sentences here); speech to text and her thinking are the same in both columns.
 
 ## Run it locally against the stand-in
 

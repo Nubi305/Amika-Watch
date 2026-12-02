@@ -328,3 +328,68 @@ def test_alerts_and_scheduled_task_fixtures_match_the_bridge(settings, log_dir, 
     run = client.post("/scheduled-tasks/builtin-daily-summary/run", headers=auth).json()
     run["delivery"]["alert_id"] = "al-fixture-run"
     check("scheduled_task_run_response.json", run)
+
+
+# v1.5 streaming (bridge/streaming.py): the raw event streams, parsed by AmikaCore's StreamEvents.
+def _short_audio(raw: str) -> str:
+    """The stream as the Bridge sent it, with each sentence's audio cut to 64 base64 characters."""
+    from bridge.streaming import encode
+
+    out = []
+    for block in raw.split("\n\n"):
+        if not block.startswith("event: "):
+            continue
+        head, data = block.split("\n", 1)
+        body = normalize("", json.loads(data[len("data: "):]))
+        if "first_audio_ms" in body.get("timing", {}):
+            body["timing"]["first_audio_ms"] = 5.0  # a real clock reading; fixed so the fixture is stable
+        out.append(encode(head[len("event: "):], body).decode())
+    return "".join(out)
+
+
+def check_text(name: str, text: str) -> None:
+    path = FIXTURES / name
+    if UPDATE or not path.exists():
+        path.write_text(text, encoding="utf-8")
+        if not UPDATE:
+            pytest.fail(f"{name} did not exist; written. Run again.")
+        return
+    assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1"
+
+
+def test_stream_fixtures_match_the_bridge(client, auth):
+    from bridge.schemas import Approval, TalkResponse
+    from bridge.streaming import StopRequest, StopResponse, encode
+
+    talk = json.loads((FIXTURES / "talk_request.json").read_text())
+    r = client.post("/talk/stream", json=talk, headers=auth)
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
+    check_text("talk_stream_mock.sse", _short_audio(r.text))
+    # One of every event the live Bridge sends (tests/test_streaming.py proves it sends them), in the Bridge's own
+    # encoding, with a keep-alive comment in between.
+    approval = Approval(id="call-p9", source="openamika_call", title="gmail: send_email", detail="to: sam@example.com",
+                        server="gmail", risk="high", created_at="2026-12-01T15:00:00-05:00")
+    done = {**TalkResponse(text="Hi! It is three o'clock.", avatar_state="happy", emotion="casual_smile").model_dump(),
+            "transcript": "What time is it?", "timing": {"stt_ms": 412.5, "brain_ms": 1830.2, "tts_ms": 950.0, "first_audio_ms": 1502.3}}
+    events = [("transcript", {"text": "What time is it?"}), ("status", {"phase": "thinking", "detail": ""}),
+              ("tool", {"job_id": "j-new", "server": "hermes", "state": "running", "line": "Reading reviews"}),
+              ("status", {"phase": "tool", "detail": "Reading reviews"}), ("approval", approval.model_dump()),
+              ("text", {"delta": "Hi!"}), ("status", {"phase": "speaking", "detail": ""}),
+              ("sentence", {"index": 0, "text": "Hi!", "emotion": "casual_smile", "avatar_state": "happy",
+                            "audio_base64": base64.b64encode(b"\x01\x00" * 24).decode()}),
+              ("text", {"delta": " It is three o'clock."}),
+              ("sentence", {"index": 1, "text": "It is three o'clock.", "emotion": "casual_smile", "avatar_state": "happy"}),
+              ("done", done)]
+    text = "".join(encode(e, d).decode() for e, d in events[:6]) + ": keepalive\n\n" + "".join(encode(e, d).decode() for e, d in events[6:])
+    check_text("talk_stream_live.sse", text)
+    check_text("talk_stream_error.sse", encode("status", {"phase": "thinking", "detail": ""}).decode()
+               + encode("error", {"error": "openamika_down", "fallback_text": "Amika is sleeping, Bridge is up but brain is down"}).decode())
+    interrupted = {**TalkResponse(text="Hi! It is", avatar_state="idle", error="interrupted", emotion="casual_smile").model_dump(),
+                   "timing": {"brain_ms": 1830.2}}
+    check_text("talk_stream_interrupted.sse", encode("done", interrupted).decode())
+    stop = {"session_id": talk["session_id"], "played_ms": 1200}
+    StopRequest.model_validate(stop)
+    check("talk_stop_request.json", stop)
+    r = client.post("/talk/stop", json=stop, headers=auth)
+    assert r.status_code == 200 and StopResponse.model_validate(r.json())
+    check("talk_stop_response.json", r.json())
