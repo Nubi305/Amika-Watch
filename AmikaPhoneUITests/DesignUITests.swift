@@ -67,7 +67,7 @@ final class DesignUITests: XCTestCase {
         for tab in tabs {
             app.tabBars.buttons[tab].tap()
             AuditRules.settle(app)
-            let tabBar = app.tabBars.firstMatch.frame
+            let tabBar = AuditRules.tabBarFrame(app)
             // The same rules as the light audit (AuditRules.swift), so both modes judge alike.
             try app.performAccessibilityAudit { issue in
                 AuditRules.handle(issue, prefix: "AUDIT-DARK", screen: tab, tabBar: tabBar)

@@ -68,7 +68,7 @@ naming the SPEC_STATUS row, not a red test; the skip text says what is missing.
 | File | Flow | Spec | State |
 |---|---|---|---|
 | `AmikaPhoneUITests/DigestReplyUITests.swift` | Digest -> thread -> Reply -> Send asks for a confirmation; Cancel sends nothing | 23.1-j, 13.4, 18.3 | Skips: no digest rows without a Bridge (no mock digest on screen, no mock Bridge in CI) |
-| `AmikaPhoneUITests/DynamicTypeUITests.swift` | Home and Digest at the largest accessibility text size; Apple's Dynamic Type audit printed as `AUDIT-DYNTYPE` lines | 16.9, 21.7, 23.1-k | Runs |
+| `AmikaPhoneUITests/DynamicTypeUITests.swift` | (design's, D-46, replaced ci-guards' version) every screen's key text reachable at default and largest text size; Apple's text-clipped audit fails on any issue | 16.9, 21.7, 23.1-k | Runs |
 | `AmikaPhoneUITests/ReduceMotionUITests.swift` | With Reduce Motion on, two pictures of Amika 1.5 s apart are identical | 21.7 | Skips unless the simulator has Reduce Motion on (no launch argument turns it on) |
 | `AmikaWatchUITests/WatchReplyUITests.swift` | Digest -> thread -> Send -> "Yes" -> queued for the iPhone | 23.1-j, 13.4, 18.3 | Skips: the Watch gets its digest only from the iPhone |
 | `AmikaWatchUITests/TalkStopUITests.swift` | Talk -> Listening -> Stop -> "Tap to Talk" -> Back -> Home | 13.10, 4.6 | Runs |

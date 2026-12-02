@@ -72,17 +72,21 @@ jobs:
       - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main --cov-fail-under=80
       - run: python -m pytest .github/scripts -q -p no:cacheprovider  # CI tools' own tests (ci_summary)
       - run: python3 .github/scripts/lint_plists.py
+      - run: python3 .github/scripts/lint_isolation.py  # framework callbacks from @MainActor code are @Sendable (docs/ISOLATION.md)
       - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
         run: |
           cd amika-watch-bridge && bandit -q -r bridge main.py -b bandit-baseline.json
           pip-audit -r requirements.txt
-      - name: "Art tests (no models; torch and diffusers are stubbed)"
-        run: pip install pillow==13.0.0 pytest==9.1.1 && python -m pytest art -q
+      - name: "Art tests (no models: torch, diffusers and THA3 are stubbed or faked)"
+        run: pip install pillow==13.0.0 numpy==2.5.5 pytest==9.1.1 && python -m pytest art -q
 
   apple:
     needs: changes
-    if: needs.changes.outputs.apple == 'true'
-    runs-on: macos-26
+    # macOS runners are the bottleneck: on a push only the lead and main use them (any branch: run it by hand).
+    if: needs.changes.outputs.apple == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg' || github.event_name != 'push')
+    # D-61: macos-15 carries Xcode 26.3 (iOS/watchOS 26.2 SDKs), the newest Xcode the user's Mac (macOS Sequoia, no
+    # Tahoe) can run, so CI builds with the user's toolchain. These runners also start much sooner than macos-26.
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -109,7 +113,7 @@ jobs:
           set -o pipefail
           mkdir -p build
           xcodebuild test -scheme AmikaPhone -destination "id=$IPHONE" -resultBundlePath build/ios.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -600
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE" | head -600
       - name: watchOS build + UI tests
         if: always()
         run: |
@@ -118,7 +122,7 @@ jobs:
           # Boot first: the first launch on a cold watchOS simulator times out ("Failed to get launch progress").
           xcrun simctl bootstatus "$WATCH" -b
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -400
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE" | head -400
       - name: watchOS design screenshots on Ultra
         if: always()
         run: |
@@ -179,7 +183,8 @@ jobs:
   # run; it goes green by itself the day a pong comes back. The real numbers come from Lab check 1 on devices.
   silero-vad:
     needs: changes
-    if: needs.changes.outputs.vad == 'true'
+    # macOS runners are the bottleneck: on a push only the lead and main use them (any branch: run it by hand).
+    if: needs.changes.outputs.vad == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg' || github.event_name != 'push')
     # The Watch's speech gate model (docs/ALWAYS_LISTENING.md "Speech gate"): converts Silero VAD (MIT) again from the
     # pinned, hash-locked wheels and fails unless it matches the committed AmikaWatch/Models/SileroVAD.mlpackage.
     # macOS arm64: CPU-only torch wheels on PyPI, and Core ML runs here, so the converted model is checked too.
@@ -195,7 +200,8 @@ jobs:
 
   wc-pair:
     needs: changes
-    if: needs.changes.outputs.experiments == 'true'
+    # macOS runners are the bottleneck: on a push only the lead and main use them (any branch: run it by hand).
+    if: needs.changes.outputs.experiments == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg' || github.event_name != 'push')
     runs-on: macos-26
     timeout-minutes: 45
     continue-on-error: true
@@ -406,7 +412,8 @@ jobs:
 
   install-macos:
     needs: changes
-    if: needs.changes.outputs.installer == 'true'
+    # macOS runners are the bottleneck: on a push only the lead and main use them (any branch: run it by hand).
+    if: needs.changes.outputs.installer == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg' || github.event_name != 'push')
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -468,3 +475,28 @@ jobs:
           ./resideload.sh --remove-agent
           test ! -e "$AGENT"
           if launchctl list | grep -q com.amika.resideload; then echo "resideload agent still loaded"; exit 1; fi
+
+  latency:
+    # Latency lab (docs/PERF.md): the real Bridge with a slow fake OpenAmika, driven by AmikaSim over a simulated
+    # Watch<->iPhone link with no jitter and seeded loss, so it is not flaky. Fails when time-to-first-voice p50
+    # passes perf/budget.json (+ its stated tolerance) or a turn never plays. Simulated, not measured on devices.
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: "Isolation harness (docs/ISOLATION.md): the old callback shape traps, the fixed one runs"
+        run: cd testkit/IsolationHarness && swift test
+      - name: Bridge venv
+        run: |
+          apt-get update -qq && apt-get install -y -qq python3-venv curl > /dev/null
+          python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q -r amika-watch-bridge/requirements.txt
+      - name: Build AmikaSim
+        run: cd AmikaCore && swift build -c release --product AmikaSim
+      - name: Run the lab and check the budget
+        run: |
+          /tmp/venv/bin/python tools/sim_bridge.py --port 8765 > /tmp/lab-bridge.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8765/health > /dev/null && break; sleep 1; done
+          AmikaCore/.build/release/AmikaSim --profile ci --runs 5 --out ci.json
+          AmikaCore/.build/release/AmikaSim --profile ci-lossy --runs 5 --out ci-lossy.json
+          python3 tools/latency_report.py ci.json ci-lossy.json --check perf/budget.json

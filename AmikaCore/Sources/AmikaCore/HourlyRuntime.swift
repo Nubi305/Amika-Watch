@@ -85,7 +85,43 @@ public enum HourlyRuntime {
 
     /// The notification's text: the clip's line when there is one (what she will say), else M3's body.
     public static func body(for notification: HourlyNotification, clips: [HourlyClipMeta]) -> String {
-        clip(for: notification.fireDate, in: clips).map(\.text) ?? notification.body
+        // A spare clip only says the time: the text keeps what M3's plan has to show (the digest hint).
+        guard let clip = clip(for: notification.fireDate, in: clips), !isTimeOnly(clip) else { return notification.body }
+        return clip.text
+    }
+
+    // MARK: spare clips for when the Bridge cannot be reached (D-52: the PC is a laptop, and it sleeps)
+
+    /// `digestId` of a spare clip: her voice saying only the time ("It's 4pm."), rendered hours ahead while the
+    /// Bridge is awake. At :45 the clip with the digest replaces it; if the Bridge is asleep by then, the spare is
+    /// what the Watch plays and what the iPhone's hourly sounds like, so she still speaks the hour in her own voice.
+    public static let timeOnlyDigestId = "time_only"
+    public static func isTimeOnly(_ clip: HourlyClipMeta) -> Bool { clip.digestId == timeOnlyDigestId }
+    /// How far ahead spares are kept, and how many are asked of the Bridge in one pass (her voice server renders one
+    /// at a time; the rest come on the next passes).
+    public static let spareHoursAhead = 12
+    public static let sparesPerPass = 3
+
+    public struct SpareClip: Sendable, Equatable {
+        public var hour: Date
+        public var text: String
+    }
+
+    /// The spare clips to render now: the next planned hours (at most `ahead`) where her voice would be heard and
+    /// no clip of any kind exists, soonest first, at most `limit`. None when she does not say the time.
+    public static func spareClipsToRender(now: Date, calendar: Calendar, clock: HourClock, settings: AmikaSettings,
+                                          mute: HourlyMute?, existing: [HourlyClipMeta], ahead: Int = spareHoursAhead,
+                                          limit: Int = sparesPerPass) -> [SpareClip] {
+        guard settings.hourlyTimeVoice else { return [] }
+        let notes = HourlyNotificationPlan.notifications(after: now, hours: ahead, calendar: calendar, clock: clock,
+                                                         settings: settings, mute: mute, digest: nil)
+        return notes.filter { note in
+            speaks(note, calendar: calendar, settings: settings, mute: mute, conditions: DeviceConditions())
+                && clip(for: note.fireDate, in: existing) == nil
+        }.prefix(limit).map { note in
+            SpareClip(hour: note.fireDate, text: TimeText.hourlyAnnouncement(at: note.fireDate, calendar: calendar, clock: clock,
+                                                                             includeTime: true, digestSummary: nil))
+        }
     }
 
     /// Clip files to delete: played (past the grace time), replaced by a newer clip for the same hour, or for an
@@ -104,14 +140,15 @@ public enum HourlyRuntime {
     }
 
     /// The hour the iPhone should render a clip for now, if any: the next hour M3's plan notifies, if her voice
-    /// would be heard then and no clip for it exists yet. Rendered once per hour.
+    /// would be heard then and no clip for it exists yet (a spare, time-only clip does not count: the line with the
+    /// digest replaces it). Rendered once per hour.
     public static func hourToRender(now: Date, calendar: Calendar, settings: AmikaSettings, mute: HourlyMute?,
                                     existing: [HourlyClipMeta]) -> Date? {
         let slot = HourlyNotificationPlan.plan(after: now, hours: 1, calendar: calendar, clock: .twentyFour, settings: settings,
                                                mute: mute, digest: nil).first
         guard let note = slot?.notification,
               speaks(note, calendar: calendar, settings: settings, mute: mute, conditions: DeviceConditions()),
-              clip(for: note.fireDate, in: existing) == nil else { return nil }
+              clip(for: note.fireDate, in: existing).map(isTimeOnly) ?? true else { return nil }
         return note.fireDate
     }
 

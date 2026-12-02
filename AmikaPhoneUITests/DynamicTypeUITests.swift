@@ -1,46 +1,6 @@
 // Runs on the macOS CI runner (.github/workflows/ci.yml); not compiled in the Linux container.
 import XCTest
 
-<<<<<<< HEAD
-/// Spec 16.9, 21.7, 23.1-k (ci-guards, docs/TESTING.md): Home and Digest at the largest accessibility text size still
-/// show their content and keep the tab bar usable. Apple's Dynamic Type audit runs too; its issues are printed as
-/// AUDIT-DYNTYPE lines for the design session and do not fail this test (the main audit in LookUITests does).
-final class DynamicTypeUITests: XCTestCase {
-    private func launchLargest() -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITest", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        app.launch()
-        return app
-    }
-
-    private func screenshot(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
-
-    func testHomeAndDigestAtTheLargestTextSize() throws {
-        let app = launchLargest()
-        XCTAssertTrue(app.descendants(matching: .any)["amikaFace"].firstMatch.waitForExistence(timeout: 10),
-                      "Home must still show Amika at the largest text size")
-        screenshot(app, "phone-home-axxxl")
-        for tab in ["Amika", "Chat", "Digest", "Camera", "Settings"] {
-            XCTAssertTrue(app.tabBars.buttons[tab].isHittable, "tab \(tab) must stay tappable at the largest text size")
-        }
-        app.tabBars.buttons["Digest"].tap()
-        let search = app.descendants(matching: .any)["Search messages"].firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 10), "Digest must still show its search field")
-        screenshot(app, "phone-digest-axxxl")
-        for tab in ["Amika", "Digest"] {
-            app.tabBars.buttons[tab].tap()
-            try app.performAccessibilityAudit(for: .dynamicType) { issue in
-                let element = issue.element
-                print("AUDIT-DYNTYPE [\(tab)] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' | \(issue.detailedDescription)")
-                return true  // reported, not failing (see the class comment)
-            }
-        }
-=======
 /// D-46: instead of Apple's "partially unsupported" Dynamic Type warning, check the real thing. At the largest
 /// accessibility text size each screen's key text exists and can be scrolled into reach, and Apple's
 /// text-clipped audit finds nothing on the screen (no ignore rules for that one). The default size is checked for
@@ -99,10 +59,10 @@ final class DynamicTypeUITests: XCTestCase {
         for key in keys {
             switch key.screen {
             case "Lab":
-                app.tabBars.buttons["Settings"].tap()
+                openSettingsRoot(app)
                 XCTAssertTrue(tapAfterScrolling(app, app.buttons["labLink"]), "Lab: link not reachable in Settings at \(sizeName)")
             case "Pair":
-                app.tabBars.buttons["Settings"].tap()  // tapping the selected tab pops Lab back to Settings
+                openSettingsRoot(app)  // Lab hides the tab bar, so go Back first
                 XCTAssertTrue(tapAfterScrolling(app, app.buttons["pairBridgeButton"]),
                               "Pair: button not reachable in Settings at \(sizeName)")
                 let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -112,7 +72,7 @@ final class DynamicTypeUITests: XCTestCase {
                     break
                 }
             default:
-                app.tabBars.buttons[key.screen].tap()
+                XCTAssertTrue(tapTab(app, key.screen), "\(key.screen): tab not reachable at \(sizeName)")
             }
             if contentSize != nil { auditClipped(app, screen: key.screen, at: "top") }
             let element = key.query(app)
@@ -143,22 +103,51 @@ final class DynamicTypeUITests: XCTestCase {
         for text in clipped.items { XCTFail("\(screen): text clipped at accessibilityXXXL (\(place)): '\(text)'") }
     }
 
+    /// Taps a tab. The bar minimises when a screen scrolls down (tabBarMinimizeBehavior), so scroll back up first
+    /// if its button isn't hittable.
+    @discardableResult
+    private func tapTab(_ app: XCUIApplication, _ name: String) -> Bool {
+        let button = app.tabBars.buttons[name]
+        for _ in 0..<4 where !(button.exists && button.isHittable) { app.swipeDown() }
+        guard button.exists && button.isHittable else { return false }
+        button.tap()
+        return true
+    }
+
+    /// Back to the Settings list: Back out of a pushed screen that hides the tab bar (Lab), then the Settings tab.
+    private func openSettingsRoot(_ app: XCUIApplication) {
+        for _ in 0..<2 where !app.tabBars.firstMatch.exists {
+            let back = app.navigationBars.buttons.element(boundBy: 0)
+            if back.exists { back.tap() }
+            _ = app.tabBars.firstMatch.waitForExistence(timeout: 2)
+        }
+        tapTab(app, "Settings")
+        tapTab(app, "Settings")  // tapping the selected tab pops any pushed screen back to the list
+    }
+
     private final class Collected: @unchecked Sendable {  // only touched on the test's thread
         var items: [String] = []
     }
 
     /// Scrolls until the element exists and is hittable. Lists build rows lazily, so a bottom row may not
     /// exist until scrolled to: scroll first, don't wait for existence first (as DesignUITests' theme picker).
+    /// "Reached" = exists and its centre is inside the window (static texts and headers are often not hittable).
     private func scrollIntoReach(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
         _ = element.waitForExistence(timeout: 3)
-        for _ in 0..<12 where !(element.exists && element.isHittable) { app.swipeUp() }
-        return element.exists && element.isHittable
+        let window = app.windows.firstMatch.frame
+        func visible() -> Bool {
+            guard element.exists else { return false }
+            let f = element.frame
+            return !f.isEmpty && window.contains(CGPoint(x: f.midX, y: f.midY))
+        }
+        for _ in 0..<12 where !visible() { app.swipeUp() }
+        return visible()
     }
 
     private func tapAfterScrolling(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
         guard scrollIntoReach(app, element) else { return false }
+        for _ in 0..<3 where !element.isHittable { app.swipeUp() }  // e.g. still under the floating tab bar
         element.tap()
         return true
->>>>>>> 58823619a4791def17f45902c6449d1701cc576d
     }
 }
