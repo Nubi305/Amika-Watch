@@ -59,6 +59,8 @@ final class WatchViewModel {
     private var replyText = ""
     private var replyFallback = false
     private var replyHasAudio = false
+    /// The iPhone is saying this reply (docs/VOICE.md, spec 13.8): shown here, not played. Set by every chunk.
+    private var replySpokenOnPhone = false
     private var lookId = ""
     private var ticker: Timer?
 
@@ -234,6 +236,7 @@ final class WatchViewModel {
     private func handle(_ message: WCMessage) {
         switch message {
         case .talkReply(let r) where r.id == talkId:
+            replySpokenOnPhone = r.spokenOnPhone
             if !r.textChunk.isEmpty { replyText += r.textChunk }
             if !r.textChunk.isEmpty { streaming.append(r.textChunk) }  // #4: shown as it arrives
             if r.textIsFinal { streaming.finish(fullText: replyText) }
@@ -580,7 +583,8 @@ extension WatchViewModel {
 
     /// Whether this reply is heard: the Voice setting, and never in a quiet-hours wake turn.
     var replyVoice: ReplyVoice {
-        ReplyVoice(voiceSetting: settings.voice, quietWakeTurn: alwaysListening.mutedVoiceForQuietTurn)
+        ReplyVoice(voiceSetting: settings.voice, quietWakeTurn: alwaysListening.mutedVoiceForQuietTurn,
+                   spokenOnPhone: replySpokenOnPhone)
     }
 
     private func endQuietWakeTurn() {

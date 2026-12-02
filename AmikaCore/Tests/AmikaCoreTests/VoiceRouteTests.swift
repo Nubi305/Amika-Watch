@@ -295,3 +295,48 @@ struct VoiceSettingsAndLabTests {
         #expect(!LabCheck.voiceAtHour.instruction.isEmpty && !LabCheck.batteryCompanion.instruction.isEmpty)
     }
 }
+
+@Suite("Voice at :00: Talk answers on the iPhone when it is the speaker (spec 13.8)")
+struct TalkVoiceTests {
+    private func reply(spokenOnPhone: Bool) -> TalkReplyChunk {
+        var r = TalkReplyChunk(id: "t", sessionId: "s", textChunk: "Hi", textIsFinal: true, audioChunk: Data([1, 2]),
+                               audioChunkIndex: 0, audioTotalChunks: 1, audioIsFinal: true, avatarState: "happy",
+                               fallback: false, error: "", timestamp: 1)
+        r.spokenOnPhone = spokenOnPhone
+        return r
+    }
+
+    @Test func spokenOnPhoneTravelsAndIsAbsentWhenFalse() {
+        let on = WCMessage.talkReply(reply(spokenOnPhone: true))
+        #expect(on.dictionary()["spoken_on_phone"] as? Bool == true)
+        #expect(WCMessage(dictionary: on.dictionary()) == on)
+        let off = WCMessage.talkReply(reply(spokenOnPhone: false))
+        #expect(off.dictionary()["spoken_on_phone"] == nil)  // an older Watch sees the same message as before
+        #expect(WCMessage(dictionary: off.dictionary()) == off)
+    }
+
+    @Test func theWatchShowsButDoesNotPlayAReplyTheIPhoneSays() {
+        let v = ReplyVoice(voiceSetting: true, spokenOnPhone: true)
+        #expect(!v.speaks && v.endsWithText && v.playable([Data([1])]).isEmpty)
+        #expect(ReplyVoice(voiceSetting: true).speaks)
+    }
+
+    @Test func theIPhoneSpeaksOnlyAsTheSpeakerWithVoiceOnAndOutsideQuietHours() {
+        let cal = newYork()
+        let noon = at(2026, 12, 1, 12, 0)
+        let night = at(2026, 12, 1, 23, 30)
+        var s = AmikaSettings()
+        #expect(TalkVoice.phoneSpeaks(speaker: .phone, settings: s, now: noon, calendar: cal))
+        #expect(!TalkVoice.phoneSpeaks(speaker: .watch, settings: s, now: noon, calendar: cal))
+        #expect(!TalkVoice.phoneSpeaks(speaker: .phone, settings: s, now: night, calendar: cal))
+        #expect(!TalkVoice.phoneSpeaks(speaker: .phone, settings: s, now: noon, calendar: cal, quietWakeTurn: true))
+        s.voice = false
+        #expect(!TalkVoice.phoneSpeaks(speaker: .phone, settings: s, now: noon, calendar: cal))
+    }
+
+    @Test func aWatchOnItsChargerMakesTheIPhoneTheSpeaker() {
+        let now = at(2026, 12, 1, 12, 0)
+        let charging = WatchStateReport(id: "r", timestamp: now.timeIntervalSince1970 - 60, charging: true, batteryLevel: 0.5)
+        #expect(HourlyRuntime.speaker(watchPaired: true, watchAppInstalled: true, lastReport: charging, now: now) == .phone)
+    }
+}

@@ -347,6 +347,9 @@ final class PhoneModel {
         defer { lab.talkRelayed(id) }
         petReplied(mood: AvatarState(bridge: reply.avatarState),
                    speakingFor: Double(reply.audio?.count ?? 0) / Double(AudioFormat.bytesPerSecond))
+        // Voice at :00 (docs/VOICE.md, spec 13.8): while the iPhone is the speaker it says the reply, the Watch shows it.
+        let onPhone = PhoneTalkVoice.phoneSpeaks(settings: settings)
+        if onPhone { PhoneTalkVoice.shared.say(reply, speed: settings.voiceSpeed) }
         let chunks = AudioChunker.split(reply.audio ?? Data())
         let total = chunks.count
         let now = Date().timeIntervalSince1970
@@ -355,15 +358,18 @@ final class PhoneModel {
                                       audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true,
                                       avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error, timestamp: now)
             only.mode = mode
+            only.spokenOnPhone = onPhone
             connectivity.send(.talkReply(only))
             return
         }
         for (index, chunk) in chunks.enumerated() {
-            connectivity.send(.talkReply(TalkReplyChunk(id: id, sessionId: sessionId, textChunk: index == 0 ? reply.text : "",
-                                                        textIsFinal: index == 0, audioChunk: chunk, audioChunkIndex: index,
-                                                        audioTotalChunks: total, audioIsFinal: index == total - 1,
-                                                        avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error,
-                                                        timestamp: now)))
+            var part = TalkReplyChunk(id: id, sessionId: sessionId, textChunk: index == 0 ? reply.text : "",
+                                      textIsFinal: index == 0, audioChunk: chunk, audioChunkIndex: index,
+                                      audioTotalChunks: total, audioIsFinal: index == total - 1,
+                                      avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error,
+                                      timestamp: now)
+            part.spokenOnPhone = onPhone
+            connectivity.send(.talkReply(part))
         }
     }
 

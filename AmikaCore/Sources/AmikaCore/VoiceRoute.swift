@@ -335,3 +335,17 @@ public enum VoiceLab {
         return LabResult.number(.batteryCompanion, run.drainPerHour, samples: run.samples.count, label: run.label, at: now)
     }
 }
+
+// MARK: - Talk and Look answers on the iPhone (spec 13.8, 22.4-d)
+
+/// Whether the iPhone says a reply out loud itself. The iPhone speaks the hourly when it is the speaker
+/// (`HourlyRuntime.speaker`: Watch on its charger, not paired, no Watch app, or silent for 2 h); a Talk reply that
+/// arrives then is said on the iPhone too, and the Watch only shows it (`TalkReplyChunk.spokenOnPhone`).
+/// Never with Voice off or in quiet hours ("no voice at night", spec 13), never in a quiet-hours wake turn.
+public enum TalkVoice {
+    public static func phoneSpeaks(speaker: HourlySpeaker, settings: AmikaSettings, now: Date, calendar: Calendar,
+                                   quietWakeTurn: Bool = false) -> Bool {
+        guard speaker == .phone, settings.voice, !quietWakeTurn else { return false }
+        return !settings.quietHours.contains(now, calendar: calendar)
+    }
+}
