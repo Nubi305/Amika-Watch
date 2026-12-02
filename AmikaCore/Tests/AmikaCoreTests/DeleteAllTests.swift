@@ -70,6 +70,24 @@ struct DeleteAllTests {
         #expect(DeleteAll.forceWarning.contains("stops") && DeleteAll.forceWarning.contains("wipes her memory"))
     }
 
+    @Test func anIdeaFromBeforeTheWipeIsDroppedAndOneDuringItWaits() {
+        // Re-review note 2: a Quick Idea arriving while the iPhone deletes everything.
+        let pressed = Date(timeIntervalSince1970: 1000)
+        #expect(DeleteAll.arrival(ofIdeaMadeAt: Date(timeIntervalSince1970: 990), wipeStartedAt: pressed, wiping: true) == .drop)
+        #expect(DeleteAll.arrival(ofIdeaMadeAt: Date(timeIntervalSince1970: 990), wipeStartedAt: pressed, wiping: false) == .drop)
+        #expect(DeleteAll.arrival(ofIdeaMadeAt: Date(timeIntervalSince1970: 1005), wipeStartedAt: pressed, wiping: true) == .hold)
+        #expect(DeleteAll.arrival(ofIdeaMadeAt: Date(timeIntervalSince1970: 1005), wipeStartedAt: pressed, wiping: false) == .forward)
+        #expect(DeleteAll.arrival(ofIdeaMadeAt: Date(timeIntervalSince1970: 5), wipeStartedAt: nil, wiping: false) == .forward)
+    }
+
+    @Test func aClipMadeBeforeAWipeDoneOnTheWatchIsDropped() {
+        // Re-review note 4: an hourly clip still in transfer when the Watch wiped.
+        #expect(DeleteAll.isFromBeforeWipe(99, wipedAt: 100))
+        #expect(!DeleteAll.isFromBeforeWipe(101, wipedAt: 100))
+        #expect(!DeleteAll.isFromBeforeWipe(1, wipedAt: nil))
+        #expect(DeleteAll.keptKeys.isSuperset(of: [DeleteAll.handledKey, DeleteAll.handledAtKey]))
+    }
+
     @Test func deleteAnywaySendsForce() async throws {
         let body = #"{"deleted": true, "counts": {}, "openamika_memory": "wiped", "openamika_backup_id": "b", "error": ""}"#
         let transport = FakeTransport([HTTPResponse(status: 200, body: Data(body.utf8))])

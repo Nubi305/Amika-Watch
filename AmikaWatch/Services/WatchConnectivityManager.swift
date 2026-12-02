@@ -136,7 +136,9 @@ extension WatchConnectivityManager: WCSessionDelegate {
 
     /// An hourly voice clip from the iPhone (docs/HOURLY.md). The file is gone once this returns: keep it now.
     nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        let wipedAt = UserDefaults.standard.object(forKey: DeleteAll.handledAtKey) as? TimeInterval
         guard let meta = HourlyClipMeta(dictionary: file.metadata ?? [:]), HourlyRuntime.isSpoken(meta),  // no chimes (review B1)
+              !DeleteAll.isFromBeforeWipe(meta.timestamp, wipedAt: wipedAt),  // made before a Delete All done here
               HourlyVoiceClips.keepIncoming(file.fileURL, meta: meta) else { return }
         Task { @MainActor in
             HourlyVoiceClips.shared.added(meta)

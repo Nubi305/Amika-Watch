@@ -238,6 +238,14 @@ public struct DeleteDataResponse: Codable, Sendable, Equatable {
         case deleted, counts, openamikaMemory = "openamika_memory", openamikaBackupId = "openamika_backup_id", error
     }
 
+    public init(deleted: Bool, counts: [String: Int], openamikaMemory: String, openamikaBackupId: String?, error: String) {
+        self.deleted = deleted
+        self.counts = counts
+        self.openamikaMemory = openamikaMemory
+        self.openamikaBackupId = openamikaBackupId
+        self.error = error
+    }
+
     /// What the iPhone shows after Delete All (spec 20.2, 16.10: never a silent failure).
     public var userMessage: String {
         if deleted { return "All Amika data deleted" }

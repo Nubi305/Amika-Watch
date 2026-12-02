@@ -16,6 +16,8 @@ final class PhoneConnectivityManager: NSObject {
     /// Amika Lab messages (lab_*), handed over before WCMessage decoding (docs/LAB.md).
     var onLab: (@MainActor (LabWire) -> Void)?
     private(set) var watchReachable = false
+    /// A Delete All asked for before WatchConnectivity was activated: sent on activation.
+    private var pendingDeleteAll: WCMessage?
 
     func activate() {
         guard WCSession.isSupported() else { return }
@@ -54,7 +56,11 @@ final class PhoneConnectivityManager: NSObject {
     /// transferUserInfo (survives a failed sendMessage and a closed Watch app). The Watch carries out each id once.
     func sendDeleteAll(_ message: WCMessage) {
         let session = WCSession.default
-        guard session.activationState == .activated else { return }
+        guard session.activationState == .activated else {
+            pendingDeleteAll = message  // sent as soon as the session activates (re-review note 3)
+            return
+        }
+        pendingDeleteAll = nil
         session.outstandingUserInfoTransfers.forEach { $0.cancel() }
         session.outstandingFileTransfers.forEach { $0.cancel() }
         let wire = message.dictionary()
@@ -86,7 +92,11 @@ extension PhoneConnectivityManager: WCSessionDelegate {
         let reachable = session.isReachable
         labTrace("activated state=\(activationState.rawValue) paired=\(session.isPaired) watch_app=\(session.isWatchAppInstalled) "
                  + "reachable=\(reachable) error=\((error as NSError?)?.code.description ?? "none")")
-        Task { @MainActor in self.reachability(reachable) }
+        let activated = activationState == .activated
+        Task { @MainActor in
+            self.reachability(reachable)
+            if activated, let pending = self.pendingDeleteAll { self.sendDeleteAll(pending) }
+        }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}

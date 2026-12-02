@@ -13,10 +13,29 @@ public enum DeleteAll {
     /// UserDefaults keys that survive: how to reach the Bridge, the Face ID lock (a wipe never lowers security:
     /// review N3; the Bridge key stays in the Keychain, so an unlocked app would still reach the Bridge), and which
     /// Delete All the Watch already did (so the queued copy of the same one does not wipe again). None is Amika's data.
-    public static let keptKeys: Set<String> = ["amika.bridgeURL", "amika.faceIDLock", handledKey]
+    public static let keptKeys: Set<String> = ["amika.bridgeURL", "amika.faceIDLock", handledKey, handledAtKey]
     /// The Watch keeps the id of the last `delete_all` it carried out. The iPhone sends it twice (now and queued:
     /// review N6), and a copy that arrives later must not wipe what came after.
     public static let handledKey = "amika.watchDeleteAllID"
+    /// When (the iPhone's clock, seconds since 1970) that Delete All was asked for: something made before it that
+    /// arrives after it (an hourly clip still in transfer) is dropped.
+    public static let handledAtKey = "amika.watchDeleteAllAt"
+
+    /// True when something made at `madeAt` comes from before the Delete All asked for at `wipedAt`, and must go.
+    public static func isFromBeforeWipe(_ madeAt: TimeInterval, wipedAt: TimeInterval?) -> Bool {
+        guard let wipedAt else { return false }
+        return madeAt < wipedAt
+    }
+
+    /// What the iPhone does with a Quick Idea from the Watch while (or after) it deletes everything (re-review note
+    /// 2): one made before the Delete All is dropped (acknowledged, so the Watch forgets it too); one made after it,
+    /// while the wipe still runs, waits until the wipe is done; otherwise it goes through as usual.
+    public enum IdeaArrival: Equatable, Sendable { case forward, hold, drop }
+
+    public static func arrival(ofIdeaMadeAt madeAt: Date, wipeStartedAt: Date?, wiping: Bool) -> IdeaArrival {
+        if let wipeStartedAt, madeAt < wipeStartedAt { return .drop }
+        return wiping ? .hold : .forward
+    }
 
     /// Review N4: OpenAmika was busy, so her memory was not wiped. The iPhone offers "Delete anyway" with this warning
     /// (DELETE /data with force: the Bridge tells her to stop what she is doing and wipe now).

@@ -320,11 +320,12 @@ final class WatchViewModel {
             AlwaysListeningEngine.shared.received(m)
         case .quickIdeaAck(let id, _):
             IdeaStore.shared.acknowledge(id)
-        case .deleteAll(let id, _):
+        case .deleteAll(let id, let timestamp):
             // The iPhone sends each Delete All twice (now and queued: review N6); a late copy must not wipe again.
             guard UserDefaults.standard.string(forKey: DeleteAll.handledKey) != id else { break }
             wipeThisWatch()
             UserDefaults.standard.set(id, forKey: DeleteAll.handledKey)
+            UserDefaults.standard.set(timestamp, forKey: DeleteAll.handledAtKey)
         default:
             ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
         }
@@ -360,6 +361,10 @@ final class WatchViewModel {
     /// approval cards, waiting ideas and messages, hourly clips and notifications, the pet snapshot and every key of
     /// this app's UserDefaults but DeleteAll.keptKeys (DeleteAll.swift).
     private func wipeThisWatch() {
+        if case .idle = talk.state {} else { stop() }  // a Talk turn under way ends (re-review note 5)
+        talk = TalkMachine()  // no answer or replay left on screen
+        replyText = ""
+        playback = PlaybackBuffer()
         digest = nil
         digestUpdatedAt = nil
         lastAmikaText = "Hi, I'm Amika."

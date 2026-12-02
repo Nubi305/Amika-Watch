@@ -178,6 +178,31 @@ def test_a_retry_never_stalls_the_bridge_while_a_reader_holds_the_wal(db_client,
     assert int(storage.query("PRAGMA busy_timeout")[0][0]) == 5000  # the usual timeout is back for everything else
 
 
+def test_delete_all_with_a_reader_held_answers_fast_and_does_not_hold_up_other_requests(db_client, auth):
+    """Re-review note 1: the wipe's own checkpoint waited sqlite's 5 s on the event loop. With the usual timeout and a
+    reader held, Delete All now answers 202 at once, and a GET sent meanwhile is not kept waiting."""
+    client, db, storage = db_client
+    client.app.state.ctx.state["wal_retry_sleep"] = no_sleep
+    fill_every_store(client, auth)
+    reader = hold_a_reader(db)
+    answers = {}
+
+    def delete():
+        started = time.monotonic()
+        answers["delete"] = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth).status_code
+        answers["delete_s"] = time.monotonic() - started
+
+    worker = threading.Thread(target=delete)
+    worker.start()
+    started = time.monotonic()
+    answers["get"] = client.get("/ideas", headers=auth).status_code
+    answers["get_s"] = time.monotonic() - started
+    worker.join(10)
+    reader.close()
+    assert answers["delete"] == 202 and answers["get"] == 200, answers
+    assert answers["delete_s"] < 2.0 and answers["get_s"] < 2.0, answers
+
+
 def test_a_busy_openamika_still_finishes_the_wal(make_client, settings, tmp_path, auth):
     """Review N2: the finisher started only on the 'would be 200' path. A 409 (OpenAmika busy) or a 500 left the
     wiped text in bridge.db-wal until the 03:00 purge."""

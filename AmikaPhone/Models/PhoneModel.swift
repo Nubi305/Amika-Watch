@@ -47,6 +47,10 @@ final class PhoneModel {
     private(set) var persona: PersonaSummary = PhoneModel.loadPersona()
     private(set) var liteHistory: LiteHistory = PhoneModel.loadLiteHistory()
     private(set) var liteDraft = ""
+    /// Delete All (re-review note 2): while it runs, Quick Ideas from the Watch wait; one from before it is dropped.
+    @ObservationIgnored private var wipingAll = false
+    @ObservationIgnored private var wipeStartedAt: Date?
+    @ObservationIgnored private var heldIdeas: [QuickIdea] = []
     /// Delete All (review N7): lite uploads on their way, and how many times lite data was wiped.
     @ObservationIgnored private var liteUploadsInFlight = 0
     @ObservationIgnored private var liteWipes = 0
@@ -257,10 +261,12 @@ final class PhoneModel {
             }
             Task { await PhoneHandoffNotifier.deliver(handoff) }
         case .quickIdea(let idea):
-            // v1.5 #17: saved here first (then the Watch may forget it), then sent to the Bridge.
-            ideaRelay.receive(idea)
-            connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
-            Task { await flushIdeas() }
+            switch DeleteAll.arrival(ofIdeaMadeAt: idea.createdAt, wipeStartedAt: wipeStartedAt, wiping: wipingAll) {
+            case .forward: acceptIdea(idea)
+            case .hold: heldIdeas.append(idea)  // said after Delete All was pressed: after the wipe, it goes on
+            case .drop:  // said before Delete All: gone with everything else; the Watch may forget it too
+                connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
+            }
         default:
             SparksModel.shared.attach(self)  // v1.5 approvals and jobs (SparksView.swift)
             SparksModel.shared.handle(message)
@@ -594,19 +600,45 @@ extension PhoneModel {
     /// (its stores, OpenAmika's memory and its backups); then wipes the rest of this iPhone whatever the Bridge
     /// answered, and tells the Watch (now and queued: review N6). `force` is "Delete anyway" (review N4).
     func deleteAllMyData(force: Bool = false) async -> DeleteAll.Outcome {
+        wipeStartedAt = Date()
+        wipingAll = true
+        defer {
+            wipingAll = false
+            let held = heldIdeas
+            heldIdeas = []
+            held.forEach(acceptIdea)
+        }
         wipeLite()
         ideaRelay.wipe()
         await ideaRelay.waitUntilIdle()
         await waitForLiteUploads()
         let outcome: DeleteAll.Outcome
-        do {
-            outcome = DeleteAll.outcome(of: try await client().deleteAllData(force: force))
-        } catch {
-            outcome = DeleteAll.bridgeUnreachable
+        if ProcessInfo.processInfo.arguments.contains("-AmikaUITestDeleteBusy") {
+            outcome = Self.uiTestDeleteOutcome(force: force)  // UI tests: no Bridge; a busy OpenAmika, then forced
+        } else {
+            do {
+                outcome = DeleteAll.outcome(of: try await client().deleteAllData(force: force))
+            } catch {
+                outcome = DeleteAll.bridgeUnreachable
+            }
         }
         await wipeThisPhone()
         connectivity.sendDeleteAll(.deleteAll(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
         return outcome
+    }
+
+    /// v1.5 #17: saved here first (then the Watch may forget it), then sent to the Bridge.
+    private func acceptIdea(_ idea: QuickIdea) {
+        ideaRelay.receive(idea)
+        connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
+        Task { await flushIdeas() }
+    }
+
+    /// `-AmikaUITestDeleteBusy`: what the Bridge would answer with OpenAmika busy, and then forced.
+    private static func uiTestDeleteOutcome(force: Bool) -> DeleteAll.Outcome {
+        let memory = force ? "wiped" : "busy"
+        return DeleteAll.outcome(of: DeleteDataResponse(deleted: force, counts: [:], openamikaMemory: memory,
+                                                        openamikaBackupId: nil, error: force ? "" : "openamika_busy"))
     }
 
     /// A lite history upload already sent: wait for its answer (at most 20 s), so a failed one cannot put the turns
@@ -624,7 +656,8 @@ extension PhoneModel {
     private func wipeThisPhone() async {
         wipeLite()  // again: a lite turn may have been saved while the Bridge was answering
         ideaRelay.wipe()
-        URLCache.shared.removeAllCachedResponses()  // the Bridge's own session keeps none; anything else (review N5)
+        URLCache.shared.removeAllCachedResponses()
+        SparksModel.shared.wipe()  // approvals, jobs and helpers on screen (re-review note 5)  // the Bridge's own session keeps none; anything else (review N5)
         await HourlyClipRenderer.shared.wipe()  // Library/Sounds and its pending notifications
         await AmikaNotifications.shared.wipe()  // alert notifications and the pending Look
         AlertsFetcher.shared.wipe()  // the alerts cursor (AmikaNotifications.wipe does it too; harmless twice)
