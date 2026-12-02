@@ -1,0 +1,104 @@
+{
+  "hooks": {
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_COMPILE_CACHE=\"${XDG_CACHE_HOME:-$HOME/.cache}/context-librarian-ccache\" node \"$CLAUDE_PROJECT_DIR/.context-librarian/cli.mjs\" hook claude-code pre-compact",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_COMPILE_CACHE=\"${XDG_CACHE_HOME:-$HOME/.cache}/context-librarian-ccache\" node \"$CLAUDE_PROJECT_DIR/.context-librarian/cli.mjs\" hook claude-code post-compact",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_COMPILE_CACHE=\"${XDG_CACHE_HOME:-$HOME/.cache}/context-librarian-ccache\" node \"$CLAUDE_PROJECT_DIR/.context-librarian/cli.mjs\" hook claude-code session-start",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_COMPILE_CACHE=\"${XDG_CACHE_HOME:-$HOME/.cache}/context-librarian-ccache\" node \"$CLAUDE_PROJECT_DIR/.context-librarian/cli.mjs\" hook claude-code session-end",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_COMPILE_CACHE=\"${XDG_CACHE_HOME:-$HOME/.cache}/context-librarian-ccache\" node \"$CLAUDE_PROJECT_DIR/.context-librarian/cli.mjs\" hook claude-code user-prompt",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_COMPILE_CACHE=\"${XDG_CACHE_HOME:-$HOME/.cache}/context-librarian-ccache\" node \"$CLAUDE_PROJECT_DIR/.context-librarian/cli.mjs\" hook claude-code stop",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_COMPILE_CACHE=\"${XDG_CACHE_HOME:-$HOME/.cache}/context-librarian-ccache\" node \"$CLAUDE_PROJECT_DIR/.context-librarian/cli.mjs\" hook claude-code post-tool-failure",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_COMPILE_CACHE=\"${XDG_CACHE_HOME:-$HOME/.cache}/context-librarian-ccache\" node \"$CLAUDE_PROJECT_DIR/.context-librarian/cli.mjs\" hook claude-code subagent-start",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_COMPILE_CACHE=\"${XDG_CACHE_HOME:-$HOME/.cache}/context-librarian-ccache\" node \"$CLAUDE_PROJECT_DIR/.context-librarian/cli.mjs\" hook claude-code subagent-stop",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "autoCompactWindow": 400000
+}

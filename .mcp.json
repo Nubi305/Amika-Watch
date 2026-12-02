@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "context-librarian": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PROJECT_DIR:-.}/.context-librarian/cli.mjs",
+        "mcp"
+      ]
+    }
+  }
+}
