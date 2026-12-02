@@ -34,7 +34,7 @@ Why: the user asked for it directly.
 User, 2026-12-02, sent a verified list of truly free local alternatives to Higgsfield (Wan2GP, ComfyUI, Freefield, FLUX/Wan/LTX open weights; avoid 'fake-free' wrappers that bill Muapi/Higgsfield). Art is generated with free open-weight models only (first: Animagine XL 4.0, OpenRAIL++, with IP-Adapter using OpenAmika's official portrait docs/images/amika-avatar.png as the identity reference), in a dedicated cloud session, reproducible (script, seed, model revisions, licenses committed). ONE image first, shown to the user, then wait for the verdict before any more (user's standing preference). The code-drawn vector Amika stays for complications, widgets and as fallback. Video loops (Wan 2.2 / FramePack) need a GPU: they run on the user's PC later. Hugging Face download hosts were added to the Amika Watch environment (user approved).
 Why: the user's new direction replaces D-006's vector-only choice.
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 ## D-009 Amika's look follows a private reference photo; the likeness never enters the public repo
 User, 2026-12-02: Amika's art should resemble a real private person from a photo the user provided. The photo and every image in that likeness stay out of git (the repository is public): generated only in the lead session's private scratch space, shown to the user directly, and added to the Xcode project by the user through a git-ignored private asset folder. Default style: Amika's anime illustration style with the reference's features (not photoreal), one small cherry-blossom hairpin kept as Amika's signature. ONE image first, then the user's verdict. Agents and briefs never receive the photo.
@@ -45,6 +45,8 @@ Why: the user's request; privacy of a real person in a public repository.
 ## D-010 A green macOS CI run counts as the user's Mac: main fast-forwards to green commits
 User, 2026-12-02: "yes, let CI count as my Mac". The GitHub Actions macOS job (xcodegen, AmikaCore swift test on macOS, xcodebuild test for AmikaPhone and AmikaWatch with UI tests) plus the Ubuntu Bridge pytest job, all green on a commit, is the gate for fast-forwarding main to that commit (rule R-004). App code is still pushed to the work branch first; real-device checks (speaker, haptics, battery, WatchConnectivity between real devices) remain not measured until the user runs them.
 Why: the user's answer replaces D-003's 'main waits for the user's own xcodebuild run'.
+
+<!-- librarian {"since":"2026-12-02","evidence":[]} -->
 
 ## D-011 Quick Ideas use an ack-based IdeaOutbox + transferUserInfo, not OfflineQueue
 Quick Ideas (#17) are kept in an IdeaOutbox (AmikaCore Ideas.swift, capacity 200, persisted) on the Watch until the iPhone sends quick_idea_ack, and on the iPhone until the Bridge answers POST /ideas 200/201. The Watch sends each idea with WCSession.transferUserInfo (system-queued, delivered in the background when the iPhone returns). The idea id makes resends idempotent (Bridge returns duplicate: true). Why: OfflineQueue holds 5 items in memory and drops the oldest, so an idea could be lost to a relaunch or a burst of digest requests. Rejected: OfflineQueue (brief's suggestion) and a 30-minute WKApplicationRefresh retry timer (transferUserInfo already retries in the background).

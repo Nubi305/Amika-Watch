@@ -214,7 +214,7 @@ struct PhoneSettingsView: View {
                         ForEach(TalkMode.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     .accessibilityIdentifier("talkModePicker")
-                    Text(model.settings.talkMode.detail).font(.footnote).foregroundStyle(.secondary)
+                    Text(model.settings.talkMode.detail).font(.footnote)
                     LabeledContent("Quick Ideas", value: model.ideaRelay.waitingLine ?? "All sent")
                 } header: {
                     Text("Watch Talk")
