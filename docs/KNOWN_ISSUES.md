@@ -58,6 +58,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Settings reach the Bridge, but not measured on a device.** The iPhone now POSTs `/settings` after each change
   and when the Bridge comes back (AmikaCore `BridgeSettingsSync`, tested on Linux); no run on a real iPhone has
   checked it, and a 409 `health_context_off` does not yet trigger a resend because nothing sends health values.
+- **Talking over her doesn't stop her turn on the PC.** The Bridge has no cancel: the next turn waits for the one in
+  flight (12.9 s in CI's talk loop, 17-22 s in earlier runs; docs/TALK_LOOP.md). The streaming piece adds cancel.
+- **/audio time varies a lot** in the talk loop: 8.7-11.7 s in CI, 5.5-30 s on a cloud CPU, against a stand-in brain on
+  CPU. Your PC's GPU numbers are not measured.
 - **Health Context sends nothing yet.** No app imports HealthKit on this branch (that is the heart piece), so the
   Bridge's `/health-context` gets no values (docs/LITE.md).
 - **The hourly is not in her voice.** No voice is plugged into the Bridge's `/hourly/clip`, so the hourly uses the
