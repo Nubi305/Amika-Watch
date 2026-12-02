@@ -47,15 +47,28 @@ class TalkResponse(BaseModel):
     emotion: str = ""
 
 
-MAX_AUDIO_B64 = 1_100_000  # 15 s = 720,000 bytes = 960,000 base64 chars; the app gives a clear 413 above 16 s
+MAX_AUDIO_B64 = 1_100_000  # sized for 15 s at 24 kHz (720,000 bytes = 960,000 base64 chars), which an older Watch still
+# sends; a 16 kHz upload (D-47) is 480,000 bytes = 640,000 chars; the app gives a clear 413 above 16 s
+
+
+# D-47: uploads are 16 kHz mono PCM16; older apps send (or leave out) "pcm16_24k_mono". The rate travels in the
+# existing `audio_format` string, so an older Bridge answers a 16 kHz upload with a 422 instead of hearing it at the
+# wrong speed. Her replies stay 24 kHz (TalkResponse.audio_format).
+UPLOAD_FORMATS = {"pcm16_24k_mono": 24_000, "pcm16_16k_mono": 16_000}
+MAX_UPLOAD_S = 16  # spec 4.6's 15 s cap plus 1 s of slack, at whatever rate the upload says
 
 
 class AudioRequest(BaseModel):
     """One whole utterance from the Watch, reassembled by the iPhone (spec 5.2 POST /audio, 22.3)."""
     session_id: str = Field(min_length=1, max_length=128)
     audio_base64: str = Field(min_length=1, max_length=MAX_AUDIO_B64)
-    audio_format: Literal["pcm16_24k_mono"] = "pcm16_24k_mono"
+    audio_format: Literal["pcm16_24k_mono", "pcm16_16k_mono"] = "pcm16_24k_mono"
     context: TalkContext
+
+    @property
+    def sample_rate(self) -> int:
+        """Samples per second of `audio_base64`, from `audio_format` (24,000 when an older app left it out)."""
+        return UPLOAD_FORMATS[self.audio_format]
 
 
 class AudioResponse(TalkResponse):
@@ -228,6 +241,10 @@ class BridgeSettings(BaseModel):
     moment_morning_enabled: bool = True
     moment_stress_enabled: bool = True
     moment_bedtime_enabled: bool = True
+    # Her knowledge of your day (docs/CONTEXT.md, D-36..D-38): each off until the user turns it on.
+    calendar_context_enabled: bool = False
+    weather_enabled: bool = False
+    home_context_enabled: bool = False
 
 
 class SettingsRequest(BaseModel):

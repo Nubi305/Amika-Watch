@@ -1,18 +1,8 @@
 # setup-mac.sh run for real on GitHub's one Intel macOS image (the user's Mac is Intel, docs/DECISIONS.md D-61).
-# Its own file, so that a change here or to setup-mac.sh never starts ci.yml's macOS app jobs.
+# Its own file, and never on a push: macOS runners are scarce (docs/briefs/CONTINUATIONS.md, CI DISCIPLINE).
 name: setup-mac on Intel
 on:
-  push:
-    branches: [main, "claude/**"]
-    paths:
-      - setup-mac.sh
-      - amika-watch-bridge/install.sh
-      - amika-watch-bridge/install_helper.py
-      - amika-watch-bridge/com.amika.bridge.plist
-      - amika-watch-bridge/uv.lock
-      - amika-brain/requirements*.txt
-      - .github/workflows/setup-mac-intel.yml
-  workflow_dispatch:
+  workflow_dispatch:   # the lead runs it by hand when a change to setup-mac.sh or the installers needs it
   schedule:
     - cron: "43 5 * * *"  # nightly: also times the Intel model pick on this runner's processor
 
@@ -63,7 +53,7 @@ jobs:
       # Nightly and on demand only (a 3 GB download): how fast the Intel pick answers on this runner's processor.
       # An indication for the user's Mac, not a measurement of it.
       - name: gemma3:4b on the processor (experiment; never fails the run)
-        if: github.event_name != 'push'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         continue-on-error: true
         timeout-minutes: 25
         run: |

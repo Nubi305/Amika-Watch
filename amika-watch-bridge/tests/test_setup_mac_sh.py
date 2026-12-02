@@ -858,5 +858,6 @@ def test_the_example_values_the_script_swaps_are_the_ones_in_the_bridges_env_exa
 def test_ci_runs_the_script_on_the_intel_runner_from_its_own_workflow():
     # Its own workflow file, so a change to the script never starts ci.yml's macOS app jobs.
     workflow = (REPO / ".github/workflows/setup-mac-intel.yml").read_text()
-    assert "runs-on: macos-15-intel" in workflow and "- setup-mac.sh" in workflow and "./setup-mac.sh --yes" in workflow
+    assert "runs-on: macos-15-intel" in workflow and "./setup-mac.sh --yes" in workflow
+    assert "workflow_dispatch" in workflow and "schedule" in workflow and "\n  push:" not in workflow  # never on a push
     assert "setup-mac" not in (REPO / ".github/workflows/ci.yml").read_text()
