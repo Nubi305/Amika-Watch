@@ -95,3 +95,12 @@ def test_request_fixtures_are_what_the_bridge_accepts(name):
     model, example = REQUESTS[name]
     assert model.model_validate(example).model_dump() == example
     check(name, example)
+
+
+# Amika Lab (docs/LAB.md): the report the iPhone posts and what the Bridge answers, decoded by AmikaCore LabTests.
+def test_diagnostics_fixtures_match_the_bridge(client, auth):
+    from test_diagnostics import RUN
+
+    check("diagnostics_request.json", RUN)
+    check("diagnostics_post_response.json", client.post("/diagnostics", json=RUN, headers=auth).json())
+    check("diagnostics_list.json", client.get("/diagnostics", headers=auth).json())

@@ -132,6 +132,22 @@ public final class BridgeClient: Sendable {
         return try Self.decode(LookResponse.self, response.body)
     }
 
+    // MARK: - Amika Lab (docs/LAB.md): counts and timings only
+
+    /// Stores a Lab report on the Bridge (POST /diagnostics).
+    public func postDiagnostics(_ report: LabReport) async throws -> DiagnosticsStored {
+        let response = try await send("POST", "diagnostics", body: try report.json())
+        try Self.check(response, allow: [200])
+        return try Self.decode(DiagnosticsStored.self, response.body)
+    }
+
+    /// The Lab reports the Bridge holds, newest first (GET /diagnostics).
+    public func listDiagnostics() async throws -> DiagnosticsList {
+        let response = try await send("GET", "diagnostics")
+        try Self.check(response, allow: [200])
+        return try Self.decode(DiagnosticsList.self, response.body)
+    }
+
     // MARK: - plumbing
 
     private func send(_ method: String, _ path: String, headers: [String: String] = [:], body: Data? = nil,

@@ -29,4 +29,6 @@ class AppContext:
 
 
 # Module paths, imported lazily by bridge.app. Example: "bridge.chat_history".
-FEATURES: list[str] = []
+FEATURES: list[str] = [
+    "bridge.diagnostics",  # Amika Lab reports (docs/LAB.md)
+]

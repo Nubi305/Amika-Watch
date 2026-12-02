@@ -497,3 +497,74 @@ struct Reader {
 func += (lhs: inout [String: Any], rhs: [String: Any]) {
     lhs.merge(rhs) { _, new in new }
 }
+
+// MARK: - Amika Lab messages (docs/LAB.md)
+
+// Kept out of `WCMessage` so the shared enum is not edited: WCMessage decodes these as `.unknown` and ignores them,
+// and the connectivity managers hand them to the Lab first. Same envelope as every message (type, id, timestamp,
+// protocol_version). Only numbers and ids travel: no audio, no text.
+public enum LabWire: Sendable, Equatable {
+    /// Watch -> iPhone. `sentAt` on the Watch clock.
+    case ping(id: String, seq: Int, sentAt: TimeInterval)
+    /// iPhone -> Watch, echoing the ping. `phoneAt` on the iPhone clock.
+    case pong(id: String, seq: Int, sentAt: TimeInterval, phoneAt: TimeInterval)
+    /// Watch -> iPhone: send (or stop sending) the iPhone's Talk timing marks after each turn.
+    case armTalk(id: String, on: Bool)
+    /// iPhone -> Watch: the iPhone's marks for one Talk turn (iPhone clock).
+    case talkMarks(LabTalkPhoneMarks)
+    /// Watch -> iPhone: a finished Watch check, for the report on the iPhone. JSON of `LabResult`.
+    case result(id: String, json: Data)
+
+    public var type: String {
+        switch self {
+        case .ping: "lab_ping"
+        case .pong: "lab_pong"
+        case .armTalk: "lab_arm_talk"
+        case .talkMarks: "lab_talk_marks"
+        case .result: "lab_result"
+        }
+    }
+
+    public func dictionary(now: TimeInterval = Date().timeIntervalSince1970) -> [String: Any] {
+        var d: [String: Any] = ["type": type, "protocol_version": wcProtocolVersion, "timestamp": now]
+        switch self {
+        case .ping(let id, let seq, let sentAt):
+            d += ["id": id, "seq": seq, "sent_at": sentAt]
+        case .pong(let id, let seq, let sentAt, let phoneAt):
+            d += ["id": id, "seq": seq, "sent_at": sentAt, "phone_at": phoneAt]
+        case .armTalk(let id, let on):
+            d += ["id": id, "on": on]
+        case .talkMarks(let m):
+            d += ["id": m.talkId, "received": m.received, "bridge_sent": m.bridgeSent, "bridge_replied": m.bridgeReplied,
+                  "reply_sent": m.replySent]
+        case .result(let id, let json):
+            d += ["id": id, "result": json]
+        }
+        return d
+    }
+
+    /// nil for anything that is not a Lab message (or one missing a required key).
+    public init?(dictionary d: [String: Any]) {
+        let r = Reader(d)
+        guard let type = r.string("type"), type.hasPrefix("lab_"), let id = r.string("id") else { return nil }
+        switch type {
+        case "lab_ping":
+            guard let seq = r.int("seq"), let sent = r.double("sent_at") else { return nil }
+            self = .ping(id: id, seq: seq, sentAt: sent)
+        case "lab_pong":
+            guard let seq = r.int("seq"), let sent = r.double("sent_at"), let phone = r.double("phone_at") else { return nil }
+            self = .pong(id: id, seq: seq, sentAt: sent, phoneAt: phone)
+        case "lab_arm_talk":
+            self = .armTalk(id: id, on: r.bool("on") ?? false)
+        case "lab_talk_marks":
+            guard let received = r.double("received"), let sent = r.double("bridge_sent"), let replied = r.double("bridge_replied"),
+                  let replySent = r.double("reply_sent") else { return nil }
+            self = .talkMarks(LabTalkPhoneMarks(talkId: id, received: received, bridgeSent: sent, bridgeReplied: replied, replySent: replySent))
+        case "lab_result":
+            guard let json = d["result"] as? Data else { return nil }
+            self = .result(id: id, json: json)
+        default:
+            return nil
+        }
+    }
+}
