@@ -23,14 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps (finding, heart, 2026-12-02)
 - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801) (finding, crisis, 2026-12-02)
 - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5 (finding, ci, 2026-12-02)
-- D-023 amika-brain: route B on the Mac is a program in amika-brain/ (branch claude/v15-mac-brain) (decision, 2026-12-02)
-- D-022 ipa.yml runs only by hand and on main (decision, 2026-12-02)
-- D-020 Tailscale via tailscale serve, not tailscale cert (decision, 2026-12-02)
-- D-019 Spec-audit decisions D-39..D-45: hourly clips, Lite prompt, talk timers, mail tokens on PC, no private APIs, naming, iMe (decision, 2026-12-02)
-- D-018 Eight reuse decisions accepted: crisis card, her voice on the PC, no training on the look yet, Tailscale, no Prompt Guar (decision, 2026-12-02)
-- D-017 The iPhone shows our own Amika by default; OpenAmika's Live2D model is an optional switch (decision, 2026-12-02)
-- D-016 Amika is fully alive: blinks, breathes, lip-syncs, from the locked look (decision, 2026-12-02)
-- D-015 Amika speaks at :00 by herself; build every route that can make the Watch talk (decision, 2026-12-02)
 
 ## Every entry
 
