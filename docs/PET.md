@@ -1,6 +1,8 @@
 # Amika Pet everywhere (v1.5, steal list #7, #19, #21)
 
-Contract: `docs/V15_DESIGN.md` section 8, spec 4.3, 17.7, 19.1, 19.5. Decision D-006: Amika is drawn in code, no images.
+Contract: `docs/V15_DESIGN.md` section 8, spec 4.3, 17.7, 19.1, 19.5. Decisions D-006, D-008, D-009: Amika is drawn in code (`AmikaFace`) everywhere; on the Watch and
+iPhone screens a private PNG set (`amika_*`, git-ignored `PrivateAssets.xcassets`) replaces the drawing when present.
+Complications and widgets always use the drawing.
 
 ## Where she lives
 
@@ -17,7 +19,8 @@ Contract: `docs/V15_DESIGN.md` section 8, spec 4.3, 17.7, 19.1, 19.5. Decision D
 ## States
 
 Precedence (V15_DESIGN 8): waitingForYou > talking > listening > thinking > working > last outcome (happy/sad, 10 s) >
-sleeping (quiet hours) > idle.
+listeningForWakeWord > sleeping (quiet hours) > idle. The complication and widgets show only lasting states
+(`PetState.lasting`: Talk phases and the 10 s mood read as idle there), so a Talk turn never spends a reload.
 
 | State | Eyes | Mouth | Extra | Motion |
 |---|---|---|---|---|
@@ -30,14 +33,17 @@ sleeping (quiet hours) > idle.
 | happy | ^ ^ arcs | big smile | sparkles | bounce |
 | sad | droopy + worried brows | frown | head droops | breathe |
 | sleeping | closed | small | z z z | **none** (quiet hours) |
+| listeningForWakeWord | open | smile | soft glow | breathe, blink |
 
 Breathing is 1.0 to 1.03 over 2 s, blink 100 ms every 4 s (spec 19.1). With Reduce Motion, in Always-On (dimmed), while
 asleep, and in widgets she is still.
 
 ## Palette (spec 19.1)
 
-Hair `#FF6FAE` (Amika pink), hair shade `#D94A8C`, skin `#FFE3D6`, eyes `#2B1530`, blush `#FF9CC6`, mouth `#B23A6E`,
-ear glow `#8FE3FF`, gear `#FFD60A`, NEEDS REPLY dot `#FF453A`. Background is pure black on the Watch.
+From `PetPalette` (Pet.swift), after the OpenAmika portrait (D-008): hair `#F7A8C4`, hair shade `#E07BA3`, skin
+`#FFE9DF`, lid line `#2C3E73`, iris `#5DB8EC`, blush `#FFA3BE`, blossoms `#FFE0EB` / `#F27BA4`, ribbons `#A9DCF5`,
+collar `#D7334B` / white, ear glow `#8FE3FF`, gear `#FFD60A`; Amika pink `#FF6FAE` for accents, NEEDS REPLY dot
+`#FF453A`. Background is pure black on the Watch.
 
 ## How the complication and widgets get their data (brief must 4)
 
@@ -53,8 +59,10 @@ depend on your program membership"). Push notifications and Time Sensitive Notif
 - The complication and widgets build on the lead's `ComplicationTimeline` (M3): same dates, hour labels, stale label
   and `.after(next hour)`; `PetComplication` only adds her state per entry. Future entries are idle, waitingForYou or
   sleeping (quiet hours); talking etc. are never projected forward.
-- If the group is not there (e.g. signing could not add it), the app falls back to its own defaults and the
+- If the group is not provisioned (e.g. signing could not add it), `UserDefaults(suiteName:)` still returns a store,
+  but one the extension cannot see; without the Info.plist key the app writes its own defaults. Either way the
   complication shows Amika without counts ("Open Amika on your Watch"), never invented counts.
+- `PetStore.clear()` removes the snapshot for Delete All (spec 20.2); the apps have no device-side Delete All yet.
 - Rejected: complication fetching the Bridge itself (needs the API key on the Watch, which spec 7 forbids); the
   watch app's own `UserDefaults.standard` (an extension cannot read another bundle's defaults).
 
@@ -70,9 +78,14 @@ amika_blink frame. `GET /avatar-state` (M6) maps with `PetState(avatar:)`; no ap
 
 ## Live Activity
 
-Started by the iPhone when Watch audio arrives (listening), updated at thinking and speaking, ends 10 s after the reply
-(the happy/sad window). It also runs while helper jobs run, once the jobs piece sets `PhoneModel.petJobs`. Updates are
-local only: ActivityKit push updates need APNs, which the free Apple ID lacks (D-005).
+ActivityKit cannot start a Live Activity from the background (`ActivityAuthorizationError.visibility`), and Talk from
+the Watch usually finds the iPhone app in the background. So the iPhone starts one only while the app is in front, and
+re-checks when it comes to the front: a turn or job still running then gets its activity. In the background, Talk
+gets no Live Activity. Updates and the end work from the background. It ends 10 s after the reply (the happy/sad
+window), or at once when the Watch cancels the turn or its audio times out (`PetPhoneTurn`). It also runs while helper
+jobs run, once the jobs piece sets `PhoneModel.petJobs`. Updates are local only: ActivityKit push updates need APNs,
+which the free Apple ID lacks (D-005). The stale date is 15 min and is refreshed only on a state change, so a job that
+runs longer shows as stale (not changed: no state to report).
 
 ## Not measured
 

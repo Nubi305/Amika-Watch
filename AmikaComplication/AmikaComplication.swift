@@ -95,7 +95,9 @@ struct PetComplicationView: View {
                         Circle().fill(Color(amikaHex: "#FF453A")).frame(width: 8, height: 8)
                     }
                 }
-                .widgetLabel { Text(entry.date, style: .time) }
+                // The lead's corner text: the entry's hour ("3pm"). Text(entry.date, style: .time) froze entry 0's
+                // build time for the whole hour (review 6).
+                .widgetLabel { Text(snap.entry.text(.corner)) }
         default:
             // accessoryInline: one line of text (spec 4.3 "Amika • 2 need reply").
             Text(snap.hasData ? snap.inlineText : "Amika")

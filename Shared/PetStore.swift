@@ -3,18 +3,20 @@
 // Decision (brief must 4): an App Group, `group.<AMIKA_BUNDLE_PREFIX>.amikawatch`. Apple's capability tables list App
 // Groups as available to the free "Apple Developer" membership on iOS and on watchOS
 // (developer.apple.com/help/account/reference/supported-capabilities-ios and -watchos, read 2026-12-02).
-// If the group container is not there (entitlement missing or not provisioned), the app falls back to its own
-// UserDefaults: the app still works, and the complication shows Amika without counts instead of wrong counts.
+// Without the Info.plist key the app writes to its own UserDefaults. With the key but no provisioned group,
+// UserDefaults(suiteName:) still returns a store the extension cannot see (review 9). Either way the app still works
+// and the complication shows Amika and "no digest yet", never wrong counts.
 import Foundation
 import Observation
 import SwiftUI
+import WidgetKit
 import AmikaCore
 
 enum PetStore {
     /// From Info.plist `AmikaAppGroup` (= group.$(AMIKA_BUNDLE_PREFIX).amikawatch), so the prefix is set in one place.
     static var groupID: String? { Bundle.main.object(forInfoDictionaryKey: "AmikaAppGroup") as? String }
 
-    /// The shared defaults, or nil when the group is not available.
+    /// The group's defaults; nil only when the Info.plist key is missing (not when the group is unprovisioned).
     static var shared: UserDefaults? { groupID.flatMap { UserDefaults(suiteName: $0) } }
 
     static let snapshotKey = "amika.pet.snapshot"
@@ -29,6 +31,16 @@ enum PetStore {
         if let data = try? JSONEncoder().encode(quietHours) { defaults.set(data, forKey: quietHoursKey) }
     }
 
+    /// Delete All (spec 20.2): forget the pet's snapshot (counts, first names) and redraw the complication and
+    /// widgets without it. For the device-side wipe to call; none exists in the apps yet (review 4).
+    static func clear() {
+        for defaults in [shared, .standard].compactMap({ $0 }) {
+            defaults.removeObject(forKey: snapshotKey)
+            defaults.removeObject(forKey: quietHoursKey)
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
     static func read() -> (snapshot: PetSnapshot, quietHours: QuietHours)? {
         guard let defaults = shared, let snapshot = PetSnapshot.decode(defaults.data(forKey: snapshotKey)) else { return nil }
         let quiet = defaults.data(forKey: quietHoursKey).flatMap { try? JSONDecoder().decode(QuietHours.self, from: $0) }
@@ -41,13 +53,21 @@ enum PetStore {
 @MainActor
 enum PetDebug {
     static var forcedState: PetState? {
+        #if DEBUG
         if cycling { return PetState.allCases[PetCycle.shared.index % PetState.allCases.count] }
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-AmikaPetState"), i + 1 < args.count else { return nil }
         return PetState(rawValue: args[i + 1])
+        #else
+        return nil  // Release builds ignore the screenshot arguments (review 14).
+        #endif
     }
 
+    #if DEBUG
     static let cycling = ProcessInfo.processInfo.arguments.contains("-AmikaPetCycle")
+    #else
+    static let cycling = false
+    #endif
 }
 
 @MainActor

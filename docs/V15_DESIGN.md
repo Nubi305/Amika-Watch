@@ -140,6 +140,9 @@ alerts, capped at 2 per day.
 AmikaCore `PetState.derive(talk:, jobs:, approvals:, quietHours:, lastOutcome:)`. Precedence: waitingForYou >
 talking > listening > thinking > working > the last outcome (happy/sad, for 10 s) > sleeping (quiet hours) > idle.
 
+Added by pet-everywhere (lead accepted): `listeningForWakeWord` (opt-in Always Listening armed, D-007), between the
+last outcome and sleeping, so she never looks asleep while the mic is armed.
+
 `AmikaFace` is code-drawn vector art (SwiftUI shapes) with one look per state, breathing, blinking and mouth
 movement, and still under Reduce Motion. It appears on the Watch home, the complication (all 4 families plus the
 Smart Stack), the iPhone Live Activity (Dynamic Island compact/minimal/expanded, Lock Screen, StandBy) and iPhone

@@ -104,6 +104,7 @@ final class WatchViewModel {
         if case .listening = talk.state { _ = recorder.stop() }
         player.stop()
         if !talkId.isEmpty { connectivity.send(.talkInterrupted(id: talkId, timestamp: now)) { _ in } }
+        petPreviousTalk = .none  // Amika Pet: a turn the user stopped ends with no mood
         event(.stop)
         finishTalk()
     }

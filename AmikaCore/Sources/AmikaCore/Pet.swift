@@ -39,6 +39,15 @@ public enum PetState: String, Codable, Sendable, CaseIterable {
                lastOutcome: lastOutcome, now: now, wakeWordArmed: wakeWordArmed)
     }
 
+    /// What the complication and widgets keep showing. Talk phases and the 10 s mood last seconds, while a timeline
+    /// entry lasts up to an hour and reloads are 4 an hour (spec 17.7), so they show as idle (review B2).
+    public var lasting: PetState {
+        switch self {
+        case .listening, .thinking, .talking, .happy, .sad: .idle
+        case .idle, .working, .waitingForYou, .sleeping, .listeningForWakeWord: self
+        }
+    }
+
     /// The v1 avatar_state the Bridge sends, for screens that only have that (spec 4.5).
     public init(avatar: AvatarState) {
         switch avatar {
@@ -158,6 +167,7 @@ public struct PetOutcome: Codable, Sendable, Equatable {
         if case .failed = talk { return previous == .none ? nil : PetOutcome(success: false, at: date) }
         guard previous == .talking, PetTalkPhase(talk) == .none else { return nil }
         if case .replayOffered = talk { return PetOutcome(success: false, at: date) }
+        if case .paused = talk { return nil }  // paused is not a finished turn (review 8)
         return PetOutcome(success: true, at: date)
     }
 
@@ -175,6 +185,48 @@ public struct PetOutcome: Codable, Sendable, Equatable {
     public func isFresh(at now: Date) -> Bool {
         let age = now.timeIntervalSince(at)
         return age >= 0 && age < PetState.outcomeWindow
+    }
+}
+
+/// The iPhone's view of a Watch Talk turn (review B3, 7). The iPhone sees audio arrive, the Bridge call, the reply go
+/// out, and a cancel (talkInterrupted, reassembly timeout); it never hears the Watch finish playing, so the reply's end
+/// is a timer that only counts if no newer turn started meanwhile.
+public struct PetPhoneTurn: Sendable, Equatable {
+    public private(set) var phase: PetTalkPhase = .none
+    /// Bumped by every new turn and every cancel: an older reply timer no longer matches.
+    public private(set) var token = 0
+    private var mood: AvatarState = .talking
+
+    public init() {}
+
+    /// Watch audio arrived. While she is still speaking, that is a new turn (barge-in).
+    public mutating func audioArrived() {
+        guard phase != .listening else { return }
+        if phase != .none { token += 1 }
+        phase = .listening
+    }
+
+    public mutating func waitingOnBridge() { phase = .thinking }
+
+    /// Her reply went out. Returns the token to pass to `finish` when the reply should be over.
+    public mutating func replied(mood: AvatarState) -> Int {
+        phase = .talking
+        self.mood = mood
+        token += 1
+        return token
+    }
+
+    /// The Watch stopped the turn or the audio never fully arrived: back to idle, no mood.
+    public mutating func cancelled() {
+        phase = .none
+        token += 1
+    }
+
+    /// The reply timer ran out. Ends the turn with the reply's mood, unless a newer turn or a cancel came first.
+    public mutating func finish(token: Int, at date: Date) -> (ended: Bool, outcome: PetOutcome?) {
+        guard token == self.token, phase == .talking else { return (false, nil) }
+        phase = .none
+        return (true, PetOutcome.after(reply: mood, at: date))
     }
 }
 
@@ -287,8 +339,9 @@ public struct PetSnapshot: Codable, Sendable, Equatable {
     public var digest: ComplicationDigest?
     public var updatedAt: Date
 
+    /// `state` is stored as `state.lasting`: a short Talk state never reaches the complication or spends a reload.
     public init(state: PetState, digest: ComplicationDigest?, approvals: Int, updatedAt: Date) {
-        self.state = state
+        self.state = state.lasting
         self.digest = digest
         self.approvals = max(0, approvals)
         self.updatedAt = updatedAt
@@ -313,7 +366,7 @@ public struct PetSnapshot: Codable, Sendable, Equatable {
 
     /// The key for the lead's ComplicationReloadGuard: a new digest, or a new look, is worth one of the 4 reloads an
     /// hour (spec 17.7); a newer `updatedAt` alone is not.
-    public var reloadKey: String { "\(digest?.digestId ?? "-")|\(state.rawValue)|\(approvals)" }
+    public var reloadKey: String { "\(digest?.digestId ?? "-")|\(state.lasting.rawValue)|\(approvals)" }
 }
 
 /// One complication / widget entry: the lead's ComplicationEntry (hour label, counts, stale label) and Amika's state

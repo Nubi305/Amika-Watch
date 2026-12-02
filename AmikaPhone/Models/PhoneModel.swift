@@ -164,13 +164,14 @@ final class PhoneModel {
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
                                 at: Date().timeIntervalSince1970)
             assemblers[chunk.id] = entry
-            if petTalk != .listening { petTalkChanged(.listening) }
+            petAudioArrived()
             checkAssemblers()
         case .textRequest(let request):
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date()))
             Task { await answerText(id: request.id, sessionId: request.sessionId, text: request.text) }
         case .talkInterrupted(let id, _):
             assemblers[id] = nil
+            petCancelled()
         case .digestRequest:
             Task { await refreshDigest() }
         case .replyRequest(let ask):
@@ -215,6 +216,7 @@ final class PhoneModel {
             case .timedOut:
                 assemblers[id] = nil
                 connectivity.send(.talkTimeout(id: id, timestamp: now))
+                petCancelled()
             }
         }
     }
@@ -227,7 +229,7 @@ final class PhoneModel {
     }
 
     private func answerAudio(id: String, sessionId: String, pcm: Data) async {
-        petTalkChanged(.thinking)
+        petWaitingOnBridge()
         do {
             let response = try await client().audio(AudioRequest(sessionId: sessionId, pcm: pcm, context: context()))
             if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
@@ -250,7 +252,8 @@ final class PhoneModel {
     /// Her reply to the Watch as talk_reply messages: the text with the first audio chunk, then the rest (spec 22.2, 22.3).
     private func relay(_ reply: TalkResponse, id: String, sessionId: String) {
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date()))
-        petTalkChanged(.talking, mood: AvatarState(bridge: reply.avatarState), speakingFor: Double(reply.audio?.count ?? 0) / 48_000)
+        petReplied(mood: AvatarState(bridge: reply.avatarState),
+                   speakingFor: Double(reply.audio?.count ?? 0) / Double(AudioFormat.bytesPerSecond))
         let chunks = AudioChunker.split(reply.audio ?? Data())
         let total = chunks.count
         let now = Date().timeIntervalSince1970
@@ -274,10 +277,10 @@ final class PhoneModel {
     /// Helper jobs and pending approvals, set by the jobs/approvals piece once it lands.
     var petJobs = PetJobs()
     var petApprovals = 0
-    var petTalk: PetTalkPhase = .none
+    /// The Watch Talk turn as the iPhone sees it (AmikaCore PetPhoneTurn).
+    var petPhone = PetPhoneTurn()
     var petOutcome: PetOutcome?
     var petClock = Date()
-    @ObservationIgnored var petTurn = UUID()
     @ObservationIgnored var petReloadGuard = ComplicationReloadGuard()
     @ObservationIgnored var petDigestAt = Date()
     @ObservationIgnored var petActivity: Activity<AmikaPetAttributes>?

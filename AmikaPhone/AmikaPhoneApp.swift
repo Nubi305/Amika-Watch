@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct AmikaPhoneApp: App {
     @State private var model: PhoneModel
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
@@ -14,6 +15,8 @@ struct AmikaPhoneApp: App {
     var body: some Scene {
         WindowGroup {
             PhoneRootView(model: model)
+                // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
+                .onChange(of: scenePhase) { _, phase in if phase == .active { model.publishPet() } }
         }
     }
 }

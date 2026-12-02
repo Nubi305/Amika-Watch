@@ -80,6 +80,38 @@ struct PetStateTests {
         #expect(PetOutcome.after(reply: .talking, at: now) == nil && PetOutcome.after(reply: .alert, at: now) == nil)
     }
 
+    @Test func pausedOrStoppedTurnsHaveNoMood() {
+        // Review 8: a paused turn counted as a success.
+        #expect(PetOutcome.after(previous: .talking, now: .paused(reason: "Quiet hours"), at: now) == nil)
+    }
+
+    @Test func phoneTurnEndsOnCancelAndIgnoresAnOldTimer() {
+        // Review B3: talkInterrupted / reassembly timeout left the iPhone on listening, keeping the Live Activity open.
+        var turn = PetPhoneTurn()
+        turn.audioArrived()
+        #expect(turn.phase == .listening)
+        turn.cancelled()
+        #expect(turn.phase == .none)
+        #expect(PetActivityPlan.next(active: PetActivityContent(state: .listening, jobs: PetJobs(), approvals: 0), talk: turn.phase,
+                                     jobs: PetJobs(), approvals: 0, quietHours: false, lastOutcome: nil, now: now)
+                == .end(PetActivityContent(state: .idle, jobs: PetJobs(), approvals: 0)))
+        // Review 7: barge-in while she speaks; the first reply's timer must not end the new turn.
+        turn.audioArrived()
+        turn.waitingOnBridge()
+        let first = turn.replied(mood: .happy)
+        turn.audioArrived()
+        #expect(turn.finish(token: first, at: now) == (false, nil) && turn.phase == .listening)
+        turn.waitingOnBridge()
+        let second = turn.replied(mood: .sad)
+        let end = turn.finish(token: second, at: now)
+        #expect(end.ended && end.outcome == PetOutcome(success: false, at: now) && turn.phase == .none)
+        // A cancel during the reply also voids its timer.
+        turn.audioArrived()
+        let third = turn.replied(mood: .happy)
+        turn.cancelled()
+        #expect(!turn.finish(token: third, at: now).ended)
+    }
+
     @Test func turnOutcomes() {
         #expect(PetOutcome.after(previous: .talking, now: .idle, at: now) == PetOutcome(success: true, at: now))
         #expect(PetOutcome.after(previous: .thinking, now: .failed(.tooSlow), at: now) == PetOutcome(success: false, at: now))
@@ -253,7 +285,7 @@ struct PetComplicationTests {
         let built = PetComplication.timeline(snap, now: now, quietHours: QuietHours(), calendar: cal, clock: .twelve)
         let lead = ComplicationTimeline.build(now: now, digest: snap.digest, calendar: cal, clock: .twelve)
         #expect(built.entries.map(\.entry) == lead.entries && built.reloadAfter == lead.reloadAfter)
-        #expect(built.entries[0].state == .talking && built.entries[0].hourLabel == "8pm")
+        #expect(built.entries[0].state == .idle && built.entries[0].hourLabel == "8pm")  // talking is not kept for the hour
         for e in built.entries.dropFirst() {
             let hour = cal.component(.hour, from: e.date)
             #expect(e.state == ((hour >= 23 || hour < 7) ? .sleeping : .idle), "at \(hour)")
@@ -275,13 +307,31 @@ struct PetComplicationTests {
                                          calendar: cal, clock: .twelve).entries[0].state == .sleeping)
     }
 
+    @Test func aTalkTurnDoesNotSpendTheReloadBudget() {
+        // Review B2: listening, thinking, talking, happy each spent one of the 4 reloads, so the next digest was refused.
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
+        var guardian = ComplicationReloadGuard()
+        func reload(_ state: PetState, needs: Int, _ dt: TimeInterval) -> Bool {
+            let snap = snapshot(state, needs: needs, receivedAt: t0)
+            return guardian.shouldReload(digestId: snap.reloadKey, timeZone: .gmt, clock: .twelve, now: t0.addingTimeInterval(dt))
+        }
+        #expect(reload(.idle, needs: 1, 0))
+        for (i, state) in [PetState.listening, .thinking, .talking, .happy, .sad, .idle].enumerated() {
+            #expect(!reload(state, needs: 1, Double(i + 1)), "\(state) spent a reload")
+        }
+        #expect(reload(.idle, needs: 3, 600))   // the next digest still gets through
+        #expect(reload(.waitingForYou, needs: 3, 700))  // and a lasting change does too
+        // Entry 0 never holds a short-lived state for the hour.
+        #expect(snapshot(.talking, needs: 0).state == .idle && snapshot(.working, needs: 0).state == .working)
+    }
+
     @Test func reloadKeyIgnoresUpdatedAt() {
         let t0 = Date(timeIntervalSince1970: 1_000_000)
         var a = snapshot(needs: 1, receivedAt: t0)
         let key = a.reloadKey
         a.updatedAt = t0.addingTimeInterval(60)
         #expect(a.reloadKey == key)
-        a.state = .happy
+        a.state = .waitingForYou
         #expect(a.reloadKey != key)
         var guardian = ComplicationReloadGuard()
         func reload(_ s: PetSnapshot, _ dt: TimeInterval) -> Bool {

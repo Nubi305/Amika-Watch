@@ -4,6 +4,7 @@ import ActivityKit
 import Foundation
 import WidgetKit
 import AmikaCore
+import UIKit
 
 extension PhoneModel {
     var petState: PetState {
@@ -14,20 +15,38 @@ extension PhoneModel {
                                quietHours: settings.quietHours.contains(now, calendar: .current), lastOutcome: petOutcome, now: now)
     }
 
-    /// The relay saw Talk move to a new phase (Watch audio arriving, waiting on the Bridge, her reply going out).
-    /// `mood`: the reply's avatar_state, which the Bridge derives from OpenAmika's emotion (M4); it sets happy/sad after.
-    func petTalkChanged(_ phase: PetTalkPhase, mood: AvatarState = .talking, speakingFor seconds: TimeInterval = 0) {
-        petTalk = phase
+    var petTalk: PetTalkPhase { petPhone.phase }
+
+    /// Watch audio arrived (a new turn, or a barge-in while she speaks).
+    func petAudioArrived() {
+        guard petPhone.phase != .listening else { return }
+        petPhone.audioArrived()
         publishPet()
-        guard phase == .talking else { return }
-        // The Watch plays the reply; the iPhone knows only its length. End the turn when it should be over.
-        let turn = UUID()
-        petTurn = turn
+    }
+
+    func petWaitingOnBridge() {
+        petPhone.waitingOnBridge()
+        publishPet()
+    }
+
+    /// The Watch cancelled the turn (talkInterrupted) or its audio never fully arrived (reassembly timeout).
+    func petCancelled() {
+        guard petPhone.phase != .none else { return }
+        petPhone.cancelled()
+        publishPet()
+    }
+
+    /// Her reply went out. The Watch plays it; the iPhone knows only its length, so the turn ends on a timer that a
+    /// newer turn or a cancel voids. `mood`: the reply's avatar_state (the Bridge's mapping of her emotion, M4).
+    func petReplied(mood: AvatarState, speakingFor seconds: TimeInterval) {
+        let token = petPhone.replied(mood: mood)
+        publishPet()
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(max(1.5, seconds)))
-            guard let self, self.petTurn == turn else { return }
-            self.petTalk = .none
-            self.petOutcome = PetOutcome.after(reply: mood, at: Date())
+            guard let self else { return }
+            let end = self.petPhone.finish(token: token, at: Date())
+            guard end.ended else { return }
+            self.petOutcome = end.outcome
             self.publishPet()
             try? await Task.sleep(for: .seconds(PetState.outcomeWindow))
             self.petClock = Date()
@@ -59,6 +78,10 @@ extension PhoneModel {
                                           lastOutcome: petOutcome, now: now)
         switch action {
         case .start(let content):
+            // ActivityKit refuses to start one from the background (ActivityAuthorizationError.visibility), which is
+            // where the iPhone usually is when Talk comes from the Watch. Start only in front; the app calls publishPet
+            // when it comes to the front, so a turn or job still running then gets its activity (review 1).
+            guard UIApplication.shared.applicationState == .active else { return }
             do {
                 petActivity = try Activity.request(attributes: AmikaPetAttributes(startedAt: now),
                                                    content: ActivityContent(state: content, staleDate: now.addingTimeInterval(15 * 60)))
