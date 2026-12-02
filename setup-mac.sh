@@ -8,6 +8,8 @@
 #   ./setup-mac.sh --yes            ask nothing: downloads the language model, but never accepts her voice license
 #                                   for you, never turns keep-awake on and never opens an app
 #   ./setup-mac.sh --skip-model     do not download a language model     --skip-voice   do not install her voice
+#   ./setup-mac.sh --art-pack ZIP   give Amika her own look: unpack the private art pack you were given (a .zip) into
+#                                   your Library, owner-only, and point the Bridge at it; never into this folder
 #   ./setup-mac.sh --uninstall      remove the login items this script added (your data and downloads stay)
 #
 # What it does, in order: looks at this Mac (chip, memory, macOS) and says what it can run; installs the Bridge with
@@ -61,13 +63,18 @@ LOG_DIR="$HOME/Library/Logs/Amika"
 OA_DIR="$SUPPORT_DIR/openamika"
 ENGINE_DIR="$OA_DIR/vendor/tts-engine"
 TIER_FILE="$SUPPORT_DIR/tier"
+# Her private art (D-009: never in git, never uploaded). Outside this checkout, so "git clean" and a fresh clone keep
+# it; the Bridge's Delete All does not touch it either (it is her look, not your data).
+ART_DIR="$SUPPORT_DIR/art"
+ART_MARK="$SUPPORT_DIR/art-pack.sha256"
+ART_ZIP_DEFAULT="$HOME/Downloads/amika-art-pack.zip"
 L_BRIDGE=com.amika.bridge
 L_BRAIN=com.amika.brain
 L_VOICE=com.amika.voice
 L_OPENAMIKA=com.amika.openamika
 L_AWAKE=com.amika.awake
 
-CHECK=0 YES=0 SKIP_MODEL=0 SKIP_VOICE=0 UNINSTALL=0 WANT_TIER="" AWAKE=""
+CHECK=0 YES=0 SKIP_MODEL=0 SKIP_VOICE=0 UNINSTALL=0 WANT_TIER="" AWAKE="" ART_ZIP=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --check) CHECK=1 ;;
@@ -79,15 +86,17 @@ while [ $# -gt 0 ]; do
         --tier=*) WANT_TIER=${1#--tier=} ;;
         --keep-awake) [ $# -ge 2 ] || { echo "--keep-awake needs a value: on or off" >&2; exit 1; }; shift; AWAKE=$1 ;;
         --keep-awake=*) AWAKE=${1#--keep-awake=} ;;
-        -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --art-pack) [ $# -ge 2 ] || { echo "--art-pack needs a value: the path of amika-art-pack.zip" >&2; exit 1; }; shift; ART_ZIP=$1 ;;
+        --art-pack=*) ART_ZIP=${1#--art-pack=} ;;
+        -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $1 (see ./setup-mac.sh --help)" >&2; exit 1 ;;
     esac
     shift
 done
 case "$WANT_TIER" in ""|a|b-hybrid|b-lite) ;; *) echo "--tier takes a, b-hybrid or b-lite (not '$WANT_TIER')" >&2; exit 1 ;; esac
 case "$AWAKE" in ""|on|off) ;; *) echo "--keep-awake takes on or off (not '$AWAKE')" >&2; exit 1 ;; esac
-if [ "$CHECK" = 1 ] && { [ "$UNINSTALL" = 1 ] || [ -n "$AWAKE" ]; }; then
-    echo "--check only looks and changes nothing: run it without --uninstall or --keep-awake." >&2; exit 1
+if [ "$CHECK" = 1 ] && { [ "$UNINSTALL" = 1 ] || [ -n "$AWAKE" ] || [ -n "$ART_ZIP" ]; }; then
+    echo "--check only looks and changes nothing: run it without --uninstall, --keep-awake or --art-pack." >&2; exit 1
 fi
 
 say() { printf '%s\n' "$*"; }
@@ -216,7 +225,7 @@ fi
 step "What this script touches"
 say "  $ROOT   (this folder: the Bridge's and the brain's own Python, their .env files)"
 say "  $AGENTS_DIR   (login items named com.amika.*: they start Amika when you log in)"
-say "  $SUPPORT_DIR   (OpenAmika's code and her voice, this script's notes)"
+say "  $SUPPORT_DIR   (OpenAmika's code and her voice, her art if you give it, this script's notes)"
 say "  $BRAIN_HOME   (her memory and her brain's settings)"
 say "  $LOG_DIR and $HOME/Library/Logs/AmikaBridge   (logs)"
 say "  $HOME/.local/share/uv and $HOME/.cache/uv   (the Python that the uv tool downloads; shared with other uv projects)"
@@ -301,20 +310,6 @@ if [ -n "$AWAKE" ] && [ "$CHECK" = 0 ] && [ "$UNINSTALL" = 0 ]; then
     exit 0
 fi
 
-# ------------------------------------------------------------------ --uninstall
-if [ "$UNINSTALL" = 1 ]; then
-    step "Removing the login items this script added"
-    remove_agent "$L_BRAIN" "her brain"
-    remove_agent "$L_VOICE" "her voice server"
-    remove_agent "$L_OPENAMIKA" "OpenAmika"
-    remove_agent "$L_AWAKE" "keep-awake"
-    say "Kept: $SUPPORT_DIR (her voice, her memory), the language model in Ollama, and the Bridge."
-    say "Remove the Bridge's login item:  ./amika-watch-bridge/uninstall.sh"
-    say "Remove her files:  delete the folder  $SUPPORT_DIR"
-    say "Remove the model:  ollama rm $MODEL        Remove Ollama: drag it from Applications to the Trash."
-    exit 0
-fi
-
 # ------------------------------------------------------------------ small helpers for .env files
 # env_get FILE NAME: the value of NAME= in FILE (empty when absent).
 env_get() { [ -f "$1" ] && sed -n "s/^[[:space:]]*$2[[:space:]]*=[[:space:]]*//p" "$1" | tail -n 1 | tr -d '\r'; }
@@ -328,6 +323,29 @@ env_swap() {
     cat "$tmp" > "$1"   # keeps the file's owner-only permissions
     rm -f "$tmp"
 }
+
+# ------------------------------------------------------------------ --uninstall
+if [ "$UNINSTALL" = 1 ]; then
+    step "Removing the login items this script added"
+    remove_agent "$L_BRAIN" "her brain"
+    remove_agent "$L_VOICE" "her voice server"
+    remove_agent "$L_OPENAMIKA" "OpenAmika"
+    remove_agent "$L_AWAKE" "keep-awake"
+    say "Kept: $SUPPORT_DIR (her voice, her memory), the language model in Ollama, and the Bridge."
+    say "Remove the Bridge's login item:  ./amika-watch-bridge/uninstall.sh"
+    say "Remove her files:  delete the folder  $SUPPORT_DIR"
+    say "Remove the model:  ollama rm $MODEL        Remove Ollama: drag it from Applications to the Trash."
+    if [ -d "$ART_DIR" ]; then
+        if ask "Also remove her art from this Mac ($ART_DIR)? Her look comes back only from the art pack file." n n; then
+            rm -rf "$ART_DIR" "$ART_MARK"
+            env_swap "$BRIDGE_DIR/.env" ART_PACK_DIR "$ART_DIR" "" || true
+            say "removed  her art: $ART_DIR (the apps show the drawn face again once the Bridge restarts)"
+        else
+            say "Kept: her art in $ART_DIR (remove it: delete that folder)."
+        fi
+    fi
+    exit 0
+fi
 
 find_uv() {
     if [ -n "${AMIKA_UV:-}" ]; then UV=$AMIKA_UV; return 0; fi
@@ -366,6 +384,74 @@ if [ "$CHECK" = 0 ]; then
     [ "$TIER" = a ] || printf '%s\n' "$TIER" > "$TIER_FILE"
 fi
 bridge_port
+
+# ------------------------------------------------------------------ 2b. her look (the private art pack)
+# The apps are built without her art (D-009), so they draw a stand-in face until the Bridge on this Mac serves the
+# pack you were given. It is unpacked as an untrusted file (amika-watch-bridge/art_unpack.py), outside this folder.
+zip_sum() { { shasum -a 256 "$1" 2>/dev/null || sha256sum "$1" 2>/dev/null || true; } | awk '{ print $1; exit }'; }
+art_here() { [ -d "$ART_DIR/layers" ] || [ -d "$ART_DIR/pose" ]; }
+ART_RESTART=0
+install_art_pack() {
+    if [ ! -f "$1" ]; then
+        say "PROBLEM  there is no file at the art pack path you gave. Drag the zip into the Terminal window to get its path."
+        return 1
+    fi
+    sum=$(zip_sum "$1")
+    if [ -n "$sum" ] && art_here && [ "$(cat "$ART_MARK" 2>/dev/null || true)" = "$sum" ]; then
+        say "ok       her art is on this Mac already (the same pack): $ART_DIR"
+        return 0
+    fi
+    if out=$("$BRIDGE_DIR/.venv/bin/python" -I "$BRIDGE_DIR/art_unpack.py" "$1" "$ART_DIR" 2>> "$LOG_DIR/setup.log"); then
+        # shellcheck disable=SC2086
+        set -- $out
+        printf '%s\n' "$sum" > "$ART_MARK"
+        say "ok       her art is on this Mac: $2 sizes ($3 files) in $ART_DIR"
+        say "         Only your account can read it. It is never copied into this folder and never uploaded: the Bridge"
+        say "         hands it to your own paired iPhone and Watch, on your own network. Keep the zip somewhere safe."
+    else
+        say "PROBLEM  the art pack was not used: ${out#refused: }."
+        say "         Nothing was changed. Ask for the pack again if the file is damaged; docs/INSTALL.md, 'Her look'."
+        return 1
+    fi
+}
+point_bridge_at_art() {
+    current=$(env_get "$BRIDGE_DIR/.env" ART_PACK_DIR || true)
+    if [ "$current" = "$ART_DIR" ]; then return 0; fi
+    if ! grep -Eq '^[[:space:]]*ART_PACK_DIR[[:space:]]*=' "$BRIDGE_DIR/.env" 2>/dev/null; then
+        printf 'ART_PACK_DIR=%s\n' "$ART_DIR" >> "$BRIDGE_DIR/.env"
+    elif ! env_swap "$BRIDGE_DIR/.env" ART_PACK_DIR "" "$ART_DIR"; then
+        say "note     the Bridge's .env already names another art folder (ART_PACK_DIR), which you chose: it is not"
+        say "         replaced. To use this pack, set  ART_PACK_DIR=$ART_DIR  in amika-watch-bridge/.env."
+        return 0
+    fi
+    say "ok       Bridge .env: ART_PACK_DIR set to that folder"
+    ART_RESTART=1
+}
+if [ "$CHECK" = 0 ]; then
+    step "Her look (Amika's own art)"
+    if [ -n "$ART_ZIP" ]; then
+        install_art_pack "$ART_ZIP" || true
+    elif [ -f "$ART_ZIP_DEFAULT" ]; then
+        if art_here && [ "$(cat "$ART_MARK" 2>/dev/null || true)" = "$(zip_sum "$ART_ZIP_DEFAULT")" ]; then
+            say "ok       her art is on this Mac already: $ART_DIR"
+        elif ask "Found amika-art-pack.zip in your Downloads folder. Give Amika her own look from it?" y y; then
+            install_art_pack "$ART_ZIP_DEFAULT" || true
+        else
+            say "skipped  the art pack was left alone. Later:  ./setup-mac.sh --art-pack \"$ART_ZIP_DEFAULT\""
+        fi
+    elif art_here; then
+        say "ok       her art is on this Mac already: $ART_DIR"
+    else
+        say "none     no art pack yet, so the apps show the drawn stand-in face. When you have the file"
+        say "         amika-art-pack.zip, put it in Downloads and run ./setup-mac.sh again, or:  ./setup-mac.sh --art-pack PATH_TO_ZIP"
+    fi
+    if art_here; then point_bridge_at_art; fi
+    if [ "$ART_RESTART" = 1 ]; then   # the Bridge reads its .env when it starts
+        launchctl kickstart -k "gui/$(id -u)/$L_BRIDGE" >/dev/null 2>&1 || true
+        waited=0
+        while [ "$waited" -lt "${AMIKA_SETUP_WAIT:-40}" ] && ! http_ok "http://127.0.0.1:$BRIDGE_PORT/health"; do sleep 2; waited=$((waited + 2)); done
+    fi
+fi
 
 # ------------------------------------------------------------------ 3. Ollama and the language model
 OLLAMA=""
@@ -781,6 +867,34 @@ case "$(env_get "$BRIDGE_DIR/.env" VISION_PROVIDER || true)" in
     openamika) say "Look          ok        she sees through OpenAmika's own eyes" ;;
     *) say "Look          off       no model that sees images is set (the Bridge answers Look with a stand-in sentence)" ;;
 esac
+
+# Her look: what the Bridge itself says it serves (GET /art/manifest). The key goes to curl on its standard input,
+# never on a command line; only the number of sizes is read from the answer, never a file name.
+art_sizes() {
+    key=$(env_get "$BRIDGE_DIR/.env" BRIDGE_API_KEY || true)
+    key=${key#[\"\']}; key=${key%[\"\']}
+    [ -n "$key" ] || return 1
+    printf 'header = "X-API-Key: %s"\n' "$key" \
+        | curl -fsS -m 8 -K - "http://127.0.0.1:$BRIDGE_PORT/art/manifest" 2>/dev/null | grep -o '"method"' | wc -l | tr -d ' '
+}
+if [ "$BRIDGE_UP" = 0 ]; then
+    say "Her look      waiting   needs the Bridge"
+else
+    sizes=$(art_sizes || true)
+    case "$sizes" in ""|*[!0-9]*) sizes=0 ;; esac
+    if [ "$sizes" -ge 8 ]; then
+        say "Her look      ok        her own art ($sizes sizes)"
+    elif [ "$sizes" -gt 0 ]; then
+        say "Her look      ok        her own art ($sizes of 8 sizes; a Watch size that is missing shows the drawn face)"
+    elif ! art_here; then
+        say "Her look      drawn     the drawn face (no art pack found: give it with  ./setup-mac.sh --art-pack PATH_TO/amika-art-pack.zip )"
+    elif [ "$(env_get "$BRIDGE_DIR/.env" ART_PACK_DIR || true)" != "$ART_DIR" ]; then
+        say "Her look      drawn     the drawn face (no art pack found: the Bridge's ART_PACK_DIR names another folder than $ART_DIR)"
+    else
+        say "Her look      drawn     the drawn face (no art pack found: the Bridge serves none of the art in $ART_DIR)"
+        say "              to do     run  ./setup-mac.sh  again; still the drawn face: the pack may be incomplete, ask for it again"
+    fi
+fi
 
 if [ "$BRIDGE_UP" = 1 ] && [ "$CHECK" = 0 ] && [ -x "$BRIDGE_DIR/.venv/bin/python" ]; then
     say "Pairing QR    ok        below; scan it with the Amika app on the iPhone (Settings > Pair Bridge)"
