@@ -1,0 +1,279 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+@Suite("Amika Pet (V15_DESIGN section 8)")
+struct PetStateTests {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func derive(talk: PetTalkPhase = .none, jobs: PetJobs = PetJobs(), approvals: Int = 0, quiet: Bool = false,
+                outcome: PetOutcome? = nil) -> PetState {
+        PetState.derive(talk: talk, jobs: jobs, approvals: approvals, quietHours: quiet, lastOutcome: outcome, now: now)
+    }
+
+    @Test func precedenceFollowsTheContract() {
+        let happy = PetOutcome(success: true, at: now)
+        // Each rung beats everything below it.
+        #expect(derive(talk: .talking, jobs: PetJobs(running: 2), approvals: 1, quiet: true, outcome: happy) == .waitingForYou)
+        #expect(derive(talk: .talking, jobs: PetJobs(running: 2, needsYou: 1)) == .waitingForYou)
+        #expect(derive(talk: .talking, jobs: PetJobs(running: 2), quiet: true, outcome: happy) == .talking)
+        #expect(derive(talk: .listening, jobs: PetJobs(running: 2), quiet: true, outcome: happy) == .listening)
+        #expect(derive(talk: .thinking, jobs: PetJobs(running: 2), quiet: true, outcome: happy) == .thinking)
+        #expect(derive(jobs: PetJobs(running: 1), quiet: true, outcome: happy) == .working)
+        #expect(derive(quiet: true, outcome: happy) == .happy)
+        #expect(derive(quiet: true, outcome: PetOutcome(success: false, at: now)) == .sad)
+        #expect(derive(quiet: true) == .sleeping)
+        #expect(derive() == .idle)
+    }
+
+    @Test func outcomeLastsTenSeconds() {
+        let at = now.addingTimeInterval(-9.9)
+        #expect(derive(outcome: PetOutcome(success: true, at: at)) == .happy)
+        #expect(derive(outcome: PetOutcome(success: true, at: now.addingTimeInterval(-10))) == .idle)
+        #expect(derive(outcome: PetOutcome(success: false, at: now.addingTimeInterval(-60))) == .idle)
+        // A clock that jumped back does not keep her happy forever.
+        #expect(derive(outcome: PetOutcome(success: true, at: now.addingTimeInterval(30))) == .idle)
+        #expect(PetState.outcomeWindow == 10)
+    }
+
+    @Test func talkStateMapsOntoPhases() {
+        #expect(PetTalkPhase(TalkState.listening(startedAt: 0)) == .listening)
+        #expect(PetTalkPhase(TalkState.thinking(since: 0, slow: true)) == .thinking)
+        #expect(PetTalkPhase(TalkState.speaking(text: "hi", fallback: false)) == .talking)
+        for idle in [TalkState.idle, .replayOffered(text: "x"), .failed(.didNotHear), .paused(reason: "call")] {
+            #expect(PetTalkPhase(idle) == PetTalkPhase.none)
+        }
+        #expect(PetState.derive(talk: TalkState.speaking(text: "", fallback: true), quietHours: true, lastOutcome: nil, now: now) == .talking)
+    }
+
+    @Test func quietHoursMakeHerSleepWithTheRealClock() {
+        let cal = newYork()
+        let quiet = QuietHours()  // 23:00-07:00
+        let night = at(2026, 12, 1, 23, 30)
+        let state = PetState.derive(talk: TalkState.idle, quietHours: quiet.contains(night, calendar: cal), lastOutcome: nil, now: night)
+        #expect(state == .sleeping)
+        let day = at(2026, 12, 1, 9)
+        #expect(PetState.derive(talk: TalkState.idle, quietHours: quiet.contains(day, calendar: cal), lastOutcome: nil, now: day) == .idle)
+    }
+
+    @Test func negativeJobCountsAreClamped() {
+        #expect(PetJobs(running: -3, needsYou: -1) == PetJobs())
+        #expect(derive(jobs: PetJobs(running: -1)) == .idle)
+    }
+
+    @Test func avatarStatesFromTheBridgeMap() {
+        #expect(PetState(avatar: .alert) == .waitingForYou && PetState(avatar: .surprised) == .waitingForYou)
+        #expect(PetState(avatar: .talking) == .talking && PetState(avatar: .sad) == .sad && PetState(avatar: .idle) == .idle)
+    }
+
+    @Test func everyStateHasItsOwnLookAndWords() {
+        let looks = PetState.allCases.map(PetLook.of)
+        // A distinct look per state (brief must 1): no two states draw the same face.
+        for (i, a) in looks.enumerated() {
+            for b in looks[(i + 1)...] {
+                #expect(a != b)
+            }
+        }
+        #expect(Set(PetState.allCases.map(\.spokenLabel)).count == PetState.allCases.count)
+        #expect(PetLook.of(.sleeping).eyes == .closed && PetLook.of(.sleeping).extra == .zzz)
+        #expect(PetLook.of(.working).extra == .gear && PetLook.of(.waitingForYou).extra == .raisedHand)
+        #expect(PetLook.of(.happy).extra == .sparkle && PetLook.of(.sad).mouth == .frown)
+        #expect(PetLook.of(.listening).extra == .earGlow && PetLook.of(.thinking).eyes == .lookUp)
+        #expect(PetLook.of(.talking).mouth == .open && PetPalette.pink == "#FF6FAE")
+    }
+
+    @Test func stateNamesAreStableForTheWidgetsAndScreenshots() {
+        #expect(PetState.allCases.map(\.rawValue) == ["idle", "listening", "thinking", "talking", "working", "waitingForYou",
+                                                     "happy", "sad", "sleeping"])
+    }
+}
+
+@Suite("Amika Pet motion (spec 19.1)")
+struct PetMotionTests {
+    @Test func reduceMotionAndSleepAreStill() {
+        for state in PetState.allCases {
+            for t in stride(from: 0.0, to: 8, by: 0.05) {
+                let frame = PetFrame.at(t, state: state, reduceMotion: true)
+                #expect(frame.scale == 1 && frame.bounce == 0 && !frame.blinking && frame.gearAngle == 0)
+                #expect(frame == PetFrame.at(0, state: state, reduceMotion: true))
+            }
+        }
+        for t in stride(from: 0.0, to: 8, by: 0.05) {
+            #expect(PetFrame.at(t, state: .sleeping, reduceMotion: false) == PetFrame.at(0, state: .sleeping, reduceMotion: false))
+        }
+        // Talking under Reduce Motion: mouth shown half open, not flapping.
+        #expect(PetFrame.at(0.4, state: .talking, reduceMotion: true).mouthOpen == 0.6)
+    }
+
+    @Test func breathesBetweenOneAndOnePointZeroThreeOverTwoSeconds() {
+        let scales = stride(from: 0.0, to: 2, by: 0.01).map { PetFrame.at($0, state: .idle, reduceMotion: false).scale }
+        #expect(abs(scales.min()! - 1) < 0.0001)
+        #expect(abs(scales.max()! - 1.03) < 0.0001)
+        #expect(abs(PetFrame.at(1, state: .idle, reduceMotion: false).scale - 1.03) < 0.0001)
+        #expect(abs(PetFrame.at(0.3, state: .idle, reduceMotion: false).scale - PetFrame.at(2.3, state: .idle, reduceMotion: false).scale) < 0.0001)
+    }
+
+    @Test func blinksForATenthEveryFourSeconds() {
+        #expect(PetFrame.at(0.05, state: .idle, reduceMotion: false).blinking)
+        #expect(!PetFrame.at(0.15, state: .idle, reduceMotion: false).blinking)
+        #expect(PetFrame.at(4.05, state: .idle, reduceMotion: false).blinking)
+        #expect(!PetFrame.at(2, state: .idle, reduceMotion: false).blinking)
+        #expect(!PetFrame.at(0.05, state: .happy, reduceMotion: false).blinking)  // eyes already closed arcs
+    }
+
+    @Test func talkingFlapsEveryThreeTenths() {
+        #expect(PetFrame.at(0.1, state: .talking, reduceMotion: false).mouthOpen == 1)
+        #expect(PetFrame.at(0.4, state: .talking, reduceMotion: false).mouthOpen == 0.2)
+        #expect(PetFrame.at(0.7, state: .talking, reduceMotion: false).mouthOpen == 1)
+        #expect(PetFrame.at(0.4, state: .idle, reduceMotion: false).mouthOpen == 0)
+    }
+
+    @Test func onlyBusyStatesMove() {
+        #expect(PetFrame.at(1.3, state: .working, reduceMotion: false).gearAngle > 0)
+        #expect(PetFrame.at(1.3, state: .idle, reduceMotion: false).gearAngle == 0)
+        #expect(PetFrame.at(0.5, state: .waitingForYou, reduceMotion: false).bounce < 0)
+        #expect(PetFrame.at(0.25, state: .happy, reduceMotion: false).bounce < 0)
+        #expect(PetFrame.at(0.5, state: .thinking, reduceMotion: false).bounce == 0)
+        #expect(Set(stride(from: 0.0, to: 1.2, by: 0.1).map { PetFrame.at($0, state: .thinking, reduceMotion: false).step }) == [0, 1, 2])
+    }
+}
+
+@Suite("Complication data (spec 4.3, 17.7)")
+struct PetComplicationTests {
+    let digest = DigestPush(id: "p", digestId: "d", timestamp: 0, needsReplyCount: 4, waitingCount: 1, items: [
+        DigestItem(id: "1", senderName: "Sarah Lee", senderEmail: "sarah@example.com", subject: "SECRET-SUBJECT",
+                   snippet: "SECRET-SNIPPET", urgency: .needsReply, urgencyReason: "SECRET-REASON",
+                   suggestedReply: "SECRET-REPLY", receivedAt: "", source: .gmail),
+        DigestItem(id: "2", senderName: "mike@example.com", senderEmail: "mike@example.com", subject: "s", snippet: "s",
+                   urgency: .needsReply, urgencyReason: "", receivedAt: "", source: .outlook),
+        DigestItem(id: "3", senderName: "Ana Ruiz", senderEmail: "a@x", subject: "s", snippet: "s", urgency: .waiting,
+                   urgencyReason: "", receivedAt: "", source: .gmail),
+        DigestItem(id: "4", senderName: "  Bo\u{7} Chen ", senderEmail: "b@x", subject: "s", snippet: "s", urgency: .needsReply,
+                   urgencyReason: "", receivedAt: "", source: .gmail),
+        DigestItem(id: "5", senderName: "Dee Kay", senderEmail: "d@x", subject: "s", snippet: "s", urgency: .needsReply,
+                   urgencyReason: "", receivedAt: "", source: .gmail),
+    ], summary: "SECRET-SUMMARY", moreCount: 0)
+
+    @Test func snapshotHoldsCountsAndFirstNamesOnly() throws {
+        let snap = PetSnapshot(state: .waitingForYou, digest: digest, approvals: 1, updatedAt: Date(timeIntervalSince1970: 5))
+        #expect(snap.names == ["Sarah", "mike", "Bo"])  // NEEDS_REPLY only, first names, at most 3
+        #expect(snap.needsReply == 4 && snap.waiting == 1 && snap.approvals == 1)
+        let json = String(decoding: snap.encoded(), as: UTF8.self)
+        for secret in ["SECRET", "example.com", "Lee", "Ruiz", "@"] {
+            #expect(!json.contains(secret), "complication data leaks \(secret)")
+        }
+        #expect(PetSnapshot.decode(snap.encoded()) == snap)
+        #expect(PetSnapshot.decode(Data("junk".utf8)) == nil && PetSnapshot.decode(nil) == nil)
+    }
+
+    @Test func familyTexts() {
+        let snap = PetSnapshot(state: .idle, digest: digest, approvals: 0, updatedAt: .now)
+        #expect(snap.circularText == "4")
+        #expect(snap.inlineText == "Amika • 4 need reply")
+        #expect(snap.rectangularText(hourLabel: "2pm") == "2pm - Amika: 4 need you - Sarah, mike")
+        #expect(snap.cornerShowsDot)
+        let calm = PetSnapshot(state: .idle, needsReply: 0, waiting: 0, approvals: 0, names: [], updatedAt: .now)
+        #expect(!calm.cornerShowsDot && calm.inlineText == "Amika • all caught up")
+        #expect(calm.spokenSummary == "Amika, all caught up")
+        var approve = calm
+        approve.approvals = 2
+        #expect(approve.inlineText == "Amika • 2 to approve" && approve.cornerShowsDot)
+        #expect(snap.spokenSummary == "Amika, 4 need reply, from Sarah, mike, Bo")
+    }
+
+    @Test func placeholderIsNeverEmpty() {
+        #expect(PetSnapshot.placeholder.needsReply == 2 && PetSnapshot.placeholder.names == ["Sarah", "Mike"])
+    }
+
+    @Test func timelineHas24HourlyEntriesWithQuietHoursSleeping() {
+        let cal = newYork()
+        let now = at(2026, 12, 1, 20, 17, cal)
+        let snap = PetSnapshot(state: .talking, needsReply: 0, waiting: 0, approvals: 0, names: [], updatedAt: now)
+        let entries = PetTimeline.entries(from: snap, now: now, quietHours: QuietHours(), calendar: cal, clock: .twelve)
+        #expect(entries.count == 24)
+        #expect(entries[0].date == now && entries[0].snapshot.state == .talking && entries[0].hourLabel == "8pm")
+        #expect(entries[1].date == at(2026, 12, 1, 21, 0, cal) && entries[1].hourLabel == "9pm")
+        #expect(entries[23].date == at(2026, 12, 2, 19, 0, cal))
+        for entry in entries.dropFirst() {
+            let hour = cal.component(.hour, from: entry.date)
+            #expect(cal.component(.minute, from: entry.date) == 0)
+            #expect(entry.snapshot.state == ((hour >= 23 || hour < 7) ? .sleeping : .idle), "at \(hour)")
+        }
+        #expect(PetTimeline.nextTopOfHour(after: now, calendar: cal) == at(2026, 12, 1, 21, 0, cal))
+    }
+
+    @Test func timelineKeepsWhatNeedsHer() {
+        let cal = newYork()
+        let now = at(2026, 12, 1, 10, 0, cal)
+        let snap = PetSnapshot(state: .idle, needsReply: 2, waiting: 0, approvals: 0, names: ["Sarah"], updatedAt: now)
+        let entries = PetTimeline.entries(from: snap, now: now, quietHours: QuietHours(enabled: false), calendar: cal, clock: .twentyFour)
+        #expect(entries.dropFirst().allSatisfy { $0.snapshot.state == .waitingForYou && $0.snapshot.names == ["Sarah"] })
+        #expect(entries[1].hourLabel == "11:00")
+        // Now, in quiet hours, an idle pet is drawn asleep.
+        let night = at(2026, 12, 1, 2, 0, cal)
+        let calm = PetSnapshot(state: .idle, needsReply: 0, waiting: 0, approvals: 0, names: [], updatedAt: night)
+        #expect(PetTimeline.entries(from: calm, now: night, quietHours: QuietHours(), calendar: cal, clock: .twelve)[0].snapshot.state == .sleeping)
+    }
+
+    @Test func timelineAcrossSpringForward() {
+        let cal = newYork()
+        let now = at(2026, 3, 8, 0, 30, cal)  // 2am does not exist that night
+        let snap = PetSnapshot(state: .idle, needsReply: 0, waiting: 0, approvals: 0, names: [], updatedAt: now)
+        let entries = PetTimeline.entries(from: snap, now: now, quietHours: QuietHours(), calendar: cal, clock: .twelve)
+        #expect(entries.count == 24)
+        #expect(zip(entries, entries.dropFirst()).allSatisfy { $0.date < $1.date })
+        #expect(entries[1].hourLabel == "1am" && entries[2].hourLabel == "3am")
+    }
+
+    @Test func reloadGateAllowsFourChangesAnHour() {
+        var gate = PetReloadGate()
+        func reload(_ s: PetSnapshot, now: Date) -> Bool { gate.shouldReload(s, now: now) }
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
+        func snap(_ n: Int) -> PetSnapshot { PetSnapshot(state: .idle, needsReply: n, waiting: 0, approvals: 0, names: [], updatedAt: t0) }
+        #expect(reload(snap(1), now: t0))
+        var same = snap(1)
+        same.updatedAt = t0.addingTimeInterval(5)
+        #expect(!reload(same, now: t0.addingTimeInterval(5)))  // unchanged: no reload
+        #expect(reload(snap(2), now: t0.addingTimeInterval(60)))
+        #expect(reload(snap(3), now: t0.addingTimeInterval(120)))
+        #expect(reload(snap(4), now: t0.addingTimeInterval(180)))
+        #expect(!reload(snap(5), now: t0.addingTimeInterval(240)))  // fifth in the hour
+        #expect(reload(snap(5), now: t0.addingTimeInterval(3601)))  // the first one aged out
+    }
+}
+
+@Suite("iPhone Live Activity plan (steal list #19)")
+struct PetActivityTests {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test func startsDuringTalkAndJobsAndEndsAfterTheOutcome() {
+        let start = PetActivityPlan.next(active: nil, talk: .listening, jobs: PetJobs(), approvals: 0, quietHours: false,
+                                         lastOutcome: nil, now: now)
+        guard case .start(let content) = start else { Issue.record("expected start, got \(start)"); return }
+        #expect(content.state == .listening && content.line == "Listening...")
+        #expect(PetActivityPlan.next(active: content, talk: .listening, jobs: PetJobs(), approvals: 0, quietHours: false,
+                                     lastOutcome: nil, now: now) == .nothing)
+        let speaking = PetActivityPlan.next(active: content, talk: .talking, jobs: PetJobs(), approvals: 0, quietHours: false,
+                                            lastOutcome: nil, now: now)
+        #expect(speaking == .update(PetActivityContent(state: .talking, jobs: PetJobs(), approvals: 0)))
+        let done = PetOutcome(success: true, at: now)
+        let happy = PetActivityPlan.next(active: content, talk: .none, jobs: PetJobs(), approvals: 0, quietHours: false,
+                                         lastOutcome: done, now: now.addingTimeInterval(2))
+        #expect(happy == .update(PetActivityContent(state: .happy, jobs: PetJobs(), approvals: 0)))
+        let later = PetActivityPlan.next(active: PetActivityContent(state: .happy, jobs: PetJobs(), approvals: 0), talk: .none,
+                                         jobs: PetJobs(), approvals: 0, quietHours: false, lastOutcome: done, now: now.addingTimeInterval(11))
+        #expect(later == .end(PetActivityContent(state: .idle, jobs: PetJobs(), approvals: 0)))
+        #expect(PetActivityPlan.next(active: nil, talk: .none, jobs: PetJobs(), approvals: 3, quietHours: false,
+                                     lastOutcome: nil, now: now) == .nothing)  // approvals alone: widgets, not an activity
+    }
+
+    @Test func jobsKeepItRunningWithCounts() {
+        let plan = PetActivityPlan.next(active: nil, talk: .none, jobs: PetJobs(running: 2), approvals: 0, quietHours: true,
+                                        lastOutcome: nil, now: now)
+        #expect(plan == .start(PetActivityContent(state: .working, jobs: PetJobs(running: 2), approvals: 0)))
+        #expect(PetActivityContent(state: .working, jobs: PetJobs(running: 1), approvals: 0).line == "1 job running")
+        let waiting = PetActivityContent(state: .waitingForYou, jobs: PetJobs(running: 1, needsYou: 1), approvals: 1)
+        #expect(waiting.line == "2 need you" && waiting.needsYou == 2)
+        #expect(PetActivityContent(state: .waitingForYou, jobs: PetJobs(needsYou: 1), approvals: 0).line == "1 needs you")
+    }
+}
