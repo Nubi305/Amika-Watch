@@ -41,6 +41,7 @@ appendix; this is the summary (p50 / p95 / max, ms; "never" = turns whose voice 
 | 1. Baseline: `/audio`, v1 relay, clean LAN | 3,625 / 3,646 / 3,652 | 3,754 / 3,781 / 3,792 | 4,215 / 4,235 / 4,246 | 4,554 / 4,582 / 4,587 | 0 |
 | 2. `/audio`, v1 relay, 2% loss | 3,626 / 6,014 / 6,038 | 3,765 / 7,945 / 8,958 | 6,605 / 8,899 / 14,207 | 6,995 / 9,236 / 9,244 | **6 of 200** |
 | 3. `/audio`, current relay, 2% loss | 3,625 / 5,905 / 8,806 | 3,753 / 6,112 / 8,736 | 4,227 / 5,168 / 9,428 | 4,555 / 5,764 / 6,952 | 0 |
+| 3b. As row 3 after the review fixes (Watch on its timer, resends keep `is_final`, lost ends asked for) | 3,627 / 4,520 / 8,826 | 3,755 / 4,908 / 9,447 | 4,226 / 5,129 / 5,281 | 4,557 / 6,752 / 9,743 | 0; never finished 0; sent twice 0 |
 | 4. Lab sentence-first prototype, clean LAN | 1,775 / 1,796 / 1,805 | 1,903 / 1,931 / 1,936 | 2,365 / 2,386 / 2,391 | 2,701 / 2,729 / 2,732 | 0 |
 | 5. Lab sentence-first prototype, 2% loss | 1,778 / 4,256 / 6,963 | 1,915 / 2,797 / 2,841 | 2,377 / 7,547 / 7,588 | 2,700 / 3,860 / 8,366 | 0 |
 | 6. `/audio`, current relay, slow 40 KB/s link | 4,358 / 4,386 / 4,388 | 4,966 / 4,993 / 4,997 | 7,044 / 7,084 / 7,091 | 8,532 / 8,570 / 8,579 | 0 |
@@ -123,8 +124,10 @@ Under the assumptions above, simulated, not measured on devices:
 **Update (after the merge of a24b1ec, at the lead's request):** the first and third items are now done on the
 Watch, untested on a device. WatchViewModel keeps its sent chunks in AmikaCore `SentVoiceChunks`, whose resend of
 the last chunk keeps `is_final` and `total_chunks` (tests: "Watch voice resends keep is_final"). It calls
-`takePlayable(at:)` on each reply chunk and on its 0.5 s tick. The lab's upload model has no Watch resends and
-was not re-run for this change; the 5 s case is not measured after the fix. The second item stays open.
+`takePlayable(at:)` on each reply chunk and on its 0.5 s tick. The lab's "current" policy models both; row 3b is
+the re-run (p95 at 1–3 s 5.9–6.1 s → 4.5–4.9 s). A lost final upload chunk whose resend is never asked for (the
+iPhone cannot see a missing end) still waits out the assembler; that is the remaining max. The second item stays
+open.
 
 ## Review fixes (docs/reviews/v15-perf.md, review of 8b52e1c)
 
