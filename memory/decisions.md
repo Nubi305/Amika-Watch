@@ -23,3 +23,15 @@ User's answer 2026-12-02 to D-002: 'Try both'. The Bridge gets VISION_PROVIDER =
 Why: the user chose to try both rather than pick one.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
+User's answers 2026-12-02. (1) Free Apple ID for now: no APNs/PushKit/CallKit yet; the 'Amika calls you' path is designed behind a switch so it turns on with a paid account. (2) Bark as the ring channel while the app is closed, all three options supported and selectable: self-hosted Bark server next to the Bridge, Bark public server (api.day.app; alert text passes through it), and no third-party (app notifications only).
+Why: the user chose 'Free Apple ID for now' and 'All' for Bark.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-006 Amika art: code-drawn vector Amika with all pet states for now
+User's answer 2026-12-02: drawn vector Amika (idle, listening, thinking, talking, working, waiting for you, happy, sad, sleeping), replaceable by real PNGs later. No image generation (Higgsfield not authorized). If image generation is used later: make ONE image, show it, wait for the user's verdict.
+Why: the user picked the recommended option.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
