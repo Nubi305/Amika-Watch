@@ -8,21 +8,21 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-voice-01 Stale Watch report moved Talk replies to the iPhone (finding, voice, 2026-12-02)
+- F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, setup, 2026-12-02)
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, setup, 2026-12-02)
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, openamika, 2026-12-02)
+- F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-02)
+- F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, mail, 2026-12-02)
 - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
+- F-journal-01 Journal grounding still keeps recombined count facts (finding, journal, 2026-12-02)
 - F-installer-01 Bridge needs Python 3.12+, not 3.11 (finding, installer, 2026-12-02)
 - F-install-01 No-Mac install: AltStore/SideStore can't install Watch apps; CI-built app has no private art (finding, install, 2026-12-02)
 - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign (finding, hourly, 2026-12-02)
+- F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps (finding, heart, 2026-12-02)
+- F-crisis-01 Crisis backstop and guard gaps (review of 30a2801) (finding, crisis, 2026-12-02)
 - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5 (finding, ci, 2026-12-02)
-- D-023 setup-mac.sh: one command sets up Amika on the Mac (B-hybrid default, A only on request) (decision, 2026-12-02)
 - D-022 ipa.yml runs only by hand and on main (decision, 2026-12-02)
-- D-020 Tailscale via tailscale serve, not tailscale cert (decision, 2026-12-02)
-- D-019 Spec-audit decisions D-39..D-45: hourly clips, Lite prompt, talk timers, mail tokens on PC, no private APIs, naming, iMe (decision, 2026-12-02)
-- D-018 Eight reuse decisions accepted: crisis card, her voice on the PC, no training on the look yet, Tailscale, no Prompt Guar (decision, 2026-12-02)
-- D-017 The iPhone shows our own Amika by default; OpenAmika's Live2D model is an optional switch (decision, 2026-12-02)
-- D-016 Amika is fully alive: blinks, breathes, lip-syncs, from the locked look (decision, 2026-12-02)
-- D-015 Amika speaks at :00 by herself; build every route that can make the Watch talk (decision, 2026-12-02)
 
 ## Every entry
 
@@ -34,7 +34,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-004 Branch work; fast-forward main after tests; never force-push
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
-- `decisions.md`: 19 decisions
+- `decisions.md`: 18 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -53,19 +53,31 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-019 Spec-audit decisions D-39..D-45: hourly clips, Lite prompt, talk timers, mail tokens on PC, no private APIs, naming, iMe
   - D-020 Tailscale via tailscale serve, not tailscale cert
   - D-022 ipa.yml runs only by hand and on main
-  - D-023 setup-mac.sh: one command sets up Amika on the Mac (B-hybrid default, A only on request)
 - `findings/ci.md`: 1 finding
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
+- `findings/crisis.md`: 1 finding
+  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
+- `findings/heart.md`: 1 finding
+  - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
 - `findings/hourly.md`: 1 finding
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
 - `findings/install.md`: 1 finding
   - F-install-01 No-Mac install: AltStore/SideStore can't install Watch apps; CI-built app has no private art
 - `findings/installer.md`: 1 finding
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
+- `findings/journal.md`: 1 finding
+  - F-journal-01 Journal grounding still keeps recombined count facts
 - `findings/listening.md`: 1 finding
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
+- `findings/mail.md`: 1 finding
+  - F-mail-01 Instruction regex misses 18 of 25 rewrites
+- `findings/merge.md`: 1 finding
+  - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
 - `findings/openamika.md`: 1 finding
   - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `findings/setup.md`: 1 finding
+- `findings/setup.md`: 2 findings
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
+  - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
+- `findings/voice.md`: 1 finding
+  - F-voice-01 Stale Watch report moved Talk replies to the iPhone
 - `ARCHIVE.md`: 4 superseded or retired entries
