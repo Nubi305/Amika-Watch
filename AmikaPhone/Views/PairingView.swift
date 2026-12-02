@@ -67,9 +67,11 @@ struct PairingView: View {
                     .accessibilityLabel("Camera viewfinder for the pairing code")
             }
         } header: {
-            Text("Scan the code")
+            Text("Scan the code").foregroundStyle(.primary)
         } footer: {
+            // Full-contrast text: the grey default footer style only "nearly passes" the contrast audit at this size.
             Text("On your PC, open http://localhost:8000/pair or run: python main.py --pair. Then point the camera at the code.")
+                .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("pairingInstructions")
         }
@@ -95,7 +97,6 @@ struct PairingView: View {
                 }
             case .nothingFound, .denied:
                 Text(BridgeDiscovery.blockedHelp)
-                    .font(.footnote)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("bonjourHelp")
                 Button("Look Again") { browser.start() }
@@ -106,7 +107,7 @@ struct PairingView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         } header: {
-            Text("On this Wi-Fi")
+            Text("On this Wi-Fi").foregroundStyle(.primary)
         }
         .onAppear { browser.start() }
         .onDisappear { browser.stop() }
