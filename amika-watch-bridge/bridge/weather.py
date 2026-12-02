@@ -177,7 +177,11 @@ class WeatherService:
         return self.forecast
 
     async def refresh(self, force: bool = False) -> Forecast | None:
-        """Fetches when the cache is older than 30 minutes (or `force`). Never raises."""
+        """Fetches when the cache is older than 30 minutes (or `force`). Never raises. One Open-Meteo call at a time: a
+        request that comes while a turn's background refresh runs waits for it and uses what it fetched."""
+        running = self._refreshing
+        if running is not None and not running.done() and running is not asyncio.current_task():
+            await asyncio.shield(running)
         now = self.now()
         if self.location is None:
             return None

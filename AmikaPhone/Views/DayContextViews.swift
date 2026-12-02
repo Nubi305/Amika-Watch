@@ -21,7 +21,7 @@ struct DayContextSettingsSection: View {
         } header: {
             Text("Your day")
         } footer: {
-            Text("Amika uses these when you talk to her and in her morning hello. \(DayContextCopy.attribution).")
+            Text("Amika uses these when you talk to her. \(DayContextCopy.homeOff) \(DayContextCopy.attribution).")
         }
         .onChange(of: [model.settings.calendarContext, model.settings.weatherContext, model.settings.homeContext]) {
             Task { await relay.refresh() }

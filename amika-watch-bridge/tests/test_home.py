@@ -211,7 +211,7 @@ def test_her_context_mentions_the_home_only_when_on_and_connected(make_home, aut
     client.get("/home", headers=auth)
     client.post("/talk", json=talk, headers=auth)
     assert "his home is connected through Home Assistant" in client.recorder.lines[-1]
-    assert "waits for his Yes on his Watch" in client.recorder.lines[-1]
+    assert "ask him before you change any device" in client.recorder.lines[-1]
     brain.status = ha_status(connected=False)
     client.get("/home", headers=auth)
     client.post("/talk", json=talk, headers=auth)

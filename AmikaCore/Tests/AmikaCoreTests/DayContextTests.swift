@@ -54,13 +54,32 @@ struct CalendarContextTests {
         settings.calendarContext = true
         let extra = CalendarEvent(title: "Gym", start: at(18))
         let store = FakeCalendarStore(access: .granted, all: [nextWeek, dentist, past, birthday, lunch, extra])
-        #expect(CalendarContext.plan(settings: settings, source: store, now: at(15)) == .send([lunch, extra, birthday]))
+        #expect(CalendarContext.plan(settings: settings, source: store, now: at(15)) == .send([lunch, extra, dentist]))  // timed first
         // An event on now stays until it ends.
         #expect(CalendarContext.next([lunch], now: at(16, 30)) == [lunch])
         #expect(CalendarContext.next([lunch], now: at(17)) == [])
         // A timed event sorts before an all-day one starting at the same moment.
         let midnight = CalendarEvent(title: "Flight", start: at(0, day: 2), end: at(1, day: 2))
         #expect(CalendarContext.next([birthday, midnight], now: at(15)) == [midnight, birthday])
+    }
+
+    /// Review B3: an all-day event (birthday, holiday, vacation) starts at midnight and must not hide the 3pm meeting.
+    @Test func allDayEventsComeAfterTimedOnes() {
+        let today = CalendarEvent(title: "Sam's birthday", start: at(0), isAllDay: true)
+        let holiday = CalendarEvent(title: "Holiday", start: at(0), isAllDay: true)
+        let vacation = CalendarEvent(title: "Vacation", start: at(0), end: at(0, day: 5), isAllDay: true)
+        let meeting = CalendarEvent(title: "Lunch", start: at(15), end: at(16))
+        #expect(CalendarContext.next([vacation, today, holiday, meeting], now: at(10)) == [meeting, vacation, today])
+        // The complication: the meeting while it is ahead or on, the all-day event once it is over.
+        let cal = dayCalendar
+        #expect(ComplicationTimeline.nextEventEntry(at: at(10), events: [today, meeting], calendar: cal, clock: .twelve).line
+                == "Next: 3pm Lunch")
+        #expect(ComplicationTimeline.nextEventEntry(at: at(15, 30), events: [today, meeting], calendar: cal, clock: .twelve).line
+                == "Now: Lunch")
+        #expect(ComplicationTimeline.nextEventEntry(at: at(17), events: [today, meeting], calendar: cal, clock: .twelve).line
+                == "Today: Sam's birthday")
+        // Only all-day events: they still show.
+        #expect(CalendarContext.next([today], now: at(10)) == [today])
     }
 
     @Test func requestCarriesTheOffsetAndOmitsNothing() throws {

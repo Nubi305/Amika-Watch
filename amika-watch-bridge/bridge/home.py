@@ -122,8 +122,10 @@ def status_from(filtered: dict, enabled: bool, configured: bool, openamika: str)
                       connected=bool(server.get("connected")), pending_approvals=pending, openamika=openamika)
 
 
-CONTEXT_PART = ("his home is connected through Home Assistant: you can read its state; any change to a device waits "
-                "for his Yes on his Watch")
+# Not a promise that every change waits: that is OpenAmika's tool policy (tools.json), which the Bridge cannot see at
+# runtime (`--check` verifies it by hand). Her line says what she should do, not what the system guarantees.
+CONTEXT_PART = ("his home is connected through Home Assistant: you can read its state; ask him before you change any "
+                "device (OpenAmika asks him on his Watch for device actions unless he set them to run on their own)")
 
 
 def main(argv: list[str] | None = None) -> int:

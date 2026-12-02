@@ -43,10 +43,12 @@ public enum CalendarContext {
     /// How far ahead "next" reaches (the Bridge uses the same).
     public static let horizon: TimeInterval = 24 * 3600
 
-    /// The next events: not over yet, starting within the horizon, earliest first, at most `limit`.
+    /// The next events: not over yet, starting within the horizon, at most `limit`. Timed events first (earliest first),
+    /// then all-day ones: a birthday or holiday starts at midnight and would otherwise hide the 3pm meeting all day
+    /// (review B3). The Bridge ranks them the same way.
     public static func next(_ events: [CalendarEvent], now: Date, limit: Int = limit) -> [CalendarEvent] {
         events.filter { $0.ends > now && $0.start.timeIntervalSince(now) <= horizon }
-            .sorted { $0.start == $1.start ? (!$0.isAllDay && $1.isAllDay) : $0.start < $1.start }
+            .sorted { $0.isAllDay == $1.isAllDay ? $0.start < $1.start : !$0.isAllDay }
             .prefix(max(0, limit)).map { $0 }
     }
 
@@ -216,7 +218,7 @@ extension ComplicationTimeline {
 
 // MARK: - Watch: the iPhone sends the next events for the complication
 
-/// `calendar_push` (iPhone -> Watch, `updateApplicationContext`: only the latest list matters). Titles and times only,
+/// `calendar_push` (iPhone -> Watch, sendMessage or transferUserInfo through sendOrQueue; the newest timestamp wins). Titles and times only,
 /// no locations. An empty list clears the Watch's line (Calendar turned off, permission removed, Delete All).
 public struct CalendarPush: Sendable, Equatable {
     public var id: String
@@ -318,7 +320,7 @@ public struct HomeStatus: Codable, Sendable, Equatable {
     public var line: String {
         if openamika == "down" { return "Amika's PC is not answering." }
         guard server != nil else {
-            return configured ? "Add Home Assistant to OpenAmika's Tools (see the Bridge's docs/CONTEXT.md)."
+            return configured ? "Add Home Assistant to OpenAmika's Tools, named home_assistant (docs/CONTEXT.md)."
                 : "Not set up. Only if you run Home Assistant."
         }
         if !serverEnabled { return "Home Assistant is turned off in OpenAmika's Tools." }
@@ -332,8 +334,10 @@ public struct HomeStatus: Codable, Sendable, Equatable {
 public enum DayContextCopy {
     public static let calendar = "Sends the title, time and place of your next 3 events (next 24 hours) to your Bridge."
     public static let weather = "Sends your location, rounded to about 1 km, to your Bridge, which asks Open-Meteo."
-    public static let home = "Tells Amika your Home Assistant is connected. Every change waits for your Yes on the Watch."
+    public static let home = "Nothing leaves this iPhone. Device actions ask your Yes unless OpenAmika runs them on its own."
     public static let calendarDenied = "Calendar access is off for Amika in iOS Settings > Privacy > Calendars."
     public static let locationDenied = "Location is off for Amika in iOS Settings > Privacy > Location Services."
+    /// The Home switch changes only what Amika is told; OpenAmika's Tools page is where her access is switched off.
+    public static let homeOff = "Turning Home off here doesn't disconnect it: turn it off on OpenAmika's Tools page."
     public static let attribution = "Weather data by Open-Meteo.com (CC BY 4.0)"
 }

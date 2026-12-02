@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, field_validator
 from .sanitize import clean_untrusted, untrusted
 
 MAX_EVENTS = 3
-# The iPhone sends on launch, on return to the foreground, on calendar changes and on background refresh. A list older
+# The iPhone sends on launch, on return to the foreground and on calendar changes (no background refresh yet). A list older
 # than this may hold a meeting that was moved or cancelled since: not used.
 MAX_AGE = timedelta(hours=6)
 # How far ahead "next" reaches: a meeting next week is not "your next event" for a chat today.
@@ -104,7 +104,8 @@ class LatestCalendar:
     def store(self, body: CalendarContextRequest, now: datetime) -> int:
         events = [StoredEvent(clean_untrusted(e.title, 120), _aware(e.start), _aware(e.end) if e.end else None,
                               clean_untrusted(e.location, 120), e.all_day) for e in body.events]
-        self.events = sorted(events, key=lambda e: e.start)[:MAX_EVENTS]
+        # Timed events first, then all-day ones: a birthday at midnight must not hide the 3pm meeting.
+        self.events = sorted(events, key=lambda e: (e.all_day, e.start))[:MAX_EVENTS]
         self.received_at = now
         return len(self.events)
 

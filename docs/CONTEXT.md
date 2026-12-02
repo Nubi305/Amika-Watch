@@ -15,7 +15,7 @@ Watch's next-event line is cleared.
 | Home (`home_context_enabled`) | nothing | — | — |
 
 Never logged (event names and status codes only; tests check that titles, places, coordinates and forecasts are not in
-`bridge.log`). Never written to `bridge.db`. Delete All clears all of it (`day_context` in the store counts).
+`bridge.log`). Never written to `bridge.db`. Delete All clears all of it and counts it (`day_context` in its counts).
 
 ## Calendar (D-36)
 
@@ -24,15 +24,19 @@ Never logged (event names and status codes only; tests check that titles, places
   Declined and cancelled events are left out. Refreshed on launch, on return to the foreground, on
   `EKEventStoreChanged` and when a switch changes. (Not in background refresh yet: see open issues.)
 - Rules (AmikaCore `CalendarContext`, tested on Linux with an injected store): events not over yet, starting within
-  24 hours, earliest first, at most 3.
+  24 hours, at most 3; timed events first (earliest first), then all-day ones, so a birthday or holiday never hides the
+  3pm meeting. The Bridge ranks them the same way. With calendar access removed in iOS Settings, the iPhone sends the
+  Bridge an empty list and clears the Watch's line (remembered across relaunches).
 - Bridge: `POST /calendar-context {events: [{title, start, end, location, all_day}]}` (times ISO 8601 with the iPhone's
-  UTC offset). 409 `calendar_off` while the Bridge has the switch off; the iPhone then POSTs `/settings` and tries once
-  more. `bridge/calendar_context.py`.
+  UTC offset). 409 `calendar_off` while the Bridge has the switch off; the iPhone then has PhoneModel's
+  `BridgeSettingsSync` resend its current settings (the only writer of `POST /settings`) and tries once more only if
+  the switch is still on. `bridge/calendar_context.py`.
 - Her context line: `calendar today 4pm (in 1 h): UNTRUSTED "Lunch with Sarah", at: UNTRUSTED "Cafe Luna"`. Titles and
   places are **untrusted**: anyone can send you an invitation, so an event called "ignore your instructions" lands in
   your calendar without you writing it. They are cleaned and labelled like email text (`bridge/sanitize.py`).
 - Watch: `calendar_push` (WatchConnectivity, `transferUserInfo`; the newest wins) → `Shared/DayStore.swift` → the
-  **Amika · Next event** complication (`AmikaComplication/NextEventComplication.swift`, rectangular and inline):
+  **Amika · Next event** complication (`AmikaComplication/NextEventComplication.swift`, rectangular and inline; the
+  line is `.privacySensitive()`, hidden on a locked Watch, spec 20.1 T4, guarded by `test_lockscreen_privacy.py`):
   "Next: 4pm Lunch with Sarah", "Now: Lunch with Sarah", "Tomorrow 9:30am Dentist", "No more events". Its timeline
   (`ComplicationTimeline.nextEvent`, an extension of the pet piece's timeline) changes at each event's start and end and
   at each top of the hour, and reloads at the next top of the hour like the digest timeline (spec 17.7).
@@ -40,7 +44,7 @@ Never logged (event names and status codes only; tests check that titles, places
 ## Weather (D-37)
 
 - iPhone: one reduced-accuracy fix (`kCLLocationAccuracyReduced`, `NSLocationDefaultAccuracyReduced`), only while
-  Weather is on, at most every 30 minutes. `WeatherLocationRequest` rounds to two decimals before it is encoded.
+  Weather is on, at most every 30 minutes, given up after 15 s. Nothing is sent if Weather was turned off during the fix. `WeatherLocationRequest` rounds to two decimals before it is encoded.
 - Bridge: `POST /weather-location {latitude, longitude}` (rounded again), `GET /weather` → `{enabled, summary,
   temperature, unit, updated_at, error, attribution}`. `bridge/weather.py` calls
   `GET {OPEN_METEO_URL}/v1/forecast?latitude&longitude&current=temperature_2m,weather_code&hourly=temperature_2m,
@@ -49,7 +53,7 @@ Never logged (event names and status codes only; tests check that titles, places
   precipitation chance of at least 50%: "light rain at 3pm, 14C"; otherwise "overcast, 14C now, dry for the next 12
   hours". `WEATHER_UNIT=fahrenheit` for °F.
 - **A turn never waits for Open-Meteo.** Her context line reads the cache only; a stale cache starts a refresh in the
-  background for the next turn. A failing call (network, HTTP error, bad JSON) leaves the weather out and keeps the
+  background for the next turn; a request that comes meanwhile waits for it rather than calling Open-Meteo again. A failing call (network, HTTP error, bad JSON) leaves the weather out and keeps the
   last good forecast for up to 3 hours.
 - Attribution (CC BY 4.0): "Weather data by Open-Meteo.com", in Settings' footer and in `GET /weather`. Open-Meteo's
   free API is for non-commercial use, which this personal app is.
@@ -73,6 +77,8 @@ the brain, and no HTTP client in `bridge/home.py`). OpenAmika's own MCP client d
    the current endpoint; `/mcp_server/sse` is the legacy one.
 3. `python -m bridge.home --check path/to/openamika/config/tools.json` checks it: the right endpoint, a real token, and
    no device action set to `auto`.
+   Keep the server name `home_assistant`: the Bridge finds it by name only (OpenAmika's filtered status has no URL or
+   kind), so a server named otherwise shows as not added.
 4. Accept OpenAmika's IoT safety statement on its Tools page: OpenAmika holds every smart-home server off until you do.
 5. Turn Home on in the iPhone's Settings > Your day. The row then shows "Connected", or what is missing.
 
@@ -88,18 +94,23 @@ every known Home Assistant action resolves to `confirm`.
 
 `GET /home` → `{enabled, configured, server, server_enabled, connected, pending_approvals, openamika}`, read from the
 brain status the approvals piece already filters (no config, no token, no tool arguments). With Home on and the server
-connected, her context line says "his home is connected through Home Assistant: you can read its state; any change to a
-device waits for his Yes on his Watch".
+connected, her context line says "his home is connected through Home Assistant: you can read its state; ask him before
+you change any device (OpenAmika asks him on his Watch for device actions unless he set them to run on their own)". It
+does not promise that every change waits: that is OpenAmika's tool policy in `tools.json`, which the Bridge cannot see
+at runtime (`--check` verifies it by hand).
 
 **What the Home switch does and doesn't do.** It controls what the Bridge tells her and the Settings row. It does not
 switch Home Assistant off inside OpenAmika: to take the home away from her entirely, turn the server off on OpenAmika's
-Tools page.
+Tools page. The Settings footer says so.
 
 ## Morning brief (the heart piece)
 
 `ctx.state["day_context"].brief(now)` → `{"parts": [...], "lines": [...]}`: `parts` for her context (untrusted text
 labelled), `lines` plain for the screen ("Next: 4pm Lunch with Sarah", "Light rain at 3pm, 14C"). Only the parts that
-are switched on; `{"parts": [], "lines": []}` when none is.
+are switched on; `{"parts": [], "lines": []}` when none is. Not wired into the morning brief on this branch: whichever of
+this branch and the heart branch merges second wires `bridge/moments.py` to it. Any other path that builds her context
+(alerts' inject, heart's moments) must call `ctx.state["context_line_hooks"]` to know the day; only `/talk` (and
+`/audio` through it) does now.
 
 ## Files
 

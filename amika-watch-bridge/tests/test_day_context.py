@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import timedelta
 
 import httpx
@@ -175,6 +176,30 @@ def test_all_day_events(day, auth, brain):
     assert "calendar all day today: UNTRUSTED \"Mom's birthday\"" in brain.lines[-1].replace("'", "'")
 
 
+def test_timed_events_come_before_all_day_ones(day, auth, brain):
+    """Review B3: a birthday and a holiday at midnight must not push the 3pm meeting out of the 3."""
+    turn_on(day, auth, calendar_context_enabled=True)
+    body = {"events": [
+        {"title": "Vacation", "start": "2026-11-30T00:00:00-05:00", "end": "2026-12-05T00:00:00-05:00", "all_day": True},
+        {"title": "Sam's birthday", "start": "2026-12-01T00:00:00-05:00", "all_day": True},
+        {"title": "Holiday", "start": "2026-12-01T00:00:00-05:00", "all_day": True},
+        {"title": "Lunch", "start": "2026-12-01T17:00:00-05:00", "end": "2026-12-01T18:00:00-05:00"},
+    ]}
+    assert day.post("/calendar-context", json=body, headers=auth).status_code == 422  # still at most 3
+    body["events"] = body["events"][1:]
+    day.post("/calendar-context", json=body, headers=auth)
+    assert [e.title for e in day.day.calendar.events] == ["Lunch", "Sam's birthday", "Holiday"]
+    assert day.day.brief(day.clock())["lines"][0].startswith("Next: 5pm Lunch")
+
+
+def test_an_empty_list_clears_the_events(day, auth, brain):
+    """The iPhone sends [] when calendar access was removed in iOS Settings (review N2)."""
+    turn_on(day, auth, calendar_context_enabled=True)
+    day.post("/calendar-context", json=EVENTS, headers=auth)
+    assert day.post("/calendar-context", json={"events": []}, headers=auth).json()["stored"] == 0
+    assert day.day.calendar.events == []
+
+
 def test_turning_calendar_off_forgets_the_events(day, auth, brain):
     turn_on(day, auth, calendar_context_enabled=True)
     day.post("/calendar-context", json=EVENTS, headers=auth)
@@ -228,6 +253,24 @@ def test_cached_for_thirty_minutes(day, auth, meteo):
     assert len(meteo.requests) == 2
     day.post("/weather-location", json={"latitude": 51.5, "longitude": -0.12}, headers=auth)  # moved: fetch again
     assert len(meteo.requests) == 3
+
+
+def test_one_open_meteo_call_at_a_time():
+    """Review N8: /weather-location while a turn's background refresh runs does not call Open-Meteo again."""
+    from bridge.weather import OpenMeteo, WeatherService
+
+    meteo = FakeOpenMeteo(delay=0.05)
+
+    async def run():
+        service = WeatherService(OpenMeteo("https://open-meteo.test", "celsius", httpx.MockTransport(meteo.handler)),
+                                 logging.getLogger("test"), lambda: NOW)
+        service.set_location(40.71, -74.01)
+        service.refresh_in_background()
+        got = await service.refresh()
+        return got
+
+    got = asyncio.run(run())
+    assert got is not None and len(meteo.requests) == 1
 
 
 @pytest.mark.parametrize("fail", [httpx.ConnectError("refused"), httpx.ReadTimeout("slow"), None])
@@ -329,6 +372,7 @@ def test_delete_all_clears_events_location_and_forecast(day, auth):
     assert day.app.state.ctx.storage.count_all()["day_context"] == 4  # 2 events + location + forecast
     r = day.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth)
     assert r.status_code == 200, r.text
+    assert r.json()["counts"]["day_context"] == 4  # counted, not forgotten first by the settings wipe (review N1)
     assert day.day.calendar.events == [] and day.day.weather.location is None and day.day.weather.forecast is None
     assert day.app.state.ctx.storage.count_all()["day_context"] == 0
 

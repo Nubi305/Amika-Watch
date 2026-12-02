@@ -39,9 +39,11 @@ final class EventKitCalendarSource: CalendarEventSource, @unchecked Sendable {
     }
 }
 
-/// One reduced-accuracy location fix, asked for only while Weather is on.
+/// One reduced-accuracy location fix, asked for only while Weather is on. Gives up after `timeout`, so a CoreLocation
+/// callback that never comes cannot hold up the relay.
 @MainActor
 final class LocationOnce: NSObject, CLLocationManagerDelegate {
+    static let timeout: Duration = .seconds(15)
     private let manager = CLLocationManager()
     private var waiting: CheckedContinuation<(Double, Double)?, Never>?
 
@@ -55,7 +57,7 @@ final class LocationOnce: NSObject, CLLocationManagerDelegate {
         [.denied, .restricted].contains(manager.authorizationStatus)
     }
 
-    /// (latitude, longitude), or nil when not allowed or no fix came.
+    /// (latitude, longitude), or nil when not allowed, no fix came, or it took longer than `timeout`.
     func fix() async -> (Double, Double)? {
         guard waiting == nil else { return nil }
         switch manager.authorizationStatus {
@@ -66,6 +68,11 @@ final class LocationOnce: NSObject, CLLocationManagerDelegate {
         default:
             break
         }
+        let timer = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: LocationOnce.timeout)
+            if !Task.isCancelled { self?.finish(nil) }
+        }
+        defer { timer.cancel() }
         return await withCheckedContinuation { continuation in
             waiting = continuation
             manager.requestLocation()
@@ -98,6 +105,8 @@ final class LocationOnce: NSObject, CLLocationManagerDelegate {
 @Observable
 final class DayContextRelay {
     static let shared = DayContextRelay()
+    /// Remembered across launches: the Watch may still show events after iOS restarts the app (access revoked).
+    static let watchHasEventsKey = "amika.day.watchHasEvents"
 
     /// The Settings rows' status lines.
     private(set) var calendarLine: String?
@@ -107,13 +116,17 @@ final class DayContextRelay {
     private weak var model: PhoneModel?
     private let calendarSource = EventKitCalendarSource()
     private var location: LocationOnce?
-    private var sentSwitches: [Bool]?
-    private var watchHasEvents = false
     private var weatherSentAt: Date?
     private var running = false
+    private var again = false
     private var observer: NSObjectProtocol?
 
     private var isUITest: Bool { ProcessInfo.processInfo.arguments.contains("-AmikaUITest") }
+
+    private var watchHasEvents: Bool {
+        get { UserDefaults.standard.bool(forKey: Self.watchHasEventsKey) }
+        set { UserDefaults.standard.set(newValue, forKey: Self.watchHasEventsKey) }
+    }
 
     func attach(_ model: PhoneModel) {
         self.model = model
@@ -123,27 +136,30 @@ final class DayContextRelay {
         }
     }
 
-    /// Sends what is on, clears what is off. Never asks for a permission whose switch is off.
+    /// Sends what is on, clears what is off. Never asks for a permission whose switch is off. A refresh asked for while
+    /// one runs (a switch flipped during a location fix) runs again right after it, so the last change always wins.
+    /// The settings themselves reach the Bridge through PhoneModel's BridgeSettingsSync (one writer of POST /settings).
     func refresh() async {
-        guard let model, !running, !isUITest else { return }
+        guard model != nil, !isUITest else { return }
+        guard !running else {
+            again = true
+            return
+        }
         running = true
         defer { running = false }
-        let settings = model.settings
-        await syncSwitches(settings, model: model)
-        await refreshCalendar(settings, model: model)
-        await refreshWeather(settings, model: model)
-        await refreshHome(settings, model: model)
+        repeat {
+            again = false
+            await refreshCalendar()
+            await refreshWeather()
+            await refreshHome()
+        } while again
     }
 
-    /// The Bridge acts on these switches itself (it refuses data while a switch is off), so it gets the whole settings
-    /// dictionary whenever one of them changed (the iPhone is the source of truth, spec 16.8).
-    private func syncSwitches(_ settings: AmikaSettings, model: PhoneModel) async {
-        let switches = [settings.calendarContext, settings.weatherContext, settings.homeContext]
-        guard switches != sentSwitches else { return }
-        if (try? await model.client().updateSettings(settings.bridgeSettings)) != nil { sentSwitches = switches }
-    }
+    /// The switches as they are now: every step reads them again after each wait, never a copy from the start.
+    private var settings: AmikaSettings? { model?.settings }
 
-    private func refreshCalendar(_ settings: AmikaSettings, model: PhoneModel, asked: Bool = false) async {
+    private func refreshCalendar(asked: Bool = false) async {
+        guard let model, let settings else { return }
         switch CalendarContext.plan(settings: settings, source: calendarSource, now: Date()) {
         case .off:
             calendarLine = nil
@@ -151,22 +167,26 @@ final class DayContextRelay {
         case .askPermission:
             guard !asked else { return }
             _ = await calendarSource.requestAccess()
-            await refreshCalendar(settings, model: model, asked: true)
+            await refreshCalendar(asked: true)
         case .denied:
             calendarLine = DayContextCopy.calendarDenied
             clearWatch()
+            // The Bridge may still hold events from before access was removed: send it an empty list.
+            _ = try? await model.client().sendCalendarContext(CalendarContextRequest(events: []))
         case .send(let events):
             let request = CalendarContext.request(events, timeZone: .current)
             do {
                 var answer = try await model.client().sendCalendarContext(request)
-                if answer.bridgeHasCalendarOff {  // the Bridge missed the switch: send the settings, try once more
-                    _ = try await model.client().updateSettings(settings.bridgeSettings)
+                if answer.bridgeHasCalendarOff {  // the Bridge may have missed the switch: resend the current settings
+                    await model.resendBridgeSettings()
+                    guard self.settings?.calendarContext == true else { return }  // turned off meanwhile
                     answer = try await model.client().sendCalendarContext(request)
                 }
                 calendarLine = answer.ok ? nil : "Not sent to the Bridge"
             } catch {
                 calendarLine = "Bridge offline - events not sent"
             }
+            guard self.settings?.calendarContext == true else { return }  // turned off while sending: .off clears it
             let now = Date()
             let first = events.first.map { NextEventText.line($0, now: now, calendar: .current, clock: .preferred()) }
             calendarLine = calendarLine ?? first ?? "No events in the next 24 hours"
@@ -185,8 +205,8 @@ final class DayContextRelay {
         watchHasEvents = false
     }
 
-    private func refreshWeather(_ settings: AmikaSettings, model: PhoneModel) async {
-        guard settings.weatherContext else {
+    private func refreshWeather() async {
+        guard let model, settings?.weatherContext == true else {
             weatherLine = nil
             weatherSentAt = nil
             location = nil
@@ -200,11 +220,13 @@ final class DayContextRelay {
             weatherLine = locator.denied ? DayContextCopy.locationDenied : "No location yet"
             return
         }
+        guard settings?.weatherContext == true else { return }  // turned off during the fix: send nothing
         do {
             let request = WeatherLocationRequest(latitude: fix.0, longitude: fix.1)  // rounded to ~1 km here
             var answer = try await model.client().sendWeatherLocation(request)
             if answer.bridgeHasWeatherOff {
-                _ = try await model.client().updateSettings(settings.bridgeSettings)
+                await model.resendBridgeSettings()
+                guard settings?.weatherContext == true else { return }
                 answer = try await model.client().sendWeatherLocation(request)
             }
             weatherSentAt = answer.ok ? Date() : nil
@@ -215,8 +237,8 @@ final class DayContextRelay {
         }
     }
 
-    private func refreshHome(_ settings: AmikaSettings, model: PhoneModel) async {
-        guard settings.homeContext else {
+    private func refreshHome() async {
+        guard let model, settings?.homeContext == true else {
             homeLine = nil
             return
         }

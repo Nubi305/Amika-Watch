@@ -47,10 +47,12 @@ struct NextEventComplicationView: View {
                 Text("Amika · Your day").font(.system(.headline, design: .rounded)).lineLimit(1).widgetAccentable()
                 Text(entry.next.line ?? ComplicationTimeline.noEvents)
                     .font(.system(.body, design: .rounded)).lineLimit(2).minimumScaleFactor(0.8)
+                    .privacySensitive()  // event titles name people: hidden on a locked Watch (spec 20.1 T4)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         default:
             Text(entry.next.line ?? ComplicationTimeline.noEvents)
+                .privacySensitive()  // spec 20.1 T4
         }
     }
 }
