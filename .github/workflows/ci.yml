@@ -154,3 +154,115 @@ jobs:
             tail -40 build/wc.log
             exit 1
           fi
+
+  # Installer piece (docs/INSTALL.md): the one-command setup really run on clean runners, in a temp copy.
+  install-lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck install.sh, uninstall.sh, resideload.sh
+        run: |
+          command -v shellcheck || sudo apt-get install -y shellcheck
+          shellcheck --version | head -2
+          shellcheck amika-watch-bridge/install.sh amika-watch-bridge/uninstall.sh resideload.sh
+
+  install-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: install.ps1, /health 200, 401 without key, second run changes nothing, uninstall.ps1
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'amika bridge'
+          Copy-Item -Recurse amika-watch-bridge $work
+          Set-Location $work
+          # Windows PowerShell 5.1, as on a clean Windows. The runner is an Administrator: -Firewall yes adds the rule.
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Yes -Firewall yes -SkipChecks
+          if ($LASTEXITCODE -ne 0) { throw "install.ps1 exited $LASTEXITCODE" }
+          $health = Invoke-WebRequest http://127.0.0.1:8000/health -UseBasicParsing -SkipHttpErrorCheck
+          if ($health.StatusCode -ne 200) { throw "/health answered $($health.StatusCode)" }
+          $noKey = Invoke-WebRequest http://127.0.0.1:8000/settings -UseBasicParsing -SkipHttpErrorCheck
+          if ($noKey.StatusCode -ne 401) { throw "/settings without a key answered $($noKey.StatusCode)" }
+          $key = ((Get-Content .env | Where-Object { $_ -match '^BRIDGE_API_KEY=' }) -split '=', 2)[1]
+          $withKey = Invoke-WebRequest http://127.0.0.1:8000/settings -UseBasicParsing -SkipHttpErrorCheck -Headers @{ 'X-API-Key' = $key }
+          if ($withKey.StatusCode -ne 200) { throw "/settings with the key answered $($withKey.StatusCode)" }
+          $lnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'Amika Bridge.lnk'
+          if (-not (Test-Path $lnk)) { throw 'no Startup shortcut' }
+          $rule = Get-NetFirewallRule -DisplayName 'Amika Bridge'
+          if ("$($rule.Profile)" -ne 'Private') { throw "firewall rule profile is $($rule.Profile)" }
+          $envHash = (Get-FileHash .env).Hash
+          $out = powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Yes -SkipChecks | Out-String
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) { throw "second install.ps1 exited $LASTEXITCODE" }
+          if ((Get-FileHash .env).Hash -ne $envHash) { throw '.env changed on the second run' }
+          foreach ($want in 'its key is kept', 'already installed in .venv', 'Startup shortcut already in place', 'already running', "rule 'Amika Bridge' already exists") {
+            if ($out -notmatch [regex]::Escape($want)) { throw "second run did not say: $want" }
+          }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
+          if ($LASTEXITCODE -ne 0) { throw "uninstall.ps1 exited $LASTEXITCODE" }
+          if (Test-Path $lnk) { throw 'Startup shortcut still there' }
+          if (Get-NetFirewallRule -DisplayName 'Amika Bridge' -ErrorAction SilentlyContinue) { throw 'firewall rule still there' }
+          if (-not (Test-Path .env)) { throw 'uninstall removed .env without -Purge' }
+          Start-Sleep 2
+          $gone = $false
+          try { Invoke-WebRequest http://127.0.0.1:8000/health -UseBasicParsing -TimeoutSec 3 | Out-Null } catch { $gone = $true }
+          if (-not $gone) { throw 'the Bridge still answers after uninstall' }
+          Write-Host 'install-windows: all checks passed'
+
+  install-macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: install.sh with launchctl, /health 200, 401 without key, second run changes nothing, uninstall.sh
+        run: |
+          set -eu
+          WORK="$RUNNER_TEMP/amika bridge"
+          cp -R amika-watch-bridge "$WORK"
+          cd "$WORK"
+          PLIST="$HOME/Library/LaunchAgents/com.amika.bridge.plist"
+          AMIKA_PYTHON="$(command -v python3)" ./install.sh --yes --skip-checks
+          launchctl list | grep com.amika.bridge
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/settings)" = 401
+          KEY=$(sed -n 's/^BRIDGE_API_KEY=//p' .env)
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "X-API-Key: $KEY" http://127.0.0.1:8000/settings)" = 200
+          test "$(stat -f %Lp .env)" = 600
+          BEFORE=$(shasum .env "$PLIST")
+          ./install.sh --yes --skip-checks | tee second.log
+          test "$(shasum .env "$PLIST")" = "$BEFORE"
+          grep -q "its key is kept" second.log
+          grep -q "login item already in place" second.log
+          grep -q "already running" second.log
+          ./uninstall.sh
+          test ! -e "$PLIST"
+          if launchctl list | grep -q com.amika.bridge; then echo "agent still loaded"; exit 1; fi
+          test -f .env
+          sleep 2
+          if curl -s -m 3 http://127.0.0.1:8000/health; then echo "the Bridge still answers"; exit 1; fi
+          echo "install-macos: all checks passed"
+      - name: launchd log on failure
+        if: failure()
+        run: cat "$HOME/Library/Logs/AmikaBridge/launchd.log" || true
+      - name: resideload.sh (no iPhone on a runner, so only --dry-run and the clear failure)
+        run: |
+          set -u
+          AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.example ./resideload.sh --dry-run | tee dry.log
+          grep -q "+ xcodebuild build" dry.log
+          set +e
+          AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.example ./resideload.sh 2> real.log
+          CODE=$?
+          set -e
+          cat real.log
+          test "$CODE" = 1
+          grep -q "No iPhone found" real.log
+          ./resideload.sh 2> noteam.log || true
+          grep -q "No team: set AMIKA_TEAM_ID" noteam.log

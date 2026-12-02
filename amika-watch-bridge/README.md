@@ -11,6 +11,9 @@ Auth, rate limiting, no-PII logs, the OpenAmika-down fallback and photo wiping a
 
 ## Run
 
+**One command:** `./install.sh` (Mac/Linux) or `.\install.ps1` (Windows) does all of this, sets up start at login
+and prints the pairing code: [../docs/INSTALL.md](../docs/INSTALL.md). By hand:
+
 ```bash
 python -m venv .venv
 .venv/bin/pip install -r requirements.txt          # Windows: .venv\Scripts\pip ...

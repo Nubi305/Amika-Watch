@@ -1,0 +1,254 @@
+"""install.sh and uninstall.sh, run for real in a temp copy of the Bridge folder with a temp HOME.
+
+`AMIKA_INSTALL_OS=Darwin` with a fake `launchctl` checks the Mac path (plist written, filled in, removed again);
+`AMIKA_INSTALL_OS=Linux` with no systemd starts the real Bridge in the background and checks /health and auth.
+A real Mac's launchctl and a real Windows PC are judged by the CI jobs install-macos and install-windows.
+"""
+import json
+import os
+import shutil
+import socket
+import stat
+import subprocess
+import sys
+import sysconfig
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import pytest
+
+BRIDGE = Path(__file__).resolve().parent.parent
+pytestmark = pytest.mark.skipif(sys.platform == "win32" or shutil.which("sh") is None, reason="needs a POSIX shell")
+COPY = ["install.sh", "uninstall.sh", "install_helper.py", ".env.example", "requirements.txt", "com.amika.bridge.plist",
+        "backup.sh", "main.py", "start-bridge.bat"]
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@pytest.fixture
+def setup(tmp_path):
+    """A Bridge folder copy whose .venv points at this test run's interpreter (so no pip download), a temp HOME and
+    a bin folder of fakes that log their arguments."""
+    home = tmp_path / "home"
+    home.mkdir()
+    bridge = tmp_path / "Amika Bridge"  # a space in the path, as in many real home folders
+    bridge.mkdir()
+    for name in COPY:
+        shutil.copy(BRIDGE / name, bridge / name)
+    shutil.copytree(BRIDGE / "bridge", bridge / "bridge", ignore=shutil.ignore_patterns("__pycache__"))
+    port = free_port()
+    example = (bridge / ".env.example").read_text()
+    example = example.replace("BRIDGE_PORT=8000", f"BRIDGE_PORT={port}").replace("BONJOUR=on", "BONJOUR=off")
+    example = example.replace("BRIDGE_HOST=0.0.0.0", "BRIDGE_HOST=127.0.0.1")
+    (bridge / ".env.example").write_text(example)
+    venv_bin = bridge / ".venv" / "bin"
+    venv_bin.mkdir(parents=True)
+    (venv_bin / "python").symlink_to(os.path.realpath(sys.executable))
+    bin_dir = tmp_path / "fakebin"
+    bin_dir.mkdir()
+    log = tmp_path / "calls.log"
+    for name in ("launchctl", "git"):
+        fake(bin_dir, name, f'echo "{name} $*" >> "{log}"')
+    site = os.pathsep.join(p for p in {sysconfig.get_paths()["purelib"], sysconfig.get_paths()["platlib"], *sys.path}
+                           if p and "site-packages" in p)
+    env = {**os.environ, "HOME": str(home), "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "PYTHONPATH": site,
+           "AMIKA_INSTALL_WAIT": "30", "BACKUP_DIR": str(tmp_path / "backups"), "XDG_CONFIG_HOME": str(home / ".config")}
+    env.pop("BRIDGE_API_KEY", None)
+    return {"bridge": bridge, "home": home, "bin": bin_dir, "log": log, "env": env, "port": port, "tmp": tmp_path}
+
+
+def fake(bin_dir, name, body):
+    path = bin_dir / name
+    path.write_text(f"#!/bin/sh\n{body}\n")
+    path.chmod(0o755)
+
+
+def run(setup, script, *args, os_name="Darwin", stamp=True, **extra_env):
+    if stamp:  # pretend requirements.txt is installed (this interpreter already has them): no pip
+        subprocess.run([str(setup["bridge"] / ".venv/bin/python"), str(setup["bridge"] / "install_helper.py"), "stamp",
+                        str(setup["bridge"]), "write"], check=True, env=setup["env"])
+    env = {**setup["env"], "AMIKA_INSTALL_OS": os_name, **extra_env}
+    return subprocess.run(["sh", str(setup["bridge"] / script), *args], env=env, capture_output=True, text=True,
+                          timeout=180)
+
+
+def calls(setup):
+    return setup["log"].read_text().splitlines() if setup["log"].exists() else []
+
+
+def get(url, headers=None):
+    request = urllib.request.Request(url, headers=headers or {})
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(request, timeout=5) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, b""
+    except OSError:  # nothing listening
+        return 0, b""
+
+
+def test_mac_install_writes_env_and_plist_then_a_second_run_changes_nothing(setup):
+    result = run(setup, "install.sh", "--no-start", "--skip-checks")
+    assert result.returncode == 0, result.stdout + result.stderr
+    bridge, home = setup["bridge"], setup["home"]
+    env_file = bridge / ".env"
+    key = next(line.split("=", 1)[1] for line in env_file.read_text().splitlines() if line.startswith("BRIDGE_API_KEY="))
+    assert len(key) >= 43 and "CHANGE_ME" not in key
+    assert stat.S_IMODE(env_file.stat().st_mode) == 0o600
+    plist = home / "Library/LaunchAgents/com.amika.bridge.plist"
+    text = plist.read_text()
+    assert "__BRIDGE_DIR__" not in text and "__HOME__" not in text
+    assert f"<string>{bridge}/.venv/bin/python</string>" in text and f"<string>{home}/Library/Logs/AmikaBridge/launchd.log" in text
+    assert (home / "Library/Logs/AmikaBridge").is_dir()
+    assert "requirements.txt already installed" in result.stdout
+    assert "System Settings > Network > Firewall" in result.stdout  # the Mac's one manual firewall step
+    assert "./uninstall.sh" in result.stdout
+
+    before = (env_file.read_bytes(), plist.read_bytes(), plist.stat().st_mtime_ns, env_file.stat().st_mtime_ns)
+    log_before = calls(setup)
+    again = run(setup, "install.sh", "--no-start", "--skip-checks")
+    assert again.returncode == 0, again.stdout + again.stderr
+    assert (env_file.read_bytes(), plist.read_bytes(), plist.stat().st_mtime_ns, env_file.stat().st_mtime_ns) == before
+    assert "its key is kept" in again.stdout and "login item already in place" in again.stdout
+    assert calls(setup) == log_before  # launchctl was not touched the second time
+
+
+def test_mac_start_loads_the_agent_and_reports_a_bridge_that_never_answers(setup):
+    result = run(setup, "install.sh", "--skip-checks", AMIKA_INSTALL_WAIT="1")
+    assert result.returncode == 1
+    plist = setup["home"] / "Library/LaunchAgents/com.amika.bridge.plist"
+    assert any(c.startswith("launchctl kickstart -k gui/") and c.endswith("/com.amika.bridge") for c in calls(setup))
+    assert "did not answer on /health" in result.stderr and "launchd.log" in result.stderr
+    assert plist.exists()
+
+
+def test_mac_uninstall_removes_the_agent_and_keeps_env_and_db(setup):
+    assert run(setup, "install.sh", "--no-start", "--skip-checks").returncode == 0
+    (setup["bridge"] / "bridge.db").write_bytes(b"db")
+    plist = setup["home"] / "Library/LaunchAgents/com.amika.bridge.plist"
+    result = run(setup, "uninstall.sh")
+    assert result.returncode == 0, result.stderr
+    assert not plist.exists()
+    assert f"launchctl unload -w {plist}" in calls(setup)
+    assert (setup["bridge"] / ".env").exists() and (setup["bridge"] / "bridge.db").exists()
+    again = run(setup, "uninstall.sh")
+    assert again.returncode == 0 and "no login item" in again.stdout
+
+
+def test_uninstall_purge_deletes_env_db_and_venv(setup):
+    assert run(setup, "install.sh", "--no-start", "--skip-checks").returncode == 0
+    for name in ("bridge.db", "bridge.db-wal"):
+        (setup["bridge"] / name).write_bytes(b"x")
+    result = run(setup, "uninstall.sh", "--purge", stamp=False)
+    assert result.returncode == 0, result.stderr
+    for name in (".env", "bridge.db", "bridge.db-wal", ".venv"):
+        assert not (setup["bridge"] / name).exists(), name
+    assert "AmikaBackups" in result.stdout
+
+
+def test_existing_env_and_key_survive_an_install(setup):
+    text = f"BRIDGE_HOST=127.0.0.1\nBRIDGE_PORT={setup['port']}\nBRIDGE_API_KEY={'m' * 40}\n"
+    (setup["bridge"] / ".env").write_text(text)
+    result = run(setup, "install.sh", "--no-start", "--skip-checks")
+    assert result.returncode == 0, result.stderr
+    assert (setup["bridge"] / ".env").read_text() == text
+
+
+def test_port_taken_stops_with_the_spec_message(setup):
+    with socket.socket() as busy:
+        busy.bind(("127.0.0.1", setup["port"]))
+        busy.listen()
+        result = run(setup, "install.sh", "--skip-checks")
+    assert result.returncode == 2
+    assert f"Port {setup['port']} in use by" in result.stdout and "change BRIDGE_PORT in .env" in result.stdout
+    assert not (setup["home"] / "Library/LaunchAgents/com.amika.bridge.plist").exists()  # stopped before autostart
+
+
+def test_upgrade_backs_up_first_then_pulls_then_reinstalls(setup):
+    assert run(setup, "install.sh", "--no-start", "--skip-checks").returncode == 0
+    fake(setup["bin"], "git", f'echo "git $*" >> "{setup["log"]}"')
+    # The venv's python logs a pip call instead of downloading; anything else runs the real interpreter.
+    venv_py = setup["bridge"] / ".venv/bin/python"
+    venv_py.unlink()
+    fake(venv_py.parent, "python", f'if [ "$1" = -m ] && [ "$2" = pip ]; then echo "pip $*" >> "{setup["log"]}"; exit 0; fi\n'
+                                   f'exec "{os.path.realpath(sys.executable)}" "$@"')
+    result = run(setup, "install.sh", "--upgrade", "--no-start", "--skip-checks")
+    assert result.returncode == 0, result.stdout + result.stderr
+    backups = list((setup["tmp"] / "backups").iterdir())
+    assert len(backups) == 1 and (backups[0] / ".env").exists()
+    log = calls(setup)
+    assert f"git -C {setup['bridge']} pull --ff-only" in log
+    pulled, pipped = log.index(f"git -C {setup['bridge']} pull --ff-only"), next(i for i, c in enumerate(log) if c.startswith("pip "))
+    assert pulled < pipped and "-r" in log[pipped]  # --upgrade reinstalls even though the stamp matches
+    assert result.stdout.index("Backed up to") < result.stdout.index("== Requirements")
+    assert "requirements.txt installed" in result.stdout
+
+
+def test_upgrade_stops_when_git_pull_fails(setup):
+    assert run(setup, "install.sh", "--no-start", "--skip-checks").returncode == 0
+    fake(setup["bin"], "git", "exit 1")
+    result = run(setup, "install.sh", "--upgrade", "--no-start", "--skip-checks")
+    assert result.returncode == 1 and "git pull failed" in result.stderr
+
+
+def test_unknown_option_and_help(setup):
+    assert run(setup, "install.sh", "--bogus").returncode == 1
+    helped = run(setup, "install.sh", "--help")
+    assert helped.returncode == 0 and "--upgrade" in helped.stdout
+
+
+def test_missing_python_is_a_clear_message(setup):
+    shutil.rmtree(setup["bridge"] / ".venv")
+    fake_py = setup["bin"]
+    for name in ("python3.13", "python3.12", "python3.11", "python3"):
+        fake(fake_py, name, "exit 1")  # all too old
+    result = run(setup, "install.sh", stamp=False, AMIKA_PYTHON="python3")
+    assert result.returncode == 1 and "Python 3.11 or newer is needed" in result.stderr
+
+
+def test_linux_without_systemd_starts_the_real_bridge_answers_health_and_refuses_no_key(setup):
+    fake(setup["bin"], "systemctl", "exit 1")
+    result = run(setup, "install.sh", os_name="Linux")
+    try:
+        assert result.returncode == 0, result.stdout + result.stderr
+        port = setup["port"]
+        status, body = get(f"http://127.0.0.1:{port}/health")
+        assert status == 200 and "version" in json.loads(body)
+        assert get(f"http://127.0.0.1:{port}/settings")[0] == 401
+        key = next(line.split("=", 1)[1] for line in (setup["bridge"] / ".env").read_text().splitlines()
+                   if line.startswith("BRIDGE_API_KEY="))
+        assert get(f"http://127.0.0.1:{port}/settings", {"X-API-Key": key})[0] == 200
+        # checks ran (each reported), and the pairing step printed the QR or the address and key
+        for label in ("OpenAmika brain", "OpenAmika speech", "OpenAmika voice", "OpenAmika vision (VLM)", "Ollama"):
+            assert label in result.stdout
+        assert "Pair Bridge" in result.stdout or f"API key: {key}" in result.stdout
+        # a second run sees it running and changes nothing
+        again = run(setup, "install.sh", "--skip-checks", os_name="Linux")
+        assert again.returncode == 0 and "already running" in again.stdout
+    finally:
+        stopped = run(setup, "uninstall.sh", os_name="Linux")
+    assert "stopped" in stopped.stdout
+    for _ in range(50):
+        if get(f"http://127.0.0.1:{setup['port']}/health")[0] == 0:
+            break
+        time.sleep(0.1)
+    assert get(f"http://127.0.0.1:{setup['port']}/health")[0] == 0
+
+
+def test_linux_with_systemd_writes_and_removes_a_user_unit(setup):
+    fake(setup["bin"], "systemctl", f'echo "systemctl $*" >> "{setup["log"]}"')
+    result = run(setup, "install.sh", "--no-start", "--skip-checks", os_name="Linux")
+    assert result.returncode == 0, result.stderr
+    unit = setup["home"] / ".config/systemd/user/amika-bridge.service"
+    text = unit.read_text()
+    assert f"WorkingDirectory={setup['bridge']}" in text and "RestartPreventExitStatus=2" in text
+    assert "systemctl --user enable amika-bridge.service" in calls(setup)
+    assert run(setup, "uninstall.sh", os_name="Linux").returncode == 0
+    assert not unit.exists() and "systemctl --user disable --now amika-bridge.service" in calls(setup)
