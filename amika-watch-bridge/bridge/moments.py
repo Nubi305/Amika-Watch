@@ -4,21 +4,20 @@ POST /moments/claim {id, kind, sleep_minutes?} -> {id, kind, allowed, reason, te
 GET  /moments/morning?sleep_minutes=            -> MorningBrief (the user opened it: not proactive, not counted)
 
 The Watch decides when a moment might happen (AmikaCore Moments.swift: heart rate high while still, the first wrist
-raise after quiet hours) and asks here. The count is the alerts piece's, never ours (docs/V15_DESIGN.md sections 5
-and 6): `ctx.state["alerts"]` (bridge/alerts.py AlertHub) counts proactive alerts, 2 a local day. An allowed moment is
-delivered through it as a `passive` proactive alert (it waits in the app's list, no push: the Watch shows it), which is
-what counts it. Quiet hours and Focus are the hub's too. Without the hub the answer is no (`no_scheduler`): missing a
-moment is better than a second count.
+raise after quiet hours) and asks here. The count is the alerts piece's, never ours (docs/V15_DESIGN.md section 6a):
+`ctx.state["scheduler"].claim_proactive(now, "moment_<kind>", quiet_exempt=...)`, the one counter shared with
+proactive alerts (2 a local day), which also says no in quiet hours and Focus. Without the scheduler the answer is no
+(`no_scheduler`): missing a moment is better than a second count.
 
 Timed work is plain functions that take `now`, so tests drive them with an injected clock:
 - `morning_brief(ctx, now, sleep_minutes)`: time, last night's sleep (Health Context on only), the digest summary,
   the first approval. Through her own voice when the live client can `inject` (OpenAmika's `inject`, a note that makes
   her speak first), else the Bridge's template.
-- `bedtime_winddown(ctx, now)`: the built-in scheduled task (bridge/scheduler.py `builtin-bedtime`): a `notify` Alert
-  in the minute before quiet hours start (at the start itself the hub would turn it into a silent `passive`), else
-  None. The scheduler checks and counts the cap (the task is `proactive`). Its cron is every minute so it follows
-  the user's quiet-hours start without re-registering; the other 1439 runs return None.
-- `bedtime_due(ctx, now)` / `next_bedtime(ctx, now)`: that minute, and the next quiet-hours start (DST-aware).
+- `bedtime_winddown(ctx, now)`: the built-in scheduled task (bridge/scheduler.py `builtin-heart-bedtime`) at
+  quiet-hours start: it claims the cap (quiet_exempt) and returns a `notify` Alert with `quiet_exempt=True` (quiet
+  hours do not lower it; Focus still does) and `proactive=False` (already counted), or None.
+- `bedtime_cron(ctx)`: the task's `cron_from`, read by the scheduler on every tick, so it follows quiet_start.
+- `bedtime_due(ctx, now)` / `next_bedtime(ctx, now)`: the start minute, and the next quiet-hours start (DST-aware).
 
 The stress check-in text is fixed (the same words as AmikaCore MomentText.stressCheckIn): never generated, never a
 diagnosis (spec 18.2). Health values never reach the log (spec 16.12); sleep reaches her context only with Health
@@ -46,9 +45,7 @@ MomentKindName = Literal["morning", "stress", "bedtime"]
 
 STRESS_TEXT = "Your heart rate has been high for a while and you've been still. Want to breathe with me for a minute?"
 BEDTIME_TEXT = "Quiet hours are starting. Want to breathe with me for a minute before bed?"
-BEDTIME_LEAD = timedelta(minutes=1)  # the bedtime alert goes in the minute before quiet hours start
-BEDTIME_TASK_ID = "builtin-bedtime"
-BEDTIME_CRON = "* * * * *"
+BEDTIME_TASK_ID = "builtin-heart-bedtime"
 BEDTIME_DEEP_LINK = "amika://moment/bedtime"
 INJECT_TIMEOUT_S = 10.0
 DIGEST_TIMEOUT_S = 5.0
@@ -97,6 +94,7 @@ class MomentAlert:
     body: str
     deep_link: str
     proactive: bool = False
+    quiet_exempt: bool = False
 
 
 # --- settings and time ---
@@ -153,9 +151,16 @@ def bedtime_start(ctx: AppContext, now: datetime) -> datetime | None:
 
 
 def bedtime_due(ctx: AppContext, now: datetime) -> bool:
-    """True in the minute before a quiet-hours start (once a night, DST included)."""
+    """True in the minute a quiet-hours start falls in (once a night, DST included)."""
     now = now.astimezone(UTC)
-    return any(start - BEDTIME_LEAD <= now < start for start in _starts(ctx, now))
+    return any(start <= now < start + timedelta(minutes=1) for start in _starts(ctx, now))
+
+
+def bedtime_cron(ctx: AppContext) -> str:
+    """The bedtime task's schedule from the user's quiet-hours start ("30 22 * * *"). On the spring-forward night a
+    start that does not exist is skipped by the scheduler (D-15): no bedtime that night."""
+    _, start, _ = _quiet(ctx)
+    return f"{start.minute} {start.hour} * * *"
 
 
 def next_bedtime(ctx: AppContext, now: datetime) -> datetime | None:
@@ -180,23 +185,16 @@ def sleep_text(minutes: int) -> str:
     return f"{hours}h {rest:02d}m" if hours else f"{rest}m"
 
 
-# --- the proactive cap (the alerts hub's, never ours) ---
+# --- the proactive cap (the scheduler's, never ours) ---
 
-def alert_hub(ctx: AppContext):
-    """bridge/alerts.py's AlertHub, or None before the alerts piece is loaded."""
-    hub = ctx.state.get("alerts")
-    return hub if hub is not None and hasattr(hub, "proactive_left") and hasattr(hub, "deliver") else None
-
-
-def blocked_by_hub(hub) -> str | None:
-    """The hub's own rules, asked before any work: quiet hours, Focus, the cap."""
-    if hub.quiet_now():
-        return "quiet_hours"
-    if hub.focus_now():
-        return "focus"
-    if hub.proactive_left() <= 0:
-        return "cap_reached"
-    return None
+def claim_cap(ctx: AppContext, now: datetime, kind: str) -> bool | None:
+    """The scheduler's one counter (synchronous, so atomic on the event loop). True/False is its answer (False also in
+    quiet hours, unless bedtime, and in Focus); None when there is no scheduler (no answer = no moment)."""
+    scheduler = ctx.state.get("scheduler")
+    claim = getattr(scheduler, "claim_proactive", None)
+    if claim is None:
+        return None
+    return bool(claim(now, f"moment_{kind}", quiet_exempt=(kind == "bedtime")))
 
 
 # --- the morning brief ---
@@ -323,21 +321,18 @@ async def claim(ctx: AppContext, body: MomentClaim, now: datetime) -> MomentClai
     def answer(allowed: bool, reason: str, text: str = "") -> MomentClaimResponse:
         return MomentClaimResponse(id=body.id, kind=body.kind, allowed=allowed, reason=reason, text=text)
 
-    hub = alert_hub(ctx)
     if not enabled(ctx, body.kind):
         result = answer(False, "off")
     elif body.kind == "bedtime":
         result = answer(False, "not_now")  # bedtime is the scheduler's task (bedtime_winddown), never a Watch claim
-    elif hub is None:
+    elif (ok := claim_cap(ctx, now, body.kind)) is None:
         result = answer(False, "no_scheduler")
-    elif (reason := blocked_by_hub(hub)) is not None:
-        result = answer(False, reason)
+    elif not ok:
+        result = answer(False, "cap_reached")  # the cap, quiet hours or Focus: the scheduler does not say which
+    elif body.kind == "morning":
+        result = answer(True, "", (await morning_brief(ctx, now, body.sleep_minutes)).text)
     else:
-        text = (await morning_brief(ctx, now, body.sleep_minutes)).text if body.kind == "morning" else STRESS_TEXT
-        # Delivering it is what counts it: a passive proactive alert, kept in the app's list, no push.
-        delivered = await hub.deliver(make_alert(kind="passive", title="Amika", body=text,
-                                                 deep_link=f"amika://moment/{body.kind}", proactive=True))
-        result = answer(False, "cap_reached") if getattr(delivered, "capped", False) else answer(True, "", text)
+        result = answer(True, "", STRESS_TEXT)
     memory.put(now, result)
     log_event(ctx.logger, "moment claim", event="moment", mode=body.kind, decision=result.reason or "allowed")
     return result
@@ -352,17 +347,21 @@ def make_alert(**fields: Any):
 
 
 async def bedtime_winddown(ctx: AppContext, now: datetime):
-    """The built-in scheduled task, every minute: the bedtime Alert in the minute before quiet hours start, else None.
-    The scheduler has already checked the cap (the task is proactive) and counts it when it delivers."""
+    """The built-in scheduled task at quiet-hours start: an Alert, or None (toggle off, not bedtime, the cap said no).
+    Counted by its claim, so the Alert goes with proactive=False; quiet_exempt so quiet hours don't silence it."""
     if not enabled(ctx, "bedtime") or not bedtime_due(ctx, now):
         return None
+    if not claim_cap(ctx, now, "bedtime"):
+        log_event(ctx.logger, "bedtime wind-down skipped", event="moment", mode="bedtime", decision="cap_reached")
+        return None
     log_event(ctx.logger, "bedtime wind-down", event="moment", mode="bedtime", decision="allowed")
-    return make_alert(kind="notify", title="Amika", body=BEDTIME_TEXT, deep_link=BEDTIME_DEEP_LINK, proactive=True)
+    return make_alert(kind="notify", title="Amika", body=BEDTIME_TEXT, deep_link=BEDTIME_DEEP_LINK, proactive=False,
+                      quiet_exempt=True)
 
 
 def register_with_scheduler(ctx: AppContext) -> bool:
-    """bridge/scheduler.py's API: `ctx.state["scheduler"].register_builtin(BuiltinTask(...))`. False when the
-    scheduler is not loaded (bridge.scheduler comes before bridge.moments in bridge/features.py)."""
+    """bridge/scheduler.py's API (docs/V15_DESIGN.md section 6a): `register_builtin(BuiltinTask(...))`. False when
+    the scheduler is not loaded (bridge.scheduler comes before bridge.moments in bridge/features.py)."""
     scheduler = ctx.state.get("scheduler")
     if scheduler is None or not hasattr(scheduler, "register_builtin"):
         return False
@@ -374,8 +373,8 @@ def register_with_scheduler(ctx: AppContext) -> bool:
     async def run(local: datetime):
         return await bedtime_winddown(ctx, local)
 
-    scheduler.register_builtin(BuiltinTask(id=BEDTIME_TASK_ID, title="Bedtime wind-down", cron=BEDTIME_CRON,
-                                           deliver="notify", proactive=True, run=run))
+    scheduler.register_builtin(BuiltinTask(id=BEDTIME_TASK_ID, title="Bedtime wind-down", cron=bedtime_cron(ctx),
+                                           deliver="notify", run=run, cron_from=lambda: bedtime_cron(ctx)))
     return True
 
 

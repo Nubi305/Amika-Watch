@@ -15,21 +15,15 @@ condition or says "stress". The spec 16.15 disclaimer is shown once, before the 
 | Watch | `AmikaWatch/Services/MomentsWatch.swift`, `HealthKitManager.swift`, `Views/BreathingView.swift`, `Views/MorningView.swift` | Notices, asks, and shows only an allowed moment. |
 | iPhone | `AmikaPhone/Interaction/HeartRelay.swift` | Relays `moment_request` to the Bridge and `moment_push` back. Forwards `health_update` to `/health-context` only with Health Context on. |
 | Bridge | `amika-watch-bridge/bridge/moments.py` | `POST /moments/claim`, `GET /moments/morning`, and the bedtime built-in task. |
-| Count, quiet hours, Focus | `bridge/alerts.py` (alerts piece) | The **only** proactive count: 2 proactive alerts per local day. |
+| Count, quiet hours, Focus | `bridge/scheduler.py` `claim_proactive` and `bridge/alerts.py` (alerts piece) | The **only** proactive count: 2 a local day. |
 | Timer | `bridge/scheduler.py` (alerts piece) | Runs the bedtime task. Moments has no timer, cron or background loop of its own. |
 
 ### The count
 
-An allowed moment is delivered through the alerts hub (`ctx.state["alerts"].deliver(Alert(kind="passive",
-proactive=True, ...))`). Delivering it is what counts it. It is `passive` so it waits in the app's alert list and
-sends no push, because the Watch already shows it.
-
-Before any work, the Bridge asks the hub, in this order:
-1. `quiet_now()`, which gives `quiet_hours`.
-2. `focus_now()`, which gives `focus`.
-3. `proactive_left()`, which gives `cap_reached`.
-
-Without the hub the answer is `no_scheduler`. A missed moment is better than a second count.
+`ctx.state["scheduler"].claim_proactive(now, "moment_<kind>", quiet_exempt=...)` (docs/V15_DESIGN.md section 6a) is
+the one counter, shared with proactive alerts: 2 a local day in the Bridge's TIMEZONE. It also says no in quiet hours
+(unless `quiet_exempt`, bedtime only) and in Focus. A refusal comes back as `cap_reached` (the scheduler does not
+say which). Without the scheduler the answer is `no_scheduler`: a missed moment is better than a second count.
 
 A resent claim id (the Watch lost the answer) gets the same answer from a RAM memory kept for 24 h. It is not counted
 again. Delete All clears that memory.
@@ -55,11 +49,12 @@ The brief is in Amika's own voice when the live OpenAmika can `inject`. Otherwis
 Opening Morning from the home row asks `GET /moments/morning` instead. That is on demand: not proactive and not
 counted. With no Bridge, the Watch says the time alone.
 
-**Bedtime wind-down.** This is built-in task `builtin-bedtime` in the scheduler. Its cron is `* * * * *`, so it follows
-the user's quiet-hours start without re-registering. In the minute before quiet hours start it returns a `notify`
-Alert: "Quiet hours are starting. Want to breathe with me for a minute before bed?". At the start itself, the hub
-would downgrade it to a silent `passive`. Every other minute it returns None. The scheduler checks the cap and counts
-it. The Watch never claims bedtime.
+**Bedtime wind-down.** This is the scheduler's built-in task `builtin-heart-bedtime`. Its schedule comes from
+`cron_from`, which the scheduler reads on every tick, so it follows the user's quiet-hours start. At quiet-hours start
+it claims the cap with `quiet_exempt=True` and returns a `notify` Alert: "Quiet hours are starting. Want to breathe
+with me for a minute before bed?". The Alert has `quiet_exempt=True`, so quiet hours don't lower it (Focus still
+does), and `proactive=False`, because the claim already counted it. On the spring-forward night a start that doesn't
+exist (02:30) is skipped by the scheduler, so there is no bedtime that night. The Watch never claims bedtime.
 
 ## Breathing
 
