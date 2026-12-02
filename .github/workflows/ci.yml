@@ -1,0 +1,64 @@
+# The outside judge for code this repo's Linux sessions cannot build: real Xcode on GitHub's macOS runners.
+name: CI
+on:
+  push:
+    branches: [main, claude/epic-brown-wgr4lg]
+  workflow_dispatch:
+
+jobs:
+  bridge:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r amika-watch-bridge/requirements-dev.txt
+      - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main
+
+  apple:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -E "iphonesimulator|watchsimulator"
+          brew install xcodegen
+      - name: AmikaCore swift test
+        run: cd AmikaCore && swift test
+      - name: Generate project
+        run: xcodegen
+      - name: Pick simulators
+        run: |
+          IPHONE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']))")
+          WATCH=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'watchOS' in k for x in v if 'Watch' in x['name']))")
+          echo "IPHONE=$IPHONE" >> $GITHUB_ENV
+          echo "WATCH=$WATCH" >> $GITHUB_ENV
+          xcrun simctl list devices available | grep -E "iPhone|Watch" | head -20
+      - name: iOS build + UI tests
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild test -scheme AmikaPhone -destination "id=$IPHONE" -resultBundlePath build/ios.xcresult \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|warning: .*AmikaPhone|Test Case|TEST|BUILD" | head -200
+      - name: watchOS build + UI tests
+        if: always()
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD" | head -200
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apple-results
+          path: |
+            build/*.log
+            build/*.xcresult
+          retention-days: 7
