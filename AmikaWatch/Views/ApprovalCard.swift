@@ -207,8 +207,14 @@ struct ApprovalOverlay: View {
         ZStack {
             Color.clear.frame(width: 1, height: 1).allowsHitTesting(false).accessibilityHidden(true)  // so .task always runs
             if let card = model.card {
+                // A cover, not a floating card: opaque edge to edge, so Home does not show through and nothing
+                // under it (hold-to-talk on her avatar, the buttons, the swipes) can be touched while it is up.
                 ApprovalCardView(model: model, approval: card)
-                    .transition(.move(edge: .bottom))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color(AmikaPalette.watch.background).ignoresSafeArea())
+                    .contentShape(Rectangle())
+                    .accessibilityAddTraits(.isModal)
+                    .transition(.opacity)
             }
         }
         .task {
@@ -218,45 +224,85 @@ struct ApprovalOverlay: View {
     }
 }
 
-/// Hold the card 0.8 s to approve (the ring fills, a haptic on completion); tap x to deny.
+/// Hold the ring 0.8 s to approve (the ring fills, a haptic on completion); tap x to deny.
 struct ApprovalCardView: View {
     @Bindable var model: ApprovalsWatchModel
     let approval: Approval
+    /// True while the finger is down. SwiftUI resets it when the gesture ends or is cancelled.
+    @GestureState private var touching = false
+    /// This touch already sent its "down" (and, after sliding off, its "up").
+    @State private var down = false
+    @State private var released = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top) {
-                Text(approval.title).font(.headline).lineLimit(3)
-                Spacer(minLength: 4)
+            // The words scroll, the controls do not: on 40 mm three lines of title and of detail do not fit above
+            // the ring, and a fixed stack squeezed the title to one line.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(approval.title).font(.headline).lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(approval.detail).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            HStack(spacing: 8) {
                 Button { model.tapDeny() } label: { Image(systemName: "xmark").font(.title3) }
                     .buttonStyle(.bordered)
                     .frame(width: 44, height: 44)
                     .accessibilityIdentifier("approvalDeny")
                     .accessibilityLabel("Deny")
+                ring
             }
-            Text(approval.detail).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
-            ZStack {
-                Circle().stroke(Color.secondary.opacity(0.3), lineWidth: 6)
-                Circle().trim(from: 0, to: model.ringProgress)
-                    .stroke(Color.green, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text("Hold").font(.caption.bold())
-            }
-            .frame(width: 64, height: 64)
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
-            .onLongPressGesture(minimumDuration: ApprovalHold.holdDuration, maximumDistance: 30) {
-                model.pressUp()  // fires once the hold completes: the state machine approves (exactly once)
-            } onPressingChanged: { pressing in
-                if pressing { model.pressDown() } else { model.pressUp() }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityIdentifier("approvalHold")
-            .accessibilityLabel("Hold to approve")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction(named: "Approve") { model.accessibilityApprove() }
         }
         .padding(8)
-        .background(RoundedRectangle(cornerRadius: 16).fill(.black.opacity(0.92)))
+    }
+
+    private var ring: some View {
+        ZStack {
+            Circle().stroke(Color.secondary.opacity(0.3), lineWidth: 6)
+            Circle().trim(from: 0, to: model.ringProgress)
+                .stroke(Color.green, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Text("Hold").font(.caption.bold())
+        }
+        .frame(width: 60, height: 60)
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+        // Finger down starts the ring, the model's ticker approves when it is full, finger up (or sliding off)
+        // cancels one that is not. No long-press callback: its "done" could arrive a few ms before the ring was
+        // full by the model's clock and cancel the hold.
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .updating($touching) { _, state, _ in state = true }
+                .onChanged { value in
+                    if !down {
+                        down = true
+                        released = false
+                        model.pressDown()
+                    }
+                    if !released, ApprovalHold.slidAway(dx: Double(value.translation.width), dy: Double(value.translation.height)) {
+                        released = true
+                        model.pressUp()
+                    }
+                }
+                .onEnded { _ in endTouch() }
+        )
+        .onChange(of: touching) { _, isDown in
+            if !isDown { endTouch() }  // also when the system cancels the touch (onEnded is skipped then)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityIdentifier("approvalHold")
+        .accessibilityLabel("Hold to approve")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: "Approve") { model.accessibilityApprove() }
+    }
+
+    private func endTouch() {
+        guard down else { return }
+        down = false
+        if !released { model.pressUp() }
+        released = false
     }
 }

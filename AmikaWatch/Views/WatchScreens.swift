@@ -123,7 +123,8 @@ struct HomeRoutes: ViewModifier {
                     .onEnded { value in
                         dragStart = nil
                         if let route = WatchSwipe.homeRoute(dx: Double(value.translation.width), dy: Double(value.translation.height),
-                                                            atBottom: startedAtBottom, holdingToTalk: model.isHolding) {
+                                                            atBottom: startedAtBottom, holdingToTalk: model.isHolding,
+                                                            approvalShowing: ApprovalsWatchModel.shared.card != nil) {
                             model.route = route
                         }
                     }
