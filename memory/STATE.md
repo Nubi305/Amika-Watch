@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T03:13:33.082Z"
+updated: "2026-12-02T03:14:06.049Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 620 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 640 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: M0 discovery written (docs/OPENAMIKA_API.md). M1 Bridge skeleton built: 47 pytest pass, 98% coverage, uvicorn + curl checks pass. Plan in docs/PLAN.md, decisions in docs/DECISIONS.md.
+- **Last step**: M1 pushed: branch and main both at f437047 (fast-forward after 47/47 pytest pass).
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -23,9 +23,12 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - (none)
 
 ## Next
-- [ ] T-001 Commit and push M1 Bridge; fast-forward main once tests pass
 - [ ] T-002 M2: Swift app code (Watch + Phone) on the mock Bridge; shared logic in a Swift package with XCTest (runs on the user's Mac only)
 - [ ] T-003 Ask user: vision route V1 or V2 (D-06)
+
+## Still open, off the lists
+_Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
+- [ ] T-001 Commit and push M1 Bridge; fast-forward main once tests pass
 
 ## Files
 - (none)
