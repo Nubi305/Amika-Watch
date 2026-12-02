@@ -1,0 +1,11 @@
+# Amika Studio voice venv (docs/STUDIO.md): Genie-TTS converts and speaks her GPT-SoVITS model on the CPU.
+# Its own venv (studio/.venv-voice), never the Bridge's: onnxruntime and torch stay out of the Bridge.
+#   python -m venv studio/.venv-voice && studio/.venv-voice/bin/pip install -r studio/requirements-voice.txt
+# genie-tts 2.0.2 (MIT, 2025-12-12) pins onnxruntime==1.22.1 itself. torch is needed only for the one-time conversion
+# (Genie's converter reads the .ckpt/.pth); the CPU wheel is enough: https://download.pytorch.org/whl/cpu
+# Installed and imported in this repo's cloud container (Python 3.13, Linux); a conversion of her model: not run here.
+genie-tts==2.0.2 \
+    --hash=sha256:36f4ece00281a89450aa0c0d00325852056baeff0dded42ab3465190b79ec30c
+torch==2.15.0
+numpy==2.5.5
+soxr==1.2.0

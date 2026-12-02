@@ -1,0 +1,16 @@
+# Amika Studio motion venv (docs/STUDIO.md): Wan 2.2 TI2V-5B (Apache-2.0) through diffusers, on an NVIDIA GPU.
+# Its own venv (studio/.venv-motion). Install torch with CUDA first, from https://pytorch.org (pick your CUDA), e.g.
+#   python -m venv studio/.venv-motion
+#   studio/.venv-motion/bin/pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cu128
+#   studio/.venv-motion/bin/pip install -r studio/requirements-motion.txt
+# The model's weights are not installed here: `amika-studio motion` downloads them pinned (studio/pins.py).
+# Not run in this repo's cloud container (no GPU): the versions are pinned, the pipeline is not measured.
+torch==2.15.0
+diffusers==0.43.0
+transformers==5.22.2
+accelerate==1.16.0
+ftfy==6.3.1
+sentencepiece==0.2.3
+numpy==2.5.5
+scipy==1.18.1
+pillow==13.0.0

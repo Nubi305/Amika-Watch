@@ -1,12 +1,12 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T03:46:07.954Z"
+updated: "2026-12-02T14:48:12.723Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 760 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 880 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
@@ -32,6 +32,14 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-001 Commit and push M1 Bridge; fast-forward main once tests pass
 - [ ] T-002 M2: Swift app code (Watch + Phone) on the mock Bridge; shared logic in a Swift package with XCTest (runs on the user's Mac only)
 - [ ] T-003 Ask user: vision route V1 or V2 (D-06)
+
+## Tasks (the agent's own list)
+_Copied from the agent's task tool calls in session bb488ffb, 2026-12-02._
+- [in progress] #1 Studio core: CLI, preflight, resume state, pins/download, estimates
+- [to do] #2 Lip-sync profile job (MFCC port + cross-check fixture)
+- [to do] #3 Voice fallback: Genie conversion job + Bridge fallback_voice feature
+- [to do] #4 Motion library job + manifest + AmikaCore MotionManifest
+- [to do] #5 Docs, CI workflow, push, CI green, report to lead
 
 ## Files
 - (none)

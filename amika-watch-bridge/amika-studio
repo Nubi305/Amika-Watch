@@ -1,0 +1,7 @@
+#!/bin/sh
+# Amika Studio (docs/STUDIO.md): runs studio/cli.py with the studio venv when it exists, else the Bridge's.
+here="$(cd "$(dirname "$0")" && pwd)"
+for py in "$here/studio/.venv-motion/bin/python" "$here/.venv/bin/python" python3; do
+  if command -v "$py" >/dev/null 2>&1; then cd "$here" && exec "$py" -m studio "$@"; fi
+done
+echo "amika-studio: no Python found" >&2; exit 1
