@@ -340,3 +340,18 @@ struct TalkVoiceTests {
         #expect(HourlyRuntime.speaker(watchPaired: true, watchAppInstalled: true, lastReport: charging, now: now) == .phone)
     }
 }
+
+@Suite("Voice: AirPods lost mid-speech (spec 16.4-e)")
+struct SpeechRouteChangeTests {
+    @Test func headphonesLostWhileSpeakingPauseAndAsk() {
+        #expect(SpeechRouteChange.action(oldDeviceUnavailable: true, oldOutputs: ["BluetoothA2DPOutput"], speaking: true) == .pauseAndAsk)
+        #expect(SpeechRouteChange.action(oldDeviceUnavailable: true, oldOutputs: ["BluetoothHFP"], speaking: true) == .pauseAndAsk)
+    }
+
+    @Test func nothingWhenSilentOrAnotherReasonOrTheSpeakerWentAway() {
+        #expect(SpeechRouteChange.action(oldDeviceUnavailable: true, oldOutputs: ["BluetoothA2DPOutput"], speaking: false) == .none)
+        #expect(SpeechRouteChange.action(oldDeviceUnavailable: false, oldOutputs: ["BluetoothA2DPOutput"], speaking: true) == .none)
+        #expect(SpeechRouteChange.action(oldDeviceUnavailable: true, oldOutputs: ["Speaker"], speaking: true) == .none)
+        #expect(SpeechRouteChange.action(oldDeviceUnavailable: true, oldOutputs: [], speaking: true) == .none)
+    }
+}

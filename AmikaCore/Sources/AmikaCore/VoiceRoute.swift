@@ -349,3 +349,29 @@ public enum TalkVoice {
         return !settings.quietHours.contains(now, calendar: calendar)
     }
 }
+
+// MARK: - AirPods lost mid-speech (spec 16.4-e, 22.4-b)
+
+/// What to do when the audio route changes while she is speaking. Headphones that go away (AirPods out of the ear,
+/// out of range, battery dead: `AVAudioSession.RouteChangeReason.oldDeviceUnavailable` with a Bluetooth or wired
+/// headphone port as the old output) pause her and ask "Continue on Watch speaker?", so her words never jump to the
+/// speaker unasked. No answer within `askTimeout`: she stops.
+public enum SpeechRouteChange {
+    public enum Action: Sendable, Equatable {
+        case none
+        case pauseAndAsk
+    }
+
+    public static let askTimeout: TimeInterval = 30
+    /// `AVAudioSession.Port` raw values of private outputs (a public speaker is not one).
+    public static let headphonePorts: Set<String> = ["BluetoothA2DPOutput", "BluetoothHFP", "BluetoothLE", "Headphones"]
+
+    /// `oldDeviceUnavailable`: the notification's reason was `.oldDeviceUnavailable`. `oldOutputs`: the previous route's
+    /// output port types (raw values). `speaking`: her voice is playing now (not merely paused).
+    public static func action(oldDeviceUnavailable: Bool, oldOutputs: [String], speaking: Bool) -> Action {
+        guard oldDeviceUnavailable, speaking, oldOutputs.contains(where: headphonePorts.contains) else { return .none }
+        return .pauseAndAsk
+    }
+
+    public static let prompt = "AirPods disconnected. Continue on Watch speaker?"
+}

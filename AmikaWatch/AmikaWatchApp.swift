@@ -28,6 +28,8 @@ struct AmikaWatchApp: App {
                     .task { model.startHourly() }
                     // Voice at :00: the smart alarm can be armed only while the app is active (docs/VOICE.md).
                     .onChange(of: scenePhase) { _, phase in if phase == .active { model.voiceRoutesRefresh() } }
+                    // AirPods lost while she speaks: paused until the user picks the Watch speaker (spec 16.4-e).
+                    .speechRouteAlert()
             }
         }
         // Hourly: the wake at about :45 (spec 4.4 step 8: the next one is booked first thing, docs/HOURLY.md 1c).

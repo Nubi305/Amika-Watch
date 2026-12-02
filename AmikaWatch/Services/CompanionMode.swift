@@ -80,6 +80,25 @@ final class HourVoice: NSObject {
         return true
     }
 
+    // AirPods lost mid-line (spec 16.4-e, SpeechRouteGuard).
+    var isSpeaking: Bool { (player?.isPlaying ?? false) || speech.isSpeaking }
+
+    func pauseForRoute() {
+        player?.pause()
+        if speech.isSpeaking { speech.pauseSpeaking(at: .word) }
+    }
+
+    func resumeAfterRoute() {
+        player?.play()
+        if speech.isPaused { speech.continueSpeaking() }
+    }
+
+    func stopAfterRoute() {
+        player?.stop()
+        player = nil
+        speech.stopSpeaking(at: .immediate)
+    }
+
     /// An hour a Watch route was meant to speak and did not (the session was not running, the app was suspended).
     func recordMissed(hour: Date, route: VoiceRoute) {
         guard !hasSpoken(hour) else { return }
@@ -301,6 +320,8 @@ extension WatchViewModel {
 
     /// Connects Companion Mode, the smart-alarm chain and the Lab to the settings and the hourly plan.
     func wireVoiceRoutes() {
+        SpeechRouteGuard.shared.talkVoice = { [weak self] in self?.talkVoice }
+        SpeechRouteGuard.shared.start()
         let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
         let provider: @MainActor () -> AmikaSettings = { [weak self] in
             var s = self?.settings ?? AmikaSettings()
