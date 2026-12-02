@@ -95,6 +95,47 @@ the next hour's route and why.
 Capabilities added: Watch `com.apple.developer.healthkit`; `WKBackgroundModes` `workout-processing` and `alarm`
 (free account per spike b; signing not tried). `NSHealthUpdateUsageDescription` now says why (Companion Mode).
 
+## 2b. Follow-ups from the spec audit (docs/SPEC_STATUS.md 2.1)
+
+- **Her voice for the hourly (12.4, 13.2, 13.8).** `LiveOpenAmika.synthesize` (Bridge, live mode) sends the line to
+  her voice server over the path Talk uses (one request per sentence, her neutral voice `casual_neutral`, through
+  the voice adapter's map) and returns 24 kHz mono PCM16, all or nothing. `/hourly/clip` finds it as its provider, so
+  clips come back `voice: "amika"` (`HourlyRuntime.spokenVoice`): the iPhone hourly plays her clip, the Watch plays
+  her clip copied from the iPhone. Mock mode has no `synthesize`: the tone, as before. The hourly is not a turn:
+  nothing reaches her brain or memory. Tested against the fake voice server; against a real OpenAmika: not measured.
+- **Watch off the wrist / charging (13.8).** The iPhone hourly is her clip (above). Talk: AmikaCore
+  `TalkVoice.phoneSpeaks` (the iPhone is the speaker per `HourlyRuntime.speaker`, Voice on, outside quiet hours):
+  the iPhone says the reply (`PhoneTalkVoice`, her audio else the system voice) and marks each `talk_reply` chunk
+  `spoken_on_phone`, so the Watch shows the text without playing it (`ReplyVoice.spokenOnPhone`). An older Watch
+  ignores the key. Whether iOS lets the app, woken in the background by WatchConnectivity, start this audio: not
+  measured (the `audio` background mode and a mixable, ducking session are what spike d2 points to).
+- **iPhone voice outside Always Listening (22.4-d).** The same `PhoneTalkVoice`: a `.playback` / `.spokenAudio`
+  session ducking other audio, or Always Listening's session unchanged while it listens.
+- **AirPods lost mid-speech (16.4-e, 22.4-b).** AmikaCore `SpeechRouteChange`: route change with reason
+  `oldDeviceUnavailable`, a headphone port in the previous route, and her voice playing -> pause and ask
+  "AirPods disconnected. Continue on Watch speaker?" (Continue / Stop; no answer in 30 s = Stop). The Watch's
+  `SpeechRouteGuard` does it for her Talk voice and the hour. Apple docs (read 2026-12-02):
+  [`routeChangeNotification`](https://developer.apple.com/documentation/avfaudio/avaudiosession/routechangenotification)
+  is on watchOS 2+, posted on a secondary thread; `.defaultToSpeaker` is **not available on watchOS**
+  ([doc](https://developer.apple.com/documentation/avfaudio/avaudiosession/categoryoptions-swift.struct/defaulttospeaker),
+  platforms iOS, iPadOS, Mac Catalyst, visionOS); `.allowBluetoothA2DP` is on watchOS 3+ and documented as what lets
+  playAndRecord output go to A2DP devices
+  ([doc](https://developer.apple.com/documentation/avfaudio/avaudiosession/categoryoptions-swift.struct/allowbluetootha2dp));
+  `.allowBluetoothHFP` is on watchOS 11+ but would also move the mic to the headset. So the Talk session now sets
+  `.allowBluetoothA2DP` (her voice to AirPods, the Watch's mic stays). Whether watchOS routes playAndRecord to
+  AirPods without it: not documented, not measured.
+- **Haptics Only (18.9).** AmikaCore `HourHaptics.pattern` (3 taps when something needs a reply, 1 for all clear;
+  none when the hour is silenced). The Watch plays it itself whenever the app runs at :00: Companion Mode's tick, and
+  the hourly arriving with the app open. With the app not running, only the notification's system tap: watchOS lets an
+  app play haptic patterns only while it runs.
+- **The Watch hourly keeps `.sound = .default` (19.2 "no chimes"): decision, not fixed.** Apple's docs do not say
+  whether a watchOS notification with no sound still taps the wrist
+  ([UNNotificationSound](https://developer.apple.com/documentation/usernotifications/unnotificationsound),
+  [`sound`](https://developer.apple.com/documentation/usernotifications/unmutablenotificationcontent/sound); the HIG
+  only says an app "can't provide such a vibration programmatically"). The tap is acceptance criterion 2; silent mode
+  on the Watch keeps the tap and drops the chime. To check on a device: a notification with `sound = nil`; if it
+  still taps, drop `.default`. The iPhone hourly is her clip whenever one exists, `.default` only without one.
+
 ## 3. Lab (docs/LAB.md)
 
 | Check | What | Where |

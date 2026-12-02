@@ -98,6 +98,8 @@ final class HourlyScheduler: NSObject {
         content.title = note.title
         content.body = HourlyRuntime.body(for: note, clips: clips)
         // watchOS: never her clip here (no custom notification sounds, docs/HOURLY.md 1a): the system tap + chime.
+        // Kept although spec 19.2 says no chimes: whether a sound-less notification still taps is undocumented, and
+        // the tap is criterion 2 (docs/VOICE.md 2b; check on a device).
         let sound = HourlyRuntime.sound(for: note, speaks: false, clips: clips, customSounds: false)
         content.sound = sound == .silent ? nil : .default
         content.categoryIdentifier = note.categoryIdentifier
@@ -166,6 +168,11 @@ final class HourlyScheduler: NSObject {
         let settings = inputs?().settings ?? AmikaSettings()
         let conditions = DeviceConditions(lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
                                           voiceOverRunning: WKAccessibilityIsVoiceOverRunning())
+        // Haptics Only (spec 18.9; docs/VOICE.md): the app plays the pattern itself when the hourly arrives with it open.
+        if arrived {
+            HourVoice.shared.playHapticsOnly(hour: hour, settings: settings, mute: mute, conditions: conditions,
+                                             needsReply: inputs?().digest?.needsReplyCount ?? 0)
+        }
         guard HourlyRuntime.speaksAt(hour, calendar: .current, settings: settings, mute: arrived ? mute : nil,
                                      conditions: conditions),
               isTalking?() != true else { return }

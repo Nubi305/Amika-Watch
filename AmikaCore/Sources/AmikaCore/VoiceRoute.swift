@@ -375,3 +375,19 @@ public enum SpeechRouteChange {
 
     public static let prompt = "AirPods disconnected. Continue on Watch speaker?"
 }
+
+// MARK: - Haptics Only at :00 (spec 18.9, 19.2)
+
+/// The Haptics Only pattern the Watch app plays itself when it runs at :00 (Companion Mode, the hourly arriving with
+/// the app open): 3 taps when something needs a reply, 1 for all clear. Empty unless Haptics Only is on and the hour
+/// is not silenced (quiet hours, mute, Focus, Theater Mode). The notification's own tap is the system's.
+public enum HourHaptics {
+    public static let spacing: TimeInterval = 0.45
+
+    public static func pattern(at hour: Date, calendar: Calendar, settings: AmikaSettings, mute: HourlyMute?,
+                               conditions: DeviceConditions, needsReply: Int) -> [HapticKind] {
+        guard settings.hapticsOnly else { return [] }
+        return HourlyPolicy.decide(at: hour, calendar: calendar, settings: settings, mute: mute, conditions: conditions,
+                                   needsReply: needsReply).haptics
+    }
+}

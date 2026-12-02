@@ -355,3 +355,27 @@ struct SpeechRouteChangeTests {
         #expect(SpeechRouteChange.action(oldDeviceUnavailable: true, oldOutputs: [], speaking: true) == .none)
     }
 }
+
+@Suite("Voice: Haptics Only at :00 (spec 18.9)")
+struct HourHapticsTests {
+    @Test func threeTapsWhenSomethingNeedsAReplyOneForAllClear() {
+        let cal = newYork()
+        let noon = at(2026, 12, 1, 12, 0)
+        var s = AmikaSettings()
+        s.hapticsOnly = true
+        #expect(HourHaptics.pattern(at: noon, calendar: cal, settings: s, mute: nil, conditions: DeviceConditions(), needsReply: 2)
+                == [.alert, .alert, .alert])
+        #expect(HourHaptics.pattern(at: noon, calendar: cal, settings: s, mute: nil, conditions: DeviceConditions(), needsReply: 0)
+                == [.notification])
+    }
+
+    @Test func noneWhenHapticsOnlyIsOffOrInQuietHours() {
+        let cal = newYork()
+        var s = AmikaSettings()
+        #expect(HourHaptics.pattern(at: at(2026, 12, 1, 12, 0), calendar: cal, settings: s, mute: nil,
+                                    conditions: DeviceConditions(), needsReply: 2).isEmpty)
+        s.hapticsOnly = true
+        #expect(HourHaptics.pattern(at: at(2026, 12, 1, 23, 0), calendar: cal, settings: s, mute: nil,
+                                    conditions: DeviceConditions(), needsReply: 2).isEmpty)
+    }
+}

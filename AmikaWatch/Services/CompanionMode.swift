@@ -80,6 +80,23 @@ final class HourVoice: NSObject {
         return true
     }
 
+    /// Haptics Only (spec 18.9): the pattern for this hour, once, when the app runs at :00. Returns true if it played.
+    @discardableResult
+    func playHapticsOnly(hour: Date, settings: AmikaSettings, mute: HourlyMute?, conditions: DeviceConditions,
+                         needsReply: Int) -> Bool {
+        let pattern = HourHaptics.pattern(at: hour, calendar: .current, settings: settings, mute: mute,
+                                          conditions: conditions, needsReply: needsReply)
+        guard !pattern.isEmpty, !hasSpoken(hour) else { return false }
+        markSpoken(hour)
+        Task { @MainActor in
+            for (index, kind) in pattern.enumerated() {
+                if index > 0 { try? await Task.sleep(for: .seconds(HourHaptics.spacing)) }
+                Haptics.play(kind)
+            }
+        }
+        return true
+    }
+
     // AirPods lost mid-line (spec 16.4-e, SpeechRouteGuard).
     var isSpeaking: Bool { (player?.isPlaying ?? false) || speech.isSpeaking }
 
@@ -264,6 +281,11 @@ final class CompanionMode: NSObject {
         updateNextRoute()
         guard let hour = CompanionGuard.hourToSpeak(now: now, calendar: .current), !HourVoice.shared.hasSpoken(hour) else { return }
         let decision = route(for: hour)
+        if decision.route == .silent {
+            HourVoice.shared.playHapticsOnly(hour: hour, settings: settings, mute: muteProvider?(), conditions: DeviceState.conditions(),
+                                             needsReply: HourlyScheduler.shared.inputs?().digest?.needsReplyCount ?? 0)
+            return
+        }
         guard decision.route == .companion else { return }
         guard isTalking?() != true else {
             HourVoice.shared.recordMissed(hour: hour, route: .companion)  // never over a Talk turn
