@@ -35,6 +35,8 @@ public enum WCMessage: Sendable, Equatable {
     case approvalDecision(ApprovalDecisionAsk)
     case jobStop(JobStopAsk)
     case actionResult(ActionResultPush)
+    /// docs/CONTEXT.md: the next events for the Watch's next-event complication (iPhone -> Watch).
+    case calendarPush(CalendarPush)
     case unknown(type: String)
 
     public var type: String {
@@ -63,6 +65,7 @@ public enum WCMessage: Sendable, Equatable {
         case .approvalDecision: "approval_decision"
         case .jobStop: "job_stop"
         case .actionResult: "action_result"
+        case .calendarPush: "calendar_push"
         case .unknown(let type): type
         }
     }
@@ -372,6 +375,8 @@ extension WCMessage {
             d += ["id": id, "timestamp": timestamp]
         case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
             d += approvalsDictionary() ?? [:]
+        case .calendarPush(let m):
+            d += m.fields
         case .unknown:
             break
         }
@@ -456,6 +461,9 @@ extension WCMessage {
         case "quick_idea_ack":
             guard !id.isEmpty else { return nil }
             self = .quickIdeaAck(id: id, timestamp: ts)
+        case "calendar_push":
+            guard let push = CalendarPush(d) else { return nil }
+            self = .calendarPush(push)
         default:
             if let decoded = WCMessage.approvalsMessage(type: type, d) {
                 guard let message = decoded else { return nil }

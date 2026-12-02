@@ -461,3 +461,33 @@ extension BridgeClient {
         return try Self.decode(HourlyClipResponse.self, response.body)
     }
 }
+
+// MARK: - her knowledge of your day (docs/CONTEXT.md)
+
+extension BridgeClient {
+    /// The next 1-3 events. A 409 (`bridgeHasCalendarOff`) is returned, not thrown: POST /settings again.
+    public func sendCalendarContext(_ request: CalendarContextRequest) async throws -> CalendarContextResponse {
+        let response = try await send("POST", "calendar-context", body: try Self.encode(request))
+        try Self.check(response, allow: [200, 409])
+        return try Self.decode(CalendarContextResponse.self, response.body)
+    }
+
+    /// The location, already rounded by `WeatherLocationRequest`. A 409 (`bridgeHasWeatherOff`) is returned, not thrown.
+    public func sendWeatherLocation(_ request: WeatherLocationRequest) async throws -> WeatherLocationResponse {
+        let response = try await send("POST", "weather-location", body: try Self.encode(request))
+        try Self.check(response, allow: [200, 409])
+        return try Self.decode(WeatherLocationResponse.self, response.body)
+    }
+
+    public func weather() async throws -> WeatherResponse {
+        let response = try await send("GET", "weather")
+        try Self.check(response, allow: [200])
+        return try Self.decode(WeatherResponse.self, response.body)
+    }
+
+    public func homeStatus() async throws -> HomeStatus {
+        let response = try await send("GET", "home")
+        try Self.check(response, allow: [200])
+        return try Self.decode(HomeStatus.self, response.body)
+    }
+}

@@ -224,6 +224,10 @@ class BridgeSettings(BaseModel):
     wake_phrase: str = Field(default="Hey Amika", min_length=3, max_length=40)
     listening_battery_floor: int = Field(default=20, ge=0, le=100)
     listening_device: Literal["watch", "phone", "both"] = "watch"
+    # Her knowledge of your day (docs/CONTEXT.md, D-36..D-38): each off until the user turns it on.
+    calendar_context_enabled: bool = False
+    weather_enabled: bool = False
+    home_context_enabled: bool = False
 
 
 class SettingsRequest(BaseModel):

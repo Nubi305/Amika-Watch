@@ -103,7 +103,9 @@ def create_app(
         context = body.context
         for enrich in ctx.state.get("talk_context_hooks", ()):  # e.g. bridge/health_context.py: the latest health values
             context = enrich(context)
-        context_line = build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")))
+        # bridge/day_context.py: next events, weather, home. Cached values only: a slow service never holds a turn.
+        extra = [part for hook in ctx.state.get("context_line_hooks", ()) for part in hook(context)]
+        context_line = build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")), extra=extra)
         try:
             # What is left of TALK_TIMEOUT_S since the request arrived (on /audio, speech to text came out of it).
             answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id),

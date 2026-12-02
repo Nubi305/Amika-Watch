@@ -29,6 +29,10 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
     public var wakePhrase: String
     public var listeningBatteryFloor: Int
     public var listeningDevice: String
+    // Her knowledge of your day (docs/CONTEXT.md): each off by default.
+    public var calendarContextEnabled: Bool
+    public var weatherEnabled: Bool
+    public var homeContextEnabled: Bool
 
     enum CodingKeys: String, CodingKey {
         case quietHoursEnabled = "quiet_hours_enabled", quietStart = "quiet_start", quietEnd = "quiet_end"
@@ -40,6 +44,8 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         case voiceDuringWorkout = "voice_during_workout"
         case alwaysListening = "always_listening", wakePhrase = "wake_phrase"
         case listeningBatteryFloor = "listening_battery_floor", listeningDevice = "listening_device"
+        case calendarContextEnabled = "calendar_context_enabled", weatherEnabled = "weather_enabled"
+        case homeContextEnabled = "home_context_enabled"
     }
 
     /// Every key is optional on the way in (spec 22.2 forward compatibility): an older Bridge does not send a key a
@@ -71,6 +77,9 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         wakePhrase = try value(.wakePhrase, d.wakePhrase)
         listeningBatteryFloor = try value(.listeningBatteryFloor, d.listeningBatteryFloor)
         listeningDevice = try value(.listeningDevice, d.listeningDevice)
+        calendarContextEnabled = try value(.calendarContextEnabled, d.calendarContextEnabled)
+        weatherEnabled = try value(.weatherEnabled, d.weatherEnabled)
+        homeContextEnabled = try value(.homeContextEnabled, d.homeContextEnabled)
     }
 
     /// The Bridge's copy of `settings`: what the iPhone POSTs (spec 16.8: the iPhone is the source of truth).
@@ -96,6 +105,9 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         wakePhrase = settings.wakePhrase
         listeningBatteryFloor = settings.listeningBatteryFloor
         listeningDevice = settings.listeningDevice.rawValue
+        calendarContextEnabled = settings.calendarContext
+        weatherEnabled = settings.weatherContext
+        homeContextEnabled = settings.homeContext
     }
 }
 
@@ -123,6 +135,9 @@ extension AmikaSettings {
         s.wakePhrase = WakePhraseMatcher.sanitizedPhrase(b.wakePhrase)
         s.listeningBatteryFloor = min(max(b.listeningBatteryFloor, 0), 100)
         s.listeningDevice = ListeningDevice(rawValue: b.listeningDevice) ?? s.listeningDevice
+        s.calendarContext = b.calendarContextEnabled
+        s.weatherContext = b.weatherEnabled
+        s.homeContext = b.homeContextEnabled
         self = s
     }
 

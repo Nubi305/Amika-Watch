@@ -89,6 +89,11 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     /// Watch-sync keys the Bridge does not store (GET/POST /settings): device-only preferences. v1.5: talk_mode.
     public static let watchOnlyKeys: Set<String> = ["talk_mode"]
     @DefaultTalkMode public var talkMode: TalkMode = .holdToTalk
+    /// Her knowledge of your day (docs/CONTEXT.md, D-36..D-38): each off until the user turns it on. Old saved
+    /// settings decode as off.
+    @ListeningSetting<ListeningOffByDefault> public var calendarContext = false
+    @ListeningSetting<ListeningOffByDefault> public var weatherContext = false
+    @ListeningSetting<ListeningOffByDefault> public var homeContext = false
 
     public init() {}
 
@@ -104,6 +109,8 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
             "always_listening": alwaysListening, "wake_phrase": wakePhrase, "listening_battery_floor": listeningBatteryFloor,
             "listening_device": listeningDevice.rawValue,
             "talk_mode": talkMode.rawValue,
+            "calendar_context_enabled": calendarContext, "weather_enabled": weatherContext,
+            "home_context_enabled": homeContext,
         ]
     }
 
@@ -133,6 +140,9 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
         s.listeningBatteryFloor = r.int("listening_battery_floor").map { min(max($0, 0), 100) } ?? s.listeningBatteryFloor
         s.listeningDevice = r.string("listening_device").flatMap(ListeningDevice.init(rawValue:)) ?? s.listeningDevice
         s.talkMode = r.string("talk_mode").flatMap(TalkMode.init(rawValue:)) ?? s.talkMode
+        s.calendarContext = r.bool("calendar_context_enabled") ?? s.calendarContext
+        s.weatherContext = r.bool("weather_enabled") ?? s.weatherContext
+        s.homeContext = r.bool("home_context_enabled") ?? s.homeContext
         self = s
     }
 }
