@@ -27,6 +27,7 @@ STUDIO = Path(common.__file__).resolve().parent
 BRIDGE = STUDIO.parent
 GIB = 1024 ** 3
 MAC = ("Darwin", "arm64")
+INTEL_MAC = ("Darwin", "x86_64")  # the user's Mac (D-61)
 
 
 def sysctl(memory_gib: float, chip: str = "Apple M3 Pro"):
@@ -59,11 +60,15 @@ def test_a_requirements_file_hashes_every_line_or_none(name):
         assert re.match(r"^[A-Za-z0-9_.\-\[\]]+==[0-9][^ ]*( |$)", line), f"{name}: not pinned by version: {line}"
 
 
-def test_the_three_studio_requirements_files_exist_and_genie_stays_pinned():
-    names = {p.name for p in STUDIO.glob("requirements-*.txt")}
-    assert names == {"requirements-voice.txt", "requirements-motion.txt", "requirements-motion-mac.txt"}
+def test_the_studio_requirements_files_exist_and_genie_stays_pinned():
     from studio.pins import GENIE_TTS_VERSION, GENIE_TTS_WHEEL_SHA256
 
+    names = {p.name for p in STUDIO.glob("requirements-*.txt")}
+    assert names == {"requirements-voice.txt", "requirements-voice-intel-mac.txt", "requirements-motion.txt",
+                     "requirements-motion-mac.txt"}
+    intel = requirement_lines(STUDIO / "requirements-voice-intel-mac.txt")
+    # D-61: the last torch built for Intel Macs, the numpy it needs, and the same Genie as everywhere else
+    assert {"torch==2.2.2", "numpy==1.26.4", f"genie-tts=={GENIE_TTS_VERSION}"} <= set(intel)
     assert f"genie-tts=={GENIE_TTS_VERSION}" in requirement_lines(STUDIO / "requirements-voice.txt")
     assert len(GENIE_TTS_WHEEL_SHA256) == 64
     assert f"mlx-gen=={motion.MLX_GEN_VERSION}" in requirement_lines(STUDIO / "requirements-motion-mac.txt")
@@ -128,6 +133,7 @@ def test_without_a_voice_venv_the_error_says_how_to_make_one(tmp_path, monkeypat
     text = s.getvalue()
     assert rc == 2 and "Traceback" not in text
     assert "studio/.venv-voice" in text and "requirements-voice.txt" in text and "--voice-python" in text
+    assert "requirements-voice-intel-mac.txt" in text and "python3.12" in text
 
 
 # ------------------------------------------------------------------------------------------------ voice, small
@@ -207,7 +213,9 @@ def test_an_apple_silicon_mac_is_recognised_with_its_memory():
     mac = preflight.query_mac(sysctl(36), MAC)
     assert mac == preflight.Mac("Apple M3 Pro", 36.0)
     assert preflight.query_mac(sysctl(36), ("Linux", "x86_64")) is None
-    assert preflight.query_mac(sysctl(36), ("Darwin", "x86_64")) is None  # an Intel Mac: MLX does not run there
+    intel = preflight.query_mac(sysctl(16, "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz"), INTEL_MAC)
+    assert intel is not None and not intel.apple_silicon and intel.memory_gib == 16.0
+    assert preflight.accelerator(sysctl(16), INTEL_MAC) == "none"  # MLX does not run on an Intel Mac
     assert preflight.accelerator(sysctl(36), MAC) == "apple"
     assert preflight.accelerator(sysctl(36), ("Linux", "x86_64")) == "none"
     assert preflight.accelerator(lambda a: "RTX 4090, 24564, 23000, 560\n", MAC) == "nvidia"
@@ -308,7 +316,7 @@ def test_mlx_gen_failing_is_a_plain_error(tmp_path):
         motion.MlxGenBackend._run([sys.executable, "-c", "import sys; sys.exit(3)"], dict(os.environ))
 
 
-def mac_motion(tmp_path, memory, *extra, fake=None):
+def mac_motion(tmp_path, memory, *extra, fake=None, system=MAC):
     look = tmp_path / "look.png"
     standin(256).save(look)
     s = io.StringIO()
@@ -316,7 +324,7 @@ def mac_motion(tmp_path, memory, *extra, fake=None):
     rc = cli.main(["--out", str(tmp_path / "out"), *[e for e in extra if e == "--force-memory"], "motion",
                    "--look", str(look), "--face-box", "77,31,102,102", "--clips", "nod_yes", "--targets", "watch-40,phone",
                    "--size", "96", "--steps", "3", *[e for e in extra if e != "--force-memory"]],
-                  out=Out(s), run_cmd=sysctl(memory), free_of=lambda p: 100 * GIB, system=MAC, encoder=ENCODER,
+                  out=Out(s), run_cmd=sysctl(memory), free_of=lambda p: 100 * GIB, system=system, encoder=ENCODER,
                   fetcher=lambda pin, folder, out: (fetched.append(pin.repo), Path(folder).mkdir(parents=True, exist_ok=True)),
                   mlx_runner=fake)
     return rc, s.getvalue(), fetched
@@ -344,6 +352,26 @@ def test_amika_studio_motion_on_a_small_mac_stops_before_downloading(tmp_path):
     rc, text, fetched = mac_motion(tmp_path, 16)
     assert rc == 2 and fetched == []
     assert "this Mac has 16 GiB" in text and "layered stills" in text
+
+
+def test_motion_on_an_intel_mac_says_plainly_it_cannot_run_and_downloads_nothing(tmp_path):
+    """D-61: the user's Mac is an Intel Mac with 16 GB. No switch forces it: there is nothing to run the model with."""
+    for extra in ((), ("--force-memory",), ("--backend", "mlx")):
+        rc, text, fetched = mac_motion(tmp_path, 16, *extra, system=INTEL_MAC)
+        assert rc == 2 and fetched == [], text
+        assert "cannot run on this Mac: it is an Intel Mac" in text and "layered stills" in text
+        assert "Apple Silicon Mac with 64 GiB" in text and "NVIDIA" in text and "Traceback" not in text
+
+
+def test_voice_and_lipsync_preflight_pass_on_an_intel_mac(tmp_path):
+    rep = preflight.check(preflight.Needs("voice", 0, {tmp_path: GIB}), run=sysctl(16, "Intel Core i7"),
+                          free_of=lambda p: 10 * GIB, system=INTEL_MAC)
+    assert not rep.problems and rep.lines()[0] == "Mac: Intel Core i7, 16 GiB memory (an Intel Mac)"
+    s = io.StringIO()
+    rc = cli.main(["--out", str(tmp_path), "--dry-run", "all", "--clips", "nod_yes", "--targets", "watch-40"],
+                  out=Out(s), run_cmd=sysctl(16, "Intel Core i7"), free_of=lambda p: 10 * GIB, system=INTEL_MAC,
+                  encoder=ENCODER)
+    assert rc == 0, s.getvalue()
 
 
 def test_the_nvidia_backend_is_refused_on_a_mac(tmp_path):

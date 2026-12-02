@@ -56,6 +56,7 @@ struct StatusChip: View {
         case .needsReply: .danger
         case .waiting: .warning
         case .done: .success
+        case .suspicious: .warning
         }
         self.init(pill.label, symbol: pill.symbol, tone: tone)
     }

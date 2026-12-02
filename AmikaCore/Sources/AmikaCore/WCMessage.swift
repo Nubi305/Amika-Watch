@@ -45,6 +45,8 @@ public enum WCMessage: Sendable, Equatable {
     case actionResult(ActionResultPush)
     case momentRequest(MomentAsk)  // heart & rituals (Moments.swift)
     case momentPush(MomentPush)
+    case threadAction(ThreadActionAsk)  // watch-screens: Mark Done, Open on iPhone (WatchScreens.swift)
+    case threadActionResult(ThreadActionResult)
     /// docs/CONTEXT.md: the next events for the Watch's next-event complication (iPhone -> Watch).
     case calendarPush(CalendarPush)
     case unknown(type: String)
@@ -80,6 +82,8 @@ public enum WCMessage: Sendable, Equatable {
         case .actionResult: "action_result"
         case .momentRequest: "moment_request"
         case .momentPush: "moment_push"
+        case .threadAction: "thread_action"
+        case .threadActionResult: "thread_action_result"
         case .calendarPush: "calendar_push"
         case .unknown(let type): type
         }
@@ -238,9 +242,15 @@ public struct DigestPush: Sendable, Equatable {
     public var items: [DigestItem]
     public var summary: String
     public var moreCount: Int
+    /// D-59: see `DigestResponse.alertCount`. nil from an older iPhone app or Bridge.
+    public var alertCount: Int?
+
+    /// What the alert haptic counts: `alertCount`, or `needsReplyCount` when none was sent.
+    public var alertingCount: Int { alertCount ?? needsReplyCount }
 
     public init(id: String, digestId: String, timestamp: TimeInterval, needsReplyCount: Int, waitingCount: Int,
-                items: [DigestItem], summary: String, moreCount: Int) {
+                items: [DigestItem], summary: String, moreCount: Int, alertCount: Int? = nil) {
+        self.alertCount = alertCount
         self.id = id
         self.digestId = digestId
         self.timestamp = timestamp
@@ -260,7 +270,7 @@ public struct DigestPush: Sendable, Equatable {
         }
         self.init(id: id, digestId: digest.digestId, timestamp: timestamp, needsReplyCount: digest.needsReplyCount,
                   waitingCount: digest.waitingCount, items: items, summary: digest.summary,
-                  moreCount: digest.moreCount + max(0, digest.items.count - 10))
+                  moreCount: digest.moreCount + max(0, digest.items.count - 10), alertCount: digest.alertCount)
     }
 
     /// Spec 16.6: "Do NOT include full body on Watch, only snippet 120 chars." The Bridge sends up to 200 (25.4).
@@ -389,6 +399,7 @@ extension WCMessage {
             d += ["id": m.id, "digest_id": m.digestId, "timestamp": m.timestamp, "needs_reply_count": m.needsReplyCount,
                   "waiting_count": m.waitingCount, "items": m.items.map(\.wcDictionary), "summary": m.summary,
                   "more_count": m.moreCount]
+            if let alerts = m.alertCount { d["alert_count"] = alerts }
         case .settings(let m):
             d += m.settings.wcDictionary()
             d += ["id": m.id, "timestamp": m.timestamp, "bridge_url": m.bridgeURL, "bridge_connected": m.bridgeConnected]
@@ -424,6 +435,8 @@ extension WCMessage {
             d += approvalsDictionary() ?? [:]
         case .momentRequest, .momentPush:
             d += momentsDictionary() ?? [:]
+        case .threadAction, .threadActionResult:
+            d += threadActionDictionary() ?? [:]
         case .calendarPush(let m):
             d += m.fields
         case .unknown:
@@ -488,7 +501,8 @@ extension WCMessage {
             guard let digestId = r.string("digest_id"), let items = d["items"] as? [[String: Any]] else { return nil }
             self = .digestPush(DigestPush(id: id, digestId: digestId, timestamp: ts, needsReplyCount: r.int("needs_reply_count") ?? 0,
                                           waitingCount: r.int("waiting_count") ?? 0, items: items.compactMap(DigestItem.init(wc:)),
-                                          summary: r.string("summary") ?? "", moreCount: r.int("more_count") ?? 0))
+                                          summary: r.string("summary") ?? "", moreCount: r.int("more_count") ?? 0,
+                                          alertCount: r.int("alert_count")))
         case "settings":
             self = .settings(SettingsSync(id: id, timestamp: ts, settings: AmikaSettings(wc: d),
                                           bridgeURL: r.string("bridge_url") ?? "", bridgeConnected: r.bool("bridge_connected") ?? false))
@@ -542,6 +556,11 @@ extension WCMessage {
                 self = message
                 return
             }
+            if let decoded = WCMessage.threadActionMessage(type: type, d) {
+                guard let message = decoded else { return nil }
+                self = message
+                return
+            }
             if let decoded = WCMessage.approvalsMessage(type: type, d) {
                 guard let message = decoded else { return nil }
                 self = message
@@ -588,6 +607,7 @@ extension DigestItem {
                                 "snippet": snippet, "urgency": urgency.rawValue, "urgency_reason": urgencyReason,
                                 "received_at": receivedAt, "source": source.rawValue]
         if let suggestedReply { d["suggested_reply"] = suggestedReply }
+        if !senderKnown { d["sender_known"] = false }
         return d
     }
 
@@ -596,9 +616,9 @@ extension DigestItem {
         guard let id = r.string("id"), let source = MessageSource(rawValue: r.string("source") ?? "") else { return nil }
         self.init(id: id, senderName: r.string("sender_name") ?? "", senderEmail: r.string("sender_email") ?? "",
                   subject: r.string("subject") ?? "", snippet: r.string("snippet") ?? "",
-                  urgency: Urgency(rawValue: r.string("urgency") ?? "") ?? .needsReply,
+                  urgency: Urgency(wire: r.string("urgency")),
                   urgencyReason: r.string("urgency_reason") ?? "", suggestedReply: r.string("suggested_reply"),
-                  receivedAt: r.string("received_at") ?? "", source: source)
+                  receivedAt: r.string("received_at") ?? "", source: source, senderKnown: r.bool("sender_known") ?? true)
     }
 }
 

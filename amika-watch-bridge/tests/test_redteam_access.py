@@ -136,7 +136,9 @@ def test_health_is_public_and_carries_no_secret_or_address(settings, log_dir):
     live = Live(settings, log_dir, Clock(NOW))
     live.digest()
     raw = live.client.get("/health").text
-    assert set(json.loads(raw)) == {"status", "openamika", "gmail", "outlook", "server_time", "version"}
+    # bridge-ops added the OpenAmika watch and version pin: a time, a short commit, a flag; no secret, no address.
+    assert set(json.loads(raw)) == {"status", "openamika", "gmail", "outlook", "server_time", "version",
+                                    "openamika_down_since", "openamika_version", "openamika_pinned"}
     for secret in (API_KEY, ACCESS, REFRESH, TOKEN_KEY, USER, "csecret", "@"):
         assert secret not in raw
     live.storage.close()

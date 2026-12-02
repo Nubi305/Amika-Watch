@@ -162,8 +162,9 @@ heart; `alarm` is left out, see the smart alarm above). Free account per spike b
   Watch is spoken on the Watch. The iPhone says the reply only when the Watch is on its charger: the turn says so
   itself (`WatchContext.charging`, optional key `charging` on every chunk), else the Watch's last state report does.
   A report that is merely old (the hourly's 2 h rule) never moves her voice. AmikaCore `TalkVoice.phoneSpeaks`
-  (charging, Voice on, outside quiet hours; tested with the review's case): the iPhone says the reply (`PhoneTalkVoice`, her audio else the system voice; Stop on the Watch stops it and
-  drops replies still waiting; "Her voice on the iPhone" is for the hourly only and is not consulted here) and marks each `talk_reply` chunk
+  (charging, Voice on, outside quiet hours; tested with the review's case): the iPhone says the reply (`PhoneTalkVoice`, her audio else the system voice; Stop on the Watch stops it, by turn:
+  only that turn's replies are dropped and her voice is cut only if that turn is being said, `PhoneReplyQueue`,
+  tested; a Stop that cannot reach the iPhone, or one that arrives before the reply does, stops nothing there; "Her voice on the iPhone" is for the hourly only and is not consulted here) and marks each `talk_reply` chunk
   `spoken_on_phone`, so the Watch shows the text without playing it (`ReplyVoice.spokenOnPhone`). An older Watch
   ignores the key. Whether iOS lets the app, woken in the background by WatchConnectivity, start this audio: not
   measured (the `audio` background mode and a mixable, ducking session are what spike d2 points to).

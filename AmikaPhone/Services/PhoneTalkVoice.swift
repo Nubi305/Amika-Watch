@@ -14,8 +14,7 @@ final class PhoneTalkVoice {
     static let shared = PhoneTalkVoice()
 
     private let voice = PhoneVoice()
-    private var queue: [TalkResponse] = []
-    private var speaking = false
+    private var queue = PhoneReplyQueue<TalkResponse>()
 
     /// What each recent Watch turn said about the charger (`WatchContext.charging`), by turn id.
     private var turnCharging: [String: Bool] = [:]
@@ -43,22 +42,20 @@ final class PhoneTalkVoice {
                               settings: settings, now: now, calendar: .current)
     }
 
-    /// Says the reply (her audio, else the system voice), one at a time, in arrival order.
-    func say(_ reply: TalkResponse, speed: VoiceSpeed) {
-        queue.append(reply)
-        guard !speaking else { return }
-        speaking = true
+    /// Says the reply to turn `turnId` (her audio, else the system voice), one at a time, in arrival order
+    /// (AmikaCore `PhoneReplyQueue`).
+    func say(_ reply: TalkResponse, turnId: String, speed: VoiceSpeed) {
+        guard queue.add(reply, turnId: turnId) else { return }
         Task { @MainActor in
-            while !queue.isEmpty {
-                let next = queue.removeFirst()
+            let cap = AlwaysListeningPolicy().ownVoiceMax
+            while let next = queue.next() {
                 let activated = activate()
-                // Her reply from this speaker must not wake her through this iPhone's own wake mic (review B1).
-                // A reply can run longer than the cap (60 s): the window is renewed every half cap while she speaks.
-                let cap = AlwaysListeningPolicy().ownVoiceMax
+                // Her reply from this speaker must not wake her through this iPhone's own wake mic (D-56). A reply
+                // can run longer than the cap (60 s): the window is reported again while she speaks.
                 PhoneListening.shared.ownVoice(until: Date().timeIntervalSince1970 + cap, source: .reply)
                 let renew = Task { @MainActor in
                     while !Task.isCancelled {
-                        try? await Task.sleep(for: .seconds(cap / 2))
+                        try? await Task.sleep(for: .seconds(PhoneReplyQueue<TalkResponse>.renewEvery(cap: cap)))
                         guard !Task.isCancelled else { return }
                         PhoneListening.shared.ownVoice(until: Date().timeIntervalSince1970 + cap, source: .reply)
                     }
@@ -66,17 +63,16 @@ final class PhoneTalkVoice {
                 await voice.say(text: next.text, audio: next.audio, speed: speed)
                 renew.cancel()
                 // Another reply waiting: the next pass renews the window; the last one ends it.
-                if queue.isEmpty { PhoneListening.shared.ownVoice(until: nil, source: .reply) }
+                if queue.waiting.isEmpty { PhoneListening.shared.ownVoice(until: nil, source: .reply) }
                 if activated { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
             }
-            speaking = false
         }
     }
 
-    /// Stop on the Watch (talk_interrupted): she stops here too, and replies still waiting are dropped.
-    func stop() {
-        queue.removeAll()
-        voice.stop()
+    /// Stop on the Watch (talk_interrupted) for turn `turnId`: that turn's waiting replies are dropped, and she stops
+    /// here only if it is that turn she is saying. A late Stop for an older turn changes nothing.
+    func stop(turnId: String) {
+        if queue.stop(turnId: turnId) { voice.stop() }
     }
 
     /// Always Listening's playAndRecord session is left as it is (its mic keeps running); otherwise a spoken-audio

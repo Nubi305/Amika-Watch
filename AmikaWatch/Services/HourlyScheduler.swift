@@ -154,10 +154,10 @@ final class HourlyScheduler: NSObject {
         let session = WCSession.default
         guard session.activationState == .activated else { return }
         if session.isReachable {
-            // On WCSession's queue: @Sendable, so it carries the typed report, not the dictionary (docs/ISOLATION.md).
-            session.sendMessage(report, replyHandler: nil) { @Sendable _ in
+            // The handler runs on WatchConnectivity's queue, so it is built outside the main actor (AmikaLog.sendFailed).
+            session.sendMessage(report, replyHandler: nil, errorHandler: AmikaLog.sendFailed("watch_state (queued instead)") { _ in
                 WCSession.default.transferUserInfo(state.dictionary())
-            }
+            })
         } else {
             session.transferUserInfo(report)
         }
@@ -175,11 +175,13 @@ final class HourlyScheduler: NSObject {
         // Haptics Only (spec 18.9; docs/VOICE.md): the app plays the pattern itself when the hourly arrives with it open.
         if arrived {
             HourVoice.shared.playHapticsOnly(hour: hour, settings: settings, mute: mute, conditions: conditions,
-                                             needsReply: inputs?().digest?.needsReplyCount ?? 0)
+                                             needsReply: inputs?().digest?.alertingCount ?? 0)  // D-59: known senders only
         }
         guard HourlyRuntime.speaksAt(hour, calendar: .current, settings: settings, mute: arrived ? mute : nil,
                                      conditions: conditions),
               isTalking?() != true else { return }
+        // Spec 23.5 (watch-screens): at 5% battery the hourly is text and a haptic, no voice.
+        guard !LowBattery.textOnly(batteryLevel: DeviceState.batteryLevel) else { return }
         // Voice at :00 (docs/VOICE.md): Companion Mode or the smart alarm may have said this hour already.
         guard HourlyRuntime.shouldSpeak(hour: hour, onArrival: arrived, spokenHours: HourVoice.shared.spokenHours) else { return }
         HourVoice.shared.markSpoken(hour)
