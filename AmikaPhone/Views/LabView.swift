@@ -10,6 +10,8 @@ struct PhoneLabPorts {
     var send: @MainActor (LabWire) -> Void = { _ in }
     var client: @MainActor () throws -> BridgeClient = { throw BridgeError.unreachable("no client") }
     var battery: @MainActor () -> (level: Double, charging: Bool)? = { nil }
+    /// Asks Amika one typed question through the Bridge and returns her text (shown, never stored or sent on).
+    var ask: @MainActor (String) async -> String = { _ in "" }
 }
 
 /// The iPhone side of Amika Lab (docs/LAB.md): answers the Watch's pings, adds its Talk marks, runs the digest and
@@ -26,6 +28,8 @@ final class PhoneLab {
     private(set) var finishedRuns: [BatteryRun] = []
     private(set) var talkArmed = false
     private(set) var storedRuns: [LabReport] = []
+    private(set) var mcpAnswer: String?
+    private(set) var mcpAsking = false
     private var marks: [String: [String: TimeInterval]] = [:]
     private var ticker: Timer?
     private let defaults = UserDefaults.standard
@@ -132,6 +136,28 @@ final class PhoneLab {
         digestRunning = false
     }
 
+    // MARK: - MCP read-only question
+
+    static let mcpQuestion = "What's my PC doing?"
+
+    func askPC() async {
+        guard !mcpAsking else { return }
+        mcpAsking = true
+        mcpAnswer = nil
+        let answer = await ports.ask(Self.mcpQuestion)
+        mcpAnswer = answer.isEmpty ? "No answer - check the Bridge in Settings" : answer
+        mcpAsking = false
+    }
+
+    /// The user's verdict on her answer. Only the count is kept; her words are not.
+    func markPCAnswer(real: Bool) {
+        guard mcpAnswer != nil else { return }
+        mcpAnswer = nil
+        let previous = result(.mcpRead)
+        let passed = (previous.value.map(Int.init) ?? 0) + (real ? 1 : 0)
+        record(.manual(.mcpRead, passed: passed, tries: previous.samples + 1, at: now))
+    }
+
     // MARK: - battery (iPhone)
 
     func startBattery(kind: BatteryRunKind, label: String, hours: Double) {
@@ -201,6 +227,7 @@ final class PhoneLab {
 // MARK: - screen
 
 /// Settings > Debug > Lab on the iPhone: the report, every check of both devices, and the iPhone's own checks.
+/// Primary-colour text and no section footers: the accessibility audit fails secondary grey on grouped lists.
 struct PhoneLabView: View {
     @Bindable var lab: PhoneLab
     @State private var kind: BatteryRunKind = .amikaIdle
@@ -211,46 +238,48 @@ struct PhoneLabView: View {
     var body: some View {
         let report = lab.report
         List {
-            Section {
-                Text(report.headline).accessibilityIdentifier("labHeadline")
+            Section("Report") {
+                Text(report.headline).accessibilityIdentifier("labHeadline").wrapping()
+                Text("Counts and timings only. Every check says not measured until a run produces a number.")
+                    .font(.footnote).wrapping()
                 Button("Send report to Bridge") { Task { await lab.sendReport() } }
                 ShareLink("Export as markdown", item: report.markdown())
-                if !lab.status.isEmpty { Text(lab.status).font(.footnote) }
+                if !lab.status.isEmpty { Text(lab.status).font(.footnote).wrapping() }
                 if !lab.storedRuns.isEmpty { Text("The Bridge holds \(lab.storedRuns.count) reports").font(.footnote) }
-            } header: {
-                Text("Report")
-            } footer: {
-                Text("Counts and timings only. Everything says not measured until a run produces a number.")
             }
             Section("Checks") {
                 ForEach(report.results) { result in
                     VStack(alignment: .leading, spacing: 2) {
-                        HStack {
-                            Text(result.check.title).font(.subheadline.weight(.semibold))
-                            Spacer()
-                            Text(result.device == .phone ? "iPhone" : "Watch").font(.caption)
-                        }
-                        Text(result.label.map { "\($0): \(result.summary)" } ?? result.summary).font(.footnote)
+                        Text(result.check.title).font(.subheadline.weight(.semibold)).wrapping()
+                        Text("\(result.device == .phone ? "iPhone" : "Watch") · \(result.status.label)").font(.footnote)
                         if result.status != .notMeasured {
-                            Label(result.status.label, systemImage: result.status == .fail ? "xmark.octagon.fill" : "checkmark.circle.fill")
-                                .font(.footnote)
+                            Text(result.label.map { "\($0): \(result.summary)" } ?? result.summary).font(.footnote).wrapping()
                         }
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("lab.\(result.check.rawValue)")
                 }
             }
-            Section {
+            Section("Digest fetch") {
+                Text(LabCheck.digestFetch.instruction).font(.footnote).wrapping()
                 Button(lab.digestRunning ? "Fetching..." : "Run digest fetch (5 times)") { Task { await lab.runDigest() } }
                     .disabled(lab.digestRunning)
-            } header: {
-                Text("Digest fetch")
-            } footer: {
-                Text(LabCheck.digestFetch.instruction)
             }
-            Section {
+            Section("Ask her about your PC") {
+                Text(LabCheck.mcpRead.instruction).font(.footnote).wrapping()
+                if let answer = lab.mcpAnswer {
+                    Text(answer).wrapping()
+                    Button("Real") { lab.markPCAnswer(real: true) }
+                    Button("Invented") { lab.markPCAnswer(real: false) }
+                } else {
+                    Button(lab.mcpAsking ? "Asking..." : "Ask \"\(PhoneLab.mcpQuestion)\"") { Task { await lab.askPC() } }
+                        .disabled(lab.mcpAsking)
+                }
+            }
+            Section("iPhone battery") {
+                Text(LabCheck.batteryPhone.instruction).font(.footnote).wrapping()
                 if let run = lab.battery {
-                    Text("\(run.label): \(run.samples.count) samples")
+                    Text("\(run.label): \(run.samples.count) samples").wrapping()
                     Stepper("From Settings > Battery: \(manualPercent)%", value: $manualPercent, in: 1...100)
                     Button("Add reading") { lab.addManualSample(percent: manualPercent) }
                     Button("Stop run", role: .destructive) { lab.stopBattery() }
@@ -262,16 +291,18 @@ struct PhoneLabView: View {
                     Stepper("\(Int(hours)) hours", value: $hours, in: 1...12)
                     Button("Start battery run") { lab.startBattery(kind: kind, label: label, hours: hours) }
                 }
-            } header: {
-                Text("iPhone battery")
-            } footer: {
-                Text(LabCheck.batteryPhone.instruction)
             }
             Section("Watch checks") {
-                Text("Run them on the Watch: Settings > Debug > Lab. Their results arrive here.").font(.footnote)
+                Text("Run them on the Watch: Settings > Debug > Lab. Their results arrive here.").font(.footnote).wrapping()
                 Text(lab.talkArmed ? "Talk timing is on (the Watch turned it on)" : "Talk timing is off").font(.footnote)
             }
         }
+        .headerProminence(.increased)
         .navigationTitle("Lab")
     }
+}
+
+private extension View {
+    /// Grows to as many lines as it needs instead of clipping (the audit's "Text clipped").
+    func wrapping() -> some View { fixedSize(horizontal: false, vertical: true) }
 }

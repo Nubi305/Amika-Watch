@@ -276,6 +276,18 @@ final class PhoneModel {
             guard device.batteryLevel >= 0 else { return nil }
             return (Double(device.batteryLevel), device.batteryState == .charging || device.batteryState == .full)
         }
+        ports.ask = { [weak self] text in await self?.labAsk(text) ?? "" }
         lab.ports = ports
+    }
+
+    /// One typed question for the Lab's MCP step. Her reply is shown in the Lab only (not added to Chat or sent on).
+    private func labAsk(_ text: String) async -> String {
+        do {
+            return try await client().talk(TalkRequest(sessionId: "lab-\(UUID().uuidString)", text: text, context: context())).text
+        } catch let error as BridgeError {
+            return error.userMessage
+        } catch {
+            return ""
+        }
     }
 }

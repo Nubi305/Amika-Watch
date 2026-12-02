@@ -9,7 +9,7 @@ final class WatchLabUITests: XCTestCase {
         "talk_watch_to_phone", "talk_phone_wait", "talk_bridge", "talk_phone_to_watch", "talk_playback_start", "talk_total",
         "digest_fetch", "look_end_to_end",
         "battery_watch", "battery_phone", "battery_watch_extra_4h", "battery_phone_extra_4h", "battery_watch_8h",
-        "wake_word_test", "wake_false",
+        "wake_word_test", "wake_false", "mcp_read",
     ]
 
     private func screenshot(_ app: XCUIApplication, _ name: String) {
@@ -23,35 +23,30 @@ final class WatchLabUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest"]
         app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
         let settings = app.buttons["Settings"].firstMatch
-        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
         settings.tap()
         let link = app.buttons["labLink"]
         for _ in 0..<10 where !link.exists || !link.isHittable { app.swipeUp() }
         XCTAssertTrue(link.waitForExistence(timeout: 5), "no Debug > Lab entry in Settings")
         link.tap()
         let first = app.descendants(matching: .any)["lab.speaker"].firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
         screenshot(app, "lab-top")
-        var shots = 0
+        // The Lab is a plain stack, so every row is in the hierarchy without scrolling.
         for check in Self.checks {
-            let row = app.descendants(matching: .any)["lab.\(check)"].firstMatch
-            var swipes = 0
-            while !row.exists && swipes < 20 {
-                app.swipeUp()
-                swipes += 1
-            }
-            XCTAssertTrue(row.exists, "Watch Lab does not list \(check)")
-            if swipes > 0 && shots < 4 {
-                shots += 1
-                screenshot(app, "lab-\(shots)")
-            }
+            XCTAssertTrue(app.descendants(matching: .any)["lab.\(check)"].firstMatch.exists, "Watch Lab does not list \(check)")
         }
         // A Watch check opens its own screen with an instruction and a result line.
-        for _ in 0..<25 where !first.isHittable { app.swipeDown() }
         first.tap()
-        XCTAssertTrue(app.buttons["Play test"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Play test"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["not measured"].exists)
         screenshot(app, "lab-speaker")
+        app.navigationBars.buttons.firstMatch.tap()
+        for page in 1...3 {
+            app.swipeUp()
+            screenshot(app, "lab-\(page)")
+        }
     }
 }

@@ -1,0 +1,41 @@
+"""Pairs an iPhone and a Watch simulator for the WatchConnectivity check: prints "<iphone udid> <watch udid>".
+
+Uses an existing active pair from the newest runtimes if there is one; otherwise creates a new Watch simulator of
+the newest watchOS runtime and pairs it with the newest iPhone (a Watch can be in only one pair).
+"""
+import json
+import re
+import subprocess
+import sys
+
+
+def simctl(*args):
+    return subprocess.check_output(["xcrun", "simctl", *args], text=True)
+
+
+def version(runtime, platform):
+    m = re.search(rf"{platform}-(\d+)-(\d+)", runtime)
+    return (int(m.group(1)), int(m.group(2))) if m else (-1, -1)
+
+
+devices = json.loads(simctl("list", "devices", "available", "-j"))["devices"]
+by_udid = {d["udid"]: (rt, d) for rt, ds in devices.items() for d in ds}
+newest_ios = max((r for r in devices if ".iOS-" in r and devices[r]), key=lambda r: version(r, "iOS"))
+newest_watch = max((r for r in devices if ".watchOS-" in r and devices[r]), key=lambda r: version(r, "watchOS"))
+
+pairs = json.loads(simctl("list", "pairs", "-j"))["pairs"]
+for pair_id, pair in pairs.items():
+    phone, watch = pair["phone"]["udid"], pair["watch"]["udid"]
+    if by_udid.get(phone, (None,))[0] == newest_ios and by_udid.get(watch, (None,))[0] == newest_watch:
+        simctl("pair_activate", pair_id)
+        print(phone, watch)
+        print(f"existing pair {pair_id}: {pair['phone']['name']} + {pair['watch']['name']}", file=sys.stderr)
+        sys.exit(0)
+
+iphone = next(d for d in devices[newest_ios] if "iPhone" in d["name"])
+template = devices[newest_watch][0]
+watch = simctl("create", "Amika Lab Watch", template["deviceTypeIdentifier"], newest_watch).strip()
+pair_id = simctl("pair", watch, iphone["udid"]).strip()
+simctl("pair_activate", pair_id)
+print(iphone["udid"], watch)
+print(f"new pair {pair_id}: {iphone['name']} + {template['name']} on {newest_watch}", file=sys.stderr)

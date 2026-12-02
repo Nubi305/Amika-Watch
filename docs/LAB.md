@@ -127,11 +127,26 @@ slope. Prefer 4 hours or more.
 - **Wake word: false wakes**: tap **She woke by mistake** each time she wakes without the wake word. Reported as
   a count next to the number of wakes.
 
+### 10. Ask her about your PC (iPhone, read-only tool)
+
+iPhone Lab > **Ask her about your PC** > **Ask "What's my PC doing?"**. This is a read-only question: to answer it
+truly she has to use one of her tools on the PC (spec 18.3). Read her answer and compare it with what the PC is
+really doing (open apps, what's playing, a download). Tap **Real** if it matches, **Invented** if she made it up
+or guessed. Each answer adds to the count; Pass only if every answer was real. Her words are shown here only:
+they are not stored, not added to Chat and not in the report (only the count is).
+
+## Checked automatically on CI
+
+The `wc-pair` job of `.github/workflows/ci.yml` pairs an iPhone and a Watch simulator, runs both apps, and has
+the Watch send 20 `lab_ping` messages (launch argument `-AmikaLabWCSelfTest`). It passes if at least one pong
+comes back and prints the counts and timings. Simulator timings are not your devices' timings: the real numbers
+come from check 1 on your own Watch and iPhone.
+
 ## The report
 
 iPhone Lab, top section:
 
-- The headline: "N of 19 measured · P pass · F fail".
+- The headline: "N of 20 measured · P pass · F fail".
 - **Checks**: every check of both devices with its latest result, or **not measured**. Watch results come to the
   iPhone with `transferUserInfo`, so they arrive even if the iPhone app was closed during the check (they show
   when it next opens).

@@ -104,6 +104,8 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     case batteryWatch8h = "battery_watch_8h"
     case wakeWordTest = "wake_word_test"
     case wakeFalse = "wake_false"
+    /// A read-only tool question ("What's my PC doing?"): the user marks her answer real or invented.
+    case mcpRead = "mcp_read"
 
     public var title: String {
         switch self {
@@ -126,20 +128,21 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .batteryWatch8h: "Watch after 8 h"
         case .wakeWordTest: "Wake word: 20 tries"
         case .wakeFalse: "Wake word: false wakes"
+        case .mcpRead: "Ask her: What's my PC doing?"
         }
     }
 
     /// Where the check is run (where its numbers are taken).
     public var device: LabDevice {
         switch self {
-        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h: .phone
+        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead: .phone
         default: .watch
         }
     }
 
     public var unit: LabUnit {
         switch self {
-        case .speaker, .haptics, .wakeWordTest, .wakeFalse: .count
+        case .speaker, .haptics, .wakeWordTest, .wakeFalse, .mcpRead: .count
         case .micLevel: .dbfs
         case .batteryWatch, .batteryPhone: .pctPerHour
         case .batteryWatchExtra4h, .batteryPhoneExtra4h, .batteryWatch8h: .pct
@@ -164,6 +167,8 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
             "Start a battery run on the iPhone with a label. It samples every 10 minutes while the Lab is open."
         case .wakeWordTest: "Say the wake word when asked, 20 times. Each try waits 5 s for her to wake."
         case .wakeFalse: "Tap She woke by mistake whenever she wakes without the wake word."
+        case .mcpRead:
+            "Ask her \"What's my PC doing?\" (a read-only tool question). Read her answer, then mark it Real if it matches your PC, Invented if not."
         }
     }
 

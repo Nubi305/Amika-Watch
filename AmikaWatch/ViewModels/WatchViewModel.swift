@@ -322,12 +322,16 @@ final class WatchViewModel {
         ports.haptic = { kind in Haptics.play(kind, enabled: true) }
         ports.record = { [weak self] seconds in await self?.labRecord(seconds: seconds) ?? Data() }
         ports.look = { [weak self] in self?.lookNow() }
+        ports.reachable = { [weak self] in self?.connectivity.isReachable ?? false }
         ports.battery = {
             let device = WKInterfaceDevice.current()
             guard device.batteryLevel >= 0 else { return nil }
             return (Double(device.batteryLevel), device.batteryState == .charging || device.batteryState == .full)
         }
         lab.ports = ports
+        if ProcessInfo.processInfo.arguments.contains("-AmikaLabWCSelfTest") {
+            Task { [lab] in await lab.selfTestWC() }
+        }
     }
 
     /// Records `seconds` of mic for the loopback check, outside any Talk turn. Nothing is sent or kept.

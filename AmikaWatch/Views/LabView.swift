@@ -17,6 +17,7 @@ struct WatchLabPorts {
     var record: @MainActor (TimeInterval) async -> Data = { _ in Data() }
     var look: @MainActor () -> Void = {}
     var battery: @MainActor () -> (level: Double, charging: Bool)? = { nil }
+    var reachable: @MainActor () -> Bool = { false }
 }
 
 /// The Watch side of Amika Lab (docs/LAB.md). Every number comes from a real run; until then "not measured".
@@ -162,6 +163,19 @@ final class WatchLab {
         saveClock(collected)
         if count == LabRoundTrip.pingCount { record(LabRoundTrip.result(collected, sent: count, at: now)) }
         status = collected.isEmpty ? "No pongs - is the iPhone app open?" : ""
+    }
+
+    /// CI's paired-simulator check (.github/workflows/ci.yml, launch argument -AmikaLabWCSelfTest): waits for the
+    /// iPhone app, sends `count` pings and prints one line the CI step reads. Counts and milliseconds only.
+    func selfTestWC(count: Int = 20) async {
+        let started = now
+        while !ports.reachable() && now - started < 120 { try? await Task.sleep(for: .milliseconds(250)) }
+        let reachableAfter = Int((now - started) * 1_000)
+        await runPings(count: count)
+        let stats = LabStats(pings.map(\.roundTripMs))
+        let line = "AMIKA-LAB-WC reachable=\(ports.reachable()) wait_ms=\(reachableAfter) sent=\(count) received=\(pings.count) "
+            + "p50_ms=\(Int(stats?.p50 ?? -1)) max_ms=\(Int(stats?.max ?? -1))\n"
+        FileHandle.standardOutput.write(Data(line.utf8))
     }
 
     // MARK: - Talk timing
@@ -351,11 +365,15 @@ final class WatchLab {
 struct WatchLabView: View {
     @Bindable var lab: WatchLab
 
+    // A plain stack, not a List: every row exists at once (VoiceOver and UI tests reach rows off screen too).
     var body: some View {
-        List {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 6) {
             ForEach(LabCheck.allCases, id: \.self) { check in
                 if check.device == .watch {
-                    NavigationLink { WatchLabCheckView(lab: lab, check: check) } label: { WatchLabRow(result: lab.result(check)) }
+                    NavigationLink { WatchLabCheckView(lab: lab, check: check) } label: {
+                        WatchLabRow(result: lab.result(check)).frame(maxWidth: .infinity, alignment: .leading)
+                    }
                         .accessibilityIdentifier("lab.\(check.rawValue)")
                 } else {
                     WatchLabRow(result: lab.result(check), note: "Runs on iPhone")
@@ -363,6 +381,7 @@ struct WatchLabView: View {
                         .accessibilityIdentifier("lab.\(check.rawValue)")
                 }
             }
+          }
         }
         .navigationTitle("Lab")
     }

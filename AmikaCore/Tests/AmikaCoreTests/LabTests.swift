@@ -70,6 +70,13 @@ struct LabResultTests {
         #expect(LabCheck.batteryWatch8h.budget?.atLeast == true)
     }
 
+    @Test func mcpReadIsAManualCountOnTheIPhone() {
+        #expect(LabCheck.mcpRead.device == .phone && LabCheck.mcpRead.budget == nil && LabCheck.mcpRead.unit == .count)
+        let invented = LabResult.manual(.mcpRead, passed: 2, tries: 3, at: 1)
+        #expect(invented.status == .fail && invented.summary == "2 of 3")
+        #expect(LabResult.manual(.mcpRead, passed: 1, tries: 1, at: 1).status == .pass)
+    }
+
     @Test func manualChecksFailOnAnyMiss() {
         #expect(LabResult.manual(.haptics, passed: 6, tries: 6, at: 1).status == .pass)
         let missed = LabResult.manual(.haptics, passed: 5, tries: 6, at: 1)
@@ -81,7 +88,7 @@ struct LabResultTests {
         for check in LabCheck.allCases {
             #expect(!check.title.isEmpty && !check.instruction.isEmpty)
         }
-        #expect(LabCheck.runOn(.phone) == [.digestFetch, .batteryPhone, .batteryPhoneExtra4h])
+        #expect(LabCheck.runOn(.phone) == [.digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead])
         #expect(LabCheck.runOn(.watch).count + LabCheck.runOn(.phone).count == LabCheck.allCases.count)
     }
 }
@@ -274,7 +281,7 @@ struct LabReportTests {
         #expect(md.contains("not measured"))
         #expect(md.contains("## Known issues") && md.contains("- Look end to end"))
         #expect(md.contains("Always / Listening"))  // a | in a label cannot break the table
-        #expect(Self.report.headline == "3 of 19 measured · 1 pass · 1 fail")
+        #expect(Self.report.headline == "3 of \(LabCheck.allCases.count) measured · 1 pass · 1 fail")
     }
 
     @Test func mergeKeepsTheNewestMeasuredResult() {
