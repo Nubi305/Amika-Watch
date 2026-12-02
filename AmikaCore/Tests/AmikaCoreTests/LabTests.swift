@@ -122,6 +122,27 @@ struct LabTimingTests {
         #expect(abs(try #require(turn.total) - 2_650) < 1e-6)
     }
 
+    @Test func serverTimingParsesTheBridgeStagesOnly() {
+        // The exact form bridge/timing.py header_value writes.
+        #expect(ServerTiming.parse("stt;dur=812.4, brain;dur=2301.0, tts;dur=640.2") == ["stt": 812.4, "brain": 2301, "tts": 640.2])
+        #expect(ServerTiming.parse("brain;desc=\"x\";dur=\"12.5\"") == ["brain": 12.5])
+        #expect(ServerTiming.parse("db;dur=5, stt;dur=-1, tts;dur=abc, brain") == [:])
+        #expect(ServerTiming.parse(nil) == [:] && ServerTiming.parse("") == [:])
+    }
+
+    @Test func bridgeStagesComeFromServerTimingNotGuessed() throws {
+        let watch = LabTalkWatchMarks(talkId: "t", recordEnd: 10.0, firstAudio: 12.6, playbackStart: 12.65)
+        let phone = LabTalkPhoneMarks(talkId: "t", received: 15.1, bridgeSent: 15.15, bridgeReplied: 17.35, replySent: 17.4,
+                                      serverTiming: ["stt": 700, "brain": 1_100])
+        let turn = LabTalkTurn(watch: watch, phone: phone, offset: 5)
+        #expect(turn.stt == 700 && turn.brain == 1_100 && turn.tts == nil)  // no tts in the header: not measured
+        let results = LabTalkTurn.results([turn], at: 1)
+        let tts = try #require(results.first { $0.check == .talkTTS })
+        #expect(tts.status == .notMeasured && tts.lost == 1)
+        let stt = try #require(results.first { $0.check == .talkSTT })
+        #expect(stt.status == .info && stt.p50Ms == 700)  // no spec budget for a single stage
+    }
+
     @Test func missingMarksLeaveLegsEmptyNeverGuessed() {
         let watch = LabTalkWatchMarks(talkId: "t", recordEnd: 10, firstAudio: nil, playbackStart: 13)
         let noPhone = LabTalkTurn(watch: watch, phone: nil, offset: 5)
@@ -136,9 +157,10 @@ struct LabTimingTests {
         let watch = LabTalkWatchMarks(talkId: "t", recordEnd: 0, firstAudio: 2, playbackStart: 2.1)
         let turns = [LabTalkTurn(watch: watch, phone: nil, offset: nil), LabTalkTurn(watch: watch, phone: nil, offset: nil)]
         let results = LabTalkTurn.results(turns, at: 9)
-        #expect(results.map(\.check) == [.talkWatchToPhone, .talkPhoneWait, .talkBridge, .talkPhoneToWatch, .talkPlaybackStart, .talkTotal])
+        #expect(results.map(\.check) == [.talkWatchToPhone, .talkPhoneWait, .talkBridge, .talkSTT, .talkBrain, .talkTTS,
+                                            .talkPhoneToWatch, .talkPlaybackStart, .talkTotal])
         #expect(results[0].status == .notMeasured && results[0].lost == 2)
-        #expect(results[5].status == .pass && results[5].samples == 2)
+        #expect(results[8].status == .pass && results[8].samples == 2)
         #expect(results.allSatisfy { $0.device == .watch })
     }
 }
@@ -315,8 +337,10 @@ struct LabReportTests {
 
     @Test func labWireRoundTripsAndStaysOutOfWCMessage() throws {
         let marks = LabTalkPhoneMarks(talkId: "t", received: 1, bridgeSent: 2, bridgeReplied: 3, replySent: 4)
+        let timed = LabTalkPhoneMarks(talkId: "u", received: 1, bridgeSent: 2, bridgeReplied: 3, replySent: 4,
+                                      serverTiming: ["stt": 300.5, "brain": 450, "tts": 120])
         let all: [LabWire] = [.ping(id: "p", seq: 3, sentAt: 1.5), .pong(id: "p", seq: 3, sentAt: 1.5, phoneAt: 9.25),
-                              .armTalk(id: "a", on: true), .talkMarks(marks), .result(id: "r", json: Data("{}".utf8))]
+                              .armTalk(id: "a", on: true), .talkMarks(marks), .talkMarks(timed), .result(id: "r", json: Data("{}".utf8))]
         for wire in all {
             let d = wire.dictionary(now: 7)
             #expect(LabWire(dictionary: d) == wire)

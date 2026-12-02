@@ -92,6 +92,10 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     case talkWatchToPhone = "talk_watch_to_phone"
     case talkPhoneWait = "talk_phone_wait"
     case talkBridge = "talk_bridge"
+    /// The Bridge's own stage timings for a Talk turn, read from its `Server-Timing` header (bridge/timing.py).
+    case talkSTT = "talk_stt"
+    case talkBrain = "talk_brain"
+    case talkTTS = "talk_tts"
     case talkPhoneToWatch = "talk_phone_to_watch"
     case talkPlaybackStart = "talk_playback_start"
     case talkTotal = "talk_total"
@@ -116,6 +120,9 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .talkWatchToPhone: "Talk: Watch to iPhone"
         case .talkPhoneWait: "Talk: iPhone assembling audio"
         case .talkBridge: "Talk: Bridge reply"
+        case .talkSTT: "Talk: Bridge speech to text"
+        case .talkBrain: "Talk: Bridge, Amika thinking"
+        case .talkTTS: "Talk: Bridge, her voice"
         case .talkPhoneToWatch: "Talk: iPhone to Watch first audio"
         case .talkPlaybackStart: "Talk: first audio to playback"
         case .talkTotal: "Talk: record end to her voice"
@@ -157,7 +164,8 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .micLevel: "Tap Start and say \"Hello Amika\" at normal volume. The Watch records 3 s, shows the level and plays it back."
         case .haptics: "The Watch plays each haptic pattern of spec 19.2 in turn. Mark each one Felt or Not felt."
         case .wcRoundTrip: "Keep the iPhone app open and near. The Watch sends 100 pings and times each pong."
-        case .talkWatchToPhone, .talkPhoneWait, .talkBridge, .talkPhoneToWatch, .talkPlaybackStart, .talkTotal:
+        case .talkWatchToPhone, .talkPhoneWait, .talkBridge, .talkSTT, .talkBrain, .talkTTS, .talkPhoneToWatch,
+             .talkPlaybackStart, .talkTotal:
             "Tap Start Talk timing, then talk to Amika 10 times. Each turn is timed from the end of your recording to her voice."
         case .digestFetch: "On the iPhone, tap Run. The digest is fetched 5 times (forced refresh) and timed."
         case .lookEndToEnd: "Open the iPhone app, then tap Look on the Watch 5 times. Timed from the tap to her answer."
@@ -379,13 +387,30 @@ public struct LabTalkPhoneMarks: Sendable, Equatable, Codable {
     public var bridgeSent: TimeInterval
     public var bridgeReplied: TimeInterval
     public var replySent: TimeInterval
+    /// The Bridge's stage timings in ms from its `Server-Timing` header (stt, brain, tts); nil when it sent none.
+    public var stt: Double?
+    public var brain: Double?
+    public var tts: Double?
 
-    public init(talkId: String, received: TimeInterval, bridgeSent: TimeInterval, bridgeReplied: TimeInterval, replySent: TimeInterval) {
+    public init(talkId: String, received: TimeInterval, bridgeSent: TimeInterval, bridgeReplied: TimeInterval, replySent: TimeInterval,
+                serverTiming: [String: Double] = [:]) {
         self.talkId = talkId
         self.received = received
         self.bridgeSent = bridgeSent
         self.bridgeReplied = bridgeReplied
         self.replySent = replySent
+        stt = serverTiming["stt"]
+        brain = serverTiming["brain"]
+        tts = serverTiming["tts"]
+    }
+
+    /// The stage timings again as a dictionary (only the ones present).
+    public var serverTiming: [String: Double] {
+        var d: [String: Double] = [:]
+        d["stt"] = stt
+        d["brain"] = brain
+        d["tts"] = tts
+        return d
     }
 }
 
@@ -409,6 +434,10 @@ public struct LabTalkTurn: Sendable, Equatable {
     public var watchToPhone: Double?
     public var phoneWait: Double?
     public var bridge: Double?
+    /// Inside `bridge`: the Bridge's own stages (its Server-Timing header). `bridge` minus their sum is network + the rest.
+    public var stt: Double?
+    public var brain: Double?
+    public var tts: Double?
     public var phoneToWatch: Double?
     public var playbackStart: Double?
     public var total: Double?
@@ -422,6 +451,9 @@ public struct LabTalkTurn: Sendable, Equatable {
         if let phone {
             phoneWait = ms(phone.received, phone.bridgeSent)
             bridge = ms(phone.bridgeSent, phone.bridgeReplied)
+            stt = phone.stt
+            brain = phone.brain
+            tts = phone.tts
             if let offset {
                 watchToPhone = ms(watch.recordEnd, phone.received - offset)
                 phoneToWatch = ms(phone.replySent - offset, watch.firstAudio)
@@ -435,6 +467,7 @@ public struct LabTalkTurn: Sendable, Equatable {
     public static func results(_ turns: [LabTalkTurn], at now: TimeInterval) -> [LabResult] {
         let legs: [(LabCheck, KeyPath<LabTalkTurn, Double?>)] = [
             (.talkWatchToPhone, \.watchToPhone), (.talkPhoneWait, \.phoneWait), (.talkBridge, \.bridge),
+            (.talkSTT, \.stt), (.talkBrain, \.brain), (.talkTTS, \.tts),
             (.talkPhoneToWatch, \.phoneToWatch), (.talkPlaybackStart, \.playbackStart), (.talkTotal, \.total),
         ]
         return legs.map { check, path in
@@ -442,6 +475,31 @@ public struct LabTalkTurn: Sendable, Equatable {
             // Measured on the Watch (it combines the iPhone's marks), whatever leg it is.
             return LabResult.timings(check, values, lost: turns.count - values.count, at: now)
         }
+    }
+}
+
+// MARK: - Server-Timing (the Bridge's stage timings)
+
+/// Parses a `Server-Timing` header (`stt;dur=812.4, brain;dur=2301.0, tts;dur=640.2`) into ms per stage.
+/// Only the Bridge's stages (bridge/timing.py STAGES) with a finite, non-negative `dur` are kept; anything else is ignored.
+public enum ServerTiming {
+    public static let stages: Set<String> = ["stt", "brain", "tts"]
+
+    public static func parse(_ header: String?) -> [String: Double] {
+        guard let header else { return [:] }
+        var out: [String: Double] = [:]
+        for entry in header.split(separator: ",") {
+            let parts = entry.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }
+            guard let name = parts.first?.lowercased(), stages.contains(name) else { continue }
+            for param in parts.dropFirst() {
+                let kv = param.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+                if kv.count == 2, kv[0].lowercased() == "dur", let ms = Double(kv[1].trimmingCharacters(in: CharacterSet(charactersIn: "\""))),
+                   ms.isFinite, ms >= 0 {
+                    out[name] = ms
+                }
+            }
+        }
+        return out
     }
 }
 

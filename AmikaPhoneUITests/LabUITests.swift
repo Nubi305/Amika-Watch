@@ -6,7 +6,7 @@ final class PhoneLabUITests: XCTestCase {
     /// LabCheck.allCases raw values (AmikaCore Lab.swift).
     static let checks = [
         "speaker", "mic_level", "haptics", "wc_round_trip",
-        "talk_watch_to_phone", "talk_phone_wait", "talk_bridge", "talk_phone_to_watch", "talk_playback_start", "talk_total",
+        "talk_watch_to_phone", "talk_phone_wait", "talk_bridge", "talk_stt", "talk_brain", "talk_tts", "talk_phone_to_watch", "talk_playback_start", "talk_total",
         "digest_fetch", "look_end_to_end",
         "battery_watch", "battery_phone", "battery_watch_extra_4h", "battery_phone_extra_4h", "battery_watch_8h",
         "wake_word_test", "wake_false", "mcp_read",

@@ -31,6 +31,7 @@ final class PhoneLab {
     private(set) var mcpAnswer: String?
     private(set) var mcpAsking = false
     private var marks: [String: [String: TimeInterval]] = [:]
+    private var serverTimings: [String: [String: Double]] = [:]
     private var ticker: Timer?
     private let defaults = UserDefaults.standard
 
@@ -89,6 +90,7 @@ final class PhoneLab {
         case .armTalk(_, let on):
             talkArmed = on
             marks = [:]
+            serverTimings = [:]
         case .result(_, let json):
             if let result = try? JSONDecoder().decode(LabResult.self, from: json) { record(result) }
         default:
@@ -103,12 +105,18 @@ final class PhoneLab {
         marks[id, default: [:]][name] = now
     }
 
+    /// The Bridge's stage timings (Server-Timing) for this turn; sent with the marks.
+    func talkServerTiming(_ id: String, _ timing: [String: Double]) {
+        guard talkArmed, !timing.isEmpty else { return }
+        serverTimings[id] = timing
+    }
+
     /// After her reply went to the Watch: send the four marks back, so the Watch can split the turn into legs.
     func talkRelayed(_ id: String) {
         guard talkArmed, let m = marks.removeValue(forKey: id), let received = m["received"], let sent = m["bridge_sent"],
               let replied = m["bridge_replied"], let replySent = m["reply_sent"] else { return }
         ports.send(.talkMarks(LabTalkPhoneMarks(talkId: id, received: received, bridgeSent: sent, bridgeReplied: replied,
-                                                replySent: replySent)))
+                                                replySent: replySent, serverTiming: serverTimings.removeValue(forKey: id) ?? [:])))
     }
 
     // MARK: - digest fetch (spec 16.11, 23.2)

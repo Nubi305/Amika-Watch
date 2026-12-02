@@ -453,7 +453,8 @@ struct WatchLabCheckView: View {
             } else {
                 Button("Send 100 pings") { Task { await lab.runPings() } }
             }
-        case .talkWatchToPhone, .talkPhoneWait, .talkBridge, .talkPhoneToWatch, .talkPlaybackStart, .talkTotal:
+        case .talkWatchToPhone, .talkPhoneWait, .talkBridge, .talkSTT, .talkBrain, .talkTTS, .talkPhoneToWatch,
+             .talkPlaybackStart, .talkTotal:
             Toggle("Talk timing", isOn: Binding(get: { lab.talkArmed }, set: { on in Task { await lab.armTalk(on) } }))
             Text("\(lab.talkTurns) turns timed").font(.caption2)
         case .lookEndToEnd:

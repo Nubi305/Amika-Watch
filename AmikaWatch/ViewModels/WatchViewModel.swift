@@ -39,13 +39,14 @@ final class WatchViewModel {
     private(set) var settings = AmikaSettings()
     private(set) var iPhoneReachable = false
     private(set) var banner: String?
+    private(set) var bridgeConnected = true
+    private(set) var openAmikaConnected = true
     // Amika Lab (docs/LAB.md)
     let lab = WatchLab()
 
     private let connectivity: WatchConnectivityManager
     private let recorder = MicRecorder()
     private let player = VoicePlayer()
-    private let runtime = RuntimeKeeper()
     private let uiTestMode = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
     private var talkId = ""
     private var sessionId = UUID().uuidString
@@ -119,7 +120,6 @@ final class WatchViewModel {
         replyText = ""
         playback = PlaybackBuffer()
         player.reset()
-        runtime.begin()
         do {
             try VoicePlayer.activateSession()
             try recorder.start()
@@ -152,7 +152,6 @@ final class WatchViewModel {
     }
 
     private func finishTalk() {
-        runtime.end()
         VoicePlayer.deactivateSession()
         lastTurnAt = Date()
     }
@@ -264,6 +263,16 @@ final class WatchViewModel {
             digestUpdatedAt = Date()
             saveCache()
             if push.needsReplyCount > hadNeeds { Haptics.play(.alert, enabled: settings.haptics) }
+        case .bridgeStatus(let status):
+            bridgeConnected = status.bridgeConnected
+            openAmikaConnected = status.openAmikaConnected
+            if !status.bridgeConnected {
+                banner = digestFreshness.map { "Bridge offline - \($0.lowercased())" } ?? "Bridge offline - Check PC is on"
+            } else if !status.openAmikaConnected {
+                banner = "Amika is sleeping - her brain is down"
+            } else if banner?.hasPrefix("Bridge offline") == true || banner?.hasPrefix("Amika is sleeping") == true {
+                banner = nil
+            }
         case .settings(let sync):
             settings = sync.settings
             UserDefaults.standard.set(message.dictionary(), forKey: Keys.settings)

@@ -537,6 +537,7 @@ public enum LabWire: Sendable, Equatable {
         case .talkMarks(let m):
             d += ["id": m.talkId, "received": m.received, "bridge_sent": m.bridgeSent, "bridge_replied": m.bridgeReplied,
                   "reply_sent": m.replySent]
+            for (stage, ms) in m.serverTiming { d["server_\(stage)_ms"] = ms }
         case .result(let id, let json):
             d += ["id": id, "result": json]
         }
@@ -559,7 +560,10 @@ public enum LabWire: Sendable, Equatable {
         case "lab_talk_marks":
             guard let received = r.double("received"), let sent = r.double("bridge_sent"), let replied = r.double("bridge_replied"),
                   let replySent = r.double("reply_sent") else { return nil }
-            self = .talkMarks(LabTalkPhoneMarks(talkId: id, received: received, bridgeSent: sent, bridgeReplied: replied, replySent: replySent))
+            var timing: [String: Double] = [:]
+            for stage in ServerTiming.stages { timing[stage] = r.double("server_\(stage)_ms") }
+            self = .talkMarks(LabTalkPhoneMarks(talkId: id, received: received, bridgeSent: sent, bridgeReplied: replied, replySent: replySent,
+                                                serverTiming: timing))
         case "lab_result":
             guard let json = d["result"] as? Data else { return nil }
             self = .result(id: id, json: json)

@@ -62,9 +62,17 @@ go back and **talk to Amika 10 times** the normal way (Talk button). Each turn i
 | Watch to iPhone | end of your recording (Watch) | last audio chunk reaches the iPhone | both (offset) |
 | iPhone assembling audio | last chunk on iPhone | request sent to the Bridge | iPhone |
 | Bridge reply | request sent | Bridge answered (speech-to-text + Amika + voice) | iPhone |
+| Bridge: speech to text | inside the Bridge | from the Bridge's `Server-Timing` header (`stt`) | PC |
+| Bridge: Amika thinking | inside the Bridge | `Server-Timing` `brain` | PC |
+| Bridge: her voice | inside the Bridge | `Server-Timing` `tts` | PC |
 | iPhone to Watch first audio | iPhone starts relaying | first reply chunk on the Watch | both (offset) |
 | First audio to playback | first chunk on the Watch | playback starts | Watch |
 | **Record end to her voice** | end of your recording | playback starts | Watch |
+
+The three Bridge stages are the Bridge's own numbers (bridge/timing.py, sent on every `/audio` reply); the Lab
+reads them, it does not time them again. "Bridge reply" is measured on the iPhone around the whole request, so it
+also holds the network both ways and the upload of your audio: Bridge reply minus the three stages is that part. A
+stage the Bridge did not report (for example voice off) stays **not measured**.
 
 The two legs that cross devices use the clock offset from the pings. Its error is at most half the best ping's
 round trip. The total uses only the Watch's own clock, so it has no offset error.
@@ -146,7 +154,7 @@ come from check 1 on your own Watch and iPhone.
 
 iPhone Lab, top section:
 
-- The headline: "N of 20 measured · P pass · F fail".
+- The headline: "N of 23 measured · P pass · F fail".
 - **Checks**: every check of both devices with its latest result, or **not measured**. Watch results come to the
   iPhone with `transferUserInfo`, so they arrive even if the iPhone app was closed during the check (they show
   when it next opens).

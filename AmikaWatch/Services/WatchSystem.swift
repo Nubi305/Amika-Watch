@@ -19,31 +19,6 @@ enum Haptics {
     }
 }
 
-/// Keeps the app running through a Talk turn (spec 18.5, 22.4). Not verified on a real Watch: whether an
-/// extended runtime session starts for this app's background mode is measured at M2 on device.
-@MainActor
-final class RuntimeKeeper: NSObject, WKExtendedRuntimeSessionDelegate {
-    private var session: WKExtendedRuntimeSession?
-
-    func begin() {
-        guard session == nil else { return }
-        let new = WKExtendedRuntimeSession()
-        new.delegate = self
-        new.start()
-        session = new
-    }
-
-    func end() {
-        session?.invalidate()
-        session = nil
-    }
-
-    nonisolated func extendedRuntimeSessionDidStart(_ extendedRuntimeSession: WKExtendedRuntimeSession) {}
-
-    nonisolated func extendedRuntimeSessionWillExpire(_ extendedRuntimeSession: WKExtendedRuntimeSession) {}
-
-    nonisolated func extendedRuntimeSession(_ extendedRuntimeSession: WKExtendedRuntimeSession,
-                                            didInvalidateWith reason: WKExtendedRuntimeSessionInvalidationReason, error: Error?) {
-        Task { @MainActor in self.session = nil }
-    }
-}
+// No WKExtendedRuntimeSession for Talk: it needs a session type declared in WKBackgroundModes that this app does
+// not have, so it would fail on a device. Recording started in the foreground keeps running in the background
+// through the `audio` background mode (F-listening-01; Apple engineer, developer.apple.com/forums/thread/750432).

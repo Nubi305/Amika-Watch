@@ -33,7 +33,9 @@ def log_dir(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def settings(log_dir: Path):
-    return load_settings({"BRIDGE_API_KEY": API_KEY, "BRIDGE_LOG_DIR": str(log_dir), "TALK_TIMEOUT_S": "1"})
+    # BONJOUR off: a test that runs the app's lifespan must not multicast on the build machine's network.
+    return load_settings({"BRIDGE_API_KEY": API_KEY, "BRIDGE_LOG_DIR": str(log_dir), "TALK_TIMEOUT_S": "1", "BONJOUR": "off",
+                          "BACKUP_DIR": str(log_dir.parent / "backups")})
 
 
 @pytest.fixture
@@ -68,3 +70,26 @@ def read_log(log_dir: Path) -> str:
     for handler in __import__("logging").getLogger("amika.bridge").handlers:
         handler.flush()
     return (log_dir / "bridge.log").read_text(encoding="utf-8")
+
+
+# Fields a needle can match by chance and that never carry request content: the clock ("ts", so "21:45" matches at
+# 21:45:xx), the hex of a per-process random salt ("ip_hash", so "187" matches now and then) and a timing.
+LOG_NOISE_FIELDS = ("ts", "ip_hash", "duration_ms")
+
+
+def read_log_content(log_dir: Path) -> str:
+    """The log without LOG_NOISE_FIELDS, for "this value never reaches the log" checks. A line that is not a JSON
+    object is kept whole."""
+    import json
+
+    kept = []
+    for line in read_log(log_dir).splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            entry = None
+        if not isinstance(entry, dict):
+            kept.append(line)
+            continue
+        kept.append(json.dumps({k: v for k, v in entry.items() if k not in LOG_NOISE_FIELDS}, ensure_ascii=False))
+    return "\n".join(kept)
