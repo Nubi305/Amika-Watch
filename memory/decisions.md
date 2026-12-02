@@ -35,3 +35,9 @@ User's answer 2026-12-02: drawn vector Amika (idle, listening, thinking, talking
 Why: the user picked the recommended option.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-007 Always Listening: an opt-in switch the user can keep on
+User, 2026-12-02: "Make it always on or a switch that I can have is always on". Build an Always Listening switch for a wake phrase ("Hey Amika"), off until the user turns it on, with a one-time consent screen, a visible listening indicator, on-device detection where the platform allows, and a low-battery auto-off. Supersedes spec 16.4/16.16 (wake word v2, no always-on) for this feature, at the user's request. Engine design waits on a research pass of watchOS/iOS limits (background mic, Speech framework, workout sessions).
+Why: the user asked for it directly.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
