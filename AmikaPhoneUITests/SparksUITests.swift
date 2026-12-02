@@ -40,8 +40,6 @@ final class SparksUITests: XCTestCase {
         XCTAssertTrue(approve.waitForExistence(timeout: 5))
         screenshot(app, "approvals")
         approve.tap()
-        let gone = NSPredicate(format: "exists == false")
-        expectation(for: gone, evaluatedWith: approve)
-        waitForExpectations(timeout: 5)
+        XCTAssertTrue(approve.waitForNonExistence(timeout: 5), "approved item still listed")
     }
 }

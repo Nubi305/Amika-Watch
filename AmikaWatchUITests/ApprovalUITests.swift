@@ -25,9 +25,7 @@ final class ApprovalUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Let Amika run gmail send_email?"].exists)
         screenshot(app, "approval-card")
         hold.press(forDuration: 1.5)
-        let gone = NSPredicate(format: "exists == false")
-        expectation(for: gone, evaluatedWith: hold)
-        waitForExpectations(timeout: 5)
+        XCTAssertTrue(hold.waitForNonExistence(timeout: 5), "the hold did not approve")
         screenshot(app, "approval-approved")
     }
 
@@ -44,8 +42,6 @@ final class ApprovalUITests: XCTestCase {
         let deny = app.buttons["approvalDeny"]
         XCTAssertTrue(deny.waitForExistence(timeout: 5))
         deny.tap()
-        let gone = NSPredicate(format: "exists == false")
-        expectation(for: gone, evaluatedWith: app.descendants(matching: .any)["approvalHold"])
-        waitForExpectations(timeout: 5)
+        XCTAssertTrue(app.descendants(matching: .any)["approvalHold"].waitForNonExistence(timeout: 5), "x did not deny")
     }
 }
