@@ -1,0 +1,29 @@
+# One-off measurement (lead, 2026-12-02): does the macos-15 image carry Xcode 26 with iOS 26 and watchOS 26 simulator
+# runtimes? The apple job runs on macos-26, whose runners have queued for hours; if macos-15 can build and test the
+# apps, the apple job can move there. Runs only when this file changes; lists, builds nothing. Delete after use.
+name: Runner probe
+on:
+  push:
+    branches: [claude/epic-brown-wgr4lg]
+    paths: [".github/workflows/runner-probe.yml"]
+
+jobs:
+  probe:
+    strategy:
+      matrix:
+        image: [macos-15, macos-26]
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 10
+    steps:
+      - name: Xcode and simulator runtimes
+        run: |
+          echo "PROBE image=${{ matrix.image }} macos=$(sw_vers -productVersion) arch=$(uname -m)"
+          ls -d /Applications/Xcode*.app | sed 's/^/PROBE xcode /'
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          echo "PROBE xcode26=${XCODE:-none}"
+          if [ -n "$XCODE" ]; then
+            sudo xcode-select -s "$XCODE"
+            xcodebuild -version | sed 's/^/PROBE /'
+            xcrun simctl list runtimes | grep -E "iOS|watchOS" | sed 's/^/PROBE runtime /'
+          fi
+          echo "PROBE queued_at=${{ github.event.head_commit.timestamp }} started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
