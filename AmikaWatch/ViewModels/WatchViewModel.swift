@@ -93,7 +93,6 @@ final class WatchViewModel {
         streaming.reset()
         if uiTestMode {
             event(.tapTalk(reachable: true, micAllowed: true))
-            if fromPress && talkModes.isPressed { uiTestHoldTrace = "held: \(talk.state.label)" }
             return
         }
         Task {
@@ -332,6 +331,8 @@ extension WatchViewModel {
     /// Every way of talking goes through here: hold area, Talk button (tap, Double Tap, VoiceOver), App Intent, mic events.
     func talkInput(_ input: TalkInput) {
         talkModes.mode = settings.talkMode
+        // UI tests: what the hold area showed just before the finger came up (press(forDuration:) blocks until then).
+        if uiTestMode && input == .release { uiTestHoldTrace = "held: \(talk.state.label)" }
         var step = talkModes.handle(input, talk: talk.state, now: Date().timeIntervalSince1970)
         if step.action == .startListening || step.action == .interruptAndListen,
            let block = TalkGate.block(conditions: DeviceState.conditions(), batteryLevel: DeviceState.batteryLevel) {
@@ -389,7 +390,9 @@ extension WatchViewModel {
     private func afterTalkEvent(_ e: TalkEvent, before: TalkState) {
         if let camera = pendingLook, !LookScheduling.mustWait(for: talk.state) {
             pendingLook = nil
+            talkInput(.lookStarted)  // ends Voice Chat: the mic must not reopen over her spoken Look answer
             lookNow(camera: camera)
+            return
         }
         switch talk.state {
         case .failed where !Self.isFailed(before):

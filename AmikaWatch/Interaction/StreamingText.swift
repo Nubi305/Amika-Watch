@@ -11,7 +11,8 @@ struct StreamingTextView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                TimelineView(.periodic(from: .now, by: StreamingText.blinkPeriod / 2)) { context in
+                // Paused once the reply is final (no cursor left to blink) or with Reduce Motion: no ticking for nothing.
+                TimelineView(.animation(minimumInterval: StreamingText.blinkPeriod / 2, paused: text.isFinal || reduceMotion)) { context in
                     Text(text.display(elapsed: context.date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion))
                         .font(.system(size: 15, design: .rounded))
                         .frame(maxWidth: .infinity, alignment: .leading)

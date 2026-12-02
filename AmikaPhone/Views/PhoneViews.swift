@@ -217,6 +217,7 @@ struct PhoneSettingsView: View {
                     .accessibilityIdentifier("talkModePicker")
                     Text(model.settings.talkMode.detail).font(.footnote)
                     LabeledContent("Quick Ideas", value: model.ideaRelay.waitingLine ?? "All sent")
+                    if let problem = model.ideaRelay.lastError { Text(problem).font(.footnote) }  // refused, dropped or Bridge off
                 } header: {
                     Text("Watch Talk")
                 } footer: {

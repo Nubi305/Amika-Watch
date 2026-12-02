@@ -205,7 +205,7 @@ struct TalkEdgeCaseTests {
         #expect(TalkGate.block(conditions: DeviceConditions(), batteryLevel: -1) == nil)  // simulator: unknown
         #expect(TalkGate.block(conditions: DeviceConditions(), batteryLevel: nil) == nil)
         #expect(TalkBlock.waterLock.message == "Water Lock ON - Unlock to talk")
-        #expect(TalkBlock.lowBattery.message == "Low battery - Amika voice OFF, text only")
+        #expect(TalkBlock.lowBattery.message == "Low battery - Talk is off to save the Watch")
     }
 
     @Test func lookWaitsForAnActiveTalk() {
@@ -244,5 +244,110 @@ struct TalkModeIsWatchOnlyTests {
         #expect(settings.wcDictionary()["talk_mode"] as? String == "voice_chat")
         let data = try JSONEncoder().encode(settings.bridgeSettings)
         #expect(!String(decoding: data, as: UTF8.self).contains("talk_mode"))
+    }
+}
+
+// MARK: - review of 595ee86 (docs/reviews/v15-watch-interaction.md)
+
+@Suite("Review fixes: hold touch, Look routing, idea lengths, Voice Chat text")
+struct ReviewFixTests {
+    /// Drives HoldTouch -> TalkModeController -> TalkMachine like the app does; returns (mic starts, haptics).
+    private func replay(_ moves: [Double], endWith end: Bool = true, battery: Float? = 0.8) -> (starts: Int, haptics: Int, listening: Bool) {
+        var touch = HoldTouch()
+        var controller = TalkModeController()
+        var machine = TalkMachine()
+        var starts = 0, haptics = 0
+        func feed(_ input: TalkInput) {
+            var step = controller.handle(input, talk: machine.state, now: 100)
+            if step.action == .startListening,
+               TalkGate.block(conditions: DeviceConditions(), batteryLevel: battery) != nil {
+                _ = controller.handle(.turnFailed, talk: machine.state, now: 100)
+                step = TalkStep(.none, haptic: .failure)
+            }
+            if step.haptic != nil { haptics += 1 }
+            switch step.action {
+            case .startListening:
+                starts += 1
+                machine.handle(.tapTalk(reachable: true, micAllowed: true), now: 100)
+            case .discardTurn, .stopAll:
+                machine.handle(.stop, now: 100)
+            case .sendTurn:
+                machine.handle(.recordingEnded(hadAudio: true), now: 100)
+            default:
+                break
+            }
+        }
+        for dy in moves { if let input = touch.moved(dx: 0, dy: dy) { feed(input) } }
+        if end, let input = touch.ended() { feed(input) }
+        if case .listening = machine.state { return (starts, haptics, true) }
+        return (starts, haptics, false)
+    }
+
+    @Test func b2_aScrollStartsTheMicAtMostOnce() {
+        let r = replay([0, 6, 12, 18, 30, 40, 50, 60, 70, 80])  // the reviewer's scroll
+        #expect(r.starts == 1)
+        #expect(r.haptics == 2)  // click on press, click on discard
+        #expect(!r.listening)
+    }
+
+    @Test func b1_aCancelledGestureEndsTheTouchLikeARelease() {
+        var touch = HoldTouch()
+        #expect(touch.moved(dx: 0, dy: 0) == .pressDown)
+        #expect(touch.ended() == .release)  // from the GestureState reset on a cancel
+        #expect(touch.ended() == nil)  // onEnded after it does nothing
+        #expect(touch.moved(dx: 0, dy: 0) == .pressDown)  // the next touch starts fresh
+    }
+
+    @Test func nb2_lowBatteryRefusesOncePerTouch() {
+        let r = replay([0, 1, 2, 3, 4, 5], battery: 0.04)
+        #expect(r.starts == 0 && r.haptics == 1)
+    }
+
+    @Test func b3_sentencesThatMentionLookingStayTalks() {
+        for line in ["Can you take a look at my calendar for tomorrow?", "Look at this email from my boss, what should I say?",
+                     "Should I post a selfie for her birthday?", "What do you see as the best option here?",
+                     "Remind me to look around for a cheaper flight", "Don't look at me like that, I just want the weather"] {
+            #expect(TurnRoute.route(line) == .talk, "\(line)")
+        }
+        #expect(TurnRoute.route("Amika, look") == .look(.back))
+        #expect(TurnRoute.route("Hey Amika, what do you see?") == .look(.back))
+        #expect(TurnRoute.route("Look at me, please") == .look(.front))
+        #expect(TurnRoute.route("Amika, take a selfie") == .look(.front))
+    }
+
+    @Test func b4_ideasAreCutInCodePointsLikeTheBridge() throws {
+        let emoji = try #require(QuickIdea.make(String(repeating: "👍🏽", count: 1200), at: Date(timeIntervalSince1970: 0)))
+        #expect(emoji.text.unicodeScalars.count <= QuickIdea.maxLength)
+        #expect(emoji.text.unicodeScalars.count == 1000)  // 500 whole thumbs, none split
+        let hindi = try #require(QuickIdea.make(String(repeating: "क्षि ", count: 300), at: Date(timeIntervalSince1970: 0)))
+        #expect(hindi.text.unicodeScalars.count <= QuickIdea.maxLength)
+    }
+
+    @Test func b4_aRefusedIdeaIsDroppedOtherErrorsRetry() {
+        #expect(IdeaDelivery.isPermanentRejection(BridgeError.badStatus(422)))
+        #expect(IdeaDelivery.isPermanentRejection(BridgeError.badStatus(413)))
+        #expect(!IdeaDelivery.isPermanentRejection(BridgeError.unauthorized))
+        #expect(!IdeaDelivery.isPermanentRejection(BridgeError.badStatus(429)))
+        #expect(!IdeaDelivery.isPermanentRejection(BridgeError.badStatus(503)))
+        #expect(!IdeaDelivery.isPermanentRejection(BridgeError.unreachable("x")))
+    }
+
+    @Test func b5_voiceChatPromisesNoVoiceInterruption() {
+        #expect(!TalkMode.voiceChat.detail.lowercased().contains("talk over"))
+        #expect(TalkMode.voiceChat.detail.contains("Tap to interrupt"))
+    }
+
+    @Test func nb3_sendToPhoneFitsSendMessageForEmoji() {
+        let handoff = PhoneHandoff(text: String(repeating: "😀", count: 4000), timestamp: 1)
+        #expect(WCMessage.sendToPhone(handoff).fitsInSendMessage())
+        #expect(handoff.text.utf16.count <= PhoneHandoff.maxLength)
+    }
+
+    @Test func nb12_aLookEndsVoiceChat() {
+        var controller = TalkModeController(mode: .voiceChat)
+        _ = controller.handle(.tap, talk: .idle, now: 0)
+        #expect(controller.conversationActive)
+        _ = controller.handle(.lookStarted, talk: .idle, now: 1)
+        #expect(controller.handle(.replyFinished, talk: .idle, now: 2).action == .none)
     }
 }

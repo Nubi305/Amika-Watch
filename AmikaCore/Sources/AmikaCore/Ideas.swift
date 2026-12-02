@@ -20,11 +20,37 @@ public struct QuickIdea: Codable, Sendable, Equatable, Identifiable {
         self.createdAt = createdAt
     }
 
-    /// Dictated text made ready to send: trimmed, cut to 1000 characters. nil when nothing is left.
+    /// Dictated text made ready to send: trimmed, cut to 1000 Unicode code points (what the Bridge counts: Python
+    /// `len`), never splitting a character. nil when nothing is left.
     public static func make(_ text: String, at date: Date, id: String = UUID().uuidString) -> QuickIdea? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        return QuickIdea(id: id, text: String(trimmed.prefix(maxLength)), createdAt: date)
+        return QuickIdea(id: id, text: trimmed.prefix(units: maxLength, \.unicodeScalars.count), createdAt: date)
+    }
+}
+
+extension String {
+    /// The longest run of whole characters from the start whose `measure` stays within `units`.
+    func prefix(units: Int, _ measure: (Substring) -> Int) -> String {
+        var used = 0
+        var end = startIndex
+        for index in indices {
+            let size = measure(self[index...index])
+            if used + size > units { break }
+            used += size
+            end = self.index(after: index)
+        }
+        return String(self[..<end])
+    }
+}
+
+/// What a hop does with an idea the next hop refused.
+public enum IdeaDelivery {
+    /// True when sending it again cannot work (the Bridge refused the idea itself: 400, 413, 422), so the relay drops
+    /// it and moves on instead of blocking every newer idea. Auth, rate limits, timeouts and outages are retried.
+    public static func isPermanentRejection(_ error: Error) -> Bool {
+        guard case BridgeError.badStatus(let code) = error else { return false }
+        return (400..<500).contains(code) && ![401, 403, 408, 429].contains(code)
     }
 }
 
@@ -112,7 +138,8 @@ public struct IdeasList: Codable, Sendable, Equatable {
 
 /// An answer the user sends from the Watch to the iPhone: it lands in Chat, on the clipboard, and as a notification.
 public struct PhoneHandoff: Sendable, Equatable {
-    /// Keeps the WC message well under the 10 KB sendMessage limit (spec 22.2).
+    /// In UTF-16 code units, which is how a binary plist stores non-ASCII text (2 bytes each): at most about 8 KB of
+    /// text, so the WC message stays under the 10 KB sendMessage limit (spec 22.2) for any script or emoji.
     public static let maxLength = 4000
 
     public var id: String
@@ -121,7 +148,7 @@ public struct PhoneHandoff: Sendable, Equatable {
 
     public init(id: String = UUID().uuidString, text: String, timestamp: TimeInterval) {
         self.id = id
-        self.text = String(text.prefix(Self.maxLength))
+        self.text = text.prefix(units: Self.maxLength, \.utf16.count)
         self.timestamp = timestamp
     }
 

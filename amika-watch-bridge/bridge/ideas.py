@@ -81,24 +81,34 @@ class IdeasResponse(BaseModel):
 
 def parse_time(text: str) -> datetime:
     """ISO 8601 -> aware UTC datetime. A time without an offset is refused (it would be ambiguous)."""
-    value = datetime.fromisoformat(text.replace("Z", "+00:00"))
-    if value.tzinfo is None:
-        raise ValueError("time needs an offset, e.g. 2026-12-01T15:00:00-05:00")
-    return value.astimezone(timezone.utc)
+    try:
+        value = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        if value.tzinfo is None:
+            raise ValueError("time needs an offset, e.g. 2026-12-01T15:00:00-05:00")
+        return value.astimezone(timezone.utc)
+    except OverflowError as exc:  # e.g. 0001-01-01T00:00:00+05:00 falls before year 1 in UTC: a 422, not a 500
+        raise ValueError("time out of range") from exc
 
 
 def utc_text(value: datetime) -> str:
     return value.astimezone(timezone.utc).isoformat(timespec="seconds")
 
 
+def received_stamp(value: datetime) -> str:
+    """received_at: UTC with microseconds, so it can serve as the GET /ideas `since` cursor."""
+    return value.astimezone(timezone.utc).isoformat(timespec="microseconds")
+
+
 def clean_idea(text: str) -> str:
-    """Drops control characters (keeps newlines), trims. Brackets and wording stay: these are the user's own words."""
-    kept = "".join(ch for ch in text if unicodedata.category(ch)[0] != "C" or ch == "\n")
+    """Drops control characters (Cc, keeps newlines), unassigned and private-use characters, trims. Format characters
+    (Cf: zero-width joiner and non-joiner) stay: they hold emoji sequences and Persian or Indic words together.
+    Brackets and wording stay: these are the user's own words."""
+    kept = "".join(ch for ch in text if ch == "\n" or unicodedata.category(ch) not in ("Cc", "Cs", "Co", "Cn"))
     return kept.strip()
 
 
 def _purge(conn: sqlite3.Connection, now: datetime) -> int:
-    return conn.execute("DELETE FROM ideas WHERE received_at < ?", (utc_text(now - RETENTION),)).rowcount
+    return conn.execute("DELETE FROM ideas WHERE received_at < ?", (received_stamp(now - RETENTION),)).rowcount
 
 
 def _wipe(conn: sqlite3.Connection) -> int:
@@ -125,8 +135,13 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         if existing:
             log_event(ctx.logger, "idea", event="idea", status="duplicate", source=body.source)
             return JSONResponse(IdeaResponse(idea=_row(existing[0]), duplicate=True).model_dump(), status_code=200)
-        received = utc_text(ctx.now())
-        created = utc_text(parse_time(body.created_at)) if body.created_at else received
+        # Strictly increasing, so ideas received in the same instant still page correctly with `since`.
+        received_at = ctx.now()
+        latest = ctx.storage.query("SELECT MAX(received_at) AS m FROM ideas")
+        if latest and latest[0]["m"]:
+            received_at = max(received_at, parse_time(latest[0]["m"]) + timedelta(microseconds=1))
+        received = received_stamp(received_at)
+        created = utc_text(parse_time(body.created_at)) if body.created_at else utc_text(received_at)
         ctx.storage.execute("INSERT INTO ideas (id, text, source, created_at, received_at) VALUES (?, ?, ?, ?, ?)",
                             (idea_id, text, body.source, created, received))
         log_event(ctx.logger, "idea", event="idea", status="saved", source=body.source)
@@ -138,7 +153,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         floor = ""
         if since:
             try:
-                floor = utc_text(parse_time(since))
+                floor = received_stamp(parse_time(since))
             except ValueError:
                 return JSONResponse({"error": "invalid_request", "problems": [{"field": "since", "problem": "not an ISO time with offset"}]},
                                     status_code=422)

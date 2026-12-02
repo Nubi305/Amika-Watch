@@ -47,6 +47,13 @@ final class IdeaStore {
         persist()
     }
 
+    /// Delete All (M6): forget every waiting idea on this Watch. Not wired yet: no app-side Delete All exists.
+    func wipe() {
+        outbox = IdeaOutbox()
+        droppedOldest = false
+        defaults.removeObject(forKey: Self.key)
+    }
+
     /// Hands every waiting idea that is not already in the system's transfer queue to WatchConnectivity again
     /// (after a relaunch, or when the iPhone comes back).
     func resendWaiting() {

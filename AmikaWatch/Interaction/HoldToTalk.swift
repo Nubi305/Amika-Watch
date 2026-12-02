@@ -8,10 +8,11 @@ import AmikaCore
 struct HoldToTalkArea<Content: View>: View {
     @Bindable var model: WatchViewModel
     @ViewBuilder var content: () -> Content
-    /// Moving the finger further than this means the user is scrolling, not talking.
-    private static var scrollSlop: CGFloat { 24 }
+    /// One touch, finger-down to finger-up (AmikaCore HoldTouch): at most one pressDown per touch, so a scroll or a
+    /// refused start never restarts the mic.
+    @State private var touch = HoldTouch()
     /// True while the finger is down. SwiftUI resets it when the gesture ends OR is cancelled (onEnded is skipped on a
-    /// cancel, e.g. when the system takes the touch), so the release is sent from its change, not only from onEnded.
+    /// cancel, e.g. when the system takes the touch), so the touch also ends from its change, not only from onEnded.
     @GestureState private var touching = false
 
     var body: some View {
@@ -27,7 +28,7 @@ struct HoldToTalkArea<Content: View>: View {
         .contentShape(Rectangle())
         .gesture(holdGesture, including: mode == .holdToTalk ? .all : .none)
         .onChange(of: touching) { _, down in
-            if !down && model.isHolding { model.talkInput(.release) }  // a second release is ignored by the controller
+            if !down { endTouch() }
         }
         .onTapGesture { if mode != .holdToTalk { model.talkInput(.tap) } }
         .accessibilityElement(children: .combine)
@@ -42,13 +43,13 @@ struct HoldToTalkArea<Content: View>: View {
         DragGesture(minimumDistance: 0)
             .updating($touching) { _, state, _ in state = true }
             .onChanged { value in
-                if !model.isHolding {
-                    model.talkInput(.pressDown)
-                } else if hypot(value.translation.width, value.translation.height) > Self.scrollSlop {
-                    model.talkInput(.pressCancelled)
-                }
+                if let input = touch.moved(dx: value.translation.width, dy: value.translation.height) { model.talkInput(input) }
             }
-            .onEnded { _ in model.talkInput(.release) }
+            .onEnded { _ in endTouch() }
+    }
+
+    private func endTouch() {
+        if let input = touch.ended() { model.talkInput(input) }  // nil the second time, or after a scroll
     }
 
     private func hint(_ mode: TalkMode) -> String {

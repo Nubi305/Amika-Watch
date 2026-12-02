@@ -14,6 +14,8 @@ final class IdeaRelay {
     private(set) var outbox: IdeaOutbox
     private(set) var lastError: String?
     private var flushing = false
+    /// An idea arrived during a flush: go round again so it doesn't wait for the next connection test.
+    private var flushAgain = false
 
     private let defaults: UserDefaults
     private static let key = "amika.phoneIdeaOutbox"
@@ -30,29 +32,44 @@ final class IdeaRelay {
     var waitingLine: String? { outbox.waitingLine(for: "the Bridge") }
 
     func receive(_ idea: QuickIdea) {
-        outbox.add(idea)
+        if outbox.add(idea) != nil { lastError = "Oldest waiting idea dropped - over \(IdeaOutbox.capacity) waiting" }
         persist()
     }
 
-    /// Sends every waiting idea, oldest first. Stops at the first failure (the Bridge is likely off) and keeps the rest.
+    /// Delete All (M6): forget every waiting idea on this iPhone.
+    func wipe() {
+        outbox = IdeaOutbox()
+        lastError = nil
+        defaults.removeObject(forKey: Self.key)
+    }
+
+    /// Sends every waiting idea, oldest first. An idea the Bridge refuses (422 and the like) is dropped and said so;
+    /// any other failure (the Bridge is likely off) stops the round and keeps the rest.
     func flush(using client: BridgeClient) async {
-        guard !flushing else { return }
+        guard !flushing else { flushAgain = true; return }
         flushing = true
         defer { flushing = false }
-        for idea in outbox.pending {
-            do {
-                _ = try await client.postIdea(IdeaRequest(idea, source: "watch"))
-                outbox.acknowledge(idea.id)
-                persist()
-                lastError = nil
-            } catch let error as BridgeError {
-                lastError = error.userMessage
-                return
-            } catch {
-                lastError = "Bridge offline - ideas wait on this iPhone"
-                return
+        repeat {
+            flushAgain = false
+            for idea in outbox.pending {
+                do {
+                    _ = try await client.postIdea(IdeaRequest(idea, source: "watch"))
+                    outbox.acknowledge(idea.id)
+                    persist()
+                    lastError = nil
+                } catch let error where IdeaDelivery.isPermanentRejection(error) {
+                    outbox.acknowledge(idea.id)
+                    persist()
+                    lastError = "An idea the Bridge refused was dropped"
+                } catch let error as BridgeError {
+                    lastError = error.userMessage
+                    return
+                } catch {
+                    lastError = "Bridge offline - ideas wait on this iPhone"
+                    return
+                }
             }
-        }
+        } while flushAgain
     }
 
     private func persist() {

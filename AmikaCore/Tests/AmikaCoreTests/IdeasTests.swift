@@ -75,7 +75,7 @@ struct IdeasTests {
     @Test func decodesIdeaResponses() throws {
         let created = try JSONDecoder().decode(IdeaResponse.self, from: try fixture("idea_response.json"))
         #expect(!created.duplicate && created.idea.text == "Ask Amika about the trip budget")
-        #expect(created.idea.createdAt == "2026-12-01T19:58:00+00:00" && created.idea.receivedAt == "2026-12-01T20:00:00+00:00")
+        #expect(created.idea.createdAt == "2026-12-01T19:58:00+00:00" && created.idea.receivedAt == "2026-12-01T20:00:00.000000+00:00")
         let list = try JSONDecoder().decode(IdeasList.self, from: try fixture("ideas_list.json"))
         #expect(list.ideas == [created.idea])
     }

@@ -79,7 +79,7 @@ struct AmikaHomeView: View {
             }
         }
         // "Hey Siri, talk to Amika" / the Action Button (AppIntents.swift) land here.
-        .onChange(of: IntentInbox.shared.talkRequests) { model.talkInput(.tap) }
+        .onChange(of: IntentInbox.shared.talkRequests, initial: true) { if IntentInbox.shared.takeTalkRequest() { model.talkInput(.tap) } }
     }
 }
 

@@ -199,7 +199,10 @@ final class PhoneModel {
             }
         case .sendToPhone(let handoff):
             // v1.5 #35: an answer sent from the Watch lands in Chat, on the clipboard and as a notification.
-            chat.append(ChatLine(fromAmika: true, text: handoff.text, at: Date()))
+            // relay() already put her answer in Chat; add it only if it isn't the latest line (e.g. it was cut).
+            if chat.last(where: { $0.fromAmika })?.text != handoff.text {
+                chat.append(ChatLine(fromAmika: true, text: handoff.text, at: Date()))
+            }
             Task { await PhoneHandoffNotifier.deliver(handoff) }
         case .quickIdea(let idea):
             // v1.5 #17: saved here first (then the Watch may forget it), then sent to the Bridge.

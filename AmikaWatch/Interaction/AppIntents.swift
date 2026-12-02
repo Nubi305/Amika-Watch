@@ -18,10 +18,19 @@ import AmikaCore
 final class IntentInbox {
     static let shared = IntentInbox()
 
-    /// Incremented for each "Talk to Amika"; Home starts a turn when it changes.
+    /// Incremented for each "Talk to Amika"; Home starts a turn when it changes, and on appear if one is waiting
+    /// (a cold launch can run perform() before Home exists, and onChange does not fire for the first value).
     private(set) var talkRequests = 0
+    private var handled = 0
 
     func requestTalk() { talkRequests += 1 }
+
+    /// True once per request: Home calls this on appear and on change.
+    func takeTalkRequest() -> Bool {
+        guard handled < talkRequests else { return false }
+        handled = talkRequests
+        return true
+    }
 }
 
 struct TalkToAmikaIntent: AppIntent {

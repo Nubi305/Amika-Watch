@@ -18,7 +18,7 @@ def test_saves_an_idea_and_lists_it(client, auth):
     body = created.json()
     assert body["duplicate"] is False
     assert body["idea"] == {"id": IDEA_ID, "text": "Call mom about Sunday", "source": "watch",
-                            "created_at": "2026-12-01T19:58:00+00:00", "received_at": "2026-12-01T20:00:00+00:00"}
+                            "created_at": "2026-12-01T19:58:00+00:00", "received_at": "2026-12-01T20:00:00.000000+00:00"}
     listed = client.get("/ideas", headers=auth).json()["ideas"]
     assert [i["id"] for i in listed] == [IDEA_ID]
 
@@ -100,3 +100,35 @@ def test_idea_text_never_reaches_the_log(client, auth, log_dir):
 
 def test_ideas_store_is_registered(client):
     assert "ideas" in client.app.state.ctx.storage.store_names
+
+
+# Review of 595ee86 (docs/reviews/v15-watch-interaction.md), non-blocking 4-6 and blocking 4.
+
+def test_keeps_zero_width_joiners_and_non_joiners(client, auth):
+    family = "\U0001F468‍\U0001F469‍\U0001F467"  # one family emoji, joined by ZWJ
+    persian = "می‌خواهم"  # ZWNJ inside a Persian word
+    saved = post(client, auth, text=f"{family} {persian}\x07").json()["idea"]["text"]
+    assert saved == f"{family} {persian}"
+
+
+def test_same_instant_ideas_page_without_loss(client, auth):
+    # The test clock is frozen: all three arrive "at the same time".
+    for n in range(3):
+        assert post(client, auth, id=f"i-{n}", text=f"idea {n}").status_code == 201
+    first = client.get("/ideas", params={"limit": 2}, headers=auth).json()["ideas"]
+    assert [i["id"] for i in first] == ["i-0", "i-1"]
+    rest = client.get("/ideas", params={"since": first[-1]["received_at"]}, headers=auth).json()["ideas"]
+    assert [i["id"] for i in rest] == ["i-2"]
+
+
+def test_out_of_range_times_are_422_not_500(client, auth):
+    assert post(client, auth, created_at="0001-01-01T00:00:00+05:00").status_code == 422
+    assert client.get("/ideas", params={"since": "9999-12-31T23:59:59-05:00"}, headers=auth).status_code == 422
+
+
+def test_a_watch_made_idea_of_1000_code_points_is_accepted(client, auth):
+    # AmikaCore's QuickIdea.make now cuts at 1000 code points, which is what this limit counts.
+    thumbs = "\U0001F44D\U0001F3FD" * 500
+    assert len(thumbs) == 1000
+    assert post(client, auth, text=thumbs).status_code == 201
+    assert post(client, auth, text=thumbs + "x").status_code == 422

@@ -5,8 +5,10 @@ import Foundation
 // - holdToTalk (default, #26): press anywhere on the Home talk area to start, release to send. A press shorter than
 //   0.15 s is an accidental touch and is thrown away. Haptic on start and on release (spec 19.2 "Talk start: click").
 // - tapToTalk: tap to start, tap again (or 1.5 s of silence) to send. The v1 behaviour.
-// - voiceChat: one tap starts a conversation. Silence ends each turn, listening restarts after her reply, and
-//   speaking (or pressing) while she talks stops her and starts a new turn (barge-in). Stop, or a failed turn, ends it.
+// - voiceChat: one tap starts a conversation. Silence ends each turn, listening restarts after her reply, and a tap
+//   while she talks stops her and starts a new turn (barge-in). Stop, or a failed turn, ends it. Interrupting her by
+//   voice (`.speechWhileSpeaking`) is decided here but has no producer yet: the mic is off while she speaks until the
+//   streaming piece's live voice lands, so no user-facing text promises it.
 //
 // Hands-free entry (#5): this piece builds no always-on wake word. watchOS gives third-party apps no on-device keyword
 // detector, and spec 16.4 forbids always-on listening by default. The hands-free ways in here are the Siri / Action
@@ -40,7 +42,7 @@ public enum TalkMode: String, Codable, Sendable, CaseIterable {
         switch self {
         case .holdToTalk: "Hold anywhere on Home, let go to send. Best in public and noisy places."
         case .tapToTalk: "Tap to start, tap again or pause to send."
-        case .voiceChat: "Hands-free while the app is open. Talk over Amika to interrupt her."
+        case .voiceChat: "Tap once to start. She listens again after each answer. Tap to interrupt her."
         }
     }
 }
@@ -57,6 +59,8 @@ public enum TalkInput: Sendable, Equatable {
     case tap
     /// The mic heard 1.5 s of silence after speech (MicRecorder VAD).
     case silenceDetected
+    /// A queued Look is starting (spec 23.5): Voice Chat ends, so her spoken Look answer is not recorded as the next turn.
+    case lookStarted
     /// Her reply finished playing (or was shown with voice off).
     case replyFinished
     /// The mic heard the user while she was speaking.
@@ -175,6 +179,10 @@ public struct TalkModeController: Sendable, Equatable {
             guard mode == .voiceChat, conversationActive, case .speaking = talk else { return .nothing }
             return TalkStep(.interruptAndListen, haptic: .click)
 
+        case .lookStarted:
+            conversationActive = false
+            return .nothing
+
         case .turnFailed:
             // A failure ends Voice Chat, so a lost iPhone or silence cannot loop the mic on and off.
             conversationActive = false
@@ -288,7 +296,7 @@ public enum TalkBlock: Sendable, Equatable {
     public var message: String {
         switch self {
         case .waterLock: "Water Lock ON - Unlock to talk"
-        case .lowBattery: "Low battery - Amika voice OFF, text only"
+        case .lowBattery: "Low battery - Talk is off to save the Watch"
         }
     }
 }
@@ -323,7 +331,58 @@ public enum TurnRoute: Sendable, Equatable {
     case talk
     case look(CameraSide)
 
+    /// The whole request must be a Look command ("Amika, look", "What do you see?", "Look at me"), optionally with
+    /// "hey", "Amika", "please" around it. A sentence that only contains one ("Can you take a look at my calendar?",
+    /// "Should I post a selfie?") stays a Talk: a photo nobody asked for is worse than a Look asked for twice.
     public static func route(_ utterance: String) -> TurnRoute {
-        LookIntent.camera(for: utterance).map(TurnRoute.look) ?? .talk
+        let words = utterance.lowercased()
+            .components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "'")).inverted)
+            .filter { !$0.isEmpty }
+        var core = words[...]
+        let filler: Set<String> = ["hey", "ok", "okay", "amika", "please", "now", "can", "could", "you"]
+        while let first = core.first, filler.contains(first) { core = core.dropFirst() }
+        while let last = core.last, filler.contains(last) { core = core.dropLast() }
+        let phrase = core.joined(separator: " ")
+        if frontCommands.contains(phrase) { return .look(.front) }
+        if backCommands.contains(phrase) { return .look(.back) }
+        return .talk
+    }
+
+    static let frontCommands: Set<String> = ["look at me", "look at my face", "take a selfie", "selfie"]
+    static let backCommands: Set<String> = ["look", "take a look", "look at this", "look around", "what do you see",
+                                            "what can you see", "what am i looking at", "see this", "look now"]
+}
+
+// MARK: - the hold area's touch (one finger-down to finger-up)
+
+/// Turns the hold area's drag events into talk inputs. One touch gives at most one `.pressDown`: a touch that turned
+/// into a scroll (or was refused, e.g. by the battery gate) stays spent until the finger is up, so it never restarts
+/// the mic. A cancelled gesture ends the touch like a release (SwiftUI skips onEnded on a cancel).
+public struct HoldTouch: Sendable, Equatable {
+    /// Moving the finger further than this (points) means the user is scrolling, not talking.
+    public static let scrollSlop: Double = 24
+
+    public private(set) var touching = false
+    public private(set) var abandoned = false
+
+    public init() {}
+
+    /// The finger is down at `translation` from where it started.
+    public mutating func moved(dx: Double, dy: Double) -> TalkInput? {
+        if !touching {
+            touching = true
+            abandoned = false
+            return .pressDown
+        }
+        guard !abandoned, (dx * dx + dy * dy).squareRoot() > Self.scrollSlop else { return nil }
+        abandoned = true
+        return .pressCancelled
+    }
+
+    /// The finger is up, or the gesture was cancelled. A second call for the same touch does nothing.
+    public mutating func ended() -> TalkInput? {
+        guard touching else { return nil }
+        touching = false
+        return abandoned ? nil : .release
     }
 }
