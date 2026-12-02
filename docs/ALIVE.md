@@ -7,7 +7,7 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
 |---|---|---|
 | AliveDirector: blink, breath, sway, gaze, emotion crossfade, calm stills, frame rate | `AmikaCore/Sources/AmikaCore/AliveDirector.swift` | `AliveTests.swift` (injected clock and seed) |
 | LipSync: mouth shape from her voice | `AmikaCore/Sources/AmikaCore/LipSync.swift` | `AliveTests.swift` (synthesized vowels and tones) |
-| Art manifest (schema `amika-alive/1`) | `AmikaCore/Sources/AmikaCore/AliveManifest.swift`, `art/MANIFEST.md` | `AliveTests.swift` |
+| Art manifest (schema `amika-alive/1`, defined by the art tooling) | `AmikaCore/Sources/AmikaCore/AliveManifest.swift`, `art/MANIFEST.md` (art branch) | `AliveTests.swift` |
 | Players: drawn face, sprite compositor, voice mouth | `Shared/AliveAvatar.swift` | CI UI test `AliveBlinkUITests` (Watch and iPhone) |
 | Lab check (frame time, CPU) | `AmikaCore/.../AliveLab.swift`, `Shared/AliveLabRunner.swift` | `AliveTests.swift`; numbers come from your devices (docs/LAB.md check 11) |
 | Live2D switch | `AmikaPhone/Pet/Live2DStage.swift`, `AmikaCore/.../Live2DSwitch.swift`, `amika-watch-bridge/bridge/live2d.py` | `Live2DSwitchTests.swift`, `tests/test_live2d.py` |
@@ -55,10 +55,16 @@ AirPods. The 50 ms target is met on synthetic audio only.
 
 - **Drawn face** (`AliveFace`): what every install has, and what CI tests. AmikaFace with the director's numbers:
   eye openness, gaze, vowel mouths, breath, sway.
-- **Private art** (`AliveSpritePlayer`): when the git-ignored private asset catalog holds the manifest
-  `amika_alive_manifest` (art/MANIFEST.md) and its base image, the player composites base + eye, brow, mouth and
-  blush patches, scaled to the face's size, and picks the size variant nearest to the screen's pixels (the iPhone
-  Home draws the 1024 px set). No image or description of her art is in this repository (D-008/D-009).
+- **Private art** (`AliveSpritePlayer`): the art tooling writes one set per target (`watch-40` ... `watch-49`,
+  `phone` at 1024 px) in the schema `amika-alive/1` it defined (art/MANIFEST.md): a base image plus small RGBA patches
+  for eyes, brows, mouth and blush. Bundled in the git-ignored private catalog as `amika_alive_<target>_<file stem>`
+  images and the data asset `amika_alive_<target>_manifest`. The Watch picks the set made for the screen width
+  nearest to its own; the iPhone uses `phone`. The player draws the base, then the patches the director's frame asks
+  for (a missing state falls back to the closest shape, then the layer default; a `null` file means the base already
+  shows it), scaled to the face's size, with breath and sway as transforms around the manifest's `pivot`. Pose art
+  with a `sequences.sway` animation sways itself. The manifest's `emotions` table is decoded but the director's
+  own choice of eyes and mouth is what is drawn. Emotion changes are instant on the sprites (the crossfade is on the
+  drawn face only). No image or description of her art is in this repository (D-008/D-009).
 - **Complications and widgets**: still frames (WidgetKit cannot animate them).
 
 ## CI judge: she blinks

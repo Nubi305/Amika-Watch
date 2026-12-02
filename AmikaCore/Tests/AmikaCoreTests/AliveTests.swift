@@ -400,29 +400,29 @@ struct LipSyncTests {
 
 @Suite("AliveManifest (art/MANIFEST.md)")
 struct AliveManifestTests {
+    // The art tooling's own example (schema "amika-alive/1"), with made-up file names and offsets.
     static let sample = """
     {
-      "schema": "amika-alive/1",
-      "kind": "layered",
-      "canvas": {"w": 1024, "h": 1024},
-      "sizes": {"phone": 1024, "w41": 352, "w49": 410},
-      "base": "amika_base",
-      "emotions": {"happy": "amika_base_happy"},
+      "schema": "amika-alive/1", "target": "watch-41", "method": "layers",
+      "canvas": {"width": 260, "height": 260}, "base": "base.png", "pivot": {"x": 0.5, "y": 0.9},
       "layers": {
-        "eyes": {"variants": {
-          "open": {"image": "amika_eyes_open", "rect": [300, 400, 420, 160]},
-          "closed": {"image": "amika_eyes_closed", "rect": [300, 400, 420, 160]},
-          "lookUp": {"image": "amika_eyes_lookup", "rect": [300, 390, 420, 170]}
+        "eyes": {"default": "open", "states": {
+          "open": {"file": null, "x": 92, "y": 101, "width": 76, "height": 30},
+          "closed": {"file": "eyes_closed.png", "x": 92, "y": 101, "width": 76, "height": 30},
+          "look_up": {"file": "eyes_look_up.png", "x": 92, "y": 99, "width": 76, "height": 32}
         }},
-        "mouth": {"variants": {
-          "closed": {"image": "amika_mouth_closed", "rect": [440, 640, 140, 90]},
-          "a": {"image": "amika_mouth_a", "rect": [440, 640, 140, 90]},
-          "o": {"image": "amika_mouth_o", "rect": [440, 640, 140, 90]},
-          "smile": {"image": "amika_mouth_smile", "rect": [440, 640, 140, 90]}
+        "mouth": {"default": "closed", "states": {
+          "closed": {"file": null, "x": 115, "y": 150, "width": 30, "height": 20},
+          "a": {"file": "mouth_a.png", "x": 115, "y": 150, "width": 30, "height": 20},
+          "o": {"file": "mouth_o.png", "x": 115, "y": 150, "width": 30, "height": 20},
+          "smile": {"file": "mouth_smile.png", "x": 115, "y": 150, "width": 30, "height": 20}
         }},
-        "blush": {"variants": {"on": {"image": "amika_blush", "rect": [280, 560, 460, 80]}}}
+        "brows": {"default": null, "states": {"sad": {"file": "brows_sad.png", "x": 90, "y": 88, "width": 80, "height": 14}}},
+        "blush": {"default": null, "states": {"on": {"file": "blush_on.png", "x": 80, "y": 130, "width": 100, "height": 16}}}
       },
-      "credits": "stand-in",
+      "emotions": {"happy": {"eyes": "happy_closed", "mouth": "smile", "blush": "on"}},
+      "bytes_total": 183211, "budget_bytes": 204800,
+      "credits": ["stand-in"],
       "future_key": {"ignored": true}
     }
     """
@@ -431,9 +431,12 @@ struct AliveManifestTests {
 
     @Test func decodesTheAgreedSchema() throws {
         let m = try manifest()
-        #expect(m.kind == .layered && m.canvas.w == 1024 && m.base == "amika_base" && m.credits == "stand-in")
-        #expect(m.baseImage(for: .happy) == "amika_base_happy")
-        #expect(m.baseImage(for: .sad) == "amika_base")
+        #expect(m.target == "watch-41" && m.method == "layers" && m.canvas.width == 260 && m.credits == ["stand-in"])
+        #expect(m.bytesTotal == 183_211 && m.budgetBytes == 204_800)
+        #expect(m.anchor == AliveManifest.Point(x: 0.5, y: 0.9))
+        #expect(m.baseAsset == "amika_alive_watch-41_base")
+        #expect(m.emotions?["happy"]?["blush"] == "on")
+        #expect(!m.swaysItself)
     }
 
     @Test func rejectsWhatItCannotDraw() {
@@ -441,72 +444,73 @@ struct AliveManifestTests {
         #expect(throws: AliveManifest.Problem.unknownSchema("amika-alive/2")) {
             try manifest(Self.sample.replacingOccurrences(of: "amika-alive/1", with: "amika-alive/2"))
         }
-        #expect(throws: AliveManifest.Problem.missing("eyes.open/closed")) {
-            try manifest(Self.sample.replacingOccurrences(of: "\"closed\": {\"image\": \"amika_eyes_closed\"", with: "\"shut\": {\"image\": \"amika_eyes_closed\""))
+        #expect(throws: AliveManifest.Problem.missing("eyes.closed")) {
+            try manifest(Self.sample.replacingOccurrences(of: "\"closed\": {\"file\": \"eyes_closed.png\"", with: "\"shut\": {\"file\": \"eyes_closed.png\""))
         }
-        #expect(throws: AliveManifest.Problem.missing("mouth.closed/a")) {
+        #expect(throws: AliveManifest.Problem.missing("mouth.a")) {
             try manifest(Self.sample.replacingOccurrences(of: "\"a\": {", with: "\"aa\": {"))
         }
-        #expect(throws: AliveManifest.Problem.badRect("blush.on")) {
-            try manifest(Self.sample.replacingOccurrences(of: "[280, 560, 460, 80]", with: "[900, 560, 460, 80]"))
-        }
-        #expect(throws: AliveManifest.Problem.missing("frames")) {
-            try manifest(Self.sample.replacingOccurrences(of: "\"kind\": \"layered\"", with: "\"kind\": \"frames\""))
+        #expect(throws: AliveManifest.Problem.badPatch("blush.on")) {
+            try manifest(Self.sample.replacingOccurrences(of: "\"x\": 80, \"y\": 130", with: "\"x\": 200, \"y\": 130"))
         }
     }
 
-    @Test func variantsFallBackAsAgreed() throws {
+    @Test func statesFallBackAndNullFilesDrawNothing() throws {
         let m = try manifest()
-        #expect(m.eyes(.half)?.image == "amika_eyes_closed")
-        #expect(m.eyes(.happyClosed)?.image == "amika_eyes_closed")
-        #expect(m.eyes(.surprised)?.image == "amika_eyes_open")
-        #expect(m.eyes(.lookUp)?.image == "amika_eyes_lookup")
-        #expect(m.mouth(.u)?.image == "amika_mouth_o")
-        #expect(m.mouth(.i)?.image == "amika_mouth_a")
-        #expect(m.mouth(.frown)?.image == "amika_mouth_closed")
-        #expect(m.brows(.worried) == nil && m.brows(.none) == nil)
-        #expect(m.blush(true)?.image == "amika_blush" && m.blush(false) == nil)
+        #expect(m.eyes(.open) == nil)                                   // base shows open eyes
+        #expect(m.eyes(.closed)?.file == "eyes_closed.png")
+        #expect(m.eyes(.half)?.file == "eyes_closed.png")               // closest shape
+        #expect(m.eyes(.happyClosed)?.file == "eyes_closed.png")
+        #expect(m.eyes(.surprised) == nil)                              // layer default: open = the base
+        #expect(m.eyes(.lookUp)?.file == "eyes_look_up.png")
+        #expect(m.mouth(.u)?.file == "mouth_o.png")
+        #expect(m.mouth(.i)?.file == "mouth_a.png")
+        #expect(m.mouth(.frown) == nil && m.mouth(.closed) == nil)
+        #expect(m.brows(.worried)?.file == "brows_sad.png" && m.brows(.focused) == nil && m.brows(.none) == nil)
+        #expect(m.blush(true)?.file == "blush_on.png" && m.blush(false) == nil)
+        #expect(m.asset(try #require(m.mouth(.a))) == "amika_alive_watch-41_mouth_a")
     }
 
-    @Test func picksTheSizeSet() throws {
-        let m = try manifest()
-        #expect(m.sizeSuffix(forPixels: 300) == "w41")
-        #expect(m.sizeSuffix(forPixels: 400) == "w49")
-        #expect(m.sizeSuffix(forPixels: 900) == "phone")
-        #expect(m.sizeSuffix(forPixels: 3000) == "phone")
-        #expect(AliveManifest.asset("amika_base", suffix: "w41") == "amika_base_w41")
-        #expect(AliveManifest.asset("amika_base", suffix: nil) == "amika_base")
+    @Test func picksTheTargetForTheScreen() {
+        #expect(AliveManifest.watchTargets(forScreenWidthPixels: 324).first == "watch-40")
+        #expect(AliveManifest.watchTargets(forScreenWidthPixels: 410).first == "watch-49")
+        #expect(AliveManifest.watchTargets(forScreenWidthPixels: 416).first == "watch-46")
+        #expect(AliveManifest.watchTargets(forScreenWidthPixels: 352).count == 7)
+        #expect(AliveManifest.manifestAsset(target: "phone") == "amika_alive_phone_manifest")
+        #expect(AliveManifest.imageAsset(target: "phone", file: "sub/eyes_half.png") == "amika_alive_phone_eyes_half")
     }
 
     @Test func patchesFollowTheDirectorFrame() throws {
         let m = try manifest()
         var frame = AliveDirector.still(.idle)
-        #expect(m.patches(for: frame).map(\.image) == ["amika_eyes_open", "amika_mouth_smile", "amika_blush"])
+        frame.mouth = .smile
+        frame.blush = true
+        #expect(m.patches(for: frame).map(\.file) == ["mouth_smile.png", "blush_on.png"])
         frame.eyes = .closed
         frame.mouth = .o
         frame.blush = false
-        #expect(m.patches(for: frame).map(\.image) == ["amika_eyes_closed", "amika_mouth_o"])
+        frame.brows = .worried
+        #expect(m.patches(for: frame).map(\.file) == ["eyes_closed.png", "brows_sad.png", "mouth_o.png"])
     }
 
-    @Test func framesRouteFindsTheNearestFrame() throws {
-        let json = """
-        {"schema": "amika-alive/1", "kind": "frames", "canvas": {"w": 512, "h": 512}, "base": "f0",
-         "frames": [
-           {"image": "f0", "eyes": "open", "mouth": "closed", "emotion": "idle"},
-           {"image": "f1", "eyes": "closed", "mouth": "closed", "emotion": "idle"},
-           {"image": "f2", "eyes": "open", "mouth": "a", "emotion": "talking"},
-           {"image": "f3", "eyes": "happyClosed", "mouth": "smile", "emotion": "happy"}
-         ]}
-        """
+    @Test func poseArtSwaysItself() throws {
+        let json = Self.sample.replacingOccurrences(of: "\"emotions\":", with: """
+        "sequences": {"sway": {"fps": 10, "loop": true, "frames": [
+          {"file": "sway_0.png", "x": 0, "y": 0, "width": 260, "height": 200},
+          {"file": "sway_1.png", "x": 0, "y": 0, "width": 260, "height": 200}]}},
+        "emotions":
+        """)
         let m = try manifest(json)
-        var frame = AliveDirector.still(.idle)
-        frame.mouth = .closed
-        #expect(m.nearestFrame(to: frame)?.image == "f0")
-        frame.eyes = .closed
-        #expect(m.nearestFrame(to: frame)?.image == "f1")
-        #expect(m.nearestFrame(to: AliveDirector.still(.talking))?.image == "f2")
-        #expect(m.nearestFrame(to: AliveDirector.still(.happy))?.image == "f3")
-        #expect(m.patches(for: frame).isEmpty)
+        #expect(m.swaysItself)
+        #expect(m.swayFrame(at: 0.05)?.file == "sway_0.png")
+        #expect(m.swayFrame(at: 0.15)?.file == "sway_1.png")
+        #expect(m.swayFrame(at: 0.25)?.file == "sway_0.png")
+        let frame = AliveDirector.still(.idle)
+        #expect(m.patches(for: frame, at: 0.15).first?.file == "sway_1.png")
+        #expect(m.patches(for: frame, at: 0.15, still: true).first?.file != "sway_1.png")
+        #expect(throws: AliveManifest.Problem.badPatch("sequences.sway[1]")) {
+            try manifest(json.replacingOccurrences(of: "\"sway_1.png\", \"x\": 0", with: "\"sway_1.png\", \"x\": 10"))
+        }
     }
 }
 

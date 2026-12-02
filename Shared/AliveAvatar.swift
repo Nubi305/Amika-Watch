@@ -3,12 +3,15 @@
 //
 // - AliveFace: the code-drawn AmikaFace, alive (natural blinks, breath, sway, gaze, lip-sync). What CI tests.
 // - AliveSpritePlayer: the private layered art (git-ignored PrivateAssets.xcassets, D-009) composited from the
-//   manifest `amika_alive_manifest` (schema art/MANIFEST.md): base + eye/brow/mouth/blush patches.
+//   manifest `amika_alive_<target>_manifest` (schema "amika-alive/1", art/MANIFEST.md): base + patches per target.
 // - VoiceMouth: her voice's mouth track, fed by the audio players as chunks arrive, read by the faces at play time.
 // Complications and widgets keep still frames (AmikaFace(animated: false)).
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
+#endif
+#if os(watchOS)
+import WatchKit
 #endif
 import AmikaCore
 
@@ -145,15 +148,13 @@ struct AliveSpritePlayer: View {
     @State private var box = AliveDirectorBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
-    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         let conditions = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
         let interval = AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.speaking, conditions: conditions)
-        let suffix = manifest.sizeSuffix(forPixels: Double(size * displayScale))
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let alive = box.frame(at: context.date, state: state, conditions: conditions)
-            composite(alive, suffix: suffix)
+            composite(alive, t: context.date.timeIntervalSinceReferenceDate)
                 .opacity(luminanceReduced ? 0.7 : 1)
         }
         .frame(width: size, height: size)
@@ -163,56 +164,60 @@ struct AliveSpritePlayer: View {
         .accessibilityIdentifier("amikaFace")
     }
 
-    @ViewBuilder
-    private func composite(_ alive: AliveFrame, suffix: String?) -> some View {
-        let k = size / CGFloat(manifest.canvas.w)
-        let height = CGFloat(manifest.canvas.h) * k
-        switch manifest.kind {
-        case .frames:
-            if let frame = manifest.nearestFrame(to: alive) {
-                image(frame.image, suffix: suffix).frame(width: size, height: height)
-            }
-        case .layered:
-            ZStack(alignment: .topLeading) {
-                if let from = alive.fromState, manifest.baseImage(for: from) != manifest.baseImage(for: alive.state) {
-                    image(manifest.baseImage(for: from), suffix: suffix).frame(width: size, height: height)
-                        .opacity(1 - alive.transition)
-                }
-                image(manifest.baseImage(for: alive.state), suffix: suffix).frame(width: size, height: height)
-                    .opacity(alive.fromState == nil ? 1 : alive.transition)
-                ForEach(Array(manifest.patches(for: alive).enumerated()), id: \.offset) { _, patch in
-                    image(patch.image, suffix: suffix)
+    /// Base, then the patches (sway frame of pose art, eyes, brows, mouth, blush), scaled from canvas pixels to the
+    /// view; breath and sway are transforms around the manifest's pivot (pose art sways itself).
+    private func composite(_ alive: AliveFrame, t: TimeInterval) -> some View {
+        let k = size / CGFloat(manifest.canvas.width)
+        let height = CGFloat(manifest.canvas.height) * k
+        let anchor = UnitPoint(x: manifest.anchor.x, y: manifest.anchor.y)
+        return ZStack(alignment: .topLeading) {
+            image(manifest.baseAsset).frame(width: size, height: height)
+            ForEach(Array(manifest.patches(for: alive, at: t, still: alive.still).enumerated()), id: \.offset) { _, patch in
+                if let name = manifest.asset(patch) {
+                    image(name)
                         .frame(width: CGFloat(patch.width) * k, height: CGFloat(patch.height) * k)
                         .offset(x: CGFloat(patch.x) * k, y: CGFloat(patch.y) * k)
                 }
             }
-            .frame(width: size, height: height, alignment: .topLeading)
-            .scaleEffect(alive.scale, anchor: .bottom)
-            .rotationEffect(.degrees(alive.swayDegrees), anchor: UnitPoint(x: 0.5, y: 0.95))
-            .offset(y: CGFloat(alive.bobY) * size / 100)
         }
+        .frame(width: size, height: height, alignment: .topLeading)
+        .scaleEffect(alive.scale, anchor: anchor)
+        .rotationEffect(.degrees(manifest.swaysItself ? 0 : alive.swayDegrees), anchor: anchor)
+        .offset(y: CGFloat(alive.bobY) * size / 100)
     }
 
-    private func image(_ name: String, suffix: String?) -> some View {
-        let sized = AliveManifest.asset(name, suffix: suffix)
-        return Image(AmikaArt.has(sized) ? sized : name).resizable().interpolation(.high)
+    private func image(_ name: String) -> some View {
+        Image(name).resizable().interpolation(.high)
     }
 }
 
-/// The private manifest, read once from the asset catalog. nil without private art (CI) or when it does not validate.
+/// The private manifest for this device, read once from the asset catalog. nil without private art (CI), when it
+/// does not validate, or when its base image is missing.
 @MainActor
 enum AliveArt {
     static let manifest: AliveManifest? = {
         #if canImport(UIKit)
-        guard let data = NSDataAsset(name: AliveManifest.assetName)?.data,
-              let manifest = try? AliveManifest.decode(data), AmikaArt.has(AliveManifest.asset(manifest.base, suffix: nil))
-                || manifest.sizes?.keys.contains(where: { AmikaArt.has(AliveManifest.asset(manifest.base, suffix: $0)) }) == true
-        else { return nil }
-        return manifest
+        for target in targets {
+            guard let data = NSDataAsset(name: AliveManifest.manifestAsset(target: target))?.data,
+                  var manifest = try? AliveManifest.decode(data) else { continue }
+            if manifest.target == nil { manifest.target = target }
+            if AmikaArt.has(manifest.baseAsset) { return manifest }
+        }
+        return nil
         #else
         return nil
         #endif
     }()
+
+    /// The targets to try, best first: the iPhone's set, or the Watch sets nearest to this screen's width.
+    static var targets: [String] {
+        #if os(watchOS)
+        let device = WKInterfaceDevice.current()
+        return AliveManifest.watchTargets(forScreenWidthPixels: Double(device.screenBounds.width * device.screenScale))
+        #else
+        return [AliveManifest.phoneTarget]
+        #endif
+    }
 }
 
 /// UI tests: `-AmikaAliveBlinkTest` keeps everything still except the eyes, which close for 0.6 s every 1.2 s, so

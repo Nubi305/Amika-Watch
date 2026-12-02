@@ -1,66 +1,77 @@
 import Foundation
 
-// The art manifest (schema "amika-alive/1", art/MANIFEST.md, agreed with the art tooling piece): how the private,
-// git-ignored sprite set (D-009) is laid out. The apps read it from the data asset `amika_alive_manifest` when the
-// private catalog is present; without it they draw AmikaFace. Everything about choosing images lives here, so it is
-// tested on Linux; the SwiftUI player only draws the layers this returns.
+// The art manifest, schema "amika-alive/1", as the art tooling piece defined it (art/MANIFEST.md, branch
+// claude/v15-alive-art): one manifest per target (watch-40 ... watch-49, phone), a base image plus small RGBA patches
+// pasted over it. Both art methods ("layers" and "pose") write the same format. The private, git-ignored set (D-009)
+// is bundled as `amika_alive_<target>_<file stem>` images plus the data asset `amika_alive_<target>_manifest`;
+// without it the apps draw AmikaFace. Everything about choosing images lives here, tested on Linux; the SwiftUI player
+// only draws the patches this returns.
 
 public struct AliveManifest: Codable, Sendable, Equatable {
     public static let schemaV1 = "amika-alive/1"
-    public static let assetName = "amika_alive_manifest"
-
-    public enum Kind: String, Codable, Sendable {
-        case layered, frames
-    }
 
     public struct Canvas: Codable, Sendable, Equatable {
-        public var w: Double
-        public var h: Double
+        public var width: Double
+        public var height: Double
     }
 
-    /// One patch: an image the exact size of `rect` (canvas pixels, origin top-left), feathered alpha.
-    public struct Patch: Codable, Sendable, Equatable {
-        public var image: String
-        public var rect: [Double]
+    public struct Point: Codable, Sendable, Equatable {
+        public var x: Double
+        public var y: Double
+    }
 
-        public var x: Double { rect.count == 4 ? rect[0] : 0 }
-        public var y: Double { rect.count == 4 ? rect[1] : 0 }
-        public var width: Double { rect.count == 4 ? rect[2] : 0 }
-        public var height: Double { rect.count == 4 ? rect[3] : 0 }
+    /// One patch: an RGBA image `width` x `height` drawn with its top-left at (x, y), canvas pixels. `file` nil means
+    /// the base already shows this state: nothing is drawn.
+    public struct Patch: Codable, Sendable, Equatable {
+        public var file: String?
+        public var x: Double
+        public var y: Double
+        public var width: Double
+        public var height: Double
     }
 
     public struct Layer: Codable, Sendable, Equatable {
-        public var variants: [String: Patch]
+        public var `default`: String?
+        public var states: [String: Patch]
     }
 
-    public struct Frame: Codable, Sendable, Equatable {
-        public var image: String
-        public var eyes: String?
-        public var mouth: String?
-        public var emotion: String?
-        public var sway: Double?
-        public var breath: Double?
+    public struct Sequence: Codable, Sendable, Equatable {
+        public var fps: Double
+        public var loop: Bool?
+        public var frames: [Patch]
     }
+
+    /// The layer states one emotion asks for (eyes, mouth, brows, blush); the director may override.
+    public typealias Emotion = [String: String]
 
     public var schema: String
-    public var kind: Kind
+    public var target: String?
+    public var method: String?
     public var canvas: Canvas
-    public var sizes: [String: Double]?
     public var base: String
-    public var emotions: [String: String]?
-    public var layers: [String: Layer]?
-    public var frames: [Frame]?
-    public var credits: String?
+    public var pivot: Point?
+    public var layers: [String: Layer]
+    public var sequences: [String: Sequence]?
+    public var emotions: [String: Emotion]?
+    public var bytesTotal: Int?
+    public var budgetBytes: Int?
+    public var credits: [String]?
+
+    enum CodingKeys: String, CodingKey {
+        case schema, target, method, canvas, base, pivot, layers, sequences, emotions, credits
+        case bytesTotal = "bytes_total"
+        case budgetBytes = "budget_bytes"
+    }
 
     public enum Problem: Error, Equatable {
         case notJSON
         case unknownSchema(String)
         case missing(String)
-        case badRect(String)
+        case badPatch(String)
     }
 
     /// Decodes and checks the manifest. A manifest the runtime cannot draw is rejected whole (the apps then draw
-    /// AmikaFace), never drawn half.
+    /// AmikaFace), never drawn half. Unknown keys are ignored (the schema grows additively).
     public static func decode(_ data: Data) throws -> AliveManifest {
         let manifest: AliveManifest
         do {
@@ -74,102 +85,116 @@ public struct AliveManifest: Codable, Sendable, Equatable {
 
     public func validate() throws {
         guard schema == Self.schemaV1 else { throw Problem.unknownSchema(schema) }
-        guard canvas.w > 0, canvas.h > 0 else { throw Problem.missing("canvas") }
-        switch kind {
-        case .layered:
-            guard let eyes = layers?["eyes"], eyes.variants["open"] != nil, eyes.variants["closed"] != nil else {
-                throw Problem.missing("eyes.open/closed")
+        guard canvas.width > 0, canvas.height > 0 else { throw Problem.missing("canvas") }
+        guard !base.isEmpty else { throw Problem.missing("base") }
+        // Blinking and lip-sync need these two layers with a closed state each.
+        guard layers["eyes"]?.states["closed"] != nil else { throw Problem.missing("eyes.closed") }
+        guard layers["mouth"]?.states["a"] != nil else { throw Problem.missing("mouth.a") }
+        func check(_ patch: Patch, _ name: String) throws {
+            guard patch.file == nil || (patch.width > 0 && patch.height > 0 && patch.x >= 0 && patch.y >= 0
+                                        && patch.x + patch.width <= canvas.width + 0.5
+                                        && patch.y + patch.height <= canvas.height + 0.5) else {
+                throw Problem.badPatch(name)
             }
-            guard let mouth = layers?["mouth"], mouth.variants["closed"] != nil, mouth.variants["a"] != nil else {
-                throw Problem.missing("mouth.closed/a")
-            }
-            for (layer, value) in layers ?? [:] {
-                for (name, patch) in value.variants {
-                    guard patch.rect.count == 4, patch.width > 0, patch.height > 0, patch.x >= 0, patch.y >= 0,
-                          patch.x + patch.width <= canvas.w + 0.5, patch.y + patch.height <= canvas.h + 0.5 else {
-                        throw Problem.badRect("\(layer).\(name)")
-                    }
-                }
-            }
-        case .frames:
-            guard let frames, !frames.isEmpty else { throw Problem.missing("frames") }
+        }
+        for (layer, value) in layers {
+            for (name, patch) in value.states { try check(patch, "\(layer).\(name)") }
+        }
+        for (name, sequence) in sequences ?? [:] {
+            guard sequence.fps > 0, !sequence.frames.isEmpty else { throw Problem.badPatch("sequences.\(name)") }
+            for (i, patch) in sequence.frames.enumerated() { try check(patch, "sequences.\(name)[\(i)]") }
         }
     }
 
-    // MARK: choosing images
+    // MARK: targets and asset names
 
-    /// The size set for a face drawn `pixels` wide: the smallest set at least that wide, else the largest. nil = the
-    /// manifest has one unsuffixed set.
-    public func sizeSuffix(forPixels pixels: Double) -> String? {
-        guard let sizes, !sizes.isEmpty else { return nil }
-        let sorted = sizes.sorted { $0.value < $1.value }
-        return (sorted.first { $0.value >= pixels } ?? sorted.last)?.key
+    /// Watch targets and the screen width (px) each was made for (art tooling: sprite side = 0.74 x screen width).
+    public static let watchTargets: [(target: String, screenWidth: Double)] = [
+        ("watch-40", 324), ("watch-41", 352), ("watch-42", 374), ("watch-44", 368),
+        ("watch-45", 396), ("watch-46", 416), ("watch-49", 410),
+    ]
+    public static let phoneTarget = "phone"
+
+    /// The Watch targets to try for a screen `pixels` wide, nearest first (a Watch whose set is not bundled falls back
+    /// to the next nearest).
+    public static func watchTargets(forScreenWidthPixels pixels: Double) -> [String] {
+        watchTargets.sorted { abs($0.screenWidth - pixels) < abs($1.screenWidth - pixels) }.map(\.target)
     }
 
-    /// Asset name of `name` in the chosen size set.
-    public static func asset(_ name: String, suffix: String?) -> String {
-        guard let suffix else { return name }
-        return "\(name)_\(suffix)"
+    /// The data asset holding a target's manifest.
+    public static func manifestAsset(target: String) -> String { "amika_alive_\(target)_manifest" }
+
+    /// The image asset of a manifest file: `amika_alive_<target>_<file stem>`.
+    public static func imageAsset(target: String, file: String) -> String {
+        let name = (file as NSString).lastPathComponent
+        let stem = (name as NSString).deletingPathExtension
+        return "amika_alive_\(target)_\(stem)"
     }
 
-    /// The base image for a state: its own emotion base when the art has one, else the plain base.
-    public func baseImage(for state: PetState) -> String {
-        emotions?[state.rawValue] ?? base
+    /// The base's image asset for this manifest.
+    public var baseAsset: String { Self.imageAsset(target: target ?? "", file: base) }
+
+    public func asset(_ patch: Patch) -> String? {
+        patch.file.map { Self.imageAsset(target: target ?? "", file: $0) }
     }
 
-    /// Eye variant to use, with the fallbacks of art/MANIFEST.md when the art lacks one.
+    /// Breathing and sway turn around this point (unit coordinates); default near her chin.
+    public var anchor: Point { pivot ?? Point(x: 0.5, y: 0.92) }
+
+    // MARK: choosing patches
+
+    static let eyeNames: [AliveEyes: String] = [
+        .open: "open", .half: "half", .closed: "closed", .happyClosed: "happy_closed", .surprised: "surprised",
+        .lookUp: "look_up",
+    ]
+    static let eyeFallbacks: [AliveEyes: [String]] = [.half: ["closed"], .happyClosed: ["closed"]]
+    static let mouthFallbacks: [AliveMouth: [String]] = [
+        .i: ["e", "a"], .e: ["i", "a"], .u: ["o", "a"], .o: ["u", "a"],
+    ]
+    static let browNames: [AliveBrows: String] = [.worried: "sad", .focused: "raised"]
+
+    /// The patch for a layer state; a missing state falls back (closest shape, then the layer default). nil = draw
+    /// nothing (the base shows it, or the layer has nothing for it).
+    func pick(_ layer: String, _ names: [String]) -> Patch? {
+        guard let value = layers[layer] else { return nil }
+        for name in names { if let patch = value.states[name] { return patch.file == nil ? nil : patch } }
+        guard let fallback = value.default, let patch = value.states[fallback] else { return nil }
+        return patch.file == nil ? nil : patch
+    }
+
     public func eyes(_ wanted: AliveEyes) -> Patch? {
-        pick(layer: "eyes", wanted.rawValue, fallbacks: Self.eyeFallbacks[wanted] ?? [])
+        pick("eyes", [Self.eyeNames[wanted] ?? "open"] + (Self.eyeFallbacks[wanted] ?? []))
     }
 
     public func mouth(_ wanted: AliveMouth) -> Patch? {
-        pick(layer: "mouth", wanted.rawValue, fallbacks: Self.mouthFallbacks[wanted] ?? [])
+        pick("mouth", [wanted.rawValue] + (Self.mouthFallbacks[wanted] ?? []))
     }
 
+    /// Brows and blush are optional layers with no default: absent or unknown = nothing drawn.
     public func brows(_ wanted: AliveBrows) -> Patch? {
-        wanted == .none ? nil : layers?["brows"]?.variants[wanted.rawValue]
+        guard let name = Self.browNames[wanted], let patch = layers["brows"]?.states[name] else { return nil }
+        return patch.file == nil ? nil : patch
     }
 
     public func blush(_ on: Bool) -> Patch? {
-        on ? layers?["blush"]?.variants["on"] : nil
+        guard on, let patch = layers["blush"]?.states["on"] else { return nil }
+        return patch.file == nil ? nil : patch
     }
 
-    static let eyeFallbacks: [AliveEyes: [String]] = [
-        .half: ["closed"], .happyClosed: ["closed"], .surprised: ["open"], .lookUp: ["open"], .open: [], .closed: [],
-    ]
-    static let mouthFallbacks: [AliveMouth: [String]] = [
-        .i: ["e", "a"], .e: ["i", "a"], .u: ["o", "a"], .o: ["u", "a"], .smile: ["closed"], .frown: ["closed"],
-        .a: [], .closed: [],
-    ]
-
-    private func pick(layer: String, _ name: String, fallbacks: [String]) -> Patch? {
-        guard let variants = layers?[layer]?.variants else { return nil }
-        for key in [name] + fallbacks { if let patch = variants[key] { return patch } }
-        return nil
+    /// The pose method's sway: the frame of `sequences.sway` for time `t`. When present the art sways itself, so the
+    /// player does not rotate it.
+    public func swayFrame(at t: TimeInterval) -> Patch? {
+        guard let sway = sequences?["sway"], !sway.frames.isEmpty else { return nil }
+        let index = Int((t * sway.fps).rounded(.down))
+        let i = sway.loop == false ? min(index, sway.frames.count - 1) : ((index % sway.frames.count) + sway.frames.count) % sway.frames.count
+        return sway.frames[i].file == nil ? nil : sway.frames[i]
     }
 
-    /// Route B (posing model): the frame nearest to what the director wants. Exact eyes and mouth matches weigh most,
-    /// then the emotion, then breath and sway.
-    public func nearestFrame(to frame: AliveFrame) -> Frame? {
-        guard let frames, !frames.isEmpty else { return nil }
-        let breath = (frame.scale - 1) / AliveDirector.breathAmplitude * 2 - 1
-        let sway = frame.swayDegrees / AliveDirector.swayAmplitude
-        func cost(_ f: Frame) -> Double {
-            var c = 0.0
-            if f.eyes != frame.eyes.rawValue { c += f.eyes == nil ? 2 : 4 }
-            if f.mouth != frame.mouth.rawValue { c += f.mouth == nil ? 2 : 4 }
-            if f.emotion != frame.state.rawValue { c += f.emotion == nil ? 1 : 3 }
-            c += abs((f.breath ?? 0) - breath) * 0.5
-            c += abs((f.sway ?? 0) - sway) * 0.5
-            return c
-        }
-        return frames.min { cost($0) < cost($1) }
-    }
+    public var swaysItself: Bool { sequences?["sway"].map { !$0.frames.isEmpty } ?? false }
 
-    /// The patches to draw over the base for a frame, in drawing order (eyes, brows, mouth, blush). Layered only.
-    public func patches(for frame: AliveFrame) -> [Patch] {
-        guard kind == .layered else { return [] }
-        return [eyes(frame.eyes), brows(frame.brows), mouth(frame.mouth), blush(frame.blush)]
+    /// The patches to draw over the base, in order: sway frame (pose art), eyes, brows, mouth, blush.
+    public func patches(for frame: AliveFrame, at t: TimeInterval = 0, still: Bool = false) -> [Patch] {
+        [still ? nil : swayFrame(at: t), eyes(frame.eyes), brows(frame.brows), mouth(frame.mouth), blush(frame.blush)]
             .compactMap { $0 }
     }
 }
