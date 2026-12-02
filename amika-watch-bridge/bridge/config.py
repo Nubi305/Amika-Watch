@@ -14,6 +14,8 @@ PLACEHOLDER_MARKERS = ("CHANGE_ME", "PASTE", "YOUR_KEY")
 FREE_TRIAGE_PROVIDERS = ("ollama",)
 # M1 serves mock data only; "live" arrives with the real OpenAmika client in M4.
 OPENAMIKA_MODES = ("mock",)
+# The user asked to try both real vision routes (docs/DECISIONS.md D-06); both are free and local.
+VISION_PROVIDERS = ("mock", "ollama", "openamika")
 
 
 class ConfigError(Exception):
@@ -47,6 +49,8 @@ class Settings:
     triage_provider: str = "ollama"
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen2.5:7b"
+    vision_provider: str = "mock"
+    vision_model: str = "qwen2.5vl:7b"
     timezone: str = "America/New_York"
     log_dir: Path = field(default_factory=default_log_dir)
     talk_timeout_s: float = 10.0
@@ -96,6 +100,10 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     if provider not in FREE_TRIAGE_PROVIDERS:
         problems.append(f"TRIAGE_PROVIDER={provider!r} is not allowed: only free local models ({', '.join(FREE_TRIAGE_PROVIDERS)}).")
 
+    vision = (env.get("VISION_PROVIDER") or "mock").strip().lower()
+    if vision not in VISION_PROVIDERS:
+        problems.append(f"VISION_PROVIDER={vision!r} is not one of: {', '.join(VISION_PROVIDERS)}.")
+
     tz = (env.get("TIMEZONE") or "America/New_York").strip()
     try:
         ZoneInfo(tz)
@@ -119,6 +127,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         triage_provider=provider,
         ollama_base_url=(env.get("OLLAMA_BASE_URL") or "http://127.0.0.1:11434").rstrip("/"),
         ollama_model=(env.get("OLLAMA_MODEL") or "qwen2.5:7b").strip(),
+        vision_provider=vision,
+        vision_model=(env.get("VISION_MODEL") or "qwen2.5vl:7b").strip(),
         timezone=tz,
         log_dir=log_dir,
         talk_timeout_s=float(timeout),

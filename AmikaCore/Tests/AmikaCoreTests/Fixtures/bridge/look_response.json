@@ -1,5 +1,5 @@
 {
-  "description": "Mock vision: a photo of 70 bytes. Real vision arrives once its route is approved.",
+  "description": "Mock vision: a photo of 632 bytes. Set VISION_PROVIDER to ollama or openamika for real vision.",
   "error": "",
   "photo_deleted": true,
   "photo_taken": true,

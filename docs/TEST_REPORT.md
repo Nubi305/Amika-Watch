@@ -36,3 +36,13 @@ Where: the Linux build container, Swift 6.2.4 (swift.org release, signature chec
   locale was read as 12-hour.
 - **Not run:** on Apple's Foundation (Xcode). Linux Foundation could differ, for example in calendar or locale
   behaviour. The user runs `swift test` / `xcodebuild test` on their Mac.
+
+## Vision routes (2026-12-02)
+
+- **pytest (Bridge):** 62 passed, coverage 98%. Covered: photo turned upright from EXIF, GPS and other metadata
+  stripped, resized to 1024 px, too-dark check, the Ollama route (one image, English prompt, answer cleaned), the
+  OpenAmika route (waits for a new description, resends every second, gives up after its timeout, sends the
+  wipeable buffer itself), and the photo wiped after every path.
+- **swift test:** 68 passed (the shared fixtures were regenerated with a real JPEG).
+- **Not measured:** either route against a real Ollama or OpenAmika, how long they take, and the language
+  OpenAmika answers in.

@@ -94,11 +94,11 @@ the gateway relays them to the VLM (`/ws/vlm_feed`), and the latest description 
 There is no "describe this one image" call. **Its default prompt is Chinese** (`DEFAULT_PROMPT_ZH`), so
 descriptions may come back in Chinese — **not measured**.
 
-Options for Look (spec 4.7), to decide at M2b:
+Both routes are built (the user chose "try both", D-06). `VISION_PROVIDER` picks one; see the Bridge README:
 
 - **V1 (Option C, mimic the camera client):** Bridge opens `/ws/camera`, sends the one JPEG, polls
   `/api/latest` until the description changes (timeout 10 s), then closes. The photo only lives in RAM. Needs
-  the user's approval (spec 9 M0: "If endpoints don't exist, propose Bridge fallback and get user approval").
+  the user's approval (spec 9 M0), which was given on 2026-12-02. The photo is resent once a second while waiting.
 - **V2:** a local vision model through Ollama (`llava`, `qwen2.5vl`) called by the Bridge directly, in English,
   one image per call. Free and local, but a second vision model on the GPU.
 

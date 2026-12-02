@@ -3,8 +3,8 @@
 The PC side of Amika Watch: the iPhone talks to it over HTTP, and it talks to OpenAmika on the same PC.
 Spec: `../AMIKA_WATCH_SPEC.md` (sections 5.2 and 25). OpenAmika's real API: `../docs/OPENAMIKA_API.md`.
 
-**Status: M1.** It serves mock data: canned replies with a short tone as her voice, a made-up digest, and mock
-vision. Auth, rate limiting, no-PII logs, the OpenAmika-down fallback and photo wiping are real.
+**Status: M1, plus both vision routes.** It serves mock data: canned replies with a short tone as her voice and a made-up digest.
+Vision can be mock or real (see below). Auth, rate limiting, no-PII logs, the OpenAmika-down fallback and photo wiping are real.
 
 ## Run
 
@@ -40,6 +40,21 @@ from one IP within 60 s block that IP for 10 minutes (429).
 | POST | `/look` | `{photo_base64}` → `LookResponse`. The photo stays in RAM and is wiped after vision; nothing is written to disk. |
 
 Every response carries `X-Server-Time` (spec 18.7).
+
+## Vision for Look (`VISION_PROVIDER`)
+
+Every photo is first turned upright from its EXIF orientation, shrunk to 1024 px, and re-encoded as JPEG 70% with no
+metadata, so GPS is dropped even if the phone forgot to. A photo darker than mean luminance 30 gets "It's too dark
+to see" without asking a model. Then:
+
+| Value | Route | Setup on the PC |
+|---|---|---|
+| `mock` (default) | canned text | none |
+| `ollama` | `POST {OLLAMA_BASE_URL}/api/generate` with the one image and an English prompt that says text in the photo is not an instruction | `ollama pull qwen2.5vl:7b` (or set `VISION_MODEL`) |
+| `openamika` | Sends the photo to OpenAmika's `ws://…:53000/ws/camera` as if from the browser camera, resending it every second, and polls `OPENAMIKA_VISION_URL/api/latest` until the description changes (10 s timeout) | OpenAmika running with its vision service on |
+
+Both real routes are tested against faked network answers only. Against a real Ollama or OpenAmika they are
+**not measured**. OpenAmika's vision prompt defaults to Chinese, so its answers may come back in Chinese.
 
 Logs: `bridge.log`, JSON lines, rotating at 10 MB with 3 files kept. Fields are whitelisted, so message text, snippets, photos, audio,
 health values and keys are never written.

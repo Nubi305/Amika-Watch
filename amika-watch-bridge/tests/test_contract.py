@@ -17,7 +17,19 @@ from bridge.schemas import LookRequest, ReplyRequest, TalkRequest
 
 FIXTURES = Path(__file__).resolve().parents[2] / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "bridge"
 UPDATE = os.environ.get("UPDATE_FIXTURES") == "1"
-JPEG_B64 = base64.b64encode(b"\xff\xd8\xff\xe0" + b"\x10" * 64 + b"\xff\xd9").decode()
+
+
+def _tiny_jpeg() -> str:
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (8, 8), (200, 180, 160)).save(out, format="JPEG", quality=90)
+    return base64.b64encode(out.getvalue()).decode()
+
+
+JPEG_B64 = _tiny_jpeg()
 
 REQUESTS = {
     "talk_request.json": (TalkRequest, {

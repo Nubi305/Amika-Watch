@@ -21,7 +21,7 @@ from .openamika import FALLBACK_TEXT, THINKING_TEXT, MockOpenAmika, OpenAmikaCli
 from .schemas import (DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
                       TalkRequest, TalkResponse)
 from .triage import MockInbox, build_digest
-from .vision import COULD_NOT_SEE, Describer, MockDescriber, PhotoError, photo_in_memory
+from .vision import COULD_NOT_SEE, DARK_THRESHOLD, TOO_DARK, Describer, PhotoError, make_describer, photo_in_memory, prepare, wipe
 
 
 def create_app(
@@ -36,7 +36,9 @@ def create_app(
     tz = ZoneInfo(settings.timezone)
     now = now or (lambda: datetime.now(tz))
     openamika = openamika or MockOpenAmika()
-    describer = describer or MockDescriber()
+    describer = describer or make_describer(settings.vision_provider, ollama_base_url=settings.ollama_base_url,
+                                            vision_model=settings.vision_model, openamika_base_url=settings.openamika_base_url,
+                                            openamika_vision_url=settings.openamika_vision_url)
     guard = AuthGuard(settings.api_key, logger, clock)
     inbox = MockInbox(now=now())
     health_in_prompt = False  # Health Context is opt-in (spec 2.7); the setting arrives with /settings in M6.
@@ -118,10 +120,17 @@ def create_app(
             return JSONResponse(LookResponse(description="", timestamp=stamp, photo_taken=False, error="photo_required").model_dump(), status_code=400)
         try:
             with photo_in_memory(body.photo_base64, settings.max_photo_bytes) as photo:
+                upright, brightness = prepare(photo)
                 try:
-                    description, error = await asyncio.wait_for(describer.describe(photo), 10), ""
+                    if brightness < DARK_THRESHOLD:
+                        # Spec 16.5: say it is too dark rather than let a model guess.
+                        description, error = TOO_DARK, "too_dark"
+                    else:
+                        description, error = await asyncio.wait_for(describer.describe(upright), 10), ""
                 except Exception:
                     description, error = COULD_NOT_SEE, "vision_failed"
+                finally:
+                    wipe(upright)
         except PhotoError as exc:
             log_event(logger, "look rejected", logging.WARNING, event="look", error_kind=exc.error, photo_deleted=True)
             return JSONResponse(LookResponse(description="", timestamp=stamp, photo_taken=False, error=exc.error).model_dump(), status_code=exc.status)

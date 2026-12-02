@@ -31,6 +31,12 @@ def test_only_free_local_triage_models():
     assert "only free local models" in problems({**GOOD, "TRIAGE_PROVIDER": "openrouter"})
 
 
+def test_vision_provider_must_be_a_known_route():
+    assert load_settings({**GOOD, "VISION_PROVIDER": "Ollama"}).vision_provider == "ollama"
+    assert load_settings(GOOD).vision_provider == "mock"
+    assert "not one of" in problems({**GOOD, "VISION_PROVIDER": "gpt-vision"})
+
+
 def test_live_openamika_is_refused_until_m4():
     assert "not available yet" in problems({**GOOD, "OPENAMIKA_MODE": "live"})
 
