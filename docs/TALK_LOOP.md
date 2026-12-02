@@ -67,6 +67,8 @@ artifact.
 ## Streaming, before and after (simulated)
 
 Simulated: the stand-in's small models on a 4-core cloud CPU, one run each, clock started when the request goes out.
+These are numbers from a Linux cloud machine, not from the user's computer (a Mac laptop, D-52): nothing here was
+measured on it.
 Not measured on OpenAmika, on a PC with a GPU, or on a Watch (no relay, no playback start).
 
 | | before (b0703fe) | after (v1.5 streaming) |

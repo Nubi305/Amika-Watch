@@ -121,7 +121,8 @@ Rules:
   voice, the stop was wrong: the client gets `still_talking`, the threshold rises by 0.1 (to 0.9 at most) for the
   session, and OpenAmika joins the new speech to the same turn (its `continuation`). A model error switches Smart
   Turn off for the session. Without the model, OpenAmika's own pause rule ends his turn.
-- Measured in the sandbox only (4-core cloud CPU, the real model): 43-70 ms per answer. Not measured: the user's PC,
+- Measured in the sandbox only (4-core Linux cloud CPU, the real model): 43-70 ms per answer. Not measured: the
+  user's computer (a Mac laptop, D-52),
   how often it stops him too early in real speech, anything end to end.
 - Changes worth offering OpenAmika: a client message that stops her (today only her brain can; the Bridge tells
   OpenAmika the dropped sentences were played, so her history holds the whole reply although he heard part of it);
