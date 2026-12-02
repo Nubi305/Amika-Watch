@@ -441,6 +441,7 @@ def test_everything_lands_in_the_folders_it_lists(mac):
                f"{home}/Library/Application Support/AmikaBrain", f"{home}/Library/Logs/Amika"]
     for folder in allowed:
         assert any(folder in entry for entry in listed), (folder, listed)
+    assert any(f"{home}/.cache/huggingface" in entry for entry in listed), listed
     ours = {str(mac["log"]), str(mac["state"])}
     for path in snapshot(mac["tmp"]).keys() - outside_before.keys():
         if any(path.startswith(o) for o in ours):

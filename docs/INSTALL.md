@@ -62,8 +62,8 @@ continues whatever was left. What it does, in order:
    Mac. Option A adds OpenAmika's full memory and character, needs a 27B model (tens of GB of memory and disk), and
    its authors call macOS untested; it may answer slowly on a laptop (**not measured**).
 2. **Lists every folder it touches** (this folder, `~/Library/LaunchAgents`, `~/Library/Application Support/Amika`
-   and `AmikaBrain`, `~/Library/Logs`, uv's Python cache, Ollama's model folder). Nothing else, no system setting, no
-   firewall rule.
+   and `AmikaBrain`, `~/Library/Logs`, uv's Python cache, Ollama's model folder, `~/.cache/huggingface` for her
+   brain's speech models). Nothing else, no system setting, no firewall rule.
 3. **Installs the Bridge** (`amika-watch-bridge/install.sh`): it downloads its own Python, makes your secret key,
    and sets the Bridge to start whenever you log in.
 4. **Checks for Ollama**, the free program that runs the language model on your Mac. The script never installs an

@@ -185,7 +185,7 @@ say "  $BRAIN_HOME   (her memory and her brain's settings)"
 say "  $LOG_DIR and $HOME/Library/Logs/AmikaBridge   (logs)"
 say "  $HOME/.local/share/uv and $HOME/.cache/uv   (the Python that the uv tool downloads; shared with other uv projects)"
 say "  $HOME/.ollama   (the language model, written by Ollama itself when you agree to the download)"
-say "Also: her brain downloads its own speech models (under 1 GB, from Hugging Face) the first time it starts."
+say "  $HOME/.cache/huggingface   (her brain's own speech models, under 1 GB, downloaded the first time it starts)"
 say "Nothing else, nothing with sudo, no system setting, no firewall rule."
 
 # ------------------------------------------------------------------ launchd helpers
