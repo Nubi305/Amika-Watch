@@ -76,8 +76,8 @@ jobs:
         run: |
           cd amika-watch-bridge && bandit -q -r bridge main.py -b bandit-baseline.json
           pip-audit -r requirements.txt
-      - name: "Art tests (no models; torch and diffusers are stubbed)"
-        run: pip install pillow==13.0.0 pytest==9.1.1 && python -m pytest art -q
+      - name: "Art tests (no models: torch, diffusers and THA3 are stubbed or faked)"
+        run: pip install pillow==13.0.0 numpy==2.5.5 pytest==9.1.1 && python -m pytest art -q
 
   apple:
     needs: changes
