@@ -10,6 +10,7 @@ final class AccessibilityOrderUITests: XCTestCase {
         [snapshot.label] + snapshot.children.flatMap { flatLabels($0) }
     }
 
+    @MainActor  // XCUIApplication.snapshot() is main-actor; its result isn't Sendable (Swift 6)
     func testVoiceOverOrderOnHome() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest"]
