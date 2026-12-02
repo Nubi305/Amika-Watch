@@ -18,6 +18,8 @@
 !seethrough.py
 !test_seethrough.py
 !requirements-seethrough.txt
+!proofpack.py
+!test_proofpack.py
 # Belt and braces: never these, even if a rule above is changed.
 private/
 out/

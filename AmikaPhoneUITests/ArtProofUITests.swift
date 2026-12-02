@@ -1,0 +1,187 @@
+// Runs on the macOS runner (.github/workflows/art-proof.yml); not compiled in the Linux container.
+import XCTest
+
+/// The art-pack proof on the iPhone (docs/ALIVE.md "Proof on a simulator"): the app, on a simulator, talks to a real
+/// Bridge on the runner (mock brain, a made-up key, ART_PACK_DIR = the made-up pack of art/proofpack.py), downloads
+/// the pack and draws it on Home. Nothing stands in for the Bridge: the requests go over HTTP to 127.0.0.1.
+///
+/// The workflow runs two phases and says which in AMIKA_ART_PROOF (ArtProofCheck.mode):
+/// - "nopack": the Bridge serves no pack. testA passes (the drawn face), and testB must FAIL: that it can is the
+///   proof that the check is real.
+/// - "pack": testB to testE pass.
+/// Anywhere else (ci.yml) every test here is skipped.
+final class ArtProofUITests: XCTestCase {
+    /// The workflow starts the Bridge on this port with this key. A made-up string, not a secret.
+    static let bridgeURL = "http://127.0.0.1:8765"
+    static let bridgeKey = "art-proof-made-up-key-0123456789abcdef"
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        // -amika.bridgeURL is the app's own UserDefaults key, set for this launch by the argument domain.
+        app.launchArguments = ["-amika.bridgeURL", Self.bridgeURL, "-AmikaUITestBridgeKey", Self.bridgeKey] + extra
+        addUIInterruptionMonitor(withDescription: "system alert") { alert in
+            for label in ["Don’t Allow", "Don't Allow", "Not Now", "OK", "Allow"] where alert.buttons[label].exists {
+                alert.buttons[label].tap()
+                return true
+            }
+            return false
+        }
+        app.launch()
+        return app
+    }
+
+    private func face(_ app: XCUIApplication) throws -> XCUIElement {
+        app.tabBars.buttons["Amika"].tap()
+        let face = app.descendants(matching: .any)["amikaFace"].firstMatch
+        XCTAssertTrue(face.waitForExistence(timeout: 30), "no face on Home")
+        return face
+    }
+
+    private func labelled(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)).firstMatch
+    }
+
+    /// Settings > Save & Test Connection: the real health check, which starts the art download when it succeeds.
+    private func connect(_ app: XCUIApplication) {
+        app.tabBars.buttons["Settings"].tap()
+        let button = app.buttons["Save & Test Connection"]
+        XCTAssertTrue(button.waitForExistence(timeout: 15), "no Save & Test Connection in Settings")
+        button.tap()
+        let connected = labelled(app, "Connected (Bridge")
+        let up = connected.waitForExistence(timeout: 30)
+        if !up {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "art-proof-phone-not-connected"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        XCTAssertTrue(up, "the app did not reach the Bridge at \(Self.bridgeURL)")
+    }
+
+    /// Home with the pack's art: already kept from an earlier test, or downloaded now.
+    private func homeWithPack(_ app: XCUIApplication, name: String) throws -> XCUIElement {
+        var home = try face(app)
+        if try ArtProofCheck.wait(app: app, face: home, name: "\(name)-kept", test: self, timeout: 3, until: \.showsPack).showsPack {
+            return home
+        }
+        connect(app)
+        home = try face(app)
+        let seen = try ArtProofCheck.wait(app: app, face: home, name: name, test: self, timeout: 60, until: \.showsPack)
+        XCTAssertTrue(seen.showsPack, "Home does not show the pack's art 60 s after the Bridge answered: \(seen)")
+        return home
+    }
+
+    /// Settings > Amika > "Amika's art" row (ArtPackRow).
+    private func artRow(_ app: XCUIApplication, says text: String) -> Bool {
+        app.tabBars.buttons["Settings"].tap()
+        let row = labelled(app, text)
+        for _ in 0..<12 where !row.exists { app.swipeUp() }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "art-proof-phone-settings-\(text.replacingOccurrences(of: " ", with: "-"))"
+        shot.lifetime = .keepAlways
+        add(shot)
+        return row.exists
+    }
+
+    // MARK: - no pack on the Bridge
+
+    func testA_WithNoPackOnTheBridgeSheIsTheDrawnFace() throws {
+        _ = try ArtProofCheck.skipUnlessProof("nopack")
+        let app = launch(["-AmikaPetState", "idle"])
+        connect(app)
+        let home = try face(app)
+        // Long enough for a download to have happened if there were anything to download.
+        RunLoop.current.run(until: Date().addingTimeInterval(10))
+        let seen = try ArtProofCheck.look(app: app, face: home, name: "art-proof-phone-home-no-pack", test: self)
+        XCTAssertLessThan(seen.head, 0.01, "the pack's art is on Home though the Bridge serves none: \(seen)")
+        XCTAssertNil(seen.eyeState, "a pack eye state is on Home though the Bridge serves none: \(seen)")
+        XCTAssertTrue(artRow(app, says: "Drawn face"), "Settings does not say the face is the drawn one")
+    }
+
+    // MARK: - the pack
+
+    /// In the "nopack" phase this test must fail (the workflow checks that it does).
+    func testB_HomeShowsThePackFromTheBridge() throws {
+        _ = try ArtProofCheck.skipUnlessProof()
+        let app = launch(["-AmikaPetState", "idle"])
+        connect(app)
+        let home = try face(app)
+        let seen = try ArtProofCheck.wait(app: app, face: home, name: "art-proof-phone-home-pack", test: self, timeout: 60, until: \.showsPack)
+        XCTAssertTrue(seen.showsPack, "Home does not show the pack's art 60 s after the Bridge answered: \(seen)")
+        XCTAssertNotNil(seen.eyeState, "the pack's head is there but none of its eye states: \(seen)")
+        XCTAssertTrue(artRow(app, says: "From your Mac"), "Settings does not say the art came from the Mac")
+    }
+
+    /// The pack survives a relaunch, and she blinks on it: with -AmikaAliveBlinkTest only the eyes move (the drawn
+    /// face's judge, AliveBlinkCheck, on the pack's art), and both the open and the closed eye layers are drawn.
+    func testC_SheBlinksOnThePacksArt() throws {
+        _ = try ArtProofCheck.skipUnlessProof("pack")
+        let app = launch(["-AmikaPetState", "idle", "-AmikaAliveBlinkTest"])
+        let home = try homeWithPack(app, name: "art-proof-phone-blink-start")
+        try AliveBlinkCheck.run(app: app, face: home, name: "phone-pack", test: self)
+        let states = try ArtProofCheck.watch(app: app, face: home, name: "art-proof-phone-blink", test: self, looks: 10, gap: 0.37)
+        XCTAssertTrue(states.allSatisfy(\.showsPack), "the pack's art left the screen while she blinked")
+        let eyes = Set(states.compactMap(\.eyeState))
+        print("ART-PROOF phone blink eye states seen: \(eyes.sorted())")
+        XCTAssertTrue(eyes.contains("open"), "the open eyes were never drawn: \(eyes)")
+        XCTAssertTrue(eyes.contains("closed"), "the closed-eyes layer was never drawn: \(eyes)")
+    }
+
+    /// While she talks (the talking state, no voice playing: the director's own flap) the mouth layer opens and closes.
+    func testD_HerMouthMovesWhileSheTalks() throws {
+        _ = try ArtProofCheck.skipUnlessProof("pack")
+        let app = launch(["-AmikaPetState", "talking"])
+        let home = try homeWithPack(app, name: "art-proof-phone-talk-start")
+        let states = try ArtProofCheck.watch(app: app, face: home, name: "art-proof-phone-talk", test: self, looks: 24, gap: 0.11)
+        XCTAssertTrue(states.allSatisfy(\.showsPack), "the pack's art left the screen while she talked")
+        let open = states.filter { $0.mouthState == "a" }.count
+        let closed = states.filter { $0.mouthState == nil }.count
+        print("ART-PROOF phone talk: mouth open in \(open) looks, closed in \(closed), of \(states.count)")
+        XCTAssertGreaterThan(open, 0, "the open-mouth layer was never drawn while she talked")
+        XCTAssertGreaterThan(closed, 0, "her mouth never closed while she talked")
+    }
+
+    /// Delete All My Amika Data removes the downloaded pack: the drawn face is back.
+    func testE_DeleteAllBringsTheDrawnFaceBack() throws {
+        _ = try ArtProofCheck.skipUnlessProof("pack")
+        let app = launch(["-AmikaPetState", "idle"])
+        _ = try homeWithPack(app, name: "art-proof-phone-before-delete")
+
+        app.tabBars.buttons["Settings"].tap()
+        let button = app.buttons["deleteAllButton"]
+        for _ in 0..<14 where !(button.exists && button.isHittable) { app.swipeUp() }
+        XCTAssertTrue(button.exists && button.isHittable, "Delete All is missing from Settings")
+        button.tap()
+        let alert = app.alerts["Delete All My Amika Data?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        var field = alert.textFields.firstMatch
+        let deadline = Date().addingTimeInterval(10)
+        while !field.exists && Date() < deadline {
+            if app.textFields.firstMatch.exists { field = app.textFields.firstMatch; break }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        XCTAssertTrue(field.exists, "the alert must ask to type DELETE")
+        field.tap()
+        let tip = app.buttons["Continue"]  // a fresh simulator's first keyboard can show a typing tip over it
+        if tip.waitForExistence(timeout: 1) { tip.tap() }
+        field.typeText("DELETE")
+        alert.buttons["Delete"].tap()
+        // The real Bridge answers the delete (mock brain); its line is shown under the button.
+        let said = labelled(app, "All Amika data deleted").waitForExistence(timeout: 30)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "art-proof-phone-delete-all-answer"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertTrue(said, "Delete All did not say 'All Amika data deleted'")
+
+        let home = try face(app)
+        let seen = try ArtProofCheck.look(app: app, face: home, name: "art-proof-phone-home-after-delete", test: self)
+        XCTAssertLessThan(seen.head, 0.01, "the pack's art is still on Home after Delete All: \(seen)")
+        XCTAssertNil(seen.eyeState, "a pack eye state is still on Home after Delete All: \(seen)")
+        XCTAssertTrue(artRow(app, says: "Drawn face"), "Settings does not say the face is the drawn one after Delete All")
+    }
+}

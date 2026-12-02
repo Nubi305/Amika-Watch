@@ -151,6 +151,35 @@ art tools made on your PC, and the apps download it at run time.
   widget and complication drawing the pack's stills on a device; memory for the 1024 px phone target in a widget.
   CI has no pack, so CI shows the drawn face, as before.
 
+## Proof on a simulator
+
+`.github/workflows/art-proof.yml` (by hand only, macos-15 / Xcode 26.3) runs the whole path on simulators with a
+made-up pack, because the real art can never be in CI (D-009).
+
+- **The pack**: `art/proofpack.py` draws it in code (standard library only): a green block head, all 8 targets,
+  valid amika-alive/1 by the art tools' own validator. Every eye state and every mouth state is one flat colour, so
+  a screenshot says which art is on screen and which state is drawn. `art/test_proofpack.py` checks it against
+  `alive.validate_manifest`, and that no colour is near the drawn face's palette.
+- **The Bridge**: the real one (`python main.py`, mock brain, a made-up key) on the runner at 127.0.0.1:8765 with
+  `ART_PACK_DIR` set. Nothing stands in for it.
+- **iPhone** (`AmikaPhoneUITests/ArtProofUITests`): the app is launched with `-amika.bridgeURL` (its own saved
+  setting, given for the launch) and `-AmikaUITestBridgeKey` (DEBUG builds on a simulator only; everywhere else the
+  key comes from the Keychain). The test taps Settings > Save & Test Connection, then reads Home's screenshot
+  (`ArtProofCheck`): the pack's head, an eye state; with `-AmikaAliveBlinkTest` both the open and the closed eye
+  layers and `AliveBlinkCheck` (only the eye region changes); with `-AmikaPetState talking` the mouth layer opening
+  and closing; after Delete All My Amika Data, the drawn face again.
+- **The check can fail**: phase 1 of the run starts the Bridge with an empty folder. There the "no pack" test must
+  pass and the pack test must fail with its own assertion (`art_proof.py must-fail`); the job fails otherwise.
+- **Watch** (`AmikaWatchUITests/ArtProofUITests`): the workflow downloads what the Bridge serves for the Watch
+  sizes (`art_proof.py fetch`, every SHA-256 checked) into a folder. `-AmikaUITestArtPack <folder>` (DEBUG,
+  simulator only) hands the Watch app its size from there: the same target choice as the iPhone (`ArtPackPlan`), the
+  same `art_pack_file` metadata, each file through `ArtPackReceiver.received` (AmikaCore `ArtPackSideload`, tested on
+  Linux). `-AmikaUITestArtPackDelete` calls `ArtPackReceiver.deleteAll`, as `art_pack_delete` does.
+- **Not measured by this proof**: the iPhone-to-Watch transfer itself (WatchConnectivity between paired simulators
+  is not reliable on CI); lip-sync from her real voice (the talking state's own flap is what moves the mouth here);
+  the real art; a real device.
+- The UI tests skip themselves everywhere else (`ArtProofCheck.mode`), so `ci.yml` is unchanged.
+
 ## CI judge: she blinks
 
 `AliveBlinkUITests` (Watch and iPhone) launches with `-AmikaUITest -AmikaPetState idle -AmikaAliveBlinkTest`. In

@@ -24,7 +24,7 @@ struct ChatLine: Identifiable, Equatable {
 @Observable
 final class PhoneModel {
     var bridgeURL = UserDefaults.standard.string(forKey: "amika.bridgeURL") ?? "http://192.168.1.10:8000"
-    var apiKey = KeychainManager.read() ?? ""
+    var apiKey = PhoneModel.uiTestBridgeKey ?? KeychainManager.read() ?? ""
     var settings: AmikaSettings = PhoneModel.loadSettings()
     private(set) var bridgeStatus = "Not checked"
     private(set) var openAmikaStatus = "-"
@@ -91,6 +91,16 @@ final class PhoneModel {
     }
 
     // MARK: - Bridge
+
+    /// The art-pack proof (.github/workflows/art-proof.yml): `-AmikaUITestBridgeKey <key>` is the key of the real Bridge
+    /// the UI test talks to. DEBUG builds on a simulator only; everywhere else the key comes from the Keychain.
+    private static var uiTestBridgeKey: String? {
+        #if DEBUG && targetEnvironment(simulator)
+        ArtProofArguments.value(after: ArtProofArguments.bridgeKey, in: ProcessInfo.processInfo.arguments)
+        #else
+        nil
+        #endif
+    }
 
     func client() throws -> BridgeClient {
         guard let url = URL(string: bridgeURL) else { throw BridgeError.insecureURL("Bridge URL must look like http://192.168.1.10:8000") }
