@@ -53,7 +53,7 @@ struct AmikaHomeView: View {
                         Text(banner).font(.footnote).foregroundStyle(.yellow).multilineTextAlignment(.center)
                     }
                     NavigationLink { TalkView(model: model) } label: {
-                        AmikaFace(state: model.petState, size: 110)
+                        AmikaAvatar(state: model.petState, size: 110)
                             .onChange(of: model.petState, initial: true) { model.publishPet() }
                     }
                         .buttonStyle(.plain)

@@ -2,6 +2,9 @@
 // the watchOS complication, the iPhone app, the iPhone widgets and the Live Activity.
 // What each state looks like and how it moves is decided in AmikaCore (Pet.swift, tested on Linux); this only draws it.
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 import WidgetKit
 import AmikaCore
 
@@ -59,6 +62,21 @@ struct AmikaDrawing: View {
     private func head(look: PetLook, s: CGFloat) -> some View {
         let hair = AmikaColor.hair
         ZStack {
+            // Kimono-style collar: white inner edge, red outer, crossing under the chin.
+            UnitShape { p in
+                p.move(to: CGPoint(x: 26, y: 100))
+                p.addLine(to: CGPoint(x: 38, y: 84))
+                p.addLine(to: CGPoint(x: 62, y: 84))
+                p.addLine(to: CGPoint(x: 74, y: 100))
+                p.closeSubpath()
+            }
+            .fill(AmikaColor.collarRed)
+            UnitShape { p in
+                p.move(to: CGPoint(x: 40, y: 85))
+                p.addLine(to: CGPoint(x: 50, y: 100))
+                p.addLine(to: CGPoint(x: 60, y: 85))
+            }
+            .stroke(AmikaColor.collarWhite, style: StrokeStyle(lineWidth: 2.6 * s, lineJoin: .round))
             // Back hair and the two short twin tails: her silhouette, readable even as a single colour.
             UnitShape { p in
                 p.addEllipse(in: CGRect(x: 8, y: 12, width: 84, height: 78))
@@ -73,6 +91,17 @@ struct AmikaDrawing: View {
                 p.addEllipse(in: CGRect(x: 85, y: 44, width: 8, height: 6))
             }
             .fill(AmikaColor.tie)
+            // Light-blue ribbons trailing from the twin-tail ties (her portrait).
+            UnitShape { p in
+                for side in [CGFloat(-1), 1] {
+                    let x: CGFloat = 50 + side * 39
+                    p.move(to: CGPoint(x: x, y: 47))
+                    p.addQuadCurve(to: CGPoint(x: x + side * 7, y: 74), control: CGPoint(x: x + side * 10, y: 58))
+                    p.move(to: CGPoint(x: x + side * 2, y: 47))
+                    p.addQuadCurve(to: CGPoint(x: x + side * 2, y: 80), control: CGPoint(x: x - side * 2, y: 64))
+                }
+            }
+            .stroke(AmikaColor.ribbon, style: StrokeStyle(lineWidth: 2.4 * s, lineCap: .round))
             // Face.
             UnitShape { p in p.addEllipse(in: CGRect(x: 19, y: 28, width: 62, height: 60)) }
                 .fill(AmikaColor.skin.opacity(dimmed ? 0.8 : 1))
@@ -100,6 +129,16 @@ struct AmikaDrawing: View {
                 p.addQuadCurve(to: CGPoint(x: 60, y: 4), control: CGPoint(x: 48, y: 6))
             }
             .stroke(hair, style: StrokeStyle(lineWidth: 3 * s, lineCap: .round))
+            // Cherry-blossom ornaments: two on the left of the picture, one on the right (as in her portrait).
+            Blossom().fill(AmikaColor.blossom).frame(width: 14 * s, height: 14 * s).position(x: 18 * s, y: 30 * s)
+            Blossom().fill(AmikaColor.blossom).frame(width: 10 * s, height: 10 * s).position(x: 12 * s, y: 41 * s)
+            Blossom().fill(AmikaColor.blossom).frame(width: 11 * s, height: 11 * s).position(x: 83 * s, y: 30 * s)
+            UnitShape { p in
+                p.addEllipse(in: CGRect(x: 16.5, y: 28.5, width: 3, height: 3))
+                p.addEllipse(in: CGRect(x: 11, y: 40, width: 2.2, height: 2.2))
+                p.addEllipse(in: CGRect(x: 81.8, y: 28.8, width: 2.4, height: 2.4))
+            }
+            .fill(AmikaColor.blossomCenter)
             if look.blush {
                 UnitShape { p in
                     p.addEllipse(in: CGRect(x: 25, y: 68, width: 10, height: 5))
@@ -146,16 +185,30 @@ struct AmikaDrawing: View {
                 let height = Self.eyeHeight(eyes)
                 let lookUp: CGFloat = eyes == .lookUp ? -3 : 0
                 ZStack {
+                    // Blue iris, dark pupil, and a lash line on top (her portrait's eyes).
                     UnitShape { p in
                         for c in centers {
-                            p.addEllipse(in: CGRect(x: c.x - 5, y: c.y - height / 2, width: 10, height: height))
+                            p.addEllipse(in: CGRect(x: c.x - 6, y: c.y - height / 2, width: 12, height: height))
+                        }
+                    }
+                    .fill(AmikaColor.iris)
+                    UnitShape { p in
+                        for c in centers {
+                            p.addEllipse(in: CGRect(x: c.x - 3.2, y: c.y - height / 2 + 1 + lookUp, width: 6.4, height: height * 0.6))
                         }
                     }
                     .fill(AmikaColor.eye)
+                    UnitShape { p in
+                        for c in centers {
+                            p.move(to: CGPoint(x: c.x - 6.5, y: c.y - height / 2 + 4))
+                            p.addQuadCurve(to: CGPoint(x: c.x + 6.5, y: c.y - height / 2 + 4), control: CGPoint(x: c.x, y: c.y - height / 2 - 3))
+                        }
+                    }
+                    .stroke(AmikaColor.eye, style: StrokeStyle(lineWidth: 2.2 * s, lineCap: .round))
                     // Shines: big upper, small lower. Moved up when she looks up.
                     UnitShape { p in
                         for c in centers {
-                            p.addEllipse(in: CGRect(x: c.x - 3.5, y: c.y - height / 2 + 1.5 + lookUp, width: 4, height: 4))
+                            p.addEllipse(in: CGRect(x: c.x - 4, y: c.y - height / 2 + 2.5 + lookUp, width: 5, height: 5))
                             p.addEllipse(in: CGRect(x: c.x + 1, y: c.y + height / 2 - 4.5 + lookUp, width: 2, height: 2))
                         }
                     }
@@ -178,10 +231,10 @@ struct AmikaDrawing: View {
 
     private static func eyeHeight(_ eyes: PetEyes) -> CGFloat {
         switch eyes {
-        case .wide: 15
-        case .focused: 8
-        case .droopy: 10
-        default: 13
+        case .wide: 17
+        case .focused: 9
+        case .droopy: 12
+        default: 15
         }
     }
 
@@ -283,6 +336,14 @@ struct AmikaDrawing: View {
                         .position(x: CGFloat(72 + 9 * i) * s, y: CGFloat(12 - 2 * i) * s)
                 }
             }
+        case .softGlow:
+            // Wake-word listening: a faint, slowly pulsing halo by each ear (active listening is the bright earGlow).
+            UnitShape { p in
+                p.addEllipse(in: CGRect(x: 0, y: 50, width: 9, height: 16))
+                p.addEllipse(in: CGRect(x: 91, y: 50, width: 9, height: 16))
+            }
+            .fill(AmikaColor.glow.opacity(0.18 + 6 * (frame.scale - 1)))
+            .blur(radius: 2 * s)
         case .soundWaves:
             UnitShape { p in
                 p.move(to: CGPoint(x: 62, y: 70))
@@ -313,6 +374,21 @@ struct UnitShape: Shape {
     }
 }
 
+/// A five-petal cherry blossom filling its rect.
+struct Blossom: Shape {
+    nonisolated func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        let r = min(rect.width, rect.height) / 2
+        for i in 0..<5 {
+            let a = (Double(i) * 72 - 90) * .pi / 180
+            let petal = CGPoint(x: c.x + CGFloat(cos(a)) * r * 0.55, y: c.y + CGFloat(sin(a)) * r * 0.55)
+            p.addEllipse(in: CGRect(x: petal.x - r * 0.45, y: petal.y - r * 0.45, width: r * 0.9, height: r * 0.9))
+        }
+        return p
+    }
+}
+
 /// Amika's palette (spec 19.1 pink plus her own tones), from AmikaCore PetPalette.
 enum AmikaColor {
     static let pink = Color(amikaHex: PetPalette.pink)
@@ -326,7 +402,13 @@ enum AmikaColor {
     static let gear = Color(amikaHex: PetPalette.gear)
     static let sparkle = Color(amikaHex: PetPalette.sparkle)
     static let mouth = Color(amikaHex: "#B23A6E")
-    static let tie = Color(amikaHex: "#FFFFFF")
+    static let tie = Color(amikaHex: PetPalette.ribbon)
+    static let iris = Color(amikaHex: PetPalette.iris)
+    static let blossom = Color(amikaHex: PetPalette.blossom)
+    static let blossomCenter = Color(amikaHex: PetPalette.blossomCenter)
+    static let ribbon = Color(amikaHex: PetPalette.ribbon)
+    static let collarRed = Color(amikaHex: PetPalette.collarRed)
+    static let collarWhite = Color(amikaHex: PetPalette.collarWhite)
 }
 
 extension Color {
@@ -356,4 +438,48 @@ struct AmikaPetGallery: View {
 
 #Preview("All states") {
     AmikaPetGallery().padding().background(.black)
+}
+
+/// The Watch home's Amika: the PNG set from the asset catalog when it has the art for this state (spec 4.5,
+/// decision D-008), otherwise the code-drawn AmikaFace. Same accessibility either way.
+struct AmikaAvatar: View {
+    let state: PetState
+    var size: CGFloat = 120
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isLuminanceReduced) private var luminanceReduced
+
+    var body: some View {
+        if let first = state.pngAsset, AmikaArt.has(first) {
+            let still = reduceMotion || luminanceReduced
+            TimelineView(.animation(minimumInterval: 0.1, paused: still)) { context in
+                let t = context.date.timeIntervalSinceReferenceDate
+                let name = state.pngFrame(elapsed: t, reduceMotion: still) ?? first
+                let frame = PetFrame.at(t, state: state, reduceMotion: still)
+                Image(AmikaArt.has(name) ? name : first)
+                    .resizable()
+                    .scaledToFit()
+                    .scaleEffect(frame.scale)
+                    .offset(y: frame.bounce * size / 100)
+            }
+            .frame(width: size, height: size)
+            .accessibilityElement()
+            .accessibilityLabel(state.spokenLabel)
+            .accessibilityAddTraits(.isImage)
+            .accessibilityIdentifier("amikaFace")
+        } else {
+            AmikaFace(state: state, size: size)
+        }
+    }
+}
+
+enum AmikaArt {
+    /// True when the app's asset catalog has this image (none ship yet: generated art comes from another session).
+    static func has(_ name: String) -> Bool {
+        #if canImport(UIKit)
+        return UIImage(named: name) != nil
+        #else
+        return false
+        #endif
+    }
 }

@@ -26,6 +26,31 @@ struct PetStateTests {
         #expect(derive() == .idle)
     }
 
+    @Test func wakeWordGlowSitsBetweenOutcomeAndSleep() {
+        func armed(talk: PetTalkPhase = .none, jobs: PetJobs = PetJobs(), quiet: Bool = false, outcome: PetOutcome? = nil) -> PetState {
+            PetState.derive(talk: talk, jobs: jobs, approvals: 0, quietHours: quiet, lastOutcome: outcome, now: now, wakeWordArmed: true)
+        }
+        #expect(armed() == .listeningForWakeWord)
+        #expect(armed(quiet: true) == .listeningForWakeWord)  // mic armed: never drawn asleep
+        #expect(armed(outcome: PetOutcome(success: true, at: now)) == .happy)
+        #expect(armed(jobs: PetJobs(running: 1)) == .working)
+        #expect(armed(talk: .listening) == .listening)
+        #expect(PetLook.of(.listeningForWakeWord).extra == .softGlow && PetLook.of(.listening).extra == .earGlow)
+        #expect(PetState.derive(talk: TalkState.idle, quietHours: false, lastOutcome: nil, now: now, wakeWordArmed: true) == .listeningForWakeWord)
+    }
+
+    @Test func pngSeamFallsBackToTheDrawing() {
+        #expect(PetState.idle.pngAsset == "amika_idle" && PetState.waitingForYou.pngAsset == "amika_alert")
+        #expect(PetState.listeningForWakeWord.pngAsset == "amika_listening")
+        #expect(PetState.sleeping.pngAsset == nil && PetState.working.pngAsset == nil && PetState.sad.pngAsset == nil)
+        let names = Set(PetState.allCases.compactMap(\.pngAsset))
+        #expect(names == ["amika_idle", "amika_listening", "amika_thinking", "amika_talking", "amika_happy", "amika_alert"])
+        #expect(PetState.talking.pngFrame(elapsed: 0.1, reduceMotion: false) == "amika_talking")
+        #expect(PetState.talking.pngFrame(elapsed: 0.4, reduceMotion: false) == "amika_idle")
+        #expect(PetState.talking.pngFrame(elapsed: 0.4, reduceMotion: true) == "amika_talking")
+        #expect(PetState.sleeping.pngFrame(elapsed: 0.4, reduceMotion: false) == nil)
+    }
+
     @Test func outcomeLastsTenSeconds() {
         let at = now.addingTimeInterval(-9.9)
         #expect(derive(outcome: PetOutcome(success: true, at: at)) == .happy)
@@ -89,11 +114,12 @@ struct PetStateTests {
         #expect(PetLook.of(.happy).extra == .sparkle && PetLook.of(.sad).mouth == .frown)
         #expect(PetLook.of(.listening).extra == .earGlow && PetLook.of(.thinking).eyes == .lookUp)
         #expect(PetLook.of(.talking).mouth == .open && PetPalette.pink == "#FF6FAE")
+        #expect(PetPalette.iris == "#5DB8EC" && PetPalette.ribbon == "#A9DCF5")  // blue eyes, light-blue ribbons
     }
 
     @Test func stateNamesAreStableForTheWidgetsAndScreenshots() {
         #expect(PetState.allCases.map(\.rawValue) == ["idle", "listening", "thinking", "talking", "working", "waitingForYou",
-                                                     "happy", "sad", "sleeping"])
+                                                     "happy", "sad", "sleeping", "listeningForWakeWord"])
     }
 }
 

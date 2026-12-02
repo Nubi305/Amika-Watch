@@ -7,6 +7,7 @@ final class PhonePetUITests: XCTestCase {
         ("idle", "Amika"), ("listening", "Amika is listening"), ("thinking", "Amika is thinking"),
         ("talking", "Amika is talking"), ("working", "Amika is working"), ("waitingForYou", "Amika is waiting for you"),
         ("happy", "Amika is happy"), ("sad", "Amika is sad"), ("sleeping", "Amika is sleeping"),
+        ("listeningForWakeWord", "Amika is listening for her name"),
     ]
 
     func testEveryPetStateOnHome() {

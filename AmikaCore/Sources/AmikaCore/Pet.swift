@@ -6,14 +6,18 @@ import Foundation
 
 public enum PetState: String, Codable, Sendable, CaseIterable {
     case idle, listening, thinking, talking, working, waitingForYou, happy, sad, sleeping
+    /// Opt-in "Always Listening" is armed and she is waiting to hear her name: a soft glow, distinct from `listening`
+    /// (a turn in progress). Drawn here; the listening itself belongs to another piece.
+    case listeningForWakeWord
 
     /// How long happy/sad stays on after a turn or a job ends (V15_DESIGN section 8).
     public static let outcomeWindow: TimeInterval = 10
 
     /// V15_DESIGN section 8 precedence: waitingForYou > talking > listening > thinking > working > the last outcome
-    /// (happy/sad, for 10 s) > sleeping (quiet hours) > idle.
+    /// (happy/sad, for 10 s) > listeningForWakeWord > sleeping (quiet hours) > idle.
+    /// The wake-word glow outranks sleeping on purpose: while the mic is armed, she never looks asleep.
     public static func derive(talk: PetTalkPhase, jobs: PetJobs, approvals: Int, quietHours: Bool,
-                              lastOutcome: PetOutcome?, now: Date) -> PetState {
+                              lastOutcome: PetOutcome?, now: Date, wakeWordArmed: Bool = false) -> PetState {
         if approvals > 0 || jobs.needsYou > 0 { return .waitingForYou }
         switch talk {
         case .talking: return .talking
@@ -23,15 +27,16 @@ public enum PetState: String, Codable, Sendable, CaseIterable {
         }
         if jobs.running > 0 { return .working }
         if let lastOutcome, lastOutcome.isFresh(at: now) { return lastOutcome.success ? .happy : .sad }
+        if wakeWordArmed { return .listeningForWakeWord }
         if quietHours { return .sleeping }
         return .idle
     }
 
     /// Same, straight from the Watch's Talk state machine.
     public static func derive(talk: TalkState, jobs: PetJobs = PetJobs(), approvals: Int = 0, quietHours: Bool,
-                              lastOutcome: PetOutcome?, now: Date) -> PetState {
+                              lastOutcome: PetOutcome?, now: Date, wakeWordArmed: Bool = false) -> PetState {
         derive(talk: PetTalkPhase(talk), jobs: jobs, approvals: approvals, quietHours: quietHours,
-               lastOutcome: lastOutcome, now: now)
+               lastOutcome: lastOutcome, now: now, wakeWordArmed: wakeWordArmed)
     }
 
     /// The v1 avatar_state the Bridge sends, for screens that only have that (spec 4.5).
@@ -59,7 +64,28 @@ public enum PetState: String, Codable, Sendable, CaseIterable {
         case .happy: "Amika is happy"
         case .sad: "Amika is sad"
         case .sleeping: "Amika is sleeping"
+        case .listeningForWakeWord: "Amika is listening for her name"
         }
+    }
+
+    /// Watch PNG set (spec 4.5: amika_idle ... amika_alert) when the asset catalog has it; nil = no matching art,
+    /// draw her with AmikaFace instead (decision D-008: generated art may arrive; code-drawn Amika is the fallback).
+    public var pngAsset: String? {
+        switch self {
+        case .idle: "amika_idle"
+        case .listening, .listeningForWakeWord: "amika_listening"
+        case .thinking: "amika_thinking"
+        case .talking: "amika_talking"
+        case .happy: "amika_happy"
+        case .waitingForYou: "amika_alert"
+        case .working, .sad, .sleeping: nil
+        }
+    }
+
+    /// The PNG for this instant: talking swaps talking/idle every 0.3 s; still under Reduce Motion (spec 19.1).
+    public func pngFrame(elapsed: TimeInterval, reduceMotion: Bool) -> String? {
+        guard self == .talking, !reduceMotion else { return pngAsset }
+        return Int(elapsed / 0.3) % 2 == 0 ? "amika_talking" : "amika_idle"
     }
 
     /// A short status line for the Live Activity and the Smart Stack. Never message text (spec 17.7).
@@ -74,6 +100,7 @@ public enum PetState: String, Codable, Sendable, CaseIterable {
         case .happy: "Done!"
         case .sad: "That didn't work"
         case .sleeping: "Sleeping"
+        case .listeningForWakeWord: "Listening for \"Amika\""
         }
     }
 }
@@ -140,7 +167,7 @@ public enum PetMouth: String, Sendable, CaseIterable {
 }
 
 public enum PetExtra: String, Sendable, CaseIterable {
-    case none, zzz, gear, raisedHand, sparkle, earGlow, dots, soundWaves
+    case none, zzz, gear, raisedHand, sparkle, earGlow, dots, soundWaves, softGlow
 }
 
 public struct PetLook: Sendable, Equatable {
@@ -163,19 +190,27 @@ public struct PetLook: Sendable, Equatable {
         case .happy: PetLook(eyes: .happyArcs, mouth: .bigSmile, extra: .sparkle, blush: true, headTilt: 3)
         case .sad: PetLook(eyes: .droopy, mouth: .frown, extra: .none, blush: false, headTilt: 8)
         case .sleeping: PetLook(eyes: .closed, mouth: .small, extra: .zzz, blush: true, headTilt: 10)
+        case .listeningForWakeWord: PetLook(eyes: .open, mouth: .smile, extra: .softGlow, blush: true, headTilt: -2)
         }
     }
 }
 
 /// The palette of spec 19.1 plus Amika's own tones. Hex so it is testable without SwiftUI.
 public enum PetPalette {
-    public static let pink = "#FF6FAE"  // spec 19.1 Amika pink
-    public static let hair = "#FF6FAE"
-    public static let hairShade = "#D94A8C"
-    public static let skin = "#FFE3D6"
-    public static let eye = "#2B1530"
+    public static let pink = "#FF6FAE"  // spec 19.1 Amika pink: accents, Talk button
+    // Her own look, from OpenAmika's portrait (docs/images/amika-avatar.png, commit eaf2a641; decision D-008).
+    public static let hair = "#F7A8C4"  // pastel pink twin-tails
+    public static let hairShade = "#E07BA3"
+    public static let skin = "#FFE9DF"
+    public static let eye = "#2C3E73"  // dark lid line and pupil
+    public static let iris = "#5DB8EC"  // blue eyes
     public static let eyeShine = "#FFFFFF"
-    public static let blush = "#FF9CC6"
+    public static let blush = "#FFA3BE"
+    public static let blossom = "#FFE0EB"  // cherry-blossom hair ornaments
+    public static let blossomCenter = "#F27BA4"
+    public static let ribbon = "#A9DCF5"  // light-blue ribbons
+    public static let collarRed = "#D7334B"  // kimono-style collar
+    public static let collarWhite = "#FFFFFF"
     public static let accentGlow = "#8FE3FF"  // listening ear glow
     public static let gear = "#FFD60A"  // spec 19.1 yellow
     public static let sparkle = "#FFFFFF"
