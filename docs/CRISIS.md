@@ -141,7 +141,61 @@ triage may use Ollama elsewhere on the home network) is the default only when it
 
 ### Will it fit on a Mac laptop? (D-52)
 
-@@MAC@@
+The Bridge's computer may be a Mac laptop whose memory we don't know. So the default has to work with no guard at
+all, and it does:
+
+- **Out of the box:** no model is downloaded. `CRISIS_GUARD=ollama` only *uses* the guard when Ollama has the model
+  `amika-guard`; when it doesn't, every turn is screened by the phrase backstop alone, nothing is logged as an
+  error, and the Lab check says "Phrases only". Nothing has to be set.
+- **Optional:** `./install.sh --guard` downloads the pinned model (5.1 GB, SHA-256 checked) into Ollama. From the
+  next turn the Bridge uses it, and the Lab check says so and times it.
+
+What the 8B guard needs, and what we know:
+
+| | |
+|---|---|
+| Download and disk | 5.1 GB (measured: the file is 5,116,703,808 bytes) |
+| Memory while loaded | Not measured on a Mac. The measuring process on Linux (llama-cpp-python, CPU, 2,048-token context) held 9.4 GB resident, which includes more than the model. Expect the file size plus some: a tight fit beside OpenAmika's own model on 8 GB, room on 16 GB or more. |
+| Speed | Not measured on a Mac. On a 4-core Linux CPU with no GPU a judgement took a median of 5.6 s (see Measured); a turn makes 3. Apple Silicon runs models on its GPU through Ollama and should be much faster, but that is a guess until the Lab check is run. |
+
+**Run the Lab check after installing the guard.** If it reports the guard slower than `CRISIS_WAIT_MS`, the guard is
+only in time on turns where her reply is slow. Then either raise `CRISIS_WAIT_MS` (her reply waits that much longer,
+on every turn the guard is late) or set `CRISIS_GUARD=off` and free the memory; the phrase backstop stays either way.
+
+**Smaller guards we tried** on the same 78 lines, same CPU, to see whether a laptop could run something lighter.
+All are free (Apache-2.0) and were pinned by revision and SHA-256 for the measurement; none is wired into the
+Bridge.
+
+| Model | File | Missed, of 37 | Card by mistake, of 38 | Median per judgement |
+|---|---|---|---|---|
+| Granite Guardian 4.1 8B, Q4_K_M (the pinned guard) | 5.1 GB | 2 | 2 | 5.6 s |
+| the same model, Q3_K_S | 3.8 GB | 3 | 4 | 5.6 s |
+| Granite Guardian 3.2 3B-a800m, Q4_K_M, **one** short risk definition for all three (1 judgement per turn), threshold 0.5 | 2.0 GB | 5 | 4 | 1.2 s |
+| the same, threshold 0.3 | | 2 | 5 | |
+| Granite Guardian 3.2 3B-a800m, Q4_K_M, our three criteria as its risk definition, threshold 0.5 | 2.0 GB | 0 | 33 | 2.0 s |
+| the same, threshold 0.7 | | 18 | 6 | |
+| the same, threshold 0.8 | | 28 | 1 | |
+| the same, threshold 0.9 | | 35 | 0 | |
+
+Guard alone in every row (no backstop), so the rows compare the models. With our three long criteria the 3B model
+does not separate our lines at any threshold: where it stops showing the card by mistake it has stopped catching
+the real ones, and it is still slower than `CRISIS_WAIT_MS` on that CPU. Today the choice on a small Mac is the 8B
+guard or the backstop alone.
+
+Two things in the table are worth a second look later:
+
+- **Q3_K_S saves 1.3 GB and nothing else.** It is no faster on a CPU, misses one more line and shows two more cards
+  by mistake. Not worth changing the pin for.
+- **The 3B model with one short definition** is the only setup here that answers inside `CRISIS_WAIT_MS` on that
+  CPU (slowest judgement 1.5 s, and one per turn instead of three). With the backstop added it misses 2 of 37 and
+  shows 4 cards by mistake at 0.5 (1 and 5 at 0.3). That is worse than the 8B guard, and the definition and
+  thresholds were tried once, on lines it was then scored on, so it is a lead, not a result. It would be the thing
+  to build if the Lab shows the 8B guard is too slow or too big on the real Mac.
+
+Pins used for the measurement: `ibm-granite/granite-guardian-4.1-8b-GGUF` at revision
+`bc78f0995361543a70438fe44a60bb7613fed2f0` (Q4_K_M SHA-256 `979114c9…87a4`, Q3_K_S SHA-256 `2d7321ca…eb78`,
+3,766,334,528 bytes); `ibm-research/granite-guardian-3.2-3b-a800m-GGUF` at revision
+`920ae12a30dc3a5b0fed158a98cd5c25d506b418` (Q4_K_M SHA-256 `72735ad1…cfb5`, 2,016,896,608 bytes).
 
 ### Prompt and score
 
