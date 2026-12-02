@@ -1,0 +1,124 @@
+// The watchOS complication + Smart Stack card (spec 4.3, 17.7; steal list #7): Amika's face in every family.
+// Counts and first names only, never message text: timeline entries are stored on disk (spec 17.7).
+import SwiftUI
+import WidgetKit
+import AmikaCore
+
+struct PetEntry: TimelineEntry {
+    /// The lead's ComplicationEntry (hour label, counts, stale label) with Amika's state (AmikaCore PetComplication).
+    let pet: PetComplicationEntry
+    var date: Date { pet.date }
+}
+
+struct PetComplicationProvider: TimelineProvider {
+    func placeholder(in context: Context) -> PetEntry {
+        PetEntry(pet: PetComplication.placeholder(now: .now, calendar: .current, clock: .preferred()))
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (PetEntry) -> Void) {
+        let stored = PetStore.read()
+        guard !context.isPreview, stored?.snapshot.digest != nil else { return completion(placeholder(in: context)) }
+        completion(Self.timeline(now: .now, stored: stored).entries.first ?? placeholder(in: context))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<PetEntry>) -> Void) {
+        // Spec 17.7 via the lead's ComplicationTimeline: now + 24 tops of the hour, `.after(next hour)`.
+        let built = Self.timeline(now: .now, stored: PetStore.read())
+        completion(Timeline(entries: built.entries, policy: .after(built.reloadAfter)))
+    }
+
+    static func timeline(now: Date, stored: (snapshot: PetSnapshot, quietHours: QuietHours)?) -> (entries: [PetEntry], reloadAfter: Date) {
+        let built = PetComplication.timeline(stored?.snapshot, now: now, quietHours: stored?.quietHours ?? QuietHours(),
+                                             calendar: .current, clock: .preferred())
+        return (built.entries.map(PetEntry.init(pet:)), built.reloadAfter)
+    }
+}
+
+struct PetComplicationView: View {
+    let entry: PetEntry
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        content
+            .containerBackground(.clear, for: .widget)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(entry.pet.spokenSummary)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        let snap = entry.pet
+        switch family {
+        case .accessoryCircular:
+            // Spec 4.3: mini Amika + the count.
+            ZStack {
+                AccessoryWidgetBackground()
+                AmikaFace(state: snap.state, size: 40, animated: false).offset(y: snap.hasData && snap.needsReply > 0 ? -4 : 0)
+                if snap.hasData && snap.needsReply > 0 {
+                    Text(snap.circularText)
+                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        .padding(.horizontal, 4)
+                        .background(Capsule().fill(Color(amikaHex: "#FF453A")))
+                        .foregroundStyle(.white)
+                        .offset(y: 15)
+                        .widgetAccentable()
+                }
+            }
+        case .accessoryRectangular:
+            // The Smart Stack card: its own layout, not a stretched circle (spec 17.7).
+            HStack(spacing: 6) {
+                AmikaFace(state: snap.state, size: 46, animated: false)
+                VStack(alignment: .leading, spacing: 1) {
+                    // The lead's stale label ("2h ago") once the digest is older than one cycle: never stale as fresh.
+                    Text("\(snap.hourLabel) · Amika" + (snap.entry.staleLabel.map { " · \($0)" } ?? ""))
+                        .font(.system(.headline, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8).widgetAccentable()
+                    if !snap.hasData {
+                        Text("Open Amika on your Watch").font(.caption2).foregroundStyle(.secondary)
+                    } else if snap.needsReply > 0 {
+                        Text("\(snap.needsReply) need\(snap.needsReply == 1 ? "s" : "") you").font(.system(.body, design: .rounded))
+                        if !snap.names.isEmpty {
+                            Text(snap.names.prefix(2).joined(separator: ", ")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                    } else {
+                        Text(snap.approvals > 0 ? "\(snap.approvals) to approve" : "All caught up")
+                            .font(.system(.body, design: .rounded))
+                        Text(snap.state.shortLine).font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+        case .accessoryCorner:
+            // Spec 4.3: the time, and a dot when something needs a reply.
+            AmikaFace(state: snap.state, size: 30, animated: false)
+                .overlay(alignment: .topTrailing) {
+                    if snap.hasData && snap.showsDot {
+                        Circle().fill(Color(amikaHex: "#FF453A")).frame(width: 8, height: 8)
+                    }
+                }
+                // The lead's corner text: the entry's hour ("3pm"). Text(entry.date, style: .time) froze entry 0's
+                // build time for the whole hour (review 6).
+                .widgetLabel { Text(snap.entry.text(.corner)) }
+        default:
+            // accessoryInline: one line of text (spec 4.3 "Amika • 2 need reply").
+            Text(snap.hasData ? snap.inlineText : "Amika")
+        }
+    }
+}
+
+struct AmikaPetComplication: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: PetStore.complicationKind, provider: PetComplicationProvider()) { entry in
+            PetComplicationView(entry: entry)
+        }
+        .configurationDisplayName("Amika")
+        .description("Amika and who needs a reply.")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryCorner, .accessoryInline])
+    }
+}
+
+@main
+struct AmikaComplicationBundle: WidgetBundle {
+    var body: some Widget {
+        AmikaPetComplication()
+    }
+}

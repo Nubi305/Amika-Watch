@@ -46,13 +46,14 @@ struct HomeView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
                 }
-                Stage(art: "amika_idle") {
+                Stage(art: nil) {
                     VStack(spacing: AmikaSpacing.s) {
-                        Image(systemName: "person.crop.circle.fill").resizable().scaledToFit().frame(maxWidth: 140)
-                            .foregroundStyle(pink).accessibilityHidden(true)
+                        AmikaAvatar(state: model.petState, size: 220)
                         Text("Amika").amikaFont(AmikaType.phoneTitle).foregroundStyle(colors.text)
                     }
                 }
+                .onChange(of: model.petState, initial: true) { model.publishPet() }
+                PetCycleButton()
                 if let line = model.chat.last(where: \.fromAmika) {
                     ChatBubble(text: line.text, fromAmika: true, time: line.at)
                 } else {
@@ -324,10 +325,12 @@ struct PhoneSettingsView: View {
                         model.saveConnection()
                         Task { await model.testConnection() }
                     }
-                    LabeledContent("Bridge", value: model.bridgeStatus)
-                    LabeledContent("OpenAmika", value: model.openAmikaStatus)
+                    // Title over value, so a long status never squeezes the title at large text sizes; no row
+                    // icons here, which the audit flagged as only partly scaling (D-25).
+                    StatusRow(title: "Bridge", value: model.bridgeStatus)
+                    StatusRow(title: "OpenAmika", value: model.openAmikaStatus)
                     if let warning = model.urlWarning {
-                        Text("\(Image(systemName: "exclamationmark.triangle.fill")) \(warning)").font(.footnote)
+                        Text(warning).font(.footnote).foregroundStyle(.primary)
                     }
                     NavigationLink { PairingView(model: model) } label: { Text("Pair Bridge").font(.body) }
                         .accessibilityIdentifier("pairBridgeButton")
@@ -378,5 +381,19 @@ struct PhoneSettingsView: View {
             .amikaScreenBackground()
             .navigationTitle("Settings")
         }
+    }
+}
+
+/// A Settings status line: title over value, both scaling with Dynamic Type, read as one element.
+private struct StatusRow: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            Text(value).font(.subheadline).foregroundStyle(.primary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

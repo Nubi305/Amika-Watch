@@ -1,4 +1,5 @@
 // NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Verify with xcodebuild on a Mac.
+import ActivityKit
 import AVFoundation
 import Foundation
 import Observation
@@ -111,6 +112,8 @@ final class PhoneModel {
                 digest = fresh
                 digestETag = etag
                 digestError = nil
+                petDigestAt = Date()
+                publishPet()
                 connectivity.pushDigest(DigestPush(id: UUID().uuidString, digest: fresh, timestamp: Date().timeIntervalSince1970))
             case .notModified:
                 break
@@ -183,12 +186,14 @@ final class PhoneModel {
                                 at: Date().timeIntervalSince1970)
             assemblers[chunk.id] = entry
             if chunk.isFinal { lab.talkMark(chunk.id, "received") }
+            petAudioArrived()
             checkAssemblers()
         case .textRequest(let request):
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date()))
             Task { await answerText(id: request.id, sessionId: request.sessionId, text: request.text) }
         case .talkInterrupted(let id, _):
             assemblers[id] = nil
+            petCancelled()
         case .digestRequest:
             Task { await refreshDigest() }
         case .replyRequest(let ask):
@@ -234,6 +239,7 @@ final class PhoneModel {
             case .timedOut:
                 assemblers[id] = nil
                 connectivity.send(.talkTimeout(id: id, timestamp: now))
+                petCancelled()
             }
         }
     }
@@ -248,6 +254,7 @@ final class PhoneModel {
     private func answerAudio(id: String, sessionId: String, pcm: Data) async {
         // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
         if case .lite(let why) = await liteRoute() { await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why); return }
+        petWaitingOnBridge()
         let decision: TurnDecision
         var original: TalkResponse?  // what the Watch got before lite: relayed unchanged when lite can't run
         do {
@@ -309,6 +316,8 @@ final class PhoneModel {
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode))
         lab.talkMark(id, "reply_sent")
         defer { lab.talkRelayed(id) }
+        petReplied(mood: AvatarState(bridge: reply.avatarState),
+                   speakingFor: Double(reply.audio?.count ?? 0) / Double(AudioFormat.bytesPerSecond))
         let chunks = AudioChunker.split(reply.audio ?? Data())
         let total = chunks.count
         let now = Date().timeIntervalSince1970
@@ -359,6 +368,20 @@ final class PhoneModel {
             return ""
         }
     }
+
+    // MARK: - Amika Pet (pet piece; logic in Pet/PhonePet.swift)
+
+    /// Helper jobs and pending approvals, set by the jobs/approvals piece once it lands.
+    var petJobs = PetJobs()
+    var petApprovals = 0
+    /// The Watch Talk turn as the iPhone sees it (AmikaCore PetPhoneTurn).
+    var petPhone = PetPhoneTurn()
+    var petOutcome: PetOutcome?
+    var petClock = Date()
+    @ObservationIgnored var petReloadGuard = ComplicationReloadGuard()
+    @ObservationIgnored var petDigestAt = Date()
+    @ObservationIgnored var petActivity: Activity<AmikaPetAttributes>?
+    @ObservationIgnored var petActivityContent: PetActivityContent?
 }
 
 // MARK: - Lite Amika (docs/LITE.md)
