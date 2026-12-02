@@ -53,15 +53,10 @@ final class MicRecorder: @unchecked Sendable {
         let ratio = output.sampleRate / buffer.format.sampleRate
         let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32
         guard let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity) else { return }
-        var fed = false
+        let input = OneShotInput(buffer)
         var error: NSError?
-        converter.convert(to: converted, error: &error) { _, status in
-            if fed { status.pointee = .noDataNow; return nil }
-            fed = true
-            status.pointee = .haveData
-            return buffer
-        }
-        guard error == nil, let samples = converted.int16ChannelData?[0], converted.frameLength > 0 else { return }
+        let status = converter.convert(to: converted, error: &error) { _, inputStatus in input.take(inputStatus) }
+        guard status != .error, error == nil, let samples = converted.int16ChannelData?[0], converted.frameLength > 0 else { return }
         let count = Int(converted.frameLength)
         let bytes = Data(bytes: samples, count: count * 2)
         var peak: Int32 = 0
@@ -85,6 +80,26 @@ final class MicRecorder: @unchecked Sendable {
         }
         for chunk in ready { onChunk?(Data(chunk)) }
         if silent { onSilence?() }
+    }
+}
+
+/// Hands the converter one buffer, then "no data now". A class, because the converter's input block may not
+/// capture and mutate a local variable under Swift 6.
+private final class OneShotInput: @unchecked Sendable {
+    private var buffer: AVAudioPCMBuffer?
+
+    init(_ buffer: AVAudioPCMBuffer) {
+        self.buffer = buffer
+    }
+
+    func take(_ status: UnsafeMutablePointer<AVAudioConverterInputStatus>) -> AVAudioBuffer? {
+        guard let buffer else {
+            status.pointee = .noDataNow
+            return nil
+        }
+        self.buffer = nil
+        status.pointee = .haveData
+        return buffer
     }
 }
 

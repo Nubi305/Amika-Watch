@@ -1,8 +1,11 @@
-// NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Run: xcodebuild test -scheme AmikaPhone -destination 'platform=iOS Simulator,name=iPhone 17'
+// Runs on the macOS CI runner (.github/workflows/ci.yml); not compiled in the Linux container.
 import XCTest
 
-/// Spec 17.11: "Open Phone app, tap Look, verify LookView appears."
+/// Spec 17.11: "Open Phone app, tap Look, verify LookView appears." Spec 19.5: screenshot every screen.
+/// Spec 16.9: accessibility must pass, checked with Apple's own audit.
 final class LookUITests: XCTestCase {
+    private let tabs = ["Amika", "Chat", "Digest", "Camera", "Settings"]
+
     func testCameraTabShowsLookNow() {
         let app = XCUIApplication()
         app.launch()
@@ -11,11 +14,26 @@ final class LookUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Amika hasn't looked yet - Tap Look Now"].exists)
     }
 
-    func testAllFiveScreensExist() {
+    func testAllFiveScreensExistAndAreScreenshotted() {
         let app = XCUIApplication()
         app.launch()
-        for tab in ["Amika", "Chat", "Digest", "Camera", "Settings"] {
-            XCTAssertTrue(app.tabBars.buttons[tab].exists, "missing tab \(tab)")
+        for tab in tabs {
+            let button = app.tabBars.buttons[tab]
+            XCTAssertTrue(button.exists, "missing tab \(tab)")
+            button.tap()
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "phone-\(tab.lowercased())"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+    }
+
+    func testAccessibilityAuditOnEveryScreen() throws {
+        let app = XCUIApplication()
+        app.launch()
+        for tab in tabs {
+            app.tabBars.buttons[tab].tap()
+            try app.performAccessibilityAudit()
         }
     }
 }
