@@ -8,7 +8,7 @@ import Foundation
 /// The sound of one hourly notification.
 public enum HourlySound: Sendable, Equatable {
     /// No sound and no haptic: the hour is silent (quiet hours, Focus, snoozed...). Not scheduled at all.
-    case none
+    case silent
     /// The system notification sound, which brings the system's notification haptic with it.
     case systemDefault
     /// Her voice: a clip file in the app's Library/Sounds, played by the system at delivery. iPhone only: watchOS has

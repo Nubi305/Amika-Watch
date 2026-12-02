@@ -77,6 +77,10 @@ extension PhoneConnectivityManager: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { deliver(userInfo) }
 
     nonisolated private func deliver(_ dictionary: [String: Any]) {
+        if let report = WatchStateReport(dictionary: dictionary) {  // hourly: charging = off the wrist (docs/HOURLY.md)
+            Task { @MainActor in HourlyClipRenderer.shared.watchReported(report) }
+            return
+        }
         guard let message = WCMessage(dictionary: dictionary) else { return }
         Task { @MainActor in self.received(message) }
     }

@@ -249,9 +249,11 @@ final class WatchViewModel {
             digestUpdatedAt = Date()
             saveCache()
             if push.needsReplyCount > hadNeeds { Haptics.play(.alert, enabled: settings.haptics) }
+            Task { await HourlyScheduler.shared.replan() }  // hourly: the next lines say the new digest
         case .settings(let sync):
             settings = sync.settings
             UserDefaults.standard.set(message.dictionary(), forKey: Keys.settings)
+            Task { await HourlyScheduler.shared.replan() }  // hourly: quiet hours and toggles may have changed
         case .replyResult(let r):
             Haptics.play(r.success ? .success : .failure, enabled: settings.haptics)
             banner = r.success ? "Sent" : "Not sent - \(r.error)"
@@ -287,4 +289,28 @@ final class WatchViewModel {
     }
 
     private var now: TimeInterval { Date().timeIntervalSince1970 }
+}
+
+// MARK: - hourly (docs/HOURLY.md), appended by the hourly piece
+
+extension WatchViewModel {
+    /// Hands the hourly scheduler what it plans from and books the first background refresh.
+    func startHourly() {
+        let scheduler = HourlyScheduler.shared
+        scheduler.inputs = { [weak self] in
+            guard let self else { return (AmikaSettings(), nil) }
+            let snapshot = self.digest.map {
+                HourlyDigestSnapshot(digestId: $0.digestId, needsReply: $0.needsReplyCount, summary: $0.summary,
+                                     fetchedAt: self.digestUpdatedAt ?? .distantPast)
+            }
+            return (self.settings, snapshot)
+        }
+        scheduler.onOpenDigest = { [weak self] in self?.refreshDigest() }
+        scheduler.scheduleNextRefresh()
+        guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
+        Task {
+            await scheduler.requestPermission()
+            await scheduler.replan()
+        }
+    }
 }

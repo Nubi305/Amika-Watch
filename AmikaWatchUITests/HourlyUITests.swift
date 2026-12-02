@@ -1,0 +1,22 @@
+// Runs on the macOS CI runner (.github/workflows/ci.yml); not compiled in the Linux container.
+import XCTest
+
+/// docs/HOURLY.md: the Watch's scheduled hourly notifications, as planned by AmikaCore HourlyRuntime, in
+/// -AmikaUITest mode with a fixed clock (Dec 1, 3:45pm New York, 2 need reply). 4pm-10pm tap, quiet hours
+/// 11pm-7am get nothing, 7am resumes. The notifications themselves at :00 are a device check (not measured here).
+final class HourlyUITests: XCTestCase {
+    func testScheduledHourlyList() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaHourlyList"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
+        let first = app.descendants(matching: .any)["hourlySlot-0"]
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
+        XCTAssertTrue(first.label.contains("It's 4pm. You have 2 that need you: Sarah about dinner"), first.label)
+        XCTAssertTrue(app.descendants(matching: .any)["hourlySlot-1"].label.contains("It's 5pm"))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "watch-hourly-schedule"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
