@@ -10,6 +10,7 @@ final class PhoneLabUITests: XCTestCase {
         "digest_fetch", "look_end_to_end",
         "battery_watch", "battery_phone", "battery_watch_extra_4h", "battery_phone_extra_4h", "battery_watch_8h",
         "wake_word_test", "wake_false", "mcp_read",
+        "alive_frame_watch", "alive_cpu_watch", "alive_frame_phone", "alive_cpu_phone",
     ]
 
     private func openLab() -> XCUIApplication {

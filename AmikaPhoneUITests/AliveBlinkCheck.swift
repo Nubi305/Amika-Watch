@@ -61,12 +61,14 @@ enum AliveBlinkCheck {
         // Face frame in screenshot pixels.
         let k = CGFloat(first.width) / max(1, window.width)
         let frame = face.frame
-        let box = CGRect(x: (frame.minX - window.minX) * k, y: (frame.minY - window.minY) * k,
-                         width: frame.width * k, height: frame.height * k).integral
-            .intersection(CGRect(x: 0, y: 0, width: first.width, height: first.height))
+        // The whole face (it may run past the screen's edge on a small Watch): the eye region comes from it, the
+        // pixels compared are only those on screen.
+        let faceBox = CGRect(x: (frame.minX - window.minX) * k, y: (frame.minY - window.minY) * k,
+                          width: frame.width * k, height: frame.height * k)
+        let box = faceBox.integral.intersection(CGRect(x: 0, y: 0, width: first.width, height: first.height))
         XCTAssertFalse(box.isEmpty, "face is off screen: \(frame)")
-        let eyeBox = CGRect(x: box.minX + eyes.minX * box.width, y: box.minY + eyes.minY * box.height,
-                            width: eyes.width * box.width, height: eyes.height * box.height)
+        let eyeBox = CGRect(x: faceBox.minX + eyes.minX * faceBox.width, y: faceBox.minY + eyes.minY * faceBox.height,
+                            width: eyes.width * faceBox.width, height: eyes.height * faceBox.height)
 
         var changedPairs = 0
         var outside: [(Int, Int, Int)] = []
@@ -82,7 +84,7 @@ enum AliveBlinkCheck {
             }
             if changed > 0 { changedPairs += 1 }
         }
-        print("ALIVE-BLINK [\(name)] face=\(box) eyes=\(eyeBox) changed pairs=\(changedPairs)/\(images.count - 1) outside=\(outside.count)")
+        print("ALIVE-BLINK [\(name)] face=\(faceBox) on screen=\(box) eyes=\(eyeBox) changed pairs=\(changedPairs)/\(images.count - 1) outside=\(outside.count)")
         XCTAssertGreaterThan(changedPairs, 0, "no blink seen in \(images.count) screenshots")
         XCTAssertTrue(outside.isEmpty, "pixels changed outside the eye region: \(outside)")
     }
