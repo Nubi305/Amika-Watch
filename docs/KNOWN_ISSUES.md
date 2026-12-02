@@ -16,10 +16,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   for Windows and Amika's art loaded from your PC are in progress. A CI-built app has no private art (D-009), so until
   then it shows the drawn face.
 - **Your Mac (D-61):** a 15-inch 2019 MacBook Pro cannot run macOS Tahoe, so Xcode 26.3 is the newest Xcode it runs.
-  The apps build with it (CI uses the same Xcode). Your iPhone is on iOS 26.1 and your Watch on watchOS 26.1 (user,
-  2026-12-02): both are at or below Xcode 26.3's 26.2 SDKs and above the apps' 26.0 minimum, so Xcode 26.3 should
-  install to them; not measured on the devices. If either is updated past what Xcode 26.3 supports (26.4 or later,
-  or 27), that may stop working: not measured, so keep automatic updates off until the apps are installed. Her brain
+  The apps build with it (CI uses the same Xcode). Your iPhone is an iPhone 17 Pro Max on iOS 27 (user, 2026-12-02:
+  "iOS 27.2.1 (24B156)"; an earlier note said 26.1). Apps built with the 26.2 SDK run on iOS 27. Installing from
+  Xcode 26.3 onto an iOS 27 iPhone is not supported by Apple; reports found on 2026-12-02 say installing and
+  launching work and debugging does not. Not measured: the device-day piece (docs/briefs/device-day.md) is making
+  the install path not need a debugger and adding a second way (the CI-built .ipa signed on the Mac). Your Watch was
+  said to be on watchOS 26.1; if it is on 27 the same question applies. Her brain
   on an Intel Mac runs on the CPU only (Ollama has no GPU support there). Measured on GitHub's Intel Mac runner (4
   cores, 14 GB; your Mac has 6 cores and is not measured): a reply from gemma3:4b takes about 8 s (run 46958678644);
   Kokoro speaks faster than real time (0.74) with the first sound after 1.4 s; her own voice on the CPU is 1.5 to 3.8
