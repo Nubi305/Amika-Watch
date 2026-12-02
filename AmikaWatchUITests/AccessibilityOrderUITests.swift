@@ -36,17 +36,18 @@ final class AccessibilityOrderUITests: XCTestCase {
         }
     }
 
-    func testHomeAtTheLargestTextSize() {
+    @MainActor func testHomeAtTheLargestTextSize() {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
         let talk = app.buttons["Talk, double-tap to talk to Amika"].firstMatch
         XCTAssertTrue(talk.waitForExistence(timeout: 10))
-        for _ in 0..<6 where !talk.isHittable { app.swipeUp() }
+        // The Digital Crown, not a swipe: a swipe from mid-screen starts on Amika's hold-to-talk area, which takes it.
+        for _ in 0..<6 where !talk.isHittable { scroll() }
         XCTAssertTrue(talk.isHittable, "Talk must be reachable by scrolling at the largest text size")
         let settings = app.buttons["Settings"].firstMatch
-        for _ in 0..<8 where !settings.isHittable { app.swipeUp() }
+        for _ in 0..<8 where !settings.isHittable { scroll() }
         XCTAssertTrue(settings.isHittable, "the Home buttons must be reachable by scrolling at the largest text size")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "watch-home-axxxl"
@@ -54,5 +55,9 @@ final class AccessibilityOrderUITests: XCTestCase {
         add(shot)
         settings.tap()
         XCTAssertTrue(app.navigationBars.buttons.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor private func scroll() {
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)
     }
 }

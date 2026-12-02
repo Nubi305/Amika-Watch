@@ -39,3 +39,8 @@ art/private/
 
 # Personal signing values (docs/BUILD_ON_MAC.md)
 Config/Local.xcconfig
+
+# uv and WinSW downloaded by the installers (pinned, SHA-256 checked)
+.tools/
+# Lite Amika voice/VAD models the Bridge fetched (bridge/model_files.py): ~96 MB, re-fetched on demand
+amika-watch-bridge/models/

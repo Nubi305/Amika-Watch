@@ -8,7 +8,7 @@ import check_guards as g
 
 ROOT = Path(__file__).resolve().parents[2]
 COPY = ["AmikaWatch", "AmikaComplication", "Shared", "AmikaPhone", "AmikaWidgets", "AmikaCore/Sources",
-        "AmikaCore/Package.swift", "Config", "project.yml", "amika-watch-bridge/bridge", "amika-watch-bridge/main.py",
+        "AmikaCore/Package.swift", "AmikaVoiceKit/Package.swift", "Config", "project.yml", "amika-watch-bridge/bridge", "amika-watch-bridge/main.py",
         "amika-watch-bridge/requirements.txt", "amika-watch-bridge/requirements-dev.txt"]
 
 
@@ -127,6 +127,12 @@ def test_a_remote_package_in_project_yml_fails(repo):
 def test_a_remote_package_in_package_swift_fails(repo):
     edit(repo, "AmikaCore/Package.swift", "targets:", 'dependencies: [.package(url: "https://example.com/x.git", from: "1.0.0")],\n    targets:')
     assert any("Package.swift" in p for p in g.no_remote_packages_or_analytics(repo))
+
+
+def test_fluidaudio_is_allowed_only_with_an_exact_pin(repo):
+    assert g.no_remote_packages_or_analytics(repo) == []
+    edit(repo, "AmikaVoiceKit/Package.swift", 'exact: "0.18.5"', 'from: "0.18.5"')
+    assert any("must be pinned with exact:" in p for p in g.no_remote_packages_or_analytics(repo))
 
 
 def test_an_analytics_import_fails(repo):

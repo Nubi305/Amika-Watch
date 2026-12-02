@@ -21,7 +21,9 @@ APP_DIRS = ["AmikaPhone", "AmikaWatch", "AmikaComplication", "AmikaWidgets", "Sh
 SWIFT_DIRS = APP_DIRS + ["AmikaCore/Sources"]
 
 # Remote Swift packages allowed by name (spec 17.2: pinned, reviewed). Empty today; lite may add FluidAudio later.
-ALLOWED_REMOTE_PACKAGES: set[str] = set()
+# Remote packages by URL, each pinned with `exact:` (spec 17.2). FluidAudio: Lite's voice and VAD, behind the
+# AmikaVoiceKit wrapper (docs/LITE.md, docs/REUSE.md).
+ALLOWED_REMOTE_PACKAGES: set[str] = {"https://github.com/FluidInference/FluidAudio.git"}
 
 # docs/LITE.md: Lite Amika's on-device prompt is the one documented exception to "no own persona prompt" (spec 18.2).
 PERSONA_PROMPT_FILES = {"AmikaCore/Sources/AmikaCore/LiteMode.swift", "AmikaPhone/Services/LiteAmika.swift",
@@ -262,7 +264,8 @@ def no_remote_packages_or_analytics(root: Path) -> list[str]:
         block = re.search(r"^packages:\n((?:[ \t]+.*\n|\n)*)", text, re.M)
         if block:
             for m in re.finditer(r"^  (\w[\w-]*):\n((?:    .*\n)*)", block.group(1), re.M):
-                if re.search(r"^\s+url:", m.group(2), re.M) and m.group(1) not in ALLOWED_REMOTE_PACKAGES:
+                url = re.search(r"^\s+url:\s*(\S+)", m.group(2), re.M)
+                if url and url.group(1) not in ALLOWED_REMOTE_PACKAGES:
                     problems.append(f"project.yml: remote package {m.group(1)} is not in ALLOWED_REMOTE_PACKAGES (spec 17.2)")
         for m in ANALYTICS.finditer(text):
             problems.append(f"project.yml:{line_of(text, m.start())}: {m.group(0)} (no analytics or crash SDK, spec 16.12-c)")
@@ -271,9 +274,12 @@ def no_remote_packages_or_analytics(root: Path) -> list[str]:
             continue
         code = lex_swift(pkg.read_text()).code
         raw = pkg.read_text()
-        for m in re.finditer(r"\.package\(\s*(?:name:\s*\"(\w+)\"\s*,\s*)?url:", raw):
-            if (m.group(1) or "?") not in ALLOWED_REMOTE_PACKAGES:
-                problems.append(f"{rel(root, pkg)}:{line_of(raw, m.start())}: remote package (spec 17.2)")
+        for m in re.finditer(r"\.package\(\s*(?:name:\s*\"\w+\"\s*,\s*)?url:\s*\"([^\"]*)\"([^)]*)", raw):
+            where = f"{rel(root, pkg)}:{line_of(raw, m.start())}"
+            if m.group(1) not in ALLOWED_REMOTE_PACKAGES:
+                problems.append(f"{where}: remote package {m.group(1)} is not in ALLOWED_REMOTE_PACKAGES (spec 17.2)")
+            elif not re.match(r"\s*,\s*exact:", m.group(2)):
+                problems.append(f"{where}: remote package {m.group(1)} must be pinned with exact: (spec 17.2)")
         for m in ANALYTICS.finditer(code):
             problems.append(f"{rel(root, pkg)}:{line_of(code, m.start())}: {m.group(0)} (spec 16.12-c)")
     for f in swift_files(root, SWIFT_DIRS):

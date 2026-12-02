@@ -24,7 +24,7 @@ it also expects the real repository to pass. A guard that fails names the file, 
 | `no_network_on_watch` | 2.2, 22.1-a | `URLSession*`, `NWConnection`/`NWBrowser`/`NWListener`/`NWPathMonitor`, a WebSocket task, AmikaCore's `BridgeClient`/`URLSessionTransport`/`Pairer`, or an `http(s)://` string in a Watch target. The Watch talks only through WatchConnectivity. AmikaCore itself holds the iPhone's network code and is linked into the Watch, so the guard checks what the Watch targets *use* |
 | `no_keys_on_watch` | 7, 13.12b, 20.4 | `apiKey`/`api_key`, `X-API-Key`, `SecItem*`, `kSec*` or `Keychain*` in a Watch target |
 | `no_keys_in_wc_messages` | 7, 20.4 | Any `WCMessage` case, or any AmikaCore type it carries (walked recursively), has a field or wire key named like a key, token, secret, password, credential, bearer or cookie |
-| `no_remote_packages_or_analytics` | 17.2, 16.12-c | A `url:` package in `project.yml` or `.package(url:` in a `Package.swift` not in `ALLOWED_REMOTE_PACKAGES` (empty today; lite adds FluidAudio there when it lands), an analytics or crash SDK name (Firebase, Crashlytics, Sentry, Mixpanel, ...) in project.yml, Package.swift or a Swift `import`, or one in the Bridge's requirements |
+| `no_remote_packages_or_analytics` | 17.2, 16.12-c | A `url:` package in `project.yml` or `.package(url:` in a `Package.swift` not in `ALLOWED_REMOTE_PACKAGES` (by URL: FluidAudio only, Lite's voice behind `AmikaVoiceKit`, docs/LITE.md) or not pinned with `exact:`, an analytics or crash SDK name (Firebase, Crashlytics, Sentry, Mixpanel, ...) in project.yml, Package.swift or a Swift `import`, or one in the Bridge's requirements |
 | `no_push_entitlement` | 18.6, D-005 | `aps-environment` in any `.entitlements` file or project.yml |
 | `wc_send_has_error_handler` | 22.5-g | A `.sendMessage(` / `.sendMessageData(` call with no error handler, `errorHandler: nil`, or an empty one (`{ _ in }`) |
 | `wc_channels` | 22.1-d/e | `digest_push` handed to anything but `transferUserInfo`, settings to anything but `updateApplicationContext`, `updateApplicationContext` carrying anything but settings, or the iPhone's digest/settings send no longer found |
@@ -73,7 +73,7 @@ naming the SPEC_STATUS row, not a red test; the skip text says what is missing.
 | `AmikaWatchUITests/WatchReplyUITests.swift` | Digest -> thread -> Send -> "Yes" -> queued for the iPhone | 23.1-j, 13.4, 18.3 | Skips: the Watch gets its digest only from the iPhone |
 | `AmikaWatchUITests/TalkStopUITests.swift` | Talk -> Listening -> Stop -> "Tap to Talk" -> Back -> Home | 13.10, 4.6 | Runs |
 | `AmikaWatchUITests/PhoneUnreachableUITests.swift` | Without `-AmikaUITest` (no iPhone): Look Now says the phone is needed | 16.10, 22.5 | Runs (skips if a system prompt hides Home) |
-| `AmikaWatchUITests/AccessibilityOrderUITests.swift` | VoiceOver order on Home: time, Talk, Digest, Look, Settings; Home at the largest text size | 16.9, 19.5, 21.7 | Runs |
+| `AmikaWatchUITests/AccessibilityOrderUITests.swift` | VoiceOver order on Home: time, Talk, Digest, Look, Settings; Home at the largest text size, scrolled with the Digital Crown (a swipe from mid-screen lands on the hold-to-talk area) | 16.9, 19.5, 21.7 | Runs |
 
 Not covered by a UI test yet: no internet and a hung Bridge (iPhone-side states with no launch seam), the
 complication, widget and Live Activity rendering (lead, SPEC_STATUS 2.18), the Watch `.app` size (installer's

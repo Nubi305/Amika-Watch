@@ -19,6 +19,9 @@ struct HoldToTalkArea<Content: View>: View {
         let mode = model.settings.talkMode
         VStack(spacing: 4) {
             content()
+            if case .listening = model.talk.state {
+                MicLevelBar(level: model.micLevel)
+            }
             Text(hint(mode))
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(model.isHolding ? Color.pink : Color.secondary)
@@ -78,5 +81,21 @@ extension TalkState {
     var isListeningState: Bool {
         if case .listening = self { return true }
         return false
+    }
+}
+
+/// The mic level while listening (VoiceActivity: still for the first second, so the start-of-turn click doesn't jump it).
+struct MicLevelBar: View {
+    let level: Double
+
+    var body: some View {
+        Capsule()
+            .fill(Color.secondary.opacity(0.3))
+            .frame(width: 60, height: 4)
+            .overlay(alignment: .leading) {
+                Capsule().fill(Color.pink).frame(width: 60 * min(max(level, 0), 1), height: 4)
+            }
+            .animation(.linear(duration: 0.1), value: level)
+            .accessibilityHidden(true)  // the hold area's label already says she is listening
     }
 }
