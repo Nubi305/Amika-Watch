@@ -61,3 +61,4 @@ FEATURES: list[str] = [
 ]
 # Lite Amika (docs/LITE.md): the short persona summary the iPhone caches for its on-device fallback.
 FEATURES.append("bridge.persona_cache")
+FEATURES.append("bridge.lite_history")  # POST /chat/history: lite turns join M4's history (docs/LITE.md)

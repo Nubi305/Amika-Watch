@@ -70,7 +70,7 @@ struct ChatView: View {
                 if !model.liteDraft.isEmpty {
                     HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft) }
                 }
-                if let reason = model.liteSwitch.reason { Text(reason.banner).font(.footnote).fixedSize(horizontal: false, vertical: true) }
+                if model.showsLite, let reason = model.liteSwitch.reason { Text(reason.banner).font(.footnote).fixedSize(horizontal: false, vertical: true) }
             }
             .navigationTitle("Chat")
         }

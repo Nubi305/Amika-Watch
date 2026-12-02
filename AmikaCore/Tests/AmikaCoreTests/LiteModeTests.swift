@@ -7,7 +7,7 @@ struct LiteSwitchTests {
     @Test func startsFullAndAsksTheBridge() {
         let s = LiteSwitch()
         #expect(s.mode == .full && s.reason == nil)
-        #expect(s.route(now: 0) == .bridge(timeout: LiteSwitch.bridgeTimeout))
+        #expect(s.route(now: 0, liteCanRun: true) == .bridge(timeout: LiteSwitch.bridgeTimeout))
     }
 
     @Test func bridgeDownAnswersThatSameTurnInLite() {
@@ -15,9 +15,38 @@ struct LiteSwitchTests {
         do { let ok = s.record(.unreachable, now: 100) == .answerInLite(.pcAsleep); #expect(ok) }
         #expect(s.mode == .lite && s.reason == .pcAsleep)
         // The next turns go straight to lite (no 10 s wait on a sleeping PC)...
-        #expect(s.route(now: 110) == .lite(.pcAsleep))
-        // ...until it is time to look again, with a short timeout.
-        #expect(s.route(now: 100 + LiteSwitch.probeInterval) == .probeBridgeThenLite(timeout: LiteSwitch.probeTimeout))
+        #expect(s.route(now: 110, liteCanRun: true) == .lite(.pcAsleep))
+        // ...until it is time to look again: /health with a short timeout, not a whole turn.
+        #expect(s.route(now: 100 + LiteSwitch.probeInterval, liteCanRun: true) == .probeHealthFirst(timeout: LiteSwitch.probeTimeout))
+    }
+
+    // Review B2: without a working lite on this iPhone, a failure must not stop the next turns from trying the Bridge.
+    @Test func whenLiteCannotRunEveryTurnTriesTheBridge() {
+        var s = LiteSwitch()
+        s.record(.unreachable, now: 0)
+        #expect(s.route(now: 20, liteCanRun: false) == .bridge(timeout: LiteSwitch.bridgeTimeout))
+        s.recordHealth(reachable: false, openamika: nil, now: 30)  // one failed 5-minute poll
+        #expect(s.route(now: 31, liteCanRun: false) == .bridge(timeout: LiteSwitch.bridgeTimeout))
+        #expect(s.route(now: 31, liteCanRun: true) == .lite(.pcAsleep))
+        // ...and Chat/Settings don't claim lite is on.
+        #expect(!s.showsLite(liteCanRun: false) && s.showsLite(liteCanRun: true))
+    }
+
+    // Review B3: the way back probes /health with 3 s; the turn itself then gets the normal timeout.
+    @Test func theWayBackProbesHealthThenSendsTheTurnWithTheFullTimeout() {
+        var s = LiteSwitch()
+        s.record(.unreachable, now: 0)
+        let probe = s.route(now: 60, liteCanRun: true)
+        #expect(probe == .probeHealthFirst(timeout: 3))
+        // The PC is back: the turn goes to the Bridge with 10 s, never 3 s.
+        do { let ok = s.recordHealth(reachable: true, openamika: "up", now: 60.4); #expect(ok) }
+        #expect(s.route(now: 60.4, liteCanRun: true) == .bridge(timeout: LiteSwitch.bridgeTimeout))
+        // Still asleep: lite answers this turn, and the next probe is a minute later.
+        var t = LiteSwitch()
+        t.record(.unreachable, now: 0)
+        t.recordHealth(reachable: false, openamika: nil, now: 63)
+        #expect(t.route(now: 63, liteCanRun: true) == .lite(.pcAsleep))
+        #expect(t.route(now: 123, liteCanRun: true) == .probeHealthFirst(timeout: 3))
     }
 
     @Test func openAmikaDownReplacesAmikaIsSleeping() {
@@ -69,7 +98,7 @@ struct LiteSwitchTests {
         var s = LiteSwitch()
         s.record(.unreachable, now: 0)
         s.record(.unreachable, now: 60)  // the probe failed
-        #expect(s.route(now: 90) == .lite(.pcAsleep))
+        #expect(s.route(now: 90, liteCanRun: true) == .lite(.pcAsleep))
     }
 
     @Test func oldFallbackTextsStayForWhenLiteIsUnavailable() {
@@ -233,6 +262,25 @@ struct LiteClientTests {
         #expect(transport.sent.first?.timeout == LiteSwitch.probeTimeout)
     }
 
+    @Test func uploadsLiteTurnsInTheBridgesShape() async throws {
+        let transport = FakeTransport([HTTPResponse(status: 200, body: try fixture("lite_history_response.json"))])
+        let client = try BridgeClient(baseURL: base, apiKey: "KEY", transport: transport)
+        let turn = LiteTurn(sessionId: "lite-1", user: "Are you there?", amika: "I'm here, the short version of me.",
+                            at: "2026-12-01T03:10:00-05:00")
+        let stored = try await client.addLiteHistory([turn])
+        #expect(stored == LiteHistoryStored(stored: 2, skipped: 0))
+        let request = try #require(transport.sent.first)
+        #expect(request.url.absoluteString == "http://192.168.1.10:8000/chat/history" && request.method == "POST")
+        // The body is the one the Bridge's contract test posts.
+        let body = try #require(request.body)
+        let sent = try JSONDecoder().decode(LiteHistoryUpload.self, from: body)
+        let expected = try JSONDecoder().decode(LiteHistoryUpload.self, from: try fixture("lite_history_request.json"))
+        #expect(sent == expected)
+        let object = try JSONSerialization.jsonObject(with: body) as? [String: [[String: String]]]
+        let first = try #require(object?["turns"]?.first)
+        #expect(Set(first.keys) == ["session_id", "user", "amika", "at", "mode"])
+    }
+
     @Test func aWrongKeyIsNotTurnedIntoLite() async throws {
         let client = try BridgeClient(baseURL: base, apiKey: "bad", transport: FakeTransport([HTTPResponse(status: 401)]))
         await #expect(throws: BridgeError.unauthorized) { try await client.personaSummary() }
@@ -249,6 +297,7 @@ struct LiteWordingTests {
     @Test func liteLinesAreShortAndSaySo() {
         #expect(LiteText.badge == "lite" && LiteText.accessibilityBadge.contains("Lite Amika"))
         #expect(LiteText.didNotHear == "I didn't catch that - try again")  // same as the Bridge's DID_NOT_HEAR
+        #expect(LiteText.speechOff != LiteText.didNotHear && LiteText.speechOff.contains("Settings"))
         #expect(LiteText.refused.contains("lite") && LiteBudget.clip(LiteText.refused) == LiteText.refused)
     }
 }

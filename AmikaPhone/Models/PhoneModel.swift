@@ -44,6 +44,7 @@ final class PhoneModel {
     private(set) var liteHistory: LiteHistory = PhoneModel.loadLiteHistory()
     private(set) var liteDraft = ""
     private let lite = LiteAmika()
+    private var personaFetchedAt: TimeInterval = -.infinity  // one brain GET an hour at most (review note 11)
     private var healthTicker: Timer?
 
     init(connectivity: PhoneConnectivityManager = .shared) {
@@ -240,12 +241,11 @@ final class PhoneModel {
 
     private func answerAudio(id: String, sessionId: String, pcm: Data) async {
         // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
-        let route = liteSwitch.route(now: nowStamp)
-        if case .lite(let why) = route { await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why); return }
+        if case .lite(let why) = await liteRoute() { await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why); return }
         let decision: TurnDecision
         var original: TalkResponse?  // what the Watch got before lite: relayed unchanged when lite can't run
         do {
-            let response = try await bridge(for: route).audio(AudioRequest(sessionId: sessionId, pcm: pcm, context: context()))
+            let response = try await client().audio(AudioRequest(sessionId: sessionId, pcm: pcm, context: context()))
             original = response.reply
             decision = liteSwitch.record(.of(response.reply), now: nowStamp)
             if case .useBridgeReply(let cameBack) = decision {
@@ -258,6 +258,7 @@ final class PhoneModel {
             original = TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge")
             decision = liteSwitch.record(.of(error), now: nowStamp)
         } catch {
+            original = TalkResponse(text: BridgeError.unreachable("").userMessage, avatarState: "sad", fallback: true, error: "bridge")
             decision = liteSwitch.record(.unreachable, now: nowStamp)
         }
         switch decision {
@@ -268,12 +269,11 @@ final class PhoneModel {
     }
 
     private func answerText(id: String, sessionId: String, text: String) async {
-        let route = liteSwitch.route(now: nowStamp)
-        if case .lite(let why) = route { await liteText(id: id, sessionId: sessionId, text: text, why: why); return }
+        if case .lite(let why) = await liteRoute() { await liteText(id: id, sessionId: sessionId, text: text, why: why); return }
         let decision: TurnDecision
         var original: TalkResponse?
         do {
-            let reply = try await bridge(for: route).talk(TalkRequest(sessionId: sessionId, text: text, context: context()))
+            let reply = try await client().talk(TalkRequest(sessionId: sessionId, text: text, context: context()))
             original = reply
             decision = liteSwitch.record(.of(reply), now: nowStamp)
             if case .useBridgeReply(let cameBack) = decision {
@@ -285,6 +285,7 @@ final class PhoneModel {
             original = TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge")
             decision = liteSwitch.record(.of(error), now: nowStamp)
         } catch {
+            original = TalkResponse(text: BridgeError.unreachable("").userMessage, avatarState: "sad", fallback: true, error: "bridge")
             decision = liteSwitch.record(.unreachable, now: nowStamp)
         }
         switch decision {
@@ -323,14 +324,25 @@ final class PhoneModel {
 extension PhoneModel {
     fileprivate var nowStamp: TimeInterval { Date().timeIntervalSince1970 }
 
-    fileprivate func bridge(for route: TurnRoute) throws -> BridgeClient {
-        if case .probeBridgeThenLite(let timeout) = route { return try client().withTimeout(timeout) }
-        return try client()
+    /// Where this turn goes (AmikaCore LiteSwitch). Lite only when it can run on this iPhone (review B2); the way back
+    /// is a GET /health with a 3 s timeout, never the turn itself, which then gets the normal timeout (review B3).
+    fileprivate func liteRoute() async -> TurnRoute {
+        liteAvailability = lite.availability
+        let canRun = liteAvailability.isAvailable
+        let route = liteSwitch.route(now: nowStamp, liteCanRun: canRun)
+        guard case .probeHealthFirst(let timeout) = route else { return route }
+        let health = try? await client().withTimeout(timeout).health()
+        if liteSwitch.recordHealth(reachable: health != nil, openamika: health?.openamika, now: nowStamp) { liteCameBack() }
+        return liteSwitch.route(now: nowStamp, liteCanRun: canRun)
     }
+
+    /// Chat banner and Settings "Now": lite only when she is really answering on this iPhone.
+    var showsLite: Bool { liteSwitch.showsLite(liteCanRun: liteAvailability.isAvailable) }
 
     /// Fetched while the Bridge is up; the cached copy is what lite uses when it is not.
     func refreshPersona() async {
-        guard let fresh = try? await client().personaSummary() else { return }
+        guard nowStamp - personaFetchedAt >= 3600, let fresh = try? await client().personaSummary() else { return }
+        personaFetchedAt = nowStamp
         persona = fresh
         if let data = try? JSONEncoder().encode(fresh) { UserDefaults.standard.set(data, forKey: LiteKeys.persona) }
     }
@@ -363,7 +375,11 @@ extension PhoneModel {
         guard lite.availability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why, original: original) }
         do {
             let heard = try await LiteListener.transcribe(pcm)
+            chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: .lite))  // typed turns: handle(.textRequest) adds it
             await liteText(id: id, sessionId: sessionId, text: heard, why: why, original: original)
+        } catch LiteError.speechUnavailable {
+            relay(TalkResponse(text: LiteText.speechOff, avatarState: "sad", fallback: true, error: "speech_off"), id: id,
+                  sessionId: sessionId, mode: .lite)
         } catch {
             relay(TalkResponse(text: LiteText.didNotHear, avatarState: "idle", fallback: true, error: "stt_empty"), id: id,
                   sessionId: sessionId, mode: .lite)
@@ -373,7 +389,6 @@ extension PhoneModel {
     fileprivate func liteText(id: String, sessionId: String, text: String, why: LiteReason, original: TalkResponse? = nil) async {
         liteAvailability = lite.availability
         guard liteAvailability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why, original: original) }
-        chat.append(ChatLine(fromAmika: false, text: text, at: Date(), mode: .lite))
         liteDraft = ""
         do {
             let answer = try await lite.reply(to: text, sessionId: sessionId, persona: persona, context: liteContext()) { [weak self] partial in
@@ -398,14 +413,28 @@ extension PhoneModel {
         relay(original ?? TalkResponse(text: why.fallbackText, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
     }
 
-    /// The Bridge answered again. Lite turns wait in `liteHistory` for the Bridge's chat history endpoint, which does
-    /// not exist yet (docs/LITE.md, follow-up): they stay queued, capped at 50, until it lands. Nothing is lost.
+    /// The Bridge answered again: lite turns go to its chat history (POST /chat/history), and back in the queue if
+    /// that fails, for the next time.
     fileprivate func liteCameBack() {
         lite.reset()
         liteDraft = ""
+        Task { await uploadLiteHistory() }
     }
 
-    /// Settings > Delete All (spec 16.8) clears what lite keeps on this iPhone.
+    func uploadLiteHistory() async {
+        let turns = liteHistory.drain()
+        guard !turns.isEmpty else { return }
+        saveLiteHistory()
+        do {
+            _ = try await client().addLiteHistory(turns)
+        } catch {
+            liteHistory.restore(turns)
+            saveLiteHistory()
+        }
+    }
+
+    /// Settings > Lite Amika > Delete Lite Data (after a confirmation). The iPhone's Delete All, when it lands, must
+    /// call this too, or his lite words would survive it and be uploaded again.
     func wipeLite() {
         liteHistory.wipe()
         saveLiteHistory()

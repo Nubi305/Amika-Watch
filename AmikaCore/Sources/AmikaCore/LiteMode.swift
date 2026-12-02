@@ -94,7 +94,7 @@ public enum LiteReason: String, Sendable, Equatable, Codable {
 public enum BridgeOutcome: Sendable, Equatable {
     /// A real reply from her.
     case answered
-    /// The Bridge sent its fallback (`fallback: true`): OpenAmika down or slow.
+    /// The Bridge's 503 outage reply (`openamika_down` / `openamika_timeout`), or HTTP 503: ErrorMatrix's openAmikaDown.
     case brainDown
     /// The Bridge could not be reached at all.
     case unreachable
@@ -127,8 +127,9 @@ public enum BridgeOutcome: Sendable, Equatable {
 public enum TurnRoute: Sendable, Equatable {
     /// Ask the Bridge with the normal timeout.
     case bridge(timeout: TimeInterval)
-    /// In lite, but time to see if the Bridge is back: ask it with a short timeout, then lite if it fails.
-    case probeBridgeThenLite(timeout: TimeInterval)
+    /// In lite, but time to see if the Bridge is back: GET /health with this short timeout (never a whole turn,
+    /// which can take longer than that), then `recordHealth` and ask `route` again.
+    case probeHealthFirst(timeout: TimeInterval)
     /// Answer on the iPhone without trying the Bridge.
     case lite(LiteReason)
 }
@@ -156,10 +157,15 @@ public struct LiteSwitch: Sendable, Equatable {
 
     public init() {}
 
-    public func route(now: TimeInterval) -> TurnRoute {
-        guard mode == .lite, let reason else { return .bridge(timeout: Self.bridgeTimeout) }
-        return now - lastBridgeTry >= Self.probeInterval ? .probeBridgeThenLite(timeout: Self.probeTimeout) : .lite(reason)
+    /// `liteCanRun`: LiteAmika.availability on this iPhone right now. When lite can't answer, every turn tries the
+    /// Bridge as before Lite Amika existed (the brief: the unavailable path first, nothing worse than before).
+    public func route(now: TimeInterval, liteCanRun: Bool) -> TurnRoute {
+        guard liteCanRun, mode == .lite, let reason else { return .bridge(timeout: Self.bridgeTimeout) }
+        return now - lastBridgeTry >= Self.probeInterval ? .probeHealthFirst(timeout: Self.probeTimeout) : .lite(reason)
     }
+
+    /// Whether Chat and Settings should say "Lite Amika": only when she is actually answering on this iPhone.
+    public func showsLite(liteCanRun: Bool) -> Bool { liteCanRun && mode == .lite }
 
     /// Records a turn's outcome and says how to answer it. A failure mid-turn answers that same turn in lite.
     @discardableResult
@@ -328,6 +334,9 @@ public enum LiteText {
     public static let accessibilityBadge = "Lite Amika, on-device reply"
     /// Speech wasn't understood on the iPhone (spec 16.10 wording).
     public static let didNotHear = "I didn't catch that - try again"
+    /// Speech recognition is denied or not on this iPhone: say what's missing, not "I didn't catch that" (spec 16.10
+    /// Mic denied row: the user enables it, or types).
+    public static let speechOff = "Speech recognition is off for Amika - Allow it in Settings, or type instead"
     /// The on-device model declined (Apple's guardrails). Still labelled lite.
     public static let refused = "I can't answer that one in lite mode. Ask me again when your PC is awake."
 
@@ -449,4 +458,18 @@ extension TalkResponse {
     public static func lite(_ text: String) -> TalkResponse {
         TalkResponse(text: LiteBudget.clip(text), avatarState: "talking", fallback: true, error: "")
     }
+}
+
+// MARK: - history upload (POST /chat/history, bridge/lite_history.py)
+
+/// The body of POST /chat/history: lite turns, oldest first, at most LiteHistory.maxTurns.
+public struct LiteHistoryUpload: Codable, Sendable, Equatable {
+    public var turns: [LiteTurn]
+    public init(turns: [LiteTurn]) { self.turns = turns }
+}
+
+/// The Bridge's answer: lines written, and lines it already had (a retried upload).
+public struct LiteHistoryStored: Codable, Sendable, Equatable {
+    public var stored: Int
+    public var skipped: Int
 }

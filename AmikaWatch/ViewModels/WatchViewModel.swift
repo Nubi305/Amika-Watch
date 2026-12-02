@@ -29,7 +29,7 @@ final class WatchViewModel {
     private(set) var transcript: [String] = []
     private(set) var lastAmikaText = UserDefaults.standard.string(forKey: Keys.lastText) ?? "Hi, I'm Amika."
     /// Lite Amika (docs/LITE.md): the last reply came from the iPhone's on-device model.
-    private(set) var lastReplyMode: ReplyMode = .full
+    private(set) var lastReplyMode = ReplyMode(rawValue: UserDefaults.standard.string(forKey: "amika.lastReplyMode") ?? "") ?? .full
     // Digest (cached so wrist raise shows it at once, spec 16.1)
     private(set) var digest: DigestPush?
     private(set) var digestUpdatedAt: Date?
@@ -224,6 +224,7 @@ final class WatchViewModel {
             }
             if r.textIsFinal {
                 lastReplyMode = r.mode
+                UserDefaults.standard.set(r.mode.rawValue, forKey: "amika.lastReplyMode")  // the badge survives a relaunch
                 lastAmikaText = replyText
                 UserDefaults.standard.set(replyText, forKey: Keys.lastText)
                 transcript.append(replyText)

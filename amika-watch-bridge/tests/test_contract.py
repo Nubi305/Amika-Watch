@@ -180,3 +180,9 @@ def test_m6_response_fixtures_match_the_bridge(make_client, auth, settings):
 # Lite Amika (docs/LITE.md): the persona summary the iPhone caches, decoded by AmikaCore's LiteModeTests.
 def test_persona_summary_fixture_matches_the_bridge(client, auth):
     check("persona_summary.json", client.get("/persona/summary", headers=auth).json())
+
+
+# Lite Amika's history upload (docs/LITE.md): the body AmikaCore encodes, and what the Bridge answers.
+def test_lite_history_fixtures_match_the_bridge(client, auth):
+    body = json.loads((FIXTURES / "lite_history_request.json").read_text(encoding="utf-8"))
+    check("lite_history_response.json", client.post("/chat/history", json=body, headers=auth).json())

@@ -6,6 +6,7 @@
 import AVFoundation
 import Foundation
 import Speech
+import UIKit
 import AmikaCore
 #if canImport(FoundationModels)
 import FoundationModels
@@ -97,14 +98,22 @@ final class LiteAmika {
 }
 
 /// On-device speech to text for the Watch's spoken turn while the PC is asleep. Never sent anywhere.
-@MainActor
+/// Not @MainActor: Speech calls its handlers on its own queues, and a handler inferred as main-actor code would trap
+/// there under Swift 6 (review note 2).
 enum LiteListener {
-    /// Requests permission the first time. False when speech recognition is denied or not on this device.
+    /// False when speech recognition is denied or not on this device. Asks only once, and only while the app is in
+    /// front (a Watch turn usually arrives with the iPhone app in the background, where no prompt can show).
     static func authorize() async -> Bool {
-        let status = await withCheckedContinuation { (done: CheckedContinuation<SFSpeechRecognizerAuthorizationStatus, Never>) in
-            SFSpeechRecognizer.requestAuthorization { done.resume(returning: $0) }
+        switch SFSpeechRecognizer.authorizationStatus() {
+        case .authorized: return true
+        case .notDetermined:
+            guard await MainActor.run(body: { UIApplication.shared.applicationState == .active }) else { return false }
+            let status = await withCheckedContinuation { (done: CheckedContinuation<SFSpeechRecognizerAuthorizationStatus, Never>) in
+                SFSpeechRecognizer.requestAuthorization { @Sendable status in done.resume(returning: status) }
+            }
+            return status == .authorized
+        default: return false
         }
-        return status == .authorized
     }
 
     /// 24 kHz mono PCM16 (the Watch's format) -> text, on device only.
@@ -119,7 +128,7 @@ enum LiteListener {
         request.endAudio()
         let once = Once()
         return try await withCheckedThrowingContinuation { (done: CheckedContinuation<String, Error>) in
-            let task = recognizer.recognitionTask(with: request) { result, error in
+            nonisolated(unsafe) let task = recognizer.recognitionTask(with: request) { @Sendable result, error in
                 if let result, result.isFinal {
                     let text = result.bestTranscription.formattedString
                     once.run { text.isEmpty ? done.resume(throwing: LiteError.nothingHeard) : done.resume(returning: text) }
@@ -128,7 +137,7 @@ enum LiteListener {
                 }
             }
             // Spec 16.10: no spinner forever.
-            Task { @MainActor in
+            Task {
                 try? await Task.sleep(for: .seconds(10))
                 task.cancel()
                 once.run { done.resume(throwing: LiteError.nothingHeard) }

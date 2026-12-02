@@ -346,6 +346,13 @@ extension BridgeClient {
         return try Self.decode(PersonaSummary.self, response.body)
     }
 
+    /// Lite turns, once the Bridge is back: they join its chat history (docs/LITE.md).
+    public func addLiteHistory(_ turns: [LiteTurn]) async throws -> LiteHistoryStored {
+        let response = try await send("POST", "chat/history", body: try Self.encode(LiteHistoryUpload(turns: turns)))
+        try Self.check(response, allow: [200])
+        return try Self.decode(LiteHistoryStored.self, response.body)
+    }
+
     /// The same Bridge with another timeout: Lite Amika probes a sleeping PC with a short one.
     public func withTimeout(_ seconds: TimeInterval) -> BridgeClient {
         // The URL already passed the policy check in init, so this cannot throw.

@@ -18,18 +18,23 @@ struct LiteBadge: View {
 /// Settings > Lite Amika: whether this iPhone can run it, which persona it would use, what waits for the Bridge.
 struct LiteSettingsSection: View {
     let model: PhoneModel
+    @State private var confirmDelete = false
 
     var body: some View {
         Section {
             Text(model.liteAvailability.message).font(.footnote).fixedSize(horizontal: false, vertical: true)
             LabeledContent("Persona", value: model.persona.source == "openamika" ? "OpenAmika" : "Neutral")
-            LabeledContent("Now", value: model.liteSwitch.mode == .lite ? "Lite" : "Full")
+            LabeledContent("Now", value: model.showsLite ? "Lite" : "Full")
             LabeledContent("Lite turns queued", value: "\(model.liteHistory.pending.count)")
-            Button("Delete Lite Data", role: .destructive) { model.wipeLite() }
+            Button("Delete Lite Data", role: .destructive) { confirmDelete = true }
+                .confirmationDialog("Delete what Lite Amika keeps on this iPhone?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                    Button("Delete Lite Data", role: .destructive) { model.wipeLite() }
+                    Button("Cancel", role: .cancel) {}
+                }
         } header: {
             Text("Lite Amika")
         } footer: {
-            Text("When your PC is asleep, a short on-device Amika answers on this iPhone. No memory, no tools, nothing sent anywhere. Every lite reply is labelled \"lite\".")
+            Text("When your PC is asleep, a short on-device Amika answers on this iPhone. No memory, no tools. What you said goes to your PC's chat history when it is back. Every lite reply is labelled \"lite\".")
         }
     }
 }
