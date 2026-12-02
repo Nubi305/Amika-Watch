@@ -95,8 +95,9 @@ On an Intel Mac, Ollama runs the model on the CPU only (Ollama's macOS page: "Ap
 x86 (CPU only)"; it needs macOS 14 or newer). The graphics card is not used, so speed, not memory, decides the model.
 What amika-brain does about it:
 
-- **A 4B model whatever the memory** (`gemma3:4b`, context window 4096). The numbers that chose it are in
-  "Measured" below. Set `model` to try another.
+- **A 4B model whatever the memory** (`gemma3:4b`, context window 4096). This is a reasoned default, not a
+  measured one: no model's speed has been measured on an Intel Mac yet ("Measured" below says what has been). Set
+  `model` to try another.
 - **She reads her persona once, not on every turn.** Ollama keeps what it has already read as long as the beginning
   of the prompt is the same. So the prompt is ordered by how often things change: her character and reply format
   first (about 2,000 tokens, never changes), then the conversation, and last what is new: the time, where she is,

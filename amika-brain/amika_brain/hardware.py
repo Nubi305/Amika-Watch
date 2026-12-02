@@ -43,7 +43,8 @@ TIERS = (
 # An Intel Mac: Ollama runs models on the CPU only there (its macOS page: "x86 (CPU only)"), so speed, not memory,
 # limits the model. A 4B model whatever the memory, a 4096-token window, and no idle fact-finding by the model: that
 # second kind of request would make Ollama throw away what it has read of the conversation, and the next reply would
-# start by reading everything again. Measured on GitHub's Intel macOS runner, not on his Mac: README.md, "Intel Mac".
+# start by reading everything again. The choice of gemma3:4b and 4096 is a reasoned default, not a measured one:
+# no model's speed has been measured on an Intel Mac yet (README.md, "Measured" says what has been and where).
 INTEL = Tier("Intel", "gemma3:4b", 4096, "B-lite",
              "An Intel Mac: the model runs on the CPU only, so a 4B model whatever the memory; her own voice through "
              "Genie once the studio has converted it, else the Kokoro voice (OpenAmika's voice server has no "
