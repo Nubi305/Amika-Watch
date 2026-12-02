@@ -29,6 +29,7 @@ ALLOWED_FIELDS = frozenset({
     "decision", "action", "approval_id",
     # v1.5 alerts and scheduled tasks: ids, kinds and per-channel statuses ("sent", "unreachable"), never text
     "alert_id", "task_id", "channel_status",
+    "first_audio_ms",  # v1.5 streaming: request arrival to her first sentence with voice going out
 })
 
 # A per-process salt: the same IP hashes the same within one run (to spot a brute force), not across runs.
