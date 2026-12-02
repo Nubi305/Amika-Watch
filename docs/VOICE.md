@@ -174,6 +174,30 @@ heart; `alarm` is left out, see the smart alarm above). Free account per spike b
   on the Watch keeps the tap and drops the chime. To check on a device: a notification with `sound = nil`; if it
   still taps, drop `.default`. The iPhone hourly is her clip whenever one exists, `.default` only without one.
 
+## 2c. The PC is a laptop and it sleeps (D-52)
+
+What speaks the hour when the Bridge cannot be reached:
+
+| Device, route | Bridge awake at :45 | Bridge asleep |
+|---|---|---|
+| Watch, Companion Mode / tap / app open | her clip with the digest | her **spare clip** ("It's 4pm.", her voice) if one was made while the Bridge was awake; else the system voice reads the line (on-device, no network) |
+| iPhone hourly (Watch off the wrist) | her clip as the notification sound | her spare clip as the sound; with no spare, the default sound and the text (a notification cannot run speech) |
+
+Spare clips (`HourlyRuntime.spareClipsToRender`, `timeOnlyDigestId`): each time the iPhone prepares the next hour
+and the Bridge answers, it also asks for her voice saying only the time for the planned speaking hours ahead (12 h
+at most, 3 per pass, none in quiet hours or with voice off), keeps them like any clip and sends them to the Watch.
+At :45 the line with the digest replaces the spare (`hourToRender` treats a spare as "no clip yet"); if the laptop is
+asleep by then the spare stays and plays. The notification text keeps the plan's line; she never reads a stale
+digest. Spares hold no names and are deleted with their hour. Limits, said plainly: spares exist only for hours
+within 12 h of the last time the iPhone app ran with the Bridge awake (iOS decides how often the app's background
+refresh runs: not measured), so after a long sleep the Watch falls back to the system voice and the iPhone to the
+default sound. Tested in AmikaCore (`SpareClipTests`); on devices: not measured.
+
+Where her voice is made: `LiveOpenAmika.synthesize` is an HTTP call to OpenAmika's own voice server; the Bridge
+runs no model. Whether that voice server runs on an Apple Silicon Mac (MPS or CPU), and how fast: not measured here
+(the lead's study of OpenAmika on the Mac decides). If it does not, `/hourly/clip` answers with the tone, no clip is
+kept, and every hour takes the "Bridge asleep, no spare" column above.
+
 ## 3. Lab (docs/LAB.md)
 
 | Check | What | Where |

@@ -607,3 +607,72 @@ struct WatchSessionTypeTests {
         #expect(modes.contains("workout-processing") && modes.contains("audio"))  // Companion Mode, her voice
     }
 }
+
+@Suite("Voice at :00: spare clips for when the laptop sleeps (D-52)")
+struct SpareClipTests {
+    let cal = newYork()
+    let settings = AmikaSettings()  // quiet hours 23:00-07:00
+    let now = at(2026, 12, 1, 15, 45)
+
+    func clip(_ hour: Date, digestId: String, text: String = "It's 4pm.") -> HourlyClipMeta {
+        HourlyClipMeta(id: "c", timestamp: now.timeIntervalSince1970, hourStart: hour.timeIntervalSince1970,
+                       fileName: HourlyRuntime.clipFileName(for: hour), text: text, durationMs: 1200, voice: "amika", digestId: digestId)
+    }
+
+    func spares(_ existing: [HourlyClipMeta] = [], settings: AmikaSettings? = nil, mute: HourlyMute? = nil) -> [HourlyRuntime.SpareClip] {
+        HourlyRuntime.spareClipsToRender(now: now, calendar: cal, clock: .twelve, settings: settings ?? self.settings, mute: mute,
+                                         existing: existing)
+    }
+
+    @Test func theNextHoursGetHerVoiceSayingOnlyTheTimeAFewPerPass() {
+        let first = spares()
+        #expect(first.map(\.hour) == [16, 17, 18].map { at(2026, 12, 1, $0) })
+        #expect(first.first?.text == TimeText.hourlyAnnouncement(at: at(2026, 12, 1, 16), calendar: cal, clock: .twelve,
+                                                                 includeTime: true, digestSummary: nil))
+        #expect(first.allSatisfy { !$0.text.contains("digest") && !$0.text.isEmpty })
+        // The next pass goes on from where the clips end, and never into quiet hours (23:00 on).
+        let have = first.map { clip($0.hour, digestId: HourlyRuntime.timeOnlyDigestId) }
+        #expect(spares(have).map(\.hour) == [19, 20, 21].map { at(2026, 12, 1, $0) })
+        let all = HourlyRuntime.spareClipsToRender(now: now, calendar: cal, clock: .twelve, settings: settings, mute: nil,
+                                                   existing: [], limit: 99)
+        #expect(all.allSatisfy { !settings.quietHours.contains($0.hour, calendar: cal) })
+        #expect(all.count <= HourlyRuntime.spareHoursAhead && all.count >= 7)
+    }
+
+    @Test func noSparesWhenSheWouldNotSpeakOrDoesNotSayTheTime() {
+        var voiceOff = settings
+        voiceOff.voice = false
+        #expect(spares(settings: voiceOff).isEmpty)
+        var noTime = settings
+        noTime.hourlyTimeVoice = false
+        #expect(spares(settings: noTime).isEmpty)
+        let muted = HourlyMute(mutedDay: HourlyMute.dayKey(now, calendar: cal), updatedAt: now)
+        #expect(spares(mute: muted).allSatisfy { HourlyMute.dayKey($0.hour, calendar: cal) != HourlyMute.dayKey(now, calendar: cal) })
+    }
+
+    @Test func theLineWithTheDigestReplacesTheSpareAndOnlyTheSpare() {
+        let hour = at(2026, 12, 1, 16)
+        let spare = clip(hour, digestId: HourlyRuntime.timeOnlyDigestId)
+        // Bridge awake at :45: the real line is still rendered over a spare...
+        #expect(HourlyRuntime.hourToRender(now: now, calendar: cal, settings: settings, mute: nil, existing: [spare]) == hour)
+        // ...and not again once it exists.
+        let real = clip(hour, digestId: "d1", text: "It's 4pm. You have 2 that need you.")
+        #expect(HourlyRuntime.hourToRender(now: now, calendar: cal, settings: settings, mute: nil, existing: [real]) == nil)
+    }
+
+    @Test func bridgeAsleepTheSpareIsWhatPlaysAndTheTextKeepsThePlansLine() throws {
+        let hour = at(2026, 12, 1, 16)
+        let spare = clip(hour, digestId: HourlyRuntime.timeOnlyDigestId)
+        let note = try #require(HourlyNotificationPlan.notifications(after: now, hours: 1, calendar: cal, clock: .twelve,
+                                                                      settings: settings, mute: nil, digest: nil).first)
+        #expect(HourlyRuntime.clip(for: hour, in: [spare]) == spare)  // the Watch plays it, HourVoice and on a tap
+        #expect(HourlyRuntime.sound(for: note, speaks: true, clips: [spare], customSounds: true) == .clip(fileName: spare.fileName))
+        #expect(HourlyRuntime.body(for: note, clips: [spare]) == note.body)
+        let real = clip(hour, digestId: "d1", text: "It's 4pm. You have 2 that need you.")
+        #expect(HourlyRuntime.body(for: note, clips: [real]) == real.text)
+        // Kept until its hour: spares are for planned hours.
+        let files = [spare.fileName]
+        #expect(HourlyRuntime.clipsToDelete(files: files, clips: [spare], now: now,
+                                            plannedHours: HourlySchedule.hoursAhead(after: now, count: 13, calendar: cal)).isEmpty)
+    }
+}
