@@ -471,6 +471,11 @@ extension WatchViewModel {
     /// Connects Companion Mode, the smart-alarm chain and the Lab to the settings and the hourly plan.
     func wireVoiceRoutes() {
         SpeechRouteGuard.shared.talkVoice = { [weak self] in self?.talkVoice }
+        SpeechRouteGuard.shared.talkListening = { [weak self] in
+            if case .listening = self?.talk.state { return true }
+            return false
+        }
+        SpeechRouteGuard.shared.endListening = { [weak self] in self?.talkInput(.stop) }
         SpeechRouteGuard.shared.start()
         let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
         let provider: @MainActor () -> AmikaSettings = { [weak self] in
