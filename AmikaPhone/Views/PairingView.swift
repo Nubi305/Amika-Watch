@@ -99,8 +99,10 @@ struct PairingView: View {
                 let result = try await Pairer(transport: URLSessionTransport()).pair(link, deviceName: UIDevice.current.name)
                 step = step.next(.finished(result))
                 await model.applyPairing(result)
-            } catch {
+            } catch let error as PairingError {
                 step = step.next(.failed(error))
+            } catch {
+                step = step.next(.failed(.invalidResponse))
             }
         }
     }
