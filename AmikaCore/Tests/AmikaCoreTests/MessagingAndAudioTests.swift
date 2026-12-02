@@ -81,6 +81,23 @@ struct WCMessageTests {
         #expect(push.items.count == 10 && push.moreCount == 6)
     }
 
+    @Test func watchSnippetsAreCutTo120Characters() {
+        var long = Self.item
+        long.snippet = String(repeating: "a", count: 118) + " 👩‍👩‍👧 tail of a 200-character Bridge snippet"
+        var short = Self.item
+        short.id = "s"
+        short.snippet = "See you at 6"
+        let digest = DigestResponse(digestId: "d", timestamp: "t", needsReplyCount: 2, waitingCount: 0, items: [long, short],
+                                    summary: "s", moreCount: 0)
+        let push = DigestPush(id: "p", digest: digest, timestamp: 0)
+        #expect(push.items[0].snippet.count <= 120 && push.items[0].snippet.hasSuffix("…"))
+        #expect(push.items[0].snippet.hasPrefix(String(repeating: "a", count: 118)))
+        #expect(push.items[1].snippet == "See you at 6")
+        #expect(DigestPush.watchSnippet(String(repeating: "b", count: 120)) == String(repeating: "b", count: 120))
+        // What the Watch keeps is what the round trip gives back: the cut survives encoding.
+        #expect(WCMessage(dictionary: WCMessage.digestPush(push).dictionary()) == .digestPush(push))
+    }
+
     @Test func malformedSettingsKeepDefaults() {
         let s = AmikaSettings(wc: ["quiet_start": "25:99", "voice_speed": "warp", "voice_enabled": false])
         #expect(s.quietHours.start == ClockTime(hour: 23, minute: 0) && s.voiceSpeed == .normal && !s.voice)

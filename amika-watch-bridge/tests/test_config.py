@@ -100,3 +100,16 @@ def test_port_check_reports_a_taken_port(monkeypatch, tmp_path):
         taken = held.getsockname()[1]
         assert main.port_free("127.0.0.1", taken) is False
     assert main.port_free("127.0.0.1", taken) is True
+
+
+def test_the_look_route_refuses_a_cloud_or_remote_vision_model():
+    """Photos never leave the PC: the same rule as mail triage (D-01), checked at startup."""
+    cloud = problems({**GOOD, "VISION_PROVIDER": "ollama", "VISION_MODEL": "gemma3:27b-cloud"})
+    assert "VISION_MODEL='gemma3:27b-cloud' is an Ollama cloud model" in cloud and "your photos" in cloud
+    remote = problems({**GOOD, "VISION_PROVIDER": "ollama", "OLLAMA_BASE_URL": "https://ollama.example.com"})
+    assert "ollama.example.com" in remote and "your photos" in remote
+    ok = load_settings({**GOOD, "VISION_PROVIDER": "ollama", "VISION_MODEL": "qwen2.5vl:7b",
+                        "OLLAMA_BASE_URL": "http://192.168.1.20:11434"})
+    assert ok.vision_provider == "ollama"
+    assert load_settings({**GOOD, "VISION_PROVIDER": "mock", "VISION_MODEL": "x-cloud"}).vision_provider == "mock"
+

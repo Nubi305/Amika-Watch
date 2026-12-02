@@ -52,6 +52,7 @@ final class PhoneModel {
     private let lite = LiteAmika()
     private var personaFetchedAt: TimeInterval = -.infinity  // one brain GET an hour at most (review note 11)
     private var healthTicker: Timer?
+    private var bridgeSettings = BridgeSettingsSync()  // the Bridge's copy of `settings` (spec 16.8)
 
     init(connectivity: PhoneConnectivityManager = .shared) {
         self.connectivity = connectivity
@@ -83,6 +84,7 @@ final class PhoneModel {
         bridgeURL = bridgeURL.trimmingCharacters(in: .whitespacesAndNewlines)
         UserDefaults.standard.set(bridgeURL, forKey: "amika.bridgeURL")
         _ = KeychainManager.save(apiKey)
+        bridgeSettings.forget()  // a new URL or key may be a Bridge that never had them
         pushSettings()
     }
 
@@ -105,6 +107,7 @@ final class PhoneModel {
             liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp)
         }
         liteAvailability = lite.availability
+        bridgeSettings.health(reachable: bridgeUp)
         pushSettings()
         connectivity.sendOrQueue(.bridgeStatus(BridgeStatus(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970,
                                                             bridgeConnected: bridgeUp, openAmikaConnected: brainUp)))
@@ -151,6 +154,21 @@ final class PhoneModel {
         if let data = try? JSONEncoder().encode(settings) { UserDefaults.standard.set(data, forKey: "amika.settings") }
         connectivity.pushSettings(SettingsSync(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, settings: settings,
                                                bridgeURL: bridgeURL, bridgeConnected: bridgeStatus.hasPrefix("Connected")))
+        Task { await syncBridgeSettings() }
+    }
+
+    /// POST /settings when the Bridge's copy is behind: one at a time, newest last; a failure waits for the next change
+    /// or the 5-minute health check (BridgeSettingsSync holds the rules and their tests).
+    private func syncBridgeSettings() async {
+        while let copy = bridgeSettings.next(for: settings) {
+            do {
+                _ = try await client().updateSettings(copy)
+                bridgeSettings.sent(copy)
+            } catch {
+                bridgeSettings.failed(copy)
+                return
+            }
+        }
     }
 
     private static func loadSettings() -> AmikaSettings {
