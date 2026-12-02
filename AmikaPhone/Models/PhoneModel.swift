@@ -269,6 +269,7 @@ final class PhoneModel {
             finishedTalks.insert(id)
             replyRelays.removeAll { $0.id == id }
             LiteVoice.shared.stopListening()  // you stopped her on the Watch: no barge-in needed
+            PhoneTalkVoice.shared.stop()  // and if the iPhone is saying the reply (Watch on its charger), it stops
             speechEnds[id] = nil
             petCancelled()
         case .chunkMissing(let id, let index, _):
