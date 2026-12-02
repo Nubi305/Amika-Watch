@@ -4,7 +4,6 @@ import XCTest
 /// Always Listening (D-007), run at the end of the one-launch Watch walk-through: Settings > Always Listening >
 /// Start listening shows 'Listening for "Hey Amika"'. In -AmikaUITest mode there is no real mic and no iPhone.
 enum AlwaysListeningSteps {
-    @MainActor
     static func run(_ app: XCUIApplication, test: XCTestCase) {
         // Back to Home from the Talk screen.
         for _ in 0..<3 where !app.buttons["Settings"].firstMatch.exists {
@@ -30,7 +29,6 @@ enum AlwaysListeningSteps {
         attach(app, "listening-on", test: test)
     }
 
-    @MainActor
     private static func attach(_ app: XCUIApplication, _ name: String, test: XCTestCase) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "watch-\(name)"
