@@ -46,7 +46,9 @@ there). support.apple.com could not be reached from the build container; nothing
 
 Companion Mode is never counted as "the user's workout" (`DeviceConditions.workoutActive`), or spec 4.4's
 workout rule would silence the very route it enables. The heart/HealthKit piece must keep its own workout state
-separate from `CompanionMode.isRunning`.
+separate from `CompanionMode.isActive` (Watch target, `@MainActor`; true while Companion Mode's session runs): heart's
+Moments treat "workout because Companion Mode" as no workout. No builder, no `finishWorkout`: nothing is saved to Health
+or the Workout app history, so no saved workout starts heart's 30-minute after-workout skip.
 
 She says an hour once: `HourVoice` remembers spoken hours, and the hourly arriving with the app open
 (`HourlyScheduler.speak(arrived: true)`) does not repeat it. A tap always plays it.

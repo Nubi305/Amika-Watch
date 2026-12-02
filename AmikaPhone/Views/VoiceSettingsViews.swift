@@ -10,7 +10,7 @@ struct VoiceAtHourSettingsSection: View {
         Section {
             Toggle("Companion Mode", isOn: $model.settings.companionMode)
                 .accessibilityIdentifier("companionModeToggle")
-            Text("She speaks every hour on the Watch speaker by herself. Start it on the Watch (Settings > Amika at :00). It runs a Mind & Body workout session: it moves your Activity rings and costs battery (not measured yet; Lab). No workout is saved to Health. It ends at bedtime (quiet hours), on the charger, in Low Power Mode or below the battery floor.")
+            Text("She speaks every hour on the Watch speaker by herself. Start it on the Watch (Settings > Amika at :00). It runs a Mind & Body workout session: the Watch shows a workout in progress and your Activity rings move as during any workout (how much: not measured). Battery: not measured yet (Lab). Nothing is saved to Health or the Workout app history. It ends at bedtime (quiet hours), on the charger, in Low Power Mode or below the battery floor.")
                 .font(.footnote)
             if model.settings.companionMode {
                 Stepper("Stop below \(model.settings.companionBatteryFloor)% battery",

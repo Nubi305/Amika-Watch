@@ -146,6 +146,9 @@ final class CompanionMode: NSObject {
     @ObservationIgnored private var loop: Task<Void, Never>?
 
     var isRunning: Bool { state.isRunning }
+    /// True while Companion Mode's own workout session runs. Other features (heart's Moments, spec 4.4's workout rule)
+    /// must treat this as "no workout": it is a keep-awake session, never exercise, and never saved to Health.
+    var isActive: Bool { state.isRunning }
 
     func configure(uiTestMode: Bool) {
         self.uiTestMode = uiTestMode
