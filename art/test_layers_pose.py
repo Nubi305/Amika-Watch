@@ -3,6 +3,7 @@ doubles that draw on a synthetic cartoon face (test_alive.cartoon). No model is
 downloaded or loaded; torch, diffusers and tha3 are never imported.
 """
 import json
+import time
 import math
 import sys
 from pathlib import Path
@@ -316,6 +317,71 @@ def test_pose_build_meets_the_judges(portrait, tmp_path):
         assert "blush" not in m["layers"]  # THA3 cannot blush
         assert m["emotions"]["happy"] == {"eyes": "happy_closed", "mouth": "smile"}
     assert (tmp_path / "out" / "preview" / "preview_blink_02.png").is_file()
+    assert report["preview"]["frames_rendered"] == sum(len(v) for v in pose.preview_sequences().values())
+
+
+class SlowPoser(FakePoser):
+    """Burns a fixed amount of CPU per render, so timings can be compared."""
+
+    def __call__(self, framed, p):
+        end = time.process_time() + 0.02
+        while time.process_time() < end:
+            pass
+        return super().__call__(framed, p)
+
+
+def test_pose_frame_time_does_not_count_the_previews(portrait, tmp_path):
+    """Review: cpu_s_per_frame divided preview renders and PNG saves by a frame
+    count that left them out. With and without --preview it must say the same."""
+    path, face, _ = portrait
+    image = alive.load_rgba(path)
+    fr = alive.tha_framing(face)
+    face_t = Box.around(alive.THA_FACE_CENTER[0] - alive.THA_FACE_WIDTH / 2,
+                        alive.THA_FACE_CENTER[1] - face.h * fr.scale / 2,
+                        alive.THA_FACE_CENTER[0] + alive.THA_FACE_WIDTH / 2,
+                        alive.THA_FACE_CENTER[1] + face.h * fr.scale / 2)
+    _, plain = pose.build(image, face, SlowPoser(face_t))
+    _, withp = pose.build(image, face, SlowPoser(face_t), preview_dir=tmp_path / "preview")
+    assert plain["frames_rendered"] == withp["frames_rendered"]
+    assert "preview" not in plain and withp["preview"]["cpu_s"] > 0
+    assert withp["cpu_s_per_frame"] <= plain["cpu_s_per_frame"] * 1.3 + 0.01
+
+
+def test_pose_sequence_frames_cover_their_changed_box(portrait):
+    """Review: an ellipse through the changed box's corners left the corners of a
+    sway frame showing the neutral head. The frame's patch now holds the whole box."""
+    path, face, _ = portrait
+    image = alive.load_rgba(path)
+    fr = alive.tha_framing(face)
+    face_t = Box.around(alive.THA_FACE_CENTER[0] - alive.THA_FACE_WIDTH / 2,
+                        alive.THA_FACE_CENTER[1] - face.h * fr.scale / 2,
+                        alive.THA_FACE_CENTER[0] + alive.THA_FACE_WIDTH / 2,
+                        alive.THA_FACE_CENTER[1] + face.h * fr.scale / 2)
+    poser = FakePoser(face_t)
+    s, _ = pose.build(image, face, poser, layers=())
+    framed = alive.apply_framing(image, fr)
+    poses = pose.sway_poses()
+    checked = 0
+    for patch, p in zip(s.sequences["sway"]["frames"], poses):
+        if patch is None:
+            continue
+        render = poser(framed, p)
+        box = alive.changed_box(s.base, render, 8)
+        got = alive.composite(s.base, [patch])
+        want, have = render[box.y:box.y2, box.x:box.x2], got[box.y:box.y2, box.x:box.x2]
+        opaque = want[:, :, 3] == 255     # "over" can add pixels, not erase them (MANIFEST.md)
+        assert opaque.any() and np.array_equal(have[opaque], want[opaque])
+        checked += 1
+    assert checked > 0
+
+
+def test_pose_refuses_a_regions_file_in_the_repository(portrait, capsys):
+    """regions.json holds keep_out circles: where the private portrait's facial
+    marks are. pose.py reads it only from art/private, art/out or outside the repo (as layers.py)."""
+    path, face, regions = portrait
+    inside = alive.REPO_ROOT / "docs" / "regions.json"
+    rc = pose.main(["--image", str(path), "--regions", str(inside), "--dry-run"])
+    assert rc == 2 and "regions.json" in capsys.readouterr().err
 
 
 def test_pose_refuses_an_opaque_image(tmp_path, capsys):

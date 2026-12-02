@@ -13,7 +13,7 @@ numpy==2.5.5
 # tests
 pytest==9.1.1
 # alive tools (art/layers.py, art/pose.py)
-opencv-python-headless==4.14.0.94  # face box (lbpcascade_animeface); Apache-2.0; 5.x dropped CascadeClassifier
+opencv-python-headless==4.14.0.94  # face box (lbpcascade_animeface, cv2.CascadeClassifier); Apache-2.0; opencv 5.x not tried
 matplotlib==3.11.2                 # imported by tha3.util
 # tha3 declares wxpython (its GUI) as a dependency; the pose tool does not use it:
 #   pip install --no-deps tha3==0.1.9

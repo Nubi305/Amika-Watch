@@ -9,9 +9,11 @@ Anime2.5DRig (MIT) can rig. The runtime session does the rig.
 
 Runs ONLY here, on the PC, from a pinned commit of the code and hash-pinned
 weights. Never its Hugging Face Space or ModelScope demo: those would upload the
-portrait (D-009). Needs an NVIDIA GPU: the authors give 12-16 GB VRAM at 1280 px in
-bf16, about 10 GB with --group-offload. On CPU it is not measured; --allow-cpu
-lets you try.
+portrait (D-009). Needs an NVIDIA GPU. VRAM is not measured here.
+For their own script the authors give 12-16 GB at 1280 px in bf16, and
+the authors give about 10 GB with group offload. --group-offload turns the same
+diffusers group offload on for both pipelines here. On CPU it is not measured;
+--allow-cpu lets you try.
 
     python art/seethrough.py --fetch                 # code + weights into art/private/seethrough, verified
     python art/seethrough.py --check                 # ready? (code, weights, GPU); exit 0 = yes
@@ -37,7 +39,7 @@ SEETHROUGH_GIT = "https://github.com/shitagaki-lab/see-through.git"
 SEETHROUGH_COMMIT = "fc4440db7c076518e313f378e28b1504e9886a95"   # main on 2026-12-02 (2026-11-14)
 MODELS = {   # name -> (Hugging Face repo, pinned revision)
     "layerdiff3d": ("layerdifforg/seethroughv0.0.2_layerdiff3d", "4477e6ce529bc6a141732e1a55a4932176db3b89"),
-    "marigold": ("24yearsold/seethroughv0.0.1_marigold", "4f4ffc46050b6feb764b628859968a26e76e6b6a"),
+    "marigold": ("layerdifforg/seethroughv0.0.1_marigold", "4f4ffc46050b6feb764b628859968a26e76e6b6a"),
 }
 # Every file of both repos at those revisions, hashed after download on 2026-12-02; each
 # weight file also matched the Hub's LFS sha256.
@@ -95,6 +97,9 @@ DEFAULT_RESOLUTION = 1280
 DEFAULT_STEPS = 30
 DEFAULT_DEPTH_RESOLUTION = 768
 DEFAULT_SEED = 42
+# Untracked files with these endings in the checkout could be imported in place of real modules.
+# (.pyc files are left alone: Python writes them itself, under __pycache__, next to tracked sources.)
+IMPORTABLE_SUFFIXES = (".py", ".pyi", ".pyd", ".so", ".pth")
 
 
 # ---------------------------------------------------------------- pins
@@ -105,12 +110,18 @@ def _git(code_dir: Path, *args: str) -> str:
 
 
 def check_code(code_dir: Path) -> list[str]:
-    """The checkout must be the pinned commit with no tracked file changed."""
+    """The checkout must be the pinned commit with no tracked file changed and no
+    untracked file Python could import: load_backend puts code/common first on
+    sys.path, where a stray common/cv2.py would run in place of the real package.
+    Other untracked files (outputs, caches) are fine."""
     if not (Path(code_dir) / ".git").exists():
         return [f"no See-through checkout at {code_dir}"]
     try:
         head = _git(code_dir, "rev-parse", "HEAD")
         dirty = _git(code_dir, "status", "--porcelain", "--untracked-files=no")
+        # --others without an exclude lists ignored files too: an ignored module still imports.
+        stray = [f for f in _git(code_dir, "ls-files", "--others").splitlines()
+                 if f.endswith(IMPORTABLE_SUFFIXES)]
     except (subprocess.CalledProcessError, FileNotFoundError) as e:
         return [f"cannot read the checkout at {code_dir}: {e}"]
     problems = []
@@ -118,6 +129,8 @@ def check_code(code_dir: Path) -> list[str]:
         problems.append(f"checkout is at {head[:12]}, pinned {SEETHROUGH_COMMIT[:12]}")
     if dirty:
         problems.append("tracked files in the checkout are changed: " + dirty.replace("\n", "; "))
+    if stray:
+        problems.append("untracked code in the checkout (Python could import it): " + "; ".join(stray[:10]))
     return problems
 
 
@@ -157,11 +170,23 @@ def device_report(device: str) -> dict:
 
 # ---------------------------------------------------------------- run
 
-def load_backend(code_dir: Path, weights_dir: Path, device: str, dtype_name: str = "bfloat16"):
+def offload(pipeline, device: str, group_offload: bool):
+    """What See-through's own loaders do after moving a pipeline to the GPU
+    (common/utils/inference_utils.py at the pinned commit): diffusers group
+    offload, one block per group. Those loaders are skipped here (the pipeline is
+    preset), so their `group_offload` argument does nothing: this is where it
+    happens."""
+    if group_offload:
+        pipeline.enable_group_offload(device, num_blocks_per_group=1)
+    return pipeline
+
+
+def load_backend(code_dir: Path, weights_dir: Path, device: str, dtype_name: str = "bfloat16",
+                 group_offload: bool = False):
     """See-through's own inference_utils with its two pipelines loaded HERE, from
     the verified local folders, on `device`. Its loaders would fetch by repo name
     and put everything on 'cuda'; they skip loading when the module-level
-    pipeline is already set, so we set it."""
+    pipeline is already set, so we set it, and apply group offload ourselves."""
     import torch
     sys.path.insert(0, str(Path(code_dir) / "common"))
     from utils import inference_utils as iu
@@ -178,31 +203,32 @@ def load_backend(code_dir: Path, weights_dir: Path, device: str, dtype_name: str
             unet=UNetFrameConditionModel.from_pretrained(ld, subfolder="unet"), scheduler=None)
         for m in (p.vae, p.trans_vae, p.unet, p.text_encoder, p.text_encoder_2):
             m.to(dtype=dt, device=device)
-        return p
+        return offload(p, device, group_offload)
 
     def marigold():
         mg = Path(weights_dir) / "marigold"
         p = MarigoldDepthPipeline.from_pretrained(
             mg, unet=UNetFrameConditionModel.from_pretrained(mg, subfolder="unet"))
         p.to(device=device, dtype=dt)
-        return p
+        return offload(p, device, group_offload)
 
     return iu, layerdiff, marigold
 
 
 def run_pipeline(iu, make_layerdiff, make_marigold, image: Path, save_dir: Path, *, seed: int,
-                 resolution: int, steps: int, depth_resolution: int, group_offload: bool) -> dict:
+                 resolution: int, steps: int, depth_resolution: int) -> dict:
     """See-through's main pipeline (inference/scripts/inference_psd.py at the pinned
-    commit), one model in memory at a time. Returns seconds per stage."""
+    commit), one model in memory at a time. Returns seconds per stage. Group
+    offload is the makers' job (load_backend): See-through's apply_* functions
+    only act on their group_offload argument when they load the pipeline themselves."""
     import gc
     timing = {}
     for stage, make, call in (
             ("layerdiff", make_layerdiff, lambda: iu.apply_layerdiff(
                 str(image), "", save_dir=str(save_dir), seed=seed, resolution=resolution,
-                num_inference_steps=steps, group_offload=group_offload)),
+                num_inference_steps=steps)),
             ("marigold", make_marigold, lambda: iu.apply_marigold(
-                str(image), "", save_dir=str(save_dir), seed=seed, resolution=depth_resolution,
-                group_offload=group_offload))):
+                str(image), "", save_dir=str(save_dir), seed=seed, resolution=depth_resolution))):
         t0, c0 = time.monotonic(), time.process_time()
         setattr(iu, f"{stage}_pipeline", make())
         call()
@@ -244,7 +270,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--steps", type=int, default=DEFAULT_STEPS)
     p.add_argument("--depth-resolution", type=int, default=DEFAULT_DEPTH_RESOLUTION)
     p.add_argument("--seed", type=int, default=DEFAULT_SEED)
-    p.add_argument("--group-offload", action="store_true", help="about 10 GB VRAM instead of 12-16")
+    p.add_argument("--group-offload", action="store_true", help="diffusers group offload on both pipelines, for smaller GPUs "
+                        "(slower; VRAM not measured here, the authors give about 10 GB instead of 12-16)")
     p.add_argument("--dry-run", action="store_true")
     return p
 
@@ -285,7 +312,9 @@ def main(argv: list[str] | None = None, backend=None) -> int:
         problems = check_code(args.dir / "code") + verify_weights(args.dir)
         dev = device_report(args.device) if not problems or args.check else {"device": args.device}
         if dev["device"] == "cpu" and not args.allow_cpu:
-            problems.append("no CUDA GPU: See-through needs about 10-16 GB VRAM (pass --allow-cpu to try anyway)")
+            problems.append("no CUDA GPU: See-through's authors give 10-16 GB VRAM (pass --allow-cpu to try anyway)")
+        if args.group_offload and dev["device"] == "cpu":
+            problems.append("--group-offload moves blocks between the GPU and RAM: it needs a GPU device")
         if args.check:
             print(json.dumps({"ready": not problems, **dev, "problems": problems}, indent=2))
             return 0 if not problems else 1
@@ -293,14 +322,15 @@ def main(argv: list[str] | None = None, backend=None) -> int:
             for msg in problems:
                 print(f"error: {msg} (python art/seethrough.py --fetch)", file=sys.stderr)
             return 2
-        iu, make_ld, make_mg = load_backend(args.dir / "code", args.dir, dev["device"])
+        iu, make_ld, make_mg = load_backend(args.dir / "code", args.dir, dev["device"],
+                                            group_offload=args.group_offload)
     else:
         dev = {"device": "test"}
         iu, make_ld, make_mg = backend(args)
     args.out.mkdir(parents=True, exist_ok=True)
     timing = run_pipeline(iu, make_ld, make_mg, args.image, args.out, seed=args.seed,
                           resolution=args.resolution, steps=args.steps,
-                          depth_resolution=args.depth_resolution, group_offload=args.group_offload)
+                          depth_resolution=args.depth_resolution)
     report = {"plan": plan, **dev, "timing": timing, "credits": [CREDIT],
               **summarize(args.out / args.image.stem)}
     (args.out / args.image.stem / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

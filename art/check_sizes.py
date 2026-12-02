@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 SIZE = (240, 240)
-BUDGET_BYTES = 200 * 1024
+BUDGET_BYTES = 200_000  # spec 4.5: "< 200KB"
 
 
 def check(paths: list[Path], size: tuple[int, int] = SIZE,

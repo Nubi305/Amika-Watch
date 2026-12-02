@@ -67,6 +67,20 @@ def test_check_code_wants_the_pinned_commit_unchanged(tmp_path, monkeypatch):
     monkeypatch.setattr(seethrough, "SEETHROUGH_COMMIT", head)
     assert seethrough.check_code(code) == []
     (code / "workspace.png").write_bytes(b"untracked output is fine")
+    (code / "__pycache__").mkdir()
+    (code / "__pycache__" / "f.cpython-312.pyc").write_bytes(b"python's own cache is fine")
+    assert seethrough.check_code(code) == []
+    # An untracked module would shadow a real package once code/common is first on sys.path.
+    (code / "common").mkdir()
+    (code / "common" / "cv2.py").write_text("print('not opencv')\n")
+    assert "common/cv2.py" in seethrough.check_code(code)[0]
+    (code / ".gitignore").write_text("common/\n")      # ignored files import just the same
+    _git(code, "add", ".gitignore")
+    _git(code, "commit", "-q", "-m", "ignore")
+    monkeypatch.setattr(seethrough, "SEETHROUGH_COMMIT", subprocess.run(
+        ["git", "-C", str(code), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip())
+    assert "common/cv2.py" in seethrough.check_code(code)[0]
+    (code / "common" / "cv2.py").unlink()
     assert seethrough.check_code(code) == []
     (code / "f.py").write_text("x = 2  # patched\n")
     assert "changed" in seethrough.check_code(code)[0]
@@ -109,7 +123,7 @@ class FakeInferenceUtils(types.SimpleNamespace):
     def __init__(self):
         super().__init__(layerdiff_pipeline=None, marigold_pipeline=None, calls=[])
 
-    def apply_layerdiff(self, imgp, pretrained, save_dir, seed, resolution, num_inference_steps, group_offload):
+    def apply_layerdiff(self, imgp, pretrained, save_dir, seed, resolution, num_inference_steps):
         assert self.layerdiff_pipeline == "LD" and self.marigold_pipeline is None
         self.calls.append(("layerdiff", resolution, num_inference_steps, seed))
         out = Path(save_dir) / Path(imgp).stem
@@ -120,7 +134,7 @@ class FakeInferenceUtils(types.SimpleNamespace):
             Image.fromarray(a, "RGBA").save(out / f"{tag}.png")
         Image.fromarray(np.zeros((96, 96, 4), np.uint8), "RGBA").save(out / "src_img.png")
 
-    def apply_marigold(self, imgp, pretrained, save_dir, seed, resolution, group_offload):
+    def apply_marigold(self, imgp, pretrained, save_dir, seed, resolution):
         assert self.marigold_pipeline == "MG" and self.layerdiff_pipeline is None
         self.calls.append(("marigold", resolution))
 
@@ -145,6 +159,98 @@ def test_run_loads_one_model_at_a_time_and_reports(portrait, capsys):
     assert (face["x"], face["y"], face["width"], face["height"]) == (30, 20, 40, 60)
     assert "src_img.png" not in {l["file"] for l in report["layers"]}   # empty layers are left out
     assert set(report["timing"]) == {"layerdiff", "marigold", "psd"}
+
+
+class FakePipeline:
+    """A diffusers pipeline as load_backend uses it: records where it was moved
+    and whether group offload was turned on."""
+
+    def __init__(self, log, name):
+        self.log, self.name = log, name
+        for part in ("vae", "trans_vae", "unet", "text_encoder", "text_encoder_2"):
+            setattr(self, part, types.SimpleNamespace(to=lambda part=part, **kw: log.append((name, part, kw["device"]))))
+
+    def to(self, **kw):
+        self.log.append((self.name, "to", kw["device"]))
+
+    def enable_group_offload(self, device, num_blocks_per_group):
+        self.log.append((self.name, "group_offload", device, num_blocks_per_group))
+
+
+@pytest.fixture
+def fake_see_through(monkeypatch):
+    """torch and See-through's modules as load_backend imports them."""
+    log = []
+
+    def cls(name):
+        return type(name, (), {"from_pretrained": classmethod(
+            lambda c, path, **kw: FakePipeline(log, name) if "Pipeline" in name else name)})
+    mods = {
+        "torch": types.SimpleNamespace(bfloat16="bf16"),
+        "utils": types.ModuleType("utils"),
+        "utils.inference_utils": types.SimpleNamespace(layerdiff_pipeline=None, marigold_pipeline=None),
+        "modules": types.ModuleType("modules"),
+        "modules.layerdiffuse": types.ModuleType("modules.layerdiffuse"),
+        "modules.layerdiffuse.diffusers_kdiffusion_sdxl": types.SimpleNamespace(
+            KDiffusionStableDiffusionXLPipeline=cls("KDiffusionStableDiffusionXLPipeline")),
+        "modules.layerdiffuse.vae": types.SimpleNamespace(TransparentVAE=cls("TransparentVAE")),
+        "modules.layerdiffuse.layerdiff3d": types.SimpleNamespace(UNetFrameConditionModel=cls("UNet")),
+        "modules.marigold": types.SimpleNamespace(MarigoldDepthPipeline=cls("MarigoldDepthPipeline")),
+    }
+    mods["utils"].inference_utils = mods["utils.inference_utils"]
+    for k, v in mods.items():
+        monkeypatch.setitem(sys.modules, k, v)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    return log
+
+
+def test_group_offload_is_applied_to_both_pipelines_after_loading(tmp_path, fake_see_through):
+    """Review B2: See-through's loaders are skipped (the pipelines are preset), so
+    the tool itself must turn group offload on, as those loaders would have."""
+    log = fake_see_through
+    _, make_ld, make_mg = seethrough.load_backend(tmp_path / "code", tmp_path, "cuda", group_offload=True)
+    make_ld()
+    make_mg()
+    for name in ("KDiffusionStableDiffusionXLPipeline", "MarigoldDepthPipeline"):
+        mine = [e for e in log if e[0] == name]
+        assert mine[-1] == (name, "group_offload", "cuda", 1), mine     # after every .to(device)
+        assert len(mine) > 1 and all(e[2] == "cuda" for e in mine[:-1])
+
+
+def test_without_the_flag_nothing_is_offloaded(tmp_path, fake_see_through):
+    _, make_ld, make_mg = seethrough.load_backend(tmp_path / "code", tmp_path, "cuda")
+    make_ld()
+    make_mg()
+    assert fake_see_through and not [e for e in fake_see_through if e[1] == "group_offload"]
+
+
+def test_main_passes_the_flag_to_the_loader(portrait, monkeypatch, capsys):
+    seen = {}
+    iu = FakeInferenceUtils()
+
+    def load_backend(code, weights, device, group_offload=False):
+        seen.update(device=device, group_offload=group_offload)
+        return iu, lambda: "LD", lambda: "MG"
+    monkeypatch.setattr(seethrough, "load_backend", load_backend)
+    monkeypatch.setattr(seethrough, "check_code", lambda d: [])
+    monkeypatch.setattr(seethrough, "verify_weights", lambda d: [])
+    monkeypatch.setattr(seethrough, "device_report", lambda d: {"device": "cuda", "gpu": "fake", "vram_gb": 12.0})
+    out = portrait.parent / "out"
+    assert seethrough.main(["--image", str(portrait), "--out", str(out), "--group-offload"]) == 0
+    assert seen == {"device": "cuda", "group_offload": True}
+    assert json.loads(capsys.readouterr().out)["plan"]["group_offload"] is True
+    # on the CPU there is nothing to offload to: refused, not silently ignored
+    monkeypatch.setattr(seethrough, "device_report", lambda d: {"device": "cpu"})
+    assert seethrough.main(["--image", str(portrait), "--out", str(out), "--group-offload", "--allow-cpu"]) == 2
+    assert "needs a GPU" in capsys.readouterr().err
+
+
+def test_vram_figures_are_the_authors_not_ours():
+    """R-002: no VRAM number is measured here; every one is credited to the authors."""
+    for name in ("seethrough.py", "README.md"):
+        for line in (ART / name).read_text().splitlines():
+            if "GB" in line and ("VRAM" in line or "group" in line.lower()):
+                assert "authors" in line or "not measured" in line, f"{name}: {line.strip()}"
 
 
 def test_readme_credits_see_through():

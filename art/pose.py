@@ -103,6 +103,7 @@ POSES = {
 }
 SWAY_FRAMES = 16
 BREATH_FRAMES = 12
+SEQUENCE_FEATHER_PX = 4   # soft edge outside a sway or breathing frame's changed box
 
 
 def pose_vector(pose: dict[str, float]) -> list[float]:
@@ -280,6 +281,7 @@ def build(image: np.ndarray, face: Box, poser, layers=("eyes", "mouth", "brows")
               "first_frame": {k: round(v, 3) for k, v in first.items()}, "states": {}}
     states: dict[str, dict[str, Patch | None]] = {}
     frames = 0
+    save_cpu = save_wall = 0.0
     t0, w0 = time.process_time(), time.monotonic()
     for layer in layers:
         renders = {s: poser(framed, pose) for s, pose in POSES[layer].items() if pose}
@@ -297,8 +299,11 @@ def build(image: np.ndarray, face: Box, poser, layers=("eyes", "mouth", "brows")
                 info["residual_outside_mask"] = round(float(np.abs(
                     r.astype(int) - neutral.astype(int))[~alive.mask_union(r.shape[:2], [patch])].mean()), 3)
             report["states"][f"{layer}.{s}"] = info
-            if preview_dir is not None:
+            if preview_dir is not None:     # saving previews is not part of making the set: timed apart
+                t1, w1 = time.process_time(), time.monotonic()
                 alive.save_png(r, preview_dir / f"{layer}_{s}.png")
+                save_cpu += time.process_time() - t1
+                save_wall += time.monotonic() - w1
     seqs = None
     if sequences:
         seqs = {}
@@ -311,7 +316,8 @@ def build(image: np.ndarray, face: Box, poser, layers=("eyes", "mouth", "brows")
                 if box is None:
                     fr_patches.append(None)
                     continue
-                m = alive.ellipse_mask(r.shape[:2], [alive.ellipse_for_box(box.pad(4), 1.05)], 0.12)
+                # A box mask: the whole head moves, so the changed box is covered corner to corner.
+                m = alive.box_mask(r.shape[:2], box, SEQUENCE_FEATHER_PX)
                 fr_patches.append(alive.make_patch(r, alive.apply_keep_out(m, regions_t.keep_out)))
             # None frames stay so frame i keeps its time slot and its head pose.
             seqs[name] = {"fps": fps, "loop": True, "frames": fr_patches,
@@ -319,14 +325,19 @@ def build(image: np.ndarray, face: Box, poser, layers=("eyes", "mouth", "brows")
             report[f"{name}_drift_outside_face_max"] = round(max(
                 (alive.drift_outside(neutral, alive.composite(neutral, [p]), face_t)
                  for p in fr_patches if p is not None), default=0.0), 2)
+    # The clocks stop here: the preview renders below are not part of the set, and are timed apart.
+    per = (time.process_time() - t0 - save_cpu) / max(frames, 1)
+    report["frames_rendered"] = frames
+    report["cpu_s_per_frame"] = round(per, 3)
+    report["wall_s_total"] = round(time.monotonic() - w0 - save_wall, 1)
     if preview_dir is not None:
+        t1, w1, n = time.process_time(), time.monotonic(), 0
         for name, poses in preview_sequences().items():
             for i, pose in enumerate(poses):
                 alive.save_png(poser(framed, pose), preview_dir / f"preview_{name}_{i:02d}.png")
-    per = (time.process_time() - t0) / max(frames, 1)
-    report["frames_rendered"] = frames
-    report["cpu_s_per_frame"] = round(per, 3)
-    report["wall_s_total"] = round(time.monotonic() - w0, 1)
+                n += 1
+        report["preview"] = {"frames_rendered": n, "cpu_s": round(time.process_time() - t1 + save_cpu, 1),
+                             "wall_s": round(time.monotonic() - w1 + save_wall, 1)}
     # Eye closure judged on the eye mask at THA scale.
     closed = states.get("eyes", {}).get("closed")
     if closed is not None:
@@ -384,7 +395,8 @@ def resolve_face(args, image: np.ndarray) -> Box | None:
 def main(argv: list[str] | None = None, poser_factory=None) -> int:
     args = build_parser().parse_args(argv)
     targets = {}
-    problems = alive.check_paths([args.image], [args.out, args.weights])
+    problems = alive.check_paths([args.image] + ([args.regions] if args.regions else []),
+                                 [args.out, args.weights])
     for t in args.targets.split(","):
         if t not in alive.TARGETS:
             problems.append(f"unknown target {t!r}")

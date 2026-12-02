@@ -167,7 +167,7 @@ Measured by the tools for every state and written to `<out>/report.json`; tested
 | OpenCV | `opencv-python-headless` 4.x (5.x dropped `CascadeClassifier` from the main module) | version | Apache-2.0 |
 | Inpainting | the base model, IP-Adapter and image encoder in the table above | revisions above | as above |
 | See-through, code | `shitagaki-lab/see-through` @ `fc4440db7c076518e313f378e28b1504e9886a95` | commit; the checkout must be that commit, unchanged | Apache-2.0 |
-| See-through weights | `layerdifforg/seethroughv0.0.2_layerdiff3d` @ `4477e6ce529bc6a141732e1a55a4932176db3b89` (10.2 GB), `24yearsold/seethroughv0.0.1_marigold` @ `4f4ffc46050b6feb764b628859968a26e76e6b6a` (3.3 GB) | sha256 of all 40 files (`seethrough.WEIGHT_SHA256`) | CreativeML OpenRAIL++-M |
+| See-through weights | `layerdifforg/seethroughv0.0.2_layerdiff3d` @ `4477e6ce529bc6a141732e1a55a4932176db3b89` (10.2 GB), `layerdifforg/seethroughv0.0.1_marigold` @ `4f4ffc46050b6feb764b628859968a26e76e6b6a` (3.3 GB) | sha256 of all 40 files (`seethrough.WEIGHT_SHA256`) | CreativeML OpenRAIL++-M |
 
 **Every Hugging Face download is pinned by revision and sha256** (docs/REUSE.md "Fix first" 1). `layers.py` and
 `standin.py` load Animagine XL 4.0 and IP-Adapter only from `alive.pinned_snapshot`: it fetches just the pinned files
@@ -221,13 +221,19 @@ python art/seethrough.py --image art/private/hero_rgba.png [--group-offload]   #
 ```
 
 For the installer's "amika-studio" job: run `--check`, then the image run; both exit non-zero with a reason. It needs
-an NVIDIA GPU: the authors give 12-16 GB VRAM at 1280 px in bf16, about 10 GB with `--group-offload` (not measured
-here). Their NF4 8 GB route downloads other, unpinned weights, so it is not offered. Without a GPU it refuses unless
+an NVIDIA GPU. VRAM is not measured here: the authors give 12-16 GB at 1280 px in bf16 for their own script, and
+about 10 GB with group offload, also for their script (the authors' figures; this tool's are not measured).
+`--group-offload` turns the same diffusers group offload on (`enable_group_offload(device, num_blocks_per_group=1)`
+on both pipelines, right after loading, as See-through's loaders do); it is slower, and it is refused on the CPU.
+Their NF4 8 GB route downloads other, unpinned weights, so it is not offered. Without a GPU it refuses unless
 `--allow-cpu`. See-through's loaders put everything on `cuda` and fetch by repo name; `seethrough.py` loads the two
 pipelines itself from the verified folders on the chosen device and hands them to See-through's own code, which then
-runs unchanged. Its output is a PSD and layer PNGs plus `report.json` (timing, layer boxes), not an `amika-alive`
-manifest: the layers are parts for a rig, not states. The rig's mouth only opens and closes, so a/i/u/e/o still come
-from A.
+runs unchanged. (Those loaders are also the only place See-through acts on its own `group_offload` argument, which
+is why the tool applies it itself; before 2026-12-02 the flag did nothing here.) The checkout must be the pinned
+commit with no tracked file changed and no untracked `.py`, `.pyi`, `.pyd`, `.so` or `.pth` file: `--check` and every
+run refuse it otherwise. Its output is a PSD and layer PNGs plus `report.json` (timing, layer boxes), not an `amika-alive`
+manifest: the layers are parts for a rig, not states. Whether Anime2.5DRig can shape the vowels is not checked here
+(See-through's README says it does "blinking, lip-sync"); until someone tries it, a/i/u/e/o come from A.
 
 **Not run here.** The weights were downloaded and verified, a separate environment was built at See-through's pins,
 but running See-through's code in this cloud session was refused by its permission policy, and it has no GPU. So C

@@ -181,11 +181,24 @@ def test_changed_box_finds_the_edit_and_ignores_specks():
     assert alive.changed_box(a, a) is None
 
 
-def test_ellipse_for_box_covers_the_box_corners():
+def test_ellipse_for_box_holds_the_edge_midpoints_and_only_grazes_the_corners():
     b = Box(10, 10, 40, 20)
-    e = alive.ellipse_for_box(b, margin=1.25)
-    m = alive.ellipse_mask((100, 100), [e], 1e-6)
-    assert m[10, 10] > 0 and m[29, 49] > 0
+    hard = alive.ellipse_mask((100, 100), [alive.ellipse_for_box(b, margin=1.25)], 1e-6)
+    assert hard[10, 10] > 0 and hard[29, 49] > 0          # inside the outline at margin 1.25
+    # With the margins and feathers pose.py uses, a feathered mask covers the edge
+    # midpoints and leaves the corners (almost) bare: what the docstring says.
+    soft = alive.ellipse_mask((100, 100), [alive.ellipse_for_box(b, margin=1.15)], 0.35)
+    assert soft[20, 10] > 0.5 and soft[10, 30] > 0.5
+    assert soft[10, 10] < 0.05 and soft[29, 49] < 0.05
+
+
+def test_box_mask_covers_the_box_corner_to_corner():
+    b = Box(10, 12, 40, 20)
+    m = alive.box_mask((60, 80), b, 4)
+    assert (m[b.y:b.y2, b.x:b.x2] == 1).all()                         # corners included
+    assert m[b.y - 5, b.x + 5] == 0 and m[b.y + 5, b.x2 + 4] == 0       # gone 4 px outside
+    assert 0 < m[b.y - 2, b.x + 5] < 1                                  # soft in between
+    assert m.min() >= 0 and m.max() <= 1
 
 
 def test_detect_face_refuses_an_unpinned_cascade(tmp_path):
@@ -315,6 +328,52 @@ def test_export_keeps_eye_closure_at_watch_size(tmp_path):
     assert r["sequence_drift_outside_face"] == 0.0 and r["sharpness_face"] > 0
 
 
+def _full_size_frame(a, patches, side):
+    """The judged result: composite at working size, then crop and resize to the target."""
+    full = alive.composite(a.base, patches)
+    return alive.resize(alive.crop(full, alive.portrait_box(a.face)), (side, side))
+
+
+@pytest.mark.parametrize("target, side", [("watch-40", 240), ("watch-46", 308), ("phone", 1024)])
+def test_exported_patch_composites_to_the_downscaled_full_size_frame(tmp_path, target, side):
+    """Review B1: the exported patch drawn once over the exported base must be the
+    full-size composite brought to that size, not the mask applied twice."""
+    a = _alive_set()
+    alive.export(a, tmp_path, {target: side})
+    folder = tmp_path / target
+    for layer, state in (("eyes", "closed"), ("eyes", "half"), ("mouth", "a")):
+        want = _full_size_frame(a, [a.states[layer][state]], side).astype(np.int16)
+        got = alive.render_state(folder, {layer: state}).astype(np.int16)
+        err = np.abs(got - want).max(axis=2)
+        assert err.max() <= alive.EXPORT_MAX_ERROR, (target, layer, state, int(err.max()))
+
+
+def test_exported_closed_eye_is_as_closed_as_the_downscaled_frame(tmp_path):
+    a = _alive_set()
+    alive.export(a, tmp_path, {"watch-40": 240})
+    folder = tmp_path / "watch-40"
+    base = alive.load_rgba(folder / "base.png")
+    r = alive.regions_from_face(alive.face_in_portrait(240))
+    want = _full_size_frame(a, [a.states["eyes"]["closed"]], 240)
+    got = alive.render_state(folder, {"eyes": "closed"})
+    for eye in (r.eye_left, r.eye_right):
+        assert abs(alive.eye_openness(base, got, eye) - alive.eye_openness(base, want, eye)) <= 0.02
+
+
+def test_scaled_patch_on_a_transparent_base_keeps_its_own_colour(tmp_path):
+    """Where the base is transparent the patch colour cannot be solved from the
+    frame; the resized layer's colour is used and the result still matches."""
+    a = _alive_set()
+    a.base = a.base.copy()
+    a.base[:] = 0
+    alive.export(a, tmp_path, {"watch-40": 240})
+    want = _full_size_frame(a, [a.states["eyes"]["closed"]], 240).astype(np.int16)
+    got = alive.render_state(tmp_path / "watch-40", {"eyes": "closed"}).astype(np.int16)
+    assert np.abs(got - want)[:, :, 3].max() <= 2
+    vis = want[:, :, 3] > 64
+    assert np.abs(got - want)[vis].max() <= 12
+
+
 def test_export_writes_sequences(tmp_path):
     a = _alive_set()
     a.method = "pose"
@@ -345,7 +404,9 @@ def _good_manifest():
             "layers": {"eyes": {"default": "open", "states": {"open": {"file": None},
                                                               "closed": {"file": "eyes_closed.png", "x": 80,
                                                                          "y": 90, "width": 80, "height": 30}}},
-                       "mouth": {"default": "closed", "states": {"closed": {"file": None}}}},
+                       "mouth": {"default": "closed", "states": {"closed": {"file": None},
+                                                                 "a": {"file": "mouth_a.png", "x": 110, "y": 140,
+                                                                       "width": 20, "height": 12}}}},
             "emotions": {"idle": {"eyes": "open", "mouth": "closed"}},
             "bytes_total": 1000, "budget_bytes": alive.WATCH_BUDGET_BYTES, "credits": []}
 
@@ -354,7 +415,10 @@ def _good_manifest():
     (lambda m: m.update(schema="x"), "schema"),
     (lambda m: m["layers"]["eyes"]["states"]["closed"].update(x=200), "leaves"),
     (lambda m: m["layers"]["eyes"]["states"].update(wink={"file": None}), "unknown state"),
-    (lambda m: m["layers"].pop("mouth"), "required"),
+    (lambda m: m["layers"].pop("mouth"), "layer 'mouth' is required"),
+    (lambda m: m["layers"]["eyes"]["states"].pop("closed"), "state eyes.closed is required"),
+    (lambda m: m["layers"]["mouth"]["states"].pop("a"), "state mouth.a is required"),
+    (lambda m: m.update(bytes_total=200_000), "budget"),
     (lambda m: m["emotions"].update(sad={"eyes": "half"}), "emotion sad"),
     (lambda m: m.update(bytes_total=300_000), "budget"),
     (lambda m: m.update(target="watch-41"), "260 px canvas"),
@@ -371,6 +435,25 @@ def test_validate_manifest_catches(change, msg):
     assert alive.validate_manifest(m) == []
     change(m)
     assert any(msg in p for p in alive.validate_manifest(m)), alive.validate_manifest(m)
+
+
+def test_partial_set_without_the_runtime_states_fails_validation(tmp_path):
+    """A `layers.py --states eyes.half,mouth.o` run: valid shapes, but the runtime
+    (AliveManifest.validate) would refuse the set, so the validator must too."""
+    a = _alive_set()
+    del a.states["eyes"]["closed"], a.states["mouth"]["a"]
+    m = alive.export(a, tmp_path, {"watch-40": 240})["watch-40"]
+    probs = alive.validate_manifest(m, tmp_path / "watch-40")
+    assert any("eyes.closed" in p for p in probs) and any("mouth.a" in p for p in probs)
+
+
+def test_watch_budget_is_spec_200_kb():
+    import check_sizes
+    assert alive.WATCH_BUDGET_BYTES == check_sizes.BUDGET_BYTES == 200_000
+    text = (Path(alive.ART_DIR) / "MANIFEST.md").read_text()
+    assert "200000" in text and "204800" not in text
+    for name in ("eyes.closed", "mouth.a"):
+        assert name in text, name     # the required states are part of the written contract
 
 
 def test_manifest_md_example_is_valid():

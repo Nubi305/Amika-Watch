@@ -60,19 +60,30 @@ Lip-sync uses mouth states `a i u e o` and `closed`; a blink is `open -> half ->
 | `base` | string | file name of the base image |
 | `pivot` | `{x, y}` | unit coordinates in [0, 1] for breathing and sway |
 | `regions.face` | `{x, y, width, height}`, optional | the face box (hairline to chin) in canvas px, for readers that need the face (e.g. a face-similarity score) |
-| `layers` | object | `eyes` and `mouth` required, `brows` and `blush` optional |
+| `layers` | object | `eyes` and `mouth` required, with at least the states `eyes.closed` and `mouth.a` (the runtime blinks and lip-syncs with them, and shows the drawn placeholder for a set without either); `brows` and `blush` optional |
 | `layers.<l>.default` | string or null | state shown when none is selected |
 | `layers.<l>.states.<s>` | patch | `{file, x, y, width, height}`; `{file: null}` = the base shows it |
 | `emotions` | object | avatar state -> `{layer: state}` |
 | `sequences` | object, optional | name -> `{fps, loop, frames: [patch + optional head]}` |
 | `sequences.<n>.frames[i].head` | `{yaw, pitch, roll}`, optional | numbers in [-1, 1] |
 | `bytes_total` | int | all files of the target together |
-| `budget_bytes` | int or null | 204800 for Watch targets (spec 4.5: under 200 KB), null for the iPhone |
+| `budget_bytes` | int or null | 200000 for Watch targets (spec 4.5: under 200 KB), null for the iPhone |
 | `credits` | [string] | attributions to show (THA3's CC BY 4.0 for `pose`) |
 
 States: eyes `open half closed happy_closed surprised look_up`; mouth `closed a i u e o smile frown`;
-brows `raised sad`; blush `on`. A tool may leave out states it cannot make (the pose model makes no blush);
-`emotions` then names only states that exist.
+brows `raised sad`; blush `on`. A tool may leave out states it cannot make (the pose model makes no blush),
+except `eyes.closed` and `mouth.a`; `emotions` then names only states that exist.
+
+A patch is drawn once over the base with the "over" operator. The tools make each target's patches so that this
+gives the full-size composite brought to the target's size, within 1/255 per channel where base and frame are
+opaque (`alive.EXPORT_MAX_ERROR`, tested on synthetic art). To get there a patch's alpha is the resized mask or,
+at a few pixels, a little more (up to three px around it), with the colour solved to match; so a patch's colours
+are meant for drawing over its own base, not for use on their own. `--quantize-watch` palettes colour and alpha
+together and gives up that bound (alpha 0 stays 0).
+
+A sequence frame's patch covers the whole box its render changed (corners included, with a 4 px soft edge
+outside it). Drawn over the base it can add pixels but not erase them: where a swayed head leaves a transparent
+gap, the base's outline still shows. The runtime draws sway and breathing as transforms and plays no sequences.
 
 Keep-out circles (`keep_out` in a tool's `regions.json`, image px: `[{cx, cy, r}]`) never reach the manifest:
 the tools cut them out of every mask, hard-edged and after feathering, so a facial mark such as a mole always
@@ -115,7 +126,7 @@ Keys are snake_case. Unknown keys are ignored by readers, so fields can be added
     "happy": {"eyes": "happy_closed", "mouth": "smile", "blush": "on"}
   },
   "bytes_total": 61234,
-  "budget_bytes": 204800,
+  "budget_bytes": 200000,
   "credits": []
 }
 ```
