@@ -6,13 +6,12 @@ import Foundation
 // 50 ms) plus the device's output latency (read from AVAudioSession.outputLatency and added by the player; not measured
 // on a device).
 //
-// Per 10 ms hop: an RMS envelope (fast attack, slower release) gives how open the mouth is. The vowel comes from the
-// spectral envelope of a 30 ms window: a 10th-order LPC envelope (autocorrelation + Levinson-Durbin) sampled at 16
-// log-spaced frequencies from 250 to 3,300 Hz, its overall tilt removed, matched against the envelopes of five ideal
-// vowels built from reference formants. Envelope matching rather than picking formant peaks or roots: at a high voice
-// pitch the predictor locks onto voice harmonics and a peak picker mistakes them for formants (tried first, 78% on
-// the synthetic grid; this method 95%, see LipSyncTests). Foundation only, no FFT.
-
+// Per 10 ms hop: an RMS envelope over 30 ms (fast attack, slower release) gives how open the mouth is. The vowel comes
+// from uLipSync's method (ULipSync.swift, MIT, hecomi): the 12 MFCCs of a 512-sample frame (42.7 ms at 12 kHz) centred
+// on the same instant, matched against a per-voice profile (A/I/U/E/O/N), then a 5-hop vote. This replaced a fixed
+// formant-template matcher (LPC envelope vs five ideal vowels): a profile is calibrated on the actual voice, so one
+// method covers her real voice, Lite and the Watch. Where the TTS gives phoneme timings, MouthTrack(timings:) is used
+// instead (closed lips and f/v come only from timings: the audio matcher hears vowels only).
 /// The mouth at one instant.
 public struct MouthShape: Sendable, Equatable {
     public var mouth: AliveMouth
@@ -36,80 +35,8 @@ public struct MouthKeyframe: Sendable, Equatable {
     public var levelDB: Double
 }
 
-/// Reference formants (Hz) for a female voice, roughly Japanese vowels (her TTS speaks English and Japanese; the five
-/// mouth shapes are the anime convention). F1 = jaw opening, F2 = tongue front/back.
-public enum VowelFormants {
-    public static let table: [(AliveMouth, f1: Double, f2: Double)] = [
-        (.a, 850, 1_400),
-        (.i, 320, 2_800),
-        (.u, 380, 1_550),
-        (.e, 560, 2_350),
-        (.o, 560, 950),
-    ]
-
-    /// Reference F3 per vowel (the templates use three formants).
-    static func f3(_ mouth: AliveMouth) -> Double {
-        switch mouth {
-        case .i: 3_400
-        case .e: 3_000
-        case .a: 2_900
-        default: 2_800
-        }
-    }
-
-    /// The analysis grid: 16 log-spaced frequencies, 250...3,300 Hz.
-    static let grid: [Double] = (0..<16).map { 250 * pow(3_300.0 / 250, Double($0) / 15) }
-
-    /// Removes the straight-line trend (in log frequency) so only the formant shape is compared, not the voice's tilt.
-    static func detrended(_ v: [Double]) -> [Double] {
-        let x = grid.map { log($0) }
-        let n = Double(v.count)
-        let mx = x.reduce(0, +) / n, my = v.reduce(0, +) / n
-        var sxy = 0.0, sxx = 0.0
-        for i in 0..<v.count {
-            sxy += (x[i] - mx) * (v[i] - my)
-            sxx += (x[i] - mx) * (x[i] - mx)
-        }
-        let slope = sxx == 0 ? 0 : sxy / sxx
-        return (0..<v.count).map { v[$0] - my - slope * (x[$0] - mx) }
-    }
-
-    /// Ideal envelope (dB) of each vowel: three resonators at its formants (bandwidths 90, 110, 150 Hz), at 12 kHz.
-    static let templates: [(AliveMouth, [Double])] = table.map { entry in
-        let rate = LipSyncAnalyzer.rate
-        let formants = [(entry.f1, 90.0), (entry.f2, 110.0), (f3(entry.0), 150.0)]
-        let env = grid.map { g -> Double in
-            var db = 0.0
-            let w = 2 * .pi * g / rate
-            for (f, bw) in formants {
-                let r = exp(-.pi * bw / rate)
-                let c = 2 * r * cos(2 * .pi * f / rate)
-                // |1 - c z^-1 + r^2 z^-2| at z = e^{jw}
-                let re = 1 - c * cos(w) + r * r * cos(2 * w)
-                let im = c * sin(w) - r * r * sin(2 * w)
-                db -= 10 * log10(re * re + im * im)
-            }
-            return db
-        }
-        return (entry.0, detrended(env))
-    }
-
-    /// The vowel whose ideal envelope is nearest to a measured (detrended) envelope.
-    static func nearest(envelope: [Double]) -> AliveMouth {
-        var best = AliveMouth.a
-        var bestDistance = Double.infinity
-        for (vowel, t) in templates {
-            var d = 0.0
-            for i in 0..<t.count { d += (envelope[i] - t[i]) * (envelope[i] - t[i]) }
-            if d < bestDistance {
-                bestDistance = d
-                best = vowel
-            }
-        }
-        return best
-    }
-
-    /// How wide each vowel opens the jaw at full loudness.
+/// How wide each vowel opens the jaw at full loudness.
+public enum VowelOpening {
     public static func maxOpen(_ mouth: AliveMouth) -> Double {
         switch mouth {
         case .a: 1
@@ -139,9 +66,12 @@ public struct LipSyncAnalyzer: Sendable {
     /// wobble cannot freeze it.
     public static let vowelVote = 5
 
-    static let order = 10
     static var hopSamples: Int { Int(rate * hop) }
     static var windowSamples: Int { Int(rate * window) }
+    /// The MFCC frame reaches this far before and after the RMS window's centre.
+    static var halfFrame: Int { ULipSync.frameSamples / 2 }
+    /// How far the MFCC frame starts before the RMS window (the analyser keeps these past samples).
+    static var lookBehind: Int { max(0, halfFrame - windowSamples / 2) }
 
     private var buffer: [Double] = []
     /// Index (at 12 kHz) of buffer[0] in the stream.
@@ -151,9 +81,11 @@ public struct LipSyncAnalyzer: Sendable {
     private var envelope = 0.0
     private var vowel = AliveMouth.a
     private var heardRecently: [AliveMouth] = []
-    private var lastSample = 0.0
+    public let profile: LipSyncProfile
 
-    public init() {}
+    public init(profile: LipSyncProfile = .default) {
+        self.profile = profile
+    }
 
     /// Appends little-endian PCM16 bytes at 24 kHz. Returns the keyframes this chunk completed.
     public mutating func append(pcm16 data: Data) -> [MouthKeyframe] {
@@ -182,13 +114,19 @@ public struct LipSyncAnalyzer: Sendable {
         }
         var out: [MouthKeyframe] = []
         let w = Self.windowSamples
-        while nextHopStart + w <= bufferStart + buffer.count {
+        let half = Self.halfFrame
+        while nextHopStart + w / 2 + half <= bufferStart + buffer.count {
             let from = nextHopStart - bufferStart
-            out.append(analyse(Array(buffer[from..<(from + w)]), start: nextHopStart))
+            let centre = nextHopStart + w / 2
+            // The MFCC frame, zero before the stream starts.
+            let frameStart = centre - half
+            var frame = [Double](repeating: 0, count: 2 * half)
+            for k in max(0, bufferStart - frameStart)..<(2 * half) { frame[k] = buffer[frameStart + k - bufferStart] }
+            out.append(analyse(Array(buffer[from..<(from + w)]), frame: frame, start: nextHopStart))
             nextHopStart += Self.hopSamples
         }
-        // Keep only what the next window needs.
-        let keepFrom = nextHopStart - bufferStart
+        // Keep only what the next window and frame need.
+        let keepFrom = nextHopStart - Self.lookBehind - bufferStart
         if keepFrom > 0 {
             buffer.removeFirst(min(keepFrom, buffer.count))
             bufferStart += keepFrom
@@ -200,16 +138,16 @@ public struct LipSyncAnalyzer: Sendable {
     public mutating func finish() -> [MouthKeyframe] {
         var out: [MouthKeyframe] = []
         // Pad with silence so the final partial window is analysed, then let the envelope release.
-        let pad = [Int16](repeating: 0, count: Int(Self.sampleRate * (Self.window + Self.release * 2)))
+        let pad = [Int16](repeating: 0, count: Int(Self.sampleRate * (Self.window + Self.release * 2)) + 2 * Self.halfFrame * 2)
         out += append(samples: pad)
         return out
     }
 
-    private mutating func analyse(_ frame: [Double], start: Int) -> MouthKeyframe {
-        let time = (Double(start) + Double(frame.count) / 2) / Self.rate
+    private mutating func analyse(_ window: [Double], frame: [Double], start: Int) -> MouthKeyframe {
+        let time = (Double(start) + Double(window.count) / 2) / Self.rate
         var energy = 0.0
-        for v in frame { energy += v * v }
-        let rms = sqrt(energy / Double(frame.count))
+        for v in window { energy += v * v }
+        let rms = sqrt(energy / Double(window.count))
         let db = 20 * log10(max(rms, 1e-9))
 
         // Loudness -> openness, smoothed.
@@ -217,8 +155,7 @@ public struct LipSyncAnalyzer: Sendable {
         let tau = target > envelope ? Self.attack : Self.release
         envelope += (target - envelope) * (1 - exp(-Self.hop / tau))
 
-        if db > Self.gateDB, let envelope = Self.envelope(frame) {
-            let heard = VowelFormants.nearest(envelope: envelope)
+        if db > Self.gateDB, let heard = profile.match(ULipSync.mfcc(frame)).map(\.mouth) {
             heardRecently.append(heard)
             if heardRecently.count > Self.vowelVote { heardRecently.removeFirst() }
             var counts: [AliveMouth: Int] = [:]
@@ -227,65 +164,21 @@ public struct LipSyncAnalyzer: Sendable {
             // Keep the current vowel on a tie; else the most heard one.
             if (counts[vowel] ?? 0) < top, let winner = heardRecently.last(where: { counts[$0] == top }) { vowel = winner }
         }
-        let open = envelope < 0.06 ? 0 : envelope * VowelFormants.maxOpen(vowel)
-        let shape = open == 0 ? MouthShape.closed : MouthShape(mouth: vowel, open: open)
+        let open = envelope < 0.06 ? 0 : envelope * VowelOpening.maxOpen(vowel)
+        let shape = open == 0 || vowel == .closed ? MouthShape.closed : MouthShape(mouth: vowel, open: open)
         return MouthKeyframe(time: time, shape: shape, levelDB: db)
-    }
-
-    /// The detrended LPC envelope (dB) on VowelFormants.grid. nil for a silent frame.
-    static func envelope(_ frame: [Double]) -> [Double]? {
-        let n = frame.count
-        // Pre-emphasis and a Hamming window.
-        var x = [Double](repeating: 0, count: n)
-        var prev = 0.0
-        for i in 0..<n {
-            let w = 0.54 - 0.46 * cos(2 * .pi * Double(i) / Double(n - 1))
-            x[i] = (frame[i] - 0.97 * prev) * w
-            prev = frame[i]
-        }
-        var r = [Double](repeating: 0, count: order + 1)
-        for lag in 0...order {
-            var sum = 0.0
-            for i in lag..<n { sum += x[i] * x[i - lag] }
-            r[lag] = sum
-        }
-        guard r[0] > 1e-12 else { return nil }
-        r[0] *= 1.0001  // a touch of white-noise conditioning
-        // Levinson-Durbin.
-        var a = [Double](repeating: 0, count: order + 1)
-        a[0] = 1
-        var err = r[0]
-        for i in 1...order {
-            var acc = r[i]
-            for j in 1..<i { acc += a[j] * r[i - j] }
-            let k = -acc / err
-            var next = a
-            for j in 1..<i { next[j] = a[j] + k * a[i - j] }
-            next[i] = k
-            a = next
-            err *= (1 - k * k)
-            guard err > 0 else { return nil }
-        }
-        let env = VowelFormants.grid.map { g -> Double in
-            let w = 2 * .pi * g / rate
-            var re = 0.0, im = 0.0
-            for k in 0...order {
-                re += a[k] * cos(Double(k) * w)
-                im -= a[k] * sin(Double(k) * w)
-            }
-            return -10 * log10(max(re * re + im * im, 1e-24))
-        }
-        return VowelFormants.detrended(env)
     }
 }
 
 /// The analysed mouth for a whole reply, looked up by play time.
 public struct MouthTrack: Sendable, Equatable {
-    public private(set) var keyframes: [MouthKeyframe] = []
-    public private(set) var finished = false
-    private var analyzer = LipSyncAnalyzer()
+    public internal(set) var keyframes: [MouthKeyframe] = []
+    public internal(set) var finished = false
+    private var analyzer: LipSyncAnalyzer
 
-    public init() {}
+    public init(profile: LipSyncProfile = .default) {
+        analyzer = LipSyncAnalyzer(profile: profile)
+    }
 
     public static func == (a: MouthTrack, b: MouthTrack) -> Bool { a.keyframes == b.keyframes && a.finished == b.finished }
 

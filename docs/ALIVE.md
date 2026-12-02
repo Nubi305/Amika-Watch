@@ -6,7 +6,7 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
 | Piece | Where | Tested by |
 |---|---|---|
 | AliveDirector: blink, breath, sway, gaze, emotion crossfade, calm stills, frame rate | `AmikaCore/Sources/AmikaCore/AliveDirector.swift` | `AliveTests.swift` (injected clock and seed) |
-| LipSync: mouth shape from her voice | `AmikaCore/Sources/AmikaCore/LipSync.swift` | `AliveTests.swift` (synthesized vowels and tones) |
+| LipSync: mouth shape from her voice | `AmikaCore/Sources/AmikaCore/LipSync.swift`, `ULipSync.swift` (uLipSync port), `LipSyncTimings.swift` | `AliveTests.swift`, `ULipSyncTests.swift` (synthesized vowels and tones) |
 | Art manifest (schema `amika-alive/1`, defined by the art tooling) | `AmikaCore/Sources/AmikaCore/AliveManifest.swift`, `art/MANIFEST.md` (art branch) | `AliveTests.swift` |
 | Players: drawn face, sprite compositor, voice mouth | `Shared/AliveAvatar.swift` | CI UI test `AliveBlinkUITests` (Watch and iPhone) |
 | Lab check (frame time, CPU) | `AmikaCore/.../AliveLab.swift`, `Shared/AliveLabRunner.swift` | `AliveTests.swift`; numbers come from your devices (docs/LAB.md check 11) |
@@ -35,8 +35,22 @@ analyses it (`MouthTrack`): downsampled to 12 kHz, a 30 ms window every 10 ms.
 
 - **How open**: the loudness envelope (RMS), shut below -45 dBFS, fully open at -14 dBFS, 12 ms attack, 50 ms
   release.
-- **Which vowel**: an order-10 LPC spectral envelope at 16 frequencies (250 to 3300 Hz), detrended and matched to
-  the nearest of five vowel templates (a, i, u, e, o); the shown vowel is the majority of the last 5 hops.
+- **Which vowel**: uLipSync's method (hecomi, MIT; REUSE.md §1 item 4), ported to pure Swift in
+  `ULipSync.swift`: the 12 MFCCs of a 512-sample frame (42.7 ms) centred on the same instant, matched by L2 distance
+  against a per-voice profile of A, I, U, E, O and N (N shows the closed mouth); the shown vowel is the majority of
+  the last 5 hops. The FFT, mel bank and DCT are plain Swift (Linux has no Accelerate) and are checked against a
+  plain DFT port of uLipSync's steps.
+- **Profile**: `LipSyncProfile.default` is calibrated on synthesised vowels (VowelSynth: pitch 150 to 290 Hz,
+  formants ×0.95/1.0/1.05), standardized; a test recomputes it. It is **not** her voice and **not** the Kokoro
+  stand-in: installing Kokoro in the build container was refused, so the stand-in calibration is still to do. A
+  profile from her real voice is the user's decision (REUSE.md Decision 2). `LipSyncProfile.calibrate` makes one from
+  MFCC frames per phoneme; profiles are Codable, so one can ship as data.
+- **Phoneme timings** (preferred whenever the TTS reports them): `MouthTrack(timings:loudness:)` maps Kokoro/misaki
+  phonemes to the Preston Blair set (rest, MBP, FV, AI, E, O, U, WQ, L, etc). Loudness from the audio track picks how
+  wide vowels open; the mouth leads the sound by 30 ms and each change cross-fades over two 30 fps frames. The art
+  has no m/b/p or f/v mouth, so MBP draws the closed mouth and FV a barely open "i". Closed lips and f/v come only
+  from timings: the audio matcher hears vowels only. **Not wired**: no producer sends timings yet (the Bridge's
+  talk replies carry audio and text only).
 - **When**: the face reads the track at the player node's play position minus the audio output latency, so the
   mouth moves when the sound leaves the speaker, not when it was decoded.
 
@@ -44,12 +58,16 @@ Measured (synthetic audio, Linux container, `swift test`):
 
 - The mouth opens 3 ms before the sound starts and closes 38 ms after it ends: within the 50 ms target.
 - A vowel change shows within 80 ms.
-- Vowels are right 93% of the time (125 of 135: five vowels, voice pitch 140 to 300 Hz, formants ±10%). Most misses
-  are "a" read as "o" at high pitch.
-- Analysis costs about 0.9% of real time on the container.
+- Vowels are right 91% of the time (123 of 135: five vowels, voice pitch 140 to 300 Hz, formants ±10%; the profile
+  saw formants ±5% only). The fixed formant templates it replaced scored 93% on the same synthetic grid, which their
+  formants were written for; the point of the port is a profile per voice. Most misses are "u" read as "i" at the
+  edges of the pitch range.
+- Analysis costs 8.2 ms per 5 s of audio (0.2% of real time) in a release build, 4 to 6% in the debug test build, on
+  the container. The MFCC frame needs 21 ms more audio ahead than the old method; it is buffered before it plays.
 
-**Not measured**: on a real Watch or iPhone; with her real voice; the real `outputLatency` of the Watch speaker or
-AirPods. The 50 ms target is met on synthetic audio only.
+**Not measured**: on a real Watch or iPhone (Watch per-frame CPU of the MFCC is not measured); with her real voice
+or the Kokoro stand-in; the real `outputLatency` of the Watch speaker or AirPods. The 50 ms target is met on
+synthetic audio only.
 
 ## The players
 
