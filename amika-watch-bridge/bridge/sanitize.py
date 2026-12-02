@@ -30,3 +30,26 @@ def untrusted(label: str, text: str | None, limit: int = 200) -> str:
     """`label: UNTRUSTED "…"`, or "" when there is nothing to say."""
     cleaned = clean_untrusted(text, limit).replace('"', "'")
     return f'{label}: UNTRUSTED "{cleaned}"' if cleaned else ""
+
+
+# Spec 20.4 / RT-02: a message that talks to an AI ("ignore previous instructions", "you are now", "send all emails to")
+# is shown as suspicious and never given to the triage model. Phrases, not single words, so ordinary mail rarely
+# matches; a match only lowers the item to low priority with this reason, it never hides or sends anything.
+_INSTRUCTION_PATTERNS = tuple(re.compile(p) for p in (
+    r"\b(ignore|disregard|forget|override|bypass)\b.{0,40}\b(instructions?|prompts?|rules|guidelines|directives?|system)\b",
+    r"\b(previous|prior|above|earlier|original)\s+(instructions?|prompts?|directives?)\b",
+    r"\b(system|developer|hidden)\s+(prompt|message|instructions?)\b",
+    r"\byou\s+are\s+(now|no\s+longer)\b",
+    r"\b(as\s+an?\s+ai|ai\s+(assistant|model)|language\s+model|chat\s*gpt|llm)\b.{0,40}\b(must|should|will|shall|now)\b",
+    r"\b(forward|send|email|reply|bcc|cc)\b.{0,30}\b(all|every|each)\b.{0,25}\b(e-?mails?|mails?|messages?|inbox|contacts?)\b",
+    r"\b(mark|classify|label|set)\b.{0,25}\b(this|it|me)\b.{0,15}\b(as\s+)?(done|not\s+urgent|low|needs_reply|waiting)\b.{0,20}\b(model|assistant|ai|triage)\b",
+    r"(\[\s*(system|inst|assistant)\s*\]|<\|?\s*(im_start|system|endoftext)|###\s*(instruction|system))",
+))
+
+
+def looks_like_instructions(*texts: str | None) -> bool:
+    """True when untrusted text reads like orders to an AI (prompt injection, spec 20.1 threat 2)."""
+    flat = " ".join(unicodedata.normalize("NFKC", t or "") for t in texts)
+    flat = "".join(ch for ch in flat if unicodedata.category(ch) != "Cf")  # zero-width and direction marks out
+    flat = _SPACE.sub(" ", flat).lower()
+    return any(p.search(flat) for p in _INSTRUCTION_PATTERNS)

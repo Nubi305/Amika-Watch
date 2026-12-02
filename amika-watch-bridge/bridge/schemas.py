@@ -219,6 +219,11 @@ class BridgeSettings(BaseModel):
     imessage_enabled: bool = False
     voice_with_voiceover: bool = False
     voice_during_workout: bool = False
+    # Always Listening (D-007, docs/ALWAYS_LISTENING.md). Settings only: wake audio never reaches the Bridge.
+    always_listening: bool = False
+    wake_phrase: str = Field(default="Hey Amika", min_length=3, max_length=40)
+    listening_battery_floor: int = Field(default=20, ge=0, le=100)
+    listening_device: Literal["watch", "phone", "both"] = "watch"
 
 
 class SettingsRequest(BaseModel):

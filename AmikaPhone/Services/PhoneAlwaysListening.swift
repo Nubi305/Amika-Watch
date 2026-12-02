@@ -1,0 +1,474 @@
+// Always Listening on the iPhone (D-007): the consent flag, the verifier for the Watch's snippets, and the iPhone's
+// own engine (listeningDevice = phone or both). On a wake, Amika answers on the Watch when it is reachable, else on
+// the iPhone. Audio stays in memory only and is released after the check (Swift copies buffers, so it is not reliably zeroed); nothing is
+// written to disk or logged.
+// NOT COMPILED YET on Linux; judged by the macOS CI. Battery and background behaviour: not measured.
+import AVFoundation
+import Foundation
+import Observation
+import Speech
+import UIKit
+import UserNotifications
+import AmikaCore
+
+/// The iPhone's mic for the wake phrase and, after a wake, for the request. One AVAudioEngine tap at 24 kHz.
+final class PhoneWakeCapture: @unchecked Sendable {
+    enum Mode {
+        case wake
+        case request
+    }
+
+    static let sampleRate = AudioFormat.sampleRate
+    private let engine = AVAudioEngine()
+    private let lock = NSLock()
+    private var converter: AVAudioConverter?
+    private var collector: WakeSnippetCollector
+    private var recorder = UtteranceRecorder(sampleRate: PhoneWakeCapture.sampleRate)
+    private var mode = Mode.wake
+    private var tapInstalled = false
+    private let output = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(PhoneWakeCapture.sampleRate),
+                                       channels: 1, interleaved: true)!
+
+    var onSnippet: (@Sendable (Data) -> Void)?
+    /// The request after a wake (nil: nobody spoke).
+    var onRequest: (@Sendable (Data?) -> Void)?
+
+    init() {
+        var config = WakeSnippetCollector.Config()
+        config.sampleRate = PhoneWakeCapture.sampleRate
+        collector = WakeSnippetCollector(config: config)
+    }
+
+    var isRunning: Bool { engine.isRunning }
+
+    /// The session must first be activated in the foreground (Apple DTS, F-listening-01).
+    func start(_ newMode: Mode) throws {
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .mixWithOthers])
+        try session.setActive(true)
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { throw PhoneListeningError.noMicrophone }
+        converter = AVAudioConverter(from: format, to: output)
+        lock.withLock {
+            mode = newMode
+            collector.reset()
+            recorder.wipe()
+            recorder = UtteranceRecorder(sampleRate: PhoneWakeCapture.sampleRate)
+        }
+        if tapInstalled { input.removeTap(onBus: 0) }
+        input.installTap(onBus: 0, bufferSize: 2_048, format: format) { [weak self] buffer, _ in self?.consume(buffer) }
+        tapInstalled = true
+        engine.prepare()
+        do {
+            try engine.start()
+        } catch {
+            input.removeTap(onBus: 0)
+            tapInstalled = false
+            throw error
+        }
+    }
+
+    func stop() {
+        if tapInstalled {
+            engine.inputNode.removeTap(onBus: 0)
+            tapInstalled = false
+        }
+        engine.stop()
+        lock.withLock {
+            collector.reset()
+            recorder.wipe()
+        }
+    }
+
+    private func consume(_ buffer: AVAudioPCMBuffer) {
+        guard let converter else { return }
+        let ratio = output.sampleRate / buffer.format.sampleRate
+        guard let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32)
+        else { return }
+        let input = PhoneOneShotInput(buffer)
+        var error: NSError?
+        let status = converter.convert(to: converted, error: &error) { _, inputStatus in input.take(inputStatus) }
+        guard status != .error, error == nil, let channel = converted.int16ChannelData?[0], converted.frameLength > 0 else { return }
+        let samples = Array(UnsafeBufferPointer(start: channel, count: Int(converted.frameLength)))
+        var snippets: [[Int16]] = []
+        var request: UtteranceRecorder.Outcome = .recording
+        lock.withLock {
+            switch mode {
+            case .wake: snippets = collector.feed(samples)
+            case .request: request = recorder.feed(samples)
+            }
+        }
+        for var snippet in snippets {
+            onSnippet?(PCM16.data(snippet))
+            for i in snippet.indices { snippet[i] = 0 }
+        }
+        switch request {
+        case .recording: break
+        case .nothingHeard: onRequest?(nil)
+        case .done(var pcm):
+            onRequest?(PCM16.data(pcm))
+            for i in pcm.indices { pcm[i] = 0 }
+            lock.withLock { recorder.wipe() }
+        }
+    }
+}
+
+private final class PhoneOneShotInput: @unchecked Sendable {
+    private var buffer: AVAudioPCMBuffer?
+
+    init(_ buffer: AVAudioPCMBuffer) {
+        self.buffer = buffer
+    }
+
+    func take(_ status: UnsafeMutablePointer<AVAudioConverterInputStatus>) -> AVAudioBuffer? {
+        guard let buffer else {
+            status.pointee = .noDataNow
+            return nil
+        }
+        self.buffer = nil
+        status.pointee = .haveData
+        return buffer
+    }
+}
+
+enum PhoneListeningError: Error {
+    case noMicrophone
+}
+
+/// Her voice on the iPhone when she answers there; `say` returns when she has finished.
+@MainActor
+final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
+    private var player: AVAudioPlayer?
+    private let speech = AVSpeechSynthesizer()
+    private var done: CheckedContinuation<Void, Never>?
+
+    override init() {
+        super.init()
+        speech.delegate = self
+    }
+
+    func say(text: String, audio: Data?, speed: VoiceSpeed) async {
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            done = c
+            if let audio, !audio.isEmpty, let p = try? AVAudioPlayer(data: WAV.wrap(pcm: audio)) {
+                player = p
+                p.delegate = self
+                if p.play() { return }
+            }
+            guard !text.isEmpty else { finish(); return }
+            let utterance = AVSpeechUtterance(string: text)
+            utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+            utterance.rate = speed.speechRate
+            speech.speak(utterance)
+        }
+    }
+
+    private func finish() {
+        player = nil
+        done?.resume()
+        done = nil
+    }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        Task { @MainActor in self.finish() }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in self.finish() }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        Task { @MainActor in self.finish() }
+    }
+}
+
+/// Always Listening on the iPhone: one shared instance read by PhoneModel and the views.
+@MainActor
+@Observable
+final class PhoneListening {
+    static let shared = PhoneListening()
+
+    /// The one-time consent screen was accepted. Turning the switch on first shows it.
+    var consentGiven = UserDefaults.standard.bool(forKey: Keys.consent) {
+        didSet { UserDefaults.standard.set(consentGiven, forKey: Keys.consent) }
+    }
+    /// What views see: a copy of `core`, replaced only when what they show changes, so an idle tick re-renders nothing.
+    private(set) var machine: ListeningMachine
+    /// The live state machine (not observed: the engine mutates it every tick).
+    @ObservationIgnored private var core: ListeningMachine
+    private(set) var watchStatus: ListeningStatus?
+    private(set) var phrase = WakePhraseMatcher.defaultPhrase
+    private(set) var phoneEnabled = false
+    private(set) var permissionNote: String?
+    /// Snippets from the Watch this iPhone checked, and how many matched.
+    private(set) var watchSnippetsChecked = 0
+    private(set) var watchWakes = 0
+    private(set) var answeringOnPhone = false
+
+    // Wiring, set by PhoneModel.wireAlwaysListening().
+    @ObservationIgnored var settingsProvider: (@MainActor () -> AmikaSettings)?
+    @ObservationIgnored var watchReachable: (@MainActor () -> Bool)?
+    @ObservationIgnored var sendToWatch: (@MainActor (WCMessage) -> Void)?
+    /// Sends the request after a wake to the Bridge and returns her reply (PhoneModel).
+    @ObservationIgnored var answer: (@MainActor (Data) async -> TalkResponse?)?
+
+    let verifier: WakeVerifier
+    private let capture = PhoneWakeCapture()
+    private let voice = PhoneVoice()
+    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    @ObservationIgnored private var triggeredOnWatchAt: Date?
+    @ObservationIgnored private var lastStatusKey = ""
+
+    private init() {
+        let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
+        verifier = WakeVerifier(transcriber: uiTest ? FixedTranscriber(texts: ["hey amika"]) : OnDeviceTranscriber())
+        let saved = UserDefaults.standard.data(forKey: Keys.counters)
+            .flatMap { try? JSONDecoder().decode(ListeningCounters.self, from: $0) } ?? ListeningCounters()
+        core = ListeningMachine(counters: saved)
+        machine = core
+    }
+
+    var state: ListeningState { machine.state }
+    var isListening: Bool { machine.state.isCapturing }
+    var statusText: String { machine.state.statusText(phrase: phrase) }
+
+    var canStart: Bool {
+        switch machine.state {
+        case .armed: true
+        case .paused(let reason): reason != .lowBattery && reason != .lowPowerMode
+        default: false
+        }
+    }
+
+    /// The Home status line, or nil when Always Listening is off.
+    func homeLine(settings: AmikaSettings) -> String? {
+        guard settings.alwaysListening else { return nil }
+        var parts: [String] = []
+        if settings.listeningDevice.usesWatch { parts.append(watchStatus?.line ?? "Watch: tap Start listening on the Watch") }
+        if settings.listeningDevice.usesPhone { parts.append("iPhone: " + statusText) }
+        return parts.joined(separator: "\n")
+    }
+
+    // MARK: - consent and permissions
+
+    /// The consent screen's "Turn On": the mic and on-device speech recognition must both be allowed.
+    func grantConsent() async -> Bool {
+        let mic = await AVAudioApplication.requestRecordPermission()
+        let speech = await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+            SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0 == .authorized) }
+        }
+        guard mic, speech else {
+            permissionNote = !mic ? "Microphone not allowed - enable it in iPhone Settings"
+                : "Speech Recognition not allowed - enable it in iPhone Settings"
+            return false
+        }
+        // No recognizer at all counts as "can't recognize on-device" too (review N10).
+        guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US")), recognizer.supportsOnDeviceRecognition else {
+            permissionNote = "This iPhone can't recognize speech on-device, so Amika won't listen (audio never goes online)."
+            return false
+        }
+        permissionNote = nil
+        consentGiven = true
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+        return true
+    }
+
+    // MARK: - from the Watch
+
+    func received(_ message: ListeningMessage) {
+        switch message {
+        case .wakeSnippet(let chunk):
+            guard consentGiven, settingsProvider?().alwaysListening == true else { return }
+            let phrase = self.phrase
+            Task {
+                guard let result = await verifier.receive(chunk, phrase: phrase) else { return }
+                watchSnippetsChecked += 1
+                if result.matched { watchWakes += 1 }
+                sendToWatch?(.listening(.wakeResult(result)))
+            }
+        case .listeningStatus(let status) where status.device == "watch":
+            watchStatus = status
+        default:
+            break
+        }
+    }
+
+    // MARK: - the iPhone's own engine
+
+    func start() {
+        guard timer == nil else { return }
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        capture.onSnippet = { data in Task { @MainActor in PhoneListening.shared.snippetReady(data) } }
+        capture.onRequest = { data in Task { @MainActor in await PhoneListening.shared.requestRecorded(data) } }
+        observers.append(NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
+                                                                queue: nil) { note in
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            guard raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began else { return }
+            Task { @MainActor in PhoneListening.shared.run(.interruptionBegan) }
+        })
+        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
+            Task { @MainActor in PhoneListening.shared.tick() }
+        }
+        tick()
+    }
+
+    /// "Start listening" on the iPhone: the audio session must be activated in the foreground.
+    func tapStart() {
+        run(.startTapped)
+    }
+
+    func tapStop() {
+        run(.stopTapped)
+    }
+
+    func reportFalseWake() {
+        core.reportFalseWake()
+        publish()
+        saveCounters()
+    }
+
+    private func tick() {
+        let settings = settingsProvider?() ?? AmikaSettings()
+        let nextPhrase = WakePhraseMatcher.sanitizedPhrase(settings.wakePhrase)
+        if phrase != nextPhrase { phrase = nextPhrase }  // equal writes still re-render
+        let nextPhoneEnabled = settings.alwaysListening && settings.listeningDevice.usesPhone
+        if phoneEnabled != nextPhoneEnabled { phoneEnabled = nextPhoneEnabled }  // equal writes still re-render
+        core.policy = AlwaysListeningPolicy(settings: settings)
+        core.quietHours = settings.quietHours.contains(Date(), calendar: .current)
+        run(.configure(enabled: phoneEnabled, consented: consentGiven))
+        let level = UIDevice.current.batteryLevel
+        run(.conditions(batteryPercent: level < 0 ? nil : Int((level * 100).rounded()),
+                        lowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled))
+        run(.tick)
+        // A turn handed to the Watch: listen again once the Watch is done with it (or after 30 s).
+        if case .triggered = core.state, !answeringOnPhone, let at = triggeredOnWatchAt {
+            let watchBusy = watchStatus?.state == "triggered"
+            if (!watchBusy && Date().timeIntervalSince(at) > 3) || Date().timeIntervalSince(at) > 30 {
+                triggeredOnWatchAt = nil
+                run(.turnFinished)
+            }
+        }
+        reportStatusIfChanged()
+        saveCounters()
+    }
+
+    private func run(_ event: ListeningEvent) {
+        let actions = core.handle(event, now: Date().timeIntervalSince1970)
+        publish()
+        for action in actions {
+            perform(action)
+        }
+    }
+
+    private func perform(_ action: ListeningAction) {
+        switch action {
+        case .startCapture:
+            do {
+                try capture.start(.wake)
+                run(.captureStarted)
+            } catch {
+                capture.stop()
+                run(.captureFailed(micDenied: AVAudioApplication.shared.recordPermission == .denied))
+            }
+        case .stopCapture:
+            capture.stop()
+        case .sendSnippet:
+            break  // the iPhone checks its own snippets in snippetReady
+        case .startTurn(let quiet):
+            startTurn(quiet: quiet)
+        case .notifyResume(let reason):
+            let content = UNMutableNotificationContent()
+            content.title = "Amika stopped listening"
+            content.body = reason == .lowBattery || reason == .lowPowerMode ? reason.text : "Open Amika and tap Start listening"
+            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "amika-listening-paused", content: content,
+                                                                         trigger: nil)) { _ in }
+        }
+    }
+
+    private func snippetReady(_ data: Data) {
+        var pcm = data
+        let actions = core.handle(.snippetReady(verifierReachable: true), now: Date().timeIntervalSince1970)
+        guard actions.contains(.sendSnippet) else {
+            pcm.resetBytes(in: 0..<pcm.count)
+            return
+        }
+        let phrase = self.phrase
+        Task {
+            let (matched, _) = await verifier.check(pcm, sampleRate: PhoneWakeCapture.sampleRate, phrase: phrase)
+            pcm.resetBytes(in: 0..<pcm.count)
+            run(.verified(matched: matched))
+        }
+    }
+
+    /// Answer on the Watch if it is reachable, else here.
+    private func startTurn(quiet: Bool) {
+        if watchReachable?() == true {
+            triggeredOnWatchAt = Date()
+            sendToWatch?(.listening(.wakeResult(WakeResult(id: UUID().uuidString, matched: true, origin: "phone",
+                                                           timestamp: Date().timeIntervalSince1970))))
+            return
+        }
+        answeringOnPhone = true
+        quietTurn = quiet
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        do {
+            try capture.start(.request)
+        } catch {
+            capture.stop()
+            answeringOnPhone = false
+            run(.turnFinished)
+        }
+    }
+
+    @ObservationIgnored private var quietTurn = false
+
+    private func requestRecorded(_ data: Data?) async {
+        guard answeringOnPhone else { return }
+        capture.stop()
+        if var pcm = data, let answer {
+            let reply = await answer(pcm)
+            pcm.resetBytes(in: 0..<pcm.count)
+            if let reply {
+                if quietTurn || settingsProvider?().voice == false {
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)  // quiet hours: text + haptic only
+                } else {
+                    await voice.say(text: reply.text, audio: reply.audio, speed: settingsProvider?().voiceSpeed ?? .normal)
+                }
+            }
+        }
+        answeringOnPhone = false
+        run(.turnFinished)
+    }
+
+    private func reportStatusIfChanged() {
+        let key = core.state.key + "\(core.counters.wakes)"
+        guard key != lastStatusKey, phoneEnabled || lastStatusKey != "" else { return }
+        lastStatusKey = key
+        sendToWatch?(.listening(.listeningStatus(ListeningStatus(id: UUID().uuidString, device: "phone", state: core.state,
+                                                                 counters: core.counters, timestamp: Date().timeIntervalSince1970))))
+    }
+
+    @ObservationIgnored private var savedCounters = ListeningCounters()
+
+    private func saveCounters() {
+        guard core.counters != savedCounters else { return }
+        savedCounters = core.counters
+        if let data = try? JSONEncoder().encode(core.counters) { UserDefaults.standard.set(data, forKey: Keys.counters) }
+    }
+
+    private enum Keys {
+        static let consent = "amika.listening.consent"
+        static let counters = "amika.listening.counters"
+    }
+}
+
+extension PhoneListening {
+    /// Views see a new copy only when the state, counters or last skip changed.
+    fileprivate func publish() {
+        if machine.state != core.state || machine.counters != core.counters || machine.lastSkip != core.lastSkip {
+            machine = core
+        }
+    }
+}

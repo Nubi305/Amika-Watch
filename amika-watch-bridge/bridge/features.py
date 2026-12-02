@@ -62,7 +62,10 @@ FEATURES: list[str] = [
     # v1.5 approvals and helper jobs (docs/V15_DESIGN.md sections 2, 3)
     "bridge.openamika_tools", "bridge.approvals", "bridge.jobs",
     "bridge.diagnostics",  # Amika Lab reports (docs/LAB.md)
+    "bridge.pairing",  # v1.5: GET /pair (QR, this PC only), POST /pair/verify
+    "bridge.hourly_voice",  # POST /hourly/clip (docs/HOURLY.md)
 ]
 # Lite Amika (docs/LITE.md): the short persona summary the iPhone caches for its on-device fallback.
 FEATURES.append("bridge.persona_cache")
 FEATURES.append("bridge.lite_history")  # POST /chat/history: lite turns join M4's history (docs/LITE.md)
+FEATURES.append("bridge.hardening")  # red team (docs/SECURITY.md): body cap, no browser requests; outermost of the features

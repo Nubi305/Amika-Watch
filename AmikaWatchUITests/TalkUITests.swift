@@ -33,5 +33,7 @@ final class TalkUITests: XCTestCase {
         talk.tap()
         XCTAssertTrue(app.staticTexts["Listening..."].waitForExistence(timeout: 5))
         screenshot(app, "talk-listening")
+
+        AlwaysListeningSteps.run(app, test: self)
     }
 }

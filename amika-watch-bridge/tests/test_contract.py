@@ -59,7 +59,8 @@ REQUESTS = {
         "hourly_digest_enabled": True, "auto_look_enabled": False, "manual_look_enabled": True, "voice_enabled": True,
         "haptics_enabled": True, "haptics_only": False, "health_context_enabled": True, "voice_speed": "fast",
         "gmail_enabled": True, "outlook_enabled": False, "imessage_enabled": False, "voice_with_voiceover": False,
-        "voice_during_workout": False}),
+        "voice_during_workout": False, "always_listening": True, "wake_phrase": "Hey Amika",
+        "listening_battery_floor": 25, "listening_device": "both"}),
     "health_context_request.json": (HealthContextRequest, {"heart_rate": 92, "steps_today": 6500, "workout_active": True,
                                                            "workout_type": "Running"}),
     "feedback_request.json": (FeedbackRequest, {"said": "It is 3pm in Tokyo.", "should_say": "It is 3pm here in Miami.",
@@ -238,3 +239,17 @@ def test_diagnostics_fixtures_match_the_bridge(client, auth):
     check("diagnostics_request.json", RUN)
     check("diagnostics_post_response.json", client.post("/diagnostics", json=RUN, headers=auth).json())
     check("diagnostics_list.json", client.get("/diagnostics", headers=auth).json())
+
+
+# --- hourly clip (docs/HOURLY.md), appended by the hourly piece ---
+HOURLY_CLIP_REQUEST = {"text": "It's 3pm. You have 2 that need you: Sarah about dinner, Mike about code.",
+                       "hour": "2026-12-01T15:00:00-05:00"}
+
+
+def test_hourly_clip_fixtures(client, auth):
+    from bridge.hourly_voice import HourlyClipRequest
+
+    assert HourlyClipRequest.model_validate(HOURLY_CLIP_REQUEST).model_dump() == HOURLY_CLIP_REQUEST
+    check("hourly_clip_request.json", HOURLY_CLIP_REQUEST)
+    response = client.post("/hourly/clip", json=HOURLY_CLIP_REQUEST, headers=auth).json()
+    check("hourly_clip_response.json", normalize("hourly_clip", response))

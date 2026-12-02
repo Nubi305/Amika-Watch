@@ -1,0 +1,114 @@
+"""One CI run in a few lines: which jobs failed, which tests, every AUDIT line, compile errors, "not measured" notes.
+
+Usage:
+  python3 .github/scripts/ci_summary.py --branch claude/v15-alive      # newest run on that branch
+  python3 .github/scripts/ci_summary.py --run 46839280876              # one run
+  python3 .github/scripts/ci_summary.py --log saved_job.log            # a job log you already have
+Needs `gh` (authenticated) for --branch/--run. Job logs are only downloadable once the job has finished.
+"""
+import argparse
+import json
+import re
+import subprocess
+import sys
+
+REPO = "nubi305/amika-watch"
+STAMP = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ")
+KEEP = [
+    ("failed test", re.compile(r"Test Case '-\[([^\]]+)\]' failed \(([\d.]+) seconds\)")),
+    ("passed test", re.compile(r"Test Case '-\[([^\]]+)\]' passed")),
+    ("xcodebuild", re.compile(r"\*\* (TEST|BUILD) (FAILED|SUCCEEDED) \*\*")),
+    ("audit", re.compile(r"^(AUDIT(?:-[A-Z]+)?(?: \([^)]*\))? \[.*)$")),
+    ("swift error", re.compile(r"(\S+\.swift:\d+:\d+: error: .*)$")),
+    ("pytest", re.compile(r"^(FAILED tests/\S+.*|=+ .*(passed|failed).* =+|\d+ (passed|failed).*)$")),
+    ("not measured", re.compile(r"(not measured: .*)$")),
+    ("gh error", re.compile(r"^##\[error\](.*)$")),
+]
+NOISE = re.compile(r'print\("AUDIT|◇ Test case passing|grep -E')
+
+
+def summarize(log: str, limit: int = 40) -> dict:
+    """Pure: a job log -> {kind: [lines]} with duplicates removed and each kind capped at `limit`."""
+    found: dict[str, list[str]] = {}
+    for raw in log.splitlines():
+        line = STAMP.sub("", raw).rstrip()
+        if NOISE.search(line):
+            continue
+        for kind, pattern in KEEP:
+            m = pattern.search(line)
+            if not m:
+                continue
+            text = m.group(1) if kind not in ("failed test",) else f"{m.group(1)} ({m.group(2)} s)"
+            if kind == "xcodebuild":
+                text = m.group(0)
+            bucket = found.setdefault(kind, [])
+            if text not in bucket and len(bucket) < limit:
+                bucket.append(text[:300])
+            break
+    return found
+
+
+def gh(path: str, raw: bool = False):
+    out = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+    if out.returncode != 0:
+        raise RuntimeError(f"gh api {path}: {out.stderr.strip() or out.stdout.strip()}")
+    return out.stdout if raw else json.loads(out.stdout)
+
+
+def report(run_id: int) -> int:
+    run = gh(f"repos/{REPO}/actions/runs/{run_id}")
+    print(f"run {run_id} on {run['head_branch']} @ {run['head_sha'][:7]}: {run['status']} {run.get('conclusion')}")
+    jobs = gh(f"repos/{REPO}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+    bad = 0
+    for job in jobs:
+        print(f"\n== {job['name']}: {job['status']} {job.get('conclusion')}")
+        steps = [s for s in job.get("steps", []) if s.get("conclusion") == "failure"]
+        for step in steps:
+            print(f"   failed step: {step['name']}")
+        if job.get("conclusion") not in ("failure",) and job["status"] == "completed":
+            continue
+        if job["status"] != "completed":
+            print("   (still running: logs come when it finishes)")
+            continue
+        bad += 1
+        try:
+            found = summarize(gh(f"repos/{REPO}/actions/jobs/{job['id']}/logs", raw=True))
+        except RuntimeError as err:
+            print(f"   logs: {err}")
+            continue
+        passed = found.pop("passed test", [])
+        if passed:
+            print(f"   passed tests: {len(passed)}")
+        for kind, lines in found.items():
+            print(f"   {kind}:")
+            for line in lines:
+                print(f"     {line}")
+    return 1 if bad else 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", type=int)
+    ap.add_argument("--branch")
+    ap.add_argument("--log")
+    args = ap.parse_args()
+    if args.log:
+        for kind, lines in summarize(open(args.log, encoding="utf-8", errors="replace").read()).items():
+            print(f"{kind}: {len(lines)}")
+            for line in lines:
+                print(f"  {line}")
+        return 0
+    run_id = args.run
+    if not run_id:
+        if not args.branch:
+            ap.error("give --run, --branch or --log")
+        runs = gh(f"repos/{REPO}/actions/runs?branch={args.branch}&per_page=1")["workflow_runs"]
+        if not runs:
+            print(f"no runs on {args.branch}")
+            return 1
+        run_id = runs[0]["id"]
+    return report(run_id)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -19,15 +19,18 @@ yarl==1.25.1
 numpy==2.5.5
 scipy==1.18.1
 # zeroconf (+ its dependency ifaddr): Bonjour _amika._tcp advertising (spec 17.5); wheels for Windows, Mac, Linux.
-fastapi==0.115.14
-starlette==0.46.2
+# Red team (docs/SECURITY.md RT-06): pip-audit found known CVEs in starlette 0.46.2, python-dotenv 1.1.1 and pillow 12.0.0
+# (pillow decodes the /look photo). fastapi 0.140.13 is the newest that accepts starlette 1.x without opentelemetry-api.
+fastapi==0.140.13
+annotated-doc==0.0.7
+starlette==1.10.0
 pydantic==2.14.4
 pydantic_core==2.50.5
 uvicorn==0.30.6
 httpx==0.28.1
 httpcore==1.0.9
-python-dotenv==1.1.1
-pillow==12.0.0
+python-dotenv==1.2.2
+pillow==13.0.0
 websockets==15.0.1
 anyio==4.16.0
 h11==0.16.0
@@ -54,4 +57,9 @@ requests==2.34.2
 urllib3==2.8.0
 charset-normalizer==3.5.3
 zeroconf==0.154.0
+# Pair by QR: QR code as SVG and terminal text. Pure Python, no dependencies, BSD licence.
+segno==1.6.6
 ifaddr==0.2.0
+# tzdata: Windows has no IANA time zone database, so without it zoneinfo cannot load TIMEZONE and the Bridge refuses
+# to start there (found by the installer's windows-latest CI job). Harmless on Mac/Linux (the system's is used first).
+tzdata==2026.5

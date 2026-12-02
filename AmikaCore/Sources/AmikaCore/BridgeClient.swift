@@ -449,3 +449,15 @@ extension BridgeClient {
         (try? BridgeClient(baseURL: baseURL, apiKey: apiKey, transport: transport, timeout: seconds)) ?? self
     }
 }
+
+// MARK: - hourly clip (docs/HOURLY.md), appended by the hourly piece
+
+extension BridgeClient {
+    /// The hourly line in her voice as a WAV for a notification sound. Always a clip: without her TTS the Bridge
+    /// sends its chime (`voice == "tone"`).
+    public func hourlyClip(_ request: HourlyClipRequest) async throws -> HourlyClipResponse {
+        let response = try await send("POST", "hourly/clip", body: try Self.encode(request))
+        try Self.check(response, allow: [200])
+        return try Self.decode(HourlyClipResponse.self, response.body)
+    }
+}
