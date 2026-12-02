@@ -63,10 +63,13 @@ struct RelaySimTests {
             var a = SeededRandom(seed: seed), b = SeededRandom(seed: seed), c = SeededRandom(seed: seed)
             let arrival = simulateUplink(seconds: 1, profile: Self.lossyFirstChunk(), policy: .arrivalOnly, rng: &a)
             let v1 = simulateUplink(seconds: 1, profile: Self.lossyFirstChunk(), policy: .v1, rng: &b)
-            let now = simulateUplink(seconds: 1, profile: Self.lossyFirstChunk(), policy: .current, rng: &c)
+            // The quick gap request alone (`reviewed`): `current` also sends talk_start, which shifts this seed's draws.
+            let now = simulateUplink(seconds: 1, profile: Self.lossyFirstChunk(), policy: .reviewed, rng: &c)
             guard arrival.phoneReadyAt == nil, let slow = v1.phoneReadyAt, let fast = now.phoneReadyAt, v1.retransmits > 0 else { continue }
             #expect(slow - 1 >= ChunkAssembler.gapWait)  // v1 waits the full 2 s before asking
             #expect(fast < slow - 1)
+            var d = SeededRandom(seed: seed)
+            #expect(simulateUplink(seconds: 1, profile: Self.lossyFirstChunk(), policy: .current, rng: &d).phoneReadyAt != nil)
             return
         }
         Issue.record("no seed lost a middle chunk")
@@ -187,5 +190,91 @@ struct ReviewFindingsInTheLab {
             if d.retransmits > 0 { found = true; #expect(d.finished && d.firstVoiceAt != nil) }
         }
         #expect(found)
+    }
+}
+
+/// Spec audit 22.3-u6 (docs/SPEC_STATUS.md on the lead): a turn whose chunks are all lost.
+@Suite("Audit 22.3-u6: every upload chunk lost")
+struct AllChunksLostTests {
+    @Test func theWatchShowsTheTimeoutWithinSixSeconds() {
+        for seconds in [1.0, 3.0, 10.0, 15.0] {
+            var rng = SeededRandom(seed: 1)
+            let up = simulateUplink(seconds: seconds, profile: .ci, policy: .current, rng: &rng, dropAudio: true)
+            #expect(up.phoneReadyAt == nil && up.bridgeCalls == 0)
+            let at = up.watchTimeoutAt
+            #expect(at != nil && at! <= 6, "\(seconds) s: timeout at \(String(describing: at))")
+        }
+    }
+
+    @Test func beforeTheAnnounceTheIPhoneNeverTimedOut() {
+        var rng = SeededRandom(seed: 1)
+        let up = simulateUplink(seconds: 3, profile: .ci, policy: .reviewed, rng: &rng, dropAudio: true)
+        #expect(up.watchTimeoutAt == nil && up.phoneReadyAt == nil)  // the Watch waited for its own 30 s give-up
+    }
+
+    @Test func aNormalTurnIsNotTimedOut() {
+        for seed in UInt64(1)...50 {
+            var rng = SeededRandom(seed: seed)
+            let up = simulateUplink(seconds: 15, profile: .ciLossy, policy: .current, rng: &rng)
+            #expect(up.watchTimeoutAt == nil && up.phoneReadyAt != nil)
+        }
+    }
+}
+
+@Suite("Spec 17.6: 1 vs 3 upload gap requests, and asking for a lost end (measured, docs/PERF.md)")
+struct GapRequestCountTests {
+    struct Row { var lost = 0; var tails: [Double] = []; var turns = 0 }
+
+    static func measure(_ policy: RelayPolicy, _ profile: LinkProfile, seconds: Double, seeds: Int = 500) -> Row {
+        var row = Row()
+        for seed in UInt64(1)...UInt64(seeds) {
+            var rng = SeededRandom(seed: seed)
+            let up = simulateUplink(seconds: seconds, profile: profile, policy: policy, rng: &rng)
+            row.lost += up.missingChunks
+            row.turns += 1
+            if let ready = up.phoneReadyAt { row.tails.append((ready - seconds) * 1000) }
+        }
+        return row
+    }
+
+    static func line(_ name: String, _ r: Row) -> String {
+        let v = r.tails.sorted()
+        func p(_ q: Double) -> Int { Int(v[Int(Double(v.count - 1) * q)]) }
+        return "\(name): lost chunks \(r.lost), tail p50/p95/max \(p(0.5))/\(p(0.95))/\(p(1)) ms"
+    }
+
+    @Test func threeRequestsAndTheEndProbeLoseLessSpeechAndWaitLess() {
+        // docs/PERF.md has the 500-turn table for 3 s and 10 s; this keeps CI quick.
+        for profile in [LinkProfile.lossy, .ciLossy] {
+            let before = Self.measure(.auditBaseline, profile, seconds: 10, seeds: 150)
+            let now = Self.measure(.current, profile, seconds: 10, seeds: 150)
+            print("GAPREQ \(profile.name) 10 s, 150 turns, " + Self.line("before", before) + "; " + Self.line("current", now))
+            func p95(_ r: Row) -> Double { let v = r.tails.sorted(); return v[Int(Double(v.count - 1) * 0.95)] }
+            #expect(now.lost <= before.lost && p95(now) <= p95(before) && now.tails.count == 150)
+        }
+    }
+}
+
+@Suite("The lab's current policy is the iPhone's assembler")
+struct CurrentPolicyMatchesTheApp {
+    @Test func sameNumbers() {
+        let p = RelayPolicy.current
+        #expect(p.gapRequestAfter == ChunkAssembler.quickGapRequest && p.gapRequests == ChunkAssembler.iPhoneGapRequests
+                && p.gapRetryBackoff == ChunkAssembler.gapWait && p.endProbeAfter == ChunkAssembler.quickEndProbe)
+    }
+}
+
+/// Spec 16.11 "Audio chunk < 100KB per turn" against what one turn sends (audit 16.11-f), recorded in docs/PERF.md.
+@Suite("Audit 16.11-f: bytes per Talk turn")
+struct BytesPerTurnTests {
+    @Test func oneTurnsBytes() throws {
+        for seconds in [1.0, 3.0, 10.0, 15.0] {
+            let pcm = Data(count: Int(seconds * Double(AudioFormat.bytesPerSecond)))
+            let messages = AudioChunker.split(pcm).count
+            let body = try JSONEncoder().encode(AudioRequest(sessionId: "s", pcm: pcm,
+                                                             context: TalkContext(time: "t", timezone: "z", device: "watch")))
+            print("BYTES \(Int(seconds)) s: Watch->iPhone \(pcm.count) B PCM in \(messages) messages; iPhone->Bridge /audio \(body.count) B")
+            #expect(body.count > pcm.count * 4 / 3)  // base64 + JSON
+        }
     }
 }

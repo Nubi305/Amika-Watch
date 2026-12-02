@@ -141,6 +141,8 @@ final class WatchViewModel {
         do {
             try VoicePlayer.activateSession()
             try recorder.start()
+            // The iPhone's 5 s "no chunk" clock starts here, so a turn whose chunks are all lost times out (spec 22.3).
+            connectivity.send(.talkStart(id: talkId, sessionId: sessionId, timestamp: now)) { _ in }
         } catch {
             banner = "Mic not available"
             event(.recordingEnded(hadAudio: false))

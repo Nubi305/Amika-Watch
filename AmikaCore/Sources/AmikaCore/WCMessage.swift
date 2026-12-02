@@ -22,6 +22,9 @@ public enum WCMessage: Sendable, Equatable {
     case chunkMissing(id: String, missingIndex: Int, timestamp: TimeInterval)
     case talkTimeout(id: String, timestamp: TimeInterval)
     case talkInterrupted(id: String, timestamp: TimeInterval)
+    /// The Watch opened a turn (sent as recording starts), so the iPhone's "no chunk within 5 s" clock runs even when
+    /// every chunk is lost (spec 22.3; audit 22.3-u6). Additive: an older iPhone ignores it.
+    case talkStart(id: String, sessionId: String, timestamp: TimeInterval)
     case healthUpdate(HealthUpdate)
     case bridgeStatus(BridgeStatus)
     /// Always Listening (D-007): wake_snippet, wake_result, listening_status (WakeWord.swift).
@@ -52,6 +55,7 @@ public enum WCMessage: Sendable, Equatable {
         case .chunkMissing: "chunk_missing"
         case .talkTimeout: "talk_timeout"
         case .talkInterrupted: "talk_interrupted"
+        case .talkStart: "talk_start"
         case .healthUpdate: "health_update"
         case .bridgeStatus: "bridge_status"
         case .listening(let m): m.type
@@ -353,6 +357,8 @@ extension WCMessage {
             d += ["id": id, "missing_index": missingIndex, "timestamp": timestamp]
         case .talkTimeout(let id, let timestamp), .talkInterrupted(let id, let timestamp):
             d += ["id": id, "timestamp": timestamp]
+        case .talkStart(let id, let sessionId, let timestamp):
+            d += ["id": id, "session_id": sessionId, "timestamp": timestamp]
         case .healthUpdate(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "workout_active": m.workoutActive]
             if let v = m.heartRate { d["heart_rate"] = v }
@@ -437,6 +443,8 @@ extension WCMessage {
             self = .talkTimeout(id: id, timestamp: ts)
         case "talk_interrupted":
             self = .talkInterrupted(id: id, timestamp: ts)
+        case "talk_start":
+            self = .talkStart(id: id, sessionId: r.string("session_id") ?? "", timestamp: ts)
         case "health_update":
             self = .healthUpdate(HealthUpdate(id: id, timestamp: ts, heartRate: r.int("heart_rate"), stepsToday: r.int("steps_today"),
                                               workoutActive: r.bool("workout_active") ?? false, workoutType: r.string("workout_type")))

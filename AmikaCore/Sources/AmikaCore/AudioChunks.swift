@@ -53,9 +53,35 @@ public struct ChunkAssembler: Sendable {
 
     public static let quickGapRequest: TimeInterval = 0.3
 
-    public init(startedAt: TimeInterval, gapRequestAfter: TimeInterval? = nil) {
+    /// How many times a gap is asked for (spec 17.6: "max 3 retries, 2s backoff"), `gapWait` apart; 1 by default.
+    /// Only with `gapRequestAfter`.
+    private let maxRequests: Int
+    private var requestCount: [Int: Int] = [:]
+    /// Time between requests for one gap, and from the last request to giving up (spec 17.6: 2 s).
+    private let retryBackoff: TimeInterval
+
+    /// With the end unknown and no chunk for this long, ask for the next index: if the Watch already sent it (a lost
+    /// final chunk) it resends it with `is_final`; if not, it ignores the ask (SentVoiceChunks). nil = wait out
+    /// `startTimeout` (5 s) as before. Only with `gapRequestAfter`. docs/PERF.md.
+    private let probeEndAfter: TimeInterval?
+    public static let quickEndProbe: TimeInterval = 0.6
+    /// How many times the iPhone asks for one upload gap (spec 17.6: "max 3 retries, 2s backoff").
+    public static let iPhoneGapRequests = 3
+
+    /// The iPhone's assembler (PhoneModel; the lab's "current" policy): a gap asked for 0.3 s after it opens, up to
+    /// 3 times 2 s apart, and a lost final chunk asked for after 0.6 s with no chunk (docs/PERF.md).
+    public static func iPhone(startedAt: TimeInterval) -> ChunkAssembler {
+        ChunkAssembler(startedAt: startedAt, gapRequestAfter: quickGapRequest, maxRequests: iPhoneGapRequests,
+                       retryBackoff: gapWait, probeEndAfter: quickEndProbe)
+    }
+
+    public init(startedAt: TimeInterval, gapRequestAfter: TimeInterval? = nil, maxRequests: Int = 1,
+                retryBackoff: TimeInterval = ChunkAssembler.gapWait, probeEndAfter: TimeInterval? = nil) {
+        self.probeEndAfter = probeEndAfter
         self.startedAt = startedAt
         self.gapRequestAfter = gapRequestAfter
+        self.maxRequests = max(1, maxRequests)
+        self.retryBackoff = retryBackoff
     }
 
     public mutating func add(index: Int, data: Data, isFinal: Bool, total: Int, at now: TimeInterval) {
@@ -84,17 +110,30 @@ public struct ChunkAssembler: Sendable {
         }
         let gaps = missing
         if expectedCount != nil, gaps.isEmpty { return .complete(assemble()) }
+        if gapRequestAfter != nil, let probe = probeEndAfter, expectedCount == nil, now - last >= probe {
+            let next = (chunks.keys.max() ?? -1) + 1
+            let count = requestCount[next, default: 0]
+            if count < maxRequests, count == 0 || now - requested[next]! >= retryBackoff {
+                requested[next] = now
+                requestCount[next, default: 0] += 1
+                return .requestRetransmit([next])
+            }
+        }
         if let quick = gapRequestAfter, !gaps.isEmpty {
             for index in gaps where gapSeenAt[index] == nil { gapSeenAt[index] = now }
-            let due = gaps.filter { requested[$0] == nil && now - gapSeenAt[$0]! >= quick }
+            let due = gaps.filter { index in
+                let count = requestCount[index, default: 0]
+                guard count < maxRequests else { return false }
+                return count == 0 ? now - gapSeenAt[index]! >= quick : now - requested[index]! >= retryBackoff
+            }
             if !due.isEmpty {
-                for index in due { requested[index] = now }
+                for index in due { requested[index] = now; requestCount[index, default: 0] += 1 }
                 return .requestRetransmit(due)
             }
             // Every gap was asked for once, gapWait ago, and the end is known or nothing came for gapWait
             // (the final chunk may be lost too): go on without them, never hang.
             let givenUp = (expectedCount != nil || now - last >= Self.gapWait)
-                && gaps.allSatisfy { requested[$0].map { now - $0 >= Self.gapWait } ?? false }
+                && gaps.allSatisfy { requestCount[$0, default: 0] >= maxRequests && requested[$0].map { now - $0 >= retryBackoff } ?? false }
             return givenUp ? .proceedWithGaps(assemble(), missing: gaps) : .wait
         }
         guard now - last >= Self.gapWait else { return .wait }

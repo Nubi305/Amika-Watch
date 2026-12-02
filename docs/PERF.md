@@ -162,6 +162,64 @@ open.
   4, 5 and 6 of Results predate the Watch gap skip and these fixes; their "never" counts only voice that never
   started.
 
+## Spec audit items (docs/SPEC_STATUS.md section 2.2 on the lead)
+
+All numbers in this section are simulated, not measured on devices, under the assumptions above.
+
+- **22.3-u6 (H): a turn whose chunks are all lost waited 30 s (fixed).** The iPhone created its assembler on the
+  first chunk, so "no chunk within 5 s" could never fire, and the Watch took `talk_timeout` only while thinking.
+  Fix: a new, additive WatchConnectivity message `talk_start` (`id`, `session_id`, `timestamp`) that the Watch sends
+  as recording starts; `PhoneModel` starts the turn's assembler, and so the 5 s clock, on it. `TalkMachine` takes
+  `timeoutFromPhone` while listening too ("Couldn't hear you", the mic stops). An iPhone without this change ignores
+  `talk_start`; if `talk_start` itself is lost the turn behaves as before. Lab (`AllChunksLostTests`): every chunk
+  lost, 1/3/10/15 s utterances: the Watch has `talk_timeout` within 6 s of starting to record (asserted); before the
+  change it never came. During a long utterance this ends the turn while the user is still speaking, once 5 s
+  passed with nothing reaching the iPhone.
+- **17.6 "max 3 retries, 2s backoff" (L): one request per gap → 3, 2 s apart, plus asking for a lost end
+  (changed, measured).** `ChunkAssembler.iPhone(startedAt:)` is now what `PhoneModel` uses: a gap asked for 0.3 s
+  after it opens, then again 2 s and 4 s later, going on without it 2 s after the third. Measuring that alone
+  showed a cost: under 5% loss, p95 went from 2.6 s to 5.6 s, almost all from a lost **final** chunk, which the
+  iPhone cannot ask for (it does not know it exists) and so waited out 5 s. So the assembler also asks for the
+  next index once no chunk came for 0.6 s and the end is unknown (`quickEndProbe`); the Watch resends it with
+  `is_final` if it sent it (`SentVoiceChunks`), and ignores the ask if it is still recording. Watch→iPhone tail, 500
+  utterances per row:
+
+  | link, utterance | 1 request (before) | 3 requests, 2 s | 1 request + end probe | **3 requests + end probe (shipped)** |
+  |---|---|---|---|---|
+  | lossy 2%, 3 s | 10 chunks lost; 152 / 786 / 5,580 ms | 0; 152 / 786 / 5,580 | 10; 152 / 786 / 2,552 | **0; 152 / 786 / 4,757** |
+  | lossy 2%, 10 s | 24; 153 / 760 / 6,058 | 0; 153 / 754 / 6,058 | 24; 153 / 760 / 2,546 | **0; 153 / 754 / 4,733** |
+  | ci-lossy 5%, 3 s | 37; 144 / 2,562 / 6,062 | 2; 144 / 2,766 / 7,562 | 37; 144 / 1,562 / 6,062 | **1; 144 / 1,766 / 6,562** |
+  | ci-lossy 5%, 10 s | 125; 144 / 2,562 / 6,062 | 0; 144 / 5,562 / 7,562 | 125; 144 / 1,562 / 6,062 | **0; 144 / 1,766 / 3,766** |
+
+  (chunks the brain never heard, of about 7,500 or 25,000; then p50 / p95 / max ms from stop to the iPhone having
+  the utterance.) The shipped column loses almost no speech and has a lower p95 than before; its max is up to
+  0.5 s higher at 3 s on the 5% link. The spec's 3 retries are on the **send** side (the Watch's `sendMessage`
+  error handler); this applies them to the iPhone's requests for lost chunks, which is what the lab can model.
+  Retrying on a send error is **not implemented and not measured** (the lab has no error model).
+- **16.11 "Audio chunk < 100KB per turn" (L): not met; recorded, not fixed.** Bytes per turn (`BytesPerTurnTests`,
+  measured from the real encoders):
+
+  | utterance | Watch→iPhone (raw PCM, 24 kHz 16-bit) | messages | iPhone→Bridge `/audio` (base64 JSON) |
+  |---|---|---|---|
+  | 1 s | 48,000 B | 5 | 64,166 B |
+  | 3 s | 144,000 B | 15 | 192,166 B |
+  | 10 s | 480,000 B | 50 | 640,166 B |
+  | 15 s | 720,000 B | 75 | 960,166 B |
+
+  Only turns under about 2 s fit 100 KB. Ways down, arithmetic not measured: 16 kHz PCM is 2/3 of this (15 s ≈ 480
+  KB); raw bytes instead of base64 saves 1/4 on the LAN leg only; a speech codec such as Opus at 24 kbit/s is
+  about 45 KB for 15 s but needs encoding on the Watch (battery, latency not measured). The audio format is spec
+  18.8 and D-18's one request: **a decision for the user**, not made here.
+- **17.6 `sendMessageData` (L): not changed.** Chunks still go by dictionary `sendMessage`. Serialized as a binary
+  plist (`MessageSizeTests`), a full `talk_request` is 9,991 B and a `talk_reply` carrying a 120-word text with its
+  first chunk is 10,620 B: under `sendMessage`'s ~65 KB limit, but the reply is over the spec's "< 10KB each" when
+  her text is long. What WatchConnectivity really sends, and whether `sendMessageData` is faster, is **not
+  measured**: that needs the device lab.
+- **22.5 "Message too large" (L): not handled at run time; not measured.** With messages at about 10 KB against
+  ~65 KB, `WCError.payloadTooLarge` is not expected; the Watch's error handler shows "iPhone not reachable" for
+  any error. Splitting and resending on that error is left open, because the lab cannot produce the error.
+- **The 0.3 s gap request:** the lead records it in DECISIONS.md at merge; "Decision for the lead" above is the text.
+
 ## For the streaming piece
 
 V15_DESIGN section 1 defines `/talk/stream` for *text* turns. Spoken turns (the Watch's main path) go through

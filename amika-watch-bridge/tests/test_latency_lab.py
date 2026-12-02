@@ -228,4 +228,5 @@ def test_the_shipped_apps_call_what_the_lab_models():
     assert "Timer.scheduledTimer(withTimeInterval: 0.5" in watch and "watchTickSeconds: 0.5" in relay  # the Watch's timer
     assert "SentVoiceChunks()" in watch and "talk.audioStalled(at: now)" in watch
     assert "finishedTalks.contains(chunk.id)" in phone  # phoneRemembersFinished
-    assert "gapRequestAfter: ChunkAssembler.quickGapRequest" in phone and "relay.retransmit(index: index)" in phone
+    assert "ChunkAssembler.iPhone(startedAt:" in phone and "relay.retransmit(index: index)" in phone  # gapRequests, endProbe
+    assert "case .talkStart(" in phone and ".talkStart(id: talkId" in watch  # watchAnnouncesTurn (audit 22.3-u6)

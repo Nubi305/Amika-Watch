@@ -125,6 +125,10 @@ public struct TalkMachine: Sendable {
             if !hasAudio { audioPlaysUntil = nil }  // the system voice: the stall rule never cuts it
         case (.thinking, .timeoutFromPhone):
             state = .failed(.didNotHear)
+        case (.listening, .timeoutFromPhone):
+            // The iPhone heard nothing of this turn for 5 s (spec 22.3; audit 22.3-u6): stop the mic, say so now.
+            state = .failed(.didNotHear)
+            return true
         case (.speaking(let text, _), .audioFailed):
             state = .replayOffered(text: text)
         case (.speaking, .audioFinished), (.speaking, .stop), (.replayOffered, .stop), (.failed, .stop), (.paused, .stop):

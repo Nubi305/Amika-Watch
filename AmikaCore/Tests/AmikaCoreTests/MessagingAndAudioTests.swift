@@ -464,3 +464,81 @@ struct SpeakingStallTests {
         #expect(!m.audioStalled(at: 100))
     }
 }
+
+@Suite("Spec 22.3-u6: a turn whose chunks are all lost times out in 5 s")
+struct TalkStartTimeoutTests {
+    @Test func talkStartRoundTrips() {
+        let m = WCMessage.talkStart(id: "t", sessionId: "s", timestamp: 3)
+        #expect(m.type == "talk_start")
+        #expect(WCMessage(dictionary: m.dictionary()) == m)
+    }
+
+    @Test func theWatchAcceptsTheTimeoutWhileStillListening() {
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        let stopRecorder = m.handle(.timeoutFromPhone, now: 5.1)
+        #expect(stopRecorder && m.state == .failed(.didNotHear))
+    }
+
+    @Test func anAnnouncedTurnWithNoChunkTimesOut() {
+        var a = ChunkAssembler(startedAt: 0, gapRequestAfter: ChunkAssembler.quickGapRequest)
+        #expect(a.next(at: 4.9) == .wait)
+        #expect(a.next(at: ChunkAssembler.startTimeout) == .timedOut)
+    }
+}
+
+@Suite("Spec 17.6: up to 3 gap requests, 2 s apart")
+struct GapRetryTests {
+    static func c(_ i: Int) -> Data { Data([UInt8(i)]) }
+
+    @Test func aGapIsAskedForAgainAfterTheBackoffUpToThreeTimes() {
+        var a = ChunkAssembler(startedAt: 0, gapRequestAfter: 0.3, maxRequests: 3)
+        a.add(index: 0, data: Self.c(0), isFinal: false, total: -1, at: 0)
+        a.add(index: 2, data: Self.c(2), isFinal: true, total: 3, at: 0.1)
+        #expect(a.next(at: 0.1) == .wait)  // PhoneModel checks on every chunk: the gap is seen here
+        #expect(a.next(at: 0.4) == .requestRetransmit([1]))
+        #expect(a.next(at: 2.3) == .wait)
+        #expect(a.next(at: 2.4) == .requestRetransmit([1]))  // 2 s after the first
+        #expect(a.next(at: 4.4) == .requestRetransmit([1]))  // third and last
+        #expect(a.next(at: 6.3) == .wait)
+        #expect(a.next(at: 6.4) == .proceedWithGaps(Self.c(0) + Self.c(2), missing: [1]))
+    }
+
+    @Test func oneRequestStaysTheDefault() {
+        var a = ChunkAssembler(startedAt: 0, gapRequestAfter: 0.3)
+        a.add(index: 0, data: Self.c(0), isFinal: false, total: -1, at: 0)
+        a.add(index: 2, data: Self.c(2), isFinal: true, total: 3, at: 0.1)
+        #expect(a.next(at: 0.1) == .wait)  // PhoneModel checks on every chunk: the gap is seen here
+        #expect(a.next(at: 0.4) == .requestRetransmit([1]))
+        #expect(a.next(at: 2.4) == .proceedWithGaps(Self.c(0) + Self.c(2), missing: [1]))
+    }
+
+    @Test func aResentChunkEndsTheRetries() {
+        var a = ChunkAssembler(startedAt: 0, gapRequestAfter: 0.3, maxRequests: 3)
+        a.add(index: 0, data: Self.c(0), isFinal: false, total: -1, at: 0)
+        a.add(index: 2, data: Self.c(2), isFinal: true, total: 3, at: 0.1)
+        _ = a.next(at: 0.1)
+        _ = a.next(at: 0.4)
+        a.add(index: 1, data: Self.c(1), isFinal: false, total: -1, at: 1)
+        #expect(a.next(at: 1) == .complete(Self.c(0) + Self.c(1) + Self.c(2)))
+    }
+}
+
+@Suite("Spec 17.6: a voice message fits WatchConnectivity's limits")
+struct MessageSizeTests {
+    @Test func theLargestTalkMessagesSerializeWellUnderTheLimit() throws {
+        let chunk = WCMessage.talkRequest(TalkChunk(id: UUID().uuidString, sessionId: UUID().uuidString,
+                                                    audioData: Data(count: wcMaxChunkBytes), chunkIndex: 74, totalChunks: 75,
+                                                    isFinal: true, timestamp: 1_764_000_000, context: WatchContext()))
+        let reply = WCMessage.talkReply(TalkReplyChunk(id: UUID().uuidString, sessionId: UUID().uuidString,
+                                                       textChunk: String(repeating: "word ", count: 120), textIsFinal: true,
+                                                       audioChunk: Data(count: wcMaxChunkBytes), audioChunkIndex: 0, audioTotalChunks: 30,
+                                                       audioIsFinal: false, avatarState: "talking", fallback: false, error: "",
+                                                       timestamp: 1_764_000_000))
+        for message in [chunk, reply] {
+            let bytes = try PropertyListSerialization.data(fromPropertyList: message.dictionary(), format: .binary, options: 0).count
+            print("SIZE \(message.type): \(bytes) bytes as a binary plist")
+            #expect(bytes < 65_536, "sendMessage's limit (spec 17.6)")
+        }
+    }
+}

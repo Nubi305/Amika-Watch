@@ -188,8 +188,7 @@ final class PhoneModel {
         switch message {
         case .talkRequest(let chunk):
             guard !finishedTalks.contains(chunk.id) else { break }  // a late resend after the turn finished (review B1)
-            var entry = assemblers[chunk.id] ?? (ChunkAssembler(startedAt: Date().timeIntervalSince1970,
-                                                                gapRequestAfter: ChunkAssembler.quickGapRequest), chunk.sessionId)
+            var entry = assemblers[chunk.id] ?? (ChunkAssembler.iPhone(startedAt: Date().timeIntervalSince1970), chunk.sessionId)
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
                                 at: Date().timeIntervalSince1970)
             assemblers[chunk.id] = entry
@@ -205,6 +204,11 @@ final class PhoneModel {
                 } else {
                     await answerText(id: request.id, sessionId: request.sessionId, text: request.text)
                 }
+            }
+        case .talkStart(let id, let sessionId, _):
+            // The 5 s "no chunk" clock starts now, so a turn whose chunks are all lost times out (spec 22.3; audit 22.3-u6).
+            if assemblers[id] == nil, !finishedTalks.contains(id) {
+                assemblers[id] = (ChunkAssembler.iPhone(startedAt: Date().timeIntervalSince1970), sessionId)
             }
         case .talkInterrupted(let id, _):
             assemblers[id] = nil
