@@ -15,6 +15,9 @@
 !test_alive.py
 !test_layers_pose.py
 !MANIFEST.md
+!seethrough.py
+!test_seethrough.py
+!requirements-seethrough.txt
 # Belt and braces: never these, even if a rule above is changed.
 private/
 out/

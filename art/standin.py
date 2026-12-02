@@ -55,8 +55,8 @@ def run(args) -> dict:
 
     device = args.device if args.device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
     dtype = pick_dtype(torch, device, args.dtype)
-    pipe = StableDiffusionXLPipeline.from_pretrained(
-        generate.BASE_MODEL, revision=generate.BASE_REVISION, torch_dtype=dtype, use_safetensors=True)
+    pipe = StableDiffusionXLPipeline.from_pretrained(   # hash-verified local files only (alive.HF_PINS)
+        alive.pinned_snapshot(generate.BASE_MODEL), torch_dtype=dtype, use_safetensors=True)
     pipe.scheduler = EulerAncestralDiscreteScheduler.from_config(pipe.scheduler.config)
     pipe.to(device)
     gen = torch.Generator(device="cpu").manual_seed(args.seed)

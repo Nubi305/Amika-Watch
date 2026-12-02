@@ -14,8 +14,9 @@ reference, the real prompt and every output stay on the machine that runs the sc
 - `PIPELINE.md`: the plan for the Watch states and the idle video loop, not run.
 - Alive Amika (D-27), see [Alive Amika](#alive-amika-d-27) below: `alive.py` (shared core: patches, judges,
   framing, export, manifest), `layers.py` (layered sprites, SDXL inpainting), `pose.py` (Talking Head Anime 3),
-  `standin.py` (the neutral stand-in the tools are built on), `MANIFEST.md` (the format the apps read),
-  `test_alive.py` and `test_layers_pose.py`.
+  `standin.py` (the neutral stand-in the tools are built on), `seethrough.py` (See-through layer split, PC GPU job,
+  own `requirements-seethrough.txt`), `MANIFEST.md` (the format the apps read), `test_alive.py`,
+  `test_layers_pose.py` and `test_seethrough.py`.
 - `.gitignore`: ignores everything in `art/` except these source files, so `art/private/` (reference, local
   settings) and `art/out/` (outputs) and any image or video file, in any letter case, stay out of git.
 
@@ -165,6 +166,17 @@ Measured by the tools for every state and written to `<out>/report.json`; tested
 | Face box | `nagadomi/lbpcascade_animeface` | sha256 above | MIT |
 | OpenCV | `opencv-python-headless` 4.x (5.x dropped `CascadeClassifier` from the main module) | version | Apache-2.0 |
 | Inpainting | the base model, IP-Adapter and image encoder in the table above | revisions above | as above |
+| See-through, code | `shitagaki-lab/see-through` @ `fc4440db7c076518e313f378e28b1504e9886a95` | commit; the checkout must be that commit, unchanged | Apache-2.0 |
+| See-through weights | `layerdifforg/seethroughv0.0.2_layerdiff3d` @ `4477e6ce529bc6a141732e1a55a4932176db3b89` (10.2 GB), `24yearsold/seethroughv0.0.1_marigold` @ `4f4ffc46050b6feb764b628859968a26e76e6b6a` (3.3 GB) | sha256 of all 40 files (`seethrough.WEIGHT_SHA256`) | CreativeML OpenRAIL++-M |
+
+**Every Hugging Face download is pinned by revision and sha256** (docs/REUSE.md "Fix first" 1). `layers.py` and
+`standin.py` load Animagine XL 4.0 and IP-Adapter only from `alive.pinned_snapshot`: it fetches just the pinned files
+at the pinned revision, checks every hash (`alive.HF_PINS`, read from the files and matched to the Hub's LFS sha256
+on 2026-12-02) and hands the loader the local folder, so an altered or extra file is never read. `generate.py` (the
+portrait step, not part of this piece) still loads by repo name and revision only.
+
+**Credit (See-through):** "See-through by Jian Lin, Chengze Li et al. (shitagaki-lab, SIGGRAPH 2026): code
+Apache-2.0; LayerDiff3D and Marigold weights CreativeML OpenRAIL++-M", also in every `seethrough.py` report.
 
 **Credit (CC BY 4.0, shown with any output of `pose.py`; also in every pose manifest's `credits`):** "Talking Head
 Anime 3 by Pramook Khungurn: code MIT, model weights CC BY 4.0
@@ -194,6 +206,34 @@ for all. The base is THA3's neutral re-render, not the portrait: mean drift 12.9
 Looks: the expression geometry is right (a real half blink, a ^_^ arc, brows that move, open vowels), but the face
 is soft (THA3 works at 512 px with the face 128 px wide) and closed lids are a grey-beige patch on the pale skin.
 
+### C, See-through (`seethrough.py`): a PC GPU job ("amika-studio")
+
+See-through splits the portrait into up to 23 depth-ordered layers, each inpainted where others hid it (front and
+back hair, face, eye whites, irises, lashes, brows, mouth, clothes) and writes a PSD that Anime2.5DRig rigs (the
+runtime session's part). It is the strongest form of the layered method (REUSE.md section 1 item 5). Run it
+**locally only**: its Hugging Face Space and ModelScope demo would upload the portrait (D-009).
+
+```sh
+# in its own environment: CUDA PyTorch, then pip install -r art/requirements-seethrough.txt
+python art/seethrough.py --fetch     # pinned code + 13.5 GB of pinned weights into art/private/seethrough, verified
+python art/seethrough.py --check     # JSON {"ready", device, gpu, vram_gb, problems}; exit 0 = ready
+python art/seethrough.py --image art/private/hero_rgba.png [--group-offload]   # -> art/out/alive/seethrough/hero/
+```
+
+For the installer's "amika-studio" job: run `--check`, then the image run; both exit non-zero with a reason. It needs
+an NVIDIA GPU: the authors give 12-16 GB VRAM at 1280 px in bf16, about 10 GB with `--group-offload` (not measured
+here). Their NF4 8 GB route downloads other, unpinned weights, so it is not offered. Without a GPU it refuses unless
+`--allow-cpu`. See-through's loaders put everything on `cuda` and fetch by repo name; `seethrough.py` loads the two
+pipelines itself from the verified folders on the chosen device and hands them to See-through's own code, which then
+runs unchanged. Its output is a PSD and layer PNGs plus `report.json` (timing, layer boxes), not an `amika-alive`
+manifest: the layers are parts for a rig, not states. The rig's mouth only opens and closes, so a/i/u/e/o still come
+from A.
+
+**Not run here.** The weights were downloaded and verified, a separate environment was built at See-through's pins,
+but running See-through's code in this cloud session was refused by its permission policy, and it has no GPU. So C
+on the stand-in is **not measured**: no layers, sharpness, size or time. CI tests the pins, the refusals and the
+glue against a fake of See-through's module (`test_seethrough.py`), never the model.
+
 ### A vs B
 
 | | A layers | B pose |
@@ -220,6 +260,6 @@ starting image for A's inpainting at low strength, to get B's expression shapes 
 
 ### Not measured
 
-On the real portrait (the lead runs it); on a real Watch or iPhone; the runtime's frame rate and battery cost;
+See-through (C) on anything, so no A/B/C comparison yet; on the real portrait (the lead runs it); on a real Watch or iPhone; the runtime's frame rate and battery cost;
 quantized layers sets; how far a pose sway frame moves the eyes (the runtime does not combine them); THA3's head
 angles in degrees; A's peak memory on this run; whether another seed fixes A's weak states.

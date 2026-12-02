@@ -415,13 +415,17 @@ def _ignored(rel):
     "art/out/alive/pose/phone/seq_sway_00.png", "art/out/alive/compare.json",
     "art/private/regions.json", "art/private/lbpcascade_animeface.xml", "art/private/tha3/editor.pt",
     "art/out/standin.png", "art/regions.json", "art/standin.png", "art/x.pt",
+    "art/private/seethrough/code/README.md", "art/private/seethrough/layerdiff3d/unet/x.safetensors",
+    "art/out/alive/seethrough/hero/hero.psd", "art/out/alive/seethrough/hero/face.png",
 ])
 def test_alive_outputs_are_git_ignored(rel):
     assert _ignored(rel), f"{rel} is not git-ignored"
 
 
 @pytest.mark.parametrize("rel", ["art/alive.py", "art/layers.py", "art/pose.py", "art/standin.py",
-                                 "art/test_alive.py", "art/test_layers_pose.py", "art/MANIFEST.md"])
+                                 "art/test_alive.py", "art/test_layers_pose.py", "art/MANIFEST.md",
+                                 "art/seethrough.py", "art/test_seethrough.py",
+                                 "art/requirements-seethrough.txt"])
 def test_alive_sources_are_not_ignored(rel):
     assert not _ignored(rel), rel
 
@@ -441,3 +445,41 @@ def test_keep_out_round_trips_and_is_never_patched():
     inside = (xx + 0.5 - r.eye_left.cx) ** 2 + (yy + 0.5 - r.eye_left.cy) ** 2 <= 25
     assert (cut[inside] == 0).all() and (cut[~inside] == mask[~inside]).all()
     assert alive.apply_keep_out(mask, []) is mask
+
+
+def test_hf_pins_cover_what_the_sdxl_tools_load():
+    import generate
+    rev, pins = alive.HF_PINS[generate.BASE_MODEL]
+    assert rev == generate.BASE_REVISION
+    for sub in ("unet", "vae", "text_encoder", "text_encoder_2"):
+        assert any(f.startswith(sub + "/") and f.endswith(".safetensors") for f in pins), sub
+    rev, pins = alive.HF_PINS[generate.IP_ADAPTER_REPO]
+    assert rev == generate.IP_ADAPTER_REVISION
+    assert f"{generate.IP_ADAPTER_SUBFOLDER}/{generate.IP_ADAPTER_WEIGHT}" in pins
+    assert f"{generate.IMAGE_ENCODER_SUBFOLDER}/model.safetensors" in pins
+    for _, (rev, pins) in alive.HF_PINS.items():
+        assert len(rev) == 40 and not any(f.endswith((".bin", ".pt", ".ckpt", ".pth")) for f in pins)
+        assert all(len(h) == 64 and int(h, 16) >= 0 for h in pins.values())
+
+
+def test_pinned_snapshot_verifies_before_anything_loads(tmp_path, monkeypatch):
+    import types
+    snap = tmp_path / "snapshots" / "abc"
+    (snap / "unet").mkdir(parents=True)
+    (snap / "unet" / "w.safetensors").write_bytes(b"weights")
+    (snap / "model_index.json").write_text("{}")
+    calls = []
+
+    def fake_download(repo, rel, revision):
+        calls.append((repo, rel, revision))
+        return str(snap / rel)
+    monkeypatch.setitem(sys.modules, "huggingface_hub", types.SimpleNamespace(hf_hub_download=fake_download))
+    good = {"unet/w.safetensors": alive.sha256_file(snap / "unet" / "w.safetensors"),
+            "model_index.json": alive.sha256_file(snap / "model_index.json")}
+    pins = {"o/r": ("r" * 40, good)}
+    assert alive.pinned_snapshot("o/r", pins=pins) == Path(str(snap) + "/")
+    assert {c[2] for c in calls} == {"r" * 40} and len(calls) == 2
+    (snap / "unet" / "w.safetensors").write_bytes(b"altered")
+    with pytest.raises(ValueError, match="sha256 mismatch: unet/w.safetensors"):
+        alive.pinned_snapshot("o/r", pins=pins)
+    assert alive.verify_files(snap, {"gone.json": "0" * 64}) == ["missing gone.json"]

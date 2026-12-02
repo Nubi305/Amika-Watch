@@ -317,6 +317,70 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+# Every Hugging Face file the SDXL tools load, pinned by revision and sha256 (REUSE.md "Fix first" 1:
+# a taken-over account served altered weights that passed Hugging Face's scans). Hashes read from the
+# downloaded files on 2026-12-02 and checked against the Hub's LFS sha256 for every weight file.
+# pytorch_model.bin (pickle) is left out on purpose: the loaders read safetensors only.
+HF_PINS: dict[str, tuple[str, dict[str, str]]] = {
+    "cagliostrolab/animagine-xl-4.0": ("2b7c1b397761bf5bd3cc42e5b39ec99314a75a96", {
+        "model_index.json": "38099bdb63000c6ef48d1d0d86f3f439faad88ca3e21ad549a246ecc4bee4867",
+        "scheduler/scheduler_config.json": "b48856048bbe9165658ed5830ecb9199049b3546b116d5da4df3d0d0ca864279",
+        "text_encoder/config.json": "6081c0e7e9c02c78e8d932f34ef4f118c009a4321b6d708b06fb0f766dce0eca",
+        "text_encoder/model.safetensors": "73528dedc471ea62c5d24bab6621e2ef6890aa136ca080c53f2d205c39ab18df",
+        "text_encoder_2/config.json": "786ac791f8ae2168eca583978d89e97b704579e4873a2ca36e2d8b5af561f625",
+        "text_encoder_2/model.safetensors": "1669a15b906d7a8cc7e919fa44769750e612fe580e3d8ceed60acbc212aea1ca",
+        "tokenizer/merges.txt": "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a",
+        "tokenizer/special_tokens_map.json": "c4864a9376a8401918425bed71fc14fc0e81f9b59ec45c1cf96cccb2df508eac",
+        "tokenizer/tokenizer_config.json": "7eb36a76a02551ce8583dbee08d062e672997a5fe1db82ebc642d88c7e79cc96",
+        "tokenizer/vocab.json": "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349",
+        "tokenizer_2/merges.txt": "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a",
+        "tokenizer_2/special_tokens_map.json": "f118ab3a983206e4f32583448de6bd6aae4ee21869135cef1f5848a753cdaab6",
+        "tokenizer_2/tokenizer_config.json": "516314ccab66918d7cb647480ac27abd3520d14e1e5825aac99f50c851c16071",
+        "tokenizer_2/vocab.json": "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349",
+        "unet/config.json": "bc592d0b27ebb7eae3891d714a63b4866e25d18a9086197a0be0db7b2b095ebf",
+        "unet/diffusion_pytorch_model.safetensors": "3e16857a3a195315e01b47d8b76b7e932856cc71e9b5812c03f891de98551743",
+        "vae/config.json": "c766e609678a4d4de02cd678277a955ba1e5fa1a85b429312e6023aea06ffc11",
+        "vae/diffusion_pytorch_model.safetensors": "6353737672c94b96174cb590f711eac6edf2fcce5b6e91aa9d73c5adc589ee48",
+    }),
+    "h94/IP-Adapter": ("018e402774aeeddd60609b4ecdb7e298259dc729", {
+        "models/image_encoder/config.json": "625d37b31afbf2f0792a87846b3654ee23f20568409e35b78a1f795b04e1a7a1",
+        "models/image_encoder/model.safetensors": "6ca9667da1ca9e0b0f75e46bb030f7e011f44f86cbfb8d5a36590fcd7507b030",
+        "sdxl_models/ip-adapter-plus-face_sdxl_vit-h.safetensors": "677ad8860204f7d0bfba12d29e6c31ded9beefdf3e4bbd102518357d31a292c1",
+    }),
+}
+
+
+def verify_files(folder: Path, pins: dict[str, str]) -> list[str]:
+    """Problems with `folder` against `pins` (relative path -> sha256): every
+    pinned file must exist and match. Empty list = verified."""
+    problems = []
+    for rel, want in sorted(pins.items()):
+        p = Path(folder) / rel
+        if not p.is_file():
+            problems.append(f"missing {rel}")
+        elif sha256_file(p) != want:
+            problems.append(f"sha256 mismatch: {rel}")
+    return problems
+
+
+def pinned_snapshot(repo: str, files: list[str] | None = None, pins: dict | None = None) -> Path:
+    """Download (or find in the cache) only the pinned files of `repo` at the
+    pinned revision, verify every hash and return the local snapshot folder.
+    Loaders then read that folder, never the repo name, so nothing unpinned
+    is fetched or loaded. Raises ValueError on any mismatch."""
+    from huggingface_hub import hf_hub_download
+    revision, all_pins = (pins or HF_PINS)[repo]
+    want = {f: all_pins[f] for f in (files or all_pins)}
+    folder = None
+    for rel in want:
+        path = Path(hf_hub_download(repo, rel, revision=revision))
+        folder = Path(str(path)[: -len(rel)]) if folder is None else folder
+    problems = verify_files(folder, want)
+    if problems:
+        raise ValueError(f"{repo}@{revision}: " + "; ".join(problems))
+    return folder
+
+
 def detect_face(rgb: np.ndarray, cascade: Path) -> Box | None:
     """The largest anime face found by lbpcascade_animeface (OpenCV). The
     cascade file's hash is checked first."""

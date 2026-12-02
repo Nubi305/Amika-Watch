@@ -106,15 +106,16 @@ class DiffusersInpainter:
         self.torch = torch
         self.device = device if device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
         dt = standin.pick_dtype(torch, self.device, dtype)
+        # Only hash-verified local files are loaded (alive.HF_PINS).
+        base = alive.pinned_snapshot(generate.BASE_MODEL)
+        ip = alive.pinned_snapshot(generate.IP_ADAPTER_REPO)
         encoder = CLIPVisionModelWithProjection.from_pretrained(
-            generate.IP_ADAPTER_REPO, subfolder=generate.IMAGE_ENCODER_SUBFOLDER,
-            revision=generate.IP_ADAPTER_REVISION, dtype=dt)
+            ip / generate.IMAGE_ENCODER_SUBFOLDER, dtype=dt, use_safetensors=True)
         pipe = StableDiffusionXLInpaintPipeline.from_pretrained(
-            generate.BASE_MODEL, revision=generate.BASE_REVISION, image_encoder=encoder,
-            torch_dtype=dt, use_safetensors=True)
+            base, image_encoder=encoder, torch_dtype=dt, use_safetensors=True)
         pipe.scheduler = EulerAncestralDiscreteScheduler.from_config(pipe.scheduler.config)
-        pipe.load_ip_adapter(generate.IP_ADAPTER_REPO, subfolder=generate.IP_ADAPTER_SUBFOLDER,
-                             weight_name=generate.IP_ADAPTER_WEIGHT, revision=generate.IP_ADAPTER_REVISION)
+        pipe.load_ip_adapter(str(ip), subfolder=generate.IP_ADAPTER_SUBFOLDER,
+                             weight_name=generate.IP_ADAPTER_WEIGHT)
         pipe.set_ip_adapter_scale(ip_scale)
         pipe.to(self.device)
         self.pipe = pipe
