@@ -69,3 +69,4 @@ FEATURES: list[str] = [
 FEATURES.append("bridge.persona_cache")
 FEATURES.append("bridge.lite_history")  # POST /chat/history: lite turns join M4's history (docs/LITE.md)
 FEATURES.append("bridge.live2d")  # D-28: optional Live2D switch, model + runtime read from the user's own OpenAmika
+FEATURES.append("bridge.hardening")  # red team (docs/SECURITY.md): body cap, no browser requests; outermost of the features

@@ -93,3 +93,82 @@ def read_log_content(log_dir: Path) -> str:
             continue
         kept.append(json.dumps({k: v for k, v in entry.items() if k not in LOG_NOISE_FIELDS}, ensure_ascii=False))
     return "\n".join(kept)
+
+
+# ---- red team (docs/SECURITY.md): every log line the whole suite writes is scanned ----
+# Each request a test sends through a TestClient adds its secrets and content to a list of needles: the X-API-Key it
+# presented (right or wrong) and every string in its JSON body under a content field. At the end of the test, every
+# bridge.log the Bridge's logger wrote is read, and no needle may appear in it (noise fields excepted). So a log line
+# carrying message text, a transcript, a photo, audio, a health value, a token or a key fails the test that caused it.
+CONTENT_FIELDS = frozenset({
+    "text", "said", "should_say", "user", "amika", "transcript", "audio_base64", "photo_base64", "token", "api_key",
+    "device_name", "last_look_description", "digest_summary", "location_city", "workout_type", "snippet", "subject",
+    "label", "answer", "prompt", "body", "note", "idea", "title", "detail",
+})
+MIN_NEEDLE = 8  # shorter strings ("ok", "Yes", "gmail") match ordinary log words by chance
+
+
+def _needles_from(value, under_content: bool, out: set[str]) -> None:
+    if isinstance(value, dict):
+        for key, inner in value.items():
+            _needles_from(inner, under_content or str(key) in CONTENT_FIELDS, out)
+    elif isinstance(value, list):
+        for inner in value:
+            _needles_from(inner, under_content, out)
+    elif isinstance(value, str) and under_content and len(value.strip()) >= MIN_NEEDLE:
+        out.add(value.strip())
+
+
+@pytest.fixture(autouse=True)
+def redteam_log_scan(monkeypatch):
+    import logging
+
+    needles: set[str] = {API_KEY}
+    original = TestClient.request
+
+    def request(self, method, url, *args, **kwargs):
+        headers = kwargs.get("headers") or {}
+        for name, value in (headers.items() if hasattr(headers, "items") else headers):
+            if str(name).lower() == "x-api-key" and value and len(str(value)) >= MIN_NEEDLE:
+                needles.add(str(value))
+        if kwargs.get("json") is not None:
+            _needles_from(kwargs["json"], False, needles)
+        return original(self, method, url, *args, **kwargs)
+
+    monkeypatch.setattr(TestClient, "request", request)
+    written: set[str] = set()
+    original_emit = logging.FileHandler.emit
+
+    def emit(self, record):
+        if getattr(self, "baseFilename", "").endswith(".log"):
+            written.add(self.baseFilename)
+        return original_emit(self, record)
+
+    monkeypatch.setattr(logging.FileHandler, "emit", emit)
+    yield needles
+    for handler in logging.getLogger("amika.bridge").handlers:
+        handler.flush()
+    leaks = log_leaks(written, needles)
+    assert not leaks, f"red team: a log line carries request content or a key: {leaks[0][:200]}"
+
+
+def log_leaks(paths, needles) -> list[str]:
+    """Log lines (noise fields left out) that contain any needle."""
+    import json as _json
+
+    leaks = []
+    for path in paths:
+        try:
+            lines = Path(path).read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            try:
+                entry = _json.loads(line)
+            except ValueError:
+                entry = None
+            content = (_json.dumps({k: v for k, v in entry.items() if k not in LOG_NOISE_FIELDS}, ensure_ascii=False)
+                       if isinstance(entry, dict) else line)
+            if any(n in content for n in needles):
+                leaks.append(line)
+    return leaks

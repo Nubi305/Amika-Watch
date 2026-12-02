@@ -1,7 +1,11 @@
-// Change these two lines before building (spec 6.1: "replace yourname with real").
+// Don't edit these here (this file is public): put your values in Config/Local.xcconfig, which git ignores,
+// or let resideload.sh pass them from AMIKA_TEAM_ID / AMIKA_BUNDLE_PREFIX (docs/INSTALL.md).
 // AMIKA_BUNDLE_PREFIX: reverse-DNS you own, e.g. com.yourname. Bundle IDs become:
 //   iPhone  $(AMIKA_BUNDLE_PREFIX).amikawatch
 //   Watch   $(AMIKA_BUNDLE_PREFIX).amikawatch.watchkitapp
 // DEVELOPMENT_TEAM: your Apple team ID (Xcode > Settings > Accounts). A free Apple ID works for 7-day sideloads.
 AMIKA_BUNDLE_PREFIX = com.yourname
 DEVELOPMENT_TEAM =
+
+// Your own values, never committed. Optional: the build works without it (signing then fails, as it should).
+#include? "Local.xcconfig"
