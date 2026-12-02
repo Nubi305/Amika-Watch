@@ -11,9 +11,30 @@ final class MacStubTransport: HTTPTransport, @unchecked Sendable {
     private var replied = false
     private var wiped = false
 
-    init(unpaired: Bool, bridgeDown: Bool) {
+    private let careOnTalk: Bool
+    private let art: Bool
+
+    /// `careOnTalk`: what is said out loud comes back flagged. `art`: the Bridge serves a made-up art pack.
+    init(unpaired: Bool, bridgeDown: Bool, careOnTalk: Bool = false, art: Bool = false) {
         paired = !unpaired
         self.bridgeDown = bridgeDown
+        self.careOnTalk = careOnTalk
+        self.art = art
+    }
+
+    /// Made-up art: three flat-colour PNGs (a 64 x 64 base, an eyes patch, a mouth patch) and their manifest.
+    static let artFiles: [(name: String, data: Data)] = [
+        ("manifest.json", Data(#"{"schema": "amika-alive/1", "target": "phone", "canvas": {"width": 64, "height": 64}, "base": "base.png", "layers": {"eyes": {"default": "open", "states": {"open": {"file": null}, "closed": {"file": "eyes_closed.png", "x": 22, "y": 20, "width": 20, "height": 8}}}, "mouth": {"default": "closed", "states": {"closed": {"file": null}, "a": {"file": "mouth_a.png", "x": 27, "y": 40, "width": 10, "height": 6}}}}}"#.utf8)),
+        ("base.png", Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAZUlEQVR42u3QQREAAAQAMLFlEkwNcjh7rMAiq+ezECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAu5b6YZy0fKg/bEAAAAASUVORK5CYII=") ?? Data()),
+        ("eyes_closed.png", Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAABQAAAAICAYAAAD5nd/tAAAAFklEQVR42mPQsMn7T03MMGrgqIGkYwARWSKwhoHivAAAAABJRU5ErkJggg==") ?? Data()),
+        ("mouth_a.png", Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAGCAYAAAD68A/GAAAAE0lEQVR42mM4EZD3nxjMMJwUAgCQeJctcg6R1wAAAABJRU5ErkJggg==") ?? Data()),
+    ]
+
+    static var artIndex: Data {
+        let files = artFiles.map { ArtPackIndex.File(name: $0.name, sha256: AmikaSHA256.hex($0.data), bytes: $0.data.count) }
+        let index = ArtPackIndex(version: AmikaSHA256.hex(Data("ui-test-art".utf8)),
+                                 targets: [MacArtPack.target: ArtPackIndex.Target(method: "layers", files: files)])
+        return (try? JSONEncoder().encode(index)) ?? Data()
     }
 
     func send(_ request: HTTPRequest) async throws -> HTTPResponse {
@@ -58,13 +79,21 @@ final class MacStubTransport: HTTPTransport, @unchecked Sendable {
             return json(#"{"text":"I'm here with you.","audio_base64":null,"avatar_state":"idle","care":{"kind":"crisis","categories":["distress"],"sources":["user"],"version":1,"notes":["medical"]}}"#)
         case ("POST", "/talk"):
             return json(#"{"text":"I'm right here on your desk.","audio_base64":null,"avatar_state":"happy"}"#)
+        case ("POST", "/audio") where careOnTalk:
+            return json(#"{"text":"I'm here with you.","audio_base64":null,"transcript":"Hello Amika","care":{"kind":"crisis","categories":["distress"],"sources":["user"],"version":1,"notes":[]}}"#)
+        case ("GET", "/art/manifest") where art && !wiped:
+            return HTTPResponse(status: 200, headers: ["Content-Type": "application/json"], body: Self.artIndex)
+        case ("GET", _) where art && path.hasPrefix("/art/file/\(MacArtPack.target)/"):
+            guard let file = Self.artFiles.first(where: { $0.name == request.url.lastPathComponent }) else { break }
+            return HTTPResponse(status: 200, headers: ["Content-Type": "application/octet-stream"], body: file.data)
         case ("POST", "/audio"):
             return json(#"{"text":"I heard you.","audio_base64":null,"transcript":"Hello Amika"}"#)
         case ("DELETE", "/data"):
             wiped = true
             return json(#"{"deleted":true,"counts":{},"openamika_memory":"skipped_mock","error":""}"#)
         default:
-            return json(#"{"detail":"Not Found"}"#, status: 404)
+            break
         }
+        return json(#"{"detail":"Not Found"}"#, status: 404)
     }
 }

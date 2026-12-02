@@ -66,6 +66,8 @@ final class MacModel {
     @ObservationIgnored var fullWindowVisible: () -> Bool = { true }
 
     let isUITest: Bool
+    /// Her art is fetched from the Bridge (UI tests: only the one that serves made-up art).
+    @ObservationIgnored private let syncsArt: Bool
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let transport: HTTPTransport
     @ObservationIgnored private var client: BridgeClient?
@@ -85,7 +87,12 @@ final class MacModel {
         isUITest = uiTest
         self.defaults = defaults
         transport = uiTest ? MacStubTransport(unpaired: arguments.contains("-AmikaUITestUnpaired"),
-                                                bridgeDown: arguments.contains("-AmikaUITestBridgeDown")) : URLSessionTransport()
+                                                bridgeDown: arguments.contains("-AmikaUITestBridgeDown"),
+                                                careOnTalk: arguments.contains("-AmikaUITestCareOnTalk"),
+                                                art: arguments.contains("-AmikaUITestArt")) : URLSessionTransport()
+        syncsArt = !uiTest || arguments.contains("-AmikaUITestArt")
+        // UI tests start without kept art (a pack an earlier test downloaded would change every screenshot).
+        if uiTest { ArtPackFiles.deleteAll() }
         bridgeURLText = defaults.string(forKey: MacDefaults.bridgeURL) ?? MacPairing.defaultBridge
         hotkeyWanted = defaults.string(forKey: MacDefaults.hotkey) ?? MacHotkey.defaultName
         onDesk = defaults.object(forKey: MacDefaults.onDesk) as? Bool ?? true
@@ -206,6 +213,8 @@ final class MacModel {
             if chat.isEmpty { await loadHistory() }
             failedTries = 0
             connection = .connected(openAmika: health.openamika)
+            // Her art from the Bridge, off the refresh's path: a large pack must not hold up the window.
+            if syncsArt { Task { await MacArtSync.shared.connected(client: client) } }
         } catch let error as BridgeError {
             failedTries += 1
             let next = MacConnect.state(for: error)
@@ -356,6 +365,7 @@ final class MacModel {
             // The Bridge never screened these words: the phrase backstop reads them here (D-68).
             if let care = MacCare.forFailure(typed: text, settings: shared) {
                 append(notice ?? "Amika could not answer. Try again.", fromAmika: true, care: care)
+                if MacCare.opensFullWindow(care: care, settings: shared) { showMain?(.home) }
             }
         }
     }
@@ -385,6 +395,8 @@ final class MacModel {
         lastLine = reply.text
         let care = MacCare.forReply(reply)
         if MacCare.needsLine(text: reply.text, care: care, settings: shared) { append(reply.text, fromAmika: true, care: care) }
+        // The card is never left behind a click: from the desk window, the full window opens with it showing.
+        if MacCare.opensFullWindow(care: care, settings: shared) { showMain?(.home) }
         guard let encoded = reply.audioBase64, let pcm = Data(base64Encoded: encoded), !pcm.isEmpty else {
             phase = .idle
             return
@@ -521,6 +533,7 @@ final class MacModel {
     private func wipeLocal() {
         stopListening()
         player.stop()
+        MacArtSync.shared.deleteAll()
         chat = []
         digest = nil
         digestETag = nil

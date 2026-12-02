@@ -651,3 +651,114 @@ private func digest(needing ids: [String], waiting: [String] = []) -> DigestResp
         #expect(MacCare.needsLine(text: "Hi", care: nil, settings: AmikaSettings()))
     }
 }
+
+/// Her art on the Mac: fetched from the Bridge, checked, kept whole or not at all. Made-up bytes stand in for art.
+@Suite struct MacArtPackTests {
+    private func root() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("macart-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    private func client(_ transport: FakeTransport) throws -> BridgeClient {
+        try BridgeClient(baseURL: URL(string: "http://127.0.0.1:8000")!, apiKey: "KEY", transport: transport)
+    }
+
+    private func pack(_ tag: String, target: String = "phone") throws -> (index: Data, files: [HTTPResponse], version: String) {
+        let (t, bytes) = ArtPackTests.target(tag)
+        let index = ArtPackIndex(version: ArtPackTests.version(tag), targets: [target: t])
+        return (try JSONEncoder().encode(index), t.files.map { HTTPResponse(status: 200, body: bytes[$0.name]!) }, index.version)
+    }
+
+    private let noPack = HTTPResponse(status: 404, body: Data(#"{"error": "no_art_pack"}"#.utf8))
+
+    @Test func downloadsThePhoneTargetOnceAndKeepsItWhole() async throws {
+        let store = ArtPackStore(root: root())
+        defer { store.deleteAll() }
+        let p = try pack("1")
+        let transport = FakeTransport([HTTPResponse(status: 200, body: p.index)] + p.files + [HTTPResponse(status: 200, body: p.index)])
+        let first = await MacArtPack.sync(client: try client(transport), store: store, absence: ArtPackAbsence())
+        #expect(first.outcome == .updated)
+        #expect(store.installed()?.version == p.version)
+        #expect(store.manifest(target: MacArtPack.target) != nil)
+        // The same pack again: one request for the index, nothing downloaded.
+        let again = await MacArtPack.sync(client: try client(transport), store: store, absence: first.absence)
+        #expect(again.outcome == .upToDate)
+        #expect(transport.sent.count == 1 + p.files.count + 1)
+    }
+
+    @Test func aFileWithTheWrongBytesKeepsTheArtSheHad() async throws {
+        let store = ArtPackStore(root: root())
+        defer { store.deleteAll() }
+        let old = try pack("1")
+        _ = await MacArtPack.sync(client: try client(FakeTransport([HTTPResponse(status: 200, body: old.index)] + old.files)),
+                                  store: store, absence: ArtPackAbsence())
+        let new = try pack("2")
+        var files = new.files
+        files[1] = HTTPResponse(status: 200, body: Data("tampered".utf8))
+        let result = await MacArtPack.sync(client: try client(FakeTransport([HTTPResponse(status: 200, body: new.index)] + files)),
+                                           store: store, absence: ArtPackAbsence())
+        #expect(result.outcome == .failed(MacArtPack.hashProblem))
+        #expect(store.installed()?.version == old.version)
+    }
+
+    @Test func aBridgeThatCannotBeReachedChangesNothing() async throws {
+        let store = ArtPackStore(root: root())
+        defer { store.deleteAll() }
+        let p = try pack("1")
+        _ = await MacArtPack.sync(client: try client(FakeTransport([HTTPResponse(status: 200, body: p.index)] + p.files)),
+                                  store: store, absence: ArtPackAbsence())
+        let result = await MacArtPack.sync(client: try client(FakeTransport([HTTPResponse(status: 500, body: Data())])),
+                                           store: store, absence: ArtPackAbsence())
+        #expect(result.outcome == .failed(MacArtPack.downloadProblem))
+        #expect(result.absence == ArtPackAbsence())
+        #expect(store.installed()?.version == p.version)
+    }
+
+    @Test func artTakenOffTheBridgeGoesAfterTwoChecksNotOne() async throws {
+        let store = ArtPackStore(root: root())
+        defer { store.deleteAll() }
+        let p = try pack("1")
+        let kept = await MacArtPack.sync(client: try client(FakeTransport([HTTPResponse(status: 200, body: p.index)] + p.files)),
+                                         store: store, absence: ArtPackAbsence())
+        let once = await MacArtPack.sync(client: try client(FakeTransport([noPack])), store: store, absence: kept.absence)
+        #expect(once.outcome == .noPackKept && store.installed() != nil)
+        let twice = await MacArtPack.sync(client: try client(FakeTransport([noPack])), store: store, absence: once.absence)
+        #expect(twice.outcome == .removed && store.installed() == nil && !store.hasFiles)
+        // Nothing kept and no pack: nothing to reload.
+        let still = await MacArtPack.sync(client: try client(FakeTransport([noPack])), store: store, absence: twice.absence)
+        #expect(still.outcome == .noPackKept)
+    }
+
+    @Test func aPackWithOnlyWatchArtIsLeftAlone() async throws {
+        let store = ArtPackStore(root: root())
+        defer { store.deleteAll() }
+        let p = try pack("1", target: "watch-41")
+        let transport = FakeTransport([HTTPResponse(status: 200, body: p.index)])
+        let result = await MacArtPack.sync(client: try client(transport), store: store, absence: ArtPackAbsence())
+        #expect(result.outcome == .upToDate && store.installed() == nil && transport.sent.count == 1)
+    }
+
+    @Test func checksEveryFiveMinutesAndSaysWhereTheArtComesFrom() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(MacArtPack.shouldCheck(last: nil, now: now))
+        #expect(!MacArtPack.shouldCheck(last: now.addingTimeInterval(-60), now: now))
+        #expect(MacArtPack.shouldCheck(last: now.addingTimeInterval(-300), now: now))
+        #expect(MacArtPack.shouldCheck(last: now.addingTimeInterval(60), now: now), "the clock went back")
+        #expect(MacArtPack.statusLine(drawn: true, syncing: false, onDisk: true) == "From the Bridge on this Mac")
+        #expect(MacArtPack.statusLine(drawn: false, syncing: true, onDisk: false) == "Downloading…")
+        #expect(MacArtPack.statusLine(drawn: false, syncing: false, onDisk: false) == "Drawn face")
+        #expect(MacArtPack.statusLine(drawn: false, syncing: false, onDisk: true).contains("could not be shown"))
+    }
+}
+
+@Suite struct MacCareWindowTests {
+    @Test func aCardOpensTheFullWindowAndANoteAloneDoesNot() {
+        let settings = AmikaSettings()
+        #expect(MacCare.opensFullWindow(care: CareNotice(categories: [.distress]), settings: settings))
+        #expect(MacCare.opensFullWindow(care: MacCare.forFailure(typed: "I want to kill myself", settings: settings), settings: settings))
+        #expect(!MacCare.opensFullWindow(care: .medicalOnly, settings: settings))
+        #expect(!MacCare.opensFullWindow(care: nil, settings: settings))
+        var off = settings
+        off.crisisCard = false
+        #expect(!MacCare.opensFullWindow(care: CareNotice(categories: [.distress]), settings: off))
+    }
+}

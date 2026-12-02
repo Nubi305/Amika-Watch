@@ -460,9 +460,88 @@ public enum MacCare {
         CrisisBackstop.care(forUserText: typed, bridge: nil, cardEnabled: settings.crisisCard)
     }
 
+    /// The card is never left behind a click: a turn that carries one opens the full window (the desk window shows
+    /// only her face and her line). The medical note alone does not.
+    public static func opensFullWindow(care: CareNotice?, settings: AmikaSettings) -> Bool {
+        CrisisCard.forReply(care, settings: settings) != nil
+    }
+
     /// A reply with no words still gets a chat line when there is a card or a note to show beside it.
     public static func needsLine(text: String, care: CareNotice?, settings: AmikaSettings) -> Bool {
         !text.isEmpty || CrisisCard.forReply(care, settings: settings) != nil || care?.showsMedicalNote == true
+    }
+}
+
+// MARK: Her art on the Mac
+
+/// The Mac fetches her art pack from the Bridge itself (`GET /art/manifest`, `/art/file/...`), like the iPhone's
+/// ArtPackSync but with no Watch to serve: it keeps the phone target (the largest), only downloads files whose hash
+/// changed, checks each SHA-256 and switches to a pack only when it is whole (ArtPackStore). A failed download keeps
+/// the art she had. One "no pack" answer keeps it too; two in a row remove it (ArtPackAbsence).
+public enum MacArtPack {
+    public enum Outcome: Sendable, Equatable {
+        /// The kept pack is the Bridge's (or the Bridge's pack has no target the Mac can draw).
+        case upToDate
+        /// A new pack was committed: reload the players.
+        case updated
+        /// The Bridge has no pack; what is kept stays for now.
+        case noPackKept
+        /// The Bridge has had no pack twice in a row: the kept art was removed. Reload the players.
+        case removed
+        /// Nothing changed; the line is for Settings.
+        case failed(String)
+    }
+
+    public static let target = AliveManifest.phoneTarget
+    public static let hashProblem = "A file from the Bridge didn't match its checksum. Amika keeps the art she had."
+    public static let downloadProblem = "Couldn't download Amika's art. She keeps the art she had."
+    /// Seconds between checks while connected (the first one right after connecting).
+    public static let checkInterval: TimeInterval = 300
+
+    public static func shouldCheck(last: Date?, now: Date) -> Bool {
+        guard let last else { return true }
+        return now.timeIntervalSince(last) >= checkInterval || now < last
+    }
+
+    public static func sync(client: BridgeClient, store: ArtPackStore,
+                            absence: ArtPackAbsence) async -> (outcome: Outcome, absence: ArtPackAbsence) {
+        var absence = absence
+        do {
+            guard let index = try await client.artIndex() else {
+                store.discardStaging()
+                if absence.answered(hasPack: false) == .remove {
+                    let had = store.hasFiles
+                    store.deleteAll()
+                    return (had ? .removed : .noPackKept, absence)
+                }
+                return (.noPackKept, absence)
+            }
+            _ = absence.answered(hasPack: true)
+            let wanted = [ArtPackPlan.targets(in: index, watchTargets: []).phone].compactMap { $0 }
+            let installed = store.installed()
+            guard !wanted.isEmpty, ArtPackPlan.needsUpdate(index, wanted: wanted, installed: installed) else {
+                return (.upToDate, absence)
+            }
+            for item in ArtPackPlan.downloads(index, wanted: wanted, installed: installed) {
+                let data = try await client.artFile(target: item.target, name: item.file.name)
+                try store.stage(version: index.version, target: item.target, file: item.file, data: data)
+            }
+            try store.commit(version: index.version, targets: index.targets.filter { wanted.contains($0.key) })
+            return (.updated, absence)
+        } catch ArtPackStore.Problem.hashMismatch {
+            store.discardStaging()
+            return (.failed(hashProblem), absence)
+        } catch {
+            store.discardStaging()
+            return (.failed(downloadProblem), absence)
+        }
+    }
+
+    /// Settings: where her art comes from. `drawn`: the players can draw the kept pack on this Mac.
+    public static func statusLine(drawn: Bool, syncing: Bool, onDisk: Bool) -> String {
+        if drawn { return "From the Bridge on this Mac" }
+        if syncing { return "Downloading…" }
+        return onDisk ? "Drawn face (the downloaded art could not be shown)" : "Drawn face"
     }
 }
 
@@ -822,4 +901,5 @@ public enum MacDefaults {
     public static let launchAtLoginAsked = "amika.mac.launchAtLoginAsked"
     public static let quietUntil = "amika.mac.quietUntil"
     public static let sessionId = "amika.mac.sessionId"
+    public static let artAbsence = "amika.mac.artAbsence"
 }

@@ -305,8 +305,30 @@ struct MacStatusView: View {
                         .amikaFont(AmikaType.phoneCaption).foregroundStyle(Color(palette.textSecondary))
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                MacArtCard()
             }
             .padding(AmikaSpacing.l)
+        }
+    }
+}
+
+/// Where her art comes from: the pack downloaded from the Bridge, or the drawn face.
+struct MacArtCard: View {
+    @State private var art = MacArtSync.shared
+    @Environment(\.amikaPalette) private var palette
+
+    var body: some View {
+        AmikaCard {
+            AmikaSectionHeader(title: "Amika's art", symbol: "paintpalette")
+            Text(art.statusLine).amikaFont(AmikaType.phoneBody).foregroundStyle(Color(palette.text))
+                .accessibilityIdentifier("artPackStatus")
+            if let problem = art.problem {
+                Text(problem).amikaFont(AmikaType.phoneCaption).foregroundStyle(Color(palette.textSecondary))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text("Her art is fetched from the Bridge on this Mac and kept in this app's own folder. Delete All removes it.")
+                .amikaFont(AmikaType.phoneCaption).foregroundStyle(Color(palette.textSecondary))
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

@@ -91,8 +91,9 @@ The Mac talks through whole replies (`POST /talk` for typed words, `POST /audio`
 The Bridge's verdict is the reply's `care`: it goes on her chat line, and the full window shows the crisis card
 (`CrisisCard.forReply`, numbers as buttons) and the medical note under that line, as on the iPhone. When a typed turn
 fails before the Bridge answers, the phrase backstop reads the typed words on the Mac and the card sits under the
-error line. With the card switched off in the shared settings, no card shows and the words are not read. The desk
-window does not show the card: the full window does (not decided whether the desk should open it).
+error line. With the card switched off in the shared settings, no card shows and the words are not read. The card is
+never left behind a click: when a reply said to the desk window (or through the hotkey) carries a card, or the
+backstop makes one, the full window opens on Home with the card showing (`MacCare.opensFullWindow`).
 
 ## Connecting
 
@@ -142,13 +143,20 @@ Messages in dark) and on the desk window, and attach screenshots.
 | Resampling to 24 kHz is done in AmikaCore (average when going down). | Tested on Linux; no `AVAudioConverter` state on the audio thread. | `AVAudioConverter`. |
 | From `Shared/` the target takes `AmikaFace.swift`, `AmikaDesign.swift`, `AmikaComponents.swift` and the alive runtime they draw with (`AliveAvatar.swift`, `ArtPackDisplay.swift`, `LipSyncClock.swift`, `PetStore.swift`). Two edits there for macOS Sequoia (D-61): the glass button style falls back to bordered below macOS 26, and the scroll edge effect is skipped on macOS. iOS and watchOS get the same code as before. | The rest is WidgetKit, the App Group and the Live Activity. | Compiling all of `Shared/`. |
 
+## Her art (the art pack)
+
+The Mac talks to the Bridge itself, so it fetches her art pack itself, like the iPhone: `GET /art/manifest`, then
+`GET /art/file/phone/<name>` for what changed (`MacArtPack.sync` in AmikaCore, on `ArtPackStore`: every file is
+checked against its SHA-256, a pack is kept whole or not at all, and art taken off the Bridge goes after two checks).
+It asks when it connects and then at most every five minutes, off the window's path. The pack is kept in the app's own
+Application Support folder (`ArtPack`), excluded from backup. The players (`Shared/AliveAvatar.swift`) draw it as on
+the iPhone; the images are decoded with AppKit (`AmikaPlatformImage` in `Shared/ArtPackDisplay.swift`). With no pack,
+or one whose base image does not decode, she is the drawn face. Status shows which under "Amika's art". Delete All
+removes the pack from the Mac.
+
 ## Not built yet
 
-- **The private art pack on the Mac:** the Mac shows the same alive drawn face as the Watch and the iPhone
-  (`Shared/AliveAvatar.swift`: blinks, breath, sway, and her mouth following her voice's samples through
-  `VoiceMouth`). It does not download or read the art pack (`GET /art/manifest`, `/art/file`), and pack images are
-  only decoded with UIKit today, so on the Mac she is always the drawn face. The hourly clip is not analysed for
-  lip-sync: her mouth flaps gently for it.
+- The hourly clip is not analysed for lip-sync: her mouth flaps gently for it.
 - **Our Story, calendar, weather:** the lead's Bridge has no routes for them; the window says so.
 - **Jobs, ideas, scheduled tasks, Look:** not in this piece.
 - Streaming replies (the streaming piece): the Mac waits for the whole answer.
@@ -159,6 +167,8 @@ Nothing below has been tried; each needs the user's Mac, except the first, which
 
 - That the UI tests and accessibility audit pass (the build is measured, see State).
 - What a `tel:` or `sms:` row of the crisis card opens on a Mac (FaceTime, Messages, or nothing).
+- A real art pack on the Mac: the UI test uses three made-up flat-colour images, so how her real art looks and how
+  heavy the sprite player is on an Intel Mac are not measured.
 - How the windows look on macOS Sequoia (no Liquid Glass there), and how heavy the drawn face is on an Intel Mac.
 
 - The real microphone, the recording quality and the 24 kHz conversion by ear.

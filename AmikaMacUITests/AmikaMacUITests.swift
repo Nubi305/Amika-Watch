@@ -182,6 +182,50 @@ final class AmikaMacUITests: XCTestCase {
         shoot(window, "mac-home-crisis-card")
     }
 
+    /// The card is never left behind a click: said out loud to the desk window with the full window closed, a
+    /// flagged reply opens the full window with the card showing.
+    @MainActor
+    func testAFlaggedReplyFromTheDeskWindowOpensTheFullWindowWithTheCard() {
+        let app = launch(["-AmikaUITestCareOnTalk"])
+        let desk = deskWindow(app)
+        XCTAssertTrue(desk.waitForExistence(timeout: 10))
+        mainWindow(app).buttons[XCUIIdentifierCloseWindow].click()
+        XCTAssertTrue(mainWindow(app).waitForNonExistence(timeout: 5), "the full window did not close")
+        let talk = desk.descendants(matching: .any)["deskTalk"].firstMatch
+        talk.click()
+        XCTAssertTrue(says("Send", in: app).waitForExistence(timeout: 5), "pressing Talk on the desk window did not start listening")
+        desk.descendants(matching: .any)["deskTalk"].firstMatch.click()
+        XCTAssertTrue(mainWindow(app).waitForExistence(timeout: 10), "the flagged reply did not open the full window")
+        XCTAssertTrue(mainWindow(app).descendants(matching: .any)["crisisCard"].firstMatch.waitForExistence(timeout: 10),
+                      "the full window opened without the crisis card showing")
+        shoot(mainWindow(app), "mac-desk-crisis-card")
+    }
+
+    /// Her art pack (made-up flat-colour art here) is fetched from the Bridge, decoded on the Mac and drawn; Delete
+    /// All removes it.
+    @MainActor
+    func testTheArtPackFromTheBridgeIsDrawnAndDeleteAllRemovesIt() {
+        let app = launch(["-AmikaUITestArt"])
+        open("status", in: app)
+        let status = text("artPackStatus", in: app)
+        XCTAssertTrue(status.waitForExistence(timeout: 10))
+        let drawn = NSPredicate(format: "label == %@ OR value == %@", "From the Bridge on this Mac", "From the Bridge on this Mac")
+        wait(for: [expectation(for: drawn, evaluatedWith: status)], timeout: 15)
+        open("home", in: app)
+        XCTAssertTrue(mainWindow(app).descendants(matching: .any)["amikaFace"].firstMatch.waitForExistence(timeout: 5))
+        shoot(mainWindow(app), "mac-home-art-pack")
+        open("settings", in: app)
+        let word = text("deleteWord", in: app)
+        XCTAssertTrue(word.waitForExistence(timeout: 5))
+        word.click()
+        word.typeText("DELETE")
+        text("deleteAll", in: app).click()
+        XCTAssertTrue(says("Deleted. Amika keeps nothing on this Mac.", in: app).waitForExistence(timeout: 10))
+        open("status", in: app)
+        let gone = NSPredicate(format: "label == %@ OR value == %@", "Drawn face", "Drawn face")
+        wait(for: [expectation(for: gone, evaluatedWith: text("artPackStatus", in: app))], timeout: 15)
+    }
+
     @MainActor
     func testTheTalkButtonListensThenSends() {
         let app = launch()
