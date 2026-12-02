@@ -247,14 +247,19 @@ struct HourlyScheduleView: View {
     let slots: [HourlySlot]
 
     var body: some View {
-        List {
-            ForEach(Array(slots.enumerated()), id: \.offset) { index, slot in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(slot.hourLabel).font(.headline)
-                    Text(slot.notification?.body ?? "Silent: \(slot.silentReason)").font(.footnote).lineLimit(3)
+        // Twelve rows at most: a plain (non-lazy) stack, so every row exists for VoiceOver and the UI test at once.
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(Array(slots.enumerated()), id: \.offset) { index, slot in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(slot.hourLabel).font(.headline)
+                        Text(slot.notification?.body ?? "Silent: \(slot.silentReason)").font(.footnote)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("hourlySlot-\(index)")
                 }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("hourlySlot-\(index)")
             }
         }
         .navigationTitle("Hourly")

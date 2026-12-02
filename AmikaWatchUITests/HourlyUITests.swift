@@ -14,9 +14,9 @@ final class HourlyUITests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 15))
         XCTAssertTrue(first.label.contains("It's 4pm. You have 2 that need you: Sarah about dinner"), first.label)
         XCTAssertTrue(app.descendants(matching: .any)["hourlySlot-1"].label.contains("It's 5pm"))
-        // The list is lazy: 11pm (row 7) exists only once scrolled into view.
+        // 11pm (row 7): the view is a plain stack, so the row exists without scrolling (CI run 46831206889: the
+        // lazy List kept it out of the hierarchy even after swipes).
         let quiet = app.descendants(matching: .any)["hourlySlot-7"]
-        for _ in 0..<10 where !quiet.exists { app.swipeUp() }
         XCTAssertTrue(quiet.waitForExistence(timeout: 5))
         XCTAssertTrue(quiet.label.contains("Silent: quiet hours"), quiet.label)
         let shot = XCTAttachment(screenshot: app.screenshot())
