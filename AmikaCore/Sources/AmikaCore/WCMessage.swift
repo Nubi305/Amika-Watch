@@ -87,6 +87,9 @@ public struct TalkChunk: Sendable, Equatable {
     public var isFinal: Bool
     public var timestamp: TimeInterval
     public var context: WatchContext
+    /// v1.5 streaming: the optional `streams` key, false when absent. True: this Watch plays a reply whose text and
+    /// voice arrive in parts before `text_is_final` (docs/V15_DESIGN.md 1a); the iPhone then relays the stream.
+    public var streams = false
 
     public init(id: String, sessionId: String, audioData: Data, chunkIndex: Int, totalChunks: Int, isFinal: Bool,
                 timestamp: TimeInterval, context: WatchContext) {
@@ -108,6 +111,8 @@ public struct TextRequest: Sendable, Equatable {
     public var text: String
     public var timestamp: TimeInterval
     public var context: WatchContext
+    /// v1.5 streaming: as `TalkChunk.streams`.
+    public var streams = false
 
     public init(id: String, sessionId: String, text: String, timestamp: TimeInterval, context: WatchContext) {
         self.id = id
@@ -344,8 +349,10 @@ extension WCMessage {
             d += ["id": m.id, "session_id": m.sessionId, "audio_format": "pcm16_24k_mono", "audio_data": m.audioData,
                   "chunk_index": m.chunkIndex, "total_chunks": m.totalChunks, "is_final": m.isFinal, "timestamp": m.timestamp,
                   "context": m.context.dictionary()]
+            if m.streams { d["streams"] = true }
         case .textRequest(let m):
             d += ["id": m.id, "session_id": m.sessionId, "text": m.text, "timestamp": m.timestamp, "context": m.context.dictionary()]
+            if m.streams { d["streams"] = true }
         case .talkReply(let m):
             d += ["id": m.id, "session_id": m.sessionId, "text_chunk": m.textChunk, "text_is_final": m.textIsFinal,
                   "audio_chunk_index": m.audioChunkIndex, "audio_total_chunks": m.audioTotalChunks,
@@ -414,10 +421,18 @@ extension WCMessage {
                   let total = r.int("total_chunks"), let final = r.bool("is_final") else { return nil }
             self = .talkRequest(TalkChunk(id: id, sessionId: session, audioData: audio, chunkIndex: index, totalChunks: total,
                                           isFinal: final, timestamp: ts, context: WatchContext(d["context"] as? [String: Any] ?? [:])))
+            if case .talkRequest(var chunk) = self, r.bool("streams") == true {
+                chunk.streams = true
+                self = .talkRequest(chunk)
+            }
         case "text_request":
             guard let session = r.string("session_id"), let text = r.string("text") else { return nil }
             self = .textRequest(TextRequest(id: id, sessionId: session, text: text, timestamp: ts,
                                             context: WatchContext(d["context"] as? [String: Any] ?? [:])))
+            if case .textRequest(var request) = self, r.bool("streams") == true {
+                request.streams = true
+                self = .textRequest(request)
+            }
         case "talk_reply":
             guard let session = r.string("session_id") else { return nil }
             self = .talkReply(TalkReplyChunk(

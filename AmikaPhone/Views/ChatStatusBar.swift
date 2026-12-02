@@ -1,0 +1,105 @@
+// v1.5 streaming (steal list #31; docs/V15_DESIGN.md 1a): what Chat shows under the conversation. Her words as they
+// arrive, a status line (thinking / tool / speaking / N queued) with Stop, the typed messages that wait while she
+// is busy (Send Now / Cancel), "Call interrupted Amika" with Resume, and the composer: type to her or tap Talk.
+// The texts and rules are AmikaCore's (StreamRelay.swift), tested on Linux.
+// NOT COMPILED on Linux; judged by the macOS CI.
+import SwiftUI
+import AmikaCore
+
+/// Her reply while it streams, with a cursor until it is whole.
+struct StreamingDraftRow: View {
+    let model: PhoneModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let draft = model.streaming.draft
+        if !draft.isEmpty {
+            TimelineView(.periodic(from: .now, by: StreamingText.blinkPeriod / 2)) { context in
+                ChatBubble(text: draft.display(elapsed: context.date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion),
+                           fromAmika: true)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Amika: \(draft.accessibilityText)")
+            .accessibilityIdentifier("streamingDraft")
+        }
+    }
+}
+
+/// thinking / tool / speaking / N queued, and Stop while she is busy.
+struct ChatStatusBar: View {
+    let status: ChatStatus
+    let onStop: () -> Void
+    @Environment(\.amikaPalette) private var palette
+
+    var body: some View {
+        HStack(spacing: AmikaSpacing.s) {
+            Label(status.label, systemImage: status.symbol)
+                .font(.footnote)
+                .foregroundStyle(palette.colors.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(status.accessibilityLabel)
+                .accessibilityIdentifier("chatStatus")
+            Spacer(minLength: AmikaSpacing.s)
+            if status.isBusy {
+                Button("Stop", role: .destructive, action: onStop)
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel("Stop Amika")
+                    .accessibilityIdentifier("chatStop")
+            }
+        }
+    }
+}
+
+/// The bottom of Chat: banner, queue, status, and the field with Talk and Send.
+struct ChatComposer: View {
+    let model: PhoneModel
+    @Environment(\.amikaPalette) private var palette
+
+    var body: some View {
+        @Bindable var streaming = model.streaming
+        VStack(alignment: .leading, spacing: AmikaSpacing.s) {
+            if let message = streaming.interruption.message {
+                Banner(.warning, title: message, actionTitle: TalkInterruption.resumeTitle) { streaming.resumeAfterInterruption() }
+            }
+            ForEach(streaming.queue.items) { item in
+                HStack(spacing: AmikaSpacing.s) {
+                    Text(item.text).font(.footnote).lineLimit(2).foregroundStyle(palette.colors.text)
+                        .accessibilityLabel("Waiting: \(item.text)")
+                    Spacer(minLength: AmikaSpacing.s)
+                    Button("Send Now") { model.sendQueuedNow(item.id) }
+                        .buttonStyle(.bordered)
+                        .accessibilityLabel("Send now: \(item.text)")
+                    Button("Cancel", role: .destructive) { streaming.cancelQueued(item.id) }
+                        .buttonStyle(.bordered)
+                        .accessibilityLabel("Cancel: \(item.text)")
+                }
+            }
+            if streaming.status.isVisible {
+                ChatStatusBar(status: streaming.status) { model.stopAmika() }
+            }
+            if let note = streaming.note {
+                Text(note).font(.footnote).foregroundStyle(palette.colors.text).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(alignment: .bottom, spacing: AmikaSpacing.s) {
+                TextField("Message Amika", text: $streaming.input, axis: .vertical)
+                    .lineLimit(1...4)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel("Message Amika")
+                    .accessibilityIdentifier("chatInput")
+                    .onSubmit { model.sendTyped() }
+                if ChatQueue.clean(streaming.input) == nil {
+                    AmikaButton(streaming.recording ? "Listening" : "Talk", systemImage: streaming.recording ? "waveform" : "mic.fill",
+                                kind: .secondary, fullWidth: false) { model.phoneTalkTapped() }
+                        .accessibilityLabel(streaming.recording ? "Listening. Tap to cancel" : "Talk to Amika")
+                        .accessibilityIdentifier("chatTalk")
+                } else {
+                    AmikaButton("Send", systemImage: AmikaSymbol.send, kind: .primary, fullWidth: false) { model.sendTyped() }
+                        .accessibilityIdentifier("chatSend")
+                }
+            }
+        }
+        .padding(.horizontal, AmikaSpacing.l)
+        .padding(.vertical, AmikaSpacing.s)
+        .background(.bar)
+    }
+}

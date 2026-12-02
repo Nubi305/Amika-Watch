@@ -61,7 +61,20 @@ false), `sentence` audio → audio chunks in order, `done` → `text_is_final` t
 - `tool` and `approval` events come from polling the brain's tools status once a second during a live turn.
 - AmikaCore: `BridgeClient.talkStream`, `audioStream` (`AsyncThrowingStream<StreamEvent, Error>`), `stopTalk`;
   `StreamEventParser`; fixtures `talk_stream_*.sse`, `talk_stop_*.json`.
-- Not built yet: `WS /live`, Smart Turn, the iPhone relay and the Watch playback.
+- iPhone relay (AmikaCore `StreamRelay`, `AmikaPhone/Services/StreamingRelay.swift`): `text` → `talk_reply` with
+  `text_chunk`, `text_is_final` false; a sentence's voice → 9,600-byte audio chunks numbered across the whole reply,
+  `audio_total_chunks` -1; the last chunk of each sentence waits for the next event so that the reply's very last
+  message carries `audio_is_final` and `text_is_final` together (and the count in `audio_total_chunks`). No voice:
+  one closing message without audio. Stopped: closing message with `error: "interrupted"`. Stream lost after a
+  part went out: closing message with `error: "stream_broke"`. Nothing went out: the iPhone answers the old way
+  (whole reply, Lite Amika or the error line).
+- A Watch asks for a streamed reply with the optional key `streams: true` on `talk_request` / `text_request`; without
+  it the iPhone relays the whole reply as before. No Watch build sends it yet (Watch playback is the next step).
+- `talk_interrupted` from the Watch → `POST /talk/stop` with the turn's session.
+- iPhone Chat: input field, Talk button (answered on the iPhone, her voice sentence by sentence), status bar
+  (thinking / tool line / speaking / N queued) with Stop, up to 5 typed messages queued while she is busy (Send Now
+  stops her turn, Cancel removes one), "Call interrupted Amika" with Resume on an audio interruption.
+- Not built yet: `WS /live`, Smart Turn, the Watch playback of a streamed reply.
 
 ## 2. Approvals (#3, #27, #29)
 

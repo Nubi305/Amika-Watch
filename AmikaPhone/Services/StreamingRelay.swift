@@ -1,0 +1,275 @@
+// v1.5 streaming on the iPhone (docs/V15_DESIGN.md 1 and 1a): reads the Bridge's stream, hands the Watch its
+// talk_reply messages as they are made (AmikaCore StreamRelay), keeps what Chat shows while she works (status bar,
+// her words so far, queued typed messages), plays her voice sentence by sentence when she answers on the iPhone,
+// and records the iPhone's own Talk turn. The rules live in AmikaCore (StreamRelay.swift), tested on Linux.
+// NOT COMPILED on Linux; judged by the macOS CI. Nothing here has run on a device.
+import AVFoundation
+import Foundation
+import Observation
+import AmikaCore
+
+/// Her voice on the iPhone for a streamed turn: each sentence plays when the one before it has finished.
+@MainActor
+final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate {
+    private var waiting: [Data] = []
+    private var player: AVAudioPlayer?
+    private var paused = false
+    private var finishedSeconds: TimeInterval = 0
+    private var idleWaiters: [CheckedContinuation<Void, Never>] = []
+
+    var isSpeaking: Bool { player != nil || !waiting.isEmpty }
+    var isPaused: Bool { paused }
+
+    /// How much of this turn's voice has played, for Stop (the Bridge works out her last words from it).
+    var playedMs: Int {
+        Int(((player?.currentTime ?? 0) + finishedSeconds) * 1000)
+    }
+
+    func begin() {
+        stop()
+        finishedSeconds = 0
+        let session = AVAudioSession.sharedInstance()
+        // The same category the iPhone's listening engine uses, so the two never fight over the session.
+        try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .mixWithOthers])
+        try? session.setActive(true)
+    }
+
+    func enqueue(_ pcm: Data) {
+        waiting.append(pcm)
+        playNext()
+    }
+
+    func pause() {
+        guard isSpeaking else { return }
+        paused = true
+        player?.pause()
+    }
+
+    func resume() {
+        guard paused else { return }
+        paused = false
+        if let player {
+            if !player.play() { sentenceEnded() }
+        } else {
+            playNext()
+        }
+    }
+
+    func stop() {
+        waiting.removeAll()
+        player?.stop()
+        player = nil
+        paused = false
+        releaseWaiters()
+    }
+
+    /// Returns when she has said everything queued (or was stopped).
+    func untilIdle() async {
+        guard isSpeaking else { return }
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in idleWaiters.append(c) }
+    }
+
+    private func playNext() {
+        guard player == nil, !paused else { return }
+        while !waiting.isEmpty {
+            let pcm = waiting.removeFirst()
+            guard let next = try? AVAudioPlayer(data: WAV.wrap(pcm: pcm)) else { continue }
+            next.delegate = self
+            if next.play() {
+                player = next
+                return
+            }
+        }
+        releaseWaiters()
+    }
+
+    private func sentenceEnded() {
+        finishedSeconds += player?.duration ?? 0
+        player = nil
+        playNext()
+    }
+
+    private func releaseWaiters() {
+        let waiters = idleWaiters
+        idleWaiters = []
+        for waiter in waiters { waiter.resume() }
+    }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        Task { @MainActor in self.sentenceEnded() }
+    }
+}
+
+/// One streamed turn at a time, and what Chat shows about it.
+@MainActor
+@Observable
+final class StreamingRelay {
+    /// What she is doing and how many typed messages wait (ChatStatusBar).
+    private(set) var status = ChatStatus()
+    /// Her words so far in the running turn; Chat draws them with a cursor until the turn ends.
+    private(set) var draft = StreamingText()
+    private(set) var queue = ChatQueue()
+    private(set) var interruption = TalkInterruption()
+    /// The iPhone's Talk button is recording.
+    private(set) var recording = false
+    /// "Mic not allowed - type instead" and the like, under the composer.
+    private(set) var note: String?
+    /// The composer's text field.
+    var input = ""
+
+    @ObservationIgnored private let voice = PhoneStreamVoice()
+    @ObservationIgnored private let capture = PhoneWakeCapture()
+    @ObservationIgnored private var current: (id: String, sessionId: String)?
+    @ObservationIgnored private var stopped = false
+    @ObservationIgnored private var recordingDone: CheckedContinuation<Data?, Never>?
+    @ObservationIgnored private var observer: NSObjectProtocol?
+
+    init() {
+        observer = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
+                                                          queue: nil) { [weak self] note in
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            guard raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began else { return }
+            Task { @MainActor in self?.audioInterrupted() }
+        }
+    }
+
+    var isBusy: Bool { current != nil }
+    /// The session of the running turn, for POST /talk/stop.
+    var currentSessionId: String? { current?.sessionId }
+    var currentId: String? { current?.id }
+    var playedMs: Int? { voice.isSpeaking ? voice.playedMs : nil }
+
+    // MARK: - one turn
+
+    /// Reads one streamed turn to its end. `toWatch` gets every talk_reply message in order; `speakHere` plays her
+    /// voice on the iPhone; `divert` sees what speech to text heard and may take the turn away (a spoken Look).
+    /// The relay it returns says how the turn ended and whether anything went out.
+    func run(_ events: AsyncThrowingStream<StreamEvent, Error>, id: String, sessionId: String, speakHere: Bool,
+             divert: ((String) -> Bool)? = nil, toWatch: (TalkReplyChunk) -> Void) async -> (relay: StreamRelay, diverted: Bool) {
+        var relay = StreamRelay(id: id, sessionId: sessionId)
+        current = (id, sessionId)
+        stopped = false
+        note = nil
+        draft.reset()
+        status.phase = .thinking
+        if speakHere { voice.begin() }
+        var diverted = false
+        do {
+            for try await event in events {
+                if case .transcript(let heard) = event, divert?(heard) == true {
+                    diverted = true
+                    break
+                }
+                for chunk in relay.consume(event, now: Date().timeIntervalSince1970) { toWatch(chunk) }
+                if speakHere, !stopped, case .sentence(let sentence) = event, let audio = sentence.audio { voice.enqueue(audio) }
+                status.phase = relay.phase
+                if case .text = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }
+                if case .sentence = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }
+            }
+        } catch {
+            // A broken stream: StreamRelay.streamBroke below closes the turn for the Watch.
+        }
+        if !diverted {
+            for chunk in relay.streamBroke(now: Date().timeIntervalSince1970) { toWatch(chunk) }
+        }
+        if speakHere, voice.isSpeaking, !stopped {
+            status.phase = .speaking
+            await voice.untilIdle()  // a queued message never cuts her off; Stop does
+        }
+        draft.reset()
+        status.phase = .idle
+        current = nil
+        return (relay, diverted)
+    }
+
+    /// Stop: her voice here ends now. The caller also tells the Bridge (POST /talk/stop), which ends the stream.
+    func markStopped() {
+        stopped = true
+        voice.stop()
+        interruption.dismiss()
+    }
+
+    // MARK: - typed messages while she is busy
+
+    /// False when the queue is full or the text is empty (the field keeps the text).
+    func enqueue(_ text: String) -> Bool {
+        let added = queue.add(text, id: UUID().uuidString)
+        status.queued = queue.count
+        if !added, queue.isFull { note = "\(ChatQueue.limit) messages are waiting - wait for Amika or cancel one" }
+        return added
+    }
+
+    func takeNext() -> QueuedMessage? {
+        let next = queue.next()
+        status.queued = queue.count
+        return next
+    }
+
+    func cancelQueued(_ id: String) {
+        queue.cancel(id)
+        status.queued = queue.count
+    }
+
+    /// Send Now: the message goes to the front; the caller stops her turn so it is sent next.
+    func sendNow(_ id: String) {
+        queue.moveToFront(id)
+    }
+
+    func clearQueue() {
+        queue.removeAll()
+        status.queued = 0
+    }
+
+    // MARK: - the iPhone's Talk button
+
+    /// Records one spoken turn (it ends when he stops talking). nil: nothing heard, cancelled, or no microphone.
+    func record() async -> Data? {
+        guard !recording else { return nil }
+        guard await AVAudioApplication.requestRecordPermission() else {
+            note = TalkFailure.micDenied.message
+            return nil
+        }
+        note = nil
+        capture.onRequest = { [weak self] data in Task { @MainActor in self?.recorded(data) } }
+        do {
+            try capture.start(.request)
+        } catch {
+            capture.stop()
+            note = "Microphone not available"
+            return nil
+        }
+        recording = true
+        return await withCheckedContinuation { (c: CheckedContinuation<Data?, Never>) in recordingDone = c }
+    }
+
+    /// A second tap on Talk while recording: forget this recording.
+    func cancelRecording() {
+        guard recording else { return }
+        recorded(nil)
+    }
+
+    private func recorded(_ data: Data?) {
+        guard recording else { return }
+        capture.stop()
+        recording = false
+        if data == nil, !interruption.isInterrupted { note = TalkFailure.didNotHear.message }
+        recordingDone?.resume(returning: data)
+        recordingDone = nil
+    }
+
+    // MARK: - calls, Siri, timers (spec 16.4, 22.4)
+
+    private func audioInterrupted() {
+        guard interruption.began(speaking: voice.isSpeaking, recording: recording) else { return }
+        voice.pause()
+        if recording { recorded(nil) }
+    }
+
+    /// The banner's Resume: her voice goes on where it paused. A cut recording is not resumed (he taps Talk again).
+    func resumeAfterInterruption() {
+        if interruption.resume() == .speaking {
+            try? AVAudioSession.sharedInstance().setActive(true)
+            voice.resume()
+        }
+    }
+}

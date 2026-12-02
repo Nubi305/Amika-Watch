@@ -1,0 +1,350 @@
+import Foundation
+
+// The iPhone's side of streamed talk (docs/V15_DESIGN.md section 1): turns the Bridge's stream events into the
+// `talk_reply` messages of spec 22.2 for the Watch, and into what the iPhone's Chat shows while she works
+// (status bar, queued typed messages: steal list #31). Plain logic; AmikaPhone/Services/StreamingRelay.swift runs it.
+
+// MARK: - stream events -> talk_reply chunks
+
+/// One streamed turn on its way to the Watch.
+///
+/// - `text` events go out at once as `text_chunk`s with `text_is_final` false.
+/// - A sentence's voice goes out as 9,600-byte audio chunks, numbered across the whole reply, `audio_total_chunks`
+///   -1 (not known yet). The last chunk of each sentence is held back until the next event, so the very last chunk
+///   of the reply can carry `audio_is_final` and `text_is_final` (the Watch must never wait for an end that was lost
+///   in a message of its own).
+/// - `done` ends the turn; `error` after something went out ends it with what was shown.
+/// - `error` (or a broken stream) before anything went out sends nothing: `outcome` is `.nothingSent` and the
+///   caller answers the old way (whole reply, Lite Amika, or the error line).
+public struct StreamRelay: Sendable {
+    public enum Outcome: Sendable, Equatable {
+        case running
+        case finished(StreamDone)
+        /// Cut off by Stop or a newer turn.
+        case interrupted(StreamDone)
+        /// The Bridge had nothing of hers: `fallbackText` is its line for the Watch.
+        case nothingSent(StreamFailure)
+        /// The stream broke after part of her reply went out; the Watch keeps what it has.
+        case brokeOff
+    }
+
+    public let id: String
+    public let sessionId: String
+    public var mode: ReplyMode = .full
+    /// Her words so far, as the Watch has them.
+    public private(set) var text = ""
+    /// What speech to text heard (spoken turns).
+    public private(set) var transcript = ""
+    public private(set) var phase: ChatPhase = .thinking
+    public private(set) var outcome: Outcome = .running
+    public private(set) var avatarState = "talking"
+    /// Audio chunks handed out so far (the held one not counted).
+    public private(set) var audioChunksSent = 0
+    /// Bytes of her voice received from the Bridge, for "how long is she speaking".
+    public private(set) var audioBytes = 0
+    public private(set) var approvals: [Approval] = []
+    private var held: Data?
+    private var sentSomething = false
+    private var gotTextEvents = false
+
+    public init(id: String, sessionId: String) {
+        self.id = id
+        self.sessionId = sessionId
+    }
+
+    public var isRunning: Bool { outcome == .running }
+    /// True once the Watch got any part of her reply (after that there is no going back to the whole-reply path).
+    public var hasSentAnything: Bool { sentSomething }
+    public var spokenSeconds: TimeInterval { TimeInterval(audioBytes) / TimeInterval(AudioFormat.bytesPerSecond) }
+
+    /// The messages to send to the Watch for this event, in order.
+    public mutating func consume(_ event: StreamEvent, now: TimeInterval) -> [TalkReplyChunk] {
+        guard isRunning else { return [] }
+        switch event {
+        case .transcript(let heard):
+            transcript = heard
+            return []
+        case .status(let status):
+            phase = ChatPhase(status)
+            return []
+        case .tool(let tool):
+            phase = .tool(tool.line)
+            return []
+        case .approval(let approval):
+            approvals.append(approval)
+            return []
+        case .text(let delta):
+            guard !delta.isEmpty else { return [] }
+            text += delta
+            sentSomething = true
+            gotTextEvents = true
+            return [chunk(text: delta, audio: nil, now: now)]
+        case .sentence(let sentence):
+            phase = .speaking
+            avatarState = sentence.avatarState
+            var out: [TalkReplyChunk] = []
+            if !gotTextEvents, !sentence.text.isEmpty {
+                // The Bridge sent no `text` events: the sentences are her words.
+                let delta = text.isEmpty ? sentence.text : " " + sentence.text
+                text += delta
+                out.append(chunk(text: delta, audio: nil, now: now))
+            }
+            if let audio = sentence.audio {
+                audioBytes += audio.count
+                var pieces = AudioChunker.split(audio)
+                let last = pieces.removeLast()
+                if let held { out.append(audioChunk(held, now: now)) }
+                out += pieces.map { audioChunk($0, now: now) }
+                held = last
+            }
+            if !out.isEmpty { sentSomething = true }
+            return out
+        case .done(let done):
+            if let said = done.transcript, !said.isEmpty { transcript = said }
+            var out: [TalkReplyChunk] = []
+            if done.interrupted {
+                // He stopped her: the rest of her voice is dropped, the Watch only needs the end of the turn.
+                held = nil
+                outcome = .interrupted(done)
+            } else {
+                if text.isEmpty, !done.text.isEmpty {
+                    text = done.text
+                    out.append(chunk(text: done.text, audio: nil, now: now))
+                } else if done.text.hasPrefix(text), done.text.count > text.count {
+                    let rest = String(done.text.dropFirst(text.count))
+                    text = done.text
+                    out.append(chunk(text: rest, audio: nil, now: now))
+                }
+                outcome = .finished(done)
+            }
+            avatarState = done.avatarState
+            out.append(last(fallback: done.fallback, error: done.error, now: now))
+            sentSomething = true
+            return out
+        case .error(let failure):
+            guard sentSomething else {
+                outcome = .nothingSent(failure)
+                return []
+            }
+            return breakOff(now: now)
+        }
+    }
+
+    /// The stream ended without `done` or `error` (connection lost, timeout). Nothing sent yet: no messages, and
+    /// `outcome` stays `.running` for the caller to answer the old way; otherwise the turn is closed for the Watch.
+    public mutating func streamBroke(now: TimeInterval) -> [TalkReplyChunk] {
+        guard isRunning, sentSomething else { return [] }
+        return breakOff(now: now)
+    }
+
+    private mutating func breakOff(now: TimeInterval) -> [TalkReplyChunk] {
+        outcome = .brokeOff
+        phase = .idle
+        return [last(fallback: false, error: "stream_broke", now: now)]
+    }
+
+    private mutating func last(fallback: Bool, error: String, now: TimeInterval) -> TalkReplyChunk {
+        phase = .idle
+        var final: TalkReplyChunk
+        if let held {
+            final = audioChunk(held, now: now)
+            self.held = nil
+            final.audioTotalChunks = audioChunksSent
+        } else {
+            // No voice at all (the Watch reads the text with the system voice), or it was dropped by a Stop.
+            final = chunk(text: "", audio: nil, now: now)
+            final.audioTotalChunks = audioChunksSent
+        }
+        final.textIsFinal = true
+        final.audioIsFinal = true
+        final.fallback = fallback
+        final.error = error
+        return final
+    }
+
+    private mutating func audioChunk(_ data: Data, now: TimeInterval) -> TalkReplyChunk {
+        var out = chunk(text: "", audio: data, now: now)
+        out.audioChunkIndex = audioChunksSent
+        audioChunksSent += 1
+        return out
+    }
+
+    private func chunk(text: String, audio: Data?, now: TimeInterval) -> TalkReplyChunk {
+        var out = TalkReplyChunk(id: id, sessionId: sessionId, textChunk: text, textIsFinal: false, audioChunk: audio,
+                                 audioChunkIndex: audioChunksSent, audioTotalChunks: -1, audioIsFinal: false,
+                                 avatarState: avatarState, fallback: false, error: "", timestamp: now)
+        out.mode = mode
+        return out
+    }
+}
+
+// MARK: - status bar (#31)
+
+/// What she is doing right now, for the iPhone's Chat status bar.
+public enum ChatPhase: Sendable, Equatable {
+    case idle
+    case thinking
+    /// A helper or tool is working; the line is a short safe one from the Bridge ("Reading reviews").
+    case tool(String)
+    case speaking
+
+    public init(_ status: StreamStatus) {
+        switch status.phase {
+        case "speaking": self = .speaking
+        case "tool": self = .tool(status.detail)
+        default: self = .thinking  // "thinking" and any phase this build does not know
+        }
+    }
+}
+
+public struct ChatStatus: Sendable, Equatable {
+    public static let toolLineMax = 60
+
+    public var phase: ChatPhase
+    public var queued: Int
+
+    public init(phase: ChatPhase = .idle, queued: Int = 0) {
+        self.phase = phase
+        self.queued = queued
+    }
+
+    /// Hidden while she is idle and nothing waits.
+    public var isVisible: Bool { phase != .idle || queued > 0 }
+    public var isBusy: Bool { phase != .idle }
+
+    public var phaseLabel: String {
+        switch phase {
+        case .idle: return ""
+        case .thinking: return "Amika is thinking..."
+        case .speaking: return "Amika is speaking"
+        case .tool(let line):
+            let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            if clean.isEmpty { return "Amika is working on it..." }
+            return clean.count > Self.toolLineMax ? String(clean.prefix(Self.toolLineMax - 1)) + "…" : clean
+        }
+    }
+
+    public var queuedLabel: String {
+        queued > 0 ? "\(queued) queued" : ""
+    }
+
+    /// "Amika is thinking... · 2 queued"
+    public var label: String {
+        [phaseLabel, queuedLabel].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    public var symbol: String {
+        switch phase {
+        case .idle: "tray.full"
+        case .thinking: "ellipsis.bubble"
+        case .tool: "wrench.and.screwdriver"
+        case .speaking: "waveform"
+        }
+    }
+
+    /// VoiceOver: whole words, no separator glyph.
+    public var accessibilityLabel: String {
+        let waiting = queued == 0 ? "" : (queued == 1 ? "1 message waiting" : "\(queued) messages waiting")
+        return [phaseLabel.replacingOccurrences(of: "...", with: ""), waiting].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+}
+
+// MARK: - typed messages sent while she is busy (#31)
+
+public struct QueuedMessage: Sendable, Equatable, Identifiable {
+    public let id: String
+    public var text: String
+
+    public init(id: String, text: String) {
+        self.id = id
+        self.text = text
+    }
+}
+
+/// Messages typed while a turn is running wait here, oldest first. Each can be sent now (her turn is stopped and
+/// this one goes next) or cancelled.
+public struct ChatQueue: Sendable, Equatable {
+    public static let limit = 5
+    public static let textMax = 2_000
+
+    public private(set) var items: [QueuedMessage] = []
+
+    public init() {}
+
+    public var count: Int { items.count }
+    public var isFull: Bool { items.count >= Self.limit }
+
+    /// What a typed line becomes: trimmed, nil when empty.
+    public static func clean(_ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : String(trimmed.prefix(textMax))
+    }
+
+    /// False when the text is empty or the queue is full (the field keeps the text).
+    @discardableResult
+    public mutating func add(_ text: String, id: String) -> Bool {
+        guard !isFull, let clean = Self.clean(text) else { return false }
+        items.append(QueuedMessage(id: id, text: clean))
+        return true
+    }
+
+    public mutating func next() -> QueuedMessage? {
+        items.isEmpty ? nil : items.removeFirst()
+    }
+
+    public mutating func cancel(_ id: String) {
+        items.removeAll { $0.id == id }
+    }
+
+    /// Send Now: this message goes to the front. False when it is no longer queued.
+    @discardableResult
+    public mutating func moveToFront(_ id: String) -> Bool {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return false }
+        items.insert(items.remove(at: index), at: 0)
+        return true
+    }
+
+    public mutating func removeAll() {
+        items.removeAll()
+    }
+}
+
+// MARK: - audio interruptions during Talk (spec 16.4, 22.4)
+
+/// A phone call, Siri or a timer took the audio while she was speaking or he was talking.
+public struct TalkInterruption: Sendable, Equatable {
+    public static let banner = "Call interrupted Amika"
+    public static let resumeTitle = "Resume"
+
+    public enum Was: Sendable, Equatable {
+        case nothing
+        case speaking
+        case recording
+    }
+
+    public private(set) var interrupted: Was = .nothing
+
+    public init() {}
+
+    public var isInterrupted: Bool { interrupted != .nothing }
+    public var message: String? { isInterrupted ? Self.banner : nil }
+
+    /// The system took the audio. Returns true when something of Amika's was cut off (pause it, show the banner).
+    @discardableResult
+    public mutating func began(speaking: Bool, recording: Bool) -> Bool {
+        guard !isInterrupted else { return true }
+        if recording { interrupted = .recording } else if speaking { interrupted = .speaking }
+        return isInterrupted
+    }
+
+    /// Resume tapped (or the system said the interruption ended and playback may go on). Returns what to resume:
+    /// her voice goes on where it paused; a recording is not resumed (he starts the turn again).
+    public mutating func resume() -> Was {
+        defer { interrupted = .nothing }
+        return interrupted
+    }
+
+    public mutating func dismiss() {
+        interrupted = .nothing
+    }
+}
