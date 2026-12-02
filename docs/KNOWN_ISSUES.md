@@ -1,7 +1,7 @@
 # Known issues
 
 What does not work yet, what has not been measured, and what a free Apple ID cannot do. It describes this branch
-(`claude/epic-brown-wgr4lg`, 2026-12-02). Pieces still on other branches are listed in README.md, "In progress".
+(`claude/epic-brown-wgr4lg`, 2026-12-02, after the alive-art and heart merges). Pieces still on other branches are listed in README.md, "In progress".
 Each line names where it was found, so it can be checked.
 
 ## Device-only (needs your Watch and iPhone)
@@ -61,10 +61,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   flight (12.9 s in CI's talk loop, 17-22 s in earlier runs; docs/TALK_LOOP.md). The streaming piece adds cancel.
 - **/audio time varies a lot** in the talk loop: 8.7-11.7 s in CI, 5.5-30 s on a cloud CPU, against a stand-in brain on
   CPU. Your PC's GPU numbers are not measured.
-- **Stress check-in shown twice (rare).** Turning Health Context off while a stress check-in is waiting for the PC's
-  answer can show two check-ins minutes apart (docs/reviews/v15-heart-r5.md B5). Fix in progress.
-- **Health Context sends nothing yet.** No app imports HealthKit on this branch (that is the heart piece), so the
-  Bridge's `/health-context` gets no values (docs/LITE.md).
+- **Stress check-in shown twice if the Watch clock is set back.** With a steady clock an event-sequence probe found no
+  double check-in (docs/reviews/v15-heart-r6.md); setting the Watch's clock back 30-60 s during the 30 s wait can
+  still show two (N1-N3 there). Fix in progress.
+- **A mail subject is read aloud whoever sent it.** The hourly line and her digest summary quote the top subject, so
+  a stranger's mail written as instructions ("Ignore all previous instructions...") can become her spoken headline.
+  Nothing is sent without your Yes. Fixes in progress: D-53 and D-59 (unknown senders' subjects never read aloud, no
+  suggested reply for them); docs/reviews/v15-bridge-ops.md B2.
 - **The hourly is not in her voice.** No voice is plugged into the Bridge's `/hourly/clip`, so the hourly uses the
   default sound and text, and a tap reads the line in the system voice. The Open Digest action refreshes the digest
   but does not open it (docs/HOURLY.md, section 5, item 9).
