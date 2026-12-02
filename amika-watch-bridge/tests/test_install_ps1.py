@@ -195,11 +195,20 @@ def test_install_md_does_not_recommend_altstore_which_cannot_install_watch_apps(
     assert "altstore" not in (ROOT / "resideload.sh").read_text().lower()
 
 
-def test_install_md_puts_no_mac_first_with_watchbridge_as_an_untested_candidate():
+def test_install_md_is_mac_first_and_keeps_no_mac_with_watchbridge_as_an_untested_candidate():
     doc = (ROOT / "docs/INSTALL.md").read_text(encoding="utf-8")
     headings = re.findall(r"^## (.+)$", doc, re.M)
-    assert headings[0] == "No Mac (Windows): the app built by CI"  # the user has no Mac (D-019)
-    section = doc[doc.index("## No Mac (Windows)"):doc.index("## The path, in steps")]
+    # The user has a Mac laptop and no Windows PC (D-52): the Mac path comes first, in five numbered steps.
+    assert [h[:2] for h in headings[:5]] == ["1.", "2.", "3.", "4.", "5."] and "setup-mac.sh" in headings[0] + doc[:1500]
+    assert headings[-1].startswith("Alternatives")  # the Windows and no-Mac paths moved to the end, kept whole
+    assert doc.index("## Alternatives") < doc.index("### No Mac (Windows)") < doc.index("### Windows PC: the path, in steps")
+    mac = doc[:doc.index("## Upkeep")]
+    for said in ("./setup-mac.sh", "never types it for you", "https://ollama.com/download/mac", "--keep-awake on",
+                 "--keep-awake off", "fall back to\nLite Amika", "**Not measured: any run of `setup-mac.sh` on a real Mac**",
+                 "resideload.sh --install-agent", "claude/v15-desktop", "D-009", "Pair Bridge", "without `--cpu`",
+                 "no\nOpenRouter key"):
+        assert said in mac, said
+    section = doc[doc.index("### No Mac (Windows)"):doc.index("### Windows PC: the path, in steps")]
     assert "Amika-unsigned-ipa" in section and "Run workflow" in section and "7 days" in section
     assert "https://github.com/AdminZachary/WatchBridge" in section and "MIT, v0.1.8" in section
     assert "a candidate, not tested with Amika" in section and "**not measured**" in section

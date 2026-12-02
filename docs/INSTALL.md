@@ -1,112 +1,285 @@
-# Install Amika Watch: from zero to Amika on your wrist
+# Install Amika: from zero to Amika on your wrist, with a Mac
 
-What takes part: the **PC** that runs OpenAmika (Windows + NVIDIA, spec 17.4), which also runs the **Bridge**, and
-your **iPhone** with its paired **Apple Watch**. **No Mac is needed:** GitHub's macOS machines build the app (next
-section), and you sign and install it from Windows. With a Mac you can build and re-sideload it yourself instead
-("Re-signing every 7 days", Mac). The scripts here set up the Bridge.
+This guide is for a Mac laptop and someone who has never used Terminal or Xcode. Your **Mac** runs Amika's Bridge,
+her brain and her voice; your **iPhone** and **Apple Watch** run the apps, which you build and install from the same
+Mac with a free Apple ID. No Windows PC is needed (docs/DECISIONS.md D-52; the study behind it is
+docs/OPENAMIKA_ON_MAC.md). A Windows PC or no Mac at all: "Alternatives" at the end.
 
-What was checked: the scripts' logic is tested on Linux (`tests/test_install_*.py`: install.sh and uninstall.sh run
-for real in a temp folder, resideload.sh against fake Xcode tools), and the CI jobs `install-windows` and
-`install-macos` run install.ps1 / install.sh for real on GitHub's clean Windows and macOS machines (start the Bridge,
-`/health` 200, 401 without the key, second run changes nothing, uninstall removes the autostart). Not measured: a
-run on your own PC or Mac, a real build and install on a real iPhone with a free Apple ID, the CI-built `.ipa`
-signed with WatchBridge, the WinSW service under a
-real Windows account with a Microsoft-account password, the resideload agent firing after 6 days, and WatchBridge.
+Five steps:
 
-## No Mac (Windows): the app built by CI
+1. [Set up the Mac](#1-set-up-the-mac-one-command): one command, `./setup-mac.sh`.
+2. [Put the apps on the iPhone and Watch](#2-put-the-apps-on-your-iphone-and-watch) with Xcode (and again every 6 days,
+   by itself).
+3. [The Mac app](#3-the-mac-app) (being built).
+4. [Her private art](#4-her-private-art-on-the-mac), made on the Mac, never uploaded.
+5. [Pairing](#5-pairing): scan one QR code.
 
-This is the main path when you have no Mac (D-019: CI is the Mac). It is **a candidate, not tested with Amika**:
-nobody has installed the CI-built app with WatchBridge on a real iPhone and Watch yet (**not measured**). Until the
-checklist below passes on your devices, treat it as an experiment.
+**What was checked, and what was not.** `setup-mac.sh` is tested on Linux against fakes of the Mac's tools
+(`amika-watch-bridge/tests/test_setup_mac_sh.py`: which setup it picks for each chip and memory size, that a second run
+changes nothing, that it refuses `sudo`, that her voice license is only ever typed by you, that nothing lands outside
+the folders it lists) and is shellcheck-clean. The Bridge installer it calls also runs for real on GitHub's macOS
+machines (CI job `install-macos`). **Not measured: any run of `setup-mac.sh` on a real Mac**, OpenAmika's voice
+installer and voice server on a Mac, her brain on a Mac, every download size and time below, and a build and install
+on a real iPhone and Watch with a free Apple ID. The first run on your Mac is the first real one: if a step prints
+`PROBLEM`, copy that line to the session that helps you.
 
-1. **Get the app.** On GitHub: the repo > Actions > **IPA** > the newest green run (it builds on every push to `main`;
-   none recent, or older than 7 days: **Run workflow**, optionally with your own bundle prefix, e.g. `com.amika4821`,
-   or set it once as the repository variable `AMIKA_BUNDLE_PREFIX` under Settings > Secrets and variables > Actions >
-   Variables). The artifact is public and shows the prefix in its bundle IDs: pick one that is **not your real name**.
-   Under Artifacts, download **Amika-unsigned-ipa** (GitHub asks you to be signed in) and unzip it:
-   `Amika-unsigned.ipa`. It is unsigned: it holds the iPhone app with the Watch app, the widgets and the complication
-   inside, and the run's log lists every file in it and checks them (`.github/scripts/check_ipa.py`).
-   **It is public:** on a public repo anyone can download that artifact. It holds only this open-source app as built
-   from the repo: no API key, no Apple team ID, no signing identity, no private art (D-009).
-2. **Amika's own art:** CI-built apps never contain it (it is private, D-009). Put the art tools' output in the
-   Bridge's `ART_PACK_DIR` (default `art/out/alive`): the iPhone downloads it from the Bridge and passes the Watch its
-   part; see docs/ALIVE.md, ["Art from your PC"](ALIVE.md#art-from-your-pc) (that work is on its way from the alive
-   session; **not measured** on a device). Without it, or until it lands, **the CI-built app shows the drawn face**.
-3. **Sign and install with WatchBridge** (<https://github.com/AdminZachary/WatchBridge>, MIT, v0.1.8): it signs an
-   iPhone app *with* its Watch app from Windows with a free Apple ID and installs it over USB. Its README has the steps.
-   **Use a separate Apple ID made only for sideloading, not your main one.** WatchBridge asks for that Apple ID's
-   password, and it is a third-party tool, not signed (Windows SmartScreen warns about it): whatever you type there,
-   assume the tool could keep. A spare Apple ID costs nothing and holds nothing of yours. Its free signing lasts 7 days
-   and allows 3 sideloaded apps at once.
-4. **Re-sign every 7 days** from Windows the same way (a day early is safest): "Re-signing every 7 days" below.
-5. Then the Bridge and pairing: steps 1-6 and 9-10 of "The path, in steps".
+## 1. Set up the Mac: one command
 
-The one-hour test, on your own iPhone and Watch; until every box is ticked, WatchBridge stays "candidate":
+**Open Terminal:** press Command-Space, type `Terminal`, press Return. A window with a text prompt opens. You paste a
+line into it and press Return; that is all Terminal is.
 
-- [ ] Use an `.ipa` built with **your own** `AMIKA_BUNDLE_PREFIX` (step 1). Never re-publish a signed `.ipa` or
-      upload it anywhere.
-- [ ] Windows SmartScreen warns about WatchBridge (it is not signed): note it; continue only with the release you
-      checked on GitHub.
-- [ ] It signs with the separate free Apple ID (note whether it wants the password or an app-specific password).
-- [ ] The nested Watch app and widget extension are signed too: the Watch app appears in the iPhone's Watch app >
-      Available Apps > Amika, installs, and launches on the Watch.
-- [ ] The complication shows up on a watch face.
-- [ ] The App Group is shared: Amika's pet/mood on the complication matches the iPhone app after a sync.
-- [ ] The expiry is 7 days (Settings > General > VPN & Device Management), and a re-sign a day later keeps your
-      settings and the Bridge key (same bundle IDs).
-- [ ] One Watch only: it is tested with one paired Watch.
+**Get Amika's folder** (once). Paste these two lines, one at a time:
 
-If every box is ticked, the Windows path works; tell us so it can move out of "candidate". If one fails, the Mac
-path ("Re-signing every 7 days") is the fallback, with a borrowed or rented Mac.
+```bash
+git clone https://github.com/Nubi305/Amika-Watch.git
+cd Amika-Watch
+```
 
-## The path, in steps
+The first time, macOS may say that `git` needs the "command line developer tools" and offer to install them: click
+Install, wait, then paste the first line again. (Until this work reaches `main`, also run
+`git checkout claude/epic-brown-wgr4lg`.) The folder is now `Amika-Watch` in your home folder.
 
-1. **OpenAmika** on the PC, installed and running as its own instructions say. Amika works without it too (canned
-   replies, `OPENAMIKA_MODE=mock`), so you can do the rest first.
-2. **Ollama** (free, optional, <https://ollama.com>) for sorting your mail. The installer only checks it and prints
-   the `ollama pull` command; it never downloads a model by itself. Only free local models (no cloud models).
-3. **Nothing to install for Python.** The installer downloads uv (<https://github.com/astral-sh/uv>, one pinned
-   release, its SHA-256 checked, into `amika-watch-bridge/.tools/`), and uv installs its own Python (the version in
-   `.python-version`, 3.12 or newer) without touching any Python you already have. You need `git` and an internet
-   connection for the first run.
-4. **Get the code:** `git clone https://github.com/Nubi305/Amika-Watch.git`, then open the `amika-watch-bridge` folder.
-5. **Install the Bridge:**
-   - Windows (PowerShell in that folder): `powershell -ExecutionPolicy Bypass -File .\install.ps1`
-   - Mac: `./install.sh`
+**Run the setup:**
 
-   It gets uv, lets uv build `.venv` exactly as `uv.lock` says (every package checked against its hash), writes
-   `.env` with a fresh random key (only you
-   can read it), checks the port, sets the Bridge to start when you log in, starts it, and reports what it found:
-   each of OpenAmika's services (brain :5202, speech :53000, voice :8002, vision :8014) and Ollama as
-   `ok`, `missing` or `not checked`.
-6. **Firewall.** Windows: the installer asks before it adds a rule, and the rule is for **Private** networks only
-   (never Public). Say yes in an Administrator PowerShell, or run the command it prints there later. Your home Wi-Fi
-   must be a Private network in Windows. Mac: the installer prints the one manual step (System Settings > Network >
-   Firewall > Options > add the Python it names > Allow incoming connections). Never forward the port on your router.
-   Away from home: Tailscale (optional, next to "Upkeep" below), never a router port.
-7. **No Mac:** skip steps 7 and 8; "No Mac (Windows)" above puts the apps on the iPhone and Watch. **With a Mac:**
-   build the apps once: `docs/BUILD_ON_MAC.md` (Xcode, `xcodegen`), or straight to step 8.
-8. **With a Mac: put the apps on the iPhone and Watch** (free Apple ID, lasts 7 days): from the repo folder, with the
-   iPhone connected and unlocked:
+```bash
+./setup-mac.sh
+```
 
-   ```bash
-   AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.yourname ./resideload.sh
+Never put `sudo` in front of it; it refuses. It is safe to run again at any time: a second run only checks, and
+continues whatever was left. What it does, in order:
+
+1. **Looks at your Mac** and says plainly what it can run:
+
+   | Your Mac | What runs | Her voice | Language model |
+   |---|---|---|---|
+   | Apple Silicon, 32 GB or more, macOS 14+ | B-hybrid, or **Option A, real OpenAmika**, if you ask for it: `./setup-mac.sh --tier a` | her own | `gemma3:12b` (A: `gemma3:27b`) |
+   | Apple Silicon, 24 GB, macOS 14+ | **B-hybrid**: this project's brain, her own voice | her own | `gemma3:12b` |
+   | Apple Silicon, 16 or 18 GB, macOS 14+ | **B-hybrid** | her own | `qwen3:8b` |
+   | Apple Silicon, 8 GB (or macOS 13) | **B-lite**: this project's brain, a stock voice (Kokoro) | not her own | `gemma3:4b` |
+   | Intel Mac, any memory | **B-lite** only (OpenAmika's voice engine has no Intel-Mac build) | not her own | `gemma3:4b` |
+
+   On an Intel Mac, Ollama runs the model on the processor alone (no graphics chip), so the script picks the small
+   model whatever the memory. How fast she answers there is **not measured**; it will be slower than on Apple
+   Silicon. Her brain's ears and stock voice need PyTorch, whose last Intel-Mac build is old (2.2): if those
+   packages do not install, the script says so, installs her brain for typed chat, and tries again on every run.
+
+   B-hybrid keeps her exact voice, her emotion tags and her character in a shorter form, free and fully on your
+   Mac. Option A adds OpenAmika's full memory and character, needs a 27B model (tens of GB of memory and disk), and
+   its authors call macOS untested; it may answer slowly on a laptop (**not measured**).
+2. **Lists every folder it touches** (this folder, `~/Library/LaunchAgents`, `~/Library/Application Support/Amika`
+   and `AmikaBrain`, `~/Library/Logs`, uv's Python cache, Ollama's model folder, `~/.cache/huggingface` for her
+   brain's speech models). Nothing else, no system setting, no firewall rule.
+3. **Installs the Bridge** (`amika-watch-bridge/install.sh`): it downloads its own Python, makes your secret key,
+   and sets the Bridge to start whenever you log in.
+4. **Checks for Ollama**, the free program that runs the language model on your Mac. The script never installs an
+   app. If Ollama is missing it tells you how: open <https://ollama.com/download/mac>, click Download, open the
+   downloaded file, drag **Ollama** into **Applications**, open it once (a small llama appears in the menu bar), then
+   run `./setup-mac.sh` again.
+5. **Downloads the language model** for your Mac with `ollama pull` (it asks first; several GB). Only free models
+   that run on your Mac: nothing is sent to a cloud and there is no key to buy.
+6. **Installs her voice** (not on B-lite) with OpenAmika's own installer, `scripts/setup_tts.py`, from OpenAmika's
+   code at the pinned commit `eaf2a641`. That installer **shows the license of Amika's voice (MekaHime: personal use
+   only) and asks you to type `yes`**. That decision is yours: the script never types it for you and never passes
+   the flag that skips the question. Type anything else and Amika simply uses the stock voice until you run the
+   setup again. After `yes` it downloads her voice, then the voice server (PyTorch and GPT-SoVITS: several GB, a long
+   while).
+7. **Installs her brain** (`amika-brain`) as a login item, writes its settings once
+   (`~/Library/Application Support/AmikaBrain/config.json`: the model; yours to edit afterwards), and switches the
+   Bridge from canned replies to her (`OPENAMIKA_MODE=live`, once). Values you changed yourself are never replaced.
+8. **Explains sleep** and offers to keep the Mac awake on the charger (next section).
+9. **Prints what works**, one line each, then the pairing QR code and **the one next step**:
+
+   ```
+   Bridge        ok        answers on this Mac, port 8000
+   Ollama model  ok        qwen3:8b
+   Her brain     ok        answers on port 5202 (model qwen3:8b)
+   Her voice     ok        Amika's own voice answers on port 8002
+   Pairing QR    ok        below; scan it with the Amika app on the iPhone (Settings > Pair Bridge)
    ```
 
-   Team ID: Xcode > Settings > Accounts > your Apple ID. Pick any prefix that is yours and keep it every week. It
-   prints when the app expires. The first time, the iPhone asks you to trust the developer: Settings > General >
-   VPN & Device Management > your Apple ID > Trust. The Watch app installs from the iPhone (if not: Watch app on the
-   iPhone > Available Apps > Amika > Install).
-9. **Pair the iPhone with the Bridge.** At its end the installer prints a QR code (or, on a Bridge without QR pairing,
-   the address and key). On the iPhone: Amika > Settings > Pair Bridge, scan it. A new code any time:
-   <http://localhost:8000/pair> in a browser on the PC, or `.venv/bin/python main.py --pair`.
-10. **Amika for real:** in `.env`, `OPENAMIKA_MODE=live` once OpenAmika runs; mail: README "Messages"; vision:
-    README "Vision for Look". The Bridge re-reads keys by itself; for other settings restart it (step "Stop").
+   A line that is not `ok` says what is missing, and "Next step" says the one thing to do about it. See this list
+   again at any time, changing nothing: `./setup-mac.sh --check`.
 
-**Every 7 days:** sign and install again (Windows: WatchBridge; Mac: `./resideload.sh`), a day early is safest.
-Settings and the Bridge key stay.
+**Option A (32 GB or more), exactly as the study lists it.** `./setup-mac.sh --tier a` runs OpenAmika's
+`scripts/setup_core.py` **without `--cpu`** (on a Mac that flag asks for PyTorch builds the Mac path does not use),
+then sets in OpenAmika's `settings.json`: `speech_device` `cpu`, the memory embedder `device` `cpu` and `dtype`
+`fp32`, the voice server with `--device cpu`, her eyes off (the Bridge has its own vision route). It writes **no
+OpenRouter key** (OpenRouter is a paid cloud service; this project uses free local models only) and tells you if it
+finds one. One step is yours, once: on OpenAmika's Setup page choose Brain > Ollama > Detect models > Use this model
+(`gemma3:27b`). Go back with `./setup-mac.sh --tier b-hybrid`.
+
+**Firewall.** If the Mac's firewall is on (System Settings > Network > Firewall), macOS asks whether "python" may
+accept incoming connections the first time the iPhone calls: click Allow. If you missed it: Firewall > Options > `+`,
+add the Python inside `Amika-Watch/amika-watch-bridge/.venv/bin`, set it to "Allow incoming connections". Never forward
+a port on your router.
+
+### When the Mac sleeps
+
+A sleeping Mac runs nothing: the Bridge, her brain and her voice all stop. Your **Watch and iPhone then fall back to
+Lite Amika**: short answers made on the iPhone itself, and the hourly voice clips that were already downloaded while
+the Mac was awake. When the Mac wakes they return to full Amika by themselves. Her first answer after a wake can be
+slow, because Ollama may have unloaded the model (**not measured**).
+
+To have full Amika through the day, leave the Mac on its charger with the lid open and turn on keep-awake:
+
+```bash
+./setup-mac.sh --keep-awake on      # stay awake while on the charger
+./setup-mac.sh --keep-awake off     # undo it: the Mac sleeps as before
+```
+
+It is **off unless you turn it on** (the setup asks once; the answer by default is no). It is a login item that runs
+macOS's own `caffeinate -s`, which holds the Mac awake **only while it is on the charger**; on battery the Mac sleeps
+as usual. It changes nothing in System Settings and needs no password. **Closing the lid still puts the Mac to
+sleep.** The display may still turn off; that is fine. The same thing by hand: System Settings > Battery > Options >
+"Prevent automatic sleeping on power adapter when the display is off".
+
+### Look
+
+Look is Amika saying what the iPhone's camera sees. This project's brain has no eyes of its own, so the Bridge asks
+the language model itself, on your Mac, and only when that model can see images. The `gemma3` models can; the script
+then sets `VISION_PROVIDER=ollama` and `VISION_MODEL` to that same model in the Bridge's `.env`, once, and the
+`Look` line of the health check says `ok`. `qwen3:8b` (Apple Silicon with 16 or 18 GB) cannot see, and a second
+model beside it would not fit in memory: there the script prints `Look stays off` with that reason, and the Bridge
+answers Look with a stand-in sentence. To have Look there, choose a model that sees: put
+`"model": "gemma3:4b"` in `~/Library/Application Support/AmikaBrain/config.json`, `ollama pull gemma3:4b`, and set
+the two `VISION_` lines yourself. How well and how fast a small model describes a photo on your Mac is **not
+measured**.
+
+### Stop, start, remove
+
+| What | Command (in the `Amika-Watch` folder) |
+|---|---|
+| See what works | `./setup-mac.sh --check` |
+| Stop her brain until the next login | `launchctl unload ~/Library/LaunchAgents/com.amika.brain.plist` (also `com.amika.voice`, `com.amika.bridge`) |
+| Remove the login items for her brain, her voice and keep-awake (data stays) | `./setup-mac.sh --uninstall` |
+| Remove the Bridge's login item | `./amika-watch-bridge/uninstall.sh` |
+| Delete her voice and OpenAmika's code | delete the folder `~/Library/Application Support/Amika` |
+| Delete her memory (the small brain's) | Amika app > Settings > Delete All, or delete the folder `~/Library/Application Support/AmikaBrain` |
+| Delete the language model | `ollama rm qwen3:8b` (the name the setup printed) |
+
+## 2. Put the apps on your iPhone and Watch
+
+The Watch app travels inside the iPhone app: you install one thing, on the iPhone, and the Watch gets its half from
+there. A free Apple ID is enough; an app installed that way works for 7 days, so the Mac re-installs it every 6 days
+by itself (below). docs/BUILD_ON_MAC.md has the developer's version of this section, with the tests.
+
+1. **Install Xcode** (free, Apple's tool that builds iPhone apps). Which Xcode depends on your macOS, and
+   `./setup-mac.sh --check` tells you: its `Xcode` line says what is installed, what is missing and what to do.
+   - **A Mac on macOS Sequoia 15** (every Intel Mac, which cannot run macOS Tahoe): you need **Xcode 26.3**, the
+     newest one that runs there, and it needs **macOS 15.6 or newer**. If your macOS is older (15.4, say), update
+     first: Apple menu > System Settings > General > Software Update, and install the newest Sequoia it offers.
+     Then open <https://developer.apple.com/download/all/?q=Xcode%2026.3> in Safari, sign in with your Apple ID
+     (free), download "Xcode 26.3" (a `.xip` file, several GB), double-click it (unpacking takes minutes), and drag
+     Xcode into Applications. Do **not** use the App Store here: it offers only the newest Xcode, which needs
+     macOS Tahoe 26.2 and will not open on Sequoia.
+   - **A Mac on macOS Tahoe 26.2 or newer:** the App Store's Xcode works: search "Xcode", click Get.
+
+   Either way it is a very large download. Open Xcode once, agree to its license, and let it install the **iOS**
+   and **watchOS** parts when it offers them. The apps need **iOS 26.0 and watchOS 26.0 or newer** on the iPhone
+   and Watch.
+2. **Sign in:** Xcode > Settings > Accounts > `+` > Apple Account, with your Apple ID. Note your **Team ID** there
+   (10 letters and digits; not your email).
+3. **Prepare the iPhone:** connect it to the Mac with its cable, unlock it, tap **Trust**. On the iPhone: Settings >
+   Privacy & Security > **Developer Mode** > on, and restart it when asked. The Watch must already be paired with
+   this iPhone.
+4. **Install XcodeGen** (it makes the Xcode project from this folder), the pinned release the project's own CI uses.
+   In Terminal, in the `Amika-Watch` folder:
+
+   ```bash
+   .github/scripts/install_xcodegen.sh
+   echo 'export PATH="$HOME/.local/xcodegen/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
+   ```
+
+5. **Build and install.** Pick a prefix that is yours and not your real name, for example `com.amika4821`, and keep
+   it forever (a new prefix makes a second app). With your Team ID from step 2:
+
+   ```bash
+   AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.amika4821 ./resideload.sh
+   ```
+
+   It builds the app, installs it on the iPhone and prints the day it expires. To see every command first without
+   running any: add `--dry-run`.
+6. **Trust yourself on the iPhone** (first time only): Settings > General > VPN & Device Management > your Apple ID >
+   Trust. Then open Amika. The Watch app installs by itself; if it does not: the **Watch** app on the iPhone >
+   Available Apps > Amika > Install.
+7. **Every 6 days, by itself:**
+
+   ```bash
+   AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.amika4821 ./resideload.sh --install-agent
+   ```
+
+   From then on the Mac rebuilds and re-installs the app every 6 days while you are logged in. The iPhone must be
+   reachable then: same Wi-Fi, unlocked, and "Connect via network" ticked for it in Xcode > Window > Devices and
+   Simulators. Your settings and the pairing survive each re-install. Stop it: `./resideload.sh --remove-agent`.
+   More in "Re-signing every 7 days" below.
+
+### When Xcode refuses your iPhone or Watch
+
+With the iPhone connected, `./setup-mac.sh --check` prints each device Xcode sees and its software version (by
+model, never by its name), and `./resideload.sh` prints the Xcode and iOS versions before it builds. Neither fails
+silently: if Xcode will not build or install, resideload.sh stops with Xcode's own error above a `PROBLEM` line.
+
+- **`PROBLEM ... the apps need iOS 26.0 or newer`** (or watchOS): update that device. iPhone: Settings > General >
+  Software Update. Watch: the Watch app on the iPhone > General > Software Update.
+- **`check ... newer than Xcode 26.3`:** the iPhone or Watch runs software newer than this Xcode (iOS or watchOS
+  26.4 or later, or 27). Whether Xcode 26.3 installs onto it is **not measured**. Try it: run `./resideload.sh`.
+  If it installs, nothing more is needed. If Xcode says the device's software "is not supported", "may need to be
+  updated", or names a missing "device support" or "platform":
+  1. Open Xcode > Window > Devices and Simulators with the device connected and unlocked, and wait while it
+     prepares the device (minutes, the first time after an update). Then run `./resideload.sh` again.
+  2. If it still refuses, this Mac cannot install onto that software version: a Mac that cannot run macOS Tahoe
+     has no newer Xcode to move to. What is left is a Mac that runs Tahoe (with the App Store's Xcode), or the
+     route without a Mac at the end of this guide (it needs a Windows PC). Keep the exact error line; it tells
+     the project which version pairs fail.
+  3. Once an install has worked, hold back big updates on the iPhone and Watch until you know the next one
+     works too: Settings > General > Software Update > Automatic Updates, turn off "Automatically Install".
+- **`Developer Mode is off`:** Settings > Privacy & Security > Developer Mode on that device, then restart it.
+
+## 3. The Mac app
+
+Amika also gets a native Mac app (D-52): the same face, lip-sync and voice as on the Watch and iPhone, in a floating
+window and the menu bar. **It is being built on the branch `claude/v15-desktop` and is not in this folder yet**;
+when it lands, this section gets its build and install steps (it will build from the same Xcode project, and it
+talks to the same Bridge, so nothing in steps 1, 2 and 5 changes). Until then Amika lives on your Watch and iPhone.
+
+## 4. Her private art on the Mac
+
+Amika's look comes from a private reference picture you chose (D-009). **No image, no reference photo and no
+description of a real person is ever committed to this repository or uploaded anywhere**: the art tools in `art/` run
+on your Mac, and everything they read and write stays in folders git ignores (`art/private/` for the reference and
+your real prompt, `art/out/` for the pictures).
+
+```bash
+python3 -m venv art/.venv && art/.venv/bin/pip install -r art/requirements.txt
+mkdir -p art/private && cp /path/to/your/reference.jpg art/private/ref.jpg
+art/.venv/bin/python art/generate.py --dry-run     # shows the settings, loads nothing
+art/.venv/bin/python art/generate.py               # one picture, into art/out/
+```
+
+`art/README.md` has every setting and the models' licences (all free and open-weight). On this branch `generate.py`
+knows only `cuda` and `cpu`, so on a Mac it runs on the CPU: slow (**not measured**); Apple-GPU support is being
+added on the art branch. The apps you build in step 2 contain no private art either: until the art pack route from
+the Bridge lands (the alive work), they show Amika's drawn face. `git status` after making art must show nothing new
+under `art/`; if it does, do not commit.
+
+## 5. Pairing
+
+1. Mac and iPhone on the **same Wi-Fi**, no VPN on the iPhone.
+2. On the Mac: run `./setup-mac.sh` (its last lines print the QR code), or open <http://localhost:8000/pair> in Safari
+   on the Mac.
+3. On the iPhone: Amika > Settings > **Pair Bridge**, point the camera at the code, check the name, tap **Pair**. The
+   key travels once, directly between your two devices; it is not inside the code and never leaves your Wi-Fi.
+4. On the Watch: open Amika, tap to talk. She answers on the Watch speaker.
+
+If the iPhone says it cannot reach the Bridge: the firewall step in section 1, the same Wi-Fi, and
+`./setup-mac.sh --check` on the Mac (the Mac must be awake). Away from home: "Away from home: Tailscale" below.
+
+**Mail, vision and the rest:** `amika-watch-bridge/README.md` ("Messages", "Vision for Look").
 
 ## Upkeep
+
+On a Mac, `./setup-mac.sh` (section 1) is the one command; the table below is the Bridge's own scripts underneath it,
+for a Mac and for a Windows PC.
 
 | What | Windows | Mac |
 |---|---|---|
@@ -194,7 +367,7 @@ asleep runs it when it wakes. Its output goes to `~/Library/Logs/AmikaResideload
 date; look there after the first run (**not measured**: launchd firing after 6 days on a real Mac). Stop it:
 `./resideload.sh --remove-agent`.
 
-**Windows:** WatchBridge, as in "No Mac (Windows)" at the top, every 7 days (a day early is safest): sign the same
+**Windows:** WatchBridge, as in "No Mac (Windows)" near the end, every 7 days (a day early is safest): sign the same
 `.ipa` again (download a fresh one if the artifact has expired: Run workflow) and install it over the old one; your
 settings and the Bridge key stay because the bundle IDs stay the same.
 
@@ -219,6 +392,35 @@ makes an install last a year instead.
 ## When something fails
 
 Every message the scripts print starts with `PROBLEM` and says what to do; here they are with more detail.
+
+**setup-mac.sh**
+
+| Message | Fix |
+|---|---|
+| `Do not run this with sudo or as root` | Run it as yourself: `./setup-mac.sh`, without `sudo`. |
+| `This Terminal runs under Rosetta` | Finder > Applications > Utilities > Terminal > File > Get Info, untick "Open using Rosetta", open a new Terminal window, run it again. |
+| `The Bridge installer stopped` | Its last lines are printed above the message, and all of it is in `~/Library/Logs/Amika/bridge-install.log`. The table "install.sh / install.ps1" below explains each. |
+| `missing  Ollama is not installed` | Not a failure: do the four steps it prints (download from <https://ollama.com/download/mac>, drag to Applications, open once), then run it again. |
+| `waiting  Ollama is not running` | Open Ollama from Applications (a llama appears in the menu bar), then run it again. |
+| `'ollama pull ...' did not finish` | Network or a full disk. Run it again: Ollama continues the download. |
+| `Xcode  PROBLEM  macOS ... is too old for Xcode 26.3` | Update macOS first (Software Update, the newest Sequoia: 15.6 or newer), then run `./setup-mac.sh --check`. Step 2 above. |
+| `Xcode  missing` / `Xcode ... is too old` | Do what its `to do` line says: Xcode 26.3 from Apple's developer downloads on Sequoia, the App Store on Tahoe 26.2+. |
+| `Xcode  waiting  ... its tools are not the ones in use yet` | Open Xcode once, then `sudo xcode-select -s /Applications/Xcode.app` (the one command here that needs your password). |
+| `iPhone  waiting  Xcode sees none` | Not a failure. Cable in, iPhone unlocked, tap Trust; the Watch shows up through its iPhone. |
+| `iPhone` or `Watch` line says `check` or `PROBLEM` | "When Xcode refuses your iPhone or Watch", in step 2. |
+| `her brain's ears and stock voice did not install on this Mac` | Their packages have no build for this Mac yet (Intel: PyTorch). She answers typed messages; `~/Library/Logs/Amika/setup.log` has pip's reason; every later run tries again. |
+| `git is missing` | `xcode-select --install` (Apple's command-line tools; Xcode from step 2 also brings git), then run it again. |
+| `Could not download OpenAmika from github.com` / `uv could not download Python 3.11` | No internet. Run it again when online; `~/Library/Logs/Amika/setup.log` has the detail. |
+| `OpenAmika's voice installer reported a failed step` | Its own summary above lists each step with its fix (`!!` lines). Running `./setup-mac.sh` again repairs what is missing. |
+| `waiting  her voice was not downloaded` | You did not type `yes` to her license, or the download failed. Amika works with the stock voice; run it again to be asked again. |
+| `Her brain  waiting  not in this copy of the folder yet` | The `amika-brain` folder has not reached your copy: `git pull`, then run it again. |
+| `Her brain  starting` / `Her voice  starting` for more than a few minutes | `~/Library/Logs/Amika/brain.log` and `voice.log` say why. Restart one: `launchctl kickstart -k gui/$(id -u)/com.amika.brain` (or `com.amika.voice`). |
+| `Option A (real OpenAmika) is not installed` | Nothing was removed: the smaller brain keeps running (or is installed now). OpenAmika's installer runs only in a Terminal window (`./setup-mac.sh --tier a`, without `--yes`); if it ran and failed, its own summary above says which step. |
+| `her brain does not answer yet, so the Bridge keeps its canned replies` | Her brain is still loading. Run `./setup-mac.sh` again in a minute: it connects the Bridge to her as soon as she answers. `~/Library/Logs/Amika/brain.log` if she never does. |
+| `config.json names ...: that is a cloud model` | This project uses free models that run on your Mac. Put a local model name in `~/Library/Application Support/AmikaBrain/config.json` (or delete the `model` line), then run it again. |
+| `--check only looks and changes nothing` | Run `--uninstall` or `--keep-awake` without `--check`. |
+| `Option A (real OpenAmika) cannot run here` / `B-hybrid cannot run here` | The sentence after it says what this Mac lacks. Run `./setup-mac.sh` without `--tier`. |
+| `launchctl could not load ...` | `plutil -lint` on the file it names; `./setup-mac.sh --uninstall`, then `./setup-mac.sh` again. |
 
 **install.sh / install.ps1**
 
@@ -260,7 +462,8 @@ Every message the scripts print starts with `PROBLEM` and says what to do; here 
 | Message | Fix |
 |---|---|
 | `This needs a Mac with Xcode` | Run it on the Mac. The apps cannot be built on Windows or Linux. |
-| `Xcode is missing.` | Install Xcode from the App Store, open it once (it installs its components), then `sudo xcode-select -s /Applications/Xcode.app`. |
+| `Xcode is missing` | `./setup-mac.sh --check` says which Xcode this Mac can run and where to get it (step 2). Open it once (it installs its components), then `sudo xcode-select -s /Applications/Xcode.app`. |
+| `PROBLEM  Xcode did not build Amika` / `did not install Amika for this iPhone` | Xcode's own `error:` lines are above it, with the Xcode and iOS versions. A version it calls unsupported: "When Xcode refuses your iPhone or Watch", in step 2. Anything else: the rows below. |
 | `xcodegen is missing` | `brew install xcodegen` |
 | `No team: set AMIKA_TEAM_ID` / `AMIKA_TEAM_ID must be 10 capital letters or digits` | Xcode > Settings > Accounts > your Apple ID: the Team ID (10 characters, not your email). Put `export AMIKA_TEAM_ID=...` in `~/.zshrc` so you don't retype it; never commit it. |
 | `Set AMIKA_BUNDLE_PREFIX to a prefix of your own` / `AMIKA_BUNDLE_PREFIX must look like com.yourname` | A prefix of your own, e.g. `com.yourname123`, the same every week (a new one makes a second app). |
@@ -271,3 +474,111 @@ Every message the scripts print starts with `PROBLEM` and says what to do; here 
 | devicectl install fails, or the app will not open: "Untrusted Developer" | iPhone: Settings > General > VPN & Device Management > your Apple ID > Trust. |
 | `launchctl could not load` | `--install-agent` only: `launchctl list | grep amika` and `plutil -lint ~/Library/LaunchAgents/com.amika.resideload.plist`; remove it with `--remove-agent` and install again. |
 | `iPhone app expiry: could not read the profile` | The app is installed; only the date could not be read. Xcode > Window > Devices and Simulators shows it. |
+
+## Alternatives: without a Mac, or with a Windows PC
+
+Everything above is for a Mac. The two sections below are the earlier paths, kept for a Windows PC that runs
+OpenAmika (spec 17.4 as first written) and for installing the apps without a Mac. In them, "the PC" is that Windows
+PC.
+
+What was checked: the scripts' logic is tested on Linux (`tests/test_install_*.py`: install.sh and uninstall.sh run
+for real in a temp folder, resideload.sh against fake Xcode tools), and the CI jobs `install-windows` and
+`install-macos` run install.ps1 / install.sh for real on GitHub's clean Windows and macOS machines (start the Bridge,
+`/health` 200, 401 without the key, second run changes nothing, uninstall removes the autostart). Not measured: a
+run on your own PC or Mac, a real build and install on a real iPhone with a free Apple ID, the CI-built `.ipa`
+signed with WatchBridge, the WinSW service under a
+real Windows account with a Microsoft-account password, the resideload agent firing after 6 days, and WatchBridge.
+
+### No Mac (Windows): the app built by CI
+
+This is the main path when you have no Mac (D-019: CI is the Mac). It is **a candidate, not tested with Amika**:
+nobody has installed the CI-built app with WatchBridge on a real iPhone and Watch yet (**not measured**). Until the
+checklist below passes on your devices, treat it as an experiment.
+
+1. **Get the app.** On GitHub: the repo > Actions > **IPA** > the newest green run (it builds on every push to `main`;
+   none recent, or older than 7 days: **Run workflow**, optionally with your own bundle prefix, e.g. `com.amika4821`,
+   or set it once as the repository variable `AMIKA_BUNDLE_PREFIX` under Settings > Secrets and variables > Actions >
+   Variables). The artifact is public and shows the prefix in its bundle IDs: pick one that is **not your real name**.
+   Under Artifacts, download **Amika-unsigned-ipa** (GitHub asks you to be signed in) and unzip it:
+   `Amika-unsigned.ipa`. It is unsigned: it holds the iPhone app with the Watch app, the widgets and the complication
+   inside, and the run's log lists every file in it and checks them (`.github/scripts/check_ipa.py`).
+   **It is public:** on a public repo anyone can download that artifact. It holds only this open-source app as built
+   from the repo: no API key, no Apple team ID, no signing identity, no private art (D-009).
+2. **Amika's own art:** CI-built apps never contain it (it is private, D-009). Put the art tools' output in the
+   Bridge's `ART_PACK_DIR` (default `art/out/alive`): the iPhone downloads it from the Bridge and passes the Watch its
+   part; see docs/ALIVE.md, ["Art from your PC"](ALIVE.md#art-from-your-pc) (that work is on its way from the alive
+   session; **not measured** on a device). Without it, or until it lands, **the CI-built app shows the drawn face**.
+3. **Sign and install with WatchBridge** (<https://github.com/AdminZachary/WatchBridge>, MIT, v0.1.8): it signs an
+   iPhone app *with* its Watch app from Windows with a free Apple ID and installs it over USB. Its README has the steps.
+   **Use a separate Apple ID made only for sideloading, not your main one.** WatchBridge asks for that Apple ID's
+   password, and it is a third-party tool, not signed (Windows SmartScreen warns about it): whatever you type there,
+   assume the tool could keep. A spare Apple ID costs nothing and holds nothing of yours. Its free signing lasts 7 days
+   and allows 3 sideloaded apps at once.
+4. **Re-sign every 7 days** from Windows the same way (a day early is safest): "Re-signing every 7 days" below.
+5. Then the Bridge and pairing: steps 1-6 and 9-10 of "Windows PC: the path, in steps" below.
+
+The one-hour test, on your own iPhone and Watch; until every box is ticked, WatchBridge stays "candidate":
+
+- [ ] Use an `.ipa` built with **your own** `AMIKA_BUNDLE_PREFIX` (step 1). Never re-publish a signed `.ipa` or
+      upload it anywhere.
+- [ ] Windows SmartScreen warns about WatchBridge (it is not signed): note it; continue only with the release you
+      checked on GitHub.
+- [ ] It signs with the separate free Apple ID (note whether it wants the password or an app-specific password).
+- [ ] The nested Watch app and widget extension are signed too: the Watch app appears in the iPhone's Watch app >
+      Available Apps > Amika, installs, and launches on the Watch.
+- [ ] The complication shows up on a watch face.
+- [ ] The App Group is shared: Amika's pet/mood on the complication matches the iPhone app after a sync.
+- [ ] The expiry is 7 days (Settings > General > VPN & Device Management), and a re-sign a day later keeps your
+      settings and the Bridge key (same bundle IDs).
+- [ ] One Watch only: it is tested with one paired Watch.
+
+If every box is ticked, the Windows path works; tell us so it can move out of "candidate". If one fails, the Mac
+path ("Re-signing every 7 days") is the fallback, with a borrowed or rented Mac.
+
+### Windows PC: the path, in steps
+
+1. **OpenAmika** on the PC, installed and running as its own instructions say. Amika works without it too (canned
+   replies, `OPENAMIKA_MODE=mock`), so you can do the rest first.
+2. **Ollama** (free, optional, <https://ollama.com>) for sorting your mail. The installer only checks it and prints
+   the `ollama pull` command; it never downloads a model by itself. Only free local models (no cloud models).
+3. **Nothing to install for Python.** The installer downloads uv (<https://github.com/astral-sh/uv>, one pinned
+   release, its SHA-256 checked, into `amika-watch-bridge/.tools/`), and uv installs its own Python (the version in
+   `.python-version`, 3.12 or newer) without touching any Python you already have. You need `git` and an internet
+   connection for the first run.
+4. **Get the code:** `git clone https://github.com/Nubi305/Amika-Watch.git`, then open the `amika-watch-bridge` folder.
+5. **Install the Bridge:**
+   - Windows (PowerShell in that folder): `powershell -ExecutionPolicy Bypass -File .\install.ps1`
+   - Mac: `./install.sh`
+
+   It gets uv, lets uv build `.venv` exactly as `uv.lock` says (every package checked against its hash), writes
+   `.env` with a fresh random key (only you
+   can read it), checks the port, sets the Bridge to start when you log in, starts it, and reports what it found:
+   each of OpenAmika's services (brain :5202, speech :53000, voice :8002, vision :8014) and Ollama as
+   `ok`, `missing` or `not checked`.
+6. **Firewall.** Windows: the installer asks before it adds a rule, and the rule is for **Private** networks only
+   (never Public). Say yes in an Administrator PowerShell, or run the command it prints there later. Your home Wi-Fi
+   must be a Private network in Windows. Mac: the installer prints the one manual step (System Settings > Network >
+   Firewall > Options > add the Python it names > Allow incoming connections). Never forward the port on your router.
+   Away from home: Tailscale (optional, next to "Upkeep" below), never a router port.
+7. **No Mac:** skip steps 7 and 8; "No Mac (Windows)" above puts the apps on the iPhone and Watch. **With a Mac:**
+   build the apps once: `docs/BUILD_ON_MAC.md` (Xcode, `xcodegen`), or straight to step 8.
+8. **With a Mac: put the apps on the iPhone and Watch** (free Apple ID, lasts 7 days): from the repo folder, with the
+   iPhone connected and unlocked:
+
+   ```bash
+   AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.yourname ./resideload.sh
+   ```
+
+   Team ID: Xcode > Settings > Accounts > your Apple ID. Pick any prefix that is yours and keep it every week. It
+   prints when the app expires. The first time, the iPhone asks you to trust the developer: Settings > General >
+   VPN & Device Management > your Apple ID > Trust. The Watch app installs from the iPhone (if not: Watch app on the
+   iPhone > Available Apps > Amika > Install).
+9. **Pair the iPhone with the Bridge.** At its end the installer prints a QR code (or, on a Bridge without QR pairing,
+   the address and key). On the iPhone: Amika > Settings > Pair Bridge, scan it. A new code any time:
+   <http://localhost:8000/pair> in a browser on the PC, or `.venv/bin/python main.py --pair`.
+10. **Amika for real:** in `.env`, `OPENAMIKA_MODE=live` once OpenAmika runs; mail: README "Messages"; vision:
+    README "Vision for Look". The Bridge re-reads keys by itself; for other settings restart it (step "Stop").
+
+**Every 7 days:** sign and install again (Windows: WatchBridge; Mac: `./resideload.sh`), a day early is safest.
+Settings and the Bridge key stay.
+
