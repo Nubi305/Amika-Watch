@@ -154,14 +154,19 @@ jobs:
           xcrun simctl bootstatus "$WATCH" -b
           xcrun simctl install "$IPHONE" "$PHONE_APP"
           xcrun simctl install "$WATCH" "$WATCH_APP"
-          xcrun simctl launch "$IPHONE" "$PHONE_ID"
+          xcrun simctl launch --console-pty "$IPHONE" "$PHONE_ID" -AmikaLabWCSelfTest > build/phone.log 2>&1 &
+          PHONE_CONSOLE=$!
           sleep 10
+          echo "pairs after boot:"; xcrun simctl list pairs | grep -A2 "$WATCH" || xcrun simctl list pairs
           xcrun simctl launch --console-pty "$WATCH" "$WATCH_ID" -AmikaLabWCSelfTest > build/wc.log 2>&1 &
           CONSOLE=$!
-          for i in $(seq 1 60); do grep -q "AMIKA-LAB-WC" build/wc.log && break; sleep 5; done
-          kill $CONSOLE 2>/dev/null || true
+          for i in $(seq 1 90); do grep -q "AMIKA-LAB-WC" build/wc.log && break; sleep 5; done
+          sleep 5
+          kill $CONSOLE $PHONE_CONSOLE 2>/dev/null || true
+          echo "--- WatchConnectivity trace, Watch:"; grep "AMIKA-LAB-TRACE" build/wc.log | head -40 || true
+          echo "--- WatchConnectivity trace, iPhone:"; grep "AMIKA-LAB-TRACE" build/phone.log | head -40 || true
           LINE=$(grep "AMIKA-LAB-WC" build/wc.log || true)
-          echo "result: ${LINE:-no result line within 5 minutes}"
+          echo "result: ${LINE:-no result line within 7.5 minutes}"
           RECEIVED=$(echo "$LINE" | sed -n 's/.*received=\([0-9]*\).*/\1/p')
           if [ -z "$RECEIVED" ] || [ "$RECEIVED" -lt 1 ]; then
             echo "::error::No WatchConnectivity round trip between the paired simulators"

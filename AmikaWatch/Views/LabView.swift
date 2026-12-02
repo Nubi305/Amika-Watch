@@ -142,7 +142,7 @@ final class WatchLab {
 
     // MARK: - WatchConnectivity round trip
 
-    func runPings(count: Int = LabRoundTrip.pingCount) async {
+    func runPings(count: Int = LabRoundTrip.pingCount, timeout: TimeInterval = LabRoundTrip.timeout) async {
         guard pingProgress == nil else { return }
         pingRun = UUID().uuidString
         pongs = [:]
@@ -154,7 +154,7 @@ final class WatchLab {
                 try? await Task.sleep(for: .milliseconds(50))
                 continue
             }
-            let deadline = sentAt + LabRoundTrip.timeout
+            let deadline = sentAt + timeout
             while pongs[seq] == nil && now < deadline {
                 try? await Task.sleep(for: .milliseconds(5))
             }
@@ -173,7 +173,8 @@ final class WatchLab {
         let started = now
         while !ports.reachable() && now - started < 120 { try? await Task.sleep(for: .milliseconds(250)) }
         let reachableAfter = Int((now - started) * 1_000)
-        await runPings(count: count)
+        // 10 s per ping here: a simulator's first messages can be slow, and this check asks "does it work", not "how fast".
+        await runPings(count: count, timeout: 10)
         let stats = LabStats(pings.map(\.roundTripMs))
         let line = "AMIKA-LAB-WC reachable=\(ports.reachable()) wait_ms=\(reachableAfter) sent=\(count) received=\(pings.count) "
             + "p50_ms=\(Int(stats?.p50 ?? -1)) max_ms=\(Int(stats?.max ?? -1)) wc_error=\(ports.lastErrorCode().map(String.init) ?? "none")\n"
