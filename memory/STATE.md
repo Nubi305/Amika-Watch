@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T21:27:54.611Z"
+updated: "2026-12-02T22:00:46.497Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 1,200 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 1,190 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Lead (local d/9d525d7, pushed under skip-ci heads): merged voice-b, perf-b, context-merge, talkloop-b, studio-b (18801b3), alive-b, story-b, heart-b D-62 (f00d57a), voice-b follow-ups (5beb685). D-61 (Xcode 26.3, iOS/watchOS 26.0, CI apple on macos-15), D-62 (bedtime on devices), D-59 amended (DMARC, strangers' priority, alert_count). Isolation session started for Swift 6 callback traps.
+- **Last step**: crisis-b r2 (lead review FIX) done locally on the lead's cfa4f34: phrase backstop 59 phrases / 14 exceptions, Swift regenerated, shared vectors 155 card / 111 no-card / 4 known false / 4 known misses, all right in Python and Swift; lead's 17 missed lines 0 of 17 before, 17 of 17 after; own 40 unseen explicit lines 33 of 40 before; fresh batch 32 of 35 caught and 6 of 35 false, scored once. Guard late 3 turns in a row -> status slow, replies stop waiting, background screening, re-arms when in time. Medical rule widened (73 labelled lines). answerWakeOnPhone gets the backstop on a Bridge…
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -23,7 +23,7 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - (none)
 
 ## Next
-- [ ] T-018 When run 46957712756 (4af8f5e) apple job reports: push the merged lead without [skip ci] (it holds context, talkloop, studio, alive, story, heart D-62, voice follow-ups); route failures; then merge perf-b 34eff5b, onboarding f969e98 + PC->Mac sweep, bridge-ops-b after r3, mac-setup after r2, isolation fixes; fast-forward main only on a fully green lead run.
+- [ ] T-020 crisis-b: push r2 to claude/v15-crisis-b after 22:41 UTC with a Notes [skip ci] head, read CI, report the head and the backstop rates to the lead
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
