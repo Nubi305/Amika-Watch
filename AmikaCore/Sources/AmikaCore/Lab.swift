@@ -679,10 +679,34 @@ public struct BatteryRun: Codable, Sendable, Equatable, Identifiable {
         self.id = id
         self.device = device
         self.kind = kind
-        self.label = String(label.prefix(Self.labelMax))
+        self.label = Self.cut(label)
         self.hours = hours
         self.startedAt = startedAt
         self.samples = samples
+    }
+
+    /// A label of at most `labelMax` Unicode scalars, cut on whole characters: the Bridge counts code points, so a
+    /// character built from many combining marks counts for all of them.
+    public static func cut(_ label: String) -> String {
+        var out = ""
+        var scalars = 0
+        for character in label {
+            scalars += character.unicodeScalars.count
+            if scalars > labelMax { break }
+            out.append(character)
+        }
+        return out
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, device, kind, label, hours, startedAt, samples }
+
+    /// Runs saved before the cut existed are cut when read back.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try c.decode(String.self, forKey: .id), device: try c.decode(LabDevice.self, forKey: .device),
+                  kind: try c.decode(BatteryRunKind.self, forKey: .kind), label: try c.decode(String.self, forKey: .label),
+                  hours: try c.decode(Double.self, forKey: .hours), startedAt: try c.decode(TimeInterval.self, forKey: .startedAt),
+                  samples: try c.decode([BatterySample].self, forKey: .samples))
     }
 
     public var endsAt: TimeInterval { startedAt + hours * 3_600 }
@@ -694,6 +718,25 @@ public struct BatteryRun: Codable, Sendable, Equatable, Identifiable {
         guard !isFinished(now: now) else { return false }
         guard let last = samples.last else { return true }
         return now - last.at >= Self.sampleInterval
+    }
+
+    /// What one step of the sampling loop did.
+    public enum Step: Equatable, Sendable { case waiting, sampled, finished }
+
+    /// One step of the app's sampling loop (the Watch Lab calls it every second). It samples when a sample is due, and
+    /// at the first step at or after `endsAt` it takes one final sample before reporting `.finished`, so an 8-hour run
+    /// covers 8 hours: with samples 600 s apart, the last scheduled one would land near 7 h 50 min.
+    /// `reading` is asked only when a sample is taken; nil (no reading available) skips that sample.
+    public mutating func step(now: TimeInterval, reading: () -> (level: Double, charging: Bool)?) -> Step {
+        if isFinished(now: now) {
+            if let last = samples.last, last.at < endsAt, let r = reading() {
+                add(BatterySample(at: now, level: r.level, charging: r.charging))
+            }
+            return .finished
+        }
+        guard sampleDue(now: now), let r = reading() else { return .waiting }
+        add(BatterySample(at: now, level: r.level, charging: r.charging))
+        return .sampled
     }
 
     public mutating func add(_ sample: BatterySample) {
