@@ -61,8 +61,9 @@ AirPods. The 50 ms target is met on synthetic audio only.
   images and the data asset `amika_alive_<target>_manifest`. The Watch picks the set made for the screen width
   nearest to its own; the iPhone uses `phone`. The player draws the base, then the patches the director's frame asks
   for (a missing state falls back to the closest shape, then the layer default; a `null` file means the base already
-  shows it), scaled to the face's size, with breath and sway as transforms around the manifest's `pivot`. Pose art
-  with a `sequences.sway` animation sways itself. The manifest's `emotions` table is decoded but the director's
+  shows it), scaled to the face's size, with breath and sway as transforms around the manifest's `pivot`. Pose art's
+  `sequences.sway` frames are validated but not drawn (the patches are cut against the neutral head), so sway is
+  always the rotation. The manifest's `emotions` table is decoded but the director's
   own choice of eyes and mouth is what is drawn. Emotion changes are instant on the sprites (the crossfade is on the
   drawn face only). No image or description of her art is in this repository (D-008/D-009).
 - **Complications and widgets**: still frames (WidgetKit cannot animate them).

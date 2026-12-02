@@ -154,7 +154,7 @@ struct AliveSpritePlayer: View {
         let interval = AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.speaking, conditions: conditions)
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let alive = box.frame(at: context.date, state: state, conditions: conditions)
-            composite(alive, t: context.date.timeIntervalSinceReferenceDate)
+            composite(alive)
                 .opacity(luminanceReduced ? 0.7 : 1)
         }
         .frame(width: size, height: size)
@@ -164,15 +164,15 @@ struct AliveSpritePlayer: View {
         .accessibilityIdentifier("amikaFace")
     }
 
-    /// Base, then the patches (sway frame of pose art, eyes, brows, mouth, blush), scaled from canvas pixels to the
-    /// view; breath and sway are transforms around the manifest's pivot (pose art sways itself).
-    private func composite(_ alive: AliveFrame, t: TimeInterval) -> some View {
+    /// Base, then the patches (eyes, brows, mouth, blush), scaled from canvas pixels to the view; breath and sway are
+    /// transforms around the manifest's pivot.
+    private func composite(_ alive: AliveFrame) -> some View {
         let k = size / CGFloat(manifest.canvas.width)
         let height = CGFloat(manifest.canvas.height) * k
         let anchor = UnitPoint(x: manifest.anchor.x, y: manifest.anchor.y)
         return ZStack(alignment: .topLeading) {
             image(manifest.baseAsset).frame(width: size, height: height)
-            ForEach(Array(manifest.patches(for: alive, at: t, still: alive.still).enumerated()), id: \.offset) { _, patch in
+            ForEach(Array(manifest.patches(for: alive).enumerated()), id: \.offset) { _, patch in
                 if let name = manifest.asset(patch) {
                     image(name)
                         .frame(width: CGFloat(patch.width) * k, height: CGFloat(patch.height) * k)
@@ -182,7 +182,7 @@ struct AliveSpritePlayer: View {
         }
         .frame(width: size, height: height, alignment: .topLeading)
         .scaleEffect(alive.scale, anchor: anchor)
-        .rotationEffect(.degrees(manifest.swaysItself ? 0 : alive.swayDegrees), anchor: anchor)
+        .rotationEffect(.degrees(alive.swayDegrees), anchor: anchor)
         .offset(y: CGFloat(alive.bobY) * size / 100)
     }
 

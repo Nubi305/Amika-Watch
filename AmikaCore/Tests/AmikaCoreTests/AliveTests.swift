@@ -436,7 +436,6 @@ struct AliveManifestTests {
         #expect(m.anchor == AliveManifest.Point(x: 0.5, y: 0.9))
         #expect(m.baseAsset == "amika_alive_watch-41_base")
         #expect(m.emotions?["happy"]?["blush"] == "on")
-        #expect(!m.swaysItself)
     }
 
     @Test func rejectsWhatItCannotDraw() {
@@ -493,23 +492,24 @@ struct AliveManifestTests {
         #expect(m.patches(for: frame).map(\.file) == ["eyes_closed.png", "brows_sad.png", "mouth_o.png"])
     }
 
-    @Test func poseArtSwaysItself() throws {
+    @Test func poseSwaySequenceIsValidatedButNotDrawn() throws {
         let json = Self.sample.replacingOccurrences(of: "\"emotions\":", with: """
         "sequences": {"sway": {"fps": 10, "loop": true, "frames": [
-          {"file": "sway_0.png", "x": 0, "y": 0, "width": 260, "height": 200},
-          {"file": "sway_1.png", "x": 0, "y": 0, "width": 260, "height": 200}]}},
+          {"file": null},
+          {"file": "sway_1.png", "x": 0, "y": 0, "width": 260, "height": 200, "head": {"yaw": 0.2, "pitch": 0, "roll": -0.1}}]}},
         "emotions":
         """)
         let m = try manifest(json)
-        #expect(m.swaysItself)
-        #expect(m.swayFrame(at: 0.05)?.file == "sway_0.png")
-        #expect(m.swayFrame(at: 0.15)?.file == "sway_1.png")
-        #expect(m.swayFrame(at: 0.25)?.file == "sway_0.png")
-        let frame = AliveDirector.still(.idle)
-        #expect(m.patches(for: frame, at: 0.15).first?.file == "sway_1.png")
-        #expect(m.patches(for: frame, at: 0.15, still: true).first?.file != "sway_1.png")
+        #expect(m.sequences?["sway"]?.frames.count == 2 && m.sequences?["sway"]?.frames[0].file == nil)
+        var frame = AliveDirector.still(.idle)
+        frame.eyes = .closed
+        #expect(m.patches(for: frame).first?.file == "eyes_closed.png")
+        #expect(!m.patches(for: frame).contains { $0.file == "sway_1.png" })
         #expect(throws: AliveManifest.Problem.badPatch("sequences.sway[1]")) {
             try manifest(json.replacingOccurrences(of: "\"sway_1.png\", \"x\": 0", with: "\"sway_1.png\", \"x\": 10"))
+        }
+        #expect(throws: AliveManifest.Problem.badPatch("sequences.sway")) {
+            try manifest(json.replacingOccurrences(of: "\"fps\": 10", with: "\"fps\": 0"))
         }
     }
 }

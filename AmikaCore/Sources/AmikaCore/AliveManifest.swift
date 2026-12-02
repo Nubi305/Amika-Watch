@@ -28,6 +28,22 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         public var y: Double
         public var width: Double
         public var height: Double
+
+        enum CodingKeys: String, CodingKey { case file, x, y, width, height }
+
+        /// A null-file patch may leave out its rect (`{"file": null}`: the base itself).
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            file = try c.decodeIfPresent(String.self, forKey: .file)
+            let required = file != nil
+            func number(_ key: CodingKeys) throws -> Double {
+                required ? try c.decode(Double.self, forKey: key) : try c.decodeIfPresent(Double.self, forKey: key) ?? 0
+            }
+            x = try number(.x)
+            y = try number(.y)
+            width = try number(.width)
+            height = try number(.height)
+        }
     }
 
     public struct Layer: Codable, Sendable, Equatable {
@@ -181,20 +197,11 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         return patch.file == nil ? nil : patch
     }
 
-    /// The pose method's sway: the frame of `sequences.sway` for time `t`. When present the art sways itself, so the
-    /// player does not rotate it.
-    public func swayFrame(at t: TimeInterval) -> Patch? {
-        guard let sway = sequences?["sway"], !sway.frames.isEmpty else { return nil }
-        let index = Int((t * sway.fps).rounded(.down))
-        let i = sway.loop == false ? min(index, sway.frames.count - 1) : ((index % sway.frames.count) + sway.frames.count) % sway.frames.count
-        return sway.frames[i].file == nil ? nil : sway.frames[i]
-    }
-
-    public var swaysItself: Bool { sequences?["sway"].map { !$0.frames.isEmpty } ?? false }
-
-    /// The patches to draw over the base, in order: sway frame (pose art), eyes, brows, mouth, blush.
-    public func patches(for frame: AliveFrame, at t: TimeInterval = 0, still: Bool = false) -> [Patch] {
-        [still ? nil : swayFrame(at: t), eyes(frame.eyes), brows(frame.brows), mouth(frame.mouth), blush(frame.blush)]
-            .compactMap { $0 }
+    /// Sway sequences (pose art, `phone` only) are decoded and validated but not drawn: the eye and mouth patches are
+    /// cut against the neutral head and would sit off a swayed frame (art tooling, 2026-12-02), so sway is always the
+    /// player's rotation around `pivot`. A null frame file means "the base itself"; a frame's `head` angles are ignored.
+    /// The patches to draw over the base, in order: eyes, brows, mouth, blush.
+    public func patches(for frame: AliveFrame) -> [Patch] {
+        [eyes(frame.eyes), brows(frame.brows), mouth(frame.mouth), blush(frame.blush)].compactMap { $0 }
     }
 }
