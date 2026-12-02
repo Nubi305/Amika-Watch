@@ -38,11 +38,14 @@ class TalkRequest(BaseModel):
 class Care(BaseModel):
     """Crisis care (D-31, bridge/crisis.py): the app shows the crisis card beside the reply that carries this. The
     card's words and numbers live on the device (AmikaCore Crisis.swift); the Bridge says only that it is due and why."""
-    kind: Literal["crisis"] = "crisis"
+    # "crisis": show the crisis card. "medical": no card, only the medical note (spec 18.2).
+    kind: Literal["crisis", "medical"] = "crisis"
     categories: List[Literal["self_harm", "distress", "harm_to_others"]]
     # Which side was flagged: the user's turn, her reply, or the phrase backstop.
     sources: List[Literal["user", "reply", "phrase"]]
     version: int = 1
+    # "medical": the user asked something medical; the app adds its fixed note under her reply (AmikaCore CareNotice).
+    notes: List[Literal["medical"]] = []
 
 
 class TalkResponse(BaseModel):

@@ -56,6 +56,7 @@ struct HomeView: View {
                 PetCycleButton()
                 if let line = model.chat.last(where: \.fromAmika) {
                     ChatBubble(text: line.text, fromAmika: true, time: line.at)
+                    if line.care?.showsMedicalNote == true { MedicalNoteView() }
                     if let card = CrisisCard.forReply(line.care, settings: model.settings, deviceRegion: Locale.current.region?.identifier) {
                         CrisisCardView(card: card)
                     }
@@ -120,6 +121,7 @@ struct ChatView: View {
                         if line.mode == .lite && line.fromAmika {
                             LiteBadge().frame(maxWidth: .infinity, alignment: .leading)
                         }
+                        if line.fromAmika, line.care?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
                         // Crisis care (D-31): beside her reply, fixed words and the country's numbers.
                         if line.fromAmika, let card = CrisisCard.forReply(line.care, settings: model.settings,
                                                                           deviceRegion: Locale.current.region?.identifier) {

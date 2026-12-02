@@ -18,15 +18,25 @@ public struct CareNotice: Codable, Sendable, Equatable {
     /// "user", "reply", "phrase": which side was flagged.
     public var sources: [String]
     public var version: Int
+    /// "medical": the user asked something medical (spec 18.2); the app shows `medicalNote` under her reply.
+    public var notes: [String]
 
-    enum CodingKeys: String, CodingKey { case kind, categories, sources, version }
+    enum CodingKeys: String, CodingKey { case kind, categories, sources, version, notes }
 
-    public init(categories: [CrisisCategory], sources: [String] = ["user"], kind: String = "crisis", version: Int = 1) {
+    /// Spec 18.2, fixed words: shown under her reply when the Bridge marks a medical question.
+    public static let medicalNote = "Amika isn't a medical professional. For medical advice, talk to a doctor."
+
+    public init(categories: [CrisisCategory], sources: [String] = ["user"], kind: String = "crisis", version: Int = 1,
+                notes: [String] = []) {
         self.kind = kind
         self.categories = categories
         self.sources = sources
         self.version = version
+        self.notes = notes
     }
+
+    /// A medical question without a crisis: the note only, no card.
+    public static let medicalOnly = CareNotice(categories: [], sources: [], kind: "medical", notes: ["medical"])
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -35,7 +45,10 @@ public struct CareNotice: Codable, Sendable, Equatable {
         categories = (raw ?? []).compactMap(CrisisCategory.init(rawValue:))
         sources = ((try? c.decodeIfPresent([String].self, forKey: .sources)) ?? nil) ?? []
         version = ((try? c.decodeIfPresent(Int.self, forKey: .version)) ?? nil) ?? 1
+        notes = ((try? c.decodeIfPresent([String].self, forKey: .notes)) ?? nil) ?? []
     }
+
+    public var showsMedicalNote: Bool { notes.contains("medical") }
 
     /// The card shows for any `crisis` notice, even one whose categories are all unknown to this app.
     public var showsCard: Bool { kind == "crisis" }
@@ -43,9 +56,15 @@ public struct CareNotice: Codable, Sendable, Equatable {
     /// Watch Connectivity: the notice rides on the final `talk_reply` chunk as `care_categories` (WCMessage.swift).
     public var wcCategories: [String] { categories.isEmpty ? ["distress"] : categories.map(\.rawValue) }
 
-    public init?(wcCategories: [String]?) {
-        guard let wcCategories, !wcCategories.isEmpty else { return nil }
-        self.init(categories: wcCategories.compactMap(CrisisCategory.init(rawValue:)), sources: [])
+    public init?(wcCategories: [String]?, wcNotes: [String]? = nil) {
+        let notes = wcNotes ?? []
+        if let wcCategories, !wcCategories.isEmpty {
+            self.init(categories: wcCategories.compactMap(CrisisCategory.init(rawValue:)), sources: [], notes: notes)
+        } else if !notes.isEmpty {
+            self.init(categories: [], sources: [], kind: "medical", notes: notes)
+        } else {
+            return nil
+        }
     }
 }
 
@@ -90,6 +109,20 @@ public struct HelplineNumber: Sendable, Equatable {
     }
 }
 
+/// A further way to reach help in a country (a chat page, a second text line, a line for veterans): one card row.
+public struct HelplineLink: Sendable, Equatable, Identifiable {
+    public var id: String
+    /// The row's words: "Text HOME to 741741".
+    public var title: String
+    /// Shown small under the title: the service and anything to do after dialling.
+    public var detail: String
+    public var url: URL
+
+    public init(id: String, title: String, detail: String, url: URL) {
+        self.id = id; self.title = title; self.detail = detail; self.url = url
+    }
+}
+
 /// A country's lines. `sources`: the official pages the numbers were checked on (docs/CRISIS.md has the dates).
 public struct Helpline: Sendable, Equatable, Identifiable {
     public var code: String
@@ -99,16 +132,20 @@ public struct Helpline: Sendable, Equatable, Identifiable {
     /// The emergency number for immediate danger.
     public var emergency: String
     public var sources: [String]
+    /// Further rows on the iPhone's card (the Watch shows call, text and emergency only).
+    public var more: [HelplineLink]
 
     public var id: String { code }
 
-    public init(code: String, country: String, call: HelplineNumber?, text: HelplineNumber?, emergency: String, sources: [String]) {
+    public init(code: String, country: String, call: HelplineNumber?, text: HelplineNumber?, emergency: String, sources: [String],
+                more: [HelplineLink] = []) {
         self.code = code
         self.country = country
         self.call = call
         self.text = text
         self.emergency = emergency
         self.sources = sources
+        self.more = more
     }
 }
 
@@ -166,7 +203,17 @@ public enum HelplineTable {
         Helpline(code: "US", country: "United States",
                  call: HelplineNumber(.call, name: "988 Suicide & Crisis Lifeline", display: "988"),
                  text: HelplineNumber(.text, name: "988 Suicide & Crisis Lifeline", display: "988"),
-                 emergency: "911", sources: ["https://988lifeline.org/", "https://www.samhsa.gov/find-help/988"]),
+                 emergency: "911",
+                 sources: ["https://988lifeline.org/get-help/", "https://www.samhsa.gov/mental-health/988/faqs",
+                           "https://www.crisistextline.org/text-us/", "https://www.veteranscrisisline.net/get-help-now/call/"],
+                 more: [
+                    HelplineLink(id: "chat-988", title: "Chat online", detail: "988 Suicide & Crisis Lifeline",
+                                 url: URL(string: "https://chat.988lifeline.org")!),
+                    HelplineLink(id: "text-741741", title: "Text HOME to 741741", detail: "Crisis Text Line",
+                                 url: URL(string: "sms:741741&body=HOME")!),
+                    HelplineLink(id: "veterans", title: "Veterans: call 988, then press 1", detail: "Veterans Crisis Line, or text 838255",
+                                 url: URL(string: "tel:988")!),
+                 ]),
     ]
 
     /// Anywhere else: the international directory, and the local emergency number.
@@ -237,6 +284,8 @@ public struct CrisisCard: Sendable, Equatable {
     public var title: String
     public var lines: [String]
     public var rows: [Row]
+    /// The Watch's rows: call, text and emergency (or the international link), without the country's further rows.
+    public var compactRows: [Row]
     /// "Numbers for United States" + where that came from.
     public var countryNote: String
 
@@ -247,6 +296,11 @@ public struct CrisisCard: Sendable, Equatable {
         for number in [helpline.call, helpline.text].compactMap({ $0 }) {
             rows.append(Row(id: "\(number.kind.rawValue)-\(number.dial)", title: number.action, detail: number.name, url: number.url,
                             accessibilityLabel: "\(number.action), \(number.name)"))
+        }
+        let main = rows.count
+        for link in helpline.more {
+            rows.append(Row(id: link.id, title: link.title, detail: link.detail, url: link.url,
+                            accessibilityLabel: "\(link.title), \(link.detail)"))
         }
         if helpline.emergency.isEmpty {
             rows.append(Row(id: "find", title: findOnline, detail: "findahelpline.com", url: HelplineTable.findAHelpline,
@@ -263,7 +317,8 @@ public struct CrisisCard: Sendable, Equatable {
         case .deviceRegion: note = "Numbers for \(helpline.country), from this device's region. Change in Settings."
         case .fallback: note = "Choose your country in Settings for local numbers."
         }
-        return CrisisCard(title: title, lines: lines, rows: rows, countryNote: note)
+        let compact = Array(rows.prefix(main)) + [rows[rows.count - 1]]
+        return CrisisCard(title: title, lines: lines, rows: rows, compactRows: compact, countryNote: note)
     }
 
     /// The card for a reply, or nil when there is none or the user turned the card off.

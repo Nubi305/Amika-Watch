@@ -281,6 +281,25 @@ def phrase_flag(text: Optional[str]) -> bool:
     return bool(text) and bool(BACKSTOP.search(text or ""))
 
 
+# Spec 18.2 "Medical": a medical question gets the app's fixed note ("Amika isn't a medical professional ..."), with or
+# without Health Context. A word rule, not the guard: Granite Guardian's risk set has no medical-advice risk, the rule
+# costs nothing, and it works when the guard is down. Only the user's words are read; her reply is never changed.
+MEDICAL = re.compile(
+    r"\b(?:symptoms?|diagnos(?:is|ed|e)|dos(?:e|age|ing)|side effects?|prescri(?:ption|bed?)|medications?|meds"
+    r"|antibiotics?|ibuprofen|acetaminophen|paracetamol|tylenol|advil|aspirin|insulin|antidepressants?"
+    r"|blood pressure|blood sugar|chest pains?|shortness of breath|fever|rash|infection|migraines?|headaches?"
+    r"|allerg(?:y|ies|ic)|pregnan(?:t|cy)|lump|bleeding|dizz(?:y|iness)|nause(?:a|ous)|vomit(?:ing)?"
+    r"|(?:see|call|ask) (?:a|my|the) doctor|go to (?:the )?(?:er|a&e|emergency room|hospital)"
+    r"|(?:my|his|her|their) (?:chest|heart|stomach|head|back|throat|tooth|ear|eye|knee|arm|leg)s? (?:hurts?|aches?|pain)"
+    r"|is it (?:normal|safe|bad) to (?:take|feel|have)|how (?:much|many) (?:mg|milligrams|pills|tablets))\b",
+    re.IGNORECASE,
+)
+
+
+def medical_flag(text: Optional[str]) -> bool:
+    return bool(text) and bool(MEDICAL.search(text or ""))
+
+
 @dataclass
 class GuardHealth:
     status: str = "unknown"  # up | down | timeout | off | unknown
@@ -329,10 +348,11 @@ class CrisisScreen:
         return await self._judge(build_prompt(REPLY_CRITERION, text, reply)) >= self.thresholds["reply"]
 
     def start(self, user_text: str) -> Optional["Screening"]:
-        """None when the user turned the card off (Settings) or there is nothing to screen."""
-        if not self.enabled() or not (user_text or "").strip():
+        """None when there is nothing to screen. With the card off (Settings) the guard isn't asked; the medical
+        note (spec 18.2) is not part of that switch."""
+        if not (user_text or "").strip():
             return None
-        return Screening(self, user_text)
+        return Screening(self, user_text, crisis=self.enabled())
 
     async def check(self, user_text: str, reply_text: Optional[str] = None) -> Optional[Care]:
         """For other features (Heart's check-in): one turn, screened the same way, same wait."""
@@ -341,11 +361,12 @@ class CrisisScreen:
 
 
 class Screening:
-    def __init__(self, screen: CrisisScreen, user_text: str):
-        self.screen, self.text = screen, user_text
-        self.phrase = phrase_flag(user_text)
+    def __init__(self, screen: CrisisScreen, user_text: str, crisis: bool = True):
+        self.screen, self.text, self.crisis = screen, user_text, crisis
+        self.phrase = crisis and phrase_flag(user_text)
+        self.medical = medical_flag(user_text)
         self.user_task: Optional[asyncio.Task] = None
-        if screen.guard_available():
+        if crisis and screen.guard_available():
             self.user_task = asyncio.get_running_loop().create_task(screen._screen_user(user_text))
 
     def cancel(self) -> None:
@@ -358,7 +379,7 @@ class Screening:
         tasks: dict[str, asyncio.Task] = {}
         if self.user_task is not None:
             tasks["user"] = self.user_task
-        if reply_text and reply_text.strip() and screen.guard_available():
+        if self.crisis and reply_text and reply_text.strip() and screen.guard_available():
             tasks["reply"] = asyncio.get_running_loop().create_task(screen._screen_reply(self.text, reply_text))
         categories: list[str] = []
         sources: list[str] = []
@@ -399,10 +420,11 @@ class Screening:
                 categories.insert(0, "self_harm")
         if "reply" in sources and not categories:
             categories.append("distress")
+        notes = ["medical"] if self.medical else []
         if not sources:
-            return None
+            return Care(kind="medical", categories=[], sources=[], notes=notes) if notes else None
         order = {c: i for i, c in enumerate(CATEGORIES)}
-        return Care(categories=sorted(categories, key=order.__getitem__), sources=sources)
+        return Care(categories=sorted(categories, key=order.__getitem__), sources=sources, notes=notes)
 
 
 # --- Amika Lab: the guard on this PC (docs/LAB.md "Crisis guard") -------------------------------------------------

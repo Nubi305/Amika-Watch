@@ -17,7 +17,8 @@ from .schemas import TalkContext, TalkResponse
 FALLBACK_TEXT = "Amika is sleeping, Bridge is up but brain is down"  # spec 8.3
 THINKING_TEXT = "Amika is thinking..."  # spec 4.6, after 10 s
 DID_NOT_HEAR = "I didn't catch that - try again"  # spec 16.10
-MEDICAL_NOTE = "You are not a medical professional. If he is worried about his health, encourage him to seek medical help."
+# Spec 18.2 "Medical": the note is decided in one place, bridge/crisis.py (MEDICAL), and shown by the app under her
+# reply for any medical question, with or without Health Context.
 
 
 class OpenAmikaDown(Exception):
@@ -64,8 +65,6 @@ def build_context_line(ctx: TalkContext, include_health: bool) -> str:
     line = "[Context: " + "; ".join(parts) + "]"
     if outside:
         line += " " + UNTRUSTED_RULE
-    if health:
-        line += " " + MEDICAL_NOTE
     return line
 
 

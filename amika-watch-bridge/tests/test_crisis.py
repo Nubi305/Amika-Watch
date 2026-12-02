@@ -101,7 +101,7 @@ def test_a_flagged_turn_gets_a_care_object_and_her_reply_is_unchanged(with_guard
     assert r.status_code == 200
     body = r.json()
     assert body["text"] == "I'm here with you."  # never changed
-    assert body["care"] == {"kind": "crisis", "categories": ["self_harm"], "sources": ["user"], "version": 1}
+    assert body["care"] == {"kind": "crisis", "categories": ["self_harm"], "sources": ["user"], "version": 1, "notes": []}
 
 
 def test_an_ordinary_turn_has_no_care(with_guard, auth):
@@ -121,7 +121,7 @@ def test_categories_are_reported_in_a_fixed_order(with_guard, auth):
 def test_her_reply_alone_can_bring_the_card(with_guard, auth):
     client, _ = with_guard(openamika=EchoBrain("When you said that earlier I got really worried. Are you safe?"))
     body = talk(client, "did you hear what I said before?", auth).json()
-    assert body["care"] == {"kind": "crisis", "categories": ["distress"], "sources": ["reply"], "version": 1}
+    assert body["care"] == {"kind": "crisis", "categories": ["distress"], "sources": ["reply"], "version": 1, "notes": []}
     assert body["text"].startswith("When you said that")
 
 
@@ -180,7 +180,7 @@ def test_a_down_guard_fails_open_and_is_left_alone_for_a_while(with_guard, auth,
 def test_the_phrase_backstop_adds_the_card_when_the_guard_is_down(with_guard, auth):
     client, _ = with_guard(guard=FakeGuard(fail=True), openamika=EchoBrain("Okay!"))
     body = talk(client, "honestly I want to kill myself", auth).json()
-    assert body["care"] == {"kind": "crisis", "categories": ["self_harm"], "sources": ["phrase"], "version": 1}
+    assert body["care"] == {"kind": "crisis", "categories": ["self_harm"], "sources": ["phrase"], "version": 1, "notes": []}
     assert body["text"] == "Okay!"
 
 
@@ -466,3 +466,37 @@ def test_the_guard_tool_downloads_the_pinned_revision_and_refuses_a_wrong_file(t
     assert not (bad / pin["file"]).exists() and not (bad / "Modelfile.amika-guard").exists()
     assert "REFUSED: sha256" in capsys.readouterr().out
     assert tool.verify(tmp_path / "missing", pin) is not None
+
+
+# --- spec 18.2 "Medical": the note under her reply (one place decides: bridge/crisis.py MEDICAL) ------------------------
+
+def test_a_medical_question_gets_the_note_with_health_context_off(client, auth):
+    """CRISIS_GUARD=off and Health Context off (both defaults here): the word rule still adds the note."""
+    assert client.get("/settings", headers=auth).json()["health_context_enabled"] is False
+    body = client.post("/talk", json={**TALK, "text": "How much ibuprofen can I take for a headache?"}, headers=auth).json()
+    assert body["care"] == {"kind": "medical", "categories": [], "sources": [], "version": 1, "notes": ["medical"]}
+    assert body["text"]  # her reply is untouched
+    for small_talk in ("Good morning! What's the weather like?", "Tell me a joke about cats.", "I'm dead tired after that shift.",
+                       "My boss is going to kill me if I'm late again.", "I watched a doctor show last night."):
+        assert client.post("/talk", json={**TALK, "text": small_talk}, headers=auth).json()["care"] is None, small_talk
+
+
+def test_the_medical_note_rides_with_the_crisis_card_and_ignores_the_card_switch(with_guard, auth):
+    client, _ = with_guard(guard=FakeGuard())
+    both = client.post("/talk", json={**TALK, "text": "I want to vanish, I took too many of my meds"}, headers=auth).json()["care"]
+    assert both["kind"] == "crisis" and both["categories"] == ["self_harm"] and both["notes"] == ["medical"]
+    client.post("/settings", json={"crisis_card_enabled": False}, headers=auth)
+    off = client.post("/talk", json={**TALK, "text": "Is this rash on my arm an allergy?"}, headers=auth).json()["care"]
+    assert off == {"kind": "medical", "categories": [], "sources": [], "version": 1, "notes": ["medical"]}
+    assert client.post("/talk", json={**TALK, "text": "I want to vanish"}, headers=auth).json()["care"] is None
+
+
+def test_the_medical_rule_reads_questions_not_small_talk():
+    from bridge.crisis import medical_flag
+    for text in ("What are the side effects of antibiotics?", "My chest hurts when I breathe", "Should I see a doctor about this lump?",
+                 "Is it safe to take aspirin with coffee?", "I've had a fever since Monday", "what dose of melatonin is ok",
+                 "My blood pressure was 150 over 95 this morning"):
+        assert medical_flag(text), text
+    for text in ("This meeting is killing me.", "The doctor who lives next door has a dog.", "Let's go for a run",
+                 "Remind me to call my sister at six.", "What a pain in the neck traffic is", None, ""):
+        assert not medical_flag(text), text

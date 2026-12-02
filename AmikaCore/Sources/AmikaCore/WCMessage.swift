@@ -348,7 +348,10 @@ extension WCMessage {
                   "timestamp": m.timestamp]
             if let chunk = m.audioChunk { d["audio_chunk"] = chunk }
             if m.mode != .full { d["mode"] = m.mode.rawValue }
-            if let care = m.care { d["care_categories"] = care.wcCategories }
+            if let care = m.care {
+                if care.showsCard { d["care_categories"] = care.wcCategories }
+                if !care.notes.isEmpty { d["care_notes"] = care.notes }
+            }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
         case .lookReply(let m):
@@ -424,7 +427,8 @@ extension WCMessage {
                 reply.mode = mode
                 self = .talkReply(reply)
             }
-            if case .talkReply(var reply) = self, let care = CareNotice(wcCategories: d["care_categories"] as? [String]) {
+            if case .talkReply(var reply) = self, let care = CareNotice(wcCategories: d["care_categories"] as? [String],
+                                                                                 wcNotes: d["care_notes"] as? [String]) {
                 reply.care = care
                 self = .talkReply(reply)
             }

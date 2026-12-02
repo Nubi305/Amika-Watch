@@ -48,6 +48,21 @@ struct CrisisTests {
         #expect(HelplineTable.lookup("IE").text?.url?.absoluteString == "sms:50808&body=HELLO")
     }
 
+    @Test func furtherRowsAreTappableAndSourced() throws {
+        for h in HelplineTable.entries {
+            for link in h.more {
+                #expect(["tel", "sms", "https"].contains(link.url.scheme ?? ""), "\(h.code) \(link.id)")
+                if link.url.scheme == "https" { #expect(h.sources.contains { $0.contains(link.url.host?.split(separator: ".").suffix(2).joined(separator: ".") ?? "?") }) }
+            }
+        }
+        let us = HelplineTable.lookup("US")
+        #expect(us.call?.url?.absoluteString == "tel:988" && us.text?.url?.absoluteString == "sms:988")
+        let more = Dictionary(uniqueKeysWithValues: us.more.map { ($0.id, $0.url.absoluteString) })
+        #expect(more == ["chat-988": "https://chat.988lifeline.org", "text-741741": "sms:741741&body=HOME", "veterans": "tel:988"])
+        let international = CrisisCard.make(CareNotice(categories: [.distress]), helpline: HelplineTable.international, source: .fallback)
+        #expect(international.compactRows == international.rows)
+    }
+
     @Test func lookupNormalisesAndFallsBack() {
         #expect(HelplineTable.lookup("uk").code == "GB")
         #expect(HelplineTable.lookup(" us ").code == "US")
@@ -72,7 +87,9 @@ struct CrisisTests {
         let card = CrisisCard.make(CareNotice(categories: [.selfHarm]), helpline: HelplineTable.lookup("US"), source: .chosen)
         #expect(card.title == "You don't have to go through this alone")
         #expect(card.lines == [CrisisCard.line])
-        #expect(card.rows.map(\.title) == ["Call 988", "Text 988", "Emergency: 911"])
+        #expect(card.rows.map(\.title) == ["Call 988", "Text 988", "Chat online", "Text HOME to 741741",
+                                            "Veterans: call 988, then press 1", "Emergency: 911"])
+        #expect(card.compactRows.map(\.title) == ["Call 988", "Text 988", "Emergency: 911"])
         #expect(card.rows.last?.url?.absoluteString == "tel:911")
         #expect(card.countryNote == "Numbers for United States")
         #expect(card.accessibilitySummary.hasPrefix(CrisisCard.title))
@@ -161,5 +178,28 @@ struct CrisisTests {
         let lost = CrisisSelftest(guardName: "ollama", status: "down", tries: 3, error: "down")
         #expect(lost.labResult(at: 1).status == .fail)  // every judgement lost is a failure, not "not measured"
         #expect(LabCheck.crisisGuard.device == .phone && LabCheck.crisisGuard.unit == .ms && LabCheck.crisisGuard.budget == nil)
+    }
+
+    @Test func aMedicalQuestionGetsTheNoteAndNoCard() throws {
+        let reply = try JSONDecoder().decode(TalkResponse.self, from: try fixture("talk_response_medical.json"))
+        let care = try #require(reply.care)
+        #expect(care == CareNotice.medicalOnly && care.showsMedicalNote && !care.showsCard)
+        #expect(CrisisCard.forReply(care, settings: AmikaSettings(), deviceRegion: "GB") == nil)
+        let crisis = try JSONDecoder().decode(TalkResponse.self, from: try fixture("talk_response_care.json"))
+        #expect(crisis.care?.showsMedicalNote == false && crisis.care?.showsCard == true)
+        #expect(CareNotice.medicalNote == "Amika isn't a medical professional. For medical advice, talk to a doctor.")
+    }
+
+    @Test func theMedicalNoteTravelsToTheWatch() throws {
+        var chunk = TalkReplyChunk(id: "t2", sessionId: "s", textChunk: "Let's see.", textIsFinal: true, audioChunk: nil, audioChunkIndex: 0,
+                                   audioTotalChunks: 0, audioIsFinal: true, avatarState: "talking", fallback: false, error: "", timestamp: 1)
+        chunk.care = .medicalOnly
+        let d = WCMessage.talkReply(chunk).dictionary()
+        #expect(d["care_categories"] == nil && d["care_notes"] as? [String] == ["medical"])
+        guard case .talkReply(let back)? = WCMessage(dictionary: d) else { Issue.record("not a talk_reply"); return }
+        #expect(back.care == .medicalOnly)
+        chunk.care = CareNotice(categories: [.selfHarm], notes: ["medical"])
+        guard case .talkReply(let both)? = WCMessage(dictionary: WCMessage.talkReply(chunk).dictionary()) else { Issue.record("no"); return }
+        #expect(both.care?.showsCard == true && both.care?.showsMedicalNote == true && both.care?.categories == [.selfHarm])
     }
 }

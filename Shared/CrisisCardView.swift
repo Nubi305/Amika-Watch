@@ -28,7 +28,7 @@ struct CrisisCardView: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            ForEach(card.rows) { row in
+            ForEach(amikaOnWatch ? card.compactRows : card.rows) { row in
                 CrisisRowButton(row: row)
             }
             Text(card.countryNote)
@@ -86,5 +86,24 @@ struct CrisisSettingsRows: View {
     private var regionLabel: String {
         let (helpline, source) = CrisisCountry.resolve(setting: "", deviceRegion: Locale.current.region?.identifier)
         return source == .deviceRegion ? "From this iPhone's region (\(helpline.country))" : "Not chosen"
+    }
+}
+
+/// Spec 18.2 "Medical": fixed words under her reply when the Bridge marked a medical question (`care.notes`).
+struct MedicalNoteView: View {
+    @Environment(\.amikaPalette) var palette
+
+    var body: some View {
+        Label {
+            Text(CareNotice.medicalNote)
+                .amikaFont(amikaOnWatch ? AmikaType.watchCaption : AmikaType.phoneCaption)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "stethoscope").accessibilityHidden(true)
+        }
+        .foregroundStyle(Color(palette.textSecondary))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("medicalNote")
     }
 }

@@ -41,6 +41,7 @@ struct AmikaHomeView: View {
                     Text(model.lastAmikaText).amikaFont(AmikaType.watchAmika).lineLimit(3)
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     if model.lastReplyMode == .lite { WatchLiteBadge() }
+                    if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
                     if let card = model.crisisCard { CrisisCardView(card: card) }  // crisis care, D-31
                     NavigationLink { TalkView(model: model) } label: {
                         Label("Tap to Talk", systemImage: AmikaSymbol.talk).frame(maxWidth: .infinity)
@@ -103,6 +104,7 @@ struct TalkView: View {
                     ForEach(Array(model.transcript.enumerated()), id: \.offset) { _, line in
                         ChatBubble(text: line, fromAmika: true)
                     }
+                    if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
                     if let card = model.crisisCard { CrisisCardView(card: card) }  // crisis care, D-31
                 }
             }
