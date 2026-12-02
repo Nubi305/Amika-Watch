@@ -1,0 +1,7 @@
+# The evals' judge (testkit/evals, served by `python -m openamika_standin judge`), installed into the stand-in's
+# venv on top of requirements.txt. llama-cpp-python builds llama.cpp from source (a few minutes on CPU; CI sets
+# CMAKE_ARGS=-DGGML_NATIVE=OFF so the build does not depend on the runner's CPU).
+# Judge weights (Hugging Face, pinned by commit and SHA-256 in openamika_standin/models.py):
+#   Qwen2.5-7B-Instruct-GGUF q4_k_m (Apache-2.0), default; Qwen2.5-1.5B-Instruct-GGUF q4_k_m (Apache-2.0).
+diskcache==5.6.3
+llama-cpp-python==0.3.38
