@@ -6,8 +6,10 @@
 //   whose handler fetches from the Bridge with the API key in Swift: the key never enters web content, and web content
 //   can reach only /live2d/... (Live2DScheme.bridgePath, tested in AmikaCore).
 // - Non-persistent website data store: the model stays in memory, never on disk.
-// - Her mouth follows our lip-sync (VoiceMouth) through `amikaMouth(open, form)`.
-// - Until the page says "ready" (or when OpenAmika is off, or no model), the alive drawn Amika shows instead.
+// - Her mouth follows our lip-sync (VoiceMouth, fed by the iPhone's voice player PhoneVoice) through
+//   `amikaMouth(open, form)`, written in the model's beforeModelUpdate so motions do not overwrite it.
+// - Until the page says "ready" (or when OpenAmika is off, or no model), the alive drawn Amika shows instead; after a
+//   failure it tries again (HomeAvatar.retryAfter, the switch, Home appearing).
 import SwiftUI
 import WebKit
 import AmikaCore
@@ -23,7 +25,22 @@ struct HomeAvatar: View {
     @AppStorage(Live2DSwitch.key) private var live2d = false
     @State private var status: Live2DStatus = .loading
 
+    /// After a failure (OpenAmika off, no model, a load error) the drawn Amika shows; the model is tried again after
+    /// this long, when the switch is turned on again, and when Home appears.
+    static let retryAfter: Duration = .seconds(60)
+
     var body: some View {
+        stage
+            .onChange(of: live2d) { status = .loading }
+            .onAppear { if status == .failed { status = .loading } }
+            .task(id: status) {
+                guard status == .failed else { return }
+                try? await Task.sleep(for: Self.retryAfter)
+                if !Task.isCancelled { status = .loading }
+            }
+    }
+
+    @ViewBuilder private var stage: some View {
         if live2d, let client = client(), status != .failed {
             ZStack {
                 if status != .ready { AmikaAvatar(state: state, size: size) }

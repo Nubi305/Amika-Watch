@@ -16,6 +16,18 @@ struct Live2DSwitchTests {
         #expect(path("amika-live2d://bridge/live2d/files/Mika%20Hime/tex/a%201.png") == "/live2d/files/Mika%20Hime/tex/a%201.png")
     }
 
+    /// OpenAmika (eaf2a64, speech/avatar_cache.py) serves every model3.json file reference as "<file>?v=<hash>":
+    /// the model's files keep working, the query is dropped (the Bridge route takes none).
+    @Test func modelFilesDropTheirCacheQuery() {
+        #expect(path("amika-live2d://bridge/live2d/files/Amika/runtime/Amika.moc3?v=3f2a9c") == "/live2d/files/Amika/runtime/Amika.moc3")
+        #expect(path("amika-live2d://bridge/live2d/files/Amika/textures/texture_00.png?v=77aa") == "/live2d/files/Amika/textures/texture_00.png")
+        #expect(path("amika-live2d://bridge/live2d/files/Amika/motions/idle.motion3.json?v=1") == "/live2d/files/Amika/motions/idle.motion3.json")
+        // Still refused with a query: the other routes, and traversal hidden behind one.
+        #expect(path("amika-live2d://bridge/live2d/runtime/cubism4.min.js?v=1") == nil)
+        #expect(path("amika-live2d://bridge/live2d/files/../talk?v=1") == nil)
+        #expect(path("amika-live2d://bridge/live2d/files/Amika/?v=1") == nil)
+    }
+
     @Test func refusesEverythingElse() {
         for bad in [
             "amika-live2d://bridge/talk",                                  // another Bridge route
@@ -49,6 +61,10 @@ struct Live2DSwitchTests {
         #expect(!html.contains("http://") && !html.contains("https://"))
         for name in Live2DScheme.runtimeFiles { #expect(html.contains("/live2d/runtime/\(name)")) }
         #expect(!html.contains("X-API-Key"))
+        // The mouth is written after the motions and before the model updates, or an Idle motion overwrites it
+        // (OpenAmika's own ui/live2d-engine.js does the same).
+        #expect(html.contains("on(\"beforeModelUpdate\""))
+        #expect(!html.contains("app.ticker.add"))
     }
 
     @Test func clientDecodesModelsAndFetchesFilesWithTheKey() async throws {

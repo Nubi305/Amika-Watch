@@ -7,6 +7,46 @@ import Testing
 
 @Suite("AliveDirector")
 struct AliveDirectorTests {
+    /// The emotion change is drawn: the outgoing look fades out over 0.25 s with the same breath, sway and gaze.
+    @Test func emotionChangeHasAnOutgoingLayer() {
+        var director = AliveDirector(start: 0)
+        _ = director.frame(at: 1, state: .idle)
+        let mid = director.frame(at: 1.1, state: .happy)
+        let out = try? #require(mid.outgoing)
+        #expect(out?.state == .idle)
+        #expect(out?.mouth == AliveDirector.still(.idle).mouth)
+        #expect(out?.brows == AliveDirector.still(.idle).brows)
+        #expect(out?.scale == mid.scale && out?.swayDegrees == mid.swayDegrees && out?.gazeX == mid.gazeX)
+        #expect(mid.incomingOpacity == mid.transition && mid.transition < 1)
+        let settled = director.frame(at: 1.1 + AliveDirector.transitionTime, state: .happy)
+        #expect(settled.outgoing == nil)
+        #expect(settled.incomingOpacity == 1)
+    }
+
+    /// A face that stays in memory for days (a Watch app suspended, then shown) must not replan every missed blink
+    /// and glance on the main thread at wake (review v15-alive: 94 ms after 24 h in a debug build).
+    @Test func longGapsJumpForward() {
+        let start = 1_000.0
+        var director = AliveDirector(start: start)
+        _ = director.frame(at: start + 1, state: .idle)
+        let clock = ContinuousClock()
+        let gap = 2 * 86_400.0
+        let took = clock.measure {
+            _ = director.frame(at: start + gap, state: .idle)
+        }
+        #expect(took < .milliseconds(20), "\(took)")
+        // Still alive after the jump: blinks keep coming every 2-6 s, the gaze keeps moving.
+        var blinks = BlinkSchedule(seed: 7, start: start)
+        _ = blinks.openness(at: start + 1)
+        _ = blinks.openness(at: start + gap)
+        let next = blinks.blinks(from: start + gap, to: start + gap + 30)
+        #expect(next.count >= 4 && next.count <= 20)
+        #expect(blinks.starts.count < 40)
+        var gaze = GazeSchedule(seed: 7, start: start)
+        let a = gaze.idle(at: start + gap)
+        #expect(abs(a.x) <= 0.45 && abs(a.y) <= 0.25)
+    }
+
     @Test func blinksComeAtNaturalIntervalsSometimesDouble() {
         var schedule = BlinkSchedule(seed: 42, start: 0)
         let starts = schedule.blinks(from: 0, to: 3_600)

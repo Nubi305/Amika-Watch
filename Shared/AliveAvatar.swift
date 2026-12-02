@@ -5,8 +5,9 @@
 // - AliveSpritePlayer: the private layered art composited from its manifest (schema "amika-alive/1",
 //   art/MANIFEST.md): base + patches per target. The art comes from the pack downloaded from the PC, else the
 //   git-ignored PrivateAssets.xcassets of a local build (D-009); see ArtPackDisplay.swift.
-// - VoiceMouth: her voice's mouth track, fed by the audio players as chunks arrive, read by the faces at play time.
-// Complications and widgets keep still frames (AmikaFace(animated: false)).
+// - VoiceMouth: her voice's mouth track, fed by the audio players (Watch AudioManager, iPhone PhoneVoice), read by the
+//   faces at play time.
+// Complications and widgets keep still frames (AmikaStill, ArtPackDisplay.swift).
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -85,7 +86,8 @@ final class AliveDirectorBox {
     var onFrame: (@MainActor (TimeInterval) -> Void)?
 
     func frame(at date: Date, state: PetState, conditions: AliveConditions) -> AliveFrame {
-        let speech = state == .talking ? VoiceMouth.shared.shape(at: date) : nil
+        // Her voice moves her mouth whenever it plays (the iPhone answers Always Listening without a talking state).
+        let speech = state == .talking || VoiceMouth.shared.speaking ? VoiceMouth.shared.shape(at: date) : nil
         var frame = director.frame(at: date.timeIntervalSinceReferenceDate, state: state, speech: speech, conditions: conditions)
         #if DEBUG
         if AliveDebug.blinkTest { frame = AliveDebug.blinkOnly(frame, at: date) }
@@ -118,8 +120,17 @@ struct AliveFace: View {
         let interval = AliveDebug.interval(AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.speaking, conditions: conditions))
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let alive = (box ?? ownBox).frame(at: context.date, state: state, conditions: conditions)
-            AmikaDrawing(state: state, frame: Self.petFrame(alive, state: state, date: context.date), dimmed: luminanceReduced, alive: alive)
-                .frame(width: size, height: size)
+            ZStack {
+                // Emotion change: the old look fades out under the new one (AliveFrame.outgoing, 0.25 s).
+                if let old = alive.outgoing {
+                    AmikaDrawing(state: old.state, frame: Self.petFrame(old, state: old.state, date: context.date),
+                                 dimmed: luminanceReduced, alive: old)
+                        .opacity(1 - old.transition)
+                }
+                AmikaDrawing(state: state, frame: Self.petFrame(alive, state: state, date: context.date), dimmed: luminanceReduced, alive: alive)
+                    .opacity(alive.incomingOpacity)
+            }
+            .frame(width: size, height: size)
         }
         .frame(width: size, height: size)
         .accessibilityElement()
@@ -156,8 +167,13 @@ struct AliveSpritePlayer: View {
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let alive = box.frame(at: context.date, state: state, conditions: conditions)
             // Base, then the patches (eyes, brows, mouth, blush); breath and sway around the manifest's pivot.
-            AliveComposite(art: art, frame: alive, size: size)
-                .opacity(luminanceReduced ? 0.7 : 1)
+            ZStack(alignment: .topLeading) {
+                if let old = alive.outgoing {
+                    AliveComposite(art: art, frame: old, size: size).opacity(1 - old.transition)
+                }
+                AliveComposite(art: art, frame: alive, size: size).opacity(alive.incomingOpacity)
+            }
+            .opacity(luminanceReduced ? 0.7 : 1)
         }
         .frame(width: size, height: size)
         .accessibilityElement()

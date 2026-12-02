@@ -34,9 +34,11 @@ public enum Live2DScheme {
 
     /// The Bridge path (with percent-encoding kept) for a URL the web view asked for, or nil when it must be refused:
     /// another scheme or host, anything outside /live2d/models, /live2d/runtime/<whitelisted>, /live2d/files/..., a
-    /// ".." segment, or a query (the Bridge routes take none).
+    /// ".." segment, or a query (the Bridge routes take none). A model file's query is dropped instead: OpenAmika
+    /// serves every model3.json file reference as "<file>?v=<hash>" (cache busting), and the model asks for it so.
     public static func bridgePath(for url: URL) -> String? {
-        guard url.scheme == scheme, url.host == host, url.query == nil, url.user == nil, url.port == nil else { return nil }
+        guard url.scheme == scheme, url.host == host, url.user == nil, url.port == nil else { return nil }
+        if url.query != nil, !url.path(percentEncoded: true).hasPrefix("/live2d/files/") { return nil }
         let path = url.path(percentEncoded: true)
         let decoded = path.removingPercentEncoding ?? ""
         let segments = decoded.split(separator: "/", omittingEmptySubsequences: false)
@@ -94,8 +96,9 @@ public enum Live2DScheme {
             model.scale.set(s); model.x = (window.innerWidth - model.width) / 2; model.y = 0;
           };
           app.stage.addChild(model); fit(); window.addEventListener("resize", fit);
-          app.ticker.add(function () {
-            var core = model.internalModel && model.internalModel.coreModel;
+          // After the motions, before the model updates: a value set earlier is overwritten by the Idle motion.
+          model.internalModel.on("beforeModelUpdate", function () {
+            var core = model.internalModel.coreModel;
             if (!core) return;
             core.setParameterValueById(openParam, mouth[0]);
             core.setParameterValueById(formParam, mouth[1]);

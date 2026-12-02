@@ -66,6 +66,30 @@ public struct AliveFrame: Sendable, Equatable {
     public var still: Bool
 }
 
+extension AliveFrame {
+    /// The look being left during an emotion change, with this frame's motion (breath, sway, gaze, blink), for the
+    /// players' cross-fade: drawn under the new look at opacity 1 - `transition`. nil once settled.
+    public var outgoing: AliveFrame? {
+        guard let fromState, transition < 1 else { return nil }
+        var old = AliveDirector.still(fromState)
+        old.transition = transition
+        old.still = still
+        old.scale = scale
+        old.swayDegrees = swayDegrees
+        old.bobY = bobY
+        old.gazeX = gazeX
+        old.gazeY = gazeY
+        if !AliveDirector.eyesClosedFor(fromState) {
+            old.eyes = eyes
+            old.eyeOpenness = eyeOpenness
+        }
+        return old
+    }
+
+    /// The new look's opacity: `transition` while it fades in over the old one, else 1.
+    public var incomingOpacity: Double { outgoing == nil ? 1 : transition }
+}
+
 /// A small, fast, seedable PRNG (SplitMix64), so blink timing is natural but reproducible in tests.
 public struct AliveRandom: Sendable, Equatable {
     private var state: UInt64
@@ -125,11 +149,21 @@ public struct BlinkSchedule: Sendable, Equatable {
         }
     }
 
-    /// Eye openness 0...1 from blinking alone at time `t` (1 = not blinking). Time only moves forward here; an earlier
-    /// `t` than the last call is treated as "not blinking" rather than replanning.
+    /// Beyond this many seconds past the plan, the schedule jumps forward instead of planning every missed blink.
+    public static let catchUp: TimeInterval = 30
+
+    /// Eye openness 0...1 from blinking alone at time `t` (1 = not blinking). Time only moves forward here: an earlier
+    /// `t` than the last call is not replanned, and blinks planned up to 10 s before the latest call still count.
     public mutating func openness(at t: TimeInterval) -> Double {
+        if t - horizon > Self.catchUp {
+            // Long unseen (an app suspended for hours): no one saw the missed blinks, so plan from now.
+            starts.removeAll()
+            horizon = t
+        }
         plan(until: t)
-        while let first = starts.first, first + Self.duration < t - 10 { starts.removeFirst() }
+        if let keep = starts.firstIndex(where: { $0 + Self.duration >= t - 10 }), keep > 0 {
+            starts.removeFirst(keep)
+        }
         for start in starts where t >= start && t < start + Self.duration {
             let d = t - start
             if d < Self.closing { return 1 - d / Self.closing }
@@ -166,6 +200,7 @@ public struct GazeSchedule: Sendable, Equatable {
 
     /// Idle gaze at `t`. A saccade takes 80 ms; between them the eyes hold still.
     public mutating func idle(at t: TimeInterval) -> (x: Double, y: Double) {
+        if t - nextAt > BlinkSchedule.catchUp { nextAt = t }  // long unseen: glance from now, not every missed one
         while t >= nextAt {
             previous = target
             // Mostly at you; every other glance a little to the side.
