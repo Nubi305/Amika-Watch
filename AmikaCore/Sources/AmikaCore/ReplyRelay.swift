@@ -7,19 +7,24 @@ public struct ReplyRelay: Sendable {
     public let messages: [TalkReplyChunk]
     private var resent: Set<Int> = []
 
-    public init(reply: TalkResponse, id: String, sessionId: String, timestamp: TimeInterval) {
+    /// `mode` marks a Lite Amika reply (docs/LITE.md) on every message; "full" is not written.
+    public init(reply: TalkResponse, id: String, sessionId: String, timestamp: TimeInterval, mode: ReplyMode = .full) {
         let chunks = AudioChunker.split(reply.audio ?? Data())
         let total = chunks.count
         if chunks.isEmpty {
-            messages = [TalkReplyChunk(id: id, sessionId: sessionId, textChunk: reply.text, textIsFinal: true, audioChunk: nil,
+            var only = TalkReplyChunk(id: id, sessionId: sessionId, textChunk: reply.text, textIsFinal: true, audioChunk: nil,
                                        audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true, avatarState: reply.avatarState,
-                                       fallback: reply.fallback, error: reply.error, timestamp: timestamp)]
+                                       fallback: reply.fallback, error: reply.error, timestamp: timestamp)
+            only.mode = mode
+            messages = [only]
             return
         }
         messages = chunks.enumerated().map { index, chunk in
-            TalkReplyChunk(id: id, sessionId: sessionId, textChunk: index == 0 ? reply.text : "", textIsFinal: index == 0,
+            var message = TalkReplyChunk(id: id, sessionId: sessionId, textChunk: index == 0 ? reply.text : "", textIsFinal: index == 0,
                            audioChunk: chunk, audioChunkIndex: index, audioTotalChunks: total, audioIsFinal: index == total - 1,
                            avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error, timestamp: timestamp)
+            message.mode = mode
+            return message
         }
     }
 

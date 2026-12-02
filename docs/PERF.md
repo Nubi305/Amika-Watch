@@ -120,6 +120,12 @@ Under the assumptions above, simulated, not measured on devices:
   including a lost first chunk. The lab's "current" policy uses it. **WatchViewModel still calls
   `takePlayable()`**: it needs to call `takePlayable(at:)` on each chunk and on its timer (not this piece's file).
 
+**Update (after the merge of a24b1ec, at the lead's request):** the first and third items are now done on the
+Watch, untested on a device. WatchViewModel keeps its sent chunks in AmikaCore `SentVoiceChunks`, whose resend of
+the last chunk keeps `is_final` and `total_chunks` (tests: "Watch voice resends keep is_final"). It calls
+`takePlayable(at:)` on each reply chunk and on its 0.5 s tick. The lab's upload model has no Watch resends and
+was not re-run for this change; the 5 s case is not measured after the fix. The second item stays open.
+
 ## For the streaming piece
 
 V15_DESIGN section 1 defines `/talk/stream` for *text* turns. Spoken turns (the Watch's main path) go through

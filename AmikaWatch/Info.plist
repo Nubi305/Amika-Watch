@@ -34,5 +34,7 @@
 	<array>
 		<string>audio</string>
 	</array>
+	<key>AmikaAppGroup</key>
+	<string>group.$(AMIKA_BUNDLE_PREFIX).amikawatch</string>
 </dict>
 </plist>

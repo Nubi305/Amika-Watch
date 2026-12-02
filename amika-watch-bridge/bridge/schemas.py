@@ -219,6 +219,11 @@ class BridgeSettings(BaseModel):
     imessage_enabled: bool = False
     voice_with_voiceover: bool = False
     voice_during_workout: bool = False
+    # Always Listening (D-007, docs/ALWAYS_LISTENING.md). Settings only: wake audio never reaches the Bridge.
+    always_listening: bool = False
+    wake_phrase: str = Field(default="Hey Amika", min_length=3, max_length=40)
+    listening_battery_floor: int = Field(default=20, ge=0, le=100)
+    listening_device: Literal["watch", "phone", "both"] = "watch"
 
 
 class SettingsRequest(BaseModel):
@@ -307,3 +312,70 @@ class DebugResponse(BaseModel):
     health_context_enabled: bool = False
     health_context_age_s: Optional[int] = None
     store_counts: Dict[str, Optional[int]] = {}
+
+# --- v1.5 approvals and helper jobs (docs/V15_DESIGN.md sections 2 and 3) ---
+
+class Approval(BaseModel):
+    id: str
+    source: Literal["bridge", "openamika_call", "openamika_job"]
+    title: str
+    detail: str
+    server: Optional[str] = None
+    job: Optional[str] = None
+    risk: Literal["low", "high"] = "high"
+    created_at: str
+    expires_at: Optional[str] = None
+
+
+class ApprovalsResponse(BaseModel):
+    approvals: List[Approval]
+    openamika: str = "up"  # "up" | "down" | "mock": with the brain down, Bridge approvals are still listed
+
+
+class ApprovalDecision(BaseModel):
+    decision: Literal["approve", "deny"]
+    text: Optional[str] = Field(default=None, max_length=MAX_TEXT)
+
+
+class ActionResult(BaseModel):
+    ok: bool
+    result: str = ""
+    error: str = ""
+
+
+class Job(BaseModel):
+    id: str
+    server: str
+    task: str
+    state: Literal["running", "waiting", "done", "failed"]
+    step: str = ""
+    started: Optional[str] = None
+    updated: Optional[str] = None
+    result: Optional[str] = None
+    error: Optional[str] = None
+    needs_you: bool = False
+    question: Optional[str] = None  # the helper's question when it waits for an answer (not an approval)
+
+
+class Helper(BaseModel):
+    name: str
+    enabled: bool
+    connected: bool
+    kind: Literal["agent", "mcp"] = "mcp"
+
+
+class JobsResponse(BaseModel):
+    jobs: List[Job]
+    helpers: List[Helper] = []
+    openamika: str = "up"
+
+
+class JobAnswer(BaseModel):
+    text: str = Field(min_length=1, max_length=MAX_TEXT)
+
+
+class JobAction(BaseModel):
+    """POST /jobs/stop and /jobs/answer: the job named in the body, so any character in its names survives."""
+    server: str = Field(min_length=1, max_length=200)
+    job: str = Field(min_length=1, max_length=200)
+    text: str = Field(default="", max_length=MAX_TEXT)

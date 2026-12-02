@@ -1,5 +1,6 @@
 // NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Verify with xcodebuild on a Mac.
 import SwiftUI
+import WatchConnectivity
 
 @main
 struct AmikaWatchApp: App {
@@ -8,12 +9,34 @@ struct AmikaWatchApp: App {
     init() {
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         WatchConnectivityManager.shared.activate()
+        // Hourly (docs/HOURLY.md): the notification delegate must be set before launch finishes, for action taps.
+        HourlyScheduler.shared.configure()
         _model = State(initialValue: WatchViewModel())
     }
 
     var body: some Scene {
         WindowGroup {
-            AmikaHomeView(model: model)
+            if ProcessInfo.processInfo.arguments.contains("-AmikaDesignShowcase") {
+                DesignShowcase().amikaWatchStyle()
+            } else if ProcessInfo.processInfo.arguments.contains("-AmikaHourlyList") {
+                NavigationStack { HourlyScheduleView(slots: HourlyScheduleView.uiTestSlots()) }.amikaWatchStyle()
+            } else {
+                AmikaHomeView(model: model).amikaWatchStyle()
+                    // Hourly start-up once launch has finished: it books a background refresh through
+                    // WKApplication.shared(), which must not be touched from App.init.
+                    .task { model.startHourly() }
+            }
+        }
+        // Hourly: the wake at about :45 (spec 4.4 step 8: the next one is booked first thing, docs/HOURLY.md 1c).
+        .backgroundTask(.appRefresh(HourlyScheduler.refreshIdentifier)) { _ in
+            await HourlyScheduler.shared.backgroundRefresh()
+        }
+        // Hourly: a clip or digest from the iPhone arriving while the app is in the background. Stay awake until
+        // WatchConnectivity has handed everything over (bounded by the system's budget).
+        .backgroundTask(.watchConnectivity) {
+            for _ in 0..<20 where WCSession.default.hasContentPending {
+                try? await Task.sleep(for: .milliseconds(250))
+            }
         }
     }
 }

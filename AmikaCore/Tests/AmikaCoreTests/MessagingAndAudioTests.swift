@@ -299,3 +299,46 @@ struct PlaybackGapSkipTests {
         #expect(b.takePlayable(at: 1.0) == [Self.chunk(0), Self.chunk(2)])
     }
 }
+
+@Suite("Watch voice resends keep is_final (docs/PERF.md)")
+struct SentVoiceChunksTests {
+    @Test func theLastChunkIsResentAsFinal() throws {
+        var sent = SentVoiceChunks()
+        sent.record(index: 0, data: Data([0]), isFinal: false)
+        sent.record(index: 1, data: Data([1]), isFinal: true)
+        let last = try #require(sent.resend(index: 1, id: "t", sessionId: "s", timestamp: 5, context: WatchContext()))
+        #expect(last.isFinal && last.totalChunks == 2 && last.audioData == Data([1]) && last.chunkIndex == 1)
+        let first = try #require(sent.resend(index: 0, id: "t", sessionId: "s", timestamp: 5, context: WatchContext()))
+        #expect(!first.isFinal && first.totalChunks == -1)
+    }
+
+    @Test func aChunkNeverSentIsNotResent() {
+        var sent = SentVoiceChunks()
+        sent.record(index: 0, data: Data([0]), isFinal: false)
+        #expect(sent.resend(index: 3, id: "t", sessionId: "s", timestamp: 0, context: WatchContext()) == nil)
+        #expect(sent.finalIndex == nil)
+    }
+
+    @Test func aResentFinalChunkEndsTheIPhonesTurn() throws {
+        var sent = SentVoiceChunks()
+        sent.record(index: 0, data: Data(repeating: 1, count: 4), isFinal: false)
+        sent.record(index: 1, data: Data(repeating: 2, count: 4), isFinal: true)
+        var assembler = ChunkAssembler(startedAt: 0)
+        assembler.add(index: 0, data: Data(repeating: 1, count: 4), isFinal: false, total: -1, at: 0)
+        let last = try #require(sent.resend(index: 1, id: "t", sessionId: "s", timestamp: 0, context: WatchContext()))
+        assembler.add(index: last.chunkIndex, data: last.audioData, isFinal: last.isFinal, total: last.totalChunks, at: 0.1)
+        #expect(assembler.next(at: 0.1) == .complete(Data(repeating: 1, count: 4) + Data(repeating: 2, count: 4)))  // no wait
+    }
+}
+
+@Suite("Reply relay carries Lite mode")
+struct ReplyRelayModeTests {
+    @Test func everyMessageCarriesTheMode() {
+        let audio = Data(count: wcMaxChunkBytes * 2 + 10)
+        let relay = ReplyRelay(reply: TalkResponse(text: "hi", audioBase64: audio.base64EncodedString()), id: "t", sessionId: "s", timestamp: 0, mode: .lite)
+        #expect(relay.messages.count == 3 && relay.messages.allSatisfy { $0.mode == .lite })
+        let quiet = ReplyRelay(reply: TalkResponse(text: "hi"), id: "t", sessionId: "s", timestamp: 0, mode: .lite)
+        #expect(quiet.messages.count == 1 && quiet.messages[0].mode == .lite)
+        #expect(ReplyRelay(reply: TalkResponse(text: "hi"), id: "t", sessionId: "s", timestamp: 0).messages[0].mode == .full)
+    }
+}

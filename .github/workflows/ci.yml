@@ -22,6 +22,12 @@ jobs:
       - run: pip install -r amika-watch-bridge/requirements-dev.txt
       - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main --cov-fail-under=80
       - run: python3 .github/scripts/lint_plists.py
+      - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
+        run: |
+          cd amika-watch-bridge && bandit -q -r bridge main.py -b bandit-baseline.json
+          pip-audit -r requirements.txt
+      - name: "Art tests (no models; torch and diffusers are stubbed)"
+        run: pip install pillow==13.0.0 pytest==9.1.1 && python -m pytest art -q
 
   apple:
     runs-on: macos-26
@@ -43,30 +49,59 @@ jobs:
       - name: Pick simulators
         run: |
           echo "IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone)" >> $GITHUB_ENV
-          echo "WATCH=$(python3 .github/scripts/pick_simulator.py watchOS Watch)" >> $GITHUB_ENV
+          # The smallest current Watch for the main run (spec 19.5: 40 mm-class), an Ultra for the design screenshots.
+          echo "WATCH=$(python3 .github/scripts/pick_simulator.py watchOS '40mm|41mm|42mm|Watch')" >> $GITHUB_ENV
+          echo "WATCH_ULTRA=$(python3 .github/scripts/pick_simulator.py watchOS Ultra || true)" >> $GITHUB_ENV
       - name: iOS build + UI tests
         run: |
           set -o pipefail
           mkdir -p build
           xcodebuild test -scheme AmikaPhone -destination "id=$IPHONE" -resultBundlePath build/ios.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -400
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -600
       - name: watchOS build + UI tests
         if: always()
         run: |
           set -o pipefail
           mkdir -p build
+          # Boot first: the first launch on a cold watchOS simulator times out ("Failed to get launch progress").
+          xcrun simctl bootstatus "$WATCH" -b
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -400
+      - name: watchOS design screenshots on Ultra
+        if: always()
+        run: |
+          set -o pipefail
+          mkdir -p build
+          [ -n "$WATCH_ULTRA" ] || { echo "no Ultra simulator on this runner"; exit 0; }
+          xcrun simctl bootstatus "$WATCH_ULTRA" -b
+          xcodebuild test -scheme AmikaWatch -destination "id=$WATCH_ULTRA" -only-testing:AmikaWatchUITests/DesignUITests \
+            -resultBundlePath build/watch-ultra.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-ultra.log \
+            | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -300
+      - name: watchOS pet screenshots (smallest + Ultra)
+        if: always()
+        run: |
+          set -o pipefail
+          mkdir -p build
+          for udid in $(python3 .github/scripts/pick_watch_sizes.py); do
+            xcrun simctl bootstatus "$udid" -b
+            xcodebuild test -scheme AmikaWatch -destination "id=$udid" -only-testing:AmikaWatchUITests/PetUITests \
+              -resultBundlePath build/watch-pet-$udid.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build/watch-pet.log \
+              | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error" | head -100
+          done
       - name: Export screenshots
         if: always()
         run: |
-          for r in ios watch; do
+          for r in ios watch watch-ultra; do
             [ -d build/$r.xcresult ] && xcrun xcresulttool export attachments --path build/$r.xcresult --output-path build/screens-$r || true
           done
-          ls -R build/screens-* 2>/dev/null | head -40 || true
+          for r in build/watch-pet-*.xcresult; do
+            [ -d "$r" ] && xcrun xcresulttool export attachments --path "$r" --output-path "build/screens-$(basename "$r" .xcresult)" || true
+          done
+          python3 .github/scripts/name_screens.py build/screens-* || true
+          ls -R build/screens-* 2>/dev/null | head -120 || true
           # Artifacts live on a blob host this project's sessions cannot reach, so the screenshots go into the log:
           # downscaled JPEGs, base64, between markers (decode with .github/scripts/screens_from_log.py).
-          for f in $(find build/screens-* -name "*.png" 2>/dev/null | head -40); do
+          for f in $(find build/screens-* -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" 2>/dev/null | head -90); do
             sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
             echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
             base64 -i /tmp/shot.jpg | fold -w 1000
@@ -81,6 +116,202 @@ jobs:
             build/*.log
             build/screens-*
           retention-days: 7
+
+  # Amika Lab (docs/LAB.md): a real WatchConnectivity round trip between a paired iPhone and Watch simulator.
+  # Both apps run (iPhone app in front on its simulator, Watch app launched with -AmikaLabWCSelfTest), the Watch
+  # sends 20 lab_ping messages and prints how many pongs came back. Its own job, so it runs beside `apple`.
+  # EXPERIMENT (docs/LAB.md, "Checked automatically on CI"): on GitHub's macos-26 runners the round trip has not
+  # worked yet. Run 46857964841 traced it: the iPhone app gets the Watch's lab_ping and answers it, the Watch never
+  # gets the reply (no reply, no WCError), and the iPhone reports isWatchAppInstalled=false (simctl installs the
+  # Watch app on its own, not through the iPhone). So the job prints "not measured: <reason>" and does not fail the
+  # run; it goes green by itself the day a pong comes back. The real numbers come from Lab check 1 on devices.
+  wc-pair:
+    runs-on: macos-26
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen
+      - name: Pair simulators
+        run: |
+          read IPHONE WATCH <<< "$(python3 .github/scripts/wc_pair.py)"
+          [ -n "$IPHONE" ] && [ -n "$WATCH" ] || { echo "no simulator pair"; exit 1; }
+          echo "IPHONE=$IPHONE" >> $GITHUB_ENV
+          echo "WATCH=$WATCH" >> $GITHUB_ENV
+          xcrun simctl list pairs
+      - name: Build both apps
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild build -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/wc \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/wc-build.log | grep -E "error:|BUILD" | head -50
+      - name: WatchConnectivity round trip
+        run: |
+          PHONE_APP=$(find build/wc/Build/Products -maxdepth 2 -path "*iphonesimulator/*.app" | head -1)
+          WATCH_APP=$(find build/wc/Build/Products -maxdepth 2 -path "*watchsimulator/*.app" | head -1)
+          echo "phone app: $PHONE_APP"; echo "watch app: $WATCH_APP"
+          PHONE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$PHONE_APP/Info.plist")
+          WATCH_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$WATCH_APP/Info.plist")
+          xcrun simctl boot "$IPHONE" || true
+          xcrun simctl boot "$WATCH" || true
+          xcrun simctl bootstatus "$IPHONE" -b
+          xcrun simctl bootstatus "$WATCH" -b
+          xcrun simctl install "$IPHONE" "$PHONE_APP"
+          xcrun simctl install "$WATCH" "$WATCH_APP"
+          xcrun simctl launch --console-pty "$IPHONE" "$PHONE_ID" -AmikaLabWCSelfTest > build/phone.log 2>&1 &
+          PHONE_CONSOLE=$!
+          sleep 10
+          echo "pairs after boot:"; xcrun simctl list pairs | grep -A2 "$WATCH" || xcrun simctl list pairs
+          xcrun simctl launch --console-pty "$WATCH" "$WATCH_ID" -AmikaLabWCSelfTest > build/wc.log 2>&1 &
+          CONSOLE=$!
+          for i in $(seq 1 90); do grep -q "AMIKA-LAB-WC" build/wc.log && break; sleep 5; done
+          sleep 5
+          kill $CONSOLE $PHONE_CONSOLE 2>/dev/null || true
+          echo "--- WatchConnectivity trace, Watch:"; grep "AMIKA-LAB-TRACE" build/wc.log | head -40 || true
+          echo "--- WatchConnectivity trace, iPhone:"; grep "AMIKA-LAB-TRACE" build/phone.log | head -40 || true
+          LINE=$(grep "AMIKA-LAB-WC" build/wc.log || true)
+          echo "result: ${LINE:-no result line within 7.5 minutes}"
+          RECEIVED=$(echo "$LINE" | sed -n 's/.*received=\([0-9]*\).*/\1/p')
+          if [ -z "$RECEIVED" ] || [ "$RECEIVED" -lt 1 ]; then
+            GOT=$(grep -c "phone message with reply type=lab_ping" build/phone.log || true)
+            REPLIES=$(grep -c "watch reply type=lab_pong" build/wc.log || true)
+            INSTALLED=$(grep -o "watch_app=[a-z]*" build/phone.log | head -1)
+            echo "not measured: no WatchConnectivity round trip between the paired simulators (iPhone received ${GOT:-0} pings and answered them, Watch got ${REPLIES:-0} replies, iPhone ${INSTALLED:-watch_app=unknown})"
+            echo "::warning::WC round trip not measured on simulators (experiment; see docs/LAB.md)"
+            tail -40 build/wc.log
+            exit 1
+          fi
+
+  # Installer piece (docs/INSTALL.md): the one-command setup really run on clean runners, in a temp copy.
+  install-lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck install.sh, uninstall.sh, resideload.sh
+        run: |
+          command -v shellcheck || sudo apt-get install -y shellcheck
+          shellcheck --version | head -2
+          shellcheck amika-watch-bridge/install.sh amika-watch-bridge/uninstall.sh resideload.sh
+
+  install-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: install.ps1, /health 200, 401 without key, second run changes nothing, uninstall.ps1
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'amika bridge'
+          Copy-Item -Recurse amika-watch-bridge $work
+          Set-Location $work
+          # Windows PowerShell 5.1, as on a clean Windows. The runner is an Administrator: -Firewall yes adds the rule.
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Yes -Firewall yes -SkipChecks
+          if ($LASTEXITCODE -ne 0) { throw "install.ps1 exited $LASTEXITCODE" }
+          $health = Invoke-WebRequest http://127.0.0.1:8000/health -UseBasicParsing -SkipHttpErrorCheck
+          if ($health.StatusCode -ne 200) { throw "/health answered $($health.StatusCode)" }
+          $noKey = Invoke-WebRequest http://127.0.0.1:8000/settings -UseBasicParsing -SkipHttpErrorCheck
+          if ($noKey.StatusCode -ne 401) { throw "/settings without a key answered $($noKey.StatusCode)" }
+          $key = ((Get-Content .env | Where-Object { $_ -match '^BRIDGE_API_KEY=' }) -split '=', 2)[1]
+          $withKey = Invoke-WebRequest http://127.0.0.1:8000/settings -UseBasicParsing -SkipHttpErrorCheck -Headers @{ 'X-API-Key' = $key }
+          if ($withKey.StatusCode -ne 200) { throw "/settings with the key answered $($withKey.StatusCode)" }
+          $lnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'Amika Bridge.lnk'
+          if (-not (Test-Path $lnk)) { throw 'no Startup shortcut' }
+          $rule = Get-NetFirewallRule -DisplayName 'Amika Bridge'
+          if ("$($rule.Profile)" -ne 'Private') { throw "firewall rule profile is $($rule.Profile)" }
+          $envHash = (Get-FileHash .env).Hash
+          $out = powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Yes -SkipChecks | Out-String
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) { throw "second install.ps1 exited $LASTEXITCODE" }
+          if ((Get-FileHash .env).Hash -ne $envHash) { throw '.env changed on the second run' }
+          foreach ($want in 'its key is kept', 'already installed in .venv', 'Startup shortcut already in place', 'already running', "rule 'Amika Bridge' already exists") {
+            if ($out -notmatch [regex]::Escape($want)) { throw "second run did not say: $want" }
+          }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
+          if ($LASTEXITCODE -ne 0) { throw "uninstall.ps1 exited $LASTEXITCODE" }
+          if (Test-Path $lnk) { throw 'Startup shortcut still there' }
+          if (Get-NetFirewallRule -DisplayName 'Amika Bridge' -ErrorAction SilentlyContinue) { throw 'firewall rule still there' }
+          if (-not (Test-Path .env)) { throw 'uninstall removed .env without -Purge' }
+          Start-Sleep 2
+          $gone = $false
+          try { Invoke-WebRequest http://127.0.0.1:8000/health -UseBasicParsing -TimeoutSec 3 | Out-Null } catch { $gone = $true }
+          if (-not $gone) { throw 'the Bridge still answers after uninstall' }
+          Write-Host 'install-windows: all checks passed'
+      - name: Bridge diagnostics on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP 'amika bridge'
+          Get-Content (Join-Path $env:APPDATA 'AmikaBridge\logs\bridge.log') -Tail 40 -ErrorAction SilentlyContinue
+          Set-Location $work
+          $p = Start-Process .venv\Scripts\python.exe -ArgumentList 'main.py' -NoNewWindow -PassThru `
+            -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          Start-Sleep 30
+          Get-Content out.txt, err.txt -ErrorAction SilentlyContinue
+          try { (Invoke-WebRequest http://127.0.0.1:8000/health -UseBasicParsing).Content } catch { "health: $_" }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+
+  install-macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: install.sh with launchctl, /health 200, 401 without key, second run changes nothing, uninstall.sh
+        run: |
+          set -eu
+          WORK="$RUNNER_TEMP/amika bridge"
+          cp -R amika-watch-bridge "$WORK"
+          cd "$WORK"
+          PLIST="$HOME/Library/LaunchAgents/com.amika.bridge.plist"
+          AMIKA_PYTHON="$(command -v python3)" ./install.sh --yes --skip-checks
+          launchctl list | grep com.amika.bridge
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/settings)" = 401
+          KEY=$(sed -n 's/^BRIDGE_API_KEY=//p' .env)
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "X-API-Key: $KEY" http://127.0.0.1:8000/settings)" = 200
+          test "$(stat -f %Lp .env)" = 600
+          BEFORE=$(shasum .env "$PLIST")
+          ./install.sh --yes --skip-checks | tee second.log
+          test "$(shasum .env "$PLIST")" = "$BEFORE"
+          grep -q "its key is kept" second.log
+          grep -q "login item already in place" second.log
+          grep -q "already running" second.log
+          ./uninstall.sh
+          test ! -e "$PLIST"
+          if launchctl list | grep -q com.amika.bridge; then echo "agent still loaded"; exit 1; fi
+          test -f .env
+          sleep 2
+          if curl -s -m 3 http://127.0.0.1:8000/health; then echo "the Bridge still answers"; exit 1; fi
+          echo "install-macos: all checks passed"
+      - name: launchd log on failure
+        if: failure()
+        run: cat "$HOME/Library/Logs/AmikaBridge/launchd.log" || true
+      - name: resideload.sh (no iPhone on a runner, so only --dry-run and the clear failure)
+        run: |
+          set -u
+          AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.example ./resideload.sh --dry-run | tee dry.log
+          grep -q "+ xcodebuild build" dry.log
+          set +e
+          AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.example ./resideload.sh 2> real.log
+          CODE=$?
+          set -e
+          cat real.log
+          test "$CODE" = 1
+          grep -q "No iPhone found" real.log
+          ./resideload.sh 2> noteam.log || true
+          grep -q "No team: set AMIKA_TEAM_ID" noteam.log
 
   latency:
     # Latency lab (docs/PERF.md): the real Bridge with a slow fake OpenAmika, driven by AmikaSim over a simulated

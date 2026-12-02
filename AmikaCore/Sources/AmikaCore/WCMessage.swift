@@ -24,6 +24,17 @@ public enum WCMessage: Sendable, Equatable {
     case talkInterrupted(id: String, timestamp: TimeInterval)
     case healthUpdate(HealthUpdate)
     case bridgeStatus(BridgeStatus)
+    /// Always Listening (D-007): wake_snippet, wake_result, listening_status (WakeWord.swift).
+    case listening(ListeningMessage)
+    case sendToPhone(PhoneHandoff)
+    case quickIdea(QuickIdea)
+    case quickIdeaAck(id: String, timestamp: TimeInterval)
+    // v1.5 approvals and helper jobs (Approvals.swift)
+    case approvalsRequest(id: String, timestamp: TimeInterval)
+    case approvalsPush(ApprovalsPush)
+    case approvalDecision(ApprovalDecisionAsk)
+    case jobStop(JobStopAsk)
+    case actionResult(ActionResultPush)
     case unknown(type: String)
 
     public var type: String {
@@ -43,6 +54,15 @@ public enum WCMessage: Sendable, Equatable {
         case .talkInterrupted: "talk_interrupted"
         case .healthUpdate: "health_update"
         case .bridgeStatus: "bridge_status"
+        case .listening(let m): m.type
+        case .sendToPhone: "send_to_phone"
+        case .quickIdea: "quick_idea"
+        case .quickIdeaAck: "quick_idea_ack"
+        case .approvalsRequest: "approvals_request"
+        case .approvalsPush: "approvals_push"
+        case .approvalDecision: "approval_decision"
+        case .jobStop: "job_stop"
+        case .actionResult: "action_result"
         case .unknown(let type): type
         }
     }
@@ -123,6 +143,8 @@ public struct TalkReplyChunk: Sendable, Equatable {
     public var fallback: Bool
     public var error: String
     public var timestamp: TimeInterval
+    /// Lite Amika (docs/LITE.md): the optional `mode` key, "full" when absent. Written only for lite replies.
+    public var mode: ReplyMode = .full
 
     public init(id: String, sessionId: String, textChunk: String, textIsFinal: Bool, audioChunk: Data?, audioChunkIndex: Int,
                 audioTotalChunks: Int, audioIsFinal: Bool, avatarState: String, fallback: Bool, error: String, timestamp: TimeInterval) {
@@ -308,6 +330,7 @@ extension WCMessage {
                   "audio_is_final": m.audioIsFinal, "avatar_state": m.avatarState, "fallback": m.fallback, "error": m.error,
                   "timestamp": m.timestamp]
             if let chunk = m.audioChunk { d["audio_chunk"] = chunk }
+            if m.mode != .full { d["mode"] = m.mode.rawValue }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
         case .lookReply(let m):
@@ -338,6 +361,17 @@ extension WCMessage {
         case .bridgeStatus(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "bridge_connected": m.bridgeConnected,
                   "openamika_connected": m.openAmikaConnected]
+        case .listening(let m):
+            d += m.fields()
+        case .sendToPhone(let m):
+            d += ["id": m.id, "text": m.text, "timestamp": m.timestamp]
+        case .quickIdea(let m):
+            d += ["id": m.id, "text": m.text, "created_at": m.createdAt.timeIntervalSince1970,
+                  "timestamp": m.createdAt.timeIntervalSince1970]
+        case .quickIdeaAck(let id, let timestamp):
+            d += ["id": id, "timestamp": timestamp]
+        case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
+            d += approvalsDictionary() ?? [:]
         case .unknown:
             break
         }
@@ -368,6 +402,10 @@ extension WCMessage {
                 audioTotalChunks: r.int("audio_total_chunks") ?? -1, audioIsFinal: r.bool("audio_is_final") ?? false,
                 avatarState: r.string("avatar_state") ?? "idle", fallback: r.bool("fallback") ?? false,
                 error: r.string("error") ?? "", timestamp: ts))
+            if case .talkReply(var reply) = self, let mode = r.string("mode").flatMap(ReplyMode.init(rawValue:)) {
+                reply.mode = mode
+                self = .talkReply(reply)
+            }
         case "look_request":
             self = .lookRequest(LookAsk(id: id, timestamp: ts, source: LookSource(rawValue: r.string("source") ?? "") ?? .watchButton,
                                         camera: CameraSide(rawValue: r.string("camera") ?? "") ?? .back))
@@ -405,7 +443,25 @@ extension WCMessage {
         case "bridge_status":
             self = .bridgeStatus(BridgeStatus(id: id, timestamp: ts, bridgeConnected: r.bool("bridge_connected") ?? false,
                                               openAmikaConnected: r.bool("openamika_connected") ?? false))
+        case _ where ListeningMessage.types.contains(type):
+            guard let m = ListeningMessage(type: type, dictionary: d) else { return nil }
+            self = .listening(m)
+        case "send_to_phone":
+            guard !id.isEmpty, let text = r.string("text") else { return nil }
+            self = .sendToPhone(PhoneHandoff(id: id, text: text, timestamp: ts))
+        case "quick_idea":
+            guard !id.isEmpty, let text = r.string("text"), let created = r.double("created_at") else { return nil }
+            self = .quickIdea(QuickIdea(id: id, text: String(text.prefix(QuickIdea.maxLength)),
+                                        createdAt: Date(timeIntervalSince1970: created)))
+        case "quick_idea_ack":
+            guard !id.isEmpty else { return nil }
+            self = .quickIdeaAck(id: id, timestamp: ts)
         default:
+            if let decoded = WCMessage.approvalsMessage(type: type, d) {
+                guard let message = decoded else { return nil }
+                self = message
+                return
+            }
             self = .unknown(type: type)
         }
     }
@@ -496,4 +552,168 @@ struct Reader {
 
 func += (lhs: inout [String: Any], rhs: [String: Any]) {
     lhs.merge(rhs) { _, new in new }
+}
+
+// MARK: - Amika Lab messages (docs/LAB.md)
+
+// Kept out of `WCMessage` so the shared enum is not edited: WCMessage decodes these as `.unknown` and ignores them,
+// and the connectivity managers hand them to the Lab first. Same envelope as every message (type, id, timestamp,
+// protocol_version). Only numbers and ids travel: no audio, no text.
+public enum LabWire: Sendable, Equatable {
+    /// Watch -> iPhone. `sentAt` on the Watch clock.
+    case ping(id: String, seq: Int, sentAt: TimeInterval)
+    /// iPhone -> Watch, echoing the ping. `phoneAt` on the iPhone clock.
+    case pong(id: String, seq: Int, sentAt: TimeInterval, phoneAt: TimeInterval)
+    /// Watch -> iPhone: send (or stop sending) the iPhone's Talk timing marks after each turn.
+    case armTalk(id: String, on: Bool)
+    /// iPhone -> Watch: the iPhone's marks for one Talk turn (iPhone clock).
+    case talkMarks(LabTalkPhoneMarks)
+    /// Watch -> iPhone: a finished Watch check, for the report on the iPhone. JSON of `LabResult`.
+    case result(id: String, json: Data)
+
+    public var type: String {
+        switch self {
+        case .ping: "lab_ping"
+        case .pong: "lab_pong"
+        case .armTalk: "lab_arm_talk"
+        case .talkMarks: "lab_talk_marks"
+        case .result: "lab_result"
+        }
+    }
+
+    public func dictionary(now: TimeInterval = Date().timeIntervalSince1970) -> [String: Any] {
+        var d: [String: Any] = ["type": type, "protocol_version": wcProtocolVersion, "timestamp": now]
+        switch self {
+        case .ping(let id, let seq, let sentAt):
+            d += ["id": id, "seq": seq, "sent_at": sentAt]
+        case .pong(let id, let seq, let sentAt, let phoneAt):
+            d += ["id": id, "seq": seq, "sent_at": sentAt, "phone_at": phoneAt]
+        case .armTalk(let id, let on):
+            d += ["id": id, "on": on]
+        case .talkMarks(let m):
+            d += ["id": m.talkId, "received": m.received, "bridge_sent": m.bridgeSent, "bridge_replied": m.bridgeReplied,
+                  "reply_sent": m.replySent]
+            for (stage, ms) in m.serverTiming { d["server_\(stage)_ms"] = ms }
+        case .result(let id, let json):
+            d += ["id": id, "result": json]
+        }
+        return d
+    }
+
+    /// nil for anything that is not a Lab message (or one missing a required key).
+    public init?(dictionary d: [String: Any]) {
+        let r = Reader(d)
+        guard let type = r.string("type"), type.hasPrefix("lab_"), let id = r.string("id") else { return nil }
+        switch type {
+        case "lab_ping":
+            guard let seq = r.int("seq"), let sent = r.double("sent_at") else { return nil }
+            self = .ping(id: id, seq: seq, sentAt: sent)
+        case "lab_pong":
+            guard let seq = r.int("seq"), let sent = r.double("sent_at"), let phone = r.double("phone_at") else { return nil }
+            self = .pong(id: id, seq: seq, sentAt: sent, phoneAt: phone)
+        case "lab_arm_talk":
+            self = .armTalk(id: id, on: r.bool("on") ?? false)
+        case "lab_talk_marks":
+            guard let received = r.double("received"), let sent = r.double("bridge_sent"), let replied = r.double("bridge_replied"),
+                  let replySent = r.double("reply_sent") else { return nil }
+            var timing: [String: Double] = [:]
+            for stage in ServerTiming.stages { timing[stage] = r.double("server_\(stage)_ms") }
+            self = .talkMarks(LabTalkPhoneMarks(talkId: id, received: received, bridgeSent: sent, bridgeReplied: replied, replySent: replySent,
+                                                serverTiming: timing))
+        case "lab_result":
+            guard let json = d["result"] as? Data else { return nil }
+            self = .result(id: id, json: json)
+        default:
+            return nil
+        }
+    }
+}
+
+// MARK: - hourly (docs/HOURLY.md), appended by the hourly piece
+// Not WCMessage cases, so the switches above stay as they are while other pieces add cases: these travel as
+// `transferFile` metadata (hourly_clip) and as `sendMessage` / `transferUserInfo` dictionaries (watch_state), and the
+// receiving delegate tries `HourlyClipMeta(dictionary:)` / `WatchStateReport(dictionary:)` when WCMessage says `.unknown`.
+
+/// Metadata of an hourly voice clip sent iPhone -> Watch with `transferFile`.
+public struct HourlyClipMeta: Sendable, Equatable {
+    public static let type = "hourly_clip"
+    public var id: String
+    public var timestamp: TimeInterval
+    /// The top of the hour the clip is for (seconds since 1970): an instant, so a zone change never mismatches it.
+    public var hourStart: TimeInterval
+    public var fileName: String
+    /// The spoken line (the summary only, never message bodies). Also the notification body.
+    public var text: String
+    public var durationMs: Int
+    public var voice: String  // "amika" | "tone"
+    public var digestId: String
+
+    public init(id: String, timestamp: TimeInterval, hourStart: TimeInterval, fileName: String, text: String, durationMs: Int,
+                voice: String, digestId: String) {
+        self.id = id
+        self.timestamp = timestamp
+        self.hourStart = hourStart
+        self.fileName = fileName
+        self.text = text
+        self.durationMs = durationMs
+        self.voice = voice
+        self.digestId = digestId
+    }
+
+    public func dictionary() -> [String: Any] {
+        ["type": Self.type, "protocol_version": wcProtocolVersion, "id": id, "timestamp": timestamp, "hour_start": hourStart,
+         "file_name": fileName, "text": text, "duration_ms": durationMs, "voice": voice, "digest_id": digestId]
+    }
+
+    public init?(dictionary d: [String: Any]) {
+        let r = Reader(d)
+        guard r.string("type") == Self.type, let hour = r.double("hour_start"), let name = r.string("file_name"),
+              HourlyRuntime.hour(fromClipName: name) != nil, !name.contains("/") else { return nil }
+        self.init(id: r.string("id") ?? "", timestamp: r.double("timestamp") ?? 0, hourStart: hour, fileName: name,
+                  text: r.string("text") ?? "", durationMs: r.int("duration_ms") ?? 0, voice: r.string("voice") ?? "tone",
+                  digestId: r.string("digest_id") ?? "")
+    }
+}
+
+/// Watch -> iPhone: charging is the only public sign the Watch is off the wrist (docs/HOURLY.md 1d).
+public struct WatchStateReport: Sendable, Equatable {
+    public static let type = "watch_state"
+    public var id: String
+    public var timestamp: TimeInterval
+    public var charging: Bool
+    public var batteryLevel: Double?  // 0...1, nil when unknown
+
+    /// The Watch's Snooze 1h / Mute Today (spec 16.3), so the iPhone's own hourly obeys it too (review B3).
+    public var mute: HourlyMute?
+
+    public init(id: String, timestamp: TimeInterval, charging: Bool, batteryLevel: Double?, mute: HourlyMute? = nil) {
+        self.id = id
+        self.timestamp = timestamp
+        self.charging = charging
+        self.batteryLevel = batteryLevel
+        self.mute = mute
+    }
+
+    public func dictionary() -> [String: Any] {
+        var d: [String: Any] = ["type": Self.type, "protocol_version": wcProtocolVersion, "id": id, "timestamp": timestamp,
+                                "charging": charging]
+        if let batteryLevel { d["battery_level"] = batteryLevel }
+        if let mute {
+            d["mute_updated_at"] = mute.updatedAt.timeIntervalSince1970
+            if let until = mute.snoozedUntil { d["snoozed_until"] = until.timeIntervalSince1970 }
+            if let day = mute.mutedDay { d["muted_day"] = day }
+        }
+        return d
+    }
+
+    public init?(dictionary d: [String: Any]) {
+        let r = Reader(d)
+        guard r.string("type") == Self.type, let charging = r.bool("charging") else { return nil }
+        let mute = r.double("mute_updated_at").map {
+            HourlyMute(snoozedUntil: r.double("snoozed_until").map(Date.init(timeIntervalSince1970:)), mutedDay: r.string("muted_day"),
+                       updatedAt: Date(timeIntervalSince1970: $0))
+        }
+        self.init(id: r.string("id") ?? "", timestamp: r.double("timestamp") ?? 0, charging: charging,
+                  batteryLevel: r.double("battery_level"), mute: mute)
+    }
 }

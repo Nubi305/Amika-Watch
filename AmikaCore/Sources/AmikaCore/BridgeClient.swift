@@ -108,6 +108,13 @@ public final class BridgeClient: Sendable {
         return try Self.decode(AudioResponse.self, response.body)
     }
 
+    /// `audio(_:)` plus the Bridge's stage timings from its `Server-Timing` header (empty when it sent none). For Amika Lab.
+    public func audioTimed(_ request: AudioRequest) async throws -> (AudioResponse, [String: Double]) {
+        let response = try await send("POST", "audio", body: try Self.encode(request))
+        try Self.check(response, allow: [200, 503])
+        return (try Self.decode(AudioResponse.self, response.body), ServerTiming.parse(response.header("Server-Timing")))
+    }
+
     public func digest(device: BridgeDevice, etag: String? = nil, forceRefresh: Bool = false) async throws -> DigestFetch {
         var path = "hourly-digest?device=\(device.rawValue)"
         if forceRefresh { path += "&force_refresh=true" }
@@ -236,6 +243,22 @@ public final class BridgeClient: Sendable {
     /// The Bridge allows OpenAmika up to 120 s for a memory wipe; a little more so the answer is not cut off.
     public static let deleteTimeout: TimeInterval = 130
 
+    // MARK: - Amika Lab (docs/LAB.md): counts and timings only
+
+    /// Stores a Lab report on the Bridge (POST /diagnostics).
+    public func postDiagnostics(_ report: LabReport) async throws -> DiagnosticsStored {
+        let response = try await send("POST", "diagnostics", body: try report.json())
+        try Self.check(response, allow: [200])
+        return try Self.decode(DiagnosticsStored.self, response.body)
+    }
+
+    /// The Lab reports the Bridge holds, newest first (GET /diagnostics).
+    public func listDiagnostics() async throws -> DiagnosticsList {
+        let response = try await send("GET", "diagnostics")
+        try Self.check(response, allow: [200])
+        return try Self.decode(DiagnosticsList.self, response.body)
+    }
+
     // MARK: - plumbing
 
     private func send(_ method: String, _ path: String, headers: [String: String] = [:], body: Data? = nil,
@@ -275,6 +298,24 @@ public final class BridgeClient: Sendable {
         } catch {
             throw BridgeError.invalidResponse
         }
+    }
+
+    // MARK: - Quick Idea (#17, bridge/ideas.py)
+
+    /// Saves an idea. Resending the same id is harmless (200, `duplicate: true`).
+    public func postIdea(_ request: IdeaRequest) async throws -> IdeaResponse {
+        let response = try await send("POST", "ideas", body: try Self.encode(request))
+        try Self.check(response, allow: [200, 201])
+        return try Self.decode(IdeaResponse.self, response.body)
+    }
+
+    /// Ideas the Bridge received after `since` (an ISO time with offset), oldest first.
+    public func ideas(since: String? = nil, limit: Int = 100) async throws -> IdeasList {
+        var path = "ideas?limit=\(limit)"
+        if let since { path += "&since=\(QueryValue.encode(since))" }
+        let response = try await send("GET", path)
+        try Self.check(response, allow: [200])
+        return try Self.decode(IdeasList.self, response.body)
     }
 }
 
@@ -333,5 +374,90 @@ public enum BridgeURLPolicy {
         case (169, 254): return true
         default: return false
         }
+    }
+}
+
+// MARK: - v1.5 approvals and helper jobs (docs/V15_DESIGN.md sections 2, 3)
+
+extension BridgeClient {
+    public func approvals() async throws -> ApprovalsResponse {
+        let response = try await send("GET", "approvals")
+        try Self.check(response, allow: [200])
+        return try Self.decode(ApprovalsResponse.self, response.body)
+    }
+
+    /// The user's decision. 404 (unknown or expired), 409 (already decided or IoT statement not accepted) and 502
+    /// (brain down) come back as an `ActionResult` with `ok == false`, so the caller can say why.
+    public func decide(approvalId: String, _ decision: ApprovalChoice, text: String? = nil) async throws -> ActionResult {
+        let path = "approvals/" + Self.pathSegment(approvalId)
+        let response = try await send("POST", path, body: try Self.encode(ApprovalDecisionRequest(decision: decision, text: text)))
+        try Self.check(response, allow: [200, 404, 409, 410, 502])
+        return try Self.decode(ActionResult.self, response.body)
+    }
+
+    public func jobs() async throws -> JobsResponse {
+        let response = try await send("GET", "jobs")
+        try Self.check(response, allow: [200])
+        return try Self.decode(JobsResponse.self, response.body)
+    }
+
+    /// The job is named in the body (POST /jobs/stop), not the path: the Bridge's router decodes "%2F" before it
+    /// matches a route, so a "/" in a job id would never arrive in a path segment (review N8).
+    public func stopJob(server: String, job: String) async throws -> ActionResult {
+        let response = try await send("POST", "jobs/stop", body: try Self.encode(JobActionRequest(server: server, job: job)))
+        try Self.check(response, allow: [200, 404, 422, 502])
+        return try Self.decode(ActionResult.self, response.body)
+    }
+
+    public func answerJob(server: String, job: String, text: String) async throws -> ActionResult {
+        let response = try await send("POST", "jobs/answer",
+                                      body: try Self.encode(JobActionRequest(server: server, job: job, text: text)))
+        try Self.check(response, allow: [200, 404, 422, 502])
+        return try Self.decode(ActionResult.self, response.body)
+    }
+
+    /// One URL path segment: everything but unreserved characters is percent-encoded. Fine for approval ids (letters,
+    /// digits, "-", "_", "."); not for names that may hold a "/" (the Bridge's router decodes "%2F" first): those go
+    /// in a body.
+    static func pathSegment(_ text: String) -> String {
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        return text.addingPercentEncoding(withAllowedCharacters: allowed) ?? text
+    }
+}
+
+// MARK: - Lite Amika (docs/LITE.md)
+
+extension BridgeClient {
+    /// GET /persona/summary: the short persona summary the iPhone caches for Lite Amika.
+    public func personaSummary() async throws -> PersonaSummary {
+        let response = try await send("GET", "persona/summary")
+        try Self.check(response, allow: [200])
+        return try Self.decode(PersonaSummary.self, response.body)
+    }
+
+    /// Lite turns, once the Bridge is back: they join its chat history (docs/LITE.md).
+    public func addLiteHistory(_ turns: [LiteTurn]) async throws -> LiteHistoryStored {
+        let response = try await send("POST", "chat/history", body: try Self.encode(LiteHistoryUpload(turns: turns)))
+        try Self.check(response, allow: [200])
+        return try Self.decode(LiteHistoryStored.self, response.body)
+    }
+
+    /// The same Bridge with another timeout: Lite Amika probes a sleeping PC with a short one.
+    public func withTimeout(_ seconds: TimeInterval) -> BridgeClient {
+        // The URL already passed the policy check in init, so this cannot throw.
+        (try? BridgeClient(baseURL: baseURL, apiKey: apiKey, transport: transport, timeout: seconds)) ?? self
+    }
+}
+
+// MARK: - hourly clip (docs/HOURLY.md), appended by the hourly piece
+
+extension BridgeClient {
+    /// The hourly line in her voice as a WAV for a notification sound. Always a clip: without her TTS the Bridge
+    /// sends its chime (`voice == "tone"`).
+    public func hourlyClip(_ request: HourlyClipRequest) async throws -> HourlyClipResponse {
+        let response = try await send("POST", "hourly/clip", body: try Self.encode(request))
+        try Self.check(response, allow: [200])
+        return try Self.decode(HourlyClipResponse.self, response.body)
     }
 }

@@ -11,6 +11,8 @@ final class WatchConnectivityManager: NSObject {
     var onMessage: (@MainActor (WCMessage) -> Void)?
     var onReachability: (@MainActor (Bool) -> Void)?
     var onActivationFailed: (@MainActor (String) -> Void)?
+    /// Amika Lab messages (lab_*), handed over before WCMessage decoding (docs/LAB.md).
+    var onLab: (@MainActor (LabWire) -> Void)?
 
     private(set) var isReachable = false
     private(set) var isActivated = false
@@ -49,6 +51,39 @@ final class WatchConnectivityManager: NSObject {
         for message in queue.drain() { sendOrQueue(message) }
     }
 
+    // MARK: - Amika Lab (docs/LAB.md)
+
+    /// sendMessage for a Lab message; false when the iPhone is not reachable.
+    func sendLab(_ wire: LabWire) -> Bool {
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable else { return false }
+        if case .ping = wire {
+            // A ping asks for a reply: the iPhone answers inside the same exchange (its pong), so the round trip
+            // does not depend on the iPhone seeing the Watch as reachable for a message of its own.
+            session.sendMessage(wire.dictionary(), replyHandler: { [weak self] reply in
+                labTrace("reply type=\(reply["type"] as? String ?? "?") seq=\(reply["seq"] as? Int ?? -1)")
+                guard let pong = LabWire(dictionary: reply) else { return }
+                Task { @MainActor in self?.onLab?(pong) }
+            }, errorHandler: { [weak self] error in
+                let code = (error as NSError).code
+                labTrace("ping error=\(code)")
+                Task { @MainActor in self?.lastLabErrorCode = code }
+            })
+        } else {
+            session.sendMessage(wire.dictionary(), replyHandler: nil) { _ in }
+        }
+        return true
+    }
+
+    /// The last WCError code a Lab ping got (counts only; for the CI self-test line).
+    private(set) var lastLabErrorCode: Int?
+
+    /// transferUserInfo for a Lab result: queued, delivered when the iPhone app runs.
+    func transferLab(_ wire: LabWire) {
+        guard WCSession.default.activationState == .activated else { return }
+        WCSession.default.transferUserInfo(wire.dictionary())
+    }
+
     fileprivate func received(_ message: WCMessage) {
         onMessage?(message)
     }
@@ -70,6 +105,8 @@ extension WatchConnectivityManager: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         let activated = activationState == .activated
         let reachable = session.isReachable
+        labTrace("activated state=\(activationState.rawValue) companion_app=\(session.isCompanionAppInstalled) "
+                 + "reachable=\(reachable) error=\((error as NSError?)?.code.description ?? "none")")
         let text = error?.localizedDescription
         Task { @MainActor in self.activationCompleted(activated: activated, reachable: reachable, error: text) }
     }
@@ -91,9 +128,31 @@ extension WatchConnectivityManager: WCSessionDelegate {
         deliver(applicationContext)
     }
 
+    /// An hourly voice clip from the iPhone (docs/HOURLY.md). The file is gone once this returns: keep it now.
+    nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        guard let meta = HourlyClipMeta(dictionary: file.metadata ?? [:]), HourlyRuntime.isSpoken(meta),  // no chimes (review B1)
+              HourlyVoiceClips.keepIncoming(file.fileURL, meta: meta) else { return }
+        Task { @MainActor in
+            HourlyVoiceClips.shared.added(meta)
+            await HourlyScheduler.shared.replan()
+        }
+    }
+
     /// Dictionaries are not Sendable: decode here, hop to the main actor with the typed message.
     nonisolated private func deliver(_ dictionary: [String: Any]) {
+        if let lab = LabWire(dictionary: dictionary) {
+            Task { @MainActor in self.onLab?(lab) }
+            return
+        }
         guard let message = WCMessage(dictionary: dictionary) else { return }
         Task { @MainActor in self.received(message) }
     }
+}
+
+/// CI's paired-simulator check (-AmikaLabWCSelfTest): one line per WatchConnectivity event, states and counts only.
+private let labWCTrace = ProcessInfo.processInfo.arguments.contains("-AmikaLabWCSelfTest")
+
+private func labTrace(_ text: String) {
+    guard labWCTrace else { return }
+    FileHandle.standardOutput.write(Data("AMIKA-LAB-TRACE watch \(text)\n".utf8))
 }

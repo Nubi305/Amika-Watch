@@ -53,3 +53,34 @@ Why: the user's answer replaces D-003's 'main waits for the user's own xcodebuil
 Why: the spec audit found these as spec conflicts or likely device failures; each choice follows Apple's rules or the spec's privacy sections.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+## D-012 Amika Lab: lab_* messages outside WCMessage; timings judged on the mean; clock offset from pings
+Branch claude/v15-lab. Lab WC messages (lab_ping, lab_pong, lab_arm_talk, lab_talk_marks, lab_result) are a separate LabWire enum appended to WCMessage.swift; the connectivity managers hand lab_* to the Lab first. Timings judged on the mean (spec 23.2 '10 trials, average'), p95 shown. Cross-device Talk legs use an NTP-style offset from the tightest ping (error <= RTT/2); the total uses the Watch clock only. Battery drain = least-squares slope, >= 2 samples over >= 30 min, a charge => not measured; samples only while the app is in front, plus manual readings. Mic pass threshold -30 dBFS peak is ours, not the spec's. Rejected: new WCMessage cases (merge conflicts); estimates without samples.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+## D-013 Quick Ideas use an ack-based IdeaOutbox + transferUserInfo, not OfflineQueue
+Chose: Quick Ideas (#17) go Watch -> iPhone -> Bridge, each hop keeping the idea in an IdeaOutbox (capacity 200, persisted) until the next hop acknowledges it (quick_idea_ack, then the Bridge's 200/201). The Watch sends with WCSession.transferUserInfo (system-queued, delivered in the background). Why: the brief requires Quick Idea to work offline; transferUserInfo survives the iPhone being away and the app being suspended; ids make resends harmless (iPhone and Bridge drop duplicates). Rejected: OfflineQueue (5 items, memory only: would drop ideas) and a 30-minute refresh timer. Accepted by the lead (decisions 1-9).
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-014 Always Listening built: Watch VAD relays snippets, iPhone verifies on-device
+What: opt-in Hey Amika (D-007). Watch energy VAD sends 0.5 s pre-roll + up to 2 s snippets (16 kHz PCM16, 9,600 B WC chunks, max 20/min, skipped when iPhone unreachable); iPhone checks with on-device SFSpeechRecognizer + WakePhraseMatcher and returns wake_result (matched only). Wake starts the turn through TalkModes startTurnFromWake; quiet hours drop reply audio (ReplyVoice); Listen on = iPhone still answers on the Watch. Why: watchOS has no Speech framework and recording must start from a tap; streaming all audio costs radio/battery. Rejected: mu-law snippets (unmeasured accuracy hit), one big message (>10 KB), streaming all audio, three new WCMessage cases. Details: docs/ALWAYS_LISTENING.md, review docs/reviews/v15-listening.md. Battery, false/missed wakes, latency: not measured. (Re-filed: was D-012 on claude/v15-listening, collided with the lead's D-012.)
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-015 Amika speaks at :00 by herself; build every route that can make the Watch talk
+The hourly piece builds, behind Settings switches and measured in the Lab: (1) Companion Mode, a workout session that keeps the Watch app awake so she speaks at :00 through the Watch speaker (and Always Listening keeps working wrist-down); (2) a chained smart-alarm session as an experiment; (3) her voice from the iPhone or through AirPods when the Watch can't. Tap-to-hear stays as the fallback. Battery cost is measured, never assumed. Rejected: tap-to-hear only.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-016 Amika is fully alive: blinks, breathes, lip-syncs, from the locked look
+Two ways are built and judged with numbers: layered sprites (the locked base image plus inpainted eye and mouth patches, composited live, with breathing and sway animated at runtime) and a posing model (Talking Head Anime 3: MIT code, CC BY 4.0 weights, credited). Tools are built and tested on a stand-in image; the private art is made only in the lead's private folder (D-009). One preview is shown to the user before the full set. Rejected: the 7 static frames.
+Why: the user, 2026-12-02: "there are tons of ways we could make frames, so she blinks and she is fully alive".
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+## D-017 The iPhone shows our own Amika by default; OpenAmika's Live2D model is an optional switch
+iPhone Home shows our own animated Amika (the same living model as the Watch, larger). A Settings switch can load OpenAmika's Live2D model from the user's PC at run time; it is never bundled (personal-use license). Rejected: Live2D as the default.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->

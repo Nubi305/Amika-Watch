@@ -1,4 +1,5 @@
 // NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Verify with xcodebuild on a Mac.
+import ActivityKit
 import AVFoundation
 import Foundation
 import Observation
@@ -10,6 +11,8 @@ struct ChatLine: Identifiable, Equatable {
     let fromAmika: Bool
     let text: String
     let at: Date
+    /// Lite Amika (docs/LITE.md): "lite" lines are labelled in Chat.
+    var mode: ReplyMode = .full
 }
 
 /// The iPhone app: relay Watch <-> Bridge (spec 4.2), own the camera, settings and Keychain.
@@ -29,6 +32,8 @@ final class PhoneModel {
     private(set) var cameraLog: [String] = []
     private(set) var watchReachable = false
     var digestSearch = ""
+    // Amika Lab (docs/LAB.md)
+    let lab = PhoneLab()
 
     private let connectivity: PhoneConnectivityManager
     private let camera = CameraManager()
@@ -37,6 +42,14 @@ final class PhoneModel {
     private var replyRelays: [(id: String, relay: ReplyRelay)] = []
     private var digestETag: String?
     private var ticker: Timer?
+    // Lite Amika (docs/LITE.md): the on-device fallback when the PC is asleep.
+    private(set) var liteSwitch = LiteSwitch()
+    private(set) var liteAvailability: LiteAvailability = .unknown
+    private(set) var persona: PersonaSummary = PhoneModel.loadPersona()
+    private(set) var liteHistory: LiteHistory = PhoneModel.loadLiteHistory()
+    private(set) var liteDraft = ""
+    private let lite = LiteAmika()
+    private var personaFetchedAt: TimeInterval = -.infinity  // one brain GET an hour at most (review note 11)
     private var healthTicker: Timer?
 
     init(connectivity: PhoneConnectivityManager = .shared) {
@@ -46,10 +59,14 @@ final class PhoneModel {
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.checkAssemblers() }
         }
+        liteAvailability = lite.availability
+        if ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") { seedLiteForUITest() }
         // Spec 17.3: poll the Bridge's health every 5 minutes and tell the Watch (spec 16.10 rows).
         healthTicker = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.testConnection() }
         }
+        wireAlwaysListening()
+        configureLab()
     }
 
     // MARK: - Bridge
@@ -61,6 +78,7 @@ final class PhoneModel {
     }
 
     func saveConnection() {
+        bridgeURL = bridgeURL.trimmingCharacters(in: .whitespacesAndNewlines)
         UserDefaults.standard.set(bridgeURL, forKey: "amika.bridgeURL")
         _ = KeychainManager.save(apiKey)
         pushSettings()
@@ -73,16 +91,22 @@ final class PhoneModel {
             let health = try await client().health()
             bridgeStatus = "Connected (Bridge \(health.version))"
             openAmikaStatus = health.openamika
+            if liteSwitch.recordHealth(reachable: true, openamika: health.openamika, now: nowStamp) { liteCameBack() }
+            await refreshPersona()
             bridgeUp = true
             brainUp = health.openamika != "down"
         } catch let error as BridgeError {
             bridgeStatus = error.userMessage
+            if case .unreachable = error { liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp) }
         } catch {
             bridgeStatus = "Bridge offline - Check PC is on"
+            liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp)
         }
+        liteAvailability = lite.availability
         pushSettings()
         connectivity.sendOrQueue(.bridgeStatus(BridgeStatus(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970,
                                                             bridgeConnected: bridgeUp, openAmikaConnected: brainUp)))
+        await flushIdeas()  // Quick Ideas that waited for the Bridge
     }
 
     func refreshDigest(force: Bool = false) async {
@@ -92,6 +116,8 @@ final class PhoneModel {
                 digest = fresh
                 digestETag = etag
                 digestError = nil
+                petDigestAt = Date()
+                publishPet()
                 connectivity.pushDigest(DigestPush(id: UUID().uuidString, digest: fresh, timestamp: Date().timeIntervalSince1970))
             case .notModified:
                 break
@@ -164,13 +190,23 @@ final class PhoneModel {
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
                                 at: Date().timeIntervalSince1970)
             assemblers[chunk.id] = entry
+            if chunk.isFinal { lab.talkMark(chunk.id, "received") }
+            petAudioArrived()
             checkAssemblers()
         case .textRequest(let request):
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date()))
-            Task { await answerText(id: request.id, sessionId: request.sessionId, text: request.text) }
+            Task {
+                // v1.5: "Amika, look" / "What do you see?" / "Look at me" typed on the Watch is a Look, not a Talk.
+                if case .look(let side) = SpokenRequest.route(request.text) {
+                    await answerWithLook(id: request.id, sessionId: request.sessionId, camera: side)
+                } else {
+                    await answerText(id: request.id, sessionId: request.sessionId, text: request.text)
+                }
+            }
         case .talkInterrupted(let id, _):
             assemblers[id] = nil
             replyRelays.removeAll { $0.id == id }
+            petCancelled()
         case .chunkMissing(let id, let index, _):
             // The Watch lost a chunk of her voice (spec 22.3 TTS step 4): send it again, once.
             if let i = replyRelays.firstIndex(where: { $0.id == id }), let again = replyRelays[i].relay.retransmit(index: index) {
@@ -198,8 +234,23 @@ final class PhoneModel {
                 answer.id = ask.id
                 connectivity.send(.lookReply(answer))
             }
+        case .listening(let m):
+            PhoneListening.shared.received(m)
+        case .sendToPhone(let handoff):
+            // v1.5 #35: an answer sent from the Watch lands in Chat, on the clipboard and as a notification.
+            // relay() already put her answer in Chat; add it only if it isn't the latest line (e.g. it was cut).
+            if chat.last(where: { $0.fromAmika })?.text != handoff.text {
+                chat.append(ChatLine(fromAmika: true, text: handoff.text, at: Date()))
+            }
+            Task { await PhoneHandoffNotifier.deliver(handoff) }
+        case .quickIdea(let idea):
+            // v1.5 #17: saved here first (then the Watch may forget it), then sent to the Bridge.
+            ideaRelay.receive(idea)
+            connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
+            Task { await flushIdeas() }
         default:
-            break
+            SparksModel.shared.attach(self)  // v1.5 approvals and jobs (SparksView.swift)
+            SparksModel.shared.handle(message)
         }
     }
 
@@ -220,6 +271,7 @@ final class PhoneModel {
             case .timedOut:
                 assemblers[id] = nil
                 connectivity.send(.talkTimeout(id: id, timestamp: now))
+                petCancelled()
             }
         }
     }
@@ -232,32 +284,345 @@ final class PhoneModel {
     }
 
     private func answerAudio(id: String, sessionId: String, pcm: Data) async {
+        // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
+        if case .lite(let why) = await liteRoute() { await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why); return }
+        petWaitingOnBridge()
+        let decision: TurnDecision
+        var original: TalkResponse?  // what the Watch got before lite: relayed unchanged when lite can't run
         do {
-            let response = try await client().audio(AudioRequest(sessionId: sessionId, pcm: pcm, context: context()))
-            if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
-            relay(response.reply, id: id, sessionId: sessionId)
+            lab.talkMark(id, "bridge_sent")
+            let (response, timing) = try await client().audioTimed(AudioRequest(sessionId: sessionId, pcm: pcm, context: context()))
+            lab.talkMark(id, "bridge_replied")
+            lab.talkServerTiming(id, timing)
+            original = response.reply
+            decision = liteSwitch.record(.of(response.reply), now: nowStamp)
+            if case .useBridgeReply(let cameBack) = decision {
+                if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
+                if cameBack { liteCameBack() }
+                // v1.5: a spoken Look request becomes a Look. The Bridge transcribes and answers in one call, so its Talk
+                // answer is dropped here (one wasted model call per spoken Look; the Bridge's /audio is not this piece's).
+                if case .look(let side) = SpokenRequest.route(response.transcript) {
+                    await answerWithLook(id: id, sessionId: sessionId, camera: side)
+                    return
+                }
+                relay(response.reply, id: id, sessionId: sessionId)
+                return
+            }
         } catch let error as BridgeError {
-            relay(TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
+            original = TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge")
+            decision = liteSwitch.record(.of(error), now: nowStamp)
         } catch {
-            relay(TalkResponse(text: "Bridge offline - Check PC is on", avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
+            original = TalkResponse(text: BridgeError.unreachable("").userMessage, avatarState: "sad", fallback: true, error: "bridge")
+            decision = liteSwitch.record(.unreachable, now: nowStamp)
+        }
+        switch decision {
+        case .answerInLite(let why): await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why, original: original)
+        case .showError(let message): relay(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
+        case .useBridgeReply: break
         }
     }
 
     private func answerText(id: String, sessionId: String, text: String) async {
+        if case .lite(let why) = await liteRoute() { await liteText(id: id, sessionId: sessionId, text: text, why: why); return }
+        let decision: TurnDecision
+        var original: TalkResponse?
         do {
-            relay(try await client().talk(TalkRequest(sessionId: sessionId, text: text, context: context())), id: id, sessionId: sessionId)
+            let reply = try await client().talk(TalkRequest(sessionId: sessionId, text: text, context: context()))
+            original = reply
+            decision = liteSwitch.record(.of(reply), now: nowStamp)
+            if case .useBridgeReply(let cameBack) = decision {
+                relay(reply, id: id, sessionId: sessionId)
+                if cameBack { liteCameBack() }
+                return
+            }
+        } catch let error as BridgeError {
+            original = TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge")
+            decision = liteSwitch.record(.of(error), now: nowStamp)
         } catch {
-            relay(TalkResponse(text: "Bridge offline - Check PC is on", avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
+            original = TalkResponse(text: BridgeError.unreachable("").userMessage, avatarState: "sad", fallback: true, error: "bridge")
+            decision = liteSwitch.record(.unreachable, now: nowStamp)
+        }
+        switch decision {
+        case .answerInLite(let why): await liteText(id: id, sessionId: sessionId, text: text, why: why, original: original)
+        case .showError(let message): relay(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
+        case .useBridgeReply: break
         }
     }
 
     /// Her reply to the Watch as talk_reply messages: the text with the first audio chunk, then the rest (spec 22.2, 22.3).
     /// AmikaCore ReplyRelay builds them and keeps them for one resend each.
-    private func relay(_ reply: TalkResponse, id: String, sessionId: String) {
-        chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date()))
-        let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970)
+    private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full) {
+        chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode))
+        lab.talkMark(id, "reply_sent")
+        defer { lab.talkRelayed(id) }
+        petReplied(mood: AvatarState(bridge: reply.avatarState),
+                   speakingFor: Double(reply.audio?.count ?? 0) / Double(AudioFormat.bytesPerSecond))
+        let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970, mode: mode)
         replyRelays.append((id, relay))
         if replyRelays.count > 4 { replyRelays.removeFirst() }
         for message in relay.messages { connectivity.send(.talkReply(message)) }
+    }
+
+    // MARK: - v1.5 Look by voice (AmikaCore SpokenRequest)
+
+    /// Her Look answer goes back as the Talk turn's reply, so the Watch shows and speaks it like any answer.
+    private func answerWithLook(id: String, sessionId: String, camera side: CameraSide) async {
+        // Spec 2.3: the camera only works while this app is in front.
+        guard UIApplication.shared.applicationState == .active else {
+            relay(TalkResponse(text: "Tap notification on phone to let Amika look", avatarState: "sad", fallback: true, error: "phone_locked"),
+                  id: id, sessionId: sessionId)
+            return
+        }
+        let answer = await lookNow(camera: side, source: .watchButton)
+        relay(TalkResponse(text: answer.description, avatarState: answer.error.isEmpty ? "talking" : "sad",
+                           fallback: !answer.error.isEmpty, error: answer.error), id: id, sessionId: sessionId)
+    }
+
+    // MARK: - v1.5 Quick Idea relay (#17)
+
+    let ideaRelay = IdeaRelay()
+
+    func flushIdeas() async {
+        guard !ideaRelay.outbox.isEmpty, let bridge = try? client() else { return }
+        await ideaRelay.flush(using: bridge)
+    }
+    // MARK: - Amika Lab (docs/LAB.md)
+
+    private func configureLab() {
+        connectivity.onLab = { [weak self] in self?.lab.handle($0) }
+        var ports = PhoneLabPorts()
+        ports.send = { [weak self] wire in self?.connectivity.sendLab(wire) }
+        ports.client = { [weak self] in
+            guard let self else { throw BridgeError.unreachable("gone") }
+            return try client()
+        }
+        ports.battery = {
+            let device = UIDevice.current
+            device.isBatteryMonitoringEnabled = true
+            guard device.batteryLevel >= 0 else { return nil }
+            return (Double(device.batteryLevel), device.batteryState == .charging || device.batteryState == .full)
+        }
+        ports.ask = { [weak self] text in await self?.labAsk(text) ?? "" }
+        lab.ports = ports
+    }
+
+    /// One typed question for the Lab's MCP step. Her reply is shown in the Lab only (not added to Chat or sent on).
+    private func labAsk(_ text: String) async -> String {
+        do {
+            return try await client().talk(TalkRequest(sessionId: "lab-\(UUID().uuidString)", text: text, context: context())).text
+        } catch let error as BridgeError {
+            return error.userMessage
+        } catch {
+            return ""
+        }
+    }
+
+    // MARK: - Amika Pet (pet piece; logic in Pet/PhonePet.swift)
+
+    /// Helper jobs and pending approvals, set by the jobs/approvals piece once it lands.
+    var petJobs = PetJobs()
+    var petApprovals = 0
+    /// The Watch Talk turn as the iPhone sees it (AmikaCore PetPhoneTurn).
+    var petPhone = PetPhoneTurn()
+    var petOutcome: PetOutcome?
+    var petClock = Date()
+    @ObservationIgnored var petReloadGuard = ComplicationReloadGuard()
+    @ObservationIgnored var petDigestAt = Date()
+    @ObservationIgnored var petActivity: Activity<AmikaPetAttributes>?
+    @ObservationIgnored var petActivityContent: PetActivityContent?
+}
+
+// MARK: - Lite Amika (docs/LITE.md)
+
+extension PhoneModel {
+    fileprivate var nowStamp: TimeInterval { Date().timeIntervalSince1970 }
+
+    /// Where this turn goes (AmikaCore LiteSwitch). Lite only when it can run on this iPhone (review B2); the way back
+    /// is a GET /health with a 3 s timeout, never the turn itself, which then gets the normal timeout (review B3).
+    fileprivate func liteRoute() async -> TurnRoute {
+        liteAvailability = lite.availability
+        let canRun = liteAvailability.isAvailable
+        let route = liteSwitch.route(now: nowStamp, liteCanRun: canRun)
+        guard case .probeHealthFirst(let timeout) = route else { return route }
+        let health = try? await client().withTimeout(timeout).health()
+        if liteSwitch.recordHealth(reachable: health != nil, openamika: health?.openamika, now: nowStamp) { liteCameBack() }
+        return liteSwitch.route(now: nowStamp, liteCanRun: canRun)
+    }
+
+    /// Chat banner and Settings "Now": lite only when she is really answering on this iPhone.
+    var showsLite: Bool { liteSwitch.showsLite(liteCanRun: liteAvailability.isAvailable) }
+
+    /// Fetched while the Bridge is up; the cached copy is what lite uses when it is not.
+    func refreshPersona() async {
+        guard nowStamp - personaFetchedAt >= 3600, let fresh = try? await client().personaSummary() else { return }
+        personaFetchedAt = nowStamp
+        persona = fresh
+        if let data = try? JSONEncoder().encode(fresh) { UserDefaults.standard.set(data, forKey: LiteKeys.persona) }
+    }
+
+    fileprivate static func loadPersona() -> PersonaSummary {
+        guard let data = UserDefaults.standard.data(forKey: LiteKeys.persona),
+              let saved = try? JSONDecoder().decode(PersonaSummary.self, from: data) else { return .neutral }
+        return saved
+    }
+
+    fileprivate static func loadLiteHistory() -> LiteHistory {
+        guard let data = UserDefaults.standard.data(forKey: LiteKeys.history),
+              let saved = try? JSONDecoder().decode(LiteHistory.self, from: data) else { return LiteHistory() }
+        return saved
+    }
+
+    private func saveLiteHistory() {
+        if let data = try? JSONEncoder().encode(liteHistory) { UserDefaults.standard.set(data, forKey: LiteKeys.history) }
+    }
+
+    private func liteContext() -> LiteContext {
+        let talk = context()
+        return LiteContext(time: talk.time, device: talk.device, quietHours: talk.quietHours,
+                           healthContextEnabled: settings.healthContext,  // spec 2.7: no health values unless this is on
+                           digestSummary: digest?.summary, digestAge: digest.map { "as of \($0.timestamp)" },
+                           lastLookDescription: lastLook?.text)
+    }
+
+    fileprivate func liteAudio(id: String, sessionId: String, pcm: Data, why: LiteReason, original: TalkResponse? = nil) async {
+        guard lite.availability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why, original: original) }
+        do {
+            let heard = try await LiteListener.transcribe(pcm)
+            chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: .lite))  // typed turns: handle(.textRequest) adds it
+            await liteText(id: id, sessionId: sessionId, text: heard, why: why, original: original)
+        } catch LiteError.speechUnavailable {
+            relay(TalkResponse(text: LiteText.speechOff, avatarState: "sad", fallback: true, error: "speech_off"), id: id,
+                  sessionId: sessionId, mode: .lite)
+        } catch {
+            relay(TalkResponse(text: LiteText.didNotHear, avatarState: "idle", fallback: true, error: "stt_empty"), id: id,
+                  sessionId: sessionId, mode: .lite)
+        }
+    }
+
+    fileprivate func liteText(id: String, sessionId: String, text: String, why: LiteReason, original: TalkResponse? = nil) async {
+        liteAvailability = lite.availability
+        guard liteAvailability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why, original: original) }
+        liteDraft = ""
+        do {
+            let answer = try await lite.reply(to: text, sessionId: sessionId, persona: persona, context: liteContext()) { [weak self] partial in
+                self?.liteDraft = partial
+            }
+            liteDraft = ""
+            relay(.lite(answer), id: id, sessionId: sessionId, mode: .lite)
+            liteHistory.append(LiteTurn(sessionId: sessionId, user: text, amika: answer, at: ISO8601.string(Date(), timeZone: .current)))
+            saveLiteHistory()
+        } catch LiteError.refused {
+            liteDraft = ""
+            relay(.lite(LiteText.refused), id: id, sessionId: sessionId, mode: .lite)
+        } catch {
+            liteDraft = ""
+            liteUnavailable(id: id, sessionId: sessionId, why: why, original: original)
+        }
+    }
+
+    /// Lite can't answer on this iPhone: the Watch gets exactly what it got before Lite Amika (the Bridge's own
+    /// fallback reply, or the error's text), so nothing is worse. One decision about "down": ErrorMatrix's.
+    private func liteUnavailable(id: String, sessionId: String, why: LiteReason, original: TalkResponse?) {
+        relay(original ?? TalkResponse(text: why.fallbackText, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
+    }
+
+    /// The Bridge answered again: lite turns go to its chat history (POST /chat/history), and back in the queue if
+    /// that fails, for the next time.
+    fileprivate func liteCameBack() {
+        lite.reset()
+        liteDraft = ""
+        Task { await uploadLiteHistory() }
+    }
+
+    func uploadLiteHistory() async {
+        let turns = liteHistory.drain()
+        guard !turns.isEmpty else { return }
+        saveLiteHistory()
+        do {
+            _ = try await client().addLiteHistory(turns)
+        } catch {
+            liteHistory.restore(turns)
+            saveLiteHistory()
+        }
+    }
+
+    /// Settings > Lite Amika > Delete Lite Data (after a confirmation). The iPhone's Delete All, when it lands, must
+    /// call this too, or his lite words would survive it and be uploaded again.
+    func wipeLite() {
+        liteHistory.wipe()
+        saveLiteHistory()
+        persona = .neutral
+        UserDefaults.standard.removeObject(forKey: LiteKeys.persona)
+        lite.reset()
+    }
+
+    /// -AmikaUITest -AmikaSeedLite: one lite exchange in Chat, so the UI test can see the label.
+    fileprivate func seedLiteForUITest() {
+        chat.append(ChatLine(fromAmika: false, text: "Are you there?", at: Date(), mode: .lite))
+        chat.append(ChatLine(fromAmika: true, text: "I'm here, the short version of me. Your PC is asleep.", at: Date(), mode: .lite))
+    }
+}
+
+private enum LiteKeys {
+    static let persona = "amika.lite.persona"
+    static let history = "amika.lite.history"
+}
+
+// MARK: - Pair by QR and Demo Mode (docs/V15_DESIGN.md section 4, spec 16.2)
+
+extension PhoneModel {
+    /// Saves what pairing gave: the URL that answered, the key in the Keychain; pushes settings to the Watch
+    /// (saveConnection does), then checks the connection.
+    func applyPairing(_ result: PairingResult) async {
+        bridgeURL = result.bridgeURL.absoluteString
+        apiKey = result.apiKey
+        saveConnection()
+        await testConnection()
+    }
+
+    /// Spec 16.2, AmikaCore DemoMode: no key yet, or the Bridge can't be reached and there is no real digest.
+    var isDemoMode: Bool {
+        let reachable: Bool? = bridgeStatus == "Not checked" ? nil : bridgeStatus.hasPrefix("Connected")
+        return DemoMode.shouldUse(bridgeConfigured: !apiKey.isEmpty, bridgeReachable: reachable, hasRealDigest: digest != nil)
+    }
+}
+
+// MARK: - Always Listening (D-007)
+
+extension PhoneModel {
+    var listening: PhoneListening { .shared }
+
+    func wireAlwaysListening() {
+        let listening = PhoneListening.shared
+        listening.settingsProvider = { [weak self] in self?.settings ?? AmikaSettings() }
+        listening.watchReachable = { [weak self] in self?.connectivity.watchReachable ?? false }
+        listening.sendToWatch = { [weak self] message in self?.connectivity.send(message) }
+        listening.answer = { [weak self] pcm in await self?.answerWakeOnPhone(pcm: pcm) }
+        listening.start()
+    }
+
+    /// The consent screen's "Turn On". Returns false (and leaves the switch off) when a permission is missing.
+    func turnOnAlwaysListening() async -> Bool {
+        guard await PhoneListening.shared.grantConsent() else { return false }
+        settings.alwaysListening = true
+        pushSettings()
+        return true
+    }
+
+    /// No Watch nearby: the iPhone heard the wake phrase and the request after it. Same Bridge call as a Watch turn.
+    func answerWakeOnPhone(pcm: Data) async -> TalkResponse? {
+        do {
+            var context = context()
+            context.device = "phone"  // the user is talking to the iPhone, not the Watch (review N8)
+            let response = try await client().audio(AudioRequest(sessionId: UUID().uuidString, pcm: pcm, context: context))
+            if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
+            chat.append(ChatLine(fromAmika: true, text: response.reply.text, at: Date()))
+            return response.reply
+        } catch let error as BridgeError {
+            chat.append(ChatLine(fromAmika: true, text: error.userMessage, at: Date()))
+            return TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge")
+        } catch {
+            return TalkResponse(text: "Bridge offline - Check PC is on", avatarState: "sad", fallback: true, error: "bridge")
+        }
     }
 }

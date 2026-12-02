@@ -218,3 +218,26 @@ public enum WAV {
     private static func le32(_ v: UInt32) -> Data { withUnsafeBytes(of: v.littleEndian) { Data($0) } }
     private static func le16(_ v: UInt16) -> Data { withUnsafeBytes(of: v.littleEndian) { Data($0) } }
 }
+
+/// The Watch's copy of the voice chunks it sent this turn, so a `chunk_missing` from the iPhone is answered with
+/// the same chunk. The last chunk keeps `is_final` and its total when resent; without them the iPhone waits its
+/// 5 s for an end it already had (docs/PERF.md).
+public struct SentVoiceChunks: Sendable {
+    private var chunks: [Int: Data] = [:]
+    public private(set) var finalIndex: Int?
+
+    public init() {}
+
+    public mutating func record(index: Int, data: Data, isFinal: Bool) {
+        chunks[index] = data
+        if isFinal { finalIndex = index }
+    }
+
+    /// The chunk to send again for `index`, or nil when it was never sent.
+    public func resend(index: Int, id: String, sessionId: String, timestamp: TimeInterval, context: WatchContext) -> TalkChunk? {
+        guard let data = chunks[index] else { return nil }
+        let isFinal = index == finalIndex
+        return TalkChunk(id: id, sessionId: sessionId, audioData: data, chunkIndex: index, totalChunks: isFinal ? index + 1 : -1,
+                         isFinal: isFinal, timestamp: timestamp, context: context)
+    }
+}

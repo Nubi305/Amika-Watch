@@ -13,7 +13,7 @@ The user's standing rules (memory/rules.md; the session-start brief repeats them
 - R-004 Work only on your branch claude/v15-heart. Never push to main or any other branch. Never force-push.
 - R-005 Don't change context-librarian (the tool in .context-librarian/). When it gets something wrong, record it with `node .context-librarian/cli.mjs flag <what happened>` and keep going.
 - R-006 Ask the user only when a decision is theirs. Otherwise decide, and put what you chose and why in your report.
-Decisions already made by the user: D-005 (free Apple ID: no APNs/PushKit/CallKit yet; Bark self-hosted/public/off), D-006 (code-drawn vector Amika, no image generation), D-07 (Swift logic in AmikaCore tested on Linux; app code judged by macOS CI).
+Decisions already made by the user: D-005 (free Apple ID: no APNs/PushKit/CallKit yet; Bark self-hosted/public/off), D-007 (Always Listening switch), D-008/D-009 (Amika's art is generated privately in the likeness the user chose; no image, reference photo or description of a real person is ever committed, passed to an agent or written in a note: the apps load the private asset catalog when present and fall back to the drawn placeholder), D-07/D-019 (Swift logic in AmikaCore tested on Linux; app code judged by macOS CI, which counts as the user's Mac). Read docs/DECISIONS.md for the rest (D-01..D-25).
 
 Environment: the setup script should have installed Swift 6.2.4 at /opt/swift and the Bridge venv at amika-watch-bridge/.venv. If not: `cd amika-watch-bridge && python3 -m venv .venv && .venv/bin/pip install -q -r requirements-dev.txt`; Swift from download.swift.org (verify the .sig with https://www.swift.org/keys/all-keys.asc fetched with curl --compressed). No Xcode here.
 
@@ -27,7 +27,7 @@ Ownership: you own AmikaCore Moments.swift (trigger rules: sustained high heart 
 
 When done (or when blocked and you have done all you can): make sure your branch is pushed and CI's result is known, then send ONE message to the lead with the claude-code-remote send_message tool (session_id session_01E2Fzvjg9MPV57DYBrUApSA) containing: branch, final commit, pytest and swift test counts, the CI run id and result, decisions (what, why, rejected), what is not measured, open issues. Do not open a pull request.
 
-BASE NOTE: the base app code compiles and passes its UI tests on macOS CI; main moves only to fully green CI commits (D-010). Merge claude/epic-brown-wgr4lg before each CI round (merge, never rebase). Many sessions build in parallel (approvals, pairing, pet, watch interaction, always listening, lab, perf; the lead's M3-M6 agents; later streaming, alerts). Use their pieces once merged; never build a second copy.
+BASE NOTE: claude/epic-brown-wgr4lg already holds, merged and tested: M3 AmikaCore logic (complication timeline, hourly notification plan, error matrix, onboarding, accessibility text, background refresh planner), M4 live OpenAmika client (chat history, Server-Timing, emotion), M5 Gmail/Outlook triage, M6/M7 operations (settings, health context, avatar state, feedback, Delete All, backups, Bonjour, keys, /debug), and the v1.5 pieces approvals/jobs, Lite Amika, Amika Lab, the design system (AmikaPalette/AmikaType/AmikaSpacing, Banner, StatusChip, EmptyState, ListScreenState) and the art pipeline. Being merged now: hourly, Always Listening, QR pairing, Amika Pet, Watch interaction (talk modes, Quick Ideas), perf (chunk relay, PlaybackBuffer). Use them; never build a second copy. Merge claude/epic-brown-wgr4lg before each CI round (`git fetch origin claude/epic-brown-wgr4lg && git merge --no-edit FETCH_HEAD`, never rebase). Each Watch/iPhone screen you add must pass the accessibility audit in CI.
 
 PIECE SPECIFICS:
 Musts: (1) Never medical advice: the stress check-in says what it noticed ('your heart rate has been high for a while and you've been still') and offers breathing; it never diagnoses, and it shows the spec 16.15 health disclaimer once. (2) Every moment has its own toggle (default: morning on, stress check-in on, bedtime on) and respects quiet hours, Focus, workouts (no stress check-in during a workout) and the 2-per-day cap, tested with injected clocks across midnight and DST. (3) Breathing works with Voice off (haptics + visuals only) and with Reduce Motion (no animation, haptics stay). (4) Health data stays on the user's devices and Bridge (spec 2.7). (5) UI tests: the breathing view runs a shortened session in -AmikaUITest mode; screenshots attached.
@@ -35,3 +35,17 @@ Musts: (1) Never medical advice: the stress check-in says what it noticed ('your
 ADDED FROM THE SPEC AUDIT (you own these too): HealthKit app code was in no brief. Own Watch HealthKitManager.swift: authorization for exactly the spec 17.8 types (heart rate, steps, active energy, workouts, optional sleep), denial handled with no crash and no re-prompting, sampling per AmikaCore HealthSamplingPolicy (from the lead's M3 merge), workout start/end detection, background delivery at most hourly, health_update to the iPhone and on to the Bridge's /health-context only when Health Context is on (spec 2.7); add NSHealth* strings to the iPhone Info.plist too (spec 17.1) and the HealthKit entitlement (allowed on a free Apple ID per F-listening-01).
 
 Decision numbering: don't add numbered entries to docs/DECISIONS.md; list decisions in your report and the lead assigns IDs at merge.
+
+ADDED BEFORE LAUNCH (scheduling and caps; overrides anything above that conflicts):
+- The alerts session (branch claude/v15-alerts, started at the same time as you) owns bridge/scheduler.py (scheduled
+  tasks, quiet hours, the proactive cap of 2 per day) and every iPhone notification category. Do not write your own
+  timer loop, cron or background task, and do not register notification categories.
+- Expose your timed work as plain functions that take `now` (for example journal.run_nightly(ctx, now),
+  moments.morning_brief(ctx, now)), tested with an injected clock across midnight and DST. Register them as built-in
+  tasks through the scheduler's API (docs/V15_DESIGN.md section 6). Agree the exact call with the alerts session with
+  the claude-code-remote send_message tool (list_sessions shows its id; its title is "Amika v1.5: alerts"). Until its
+  branch is merged into claude/epic-brown-wgr4lg, your functions are called from tests only. Merge the lead again once it lands.
+- One proactive cap: the scheduler's counter is the only one. Anything proactive you send asks it first; never keep a
+  second count.
+- Anything you show on a Watch or iPhone screen must pass the CI accessibility audits (the design session is fixing
+  the app-wide Dynamic Type issue now; use its AmikaType/amikaFont and components).
