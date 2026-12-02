@@ -31,3 +31,17 @@ BASE NOTE: claude/epic-brown-wgr4lg already holds, merged and tested: M3 AmikaCo
 
 PIECE SPECIFICS:
 Musts: (1) Local only: Ollama for text, the user's own ComfyUI for images; nothing leaves the user's network (rule R-001 and spec 2.7). (2) Likeness privacy (decision D-009): if a postcard would show Amika, it uses the art pipeline's private reference on the PC; no image of a real person ever enters the repository, fixtures or logs. (3) Content of entries never in logs; entries purge per the user's retention setting (default 1 year, Delete All removes them). (4) The journal summarizes what happened; it never invents events: test with seeded days that every sentence's facts come from the seeded inputs (a fake LLM that echoes structured facts makes this checkable). (5) UI test: the Journal tab shows a seeded entry; screenshots attached.
+
+ADDED BEFORE LAUNCH (scheduling and caps; overrides anything above that conflicts):
+- The alerts session (branch claude/v15-alerts, started at the same time as you) owns bridge/scheduler.py (scheduled
+  tasks, quiet hours, the proactive cap of 2 per day) and every iPhone notification category. Do not write your own
+  timer loop, cron or background task, and do not register notification categories.
+- Expose your timed work as plain functions that take `now` (for example journal.run_nightly(ctx, now),
+  moments.morning_brief(ctx, now)), tested with an injected clock across midnight and DST. Register them as built-in
+  tasks through the scheduler's API (docs/V15_DESIGN.md section 6). Agree the exact call with the alerts session with
+  the claude-code-remote send_message tool (list_sessions shows its id; its title is "Amika v1.5: alerts"). Until its
+  branch is merged into claude/epic-brown-wgr4lg, your functions are called from tests only. Merge the lead again once it lands.
+- One proactive cap: the scheduler's counter is the only one. Anything proactive you send asks it first; never keep a
+  second count.
+- Anything you show on a Watch or iPhone screen must pass the CI accessibility audits (the design session is fixing
+  the app-wide Dynamic Type issue now; use its AmikaType/amikaFont and components).
