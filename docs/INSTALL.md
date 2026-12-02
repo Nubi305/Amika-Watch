@@ -35,6 +35,7 @@ real Windows account with a Microsoft-account password, the resideload agent fir
    (never Public). Say yes in an Administrator PowerShell, or run the command it prints there later. Your home Wi-Fi
    must be a Private network in Windows. Mac: the installer prints the one manual step (System Settings > Network >
    Firewall > Options > add the Python it names > Allow incoming connections). Never forward the port on your router.
+   Away from home: Tailscale (optional, next to "Upkeep" below), never a router port.
 7. **Build the apps once** on the Mac: `docs/BUILD_ON_MAC.md` (Xcode, `xcodegen`), or straight to step 8.
 8. **Put the apps on the iPhone and Watch** (free Apple ID, lasts 7 days): from the repo folder on the Mac, with the
    iPhone connected and unlocked:
@@ -86,6 +87,37 @@ older NSSM service from before.
 own event loop: when it has not run for `WATCHDOG_STALL_S` seconds (default 60, `0` turns it off) it logs
 `watchdog_stall` and exits with code 3, and start-bridge.bat (retries every code but 2, five times), launchd
 (`KeepAlive`), systemd (`Restart=on-failure`) or WinSW (`onfailure`) starts a fresh one.
+
+## Away from home: Tailscale (optional)
+
+At home the iPhone talks to the Bridge over your Wi-Fi. To reach it from anywhere else, Amika uses Tailscale (D-34):
+a private network between your own devices, never open to the internet. The installer **never installs Tailscale**
+and never makes an account for you.
+
+1. Make a free Tailscale account yourself at <https://tailscale.com> (the free Personal plan; sign in with Google,
+   Microsoft, Apple or GitHub). Tailscale, not Amika, holds that account.
+2. Install Tailscale on the PC (or Mac) that runs the Bridge and on the iPhone, and sign in to the **same** account
+   on both. Turn on MagicDNS and HTTPS Certificates once: <https://login.tailscale.com/admin/dns>.
+3. Run the installer again with the Tailscale step: `.\install.ps1 -Tailscale` (Windows) or `./install.sh --tailscale`.
+   It runs `tailscale serve --bg 8000` (your `BRIDGE_PORT`) and writes `TAILSCALE_URL=https://<pc>.<tailnet>.ts.net`
+   into `.env` (an existing value is kept), then restarts the Bridge if it was running.
+4. Pair again (step 9): the QR now offers the LAN address first and the tailnet address after it. The iPhone tries
+   them in that order.
+
+Why `tailscale serve` and not `tailscale cert`: the iPhone talks plain HTTP only to LAN addresses (spec 16.13), so the
+tailnet address must be HTTPS. The Bridge has no TLS of its own (`uvicorn.run` without certificates in main.py).
+`tailscale cert` would add a certificate and key for the Bridge to load, which you would renew and restart by hand
+(they are Let's Encrypt certificates, which expire after 90 days). `tailscale serve` handles HTTPS inside Tailscale,
+renews its certificate itself, and passes requests to `http://127.0.0.1:8000`. It also tells the Bridge who is asking:
+it sets `X-Forwarded-For` to the caller's tailnet address (Tailscale's source: `ipn/ipnlocal/serve.go`), which the
+Bridge trusts only from 127.0.0.1, so the LAN-only guard still judges the real caller. It allows
+`100.64.0.0/10` and `fd7a:115c:a1e0::/48` and refuses a public address, for example one arriving through Tailscale
+Funnel. The pairing page (`/pair`) is never served through it. See it: `tailscale serve status`. Turn it off:
+`tailscale serve --https=443 off`, and empty `TAILSCALE_URL` in `.env`.
+
+**Not measured** until it runs on your machine and iPhone: the `tailscale serve` run itself, the first-time HTTPS
+prompt, and the iPhone reaching the Bridge over cellular. Only the installer's logic is tested here, against a fake
+`tailscale`, along with the address checks.
 
 ## Re-signing every 7 days
 
@@ -162,6 +194,8 @@ Every message the scripts print starts with `PROBLEM` and says what to do; here 
 | `The Bridge did not answer on /health.` | Its own message says why: Windows, the minimized "Amika Bridge" window (or `%APPDATA%\AmikaBridge\logs\bridge.log`); Mac, `~/Library/Logs/AmikaBridge/launchd.log`; Linux, `journalctl --user -u amika-bridge`. A bad `.env` lists every problem at once. |
 | `The backup failed, so nothing was updated.` | `--upgrade` / `-Upgrade` backs up before `git pull`. Fix what backup.sh / backup.bat said (disk full, `BACKUP_DIR` not writable), then upgrade again. |
 | `git pull failed` | Local changes in the clone (`git status`; keep `.env`, it is not tracked) or no network. Nothing else was changed. |
+| `Tailscale was not set up` | Only with `--tailscale` / `-Tailscale`; the lines above it say why. **not connected (NeedsLogin / Stopped)**: open Tailscale, sign in, turn it on. **no MagicDNS name**: turn on MagicDNS at login.tailscale.com/admin/dns. **tailscale serve failed**: on Linux, `sudo tailscale set --operator=$USER` once; elsewhere follow the link it printed to turn on HTTPS. **BRIDGE_HOST is ...**: set `BRIDGE_HOST=0.0.0.0` (serve connects to 127.0.0.1). The Bridge still works at home meanwhile. |
+| `not set  Tailscale is not installed` | Not a problem: Tailscale is optional. "Away from home" above says how to add it. |
 | `The folder path contains a pipe or an ampersand character` | Mac/Linux only: move the clone to a folder whose path has neither. |
 | `A Windows service needs an Administrator prompt` | Only with `-Service`: open PowerShell with "Run as administrator", or drop `-Service` for the Startup shortcut. |
 | `An older AmikaBridge service (NSSM) is installed` | Run `.\uninstall.ps1` in the Administrator prompt (it removes the NSSM service), then `.\install.ps1 -Service`. |

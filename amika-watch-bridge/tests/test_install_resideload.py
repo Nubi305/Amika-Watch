@@ -213,3 +213,12 @@ def test_remove_agent_unloads_and_deletes_it_and_is_safe_twice(mac):
 def test_no_team_id_or_prefix_of_the_user_is_committed_in_the_agent_template():
     text = (ROOT / "resideload.sh").read_text()
     assert "<key>AMIKA_TEAM_ID</key><string>$(xml \"$TEAM\")</string>" in text  # filled in on the user's Mac only
+
+
+def test_install_agent_works_before_xcode_is_installed_but_says_runs_will_stop(mac):
+    fake(mac["bin"], "xcodebuild", "exit 1")
+    result = run(mac, "--install-agent")
+    assert result.returncode == 0, result.stderr
+    assert "Xcode is missing" in result.stderr and "each run will stop" in result.stdout
+    assert agent_plist(mac).exists()
+    assert run(mac, "--install-agent", AMIKA_RESIDELOAD_OS="Linux").returncode == 1  # not a Mac: no agent

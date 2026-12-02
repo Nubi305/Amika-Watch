@@ -5,6 +5,7 @@
 #   ./install.sh --upgrade       backup first (backup.sh), git pull, uv sync --locked, restart
 #   ./install.sh --yes           no questions (CI); --no-autostart  skip the login item; --no-start  do not start it
 #   ./install.sh --skip-checks   do not knock on OpenAmika's and Ollama's ports
+#   ./install.sh --tailscale     away from home (optional): tailscale serve over HTTPS + TAILSCALE_URL (never installs it)
 #
 # What it does: downloads uv (a pinned release, SHA-256 checked, into .tools/), lets uv install Python and build .venv
 # exactly as uv.lock says (every package hash-checked), writes .env from .env.example
@@ -19,7 +20,7 @@ umask 077
 HERE=$(cd "$(dirname "$0")" && pwd)
 LABEL=com.amika.bridge
 UNIT=amika-bridge.service
-UPGRADE=0 AUTOSTART=1 START=1 SKIP_CHECKS=""
+UPGRADE=0 AUTOSTART=1 START=1 SKIP_CHECKS="" TAILSCALE=0
 for arg in "$@"; do
     case "$arg" in
         --upgrade) UPGRADE=1 ;;
@@ -27,7 +28,8 @@ for arg in "$@"; do
         --no-autostart) AUTOSTART=0 ;;
         --no-start) START=0 ;;
         --skip-checks) SKIP_CHECKS=--skip-checks ;;
-        -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --tailscale) TAILSCALE=1 ;;
+        -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $arg (see ./install.sh --help)" >&2; exit 1 ;;
     esac
 done
@@ -222,6 +224,18 @@ step ".env"
 step "Port"
 "$VENV_PY" "$HELPER" port "$HERE" || exit 2
 
+# ------------------------------------------------------------------ 4b. Tailscale (optional, D-34; never installed by us)
+step "Tailscale (optional: Amika away from home)"
+ENV_BEFORE=$(cksum < "$HERE/.env")
+if [ "$TAILSCALE" = 1 ]; then
+    "$VENV_PY" "$HELPER" tailscale "$HERE" --setup \
+        || fail "Tailscale was not set up (see above). The Bridge still works at home; run ./install.sh --tailscale again when fixed."
+else
+    "$VENV_PY" "$HELPER" tailscale "$HERE"
+fi
+ENV_CHANGED=0
+[ "$(cksum < "$HERE/.env")" = "$ENV_BEFORE" ] || ENV_CHANGED=1
+
 # ------------------------------------------------------------------ 5. autostart + start
 AUTOSTART_CHANGED=0
 step "Start at login"
@@ -229,7 +243,7 @@ if [ "$AUTOSTART" = 1 ]; then register_autostart; else say "skipped  (--no-autos
 
 if [ "$START" = 1 ]; then
     step "Start"
-    if [ "$UPGRADE" = 1 ] || [ "$AUTOSTART_CHANGED" = 1 ]; then
+    if [ "$UPGRADE" = 1 ] || [ "$AUTOSTART_CHANGED" = 1 ] || { [ "$ENV_CHANGED" = 1 ] && bridge_running; }; then
         start_bridge restart
         say "ok       Bridge (re)started"
     elif bridge_running; then

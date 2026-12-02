@@ -6,6 +6,7 @@ is tested once with pytest. Standard library only: it runs with the venv's Pytho
     python install_helper.py checks   <bridge_dir>   OpenAmika's four services and Ollama: ok / missing / not checked
     python install_helper.py wait     <bridge_dir> [seconds]     wait until /health answers 200
     python install_helper.py pair     <bridge_dir>   print the pairing QR (/pair.txt), else the address and the key
+    python install_helper.py tailscale <bridge_dir> [--setup]   is Tailscale here? --setup: tailscale serve + TAILSCALE_URL
 
 Exit codes: 0 ok; 1 a step failed; 3 the port is taken by another program (`port`).
 It never downloads a model and never calls anything off this PC (R-001): the checks only knock on local ports.
@@ -358,6 +359,112 @@ def print_pairing(bridge_dir: Path, out=None, get=http_get, ip=lan_ip) -> str:
 
 # ---------------------------------------------------------------- main
 
+# ---------------------------------------------------------------- Tailscale (D-34: access away from home)
+# Optional. It never installs Tailscale. The Bridge speaks plain HTTP, and the iPhone sends plain HTTP only to LAN
+# addresses (spec 16.13), so the tailnet address must be HTTPS: `tailscale serve --bg <port>` terminates TLS in
+# Tailscale itself (its own certificate, renewed by Tailscale) and proxies to http://127.0.0.1:<port>. It sets
+# X-Forwarded-For to the caller's tailnet address (100.64.0.0/10), which uvicorn trusts from 127.0.0.1 only, so the
+# LAN-only guard sees the real caller (and refuses a public one, e.g. through Funnel).
+
+TAILSCALE_SIGNUP = "https://tailscale.com"
+TAILSCALE_DNS_ADMIN = "https://login.tailscale.com/admin/dns"
+
+
+def find_tailscale(which=shutil.which, exists=os.path.exists) -> str | None:
+    if os.environ.get("AMIKA_TAILSCALE"):  # tests
+        return os.environ["AMIKA_TAILSCALE"]
+    found = which("tailscale")
+    if found:
+        return found
+    for path in ("/Applications/Tailscale.app/Contents/MacOS/Tailscale",
+                 os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Tailscale", "tailscale.exe")):
+        if exists(path):
+            return path
+    return None
+
+
+def tailscale_state(exe: str, run=subprocess.run) -> dict:
+    try:
+        result = run([exe, "status", "--json"], capture_output=True, text=True, timeout=20)
+        return json.loads(result.stdout or "{}") if result.stdout else {"BackendState": "NotRunning"}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {"BackendState": "NotRunning"}
+
+
+def set_env_value(path: Path, name: str, value: str) -> str:
+    """Sets NAME=value in .env when it is missing or empty: "set", "same", or "kept" (another value is never replaced)."""
+    text = path.read_text(encoding="utf-8")
+    current = read_env(path).get(name, "")
+    if current == value:
+        return "same"
+    if current:
+        return "kept"
+    pattern = re.compile(rf"^[ \t]*{re.escape(name)}[ \t]*=.*$", re.M)
+    if pattern.search(text):
+        text = pattern.sub(f"{name}={value}", text, count=1)
+    else:
+        text = text.rstrip("\n") + f"\n{name}={value}\n"
+    _write_private(path, text)
+    return "set"
+
+
+def tailscale_step(bridge_dir: Path, setup: bool, out=None, run=subprocess.run, which=shutil.which,
+                   exists=os.path.exists) -> int:
+    say = lambda text: print(text, file=out or sys.stdout)  # noqa: E731
+    exe = find_tailscale(which, exists)
+    if not exe:
+        say("not set  Tailscale is not installed (optional: Amika away from home, D-34). Nothing was installed.")
+        say(f"         It is free: make your own account at {TAILSCALE_SIGNUP}, install Tailscale on this computer and")
+        say("         on the iPhone, sign in to the same account on both, then run the installer again with --tailscale")
+        say("         (Windows: -Tailscale). docs/INSTALL.md, \"Away from home\".")
+        return 0
+    state = tailscale_state(exe, run)
+    backend = state.get("BackendState", "")
+    if backend != "Running":
+        say(f"not set  Tailscale is installed but not connected ({backend or 'unknown'}): open Tailscale, sign in, turn it on,")
+        say("         then run the installer again with --tailscale (Windows: -Tailscale).")
+        return 1 if setup else 0
+    name = ((state.get("Self") or {}).get("DNSName") or "").rstrip(".")
+    if not name:
+        say(f"not set  Tailscale has no MagicDNS name for this computer. Turn on MagicDNS: {TAILSCALE_DNS_ADMIN}")
+        return 1 if setup else 0
+    url = f"https://{name}"
+    env_path = bridge_dir / ".env"
+    env = read_env(env_path)
+    port = bridge_port(env)
+    if not state.get("CertDomains"):
+        say(f"note     HTTPS certificates are not on for your tailnet yet: {TAILSCALE_DNS_ADMIN} > HTTPS Certificates >")
+        say("         Enable (tailscale serve may also offer a link to do it the first time).")
+    command = f"tailscale serve --bg {port}"
+    if not setup:
+        if env.get("TAILSCALE_URL") == url:
+            say(f"ok       TAILSCALE_URL={url} (served by: {command}; check with: tailscale serve status)")
+        else:
+            say(f"not set  Tailscale is on ({name}). To reach the Bridge away from home over HTTPS, run the installer")
+            say(f"         again with --tailscale (Windows: -Tailscale). It runs  {command}  and sets TAILSCALE_URL={url}")
+        return 0
+    if env.get("BRIDGE_HOST", "0.0.0.0") not in ("0.0.0.0", "127.0.0.1", "::", "localhost", ""):
+        say(f"PROBLEM  tailscale serve proxies to 127.0.0.1:{port}, but BRIDGE_HOST is {env['BRIDGE_HOST']}. Set BRIDGE_HOST=0.0.0.0 in .env.")
+        return 1
+    try:
+        result = run([exe, "serve", "--bg", str(port)], timeout=300)  # its own output (and any link) goes to the console
+        code = result.returncode
+    except (OSError, subprocess.SubprocessError) as error:
+        say(f"PROBLEM  tailscale serve could not run: {error}")
+        return 1
+    if code != 0:
+        say("PROBLEM  tailscale serve failed (see above). On Linux it may need: sudo tailscale set --operator=$USER")
+        return 1
+    outcome = set_env_value(env_path, "TAILSCALE_URL", url)
+    if outcome == "kept":
+        say(f"note     .env already has TAILSCALE_URL={env['TAILSCALE_URL']}; kept it (this computer is {url}).")
+    else:
+        say(f"ok       {url} serves the Bridge on your tailnet (HTTPS by Tailscale); TAILSCALE_URL set in .env")
+    say("         The pairing QR now offers it after the LAN address. Restart the Bridge if it was running.")
+    say("         Turn it off: tailscale serve --https=443 off")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     for stream in (sys.stdout, sys.stderr):
         try:
@@ -386,6 +493,8 @@ def main(argv: list[str]) -> int:
     if command == "pair":
         print_pairing(bridge_dir)
         return 0
+    if command == "tailscale":
+        return tailscale_step(bridge_dir, setup="--setup" in rest)
     print(__doc__, file=sys.stderr)
     return 1
 

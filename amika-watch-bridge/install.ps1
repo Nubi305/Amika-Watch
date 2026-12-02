@@ -10,6 +10,8 @@
   .\install.ps1 -Service        run the Bridge as a Windows service (WinSW 2.14.2, pinned and SHA-256 checked) under
                                 your own Windows account, not LocalSystem: it asks for your Windows password once
                                 (Administrator prompt). Default: a shortcut to start-bridge.bat in the Startup folder.
+  .\install.ps1 -Tailscale      away from home (optional): tailscale serve over HTTPS + TAILSCALE_URL in .env.
+                                It never installs Tailscale; without -Tailscale it only says whether it is there.
   .\install.ps1 -NoAutostart -NoStart -SkipChecks
 
   It downloads uv (one pinned release, SHA-256 checked, into .tools\), lets uv install Python and build .venv exactly
@@ -29,7 +31,8 @@ param(
     [string]$ServiceUser = "$env:USERDOMAIN\$env:USERNAME",
     [switch]$NoAutostart,
     [switch]$NoStart,
-    [switch]$SkipChecks
+    [switch]$SkipChecks,
+    [switch]$Tailscale
 )
 Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
@@ -212,6 +215,18 @@ if ((Invoke-Helper @('env', $Here)) -ne 0) { Fail 'Could not write .env (see abo
 Step 'Port'
 if ((Invoke-Helper @('port', $Here)) -ne 0) { exit 2 }
 
+# ------------------------------------------------------------------ 4b. Tailscale (optional, D-34; never installed by us)
+Step 'Tailscale (optional: Amika away from home)'
+$envBefore = (Get-FileHash (Join-Path $Here '.env')).Hash
+if ($Tailscale) {
+    if ((Invoke-Helper @('tailscale', $Here, '--setup')) -ne 0) {
+        Fail 'Tailscale was not set up (see above). The Bridge still works at home; run .\install.ps1 -Tailscale again when fixed.'
+    }
+} else {
+    Invoke-Helper @('tailscale', $Here) | Out-Null
+}
+$envChanged = ((Get-FileHash (Join-Path $Here '.env')).Hash -ne $envBefore)
+
 # ------------------------------------------------------------------ 5. autostart
 Step 'Start at login'
 if ($NoAutostart) {
@@ -275,7 +290,12 @@ if ($NoAutostart) {
 # ------------------------------------------------------------------ 6. start
 if (-not $NoStart) {
     Step 'Start'
-    if ((Invoke-Helper @('wait', $Here, '0')) -eq 0) {
+    $running = ((Invoke-Helper @('wait', $Here, '0')) -eq 0)
+    if ($running -and $envChanged) {
+        Stop-Bridge  # .env changed (TAILSCALE_URL): start it again so it reads it
+        $running = $false
+    }
+    if ($running) {
         Say 'ok       the Bridge is already running'
     } else {
         Start-Bridge

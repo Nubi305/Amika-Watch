@@ -294,7 +294,7 @@ jobs:
           Set-Location $work
           # A plain local user stands in for "your own account": it gets read access to the clone, .env and uv's
           # Python, and write access where the Bridge writes (bridge.db, logs).
-          $pw = 'Am1!' + [guid]::NewGuid().ToString('N')
+          $pw = 'Am1!' + [guid]::NewGuid().ToString('N').Substring(0, 10)  # 14 characters: net user asks Y/N above 14
           & net.exe user amikasvc $pw /add | Out-Null
           if ($LASTEXITCODE -ne 0) { throw 'could not create the test user' }
           Add-Content .env "BRIDGE_LOG_DIR=$work\logs"

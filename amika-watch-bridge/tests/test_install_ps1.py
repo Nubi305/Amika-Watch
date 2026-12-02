@@ -167,3 +167,18 @@ def test_install_md_documents_watchbridge_as_an_untested_candidate_with_its_chec
     for item in ("your own", "Never publish", "SmartScreen", "free Apple ID", "complication", "App Group", "One Watch"):
         assert item in section, item
     assert "--install-agent" in doc and "every 6 days" in doc  # the Mac path stays the supported one
+
+
+def test_tailscale_step_is_opt_in_and_restarts_a_running_bridge_when_env_changed():
+    body = code(INSTALL)
+    assert "[switch]$Tailscale" in body
+    step = body[body.index("Step 'Tailscale"):body.index("Step 'Start at login'")]
+    assert "if ($Tailscale) {" in step and "@('tailscale', $Here, '--setup')" in step and "@('tailscale', $Here)" in step
+    assert "winget" not in body.lower() and "tailscale-setup" not in body.lower()  # never installs it
+    start = body[body.index("Step 'Start'"):]
+    assert start.index("if ($running -and $envChanged) {") < start.index("Stop-Bridge")
+    sh = (BRIDGE / "install.sh").read_text()
+    assert "--tailscale) TAILSCALE=1 ;;" in sh and '"$HELPER" tailscale "$HERE" --setup' in sh
+    doc = (ROOT / "docs/INSTALL.md").read_text(encoding="utf-8")
+    assert "## Away from home: Tailscale (optional)" in doc and "never installs Tailscale" in doc
+    assert "100.64.0.0/10" in doc and "**Not measured**" in doc

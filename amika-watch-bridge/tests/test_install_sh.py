@@ -230,6 +230,31 @@ def test_upgrade_stops_when_git_pull_fails(setup):
     assert result.returncode == 1 and "git pull failed" in result.stderr
 
 
+def test_tailscale_is_only_reported_by_default_and_set_up_with_the_flag(setup):
+    status = json.dumps({"BackendState": "Running", "Self": {"DNSName": "my-pc.tail1234.ts.net."},
+                         "CertDomains": ["my-pc.tail1234.ts.net"]})
+    status_file = setup["tmp"] / "ts.json"
+    status_file.write_text(status)
+    fake(setup["bin"], "fake-tailscale", f'echo "tailscale $*" >> "{setup["log"]}"; [ "$1" = status ] && cat "{status_file}"; exit 0')
+    plain = run(setup, "install.sh", "--no-start", "--skip-checks", AMIKA_TAILSCALE=str(setup["bin"] / "fake-tailscale"))
+    assert plain.returncode == 0, plain.stdout + plain.stderr
+    assert "--tailscale" in plain.stdout and not any(c.startswith("tailscale serve") for c in calls(setup))
+    env_file = setup["bridge"] / ".env"
+    assert "TAILSCALE_URL=\n" in env_file.read_text()
+    result = run(setup, "install.sh", "--tailscale", "--no-start", "--skip-checks",
+                 AMIKA_TAILSCALE=str(setup["bin"] / "fake-tailscale"))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert f"tailscale serve --bg {setup['port']}" in calls(setup)
+    assert "TAILSCALE_URL=https://my-pc.tail1234.ts.net" in env_file.read_text()
+    assert stat.S_IMODE(env_file.stat().st_mode) == 0o600
+
+
+def test_tailscale_flag_without_tailscale_installs_nothing_and_says_how(setup):
+    result = run(setup, "install.sh", "--tailscale", "--no-start", "--skip-checks")
+    assert result.returncode == 0, result.stderr  # absent is not a failure: the Bridge works at home
+    assert "Tailscale is not installed" in result.stdout and "free" in result.stdout
+
+
 def test_unknown_option_and_help(setup):
     assert run(setup, "install.sh", "--bogus").returncode == 1
     helped = run(setup, "install.sh", "--help")

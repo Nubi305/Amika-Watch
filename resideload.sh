@@ -61,12 +61,14 @@ fi
 if [ "$OS" != Darwin ]; then
     problem "This needs a Mac with Xcode (this is $OS). The apps cannot be built or installed from Windows or Linux."
 fi
+TOOL_PROBLEMS=$PROBLEMS
 if ! command -v xcodebuild >/dev/null 2>&1 || ! xcodebuild -version >/dev/null 2>&1; then
     problem "Xcode is missing. Install Xcode from the App Store, open it once, then: sudo xcode-select -s /Applications/Xcode.app"
 fi
 if [ ! -d "$ROOT/AmikaWatch.xcodeproj" ] && ! command -v xcodegen >/dev/null 2>&1; then
     problem "xcodegen is missing (it makes the Xcode project from project.yml): brew install xcodegen"
 fi
+TOOL_PROBLEMS=$((PROBLEMS - TOOL_PROBLEMS))  # Xcode / xcodegen only: the agent can be set up before they are installed
 
 TEAM=${AMIKA_TEAM_ID:-}
 if [ -z "$TEAM" ]; then
@@ -86,7 +88,10 @@ elif ! printf '%s' "$PREFIX" | grep -Eq '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$'; the
 fi
 
 if [ "$AGENT" = install ]; then
-    [ "$PROBLEMS" -eq 0 ] || exit 1
+    [ "$((PROBLEMS - TOOL_PROBLEMS))" -eq 0 ] || exit 1
+    if [ "$TOOL_PROBLEMS" -gt 0 ]; then
+        say "note     the agent is set up, but each run will stop at the problem(s) above until they are fixed."
+    fi
     mkdir -p "$(dirname "$AGENT_PLIST")" "$(dirname "$AGENT_LOG")"
     device_env=""
     if [ -n "${AMIKA_DEVICE_ID:-}" ]; then
