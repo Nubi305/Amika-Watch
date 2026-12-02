@@ -80,7 +80,7 @@ public enum DeleteAll {
         /// Watch Caches/HourlyClips: the clips the iPhone sent (AmikaWatch/Services/HourlyVoiceClips.swift).
         case watchClips
         /// Pending and delivered notifications: hourly lines, Send to Phone answers, listening paused, alerts
-        /// (AmikaNotifications.wipe, which also resets AlertsFetcher's cursor).
+        /// (AmikaNotifications.wipe, which also resets AlertsFetcher's cursor), moments (MomentsWatch.wipe).
         case notifications
         /// The Bridge API key (AmikaPhone/Services/PhoneServices.swift). Kept: see the note at the top.
         case keychain
@@ -93,6 +93,7 @@ public enum DeleteAll {
         "AmikaPhone/Services/HourlyClipRenderer.swift center.add(": .notifications,
         "AmikaWatch/Services/HourlyVoiceClips.swift FileManager.default.urls(for:": .watchClips,
         "AmikaWatch/Services/HourlyScheduler.swift center.add(": .notifications,
+        "AmikaWatch/Services/MomentsWatch.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Interaction/IdeaRelay.swift center.add(": .notifications,
         "AmikaPhone/Interaction/IdeaRelay.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Services/HourlyClipRenderer.swift .add(UNNotificationRequest": .notifications,

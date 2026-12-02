@@ -313,6 +313,7 @@ final class WatchViewModel {
             settings = sync.settings
             UserDefaults.standard.set(message.dictionary(), forKey: Keys.settings)
             Task { await HourlyScheduler.shared.replan() }  // hourly: quiet hours and toggles may have changed
+            HealthKitManager.shared.start()  // heart: a Health toggle may have just come on (no-op once started)
         case .replyResult(let r):
             Haptics.play(r.success ? .success : .failure, enabled: settings.haptics)
             banner = r.success ? "Sent" : "Not sent - \(r.error)"
@@ -328,6 +329,7 @@ final class WatchViewModel {
             UserDefaults.standard.set(timestamp, forKey: DeleteAll.handledAtKey)
         default:
             ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
+            MomentsWatch.shared.handle(message)  // v1.5 heart & rituals (docs/MOMENTS.md)
         }
     }
 
@@ -378,6 +380,7 @@ final class WatchViewModel {
         connectivity.wipeOutgoing()  // nothing queued for the iPhone arrives there after its own wipe
         IdeaStore.shared.wipe()
         Task { await HourlyScheduler.shared.wipe() }
+        MomentsWatch.shared.wipe()  // the moments ledger, disclaimer flag, asks still out and amika-moment-* notifications
         PetStore.clear()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         if let id = Bundle.main.bundleIdentifier, let domain = UserDefaults.standard.persistentDomain(forName: id) {
@@ -633,5 +636,26 @@ extension WatchViewModel {
 
     private func endQuietWakeTurn() {
         alwaysListening.mutedVoiceForQuietTurn = false
+    }
+}
+
+// MARK: - heart & rituals (docs/MOMENTS.md), appended by the heart piece
+
+extension WatchViewModel {
+    /// Hands MomentsWatch and HealthKitManager the current settings, then starts HealthKit (asks once).
+    /// At launch (AmikaWatchApp.init), before any view: the closures, then HealthKit's observers if Health was asked
+    /// on an earlier run (no prompt).
+    func wireMoments() {
+        MomentsWatch.shared.settings = { [weak self] in self?.settings ?? AmikaSettings() }
+        let health = HealthKitManager.shared
+        health.settings = { [weak self] in self?.settings ?? AmikaSettings() }
+        health.settingsKnown = { UserDefaults.standard.dictionary(forKey: Keys.settings) != nil }
+        health.onStressPattern = { MomentsWatch.shared.stressPatternSeen() }
+        health.launch()
+    }
+
+    /// From the home view's task: may ask for Health (once the user's settings are known).
+    func startMoments() {
+        HealthKitManager.shared.start()
     }
 }
