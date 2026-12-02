@@ -263,6 +263,14 @@ def test_journal_fixtures(client, auth):
     ctx = client.app.state.amika_ctx
     seed_day(ctx)
     ctx.state["journal"].writer = EchoWriter()
-    check("journal_run_response.json", client.post("/journal/run", headers=auth).json())
-    check("journal_list.json", client.get("/journal", params={"days": 7}, headers=auth).json())
+    with client:  # the run is a background task: one event loop for it and the requests
+        run = client.post("/journal/run", headers=auth)
+        assert run.status_code == 202
+        check("journal_run_response.json", run.json())
+
+        async def finished():
+            await ctx.state["journal"].task
+
+        client.portal.call(finished)
+        check("journal_list.json", client.get("/journal", params={"days": 7}, headers=auth).json())
     check("journal_settings.json", client.get("/journal/settings", headers=auth).json())

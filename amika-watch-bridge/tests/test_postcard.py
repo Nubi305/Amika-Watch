@@ -5,7 +5,7 @@ import asyncio
 import json
 import struct
 import zlib
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -13,7 +13,7 @@ import pytest
 
 from bridge import postcard as pc
 from bridge.journal import run_nightly
-from conftest import read_log_content
+from conftest import NOW, read_log_content
 from test_journal import SECRET_IDEA, SECRET_TALK, EchoWriter, FakeFeed, seed_day
 
 NY = ZoneInfo("America/New_York")
@@ -52,12 +52,22 @@ class FakeComfy:
         return httpx.Response(404)
 
 
-def install(client, fake, tmp_path, private=None):
+@pytest.fixture(autouse=True)
+def no_comfyui_in_env(monkeypatch):
+    """A developer's own .env or shell must not turn postcards on in tests."""
+    for key in ("COMFYUI_URL", "COMFYUI_CHECKPOINT", "COMFYUI_OUTPUT_DIR"):
+        monkeypatch.delenv(key, raising=False)
+
+
+def install(client, fake, tmp_path, private=None, output_dir=None):
     ctx = client.app.state.amika_ctx
     path = tmp_path / "postcard_workflow.json"
     if private is not None:
         path.write_text(json.dumps(private))
-    ctx.state["postcard"] = pc.Postcards(ctx, "http://127.0.0.1:8188", transport=httpx.MockTransport(fake), private_workflow=path)
+    cards = pc.Postcards(ctx, "http://127.0.0.1:8188", transport=httpx.MockTransport(fake), private_workflow=path,
+                         output_dir=output_dir, sync_transport=httpx.MockTransport(fake))
+    cards.register_store()
+    ctx.state["postcard"] = cards
     ctx.state["journal"].writer = EchoWriter()
     return ctx
 
@@ -192,3 +202,98 @@ def test_prompt_for_a_quiet_day():
     entry = JournalEntry(date="2026-12-01", title="t", text="", sentences=[], facts=[], counts=JournalCounts(), written_by="plain",
                          covered_from="", covered_to="", created_at="")
     assert pc.postcard_prompt(entry).endswith("a quiet room with a lamp")
+
+
+# ---- review N1: a postcard stuck in "queued" ----
+
+def test_a_postcard_queued_for_six_hours_fails(client, auth, tmp_path):
+    ctx = install(client, FakeComfy(done=False), tmp_path)
+    write_entry(ctx)
+    ctx.storage.execute("UPDATE journal_postcard_jobs SET queued_at = ?",
+                        ((NOW - pc.QUEUED_FOR_AT_MOST - timedelta(minutes=1)).isoformat(),))
+    assert client.get("/journal", headers=auth).json()["entries"][0]["postcard"] == "failed"
+
+
+def test_listing_stops_at_the_first_network_failure(client, auth, tmp_path):
+    fake = FakeComfy(done=False)
+    ctx = install(client, fake, tmp_path)
+    ctx.state["digest_feed"] = FakeFeed([])
+    for d in (29, 30):
+        asyncio.run(run_nightly(ctx, datetime(2026, 11, d, 21, tzinfo=NY)))
+    write_entry(ctx)
+    calls = []
+
+    def away(request):
+        calls.append(request.url.path)
+        raise httpx.ConnectTimeout("asleep")
+
+    ctx.state["postcard"].transport = httpx.MockTransport(away)
+    entries = client.get("/journal", headers=auth).json()["entries"]
+    assert len(entries) == 3 and all(e["postcard"] == "queued" for e in entries)
+    assert len(calls) == 1  # one try, not one per queued postcard
+
+
+def test_postcard_only_on_the_nightly_run(client, tmp_path):
+    fake = FakeComfy()
+    ctx = install(client, fake, tmp_path)
+    ctx.state["digest_feed"] = FakeFeed([])
+    assert asyncio.run(run_nightly(ctx, datetime(2026, 12, 1, 10, tzinfo=NY))).entry.postcard == "none"
+    assert fake.prompts == []
+    assert write_entry(ctx).postcard == "queued" and len(fake.prompts) == 1
+    asyncio.run(run_nightly(ctx, datetime(2026, 12, 2, 1, tzinfo=NY)))  # extended after midnight: not painted twice
+    assert len(fake.prompts) == 1
+
+
+# ---- review B1 / N7: Delete All ----
+
+def test_delete_all_during_the_queue_takes_the_job_back(client, tmp_path):
+    fake = FakeComfy()
+    ctx = install(client, fake, tmp_path)
+    ctx.state["digest_feed"] = FakeFeed([])
+    cards = ctx.state["postcard"]
+    entry = write_entry(ctx).model_copy(update={"date": "2026-12-02"})
+    asyncio.run(cards.queue(entry, still_current=lambda: False))
+    assert "/queue" in fake.paths and "/history" in fake.paths
+    assert ctx.storage.query("SELECT COUNT(*) AS n FROM journal_postcard_jobs WHERE day = '2026-12-02'")[0]["n"] == 0
+
+
+def test_delete_all_clears_comfyui_history_and_output_files(client, auth, tmp_path, log_dir):
+    out = tmp_path / "output"
+    out.mkdir()
+    for name in ("amika_postcard_00001_.png", "amika_postcard_00002_.png", "someone_else.png"):
+        (out / name).write_bytes(b"x")
+    fake = FakeComfy()
+    ctx = install(client, fake, tmp_path, output_dir=out)
+    write_entry(ctx)
+    r = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth)
+    assert r.status_code == 200
+    assert sorted(p.name for p in out.iterdir()) == ["someone_else.png"]
+    assert fake.paths.count("/history") == 1
+
+
+def test_delete_all_says_when_a_file_cannot_be_deleted(client, auth, tmp_path, monkeypatch):
+    out = tmp_path / "output"
+    out.mkdir()
+    (out / "amika_postcard_00001_.png").write_bytes(b"x")
+    ctx = install(client, FakeComfy(), tmp_path, output_dir=out)
+    write_entry(ctx)
+
+    def refuse(self, missing_ok=False):
+        raise PermissionError("locked")
+
+    monkeypatch.setattr(pc.Path, "unlink", refuse)
+    r = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth)
+    assert r.status_code == 500 and r.json()["error"] == "store_wipe_failed"
+
+
+def test_delete_all_without_an_output_folder_logs_what_is_left(client, auth, tmp_path, log_dir):
+    ctx = install(client, FakeComfy(), tmp_path)
+    write_entry(ctx)
+    assert client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth).status_code == 200
+    assert '"error_kind": "output_not_deleted"' in read_log_content(log_dir)
+
+
+def test_register_reads_the_output_folder(client, tmp_path):
+    ctx = client.app.state.amika_ctx
+    pc.register(client.app, ctx, env={"COMFYUI_URL": "http://127.0.0.1:8188", "COMFYUI_OUTPUT_DIR": str(tmp_path)})
+    assert ctx.state["postcard"].output_dir == tmp_path and "postcard" in ctx.storage.store_names

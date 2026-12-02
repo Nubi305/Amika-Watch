@@ -475,7 +475,7 @@ extension BridgeClient {
     /// Writes today's entry now, or returns it when it exists (`created == false`).
     public func runJournal() async throws -> JournalRunResponse {
         let response = try await send("POST", "journal/run")
-        try Self.check(response, allow: [200])
+        try Self.check(response, allow: [200, 202])
         return try Self.decode(JournalRunResponse.self, response.body)
     }
 

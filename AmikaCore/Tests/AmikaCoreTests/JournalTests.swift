@@ -16,8 +16,9 @@ struct JournalTests {
         for sentence in entry.sentences { #expect(!sentence.facts.isEmpty && Set(sentence.facts).isSubset(of: ids)) }
         #expect(entry.facts.map(\.kind) == ["talk_count", "talk", "talk", "look_count", "workout", "digest"])
 
+        #expect(entry.title == "Tuesday, December 1")  // the Bridge always titles a page with its date
         let run = try JSONDecoder().decode(JournalRunResponse.self, from: try fixture("journal_run_response.json"))
-        #expect(run.created && run.entry == entry)
+        #expect(run == JournalRunResponse(started: true, date: "2026-12-01"))
         let settings = try JSONDecoder().decode(JournalSettings.self, from: try fixture("journal_settings.json"))
         #expect(settings == JournalSettings(retentionDays: 365))
     }
@@ -41,7 +42,8 @@ struct JournalTests {
 
     @Test func sourceAndPostcardLines() {
         var entry = JournalEntry.sample
-        #expect(JournalText.sourceLine(entry) == "Written on your PC from what happened today")
+        #expect(JournalText.sourceLine(entry) == "Written on your PC from what happened that day")
+        #expect(JournalText.emptyMessage.contains("around 9 pm"))
         entry.writtenBy = "plain"
         #expect(JournalText.sourceLine(entry).hasPrefix("Just the facts"))
         #expect(JournalText.postcardLine(.none) == nil && JournalText.postcardLine(.ready) == nil)
@@ -56,8 +58,18 @@ struct JournalTests {
         var entry = JournalEntry.sample
         entry.postcard = .ready
         let label = JournalText.accessibilityLabel(entry, locale: us)
-        #expect(label.hasPrefix("Tuesday, December 1. A good day. You talked with Amika 2 times"))
+        #expect(label.hasPrefix("Tuesday, December 1. You talked with Amika 2 times"))  // the date-title is said once
+        #expect(!JournalText.showsTitle(entry, locale: us))
+        entry.title = "A good day"
+        #expect(JournalText.showsTitle(entry, locale: us))
+        #expect(JournalText.accessibilityLabel(entry, locale: us).hasPrefix("Tuesday, December 1. A good day. You talked"))
         #expect(label.hasSuffix("2 talks · 1 idea · 1 workout. Has a postcard"))
+    }
+
+    @Test func retentionLabels() {
+        #expect(JournalSettings.retentionChoices.map(JournalSettings.label) == ["1 month", "3 months", "1 year", "2 years", "10 years"])
+        #expect(JournalSettings.label(45) == "45 days")
+        #expect(JournalSettings.retentionChoices.contains(JournalSettings.defaultRetentionDays))
     }
 
     @Test func screenState() {
@@ -71,7 +83,7 @@ struct JournalTests {
         let transport = JournalTransport()
         let client = try BridgeClient(baseURL: URL(string: "http://192.168.1.10:8000")!, apiKey: "k", transport: transport)
         #expect(try await client.journal(days: 7).entries.count == 1)
-        #expect(try await client.runJournal().created)
+        #expect(try await client.runJournal().started)
         #expect(try await client.journalSettings().retentionDays == 365)
         #expect(try await client.updateJournalSettings(JournalSettings(retentionDays: 90)).retentionDays == 365)
         #expect(try await client.journalPostcard(date: "2026-12-01") == Data([0x89, 0x50, 0x4E, 0x47, 1]))

@@ -31,7 +31,7 @@ final class JournalUITests: XCTestCase {
             openJournal(app)
             let entry = app.descendants(matching: .any)["journal-entry-2026-12-01"].firstMatch
             XCTAssertTrue(entry.waitForExistence(timeout: 10), "seeded entry not shown")
-            XCTAssertTrue(entry.label.contains("A good day"), "entry label: \(entry.label)")
+            XCTAssertTrue(entry.label.hasPrefix("Tuesday, December 1. You talked"), "entry label: \(entry.label)")
             XCTAssertTrue(entry.label.contains("You talked with Amika 2 times"), "entry label: \(entry.label)")
             screenshot(app, "journal-\(scheme)")
             app.terminate()
@@ -45,6 +45,28 @@ final class JournalUITests: XCTestCase {
         try app.performAccessibilityAudit { issue in
             let element = issue.element
             print("AUDIT [Journal] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)")
+            return false
+        }
+    }
+
+    /// Review N3: how long pages are kept, from the journal itself. Seeded at 1 year; picking 3 months marks it.
+    func testRetentionPickerAndItsAudit() throws {
+        let app = launch(scheme: "light")
+        openJournal(app)
+        let row = app.descendants(matching: .any)["journalRetention"].firstMatch
+        for _ in 0..<4 where !row.exists || !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "no Keep pages row")
+        XCTAssertTrue(row.label.contains("1 year"), "row label: \(row.label)")
+        row.tap()
+        let year = app.buttons["journalKeep-365"], months = app.buttons["journalKeep-90"]
+        XCTAssertTrue(year.waitForExistence(timeout: 10))
+        XCTAssertTrue(year.isSelected && !months.isSelected)
+        months.tap()
+        XCTAssertTrue(months.isSelected && !year.isSelected)
+        screenshot(app, "journal-retention-light")
+        try app.performAccessibilityAudit { issue in
+            let element = issue.element
+            print("AUDIT [JournalRetention] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)")
             return false
         }
     }

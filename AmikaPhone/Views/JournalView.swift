@@ -13,6 +13,7 @@ final class JournalModel {
     private(set) var loaded = false
     private(set) var error: String?
     private(set) var writing = false
+    private(set) var retentionDays = JournalSettings.defaultRetentionDays
     /// `-AmikaUITest`: one seeded entry, no Bridge.
     let uiTestMode = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
 
@@ -26,6 +27,7 @@ final class JournalModel {
             let bridge = try client()
             entries = try await bridge.journal(days: 30).entries
             error = nil
+            if let settings = try? await bridge.journalSettings() { retentionDays = settings.retentionDays }
             for entry in entries where entry.postcard == .ready && postcards[entry.date] == nil {
                 if let data = try? await bridge.journalPostcard(date: entry.date), let image = UIImage(data: data) {
                     postcards[entry.date] = image
@@ -39,16 +41,40 @@ final class JournalModel {
         loaded = true
     }
 
+    /// POST /journal/run answers 202 at once (the model can take a minute): then GET /journal every few seconds
+    /// until the page for that date is new or newer, or the wait runs out (the page then shows on the next refresh).
     func writeNow(_ client: () throws -> BridgeClient) async {
         guard !uiTestMode else { return }
         writing = true
         defer { writing = false }
         do {
-            _ = try await client().runJournal()
-            await refresh(client)
+            let started = try await client().runJournal()
+            let before = entries.first { $0.date == started.date }?.createdAt
+            for _ in 0..<JournalText.pollAttempts {
+                try await Task.sleep(for: JournalText.pollInterval)
+                await refresh(client)
+                if let page = entries.first(where: { $0.date == started.date }), page.createdAt != before { return }
+            }
+        } catch is CancellationError {
+            return
         } catch let failure as BridgeError {
             error = failure.userMessage
         } catch {
+            self.error = "Bridge offline - Check PC is on"
+        }
+    }
+
+    func setRetention(_ days: Int, _ client: () throws -> BridgeClient) async {
+        let previous = retentionDays
+        retentionDays = days
+        guard !uiTestMode else { return }
+        do {
+            retentionDays = try await client().updateJournalSettings(JournalSettings(retentionDays: days)).retentionDays
+        } catch let failure as BridgeError {
+            retentionDays = previous
+            error = failure.userMessage
+        } catch {
+            retentionDays = previous
             self.error = "Bridge offline - Check PC is on"
         }
     }
@@ -117,12 +143,82 @@ struct JournalView: View {
                             .listRowBackground(Color(palette.surface))
                     }
                 }
+                if journal.writing {
+                    Text(JournalText.writing)
+                        .amikaFont(AmikaType.phoneCaption)
+                        .foregroundStyle(palette.colors.textSecondary)
+                        .listRowBackground(Color.clear)
+                }
+                Section {
+                    NavigationLink {
+                        JournalRetentionView(model: model, journal: journal)
+                    } label: {
+                        LabeledContent {
+                            Text(JournalSettings.label(journal.retentionDays))
+                                .amikaFont(AmikaType.phoneBody)
+                                .foregroundStyle(palette.colors.textSecondary)
+                        } label: {
+                            Text(JournalText.keepPagesTitle)
+                                .amikaFont(AmikaType.phoneBody)
+                                .foregroundStyle(palette.colors.text)
+                        }
+                        .frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("journalRetention")
+                    .listRowBackground(Color(palette.surface))
+                } footer: {
+                    Text(JournalText.keepPagesFooter)
+                        .amikaFont(AmikaType.phoneCaption)
+                        .foregroundStyle(palette.colors.textSecondary)
+                }
             }
             .amikaScreenBackground()
             .refreshable { await journal.refresh(model.client) }
             .task { await journal.refresh(model.client) }
             .navigationTitle("Our Story")
         }
+    }
+}
+
+/// How long pages are kept (GET/POST /journal/settings; the Bridge deletes older pages in its nightly purge).
+struct JournalRetentionView: View {
+    @Bindable var model: PhoneModel
+    let journal: JournalModel
+    @Environment(\.amikaPalette) var palette
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(JournalSettings.retentionChoices, id: \.self) { days in
+                    Button {
+                        Task { await journal.setRetention(days, model.client) }
+                    } label: {
+                        HStack {
+                            Text(JournalSettings.label(days))
+                                .amikaFont(AmikaType.phoneBody)
+                                .foregroundStyle(palette.colors.text)
+                            Spacer()
+                            if journal.retentionDays == days {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(palette.colors.text)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityAddTraits(journal.retentionDays == days ? .isSelected : [])
+                    .accessibilityIdentifier("journalKeep-\(days)")
+                    .listRowBackground(Color(palette.surface))
+                }
+            } footer: {
+                Text(JournalText.keepPagesFooter)
+                    .amikaFont(AmikaType.phoneCaption)
+                    .foregroundStyle(palette.colors.textSecondary)
+            }
+        }
+        .amikaScreenBackground()
+        .navigationTitle(JournalText.keepPagesTitle)
     }
 }
 
@@ -134,10 +230,12 @@ struct JournalEntryCard: View {
     var body: some View {
         let colors = palette.colors
         VStack(alignment: .leading, spacing: AmikaSpacing.s) {
-            Text(JournalText.dateLine(entry.date))
-                .amikaFont(AmikaType.phoneCaption)
-                .foregroundStyle(colors.textSecondary)
-            Text(entry.title)
+            if JournalText.showsTitle(entry) {
+                Text(JournalText.dateLine(entry.date))
+                    .amikaFont(AmikaType.phoneCaption)
+                    .foregroundStyle(colors.textSecondary)
+            }
+            Text(JournalText.showsTitle(entry) ? entry.title : JournalText.dateLine(entry.date))
                 .amikaFont(AmikaType.phoneHeadline)
                 .foregroundStyle(colors.text)
                 .accessibilityIdentifier("journal-title-\(entry.date)")

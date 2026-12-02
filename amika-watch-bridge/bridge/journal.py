@@ -2,7 +2,7 @@
 user's day with Amika.
 
     GET  /journal?days=7          -> {entries: [JournalEntry]} newest first, the last `days` local dates
-    POST /journal/run             -> {entry, created}: write today's entry now (the same call the scheduler makes)
+    POST /journal/run             -> 202 {started, date}: write or extend today's page in the background
     GET  /journal/settings        -> {retention_days}
     POST /journal/settings        {retention_days}  (30..3650, default 365)
     GET  /journal/{date}/postcard -> image/png (bridge/postcard.py; 404 when there is none)
@@ -11,22 +11,31 @@ user's day with Amika.
 (bridge/scheduler.py) calls it at 21:05 local as the built-in "builtin-story-journal" task when that scheduler is present
 (`ctx.state["scheduler"]`), and `POST /journal/run` calls it on demand. It never sends anything proactive.
 
-How an entry is made, so it cannot invent events (brief, must 4):
+An entry covers its day up to the time it is written. A later run the same day (or before 04:00 the next morning)
+re-collects from the entry's start to now and rewrites it, so an early "Write today's page" does not lock the day.
+The next day's page starts where the last one stopped (within 48 h), so no hour is lost between pages.
+
+How an entry is made, and what the check does and does not stop (brief, must 4):
 1. The day's FACTS are collected from what the Bridge already holds: talk lines (chat_history), Quick Ideas,
    Looks and workouts (counted by this module as they happen, see `DayEvents`), and the digest's counts. Each fact
    has an id ("F1", ...). Mail is reduced to counts: a sender or subject never enters a fact, because the Bridge
    keeps mail at most 24 h (spec 20.2) and the journal keeps a year.
 2. The local Ollama model writes sentences, each citing the fact ids it uses. Text from the user or the camera is
    marked UNTRUSTED (bridge/sanitize.py).
-3. Every sentence is checked: it must cite known facts, every number in it must appear in a cited fact, it holds
-   no link, and it is short. A sentence that fails is dropped. With no sentence left, or Ollama down or not local,
-   the entry is the plain list of facts (`written_by: "plain"`).
+3. Every sentence is checked against the facts it cites: each content word (not a small list of function words and
+   reporting verbs) must appear in those facts, every number (digits or a number word) must appear in them, it holds
+   no link, and it is short. A sentence that fails is dropped. The title is always the date (the model's is not
+   used). With no sentence left, or Ollama down or not local, the entry is the plain list of facts
+   (`written_by: "plain"`). This stops a sentence that names a person, place, thing or number the facts do not hold;
+   it does not stop a sentence that rearranges the facts' own words into a wrong claim (tests: test_journal.py).
 
 Entry content is never logged (counts and statuses only). Entries are purged after the retention setting
-(default 365 days); Delete All removes them, with their postcards.
+(default 365 days); Delete All removes them, with their postcards, and a run that was writing during Delete All
+saves nothing (the wipe generation, as in bridge/messages.py).
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
@@ -61,6 +70,23 @@ DAY_EVENTS_KEEP = timedelta(days=2)
 _LINKISH = re.compile(r"(https?:|www\.|\S@\S|\.(com|net|org|io|ru|cn)\b)", re.IGNORECASE)
 _NUMBER = re.compile(r"\d+(?:[.:]\d+)?")
 _WORD = re.compile(r"[^A-Za-z ]+")
+_TOKEN = re.compile(r"[a-z]+")
+CONTINUE_WITHIN = timedelta(hours=48)  # the next page starts where the last stopped, if that is this recent
+# Words a sentence may use without a fact holding them: function words and neutral reporting words. Nothing here
+# names a person, place, thing, time, number or feeling.
+FREE_WORDS = frozenset("""
+a an the and or but so then also too as at by for from in into of on onto to with about over after before during
+while this that these those it its is was were be been being are am do did does done has have had not no
+you your yours yourself he she her hers him his they them their we our us i me my
+there here what which who when where how all some any each both other another more most just still only again
+told tell tells telling mentioned said say says saying talked talk talks chatted chat spoke wrote noted asked ask
+saved save kept keep went go goes going got get gets made make makes day today tonight amika
+""".split())
+NUMBER_WORDS = {"zero": 0, "none": 0, "once": 1, "one": 1, "single": 1, "twice": 2, "two": 2, "couple": 2, "pair": 2,
+                "thrice": 3, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+                "eleven": 11, "twelve": 12, "dozen": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+                "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30,
+                "forty": 40, "fifty": 50, "hundred": 100, "thousand": 1000}
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 SCHEMA = """
@@ -94,7 +120,6 @@ SYSTEM_PROMPT = (
 ANSWER_SCHEMA = {
     "type": "object",
     "properties": {
-        "title": {"type": "string"},
         "sentences": {"type": "array", "items": {"type": "object", "properties": {
             "text": {"type": "string"}, "facts": {"type": "array", "items": {"type": "string"}}},
             "required": ["text", "facts"]}},
@@ -144,8 +169,8 @@ class JournalResponse(BaseModel):
 
 
 class JournalRunResponse(BaseModel):
-    entry: JournalEntry
-    created: bool
+    started: bool  # false when a run was already going (it covers this request too)
+    date: str  # the page being written, YYYY-MM-DD
 
 
 class JournalSettings(BaseModel):
@@ -183,10 +208,11 @@ def entry_day(now: datetime) -> date:
 
 
 def day_window(now: datetime, previous_end: Optional[datetime]) -> tuple[datetime, datetime]:
-    """[start, now): from the end of the previous entry when it is recent (so the hours after 21:00 are not lost),
-    else from local midnight of the entry's day. Midnight is computed in `now`'s zone, so DST days are 23 or 25 h."""
+    """[start, now) for a new page: from where the previous page stopped when that is within 48 h (so the hours
+    between pages are never lost), else from local midnight of the entry's day. Midnight is computed in `now`'s
+    zone, so DST days are 23 or 25 h."""
     midnight = datetime.combine(entry_day(now), time(0), tzinfo=now.tzinfo)
-    if previous_end is not None and midnight - timedelta(hours=12) <= previous_end < now:
+    if previous_end is not None and now - CONTINUE_WITHIN <= previous_end < now:
         return previous_end, now
     return midnight, now
 
@@ -302,18 +328,38 @@ class OllamaJournalWriter:
 
 
 def _numbers(text: str) -> set[str]:
-    return set(_NUMBER.findall(text))
+    """Digits and number words, as digit strings ("twice" -> "2")."""
+    found = set(_NUMBER.findall(text))
+    found |= {str(NUMBER_WORDS[w]) for w in _TOKEN.findall(text.lower()) if w in NUMBER_WORDS}
+    return found
 
 
-def checked_sentences(answer: Any, facts: List[JournalFact]) -> tuple[str | None, List[JournalSentence]]:
-    """Keeps only sentences grounded in the cited facts. Returns (title, sentences)."""
+def _stem(word: str) -> str:
+    """A crude English stem, enough to match "baking" / "bakes" / "baked" and "running" / "runs"."""
+    for suffix in ("ing", "ed", "es", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            word = word[: -len(suffix)]
+            break
+    if len(word) >= 4 and word[-1] == word[-2] and word[-1] not in "aeiou":
+        word = word[:-1]  # runn -> run
+    return word.rstrip("e")  # bake / bak
+
+
+def content_words(text: str) -> set[str]:
+    """The words of `text` that carry content: not FREE_WORDS, not number words, stemmed."""
+    text = text.replace("UNTRUSTED", " ").lower().replace("'s", " ").replace("\u2019s", " ")
+    return {_stem(w) for w in _TOKEN.findall(text) if w not in FREE_WORDS and w not in NUMBER_WORDS}
+
+
+def checked_sentences(answer: Any, facts: List[JournalFact]) -> List[JournalSentence]:
+    """Keeps only sentences grounded in the facts they cite (see the module docstring for what that means)."""
     if isinstance(answer, str):
         try:
             answer = json.loads(answer)
         except ValueError:
-            return None, []
+            return []
     if not isinstance(answer, dict) or not isinstance(answer.get("sentences"), list):
-        return None, []
+        return []
     by_id = {f.id: f for f in facts}
     kept: List[JournalSentence] = []
     for item in answer["sentences"][:MAX_SENTENCES]:
@@ -326,22 +372,18 @@ def checked_sentences(answer: Any, facts: List[JournalFact]) -> tuple[str | None
         text = " ".join(text.split())
         if not text or len(text) > MAX_SENTENCE_CHARS or _LINKISH.search(text):
             continue
-        allowed = set().union(*(_numbers(by_id[c].text) for c in cited))
-        if not _numbers(text) <= allowed:
+        source = " ".join(by_id[c].text for c in cited)
+        if not _numbers(text) <= _numbers(source):
+            continue
+        if not content_words(text) <= content_words(source):
             continue
         kept.append(JournalSentence(text=text, facts=sorted(set(cited), key=lambda c: int(c[1:]))))
-    title = answer.get("title")
-    title = clean_untrusted(title, 60) if isinstance(title, str) and not _LINKISH.search(title) and not _numbers(title) else None
-    return (title or None), kept
+    return kept
 
 
 def plain_sentences(facts: List[JournalFact]) -> List[JournalSentence]:
-    """The fallback: the facts themselves, minus the UNTRUSTED marker (the phone shows the user's own words)."""
-    out = []
-    for f in facts:
-        text = f.text.replace('UNTRUSTED "', '"')
-        out.append(JournalSentence(text=text, facts=[f.id]))
-    return out[:MAX_SENTENCES + 4]
+    """The fallback: every fact, minus the UNTRUSTED marker (the phone shows the user's own words)."""
+    return [JournalSentence(text=f.text.replace('UNTRUSTED "', '"'), facts=[f.id]) for f in facts]
 
 
 QUIET_DAY = "A quiet day: you and Amika did not talk, and nothing was saved."
@@ -387,6 +429,9 @@ class DayEvents:
 class JournalStore:
     def __init__(self, ctx: AppContext):
         self.ctx = ctx
+        # Bumped by Delete All. A run reads it before collecting and checks it before saving or queueing a
+        # postcard, so Delete All during a run cannot be undone by it (the same guard as bridge/messages.py).
+        self.generation = 0
 
     def retention_days(self) -> int:
         rows = self.ctx.storage.query("SELECT retention_days FROM journal_settings WHERE id = 1")
@@ -408,8 +453,10 @@ class JournalStore:
         return _parse(json.loads(rows[0]["body"]).get("covered_to", ""))
 
     def save(self, entry: JournalEntry) -> None:
+        """Writes or rewrites the day's page; its postcard columns are left as they are."""
         body = entry.model_dump_json(exclude={"postcard"})
-        self.ctx.storage.execute("INSERT INTO journal_entries (day, body, created_at) VALUES (?, ?, ?)",
+        self.ctx.storage.execute("INSERT INTO journal_entries (day, body, created_at) VALUES (?, ?, ?) "
+                                 "ON CONFLICT(day) DO UPDATE SET body = excluded.body, created_at = excluded.created_at",
                                  (entry.date, body, entry.created_at))
 
     def recent(self, today: date, days: int) -> List[JournalEntry]:
@@ -434,8 +481,8 @@ class JournalStore:
             conn.execute("DELETE FROM journal_day_events WHERE id = ?", (row_id,))
         return removed + len(stale)
 
-    @staticmethod
-    def wipe(conn: sqlite3.Connection) -> int:
+    def wipe(self, conn: sqlite3.Connection) -> int:
+        self.generation += 1
         removed = conn.execute("DELETE FROM journal_entries").rowcount
         removed += conn.execute("DELETE FROM journal_day_events").rowcount
         removed += conn.execute("DELETE FROM journal_settings").rowcount
@@ -450,27 +497,44 @@ class JournalStore:
 
 @dataclass
 class JournalRunResult:
-    entry: JournalEntry
+    entry: Optional[JournalEntry]  # None when Delete All happened during the run (nothing was saved)
     created: bool
     alert_text: Optional[str] = None  # always None: the journal is quiet; the scheduler decides any delivery
 
 
+def is_final_run(now: datetime) -> bool:
+    """The nightly run or later (21:00 to 04:00): the page is not expected to grow, so its postcard is painted."""
+    return now.hour >= NIGHTLY_HOUR or now.hour < DAY_ROLLOVER_HOUR
+
+
 async def run_nightly(ctx: AppContext, now: datetime) -> JournalRunResult:
-    """Writes the entry for `entry_day(now)` once. A second call for the same day returns the stored entry."""
+    """Writes the page for `entry_day(now)`, or extends it to `now` when one exists and ends earlier.
+    Runs one at a time (the scheduler and POST /journal/run share a lock)."""
     journal = ctx.state["journal"]
+    async with journal.lock:
+        return await _run(ctx, journal, now)
+
+
+async def _run(ctx: AppContext, journal: "Journal", now: datetime) -> JournalRunResult:
     store: JournalStore = journal.store
+    generation = store.generation
     day = entry_day(now)
     existing = store.get(day)
     if existing is not None:
-        log_event(ctx.logger, "journal", event="journal", status="exists")
-        return JournalRunResult(existing, created=False)
+        start, covered_to = _parse(existing.covered_from), _parse(existing.covered_to)
+        if start is None or covered_to is None or now <= covered_to:
+            log_event(ctx.logger, "journal", event="journal", status="exists")
+            return JournalRunResult(existing, created=False)
+        end = now
+    else:
+        start, end = day_window(now, store.latest_end(day))
     started = _time.perf_counter()
-    start, end = day_window(now, store.latest_end(day))
     gathered = await collect_facts(ctx, start, end)
-    title, sentences, written_by, error = None, [], "plain", None
+    sentences: List[JournalSentence] = []
+    written_by, error = "plain", None
     if gathered.facts:
         try:
-            title, sentences = checked_sentences(await journal.writer.write(gathered.facts, day), gathered.facts)
+            sentences = checked_sentences(await journal.writer.write(gathered.facts, day), gathered.facts)
             written_by = "ollama" if sentences else "plain"
             error = None if sentences else "ungrounded"
         except WriterDown as exc:
@@ -478,24 +542,30 @@ async def run_nightly(ctx: AppContext, now: datetime) -> JournalRunResult:
         if not sentences:
             sentences = plain_sentences(gathered.facts)
     text = " ".join(s.text for s in sentences) if sentences else QUIET_DAY
-    entry = JournalEntry(date=day.isoformat(), title=title or default_title(day), text=text, sentences=sentences,
+    entry = JournalEntry(date=day.isoformat(), title=default_title(day), text=text, sentences=sentences,
                          facts=gathered.facts, counts=gathered.counts, written_by=written_by,
                          covered_from=start.isoformat(timespec="seconds"), covered_to=end.isoformat(timespec="seconds"),
                          created_at=now.isoformat(timespec="seconds"))
-    try:
-        store.save(entry)
-    except sqlite3.IntegrityError:  # two runs at once: the other one won
-        stored = store.get(day)
-        if stored is not None:
-            return JournalRunResult(stored, created=False)
-        raise
-    log_event(ctx.logger, "journal", event="journal", status="written", mode=written_by, count=len(gathered.facts),
-              error_kind=error, duration_ms=int((_time.perf_counter() - started) * 1000))
+    if store.generation != generation:  # Delete All ran while the facts were gathered or the model wrote
+        log_event(ctx.logger, "journal", event="journal", status="wiped")
+        return JournalRunResult(None, created=False)
+    store.save(entry)
+    log_event(ctx.logger, "journal", event="journal", status="extended" if existing else "written", mode=written_by,
+              count=len(gathered.facts), error_kind=error, duration_ms=int((_time.perf_counter() - started) * 1000))
+    stored = store.get(day) or entry
     postcard = ctx.state.get("postcard")
-    if postcard is not None:
-        await postcard.queue(entry)
-        entry = store.get(day) or entry
-    return JournalRunResult(entry, created=True)
+    if postcard is not None and is_final_run(now) and stored.postcard in ("none", "failed") \
+            and store.generation == generation:
+        await postcard.queue(stored, still_current=lambda: store.generation == generation)
+        stored = store.get(day) or stored
+    return JournalRunResult(stored, created=existing is None)
+
+
+async def _background_run(ctx: AppContext, now: datetime) -> None:
+    try:
+        await run_nightly(ctx, now)
+    except Exception:  # noqa: BLE001 - a failed background run is logged, never raised into the event loop
+        log_event(ctx.logger, "journal run failed", logging.WARNING, event="journal", status="failed", error_kind="run_failed")
 
 
 @dataclass
@@ -503,6 +573,8 @@ class Journal:
     store: JournalStore
     writer: Any
     events: DayEvents
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    task: Optional["asyncio.Task[Any]"] = None  # the latest POST /journal/run
 
 
 def register(app: FastAPI, ctx: AppContext) -> None:
@@ -545,10 +617,14 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         log_event(ctx.logger, "journal listed", event="journal", count=len(entries))
         return JournalResponse(entries=entries)
 
-    @app.post("/journal/run", response_model=JournalRunResponse, dependencies=ctx.authed)
+    @app.post("/journal/run", response_model=JournalRunResponse, status_code=202, dependencies=ctx.authed)
     async def run_now():
-        result = await run_nightly(ctx, ctx.now())
-        return JournalRunResponse(entry=result.entry, created=result.created)
+        """Starts the run and answers at once: the model can take a minute. The iPhone then lists /journal."""
+        now = ctx.now()
+        running = journal.task is not None and not journal.task.done()
+        if not running:
+            journal.task = asyncio.create_task(_background_run(ctx, now))
+        return JournalRunResponse(started=not running, date=entry_day(now).isoformat())
 
     @app.get("/journal/settings", response_model=JournalSettings, dependencies=ctx.authed)
     async def get_settings():

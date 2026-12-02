@@ -102,7 +102,7 @@ def test_seeded_day_every_sentence_comes_from_seeded_facts(client):
         "At the end of the day, 2 messages still needed a reply and 1 was waiting on someone else.",
     ]
     assert "this was yesterday" not in json.dumps(entry.model_dump())
-    assert entry.written_by == "ollama" and entry.title == "A good day"
+    assert entry.written_by == "ollama" and entry.title == "Tuesday, December 1"  # the model's title is never used
     assert entry.counts.model_dump() == {"talks": 2, "ideas": 1, "looks": 2, "workouts": 1, "needs_reply": 2, "waiting": 1}
     assert len(entry.sentences) == len(entry.facts)
     for sentence in entry.sentences:
@@ -132,19 +132,49 @@ FACTS = [JournalFact(id="F1", kind="talk_count", text="You talked with Amika 3 t
     {"text": "See https://evil.example for more.", "facts": ["F1"]},     # a link
     {"text": "x" * 300, "facts": ["F1"]},                                  # too long
     {"text": 42, "facts": ["F1"]},                                         # not text
+    {"text": "You talked with Amika five times.", "facts": ["F1"]},       # a number word not in the fact
+    {"text": "You talked with Amika several times.", "facts": ["F1"]},    # a vague count is not in the fact either
+    {"text": "You flew to Paris with Amika.", "facts": ["F1"]},           # an invented event, no digits
+    {"text": "You talked with Amika at the hospital 3 times.", "facts": ["F1"]},  # a place the fact does not hold
+    {"text": "You were sad and talked with Amika 3 times.", "facts": ["F1"]},     # a feeling
 ])
 def test_ungrounded_sentences_are_dropped(sentence):
-    assert checked_sentences({"sentences": [sentence]}, FACTS) == (None, [])
+    assert checked_sentences({"sentences": [sentence]}, FACTS) == []
+
+
+TALK = [JournalFact(id="F1", kind="talk", text=f'You said: UNTRUSTED "{SECRET_TALK}"'),
+        JournalFact(id="F2", kind="workout", text="Workouts: Running.")]
+
+
+@pytest.mark.parametrize("text, kept", [
+    ("You flew to Paris and met your sister at the hospital.", False),   # the review's case: no digits, invented
+    ("You told Amika your sister Zelda bakes plum cake.", True),         # a paraphrase of the user's own words
+    ("Your sister Zelda was baking plum cakes.", True),                  # word forms match (bake / baking / cakes)
+    ("Your sister Zelda bakes plum cake every Sunday.", False),          # a time the fact does not hold
+    ("Your brother Zelda bakes plum cake.", False),                      # a person the fact does not hold
+    ("You went running.", True),
+    ("You went running twice.", False),
+])
+def test_content_words_must_come_from_the_cited_fact(text, kept):
+    facts = ["F2"] if "running" in text else ["F1"]
+    assert bool(checked_sentences({"sentences": [{"text": text, "facts": facts}]}, TALK)) is kept
 
 
 def test_grounded_sentences_are_kept_and_numbers_checked_against_cited_facts():
-    title, kept = checked_sentences(json.dumps({"title": "Busy 3 times", "sentences": [
-        {"text": "You talked with Amika 3 times and she looked 1 time.", "facts": ["F2", "F1", "F1"]},
+    kept = checked_sentences(json.dumps({"title": "You flew to Tokyo", "sentences": [
+        {"text": "You talked with Amika 3 times and asked her to look 1 time.", "facts": ["F2", "F1", "F1"]},
+        {"text": "You talked with Amika three times in one conversation.", "facts": ["F1"]},
         {"text": "You invented a trip.", "facts": ["F7"]}]}), FACTS)
-    assert title is None  # a number in the title is not checkable: dropped
-    assert [(s.text, s.facts) for s in kept] == [("You talked with Amika 3 times and she looked 1 time.", ["F1", "F2"])]
-    assert checked_sentences("not json", FACTS) == (None, [])
-    assert checked_sentences({"sentences": "nope"}, FACTS) == (None, [])
+    assert [(s.text, s.facts) for s in kept] == [
+        ("You talked with Amika 3 times and asked her to look 1 time.", ["F1", "F2"]),
+        ("You talked with Amika three times in one conversation.", ["F1"])]
+    assert checked_sentences("not json", FACTS) == []
+    assert checked_sentences({"sentences": "nope"}, FACTS) == []
+
+
+def test_what_the_check_does_not_stop():
+    """Honest limit (docs/STORY.md): a sentence made of the facts' own words can still be a wrong claim."""
+    assert checked_sentences({"sentences": [{"text": "Zelda said your sister bakes plum cake.", "facts": ["F1"]}]}, TALK)
 
 
 def test_inventing_model_falls_back_to_the_plain_facts(client):
@@ -152,7 +182,7 @@ def test_inventing_model_falls_back_to_the_plain_facts(client):
     seed_day(ctx)
     ctx.state["journal"].writer = ScriptedWriter({"sentences": [{"text": "You flew to Tokyo.", "facts": ["F99"]}]})
     entry = run(ctx, datetime(2026, 12, 1, 21, tzinfo=NY)).entry
-    assert entry.written_by == "plain"
+    assert entry.written_by == "plain" and entry.title == "Tuesday, December 1"
     assert "Tokyo" not in entry.text
     assert entry.sentences[0].text == "You talked with Amika 2 times in 2 conversations."
     assert f'You said: "{SECRET_TALK}"' in entry.text  # the user's own words, without the marker
@@ -199,15 +229,70 @@ def test_digest_facts_are_counts_only(client):
 
 # ---- idempotent, midnight, DST ----
 
-def test_second_run_same_day_writes_nothing(client):
+def talk_at(ctx, when, text):
+    ctx.storage.execute("INSERT INTO chat_history (session_id, role, text, at) VALUES ('s', 'user', ?, ?)",
+                        (text, when.isoformat(timespec="seconds")))
+
+
+def test_a_run_at_the_same_time_writes_nothing(client):
     ctx = ctx_of(client)
     seed_day(ctx)
     writer = EchoWriter()
     ctx.state["journal"].writer = writer
     first = run(ctx, datetime(2026, 12, 1, 21, tzinfo=NY))
-    second = run(ctx, datetime(2026, 12, 1, 21, 5, tzinfo=NY))
+    second = run(ctx, datetime(2026, 12, 1, 21, tzinfo=NY))
     assert first.created and not second.created and len(writer.calls) == 1
     assert second.entry == first.entry and first.alert_text is None
+
+
+def test_an_early_page_is_extended_by_later_runs_across_midnight(client):
+    """Review B2: "Write today's page" at 10:00 does not lock the day; 21:05 and a run after midnight extend it,
+    and the next day starts where the last run stopped."""
+    ctx = ctx_of(client)
+    ctx.state["digest_feed"] = FakeFeed([])
+    writer = EchoWriter()
+    ctx.state["journal"].writer = writer
+    day = lambda h, m=0, d=1: datetime(2026, 12, d, h, m, tzinfo=NY)  # noqa: E731
+    talk_at(ctx, day(9), "morning tea")
+    early = run(ctx, day(10))
+    assert early.created and early.entry.counts.talks == 1 and early.entry.covered_to == "2026-12-01T10:00:00-05:00"
+    talk_at(ctx, day(15), "afternoon walk")
+    talk_at(ctx, day(20), "evening book")
+    nightly = run(ctx, day(21, 5))
+    assert not nightly.created and nightly.entry.counts.talks == 3
+    assert nightly.entry.covered_from == "2026-12-01T00:00:00-05:00" and nightly.entry.covered_to == "2026-12-01T21:05:00-05:00"
+    assert "evening book" in nightly.entry.text and "morning tea" in nightly.entry.text
+    talk_at(ctx, day(23, 30), "late snack")
+    late = run(ctx, day(1, 0, d=2))  # after midnight: still the 1st's page
+    assert late.entry.date == "2026-12-01" and late.entry.counts.talks == 4
+    assert late.entry.covered_to == "2026-12-02T01:00:00-05:00"
+    talk_at(ctx, day(2, 0, d=2), "night owl")
+    talk_at(ctx, day(12, d=2), "lunch")
+    next_day = run(ctx, day(21, 5, d=2))
+    assert next_day.created and next_day.entry.date == "2026-12-02"
+    assert next_day.entry.covered_from == "2026-12-02T01:00:00-05:00" and next_day.entry.counts.talks == 2
+    texts = {d: [r["body"] for r in ctx.storage.query("SELECT body FROM journal_entries WHERE day = ?", (d,))][0]
+             for d in ("2026-12-01", "2026-12-02")}
+    assert "night owl" in texts["2026-12-02"] and "night owl" not in texts["2026-12-01"]  # every line on one page
+    assert "late snack" in texts["2026-12-01"] and "late snack" not in texts["2026-12-02"]
+
+
+def test_delete_all_during_a_run_saves_nothing(client):
+    """Review B1: Delete All while the model writes; the run must not put the user's words back."""
+    ctx = ctx_of(client)
+    seed_day(ctx)
+
+    class WipingWriter(EchoWriter):
+        async def write(self, facts, day):
+            ctx.storage.wipe_all()
+            return await super().write(facts, day)
+
+    ctx.state["journal"].writer = WipingWriter()
+    queued = []
+    ctx.state["postcard"] = SimpleNamespace(queue=lambda *a, **k: queued.append(a))
+    result = run(ctx, datetime(2026, 12, 1, 21, tzinfo=NY))
+    assert result.entry is None and not result.created and queued == []
+    assert ctx.storage.query("SELECT COUNT(*) AS n FROM journal_entries")[0]["n"] == 0
 
 
 def test_entry_day_across_midnight():
@@ -249,9 +334,11 @@ def test_window_continues_from_the_previous_entry(client):
     assert entry.covered_from == "2026-11-30T21:00:00-05:00" and entry.counts.talks == 1
 
 
-def test_window_ignores_an_old_previous_entry():
-    start, _ = day_window(datetime(2026, 12, 1, 21, tzinfo=NY), datetime(2026, 11, 20, 21, tzinfo=NY))
-    assert start == datetime(2026, 12, 1, tzinfo=NY)
+def test_window_continues_within_48_hours_and_ignores_an_older_entry():
+    now = datetime(2026, 12, 1, 21, tzinfo=NY)
+    assert day_window(now, datetime(2026, 11, 30, 10, tzinfo=NY))[0] == datetime(2026, 11, 30, 10, tzinfo=NY)
+    assert day_window(now, datetime(2026, 11, 20, 21, tzinfo=NY))[0] == datetime(2026, 12, 1, tzinfo=NY)
+    assert day_window(now, datetime(2026, 12, 1, 22, tzinfo=NY))[0] == datetime(2026, 12, 1, tzinfo=NY)  # not in the future
 
 
 # ---- routes ----
@@ -262,15 +349,26 @@ def test_routes_need_the_key(client):
         assert client.request(method, path).status_code == 401
 
 
-def test_run_and_list(client, auth):
+def test_run_answers_202_and_writes_in_the_background(client, auth):
+    """Review N2: the model can take a minute; the iPhone gets 202 at once and lists /journal after."""
     ctx = ctx_of(client)
     seed_day(ctx)
-    ctx.state["journal"].writer = EchoWriter()
-    r = client.post("/journal/run", headers=auth)
-    assert r.status_code == 200 and r.json()["created"] is True
-    assert r.json()["entry"]["date"] == NOW.date().isoformat()
-    assert client.post("/journal/run", headers=auth).json()["created"] is False
-    entries = client.get("/journal", headers=auth).json()["entries"]
+    gate = asyncio.Event()
+
+    class SlowWriter(EchoWriter):
+        async def write(self, facts, day):
+            await gate.wait()
+            return await super().write(facts, day)
+
+    ctx.state["journal"].writer = SlowWriter()
+    with client:  # one event loop for the requests and the background run
+        r = client.post("/journal/run", headers=auth)
+        assert r.status_code == 202 and r.json() == {"started": True, "date": NOW.date().isoformat()}
+        assert client.post("/journal/run", headers=auth).json()["started"] is False  # one run at a time
+        assert client.get("/journal", headers=auth).json() == {"entries": []}
+        client.portal.call(gate.set)
+        client.portal.call(_wait, ctx.state["journal"].task)
+        entries = client.get("/journal", headers=auth).json()["entries"]
     assert [e["date"] for e in entries] == ["2026-12-01"]
     e = entries[0]
     assert set(e) >= {"date", "title", "text", "sentences", "facts", "counts", "written_by", "covered_from", "covered_to",
@@ -291,11 +389,15 @@ def test_list_days_window_and_order(client, auth):
     assert client.get("/journal/2026-12-01/postcard", headers=auth).status_code == 404
 
 
+async def _wait(task):
+    await task
+
+
 def test_content_never_in_logs(client, auth, log_dir):
     ctx = ctx_of(client)
     seed_day(ctx)
     ctx.state["journal"].writer = EchoWriter()
-    client.post("/journal/run", headers=auth)
+    run(ctx, NOW)
     client.get("/journal", headers=auth)
     log = read_log_content(log_dir)
     for needle in (SECRET_TALK, SECRET_IDEA, "Zelda", "kite", "Running", "A good day", "dentist"):
@@ -430,4 +532,10 @@ def test_registers_with_the_scheduler_when_present(client, monkeypatch):
 
 
 def test_no_scheduler_no_registration(client):
-    assert "scheduler" not in ctx_of(client).state  # until the alerts branch merges: tests and POST /journal/run only
+    """Without a scheduler in ctx.state nothing is registered and nothing is imported (a hand-built ctx, so this
+    holds before and after the alerts branch merges)."""
+    real = ctx_of(client)
+    ctx = SimpleNamespace(**{k: getattr(real, k) for k in ("settings", "logger", "storage", "now", "authed", "openamika", "describer")},
+                          state={})
+    journal.register(FastAPI(), ctx)
+    assert "journal" in ctx.state and "scheduler" not in ctx.state

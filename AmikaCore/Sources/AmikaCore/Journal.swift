@@ -2,7 +2,7 @@ import Foundation
 
 // Our Story (docs/STORY.md): the Bridge's nightly journal of the user's day with Amika (bridge/journal.py).
 // Wire models decode the Bridge's fixtures (journal_list.json, journal_run_response.json, journal_settings.json);
-// the presentation rules below are what the iPhone's Journal tab shows, kept here so they are tested on Linux.
+// the presentation rules below are what the iPhone's Journal sheet shows, kept here so they are tested on Linux.
 
 /// One fact of the day the entry was written from (`F1`, `F2`, ...). Every sentence cites some of them.
 public struct JournalFact: Codable, Sendable, Equatable, Identifiable {
@@ -105,14 +105,32 @@ public struct JournalList: Codable, Sendable, Equatable {
     public init(entries: [JournalEntry]) { self.entries = entries }
 }
 
+/// POST /journal/run answers 202 at once; the page is written in the background (the model can take a minute).
 public struct JournalRunResponse: Codable, Sendable, Equatable {
-    public var entry: JournalEntry
-    public var created: Bool
+    public var started: Bool  // false: a run was already going, and it covers this request
+    public var date: String
+
+    public init(started: Bool, date: String) {
+        self.started = started
+        self.date = date
+    }
 }
 
 public struct JournalSettings: Codable, Sendable, Equatable {
     public static let defaultRetentionDays = 365
     public static let retentionChoices = [30, 90, 365, 730, 3650]
+
+    /// "1 month", "3 months", "1 year", "2 years", "10 years"; other values as days.
+    public static func label(_ days: Int) -> String {
+        switch days {
+        case 30: "1 month"
+        case 90: "3 months"
+        case 365: "1 year"
+        case 730: "2 years"
+        case 3650: "10 years"
+        default: "\(days) days"
+        }
+    }
 
     public var retentionDays: Int
 
@@ -121,12 +139,19 @@ public struct JournalSettings: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey { case retentionDays = "retention_days" }
 }
 
-// MARK: - What the Journal tab shows
+// MARK: - What the Journal sheet shows
 
 public enum JournalText {
     public static let emptyTitle = "No story yet"
-    public static let emptyMessage = "Each night at 9pm Amika writes a few lines about your day here. It stays on your PC."
+    public static let emptyMessage = "Each night around 9 pm Amika writes a few lines about your day here. It stays on your PC."
     public static let writeNow = "Write today's page"
+    public static let writing = "Writing today's page on your PC…"
+    public static let keepPagesTitle = "Keep pages"
+    public static let keepPagesFooter = "Older pages are deleted each night. Pages quote what you said to Amika and the ideas you saved."
+
+    /// How long the iPhone waits for a page after "Write today's page": polls GET /journal this many times, this far apart.
+    public static let pollAttempts = 12
+    public static let pollInterval: Duration = .seconds(5)
 
     /// "2 talks · 1 idea · 2 looks · 1 workout · 2 need a reply", zeros left out; nil when everything is zero.
     public static func countsLine(_ c: JournalCounts) -> String? {
@@ -142,7 +167,7 @@ public enum JournalText {
 
     /// Who wrote it, so a plain list of facts never reads as her voice.
     public static func sourceLine(_ entry: JournalEntry) -> String {
-        entry.writtenBy == "ollama" ? "Written on your PC from what happened today"
+        entry.writtenBy == "ollama" ? "Written on your PC from what happened that day"
                                     : "Just the facts: the local model wasn't available"
     }
 
@@ -169,9 +194,15 @@ public enum JournalText {
         return formatter.string(from: date)
     }
 
+    /// The Bridge titles a page with its date: the card shows it once, not twice.
+    public static func showsTitle(_ entry: JournalEntry, locale: Locale = .current) -> Bool {
+        !entry.title.isEmpty && entry.title != dateLine(entry.date, locale: locale)
+    }
+
     /// One VoiceOver label for an entry card.
     public static func accessibilityLabel(_ entry: JournalEntry, locale: Locale = .current) -> String {
-        var parts = [dateLine(entry.date, locale: locale), entry.title, entry.text]
+        let date = dateLine(entry.date, locale: locale)
+        var parts = showsTitle(entry, locale: locale) ? [date, entry.title, entry.text] : [date, entry.text]
         if let counts = countsLine(entry.counts) { parts.append(counts) }
         if entry.postcard == .ready { parts.append("Has a postcard") }
         return parts.joined(separator: ". ")
@@ -179,7 +210,7 @@ public enum JournalText {
 }
 
 extension ListScreenState {
-    /// The Journal tab: loading until the first answer, an error only when there is nothing to show.
+    /// The Journal sheet: loading until the first answer, an error only when there is nothing to show.
     public static func journal(loaded: Bool, error: String?, count: Int) -> ListScreenState {
         if count > 0 { return .items }
         if let error { return .error(error) }
@@ -190,7 +221,7 @@ extension ListScreenState {
 extension JournalEntry {
     /// The entry the UI tests and previews show (`-AmikaUITest`, no Bridge). Made-up, holds no real person.
     public static let sample = JournalEntry(
-        date: "2026-12-01", title: "A good day",
+        date: "2026-12-01", title: "Tuesday, December 1",
         text: "You talked with Amika 2 times in 2 conversations. You saved 1 idea. Workouts: Running.",
         sentences: [JournalSentence(text: "You talked with Amika 2 times in 2 conversations.", facts: ["F1"]),
                     JournalSentence(text: "You saved 1 idea.", facts: ["F2"]),
