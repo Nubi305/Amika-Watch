@@ -143,9 +143,9 @@ public struct JournalSettings: Codable, Sendable, Equatable {
 
 public enum JournalText {
     public static let emptyTitle = "No story yet"
-    public static let emptyMessage = "Each night around 9 pm Amika writes a few lines about your day here. It stays on your PC."
+    public static let emptyMessage = "Each night around 9 pm Amika writes a few lines about your day here. It stays on your Mac."
     public static let writeNow = "Write today's page"
-    public static let writing = "Writing today's page on your PC…"
+    public static let writing = "Writing today's page on your Mac…"
     public static let keepPagesTitle = "Keep pages"
     public static let keepPagesFooter = "Older pages are deleted each night. Pages quote what you said to Amika and the ideas you saved."
 
@@ -167,14 +167,14 @@ public enum JournalText {
 
     /// Who wrote it, so a plain list of facts never reads as her voice.
     public static func sourceLine(_ entry: JournalEntry) -> String {
-        entry.writtenBy == "ollama" ? "Written on your PC from what happened that day"
+        entry.writtenBy == "ollama" ? "Written on your Mac from what happened that day"
                                     : "Just the facts: the local model wasn't available"
     }
 
     public static func postcardLine(_ postcard: JournalPostcard) -> String? {
         switch postcard {
         case .none, .ready: nil
-        case .queued: "Postcard still painting on your PC"
+        case .queued: "Postcard still painting on your Mac"
         case .failed: "The postcard couldn't be made"
         }
     }

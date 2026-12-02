@@ -817,6 +817,12 @@ Claude: If you already read Section 16, read this too. These are the things that
 - **Docker (optional, v2):** Do NOT require Docker for v1. If user wants Docker later, provide `Dockerfile` as v2. For v1, venv + .bat / launchd is enough.
 
 ### 17.4 OpenAmika Runtime — GPU, Models, Fallbacks
+> **Note, 2026-12-02 (this section is kept as written; read this first).** The user has a Mac laptop and no Windows PC
+> (docs/DECISIONS.md D-52), so "Windows + NVIDIA only" and "Do NOT try to run OpenAmika on Mac" below no longer describe
+> the setup. docs/OPENAMIKA_ON_MAC.md is the study of what runs on a Mac (real OpenAmika on Apple Silicon with 32 GB or
+> more; her own voice with this project's brain on 16-24 GB; a small model and a stock voice on 8 GB or an Intel Mac),
+> `setup-mac.sh` sets it up, and docs/INSTALL.md is the Mac-first guide. Only free local models (Ollama): the
+> OpenRouter option and fallback below are not used. Nothing in that study has run on a Mac yet: not measured.
 - **GPU Requirements:** OpenAmika needs NVIDIA GPU with at least 8GB VRAM for full (STT + TTS + LLM local). If user has 2x DGX Spark / Mac Studio, document: OpenAmika is Windows + NVIDIA only in v1, Mac is Bridge only, not OpenAmika host. Do NOT try to run OpenAmika on Mac in v1.
 - **Model Choice (must be decided in M0, not later):**
   - Option A: Ollama local (e.g. `llama3.1:8b` or `qwen2.5:14b`) — private, slower, no API cost. Requires Ollama running on PC, model pulled.

@@ -96,7 +96,7 @@ final class LiteVoice {
             }
             kokoro = nil  // new files: load again
         } catch {
-            status = "Download stopped - try again when your PC is on"
+            status = "Download stopped - try again when your Mac is on"
         }
     }
 

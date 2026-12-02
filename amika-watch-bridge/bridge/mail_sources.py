@@ -41,17 +41,24 @@ GRAPH_API = "https://graph.microsoft.com/v1.0"
 GMAIL_MAX_THREADS = 20  # spec 4.9 / 16.6: max 20 threads
 GMAIL_PAGE_CAP = 3
 GMAIL_EXCLUDED_LABELS = frozenset({"SPAM", "TRASH", "CATEGORY_PROMOTIONS"})  # spec 17.9
-GMAIL_HEADERS = ("From", "To", "Subject", "Date", "List-Unsubscribe", "Message-ID", "References")
+GMAIL_HEADERS = ("From", "To", "Cc", "Subject", "Date", "List-Unsubscribe", "Message-ID", "References",
+                 "Authentication-Results")
+GMAIL_AUTHSERV = "mx.google.com"  # the name Gmail's own Authentication-Results header starts with
 GMAIL_UNITS = {"threads.list": 10, "threads.get": 10, "messages.send": 100}
 SPEC_17_9_UNITS = {"threads.list": 5, "threads.get": 5}  # the figures spec 17.9 used
 GMAIL_USER_UNITS_PER_S = 250
 GMAIL_DAILY_UNITS = 1_000_000_000
 
+GMAIL_SENT_HEADERS = ("To", "Cc", "Bcc")
+GMAIL_SENT_PER_SECOND = 40  # known senders (D-59 b): 40 messages.get a second = 200 units, under 250/user/second
+SENT_MAX = 200  # known senders: the newest sent messages read per account (known_senders.KNOWN_SENT_MAX)
+SENT_PAGE = 100
+
 OUTLOOK_MAX_THREADS = 20
 OUTLOOK_PAGE_CAP = 3
 WELL_KNOWN_FOLDERS = ("junkemail", "deleteditems", "sentitems", "inbox")
-OUTLOOK_SELECT = ("id,conversationId,subject,bodyPreview,from,toRecipients,receivedDateTime,hasAttachments,isDraft,"
-                  "parentFolderId,internetMessageHeaders")
+OUTLOOK_SELECT = ("id,conversationId,subject,bodyPreview,from,toRecipients,ccRecipients,receivedDateTime,hasAttachments,"
+                  "isDraft,isRead,parentFolderId,internetMessageHeaders")
 
 WINDOW = timedelta(hours=24)
 MAX_BACKOFF_S = 60.0  # spec 17.9: back off 60 s; Retry-After is honoured up to this cap
@@ -116,6 +123,95 @@ class MailThread:
     is_invite: bool = False
     reply: ReplyTarget | None = None
     extra: dict[str, Any] = field(default_factory=dict)
+    # D-59: the shown sender's message passed the mailbox provider's check that its From is not forged
+    # (from_is_authenticated). False when there is no such answer, e.g. a thread only the user wrote in.
+    sender_authenticated: bool = False
+    # D-59: the newest message is in the provider's Sent mail (Gmail's SENT label, Outlook's Sent Items). Stricter
+    # than last_from_user, which also believes a From header on a message outside the Inbox.
+    last_sent_by_user: bool = False
+
+
+def _my_names(account: str, recipients: list[tuple[str, str]]) -> set[str]:
+    """Words the user is called by: the first name shown for their own address, and the first part of the address."""
+    names: set[str] = set()
+    for name, address in recipients:
+        if account and address.lower() == account and name.strip():
+            names.add(name.strip().split()[0].strip("\"'").lower())
+    local = account.split("@", 1)[0]
+    if local:
+        names.add(re.split(r"[._+-]", local)[0].lower())
+    return {n for n in names if len(n) >= 3}
+
+
+def group_flags(account: str, to: list[tuple[str, str]], cc: list[tuple[str, str]], subject: str, text: str) -> dict[str, bool]:
+    """Spec 4.9: a message to a group needs the user only when they are named or asked. Group: two or more recipients
+    (To + Cc). Named: one of their names as a word (or @name) in the subject or text. Asked: they are the only To
+    recipient and the text asks a question."""
+    addresses = {a.lower() for _, a in to + cc if a}
+    if len(addresses) < 2:
+        return {"group": False, "addressed": True}
+    words = set(re.findall(r"@?([\w'-]+)", f"{subject} {text}".lower()))
+    named = bool(_my_names(account, to + cc) & words)
+    to_addresses = {a.lower() for _, a in to if a}
+    asked = bool(account) and to_addresses == {account} and "?" in text
+    return {"group": True, "addressed": named or asked}
+
+
+_AUTH_COMMENT = re.compile(r"\([^()]*\)")
+
+
+def _same_or_parent(a: str, b: str) -> bool:
+    return a == b or a.endswith("." + b) or b.endswith("." + a)
+
+
+def from_is_authenticated(results: str | None, from_address: str, authserv: str | None = None) -> bool:
+    """D-59: does the receiving provider's Authentication-Results header (RFC 8601) say the From address is real?
+
+    True when DMARC passed for the From domain (`dmarc=pass ... header.from=<that domain>`). Where the domain
+    publishes no DMARC policy (`dmarc=none`, or Microsoft's `bestguesspass`), a passing DKIM signature of the From
+    domain (the same domain, or its parent or child) counts instead. Anything else is False: no header, no single
+    dmarc answer, fail, or a pass for another domain. `results` must be the provider's own header: the FIRST one
+    of the message (a sender can put a forged one below it), and for Gmail one that names `authserv`.
+    The header formats are Gmail's and Exchange Online's as documented; real messages: not measured."""
+    domain = from_address.rsplit("@", 1)[-1].strip().lower() if "@" in (from_address or "") else ""
+    if not results or not domain:
+        return False
+    text = results
+    for _ in range(3):  # comments, nested a little
+        text = _AUTH_COMMENT.sub(" ", text)
+    parts = [p.strip() for p in text.split(";")]
+    if authserv is not None:
+        if not parts[0].split() or parts[0].split()[0].lower() != authserv:
+            return False
+        parts = parts[1:]
+    methods: dict[str, list[tuple[str, dict[str, str]]]] = {}
+    for part in parts:
+        tokens = part.split()
+        if not tokens or "=" not in tokens[0]:
+            continue
+        method, result = tokens[0].lower().split("=", 1)
+        props = dict((k.lower(), v.lower()) for k, _, v in (t.partition("=") for t in tokens[1:]) if v)
+        methods.setdefault(method, []).append((result, props))
+    dmarc = methods.get("dmarc", [])
+    if len(dmarc) != 1:
+        return False
+    result, props = dmarc[0]
+    if result == "pass":
+        return props.get("header.from", "") == domain
+    if result in ("none", "bestguesspass"):
+        for dkim_result, dkim in methods.get("dkim", []):
+            signer = dkim.get("header.d") or dkim.get("header.i", "").rpartition("@")[2]
+            if dkim_result == "pass" and signer and _same_or_parent(signer, domain):
+                return True
+    return False
+
+
+def _first_header(headers: list[dict[str, Any]] | None, name: str) -> str | None:
+    """The topmost header of that name: the one the receiving server added last."""
+    for header in headers or []:
+        if str(header.get("name", "")).lower() == name:
+            return str(header.get("value", ""))
+    return None
 
 
 def display_text(text: str | None, limit: int = 200) -> str:
@@ -170,6 +266,7 @@ class MailSource:
         self.last_error = ""
         self.last_sync: datetime | None = None
         self.requests = 0  # calls made in the last fetch or send (quota tests)
+        self.sent_requests = 0  # calls made by the last sent_recipients()
 
     # -- status --
 
@@ -306,7 +403,26 @@ class MailSource:
         except httpx.HTTPError:
             raise SourceError("unreachable") from None
 
+    async def sent_recipients(self) -> set[str]:
+        """Lower-cased addresses the user's newest SENT_MAX sent messages went to (To, Cc, Bcc): headers only, never
+        a body (D-59 b, known_senders.py). Raises SourceError subclasses; it does not change what status() says."""
+        before = self.requests
+        try:
+            async with self._client() as client:
+                return await self._sent_recipients(client)
+        except SourceError:
+            raise
+        except httpx.HTTPError:
+            raise SourceError("unreachable") from None
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise SourceError("bad_answer") from None
+        finally:
+            self.sent_requests, self.requests = self.requests - before, before
+
     async def _fetch(self, client: httpx.AsyncClient) -> list[MailThread]:
+        raise NotImplementedError
+
+    async def _sent_recipients(self, client: httpx.AsyncClient) -> set[str]:
         raise NotImplementedError
 
     async def _send(self, client: httpx.AsyncClient, thread: MailThread, text: str) -> None:
@@ -361,6 +477,33 @@ class GmailSource(MailSource):
         self.last_units = gmail_poll_units(lists, gets)
         return threads
 
+    async def _sent_recipients(self, client: httpx.AsyncClient) -> set[str]:
+        ids: list[str] = []
+        page_token: str | None = None
+        while len(ids) < SENT_MAX:
+            params: dict[str, Any] = {"labelIds": "SENT", "maxResults": min(SENT_PAGE, SENT_MAX - len(ids))}
+            if page_token:
+                params["pageToken"] = page_token
+            listing = (await self._request(client, "GET", f"{GMAIL_API}/messages", params=params)).json()
+            ids += [str(m["id"]) for m in listing.get("messages") or []]
+            page_token = listing.get("nextPageToken")
+            if not page_token:
+                break
+        found: set[str] = set()
+        for n, message_id in enumerate(ids[:SENT_MAX]):
+            if n and n % GMAIL_SENT_PER_SECOND == 0:
+                await self.sleep(1.0)
+            detail = await self._request(
+                client, "GET", f"{GMAIL_API}/messages/{quote(message_id, safe='')}",
+                params=[("format", "metadata")] + [("metadataHeaders", h) for h in GMAIL_SENT_HEADERS])
+            headers = _gmail_headers(detail.json())
+            # One header at a time and no empty one: getaddresses answers nothing at all when one value is "".
+            values = [v for v in (headers.get(h.lower(), "") for h in GMAIL_SENT_HEADERS) if v.strip()]
+            for _, address in (pair for value in values for pair in getaddresses([value])):
+                if address.count("@") == 1:
+                    found.add(address.strip().lower())
+        return found
+
     async def _send(self, client: httpx.AsyncClient, thread: MailThread, text: str) -> None:
         raw = build_gmail_reply(thread, text, self.account_email())
         await self._request(client, "POST", f"{GMAIL_API}/messages/send", wait_on_throttle=False,
@@ -411,9 +554,15 @@ def parse_gmail_thread(data: dict[str, Any], account: str, tz: Any) -> MailThrea
     answered = counterpart or latest
     answered_headers = _gmail_headers(answered)
     subject = _clean_header(latest_headers.get("subject"))
+    group = group_flags(account, getaddresses([answered_headers.get("to", "")]), getaddresses([answered_headers.get("cc", "")]),
+                        subject, html.unescape(str(answered.get("snippet") or "")))
     message_id = _MESSAGE_ID.search(answered_headers.get("message-id", ""))
     references = " ".join(_MESSAGE_ID.findall(answered_headers.get("references", "")))
+    authenticated = counterpart is not None and from_is_authenticated(
+        _first_header((counterpart.get("payload") or {}).get("headers"), "authentication-results"), address, GMAIL_AUTHSERV)
     return MailThread(
+        sender_authenticated=authenticated,
+        last_sent_by_user="SENT" in (latest.get("labelIds") or []),
         source="gmail",
         thread_id=str(data.get("id") or latest.get("threadId")),
         message_id=str(latest.get("id")),
@@ -427,6 +576,7 @@ def parse_gmail_thread(data: dict[str, Any], account: str, tz: Any) -> MailThrea
         has_attachment=any(_gmail_has_attachment(m.get("payload") or {}) for m in messages),
         reply=ReplyTarget(message_id=str(answered.get("id")), to_address=_single_address(address), subject=subject,
                           rfc822_message_id=message_id.group(0) if message_id else "", references=references),
+        extra=group,
     )
 
 
@@ -505,8 +655,29 @@ class OutlookSource(MailSource):
             if url and not str(url).startswith(GRAPH_API + "/"):
                 url = None  # never send the bearer token anywhere but Graph
         sent_folder, inbox_folder = folders.get("sentitems", ""), folders.get("inbox", "")
-        return [parse_outlook_conversation(key, messages, account, sent_folder, tz, inbox_folder)
-                for key, messages in conversations.items()]
+        threads = [parse_outlook_conversation(key, messages, account, sent_folder, tz, inbox_folder)
+                   for key, messages in conversations.items()]
+        return unread_first(threads)
+
+    async def _sent_recipients(self, client: httpx.AsyncClient) -> set[str]:
+        url: str | None = f"{GRAPH_API}/me/mailFolders/sentitems/messages"
+        params: dict[str, str] | None = {"$select": "toRecipients,ccRecipients,bccRecipients", "$top": str(SENT_PAGE),
+                                         "$orderby": "sentDateTime desc"}
+        found: set[str] = set()
+        pages = 0
+        while url and pages < SENT_MAX // SENT_PAGE:
+            data = (await self._request(client, "GET", url, params=params)).json()
+            pages += 1
+            for message in data.get("value") or []:
+                for kind in ("toRecipients", "ccRecipients", "bccRecipients"):
+                    for entry in message.get(kind) or []:
+                        address = str(((entry or {}).get("emailAddress") or {}).get("address") or "").strip().lower()
+                        if address.count("@") == 1:
+                            found.add(address)
+            url, params = data.get("@odata.nextLink"), None
+            if url and not str(url).startswith(GRAPH_API + "/"):
+                url = None  # never send the bearer token anywhere but Graph
+        return found
 
     async def _send(self, client: httpx.AsyncClient, thread: MailThread, text: str) -> None:
         target = thread.reply
@@ -514,6 +685,13 @@ class OutlookSource(MailSource):
         body = {"message": {"toRecipients": [{"emailAddress": {"address": target.to_address}}]}, "comment": text}
         await self._request(client, "POST", f"{GRAPH_API}/me/messages/{quote(target.message_id, safe='')}/reply",
                             wait_on_throttle=False, json=body)
+
+
+def unread_first(threads: list[MailThread]) -> list[MailThread]:
+    """Spec 17.9: Outlook fetches read and unread mail but lists unread first (newest first within each), so they are
+    triaged first when the LLM budget runs short."""
+    by_time = sorted(threads, key=lambda t: t.received_at, reverse=True)
+    return sorted(by_time, key=lambda t: not t.extra.get("unread", False))
 
 
 def _graph_address(entry: dict[str, Any] | None) -> tuple[str, str]:
@@ -553,7 +731,15 @@ def parse_outlook_conversation(conversation_id: str, messages: list[dict[str, An
         received = received.replace(tzinfo=timezone.utc)
     subject = _clean_header(latest.get("subject"))
     last_from_user = from_user(latest)
+    group = group_flags(account, [_graph_address(r) for r in answered.get("toRecipients") or []],
+                        [_graph_address(r) for r in answered.get("ccRecipients") or []], subject,
+                        str(answered.get("bodyPreview") or ""))
+    group["unread"] = any(m.get("isRead") is False for m in others)
+    authenticated = counterpart is not None and from_is_authenticated(
+        _first_header(counterpart.get("internetMessageHeaders"), "authentication-results"), address)
     return MailThread(
+        sender_authenticated=authenticated,
+        last_sent_by_user=bool(sent_folder) and latest.get("parentFolderId") == sent_folder,
         source="outlook",
         thread_id=conversation_id,
         message_id=str(latest.get("id")),
@@ -567,4 +753,5 @@ def parse_outlook_conversation(conversation_id: str, messages: list[dict[str, An
         has_attachment=any(bool(m.get("hasAttachments")) for m in messages),
         is_invite=not last_from_user and _is_invite(latest),
         reply=ReplyTarget(message_id=str(answered.get("id")), to_address=_single_address(address), subject=subject),
+        extra=group,
     )

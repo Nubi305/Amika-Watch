@@ -20,6 +20,7 @@ final class MomentsWatch {
         static let ledger = "amika.moments.ledger"
         static let disclaimer = "amika.moments.disclaimerShown"
         static let askIds = "amika.moments.askIds"
+        static let bedtime = "amika.moments.bedtime"
     }
 
     /// The moment on screen (an allowed push), and whether the health disclaimer comes first.
@@ -36,6 +37,8 @@ final class MomentsWatch {
     /// Saved on every change (saveAskIds; r5 NB1): an ask still out is resent under its id after a relaunch, and its
     /// late answer is known. Removed by wipe().
     private var askIds = MomentAskIds()
+    /// True once planBedtime was called with the user's settings in hand (launch with saved settings, a sync).
+    private var settingsKnown = false
     private let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
 
     init() {
@@ -67,6 +70,7 @@ final class MomentsWatch {
     /// The app came to the front (a wrist raise with Amika on screen): maybe the morning moment.
     func wristRaised() {
         guard !uiTest else { return }
+        planBedtime(settingsKnown: false)  // a night left out of the plan comes back on a later day (review NB4)
         Task { await consider(.morning) }
     }
 
@@ -213,27 +217,48 @@ final class MomentsWatch {
 
     /// Plans (or removes) the bedtime wind-down: one repeating local notification at the start of quiet hours, with
     /// the fixed text and the Breathe link. Called at launch and whenever settings arrive from the iPhone. Before the
-    /// user's settings are known, nothing is planned. wipe() removes it with the other amika-moment-* requests.
-    func planBedtime(settingsKnown: Bool) {
-        guard !uiTest, settingsKnown else { return }
+    /// user's settings are known, nothing is planned. wipe() removes it by name and plans it again.
+    func planBedtime(settingsKnown known: Bool) {
+        guard !uiTest else { return }
+        if known { settingsKnown = true }
+        guard settingsKnown else { return }
+        let plan = BedtimeSchedule.plan(settings: settings(), device: .watch, memory: bedtimeMemory(), now: Date(), calendar: .current)
+        apply(plan)
+    }
+
+    /// The Watch's Delete All, once its saved settings are gone: the defaults (bedtime on) are the settings now, so
+    /// the wind-down is planned at once and does not wait for the iPhone's next sync (review NB2).
+    func planBedtimeAfterDeleteAll() {
+        guard !uiTest else { return }
+        settingsKnown = true
+        apply(BedtimeSchedule.afterDeleteAll(device: .watch, now: Date(), calendar: .current))
+    }
+
+    /// Removes by name, then adds: no listing, so nothing waits and a wipe cannot race it (review NB3).
+    private func apply(_ plan: BedtimePlan) {
         let center = UNUserNotificationCenter.current()
-        guard let notice = BedtimeSchedule.notice(settings: settings(), device: .watch) else {
-            center.removePendingNotificationRequests(withIdentifiers: [BedtimeNotice.identifier])
-            return
+        center.removePendingNotificationRequests(withIdentifiers: plan.remove)
+        for notice in plan.requests {
+            let content = UNMutableNotificationContent()
+            content.title = notice.title
+            content.body = notice.body
+            content.sound = .default
+            content.threadIdentifier = "Amika"
+            content.interruptionLevel = .active
+            content.userInfo = notice.userInfo
+            var parts = DateComponents()
+            parts.hour = notice.hour
+            parts.minute = notice.minute
+            parts.weekday = notice.weekday
+            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: true)
+            // The same identifier: a new request replaces the pending one (quiet hours moved).
+            center.add(UNNotificationRequest(identifier: notice.requestIdentifier, content: content, trigger: trigger))
         }
-        let content = UNMutableNotificationContent()
-        content.title = notice.title
-        content.body = notice.body
-        content.sound = .default
-        content.threadIdentifier = "Amika"
-        content.interruptionLevel = .active
-        content.userInfo = notice.userInfo
-        var parts = DateComponents()
-        parts.hour = notice.hour
-        parts.minute = notice.minute
-        let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: true)
-        // The same identifier: a new request replaces the pending one (quiet hours moved).
-        center.add(UNNotificationRequest(identifier: BedtimeNotice.identifier, content: content, trigger: trigger))
+        if let data = try? JSONEncoder().encode(plan.memory) { UserDefaults.standard.set(data, forKey: Keys.bedtime) }
+    }
+
+    private func bedtimeMemory() -> BedtimeMemory {
+        UserDefaults.standard.data(forKey: Keys.bedtime).flatMap { try? JSONDecoder().decode(BedtimeMemory.self, from: $0) } ?? BedtimeMemory()
     }
 
     /// amika://moment/bedtime (the wind-down notification, the Watch's own since D-62): her line and Breathe.
@@ -266,13 +291,19 @@ final class MomentsWatch {
         UserDefaults.standard.removeObject(forKey: Keys.ledger)
         UserDefaults.standard.removeObject(forKey: Keys.disclaimer)
         UserDefaults.standard.removeObject(forKey: Keys.askIds)
+        UserDefaults.standard.removeObject(forKey: Keys.bedtime)
         // The moment notifications carry its text (a stress check-in's too): delivered and pending go.
         let center = UNUserNotificationCenter.current()
         Task {
             let delivered = await center.deliveredNotifications().map(\.request.identifier)
             let pending = await center.pendingNotificationRequests().map(\.identifier)
             center.removeDeliveredNotifications(withIdentifiers: MomentNotifications.ours(delivered))
-            center.removePendingNotificationRequests(withIdentifiers: MomentNotifications.ours(pending))
+            center.removePendingNotificationRequests(withIdentifiers: MomentNotifications.listed(pending))
         }
+        // The bedtime requests go by name, now, and are planned again under the settings as they are (Forget moments
+        // keeps the wind-down; Delete All plans it again once the settings are the defaults: planBedtimeAfterDeleteAll).
+        // The list above leaves them out, so a plan made while it was fetched stays (review NB3).
+        center.removePendingNotificationRequests(withIdentifiers: BedtimeNotice.allIdentifiers)
+        planBedtime(settingsKnown: false)
     }
 }

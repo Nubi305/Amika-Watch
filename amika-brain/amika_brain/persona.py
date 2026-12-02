@@ -1,0 +1,197 @@
+"""Her persona as a prompt, and her reply format read back.
+
+The persona files in persona/ are a compact English distillation of OpenAmika's own persona texts
+(brain/defaults/表层.txt, 例子.txt, 思考.txt and scenes.json at commit eaf2a641; MIT License, Copyright (c) 2026
+MekaHime Inc.: ../NOTICE and persona/README.md say what was kept and what was left out). OpenAmika runs three prompted
+layers of about 8,000 tokens each on a 26B+ model; this is one prompt of about 1,700 tokens for a 4B-14B model.
+
+Her reply format is OpenAmika's deep format: segments `[register_emotion]"sentence"`. `parse_reply` reads a whole
+reply; `SegmentStream` reads it as the model writes it, so her first sentence can go to her voice while the rest is
+still being written. A small model does not always keep the format, so the reader is forgiving: a tag without quotes,
+quotes without a tag, or plain text all become speech, and stage directions, emoji and markdown are removed.
+"""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Optional
+
+from .emotion import DEFAULT_EMOTION, resolve_emotion
+
+PERSONA_DIR = Path(__file__).resolve().parent / "persona"
+MAX_SEGMENTS = 4
+MAX_SEGMENT_CHARS = 320
+NOTE_LEAD = "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) "
+
+
+@dataclass(frozen=True)
+class Segment:
+    text: str
+    tone: str  # one of the 69 emotion keys
+
+    def tagged(self) -> str:
+        return f'[{self.tone}]"{self.text}"'
+
+
+def tagged(segments: list[Segment]) -> str:
+    return "".join(segment.tagged() for segment in segments)
+
+
+class Persona:
+    def __init__(self, folder: Path = PERSONA_DIR, user_name: str = "", city: str = ""):
+        self.folder = Path(folder)
+        self.character = (self.folder / "persona.md").read_text(encoding="utf-8").strip()
+        self.format = (self.folder / "format.md").read_text(encoding="utf-8").strip()
+        self.scenes = json.loads((self.folder / "scenes.json").read_text(encoding="utf-8"))
+        self.user_name = _plain_name(user_name)
+        self.city = _plain_name(city)
+        for needed in ("periods", "today", "scene", "mood"):
+            if needed not in self.scenes:
+                raise ValueError(f"persona/scenes.json has no {needed!r}")
+
+    def _fill(self, text: str, user_name: Optional[str] = None) -> str:
+        name = _plain_name(user_name or "") or self.user_name
+        return text.replace("{user_name}", name or "him").replace("{city}", self.city or "his city")
+
+    def period(self, now: datetime) -> str:
+        hour = now.hour
+        for name, (start, end) in self.scenes["periods"].items():
+            if start <= hour < end or start <= hour + 24 < end:
+                return name
+        return "night"
+
+    def moment(self, now: datetime) -> str:
+        """Her day so far and where she is right now, for this date and time of day (the same all through one slot)."""
+        key = f"{'weekend' if now.weekday() >= 5 else 'weekday'}/{self.period(now)}"
+        options = self.scenes["today"][key]
+        today = options[now.toordinal() % len(options)]
+        return (f"It is {now.strftime('%A')}, {now.strftime('%H:%M')}. {self.scenes['mood']}\n{today} "
+                f"{self.scenes['scene'][key]}")
+
+    def system_prompt(self, now: datetime, context: str = "", user_name: Optional[str] = None) -> str:
+        """Everything in one system message: her character, this moment, the context, the format. (The Ollama mind
+        does not use this: it keeps the part that never changes apart from the part that does, see `stable_prompt`.)"""
+        parts = [self.character, "[RIGHT NOW]\n" + self.moment(now)]
+        if context.strip():
+            parts.append(context.strip())
+        parts.append(self.format)
+        return self._fill("\n\n".join(parts), user_name)
+
+    def stable_prompt(self, user_name: Optional[str] = None) -> str:
+        """Her character and her reply format: the same text on every turn. A model on a CPU reads about 2,000 tokens
+        of it once and keeps them (Ollama reuses the part of a prompt that did not change); anything that changes
+        from turn to turn would make it read everything after that point again."""
+        return self._fill(self.character + "\n\n" + self.format, user_name)
+
+    def now_block(self, now: datetime, context: str = "", user_name: Optional[str] = None) -> str:
+        """What changes from turn to turn: the time, where she is, the Bridge's context line, what she remembers.
+        It goes in front of his newest message, after everything the model has already read."""
+        parts = ["[Context for this moment; you simply know it, he did not say it]", self.moment(now)]
+        if context.strip():
+            parts.append(context.strip())
+        parts.append("[End of context]")
+        return self._fill("\n".join(parts), user_name)
+
+    def simple(self) -> dict:
+        """The shape of OpenAmika's GET /api/build_f/persona/simple that the Bridge reads for Lite Amika's summary
+        (amika-watch-bridge/bridge/persona_cache.py): {persona_name, user_name, story: [{key, text}], about}."""
+        sections = dict(re.findall(r"^\[([A-Z' ]+)\]\n(.*?)(?=^\[[A-Z' ]+\]\n|\Z)", self.character, flags=re.S | re.M))
+        story = [{"key": key, "text": " ".join(sections.get(source, "").split())}
+                 for key, source in (("WHO YOU ARE", "WHO YOU ARE"), ("PERSONALITY", "HOW YOU ARE"), ("YOUR DAYS HERE", "YOUR DAYS HERE"))]
+        return {"ok": True, "persona_name": "Amika", "user_name": self.user_name, "story": story,
+                "about": {"communication_style": "You speak briefly, in the language he uses; you tease, you ask things back, "
+                                                 "and you never talk like an assistant."}}
+
+
+def _plain_name(name: str) -> str:
+    """A name that goes into her prompt: letters, digits, spaces and a few marks, 40 characters at most."""
+    return " ".join(re.sub(r"[^\w .'\-]", "", re.sub(r"\s", " ", str(name or ""))).split())[:40]
+
+
+# ------------------------------------------------------------------------------------------------ reading her reply
+_EMOJI = re.compile("[\U0001F000-\U0001FFFF☀-➿️‍]")
+_STAGE = re.compile(r"\*[^*\n]{0,200}\*|\([^)\n]{0,200}\)|（[^）\n]{0,200}）")
+_SFX = re.compile(r"【[^】\n]{0,40}】")
+_TAG = re.compile(r"\[\s*([A-Za-z][A-Za-z_\- ,]{0,40}?)\s*(?:\d+(?:\.\d+)?\s*)?\]")
+_OPEN, _CLOSE = "\"“「『", "\"”」』"
+_QUOTED = re.compile(rf"[{_OPEN}]([^{_OPEN}{_CLOSE}]*)[{_CLOSE}]")
+_THOUGHT = re.compile(r"(?:我心想|I think to myself|\(thinking\))\s*[:：].*", re.S | re.I)
+
+
+def clean_spoken(text: str) -> str:
+    """Words to say aloud: no emoji, *stage directions*, (asides), 【sound cues】, markdown or speaker label."""
+    text = _SFX.sub(" ", _STAGE.sub(" ", _EMOJI.sub("", text)))
+    text = re.sub(r"[#`*_~]+", "", text)
+    text = re.sub(r"^\s*(?:amika|mika|assistant)\s*[:：]\s*", "", text, flags=re.I)
+    text = " ".join(text.split()).strip(" \"“”「」『』")
+    return text[:MAX_SEGMENT_CHARS].rstrip()
+
+
+def _guess_tone(text: str) -> str:
+    if "?" in text:
+        return "casual_smile"
+    if "!" in text:
+        return "casual_happy"
+    return DEFAULT_EMOTION
+
+
+def _has_words(text: str) -> bool:
+    return any(ch.isalnum() for ch in text)
+
+
+def _segments_between(tag: Optional[str], body: str) -> list[Segment]:
+    """The speech in the text that follows one tag (or that has no tag): its quoted parts, else all of it."""
+    quotes = [q for q in _QUOTED.findall(body) if _has_words(q)]
+    said = clean_spoken(" ".join(quotes) if quotes and tag is not None else _unquote_all(body))
+    if not _has_words(said):
+        return []
+    return [Segment(said, resolve_emotion(tag) if tag is not None else _guess_tone(said))]
+
+
+def _unquote_all(body: str) -> str:
+    return re.sub(rf"[{_OPEN}{_CLOSE}]", " ", body)
+
+
+def parse_reply(raw: str) -> list[Segment]:
+    """Her reply as segments. `[tag]"text"` (any quotes), `[tag] text`, or text with no tag at all (one segment, its
+    tone guessed from the punctuation). Thoughts after 我心想 are not speech. At most MAX_SEGMENTS."""
+    raw = _THOUGHT.sub("", str(raw or ""))
+    segments: list[Segment] = []
+    tags = list(_TAG.finditer(raw))
+    if not tags:
+        return _segments_between(None, raw)[:MAX_SEGMENTS]
+    lead = raw[:tags[0].start()]
+    if _has_words(clean_spoken(_unquote_all(lead))):
+        segments += _segments_between(None, lead)
+    for index, match in enumerate(tags):
+        end = tags[index + 1].start() if index + 1 < len(tags) else len(raw)
+        segments += _segments_between(match.group(1), raw[match.end():end])
+    return segments[:MAX_SEGMENTS]
+
+
+class SegmentStream:
+    """Reads her reply as it is written. `feed(delta)` returns the segments that are now certainly complete (a
+    segment is complete when the next tag has started); `finish()` returns the rest."""
+
+    def __init__(self) -> None:
+        self.raw = ""
+        self.given = 0
+
+    def feed(self, delta: str) -> list[Segment]:
+        self.raw += delta
+        tags = list(_TAG.finditer(self.raw))
+        if len(tags) < 2:
+            return []
+        complete = parse_reply(self.raw[:tags[-1].start()])
+        return self._new(complete)
+
+    def finish(self) -> list[Segment]:
+        return self._new(parse_reply(self.raw))
+
+    def _new(self, segments: list[Segment]) -> list[Segment]:
+        fresh = segments[self.given:]
+        self.given = max(self.given, len(segments))
+        return fresh

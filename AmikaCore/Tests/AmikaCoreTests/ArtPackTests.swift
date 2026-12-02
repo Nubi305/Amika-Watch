@@ -375,7 +375,7 @@ struct ArtPackTests {
         let client = try BridgeClient(baseURL: URL(string: "http://192.168.1.10:8000")!, apiKey: "KEY", transport: transport)
         #expect(try await client.artIndex() == index)
         #expect(try await client.artFile(target: "phone", name: "base.png") == b["base.png"])
-        #expect(try await client.artIndex() == nil, "no pack on the PC")
+        #expect(try await client.artIndex() == nil, "no pack on the Mac")
         await #expect(throws: BridgeError.invalidResponse) { try await client.artIndex() }
         await #expect(throws: BridgeError.invalidResponse) { try await client.artFile(target: "phone", name: "../.env") }
         #expect(transport.sent.map(\.url.path) == ["/art/manifest", "/art/file/phone/base.png", "/art/manifest", "/art/manifest"])

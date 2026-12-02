@@ -339,7 +339,7 @@ def lan_ip() -> str | None:
 
 
 def print_pairing(bridge_dir: Path, out=None, get=http_get, ip=lan_ip) -> str:
-    """The QR from the pairing service when the Bridge has it; otherwise the address and key to type in.
+    """The QR from the pairing service when the Bridge has it; otherwise the address and where the key is.
     Returns "qr" or "manual"."""
     env = read_env(bridge_dir / ".env")
     port = bridge_port(env)
@@ -347,13 +347,15 @@ def print_pairing(bridge_dir: Path, out=None, get=http_get, ip=lan_ip) -> str:
     if status == 200 and body:
         print("Pair your iPhone: open Amika on the iPhone, Settings > Pair Bridge, and scan this code.", file=out or sys.stdout)
         print(body.decode("utf-8", errors="replace"), file=out or sys.stdout)
-        print(f"(A new code any time: http://localhost:{port}/pair in a browser on this PC.)", file=out or sys.stdout)
+        print(f"(A new code any time: http://localhost:{port}/pair in a browser on this Mac.)", file=out or sys.stdout)
         return "qr"
-    address = ip() or "<this PC's IP address>"
+    address = ip() or "<this Mac's IP address>"
     print("Pair your iPhone by hand: open Amika on the iPhone, Settings > Bridge, and type:", file=out or sys.stdout)
     print(f"  Address: http://{address}:{port}", file=out or sys.stdout)
-    print(f"  API key: {env.get('BRIDGE_API_KEY', '(not set: see .env)')}", file=out or sys.stdout)
-    print("(This Bridge has no QR pairing yet. Keep the key private: anyone with it can talk to your Bridge.)", file=out or sys.stdout)
+    # The key itself is never printed: this output ends up in terminals' scrollback and in log files.
+    print(f"  API key: the value after BRIDGE_API_KEY= in {bridge_dir / '.env'}", file=out or sys.stdout)
+    print(f"(The pairing page did not answer. When the Bridge runs, http://localhost:{port}/pair shows a code to scan "
+          "instead. Keep the key private: anyone with it can talk to your Bridge.)", file=out or sys.stdout)
     return "manual"
 
 

@@ -102,9 +102,9 @@ struct LiteSwitchTests {
     }
 
     @Test func oldFallbackTextsStayForWhenLiteIsUnavailable() {
-        #expect(LiteReason.pcAsleep.fallbackText == "Bridge offline - Check PC is on")  // = BridgeError.userMessage
+        #expect(LiteReason.pcAsleep.fallbackText == "Bridge offline - Check Mac is on")  // = BridgeError.userMessage
         #expect(LiteReason.brainDown.fallbackText == "Amika is sleeping, Bridge is up but brain is down")
-        #expect(LiteReason.turnFailed.fallbackText == "Bridge offline - Check PC is on")
+        #expect(LiteReason.turnFailed.fallbackText == "Bridge offline - Check Mac is on")
         #expect(LiteReason.pcAsleep.banner.hasPrefix("Lite Amika"))
     }
 }
