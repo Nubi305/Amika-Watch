@@ -78,6 +78,9 @@ continues whatever was left. What it does, in order:
    app. If Ollama is missing it tells you how: open <https://ollama.com/download/mac>, click Download, open the
    downloaded file, drag **Ollama** into **Applications**, open it once (a small llama appears in the menu bar), then
    run `./setup-mac.sh` again.
+   If Ollama (or the model) arrived only after her brain was already installed, the script starts her brain again
+   once (`Her brain loads the language model`), so the model is in memory before your first words to her and not
+   loaded during them. It reads Ollama's own list of loaded models to decide; `--check` never restarts anything.
 5. **Downloads the language model** for your Mac with `ollama pull` (it asks first; several GB). Only free models
    that run on your Mac: nothing is sent to a cloud and there is no key to buy.
 6. **Installs her voice** (not on B-lite) with OpenAmika's own installer, `scripts/setup_tts.py`, from OpenAmika's

@@ -170,13 +170,17 @@ measured. The connect flows were tested with the Google and Microsoft libraries 
 ## Her voice on the CPU when her voice server is down (Amika Studio)
 
 `amika-studio voice` (docs/STUDIO.md; on the user's Intel Mac it needs the venv from
-`studio/requirements-voice-intel-mac.txt`, never tried there) converts her voice once; after that the Bridge speaks with it whenever her voice
+`studio/requirements-voice-intel-mac.txt`; measured only on a CI Intel Mac with a stand-in voice) converts her voice once; after that the Bridge speaks with it whenever her voice
 server fails, and for the hourly clip. Two optional settings in `.env`:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `FALLBACK_VOICE_DIR` | `~/AmikaStudio/voice` | the folder with `voice.json`; `off` disables the fallback |
 | `FALLBACK_VOICE_PYTHON` | `studio/.venv-voice`'s python when it exists, else the Bridge's own | the python that has genie-tts |
+
+Lines made ahead of time in her own voice (`amika-studio lines`, D-69; `voice/lines/`): the hourly clip plays one when
+the text is exactly a made line, without running any voice. While a Talk request is answered the Bridge keeps
+`voice/talk.busy`, so that job never renders during a conversation.
 
 `GET /voice/fallback` (authed) says whether it is set up. It is used when OpenAmika's brain answers and her voice
 server does not; when OpenAmika is off altogether, Lite Amika answers on the iPhone or Watch in its own on-device

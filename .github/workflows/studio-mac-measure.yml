@@ -65,6 +65,19 @@ jobs:
         run: |
           .venv/bin/python -m studio.measure_voice genie --folder "$W" --language English \
             --python "$PWD/studio/.venv-voice/bin/python" --out "$W/measure-genie-en.json"
+      - name: Lines made ahead of time (amika-studio lines, D-69), the 48 hourly lines with the stand-in voice
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/studio"
+          ln -s "$W" "$RUNNER_TEMP/studio/voice"
+          cp "$W/voice-Japanese.json" "$W/voice.json"
+          vm_stat | head -8
+          sysctl -n kern.memorystatus_vm_pressure_level
+          /usr/bin/time -l ./amika-studio --out "$RUNNER_TEMP/studio" lines
+          ls "$W/lines" | wc -l
+          cp "$W/lines_report.json" "$W/measure-lines.json"
+          python3 -c "import json,sys; r=json.load(open(sys.argv[1])); r.pop('seconds'); print(r)" "$W/measure-lines.json"
       - name: Kokoro ONNX venv and model files
         if: always()
         run: |

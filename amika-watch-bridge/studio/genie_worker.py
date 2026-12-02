@@ -64,7 +64,9 @@ async def serve(args: argparse.Namespace) -> int:
     base = Path(args.voice).parent
     genie = _import_genie(str(base / voice["genie_data"]))
     name = "amika"
-    genie.load_character(character_name=name, onnx_model_dir=str(base / voice["onnx_dir"]), language=voice["language"])
+    # `text_language` (studio/lines.py): what she is to say, when it is not the language of her reference clip.
+    genie.load_character(character_name=name, onnx_model_dir=str(base / voice["onnx_dir"]),
+                         language=voice.get("text_language") or voice["language"])
     genie.set_reference_audio(character_name=name, audio_path=str(base / voice["reference_audio"]),
                               audio_text=voice["reference_text"], language=voice["language"])
     print(json.dumps({"ready": True}), flush=True)

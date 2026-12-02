@@ -341,3 +341,12 @@ public struct HTTPStreamResponse: Sendable {
 public protocol HTTPStreamTransport: HTTPTransport {
     func stream(_ request: HTTPRequest) async throws -> HTTPStreamResponse
 }
+
+public extension StreamEvent {
+    /// This turn parked a tool call or a helper asks for a yes: the iPhone fetches the approvals now (GET /approvals),
+    /// so the card is on the iPhone and the Watch while she waits, not when Approvals is next opened.
+    var parksAnApproval: Bool {
+        if case .approval = self { return true }
+        return false
+    }
+}
