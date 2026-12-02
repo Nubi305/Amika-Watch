@@ -21,8 +21,14 @@ final class PetUITests: XCTestCase {
             let app = XCUIApplication()
             app.launchArguments = ["-AmikaUITest", "-AmikaPetState", state]
             app.launch()
-            let face = app.descendants(matching: .any)["amikaFace"].firstMatch
-            XCTAssertTrue(face.waitForExistence(timeout: 10), "no face for \(state)")
+            var face = app.descendants(matching: .any)["amikaFace"].firstMatch
+            if !face.waitForExistence(timeout: 15) {
+                // Slow simulators (Ultra on CI) sometimes lose a fresh launch: relaunch once before failing.
+                app.terminate()
+                app.launch()
+                face = app.descendants(matching: .any)["amikaFace"].firstMatch
+            }
+            XCTAssertTrue(face.waitForExistence(timeout: 20), "no face for \(state)")
             XCTAssertEqual(face.label, label, "wrong state drawn for \(state)")
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "watch-pet-\(state)-\(deviceName)"

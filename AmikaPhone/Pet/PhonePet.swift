@@ -46,6 +46,10 @@ extension PhoneModel {
         updateLiveActivity(now: now)
     }
 
+    nonisolated private static func liveActivity(_ id: String) -> Activity<AmikaPetAttributes>? {
+        Activity<AmikaPetAttributes>.activities.first { $0.id == id }
+    }
+
     private func updateLiveActivity(now: Date) {
         guard PetDebug.forcedState == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let action = PetActivityPlan.next(active: petActivityContent, talk: petTalk, jobs: petJobs, approvals: petApprovals,
@@ -63,12 +67,19 @@ extension PhoneModel {
         case .update(let content):
             petActivityContent = content
             guard let activity = petActivity else { return }
-            Task { await activity.update(ActivityContent(state: content, staleDate: Date().addingTimeInterval(15 * 60))) }
+            // Activity is not Sendable: pass its id and look it up inside the task (Swift 6 strict concurrency).
+            let id = activity.id
+            Task.detached {
+                await Self.liveActivity(id)?.update(ActivityContent(state: content, staleDate: Date().addingTimeInterval(15 * 60)))
+            }
         case .end(let content):
             petActivityContent = nil
             guard let activity = petActivity else { return }
             petActivity = nil
-            Task { await activity.end(ActivityContent(state: content, staleDate: nil), dismissalPolicy: .immediate) }
+            let id = activity.id
+            Task.detached {
+                await Self.liveActivity(id)?.end(ActivityContent(state: content, staleDate: nil), dismissalPolicy: .immediate)
+            }
         case .nothing:
             break
         }
