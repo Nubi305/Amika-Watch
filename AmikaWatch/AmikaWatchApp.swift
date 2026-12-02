@@ -1,11 +1,14 @@
 // NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Verify with xcodebuild on a Mac.
 import SwiftUI
+import WatchKit
 import WatchConnectivity
 
 @main
 struct AmikaWatchApp: App {
     @State private var model: WatchViewModel
     @Environment(\.scenePhase) private var scenePhase
+    // Voice at :00, review N1: receives a smart-alarm session the system starts while the app is not running.
+    @WKApplicationDelegateAdaptor(AmikaWatchAppDelegate.self) private var appDelegate
 
     init() {
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.

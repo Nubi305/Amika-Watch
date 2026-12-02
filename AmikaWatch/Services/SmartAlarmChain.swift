@@ -57,13 +57,34 @@ final class SmartAlarmChain: NSObject {
         chain = chain.current(now: Date())
         guard chain.armedFor == nil, session == nil else { return }
         guard WKApplication.shared().applicationState == .active else { return }
-        guard let hour = SmartAlarmPlan.nextHour(after: Date(), calendar: .current, settings: s, mute: muteProvider?()) else { return }
+        guard let hour = SmartAlarmPlan.nextHour(after: Date(), calendar: .current, settings: s, mute: muteProvider?(),
+                                                 conditions: DeviceState.conditions()),
+              // The same rule as at fire time, as if this hour were armed: not on the charger (the iPhone speaks), not
+              // while Companion Mode runs (it speaks), not muted or silent.
+              CompanionMode.shared.route(for: hour, armedFor: hour).route == .smartAlarm
+        else { return }
         let session = WKExtendedRuntimeSession()
         session.delegate = self
         session.start(at: SmartAlarmPlan.startDate(for: hour))
         self.session = session
         chain.armedFor = hour
         save()
+    }
+
+    /// Review B3: the armed hour is re-checked when something it depends on changes (a mute from a notification action,
+    /// settings from the iPhone, the charger, the app coming to the front) and at fire time. If the hour no longer goes
+    /// to the smart alarm (muted, quiet hours, switch off, the iPhone is the speaker, VoiceOver, ...), it is disarmed.
+    func revalidate() {
+        chain = chain.current(now: Date())
+        guard let hour = chain.armedFor else { return }
+        if !settings.smartAlarmChain || CompanionMode.shared.route(for: hour).route != .smartAlarm { cancel() }
+    }
+
+    /// Delete All (review N9): the armed session and the chain's counters.
+    func wipe() {
+        cancel()
+        chain = SmartAlarmChainState()
+        UserDefaults.standard.removeObject(forKey: Self.stateKey)
     }
 
     func cancel() {
@@ -81,7 +102,16 @@ final class SmartAlarmChain: NSObject {
         if let data = try? JSONEncoder().encode(chain) { UserDefaults.standard.set(data, forKey: Self.stateKey) }
     }
 
+    /// Review N1: the system relaunched the app for the armed session (WKApplicationDelegate.handle). The session is
+    /// adopted so its delegate calls arrive here.
+    func adopt(_ extendedRuntimeSession: WKExtendedRuntimeSession) {
+        guard session !== extendedRuntimeSession else { return }
+        extendedRuntimeSession.delegate = self
+        session = extendedRuntimeSession
+    }
+
     fileprivate func started() {
+        revalidate()
         guard let hour = chain.armedFor else {
             session?.invalidate()
             return
@@ -95,14 +125,29 @@ final class SmartAlarmChain: NSObject {
     }
 
     private func speak(hour: Date) {
+        // Review B3: speaksAt and the speaker are read again now, not trusted from when the hour was armed. An hour that
+        // no longer goes here ends the session without the alarm tap (the notification route taps as it was planned).
+        let decision = CompanionMode.shared.route(for: hour)
+        guard settings.smartAlarmChain, decision.route == .smartAlarm else {
+            chain.armedFor = nil
+            save()
+            session?.invalidate()
+            return
+        }
+        // Review N3: never over a Talk turn; the hour is counted as lost (the notification still taps).
+        if CompanionMode.shared.isTalking?() == true {
+            HourVoice.shared.recordMissed(hour: hour, route: .smartAlarm)
+            HourVoice.shared.markSpoken(hour)
+            chain.armedFor = nil
+            save()
+            session?.invalidate()
+            return
+        }
         // Required in a smart-alarm session: the tap (and the system alarm alert when the app is not in front).
         session?.notifyUser(hapticType: .notification)
-        let decision = CompanionMode.shared.route(for: hour)
-        if decision.route == .smartAlarm {
-            if HourVoice.shared.speak(hour: hour, text: lineProvider?(hour) ?? "", route: .smartAlarm, speed: settings.voiceSpeed,
-                                      keepSession: alwaysListeningActive?() ?? false) {
-                chain.spoken += 1
-            }
+        if HourVoice.shared.speak(hour: hour, text: lineProvider?(hour) ?? "", route: .smartAlarm, speed: settings.voiceSpeed,
+                                  keepSession: alwaysListeningActive?() ?? false) {
+            chain.spoken += 1
         }
         chain.armedFor = nil
         save()
@@ -121,8 +166,11 @@ final class SmartAlarmChain: NSObject {
             chain.armFailures += 1
             chain.lastError = failure
         }
-        if let hour = chain.armedFor, hour < Date() {
-            HourVoice.shared.recordMissed(hour: hour, route: .smartAlarm)
+        if let hour = chain.armedFor {
+            if hour < Date() {
+                HourVoice.shared.recordMissed(hour: hour, route: .smartAlarm)
+            }
+            // Review N2: ended before its hour (the system invalidated it early): cleared so the next opening re-arms.
             chain.armedFor = nil
         }
         save()
@@ -140,9 +188,18 @@ extension SmartAlarmChain: WKExtendedRuntimeSessionDelegate {
     nonisolated func extendedRuntimeSession(_ extendedRuntimeSession: WKExtendedRuntimeSession,
                                             didInvalidateWith reason: WKExtendedRuntimeSessionInvalidationReason, error: Error?) {
         // Only the domain and code cross to the main actor (codes, never content).
-        let failure: String? = reason == .error
-            ? error.map { "\(($0 as NSError).domain) \(($0 as NSError).code)" } ?? "WKExtendedRuntimeSession \(reason.rawValue)"
-            : nil
+        // Review N2: every reason but .none (ended normally or by us) counts as a failure, not only .error.
+        let failure: String? = reason == .none ? nil
+            : error.map { "reason \(reason.rawValue): \(($0 as NSError).domain) \(($0 as NSError).code)" } ?? "reason \(reason.rawValue)"
         Task { @MainActor in SmartAlarmChain.shared.ended(failure: failure) }
+    }
+}
+
+/// Review N1: when a scheduled smart-alarm session starts while the app is not running, watchOS launches the app and
+/// hands it the session here (WKApplicationDelegate.handle(_:)); without this the session has no delegate and she never
+/// speaks. Apple: https://developer.apple.com/documentation/watchkit/wkapplicationdelegate
+final class AmikaWatchAppDelegate: NSObject, WKApplicationDelegate {
+    func handle(_ extendedRuntimeSession: WKExtendedRuntimeSession) {
+        MainActor.assumeIsolated { SmartAlarmChain.shared.adopt(extendedRuntimeSession) }
     }
 }

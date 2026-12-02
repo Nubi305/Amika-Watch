@@ -179,6 +179,7 @@ final class HourlyScheduler: NSObject {
         // Voice at :00 (docs/VOICE.md): Companion Mode or the smart alarm may have said this hour already.
         guard HourlyRuntime.shouldSpeak(hour: hour, onArrival: arrived, spokenHours: HourVoice.shared.spokenHours) else { return }
         HourVoice.shared.markSpoken(hour)
+        HourVoice.shared.holdWake()  // her line may carry the wake phrase (review B1)
         if HourlyVoiceClips.shared.play(hour: hour) { return }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
@@ -200,14 +201,19 @@ final class HourlyScheduler: NSObject {
             mute = new
             if let data = try? JSONEncoder().encode(new) { UserDefaults.standard.set(data, forKey: Self.muteKey) }
             reportWatchState()  // the iPhone's own hours obey it too (review B3)
+            SmartAlarmChain.shared.revalidate()  // voice review B3: a muted hour disarms the smart alarm
         }
         await replan()
     }
 }
 
 extension HourlyScheduler {
-    /// For the app's Delete All (review 12): pending hourlies (they carry the line), clips, mute and wake history.
+    /// For the app's Delete All (review 12): pending hourlies (they carry the line), clips, mute and wake history; and
+    /// (voice review N9) the spoken hours and Lab samples, the smart alarm's state, and Companion Mode is stopped.
     func wipe() async {
+        if CompanionMode.shared.state.isRunning { CompanionMode.shared.stopTapped() }
+        SmartAlarmChain.shared.wipe()
+        HourVoice.shared.wipe()
         let pending = await center.pendingNotificationRequests().map(\.identifier)
         center.removePendingNotificationRequests(withIdentifiers: HourlyRuntime.staleIdentifiers(pending: pending, keep: [], phone: false))
         HourlyVoiceClips.shared.wipe()

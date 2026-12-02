@@ -328,6 +328,12 @@ final class AlwaysListeningEngine {
     }
 
     private func snippetReady(_ data: Data) {
+        // Her own hourly line is playing (or just ended): its words may hold the wake phrase (review B1, docs/VOICE.md).
+        guard HourVoice.shared.admitsWakeSnippet() else {
+            pendingSnippet = data
+            wipeSnippet()
+            return
+        }
         pendingSnippet = data
         run(.snippetReady(verifierReachable: verifierReachable))
         wipeSnippet()  // sent or skipped: it does not stay in memory

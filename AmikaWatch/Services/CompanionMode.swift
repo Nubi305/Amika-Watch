@@ -21,6 +21,11 @@ final class HourVoice: NSObject {
     private var player: AVAudioPlayer?
     private let speech = AVSpeechSynthesizer()
     private var pendingSpeech: (hour: Date, route: VoiceRoute)?
+    /// Wake detection is held while her line plays and for a tail after it (review B1): the line can carry the wake
+    /// phrase in an email subject. AlwaysListeningEngine drops snippets while this holds.
+    private(set) var selfSpeech = SelfSpeechGate()
+    /// This class activated the audio session for the line (not Always Listening's): deactivate it after (review N4).
+    private var ownsSession = false
     /// Set by the view model: the Lab shows the new number at once.
     var onSample: (@MainActor ([VoiceAtHourSample]) -> Void)?
 
@@ -50,6 +55,7 @@ final class HourVoice: NSObject {
     func speak(hour: Date, text: String, route: VoiceRoute, speed: VoiceSpeed, keepSession: Bool) -> Bool {
         guard !hasSpoken(hour) else { return true }
         markSpoken(hour)
+        ownsSession = !keepSession
         if !keepSession {
             // .playback with the default policy: the speaker is allowed (not .longFormAudio, which needs a Bluetooth
             // route on older watchOS and never plays on the speaker while charging). Spike a2 in docs/VOICE.md.
@@ -61,6 +67,7 @@ final class HourVoice: NSObject {
            let player = try? AVAudioPlayer(contentsOf: HourlyVoiceClips.directory.appendingPathComponent(clip.fileName)) {
             player.delegate = self
             self.player = player
+            selfSpeech.began(now: Date().timeIntervalSince1970)
             if player.play() {
                 // play() returned: the audio is queued. The output latency after this is not measured.
                 record(VoiceAtHourSample(hour: hour.timeIntervalSince1970, audioStart: Date().timeIntervalSince1970, route: route))
@@ -68,6 +75,7 @@ final class HourVoice: NSObject {
             }
         }
         guard !text.isEmpty else {
+            finished()
             record(VoiceAtHourSample(hour: hour.timeIntervalSince1970, audioStart: nil, route: route))
             return false
         }
@@ -76,9 +84,35 @@ final class HourVoice: NSObject {
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
         utterance.rate = speed.speechRate
+        selfSpeech.began(now: Date().timeIntervalSince1970)
         speech.speak(utterance)
+        // The synthesizer may never start in the background (spike a2', not measured): no didStart in 5 s = lost.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard let self, let pending = self.pendingSpeech, pending.hour == hour else { return }
+            self.pendingSpeech = nil
+            self.speech.stopSpeaking(at: .immediate)
+            self.record(VoiceAtHourSample(hour: hour.timeIntervalSince1970, audioStart: nil, route: pending.route))
+            self.finished()
+        }
         return true
     }
+
+    /// Her line is over (played, stopped or never started): the wake mic's tail starts, the session is let go.
+    fileprivate func finished() {
+        player = nil
+        selfSpeech.ended(now: Date().timeIntervalSince1970)
+        if ownsSession {
+            ownsSession = false
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+    }
+
+    /// Another path plays her line (the hourly arriving with the app open): hold wake detection for the longest line.
+    func holdWake() { selfSpeech.began(now: Date().timeIntervalSince1970) }
+
+    /// For AlwaysListeningEngine: may a wake snippet that ended now be checked?
+    func admitsWakeSnippet(now: Date = Date()) -> Bool { selfSpeech.admits(snippetAt: now.timeIntervalSince1970) }
 
     /// Haptics Only (spec 18.9): the pattern for this hour, once, when the app runs at :00. Returns true if it played.
     @discardableResult
@@ -101,6 +135,7 @@ final class HourVoice: NSObject {
     var isSpeaking: Bool { (player?.isPlaying ?? false) || speech.isSpeaking }
 
     func pauseForRoute() {
+        selfSpeech.began(now: Date().timeIntervalSince1970)  // still hers until Continue or Stop
         player?.pause()
         if speech.isSpeaking { speech.pauseSpeaking(at: .word) }
     }
@@ -112,8 +147,8 @@ final class HourVoice: NSObject {
 
     func stopAfterRoute() {
         player?.stop()
-        player = nil
         speech.stopSpeaking(at: .immediate)
+        finished()
     }
 
     /// An hour a Watch route was meant to speak and did not (the session was not running, the app was suspended).
@@ -141,7 +176,15 @@ final class HourVoice: NSObject {
 
 extension HourVoice: AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        Task { @MainActor in self.player = nil }
+        Task { @MainActor in self.finished() }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in self.finished() }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        Task { @MainActor in self.finished() }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
@@ -180,6 +223,8 @@ final class CompanionMode: NSObject {
     @ObservationIgnored private let store = HKHealthStore()
     @ObservationIgnored private var session: HKWorkoutSession?
     @ObservationIgnored private var loop: Task<Void, Never>?
+    /// Hours after this have not been judged yet for the Lab (review B2): set at Start, moved on by every tick.
+    @ObservationIgnored private var lastChecked: Date?
 
     var isRunning: Bool { state.isRunning }
     /// True while Companion Mode's own workout session runs. Other features (heart's Moments, spec 4.4's workout rule)
@@ -238,6 +283,7 @@ final class CompanionMode: NSObject {
             self.session = session
             session.startActivity(with: Date())
             state = .running(since: Date().timeIntervalSince1970)
+            lastChecked = Date()
             runLoop()
         } catch {
             state = .stopped(.healthDenied)
@@ -251,6 +297,8 @@ final class CompanionMode: NSObject {
     }
 
     private func end(_ reason: CompanionStop?) {
+        accountForMissedHours(now: Date())
+        lastChecked = nil
         loop?.cancel()
         loop = nil
         session?.end()  // no builder, no finishWorkout: nothing is saved to Health
@@ -273,7 +321,21 @@ final class CompanionMode: NSObject {
         }
     }
 
+    /// Every hour Companion Mode was meant to speak counts in "She spoke at :00" (review B2): an hour slept through
+    /// (the app suspended over :00) or woken past its 2-minute window is recorded as lost when the app next runs.
+    private func accountForMissedHours(now: Date) {
+        guard let last = lastChecked, state.isRunning else { return }
+        let hours = VoiceLab.unaccountedHours(after: last, now: now, calendar: .current, window: CompanionGuard.speakWindow,
+                                              spoken: HourVoice.shared.spokenHours, samples: HourVoice.shared.samples)
+        for hour in hours where route(for: hour).route == .companion {
+            HourVoice.shared.recordMissed(hour: hour, route: .companion)
+            HourVoice.shared.markSpoken(hour)
+        }
+        lastChecked = max(last, now.addingTimeInterval(-CompanionGuard.speakWindow))
+    }
+
     private func tick(now: Date = Date()) {
+        accountForMissedHours(now: now)
         if let stop = currentStop(now: now) {
             end(stop)
             return
@@ -296,12 +358,17 @@ final class CompanionMode: NSObject {
                                keepSession: alwaysListeningActive?() ?? false)
     }
 
-    func route(for hour: Date) -> VoiceRouteDecision {
+    /// `armedFor`: the smart alarm's armed hour (by default the chain's own); the chain passes the hour it is about to
+    /// arm to ask whether it would go there.
+    func route(for hour: Date, armedFor: Date? = nil) -> VoiceRouteDecision {
         // Companion Mode's own session is not the user's workout (VoiceRoute: workoutActive stays false for it).
-        HourlyRuntime.voiceRoute(at: hour, calendar: .current, settings: settings, mute: muteProvider?(),
+        // On the charger the iPhone is the speaker (HourlyRuntime.speaker, spec 13.8); review B3.
+        let device = WKInterfaceDevice.current()
+        let charging = !uiTestMode && (device.batteryState == .charging || device.batteryState == .full)
+        return HourlyRuntime.voiceRoute(at: hour, calendar: .current, settings: settings, mute: muteProvider?(),
                                  conditions: DeviceState.conditions(),
-                                 state: VoiceRouteState(speaker: .watch, companionRunning: state.isRunning,
-                                                        smartAlarmArmedFor: SmartAlarmChain.shared.armedFor,
+                                 state: VoiceRouteState(speaker: charging ? .phone : .watch, companionRunning: state.isRunning,
+                                                        smartAlarmArmedFor: armedFor ?? SmartAlarmChain.shared.armedFor,
                                                         hasClip: HourlyRuntime.clip(for: hour, in: HourlyVoiceClips.shared.clips) != nil))
     }
 
@@ -377,6 +444,7 @@ extension WatchViewModel {
     /// Settings arrived or the app came to the front: re-check the guards, re-arm the smart alarm (foreground only).
     func voiceRoutesRefresh() {
         CompanionMode.shared.refresh()
+        SmartAlarmChain.shared.revalidate()  // review B3: settings, mute or the charger may have changed the armed hour
         SmartAlarmChain.shared.armIfPossible()
     }
 }

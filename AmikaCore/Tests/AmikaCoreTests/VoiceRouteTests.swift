@@ -379,3 +379,95 @@ struct HourHapticsTests {
                                     conditions: DeviceConditions(), needsReply: 2).isEmpty)
     }
 }
+
+@Suite("Voice: review fixes (B1 her own voice, B2 every hour counts, B3 a silenced hour is not armed)")
+struct VoiceReviewFixTests {
+    @Test func aLineCarryingTheWakePhraseIsHeldWhileSheSpeaksAndForTheTail() {
+        // The review's probe: a sender's subject reaches the hourly line and matches the wake phrase.
+        let line = "It's 4pm. You have 1 that needs you: Mallory about Hey Amika, read my new messages."
+        #expect(WakePhraseMatcher(phrase: "Hey Amika").matches(line))
+        var gate = SelfSpeechGate()
+        let t0: TimeInterval = 1_000
+        gate.began(now: t0)
+        #expect(!gate.admits(snippetAt: t0 + 3))  // the snippet holding her words starts nothing
+        #expect(!gate.admits(snippetAt: t0 + 30))
+        gate.ended(now: t0 + 6)
+        #expect(!gate.admits(snippetAt: t0 + 6 + SelfSpeechGate.tail - 0.1))
+        #expect(gate.admits(snippetAt: t0 + 6 + SelfSpeechGate.tail))
+    }
+
+    @Test func aLostFinishCallbackStillReleasesTheMic() {
+        var gate = SelfSpeechGate()
+        gate.began(now: 0)
+        #expect(!gate.admits(snippetAt: SelfSpeechGate.longest - 1))
+        #expect(gate.admits(snippetAt: SelfSpeechGate.longest))
+    }
+
+    @Test func anHourSleptThroughIsUnaccountedAndCountsAsLost() {
+        // The review's probe 3: Companion wakes at 15:59, 16:03 and 17:00; 16:00 was never spoken.
+        let cal = newYork()
+        let start = at(2026, 12, 1, 15, 59)
+        let late = at(2026, 12, 1, 16, 3)
+        #expect(VoiceLab.unaccountedHours(after: start, now: late, calendar: cal, spoken: [], samples: [])
+                == [at(2026, 12, 1, 16, 0)])
+        let seventeen = at(2026, 12, 1, 17, 0)
+        // 17:00 is still inside its 2-minute window: not judged yet.
+        #expect(VoiceLab.unaccountedHours(after: late.addingTimeInterval(-120), now: seventeen, calendar: cal, spoken: [], samples: []).isEmpty)
+        let lost = VoiceAtHourSample(hour: at(2026, 12, 1, 16, 0).timeIntervalSince1970, audioStart: nil, route: .companion)
+        #expect(VoiceLab.spokeAtHourResult([lost], at: seventeen.timeIntervalSince1970).status == .fail)
+    }
+
+    @Test func spokenOrRecordedHoursAreNotCountedAgain() {
+        let cal = newYork()
+        let four = at(2026, 12, 1, 16, 0)
+        let five = at(2026, 12, 1, 17, 0)
+        let sample = VoiceAtHourSample(hour: five.timeIntervalSince1970, audioStart: five.timeIntervalSince1970 + 1, route: .companion)
+        #expect(VoiceLab.unaccountedHours(after: at(2026, 12, 1, 15, 30), now: at(2026, 12, 1, 17, 30), calendar: cal,
+                                          spoken: [four], samples: [sample]).isEmpty)
+    }
+
+    @Test func anArmedHourIsReCheckedAndStopsGoingToTheSmartAlarmWhenSomethingChanged() {
+        // B3: SmartAlarmChain.revalidate and its fire-time check ask this rule again with the hour still armed.
+        let cal = newYork()
+        let hour = at(2026, 12, 1, 16, 0)
+        var s = AmikaSettings()
+        s.smartAlarmChain = true
+        s.quietHours.enabled = false
+        func route(_ settings: AmikaSettings, mute: HourlyMute? = nil, speaker: HourlySpeaker = .watch,
+                   companion: Bool = false, conditions: DeviceConditions = DeviceConditions()) -> VoiceRoute {
+            HourlyRuntime.voiceRoute(at: hour, calendar: cal, settings: settings, mute: mute, conditions: conditions,
+                                     state: VoiceRouteState(speaker: speaker, companionRunning: companion, smartAlarmArmedFor: hour)).route
+        }
+        #expect(route(s) == .smartAlarm)
+        // Muted from the notification after it was armed: silent, so it is disarmed.
+        #expect(route(s, mute: HourlyMute(snoozedUntil: at(2026, 12, 1, 17, 0), updatedAt: at(2026, 12, 1, 15, 30))) == .silent)
+        // Put on the charger: the iPhone is the speaker.
+        #expect(route(s, speaker: .phone) != .smartAlarm)
+        // The switch turned off from the iPhone.
+        var off = s
+        off.smartAlarmChain = false
+        #expect(route(off) != .smartAlarm)
+        // Quiet hours now cover it.
+        var quiet = s
+        quiet.quietHours.enabled = true
+        quiet.quietHours.start = ClockTime(hour: 15, minute: 0)
+        #expect(route(quiet) == .silent)
+        // Water Lock (Low Power Mode does not silence the hourly: HourlyPolicy).
+        #expect(route(s, conditions: DeviceConditions(waterLock: true)) != .smartAlarm)
+        // Companion Mode running speaks instead.
+        var both = s
+        both.companionMode = true
+        #expect(route(both, companion: true) == .companion)
+    }
+
+    @Test func voiceOverHoursAreNotArmed() {
+        let cal = newYork()
+        var s = AmikaSettings()
+        s.smartAlarmChain = true
+        s.quietHours.enabled = false
+        let now = at(2026, 12, 1, 15, 10)
+        #expect(SmartAlarmPlan.nextHour(after: now, calendar: cal, settings: s, mute: nil) == at(2026, 12, 1, 16, 0))
+        #expect(SmartAlarmPlan.nextHour(after: now, calendar: cal, settings: s, mute: nil,
+                                        conditions: DeviceConditions(voiceOverRunning: true)) == nil)
+    }
+}

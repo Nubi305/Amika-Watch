@@ -47,8 +47,9 @@ there). support.apple.com could not be reached from the build container; nothing
 Companion Mode is never counted as "the user's workout" (`DeviceConditions.workoutActive`), or spec 4.4's
 workout rule would silence the very route it enables. The heart/HealthKit piece must keep its own workout state
 separate from `CompanionMode.isActive` (Watch target, `@MainActor`; true while Companion Mode's session runs): heart's
-Moments treat "workout because Companion Mode" as no workout. No builder, no `finishWorkout`: nothing is saved to Health
-or the Workout app history, so no saved workout starts heart's 30-minute after-workout skip.
+Moments treat "workout because Companion Mode" as no workout. No builder, no `finishWorkout`: the app saves no workout to Health
+or the Workout app history (the Watch may still record heart rate more often during the session and keep those
+samples, as in any workout: not checked, review N11), so no saved workout starts heart's 30-minute after-workout skip.
 
 She says an hour once: `HourVoice` remembers spoken hours, and the hourly arriving with the app open
 (`HourlyScheduler.speak(arrived: true)`) does not repeat it. A tap always plays it.
@@ -63,12 +64,16 @@ She says an hour once: `HourVoice` remembers spoken hours, and the hourly arrivi
   `AVAudioPlayer` (`.playback`, `.spokenAudio`, default policy: speaker allowed, spike a2), else the system voice.
   Never over a Talk turn.
 - Always Listening: if its mic is open, her line plays through its `playAndRecord` session unchanged, so listening
-  keeps running. Her hourly line does not contain the wake phrase, so it does not wake her.
+  keeps running. Her line can contain the wake phrase (a sender's subject is quoted in the digest summary, review
+  B1), so wake detection is held while it plays and for 1.5 s after (`SelfSpeechGate`, tested): a snippet that ends
+  inside the hold is dropped before it is checked or sent. If the end is never reported, the hold lasts 40 s. The
+  hourly arriving with the app open holds it for 40 s (its player reports no end).
 - Guards (`CompanionGuard.stop`): switch off; on the charger; Low Power Mode; battery below the floor (default 30 %,
   0 = never); bedtime = quiet hours (it ends when they start, cannot start inside them); the user's own workout or
   the system ending the session. A stop never restarts by itself: it needs a Start tap again.
-- Said plainly in Settings (iPhone and Watch): it moves the Activity rings, costs battery (not measured), saves no
-  workout.
+- Said plainly in Settings (iPhone and Watch): the Watch shows a workout in progress, the Activity rings move (DTS;
+  how much: not measured), battery (not measured), the app saves no workout (heart-rate samples the Watch records
+  during the session: not checked).
 
 ### Smart-alarm chain, experiment (`AmikaWatch/Services/SmartAlarmChain.swift`)
 
@@ -77,6 +82,27 @@ speaks (`SmartAlarmPlan.nextHour`: skips quiet hours, mute, voice off; at most 3
 before :00. At :00 it calls `notifyUser(.notification)` (required; the system alarm screen shows when the app is not
 in front) and she speaks. It **cannot chain by itself** (spike c2): between openings the other routes apply. Arm
 failures are counted (codes only). `WKBackgroundModes` gains `alarm`.
+
+After the lead's review (docs/reviews/v15-voice.md on the lead branch):
+
+- **B3** The armed hour is re-checked, not trusted from when it was armed: by `revalidate()` when the app comes to the
+  front or settings arrive, when a notification action mutes hours, when the session starts a minute before :00,
+  and again at :00. An hour that no longer goes to the smart alarm (switch off, muted, quiet hours, VoiceOver,
+  Water Lock, Companion Mode running, or the Watch on its charger, where the iPhone is the speaker) is
+  disarmed with no alarm tap; the hourly notification still does what it was planned to do. Arming uses the same
+  rule as fire time (`CompanionMode.route(for:armedFor:)`) with the real `DeviceConditions` (**N13**). watchOS posts
+  no battery-state change, so the charger is read at session start and at :00, not the moment it is plugged in.
+- **N1** `AmikaWatchAppDelegate.handle(_ extendedRuntimeSession:)` (`@WKApplicationDelegateAdaptor`) adopts a session
+  the system starts while the app is not running, so its delegate calls arrive.
+- **N2** A session that ends before its hour clears `armedFor`, so the next opening arms again; every invalidation
+  reason other than `.none` counts as a failure ("reason N" plus the error's domain and code).
+- **N3** Never over a Talk turn: the hour is counted as lost and the session ends.
+- **N4** `HourVoice` deactivates the audio session after each hour it owns (`notifyOthersOnDeactivation`).
+- **N9** `HourlyScheduler.wipe()` (Delete All) also clears the spoken hours and Lab samples, the smart alarm's state
+  (`amika.voice.smartAlarm`) and stops Companion Mode. No Watch screen calls `wipe()` yet (no Watch Delete All).
+- **B2** Every hour Companion Mode was meant to speak counts in "She spoke at :00": an hour slept through or woken past
+  the 2-minute window (`CompanionGuard.speakWindow`) is recorded as lost when the app next runs
+  (`VoiceLab.unaccountedHours`, tested). A started voice that never reports `didStart` within 5 s is recorded as lost.
 
 ### AirPods
 

@@ -25,7 +25,7 @@ struct VoiceAtHourWatchView: View {
             } header: {
                 Text("Companion Mode")
             } footer: {
-                Text("Runs a Mind & Body workout session so she can speak every hour on the Watch speaker. While it runs, the Watch shows a workout in progress (Mind & Body) and your Activity rings move as during any workout (DTS; how much: not measured). Battery: not measured yet (Lab). Nothing is saved to Health or the Workout app history. Ends at bedtime, on the charger, in Low Power Mode or below your battery floor.")
+                Text("Runs a Mind & Body workout session so she can speak every hour on the Watch speaker. While it runs, the Watch shows a workout in progress (Mind & Body) and your Activity rings move as during any workout (DTS; how much: not measured). Battery: not measured yet (Lab). The app saves no workout to Health or the Workout app history; the Watch may still record heart rate more often while it runs, as in any workout (not checked). Ends at bedtime, on the charger, in Low Power Mode or below your battery floor.")
                     .font(.footnote)
             }
             Section {

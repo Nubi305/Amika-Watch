@@ -10,7 +10,7 @@ struct VoiceAtHourSettingsSection: View {
         Section {
             Toggle("Companion Mode", isOn: $model.settings.companionMode)
                 .accessibilityIdentifier("companionModeToggle")
-            Text("She speaks every hour on the Watch speaker by herself. Start it on the Watch (Settings > Amika at :00). It runs a Mind & Body workout session: the Watch shows a workout in progress and your Activity rings move as during any workout (how much: not measured). Battery: not measured yet (Lab). Nothing is saved to Health or the Workout app history. It ends at bedtime (quiet hours), on the charger, in Low Power Mode or below the battery floor.")
+            Text("She speaks every hour on the Watch speaker by herself. Start it on the Watch (Settings > Amika at :00). It runs a Mind & Body workout session: the Watch shows a workout in progress and your Activity rings move as during any workout (how much: not measured). Battery: not measured yet (Lab). The app saves no workout to Health or the Workout app history; the Watch may still record heart rate more often while it runs, as in any workout (not checked). It ends at bedtime (quiet hours), on the charger, in Low Power Mode or below the battery floor.")
                 .font(.footnote)
             if model.settings.companionMode {
                 Stepper("Stop below \(model.settings.companionBatteryFloor)% battery",
@@ -23,7 +23,7 @@ struct VoiceAtHourSettingsSection: View {
                 .font(.footnote)
             Toggle("Her voice on the iPhone", isOn: $model.settings.phoneVoice)
                 .accessibilityIdentifier("phoneVoiceToggle")
-            Text("When the Watch is on its charger or away, the iPhone's hourly plays her line. AirPods: iOS decides where a notification sound plays, and usually keeps it on the iPhone. To hear the line in AirPods, turn on Settings > Notifications > Announce Notifications for Amika (Siri reads it in Siri's voice).")
+            Text("When the Watch is on its charger or away, the iPhone's hourly plays her line. AirPods: iOS decides where a notification sound plays, and usually keeps it on the iPhone. Announce Notifications (Settings > Notifications) may read the line in AirPods in Siri's voice; not checked with Amika.")
                 .font(.footnote)
         } header: {
             Text("Amika at :00")

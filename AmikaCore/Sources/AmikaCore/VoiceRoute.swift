@@ -223,9 +223,12 @@ public enum CompanionGuard {
         return min(hour, now.addingTimeInterval(60))
     }
 
+    /// How late after :00 a check may still speak the hour; past it, the hour is lost (VoiceLab.unaccountedHours).
+    public static let speakWindow: TimeInterval = 120
+
     /// The top of the hour `now` is at, if it is within `window` after it: the moment to speak. A check that wakes
     /// late (the system delayed the timer) still speaks within the window, never an hour late.
-    public static func hourToSpeak(now: Date, calendar: Calendar, window: TimeInterval = 120) -> Date? {
+    public static func hourToSpeak(now: Date, calendar: Calendar, window: TimeInterval = speakWindow) -> Date? {
         // Minutes and seconds back from now, not a date rebuilt from its components: on a fall-back night the
         // repeated 1am would otherwise always resolve to the first one (found by a test).
         let parts = calendar.dateComponents([.minute, .second, .nanosecond], from: now)
@@ -246,14 +249,16 @@ public enum SmartAlarmPlan {
 
     /// The next hour to arm: the first planned hour after `now` whose voice rules let her speak, whose start (hour -
     /// lead) is still ahead, within 36 hours. Nil when none (quiet all day, voice off, muted).
-    public static func nextHour(after now: Date, calendar: Calendar, settings: AmikaSettings, mute: HourlyMute?) -> Date? {
+    /// `conditions`: the Watch's real ones (VoiceOver, Water Lock, Low Power), review N13.
+    public static func nextHour(after now: Date, calendar: Calendar, settings: AmikaSettings, mute: HourlyMute?,
+                                conditions: DeviceConditions = DeviceConditions()) -> Date? {
         guard settings.smartAlarmChain else { return nil }
         let slots = HourlyNotificationPlan.plan(after: now, hours: 36, calendar: calendar, clock: .twentyFour, settings: settings,
                                                 mute: mute, digest: nil)
         return slots.lazy.compactMap(\.notification).map(\.fireDate).first { hour in
             hour.addingTimeInterval(-lead) > now.addingTimeInterval(5)
                 && hour.timeIntervalSince(now) <= maxAhead
-                && HourlyRuntime.speaksAt(hour, calendar: calendar, settings: settings, mute: mute, conditions: DeviceConditions())
+                && HourlyRuntime.speaksAt(hour, calendar: calendar, settings: settings, mute: mute, conditions: conditions)
         }
     }
 
@@ -389,5 +394,43 @@ public enum HourHaptics {
         guard settings.hapticsOnly else { return [] }
         return HourlyPolicy.decide(at: hour, calendar: calendar, settings: settings, mute: mute, conditions: conditions,
                                    needsReply: needsReply).haptics
+    }
+}
+
+// MARK: - Her own voice must not wake her (review B1)
+
+/// Holds wake detection while her hourly line plays and for a short tail after it. The line carries untrusted text
+/// (sender names, subjects from the digest), which can contain the wake phrase; played into the open wake mic, it
+/// could start a turn by itself. A snippet that ends inside the hold is dropped before it is checked or sent.
+public struct SelfSpeechGate: Sendable, Equatable {
+    /// After her line ends: the speaker's echo and the snippet that held its last words.
+    public static let tail: TimeInterval = 1.5
+    /// The hold when the end is never reported (a lost callback): a clip is under 30 s (MAX_SECONDS on the Bridge).
+    public static let longest: TimeInterval = 40
+    public private(set) var heldUntil: TimeInterval = 0
+
+    public init() {}
+
+    public mutating func began(now: TimeInterval) { heldUntil = max(heldUntil, now + Self.longest) }
+    public mutating func ended(now: TimeInterval) { heldUntil = now + Self.tail }
+    public func admits(snippetAt now: TimeInterval) -> Bool { now >= heldUntil }
+}
+
+// MARK: - Every planned hour counts (review B2)
+
+public extension VoiceLab {
+    /// Tops of the hour after `lastChecked` and at least `window` before `now` that have neither been spoken nor
+    /// recorded: hours slept through or woken too late. The caller keeps those a Watch route was meant to speak and
+    /// records them as lost, so an hour never silently drops out of "She spoke at :00". At most `keep` hours.
+    static func unaccountedHours(after lastChecked: Date, now: Date, calendar: Calendar, window: TimeInterval = 120,
+                                 spoken: [Date], samples: [VoiceAtHourSample]) -> [Date] {
+        let limit = now.addingTimeInterval(-window)
+        guard limit > lastChecked else { return [] }
+        let span = Int(limit.timeIntervalSince(lastChecked) / 3600) + 2
+        let hours = HourlySchedule.hoursAhead(after: lastChecked, count: min(span, keep), calendar: calendar).filter { $0 <= limit }
+        return hours.filter { hour in
+            !spoken.contains { abs($0.timeIntervalSince(hour)) < 1 }
+                && !samples.contains { abs($0.hour - hour.timeIntervalSince1970) < 1 }
+        }
     }
 }
