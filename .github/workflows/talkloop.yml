@@ -1,9 +1,19 @@
 # Talk loop (docs/TALK_LOOP.md): Ubuntu only, its own workflow so it never waits on a macOS runner.
+# It downloads several GB of models, so it does not run on every branch: `talk-loop` on pushes to main and the lead
+# branch that touch the Bridge, testkit, AmikaCore's sources or this file; `talk-evals` (25+ minutes, the 4.7 GB
+# judge) never on push. Both run nightly and on demand; any branch runs them with workflow_dispatch and its ref
+# (docs/TALK_LOOP.md). .github/scripts/test_talkloop_workflow.py checks these triggers.
 name: Talk loop
 on:
   push:
-    branches: [main, "claude/**"]
-    paths-ignore: ["docs/**", "memory/**", "**/*.md", "AMIKA_WATCH_SPEC.md"]
+    branches: [main, claude/epic-brown-wgr4lg]
+    paths:
+      - "amika-watch-bridge/**"
+      - "testkit/**"
+      - "AmikaCore/Sources/**"
+      - ".github/workflows/talkloop.yml"
+  schedule:
+    - cron: "41 7 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -35,6 +45,7 @@ jobs:
         with:
           path: testkit/.cache/hf
           key: talkloop-hf-${{ hashFiles('testkit/openamika_standin/models.py') }}
+          restore-keys: talkloop-hf-
       - name: User lines cache (spoken by Kokoro's second voice)
         uses: actions/cache@v4
         with:
@@ -88,8 +99,10 @@ jobs:
 
   # Conversation-quality evals (testkit/evals, DeepEval with a local judge): her brain through the stand-in adapter,
   # judged by Qwen2.5-7B-Instruct (llama.cpp, CPU). Scores and the judge's calibration go to the job summary;
-  # thresholds are reported, not enforced. The job fails only when the evals cannot run.
+  # thresholds are reported, not enforced. The job fails only when the evals cannot run. Never on push: nightly (one
+  # judge run) and on demand (three).
   talk-evals:
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -111,6 +124,9 @@ jobs:
         with:
           path: testkit/.cache/hf
           key: talkevals-hf-${{ hashFiles('testkit/openamika_standin/models.py') }}
+          restore-keys: |
+            talkevals-hf-
+            talkloop-hf-
       - name: Stand-in and judge venv (CPU torch, llama.cpp built for any x86-64)
         env:
           CMAKE_ARGS: "-DGGML_NATIVE=OFF"

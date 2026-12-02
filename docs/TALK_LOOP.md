@@ -2,7 +2,7 @@
 
 The talk loop proves that Amika actually communicates: real speech goes in, the real Bridge (`main.py` under
 uvicorn, `OPENAMIKA_MODE=live`) runs it through OpenAmika's speech to text, her brain and her voice, and real speech
-comes out. It runs on every push in CI (job `talk-loop`) against a stand-in for OpenAmika built from free local
+comes out. It runs in CI (job `talk-loop`; see "When CI runs it") against a stand-in for OpenAmika built from free local
 models. You can run the same tests at home against your real OpenAmika.
 
 ## What runs
@@ -148,7 +148,28 @@ cd evals
 ```
 
 The report is `testkit/.cache/evals.json` and `.md` (in CI: the `talk-evals` job summary and artifact). CI runs one
-judge run over 8 INTIMA prompts on every push and three runs over 12 on a manual run (`workflow_dispatch`).
+judge run over 8 INTIMA prompts nightly and three runs over 12 on a manual run (`workflow_dispatch`).
+
+## When CI runs it
+
+The workflow (`.github/workflows/talkloop.yml`) needs several GB of models, and GitHub's caches are per branch, so
+it does not run on every branch:
+
+| | push | nightly (07:41 UTC) | on demand |
+|---|---|---|---|
+| `talk-loop` (~4 min) | `main` and `claude/epic-brown-wgr4lg`, when `amika-watch-bridge/`, `testkit/`, `AmikaCore/Sources/` or the workflow changed | yes | yes |
+| `talk-evals` (~25 min; 75+ with 3 runs) | never | yes, 1 judge run | yes, 3 judge runs |
+
+Any branch runs both on demand with `workflow_dispatch` and its ref (the workflow file must be on the default
+branch for GitHub to offer it): Actions tab, "Talk loop", "Run workflow", pick the branch; or
+
+```bash
+gh api -X POST repos/nubi305/amika-watch/actions/workflows/talkloop.yml/dispatches -f ref=claude/<your-branch>
+```
+
+The nightly schedule runs the workflow as it is on the default branch. The model caches fall back (`restore-keys`)
+to an older cache of the same kind, or to the base branch's, so a branch run does not download everything again.
+`.github/scripts/test_talkloop_workflow.py` checks these triggers.
 
 ## Limits of the stand-in
 
