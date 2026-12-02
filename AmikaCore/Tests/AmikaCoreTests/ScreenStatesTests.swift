@@ -40,7 +40,9 @@ struct ScreenStatesTests {
     }
 
     @Test func greetingByHour() {
-        #expect((0..<24).map { HomeGreeting.text(hour: $0) }.filter { $0 == "Good morning" }.count == 7)
+        let greetings: [String] = (0..<24).map { HomeGreeting.text(hour: $0) }
+        let mornings: Int = greetings.filter { $0 == "Good morning" }.count
+        #expect(mornings == 7)
         #expect(HomeGreeting.text(hour: 4) == "Hi, night owl" && HomeGreeting.text(hour: 5) == "Good morning")
         #expect(HomeGreeting.text(hour: 12) == "Good afternoon" && HomeGreeting.text(hour: 17) == "Good evening")
         #expect(HomeGreeting.text(hour: 22) == "Hi, night owl" && HomeGreeting.text(hour: 23) == "Hi, night owl")
