@@ -42,7 +42,7 @@ jobs:
           [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
           xcodebuild -version
           xcodebuild -showsdks | grep -E "iphonesimulator|watchsimulator"
-          brew install xcodegen
+          .github/scripts/install_xcodegen.sh
       - name: AmikaCore swift test
         run: cd AmikaCore && swift test
       - name: Generate project
@@ -137,8 +137,8 @@ jobs:
           XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
           xcodebuild -version
-          brew install xcodegen
-          xcodegen
+          .github/scripts/install_xcodegen.sh
+          ~/.local/xcodegen/bin/xcodegen
       - name: Pair simulators
         run: |
           read IPHONE WATCH <<< "$(python3 .github/scripts/wc_pair.py)"
