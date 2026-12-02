@@ -50,6 +50,8 @@ BRAIN_URL="http://127.0.0.1:5202"
 VOICE_URL="http://127.0.0.1:8002"
 BRIDGE_EXAMPLE_TRIAGE_MODEL="qwen2.5:7b"   # OLLAMA_MODEL in the Bridge's .env.example
 BRIDGE_EXAMPLE_VISION_MODEL="qwen2.5vl:7b" # VISION_MODEL in the Bridge's .env.example
+BRIDGE_EXAMPLE_TALK_TIMEOUT="10"           # TALK_TIMEOUT_S in the Bridge's .env.example (seconds the Bridge waits for her reply)
+TALK_TIMEOUT_INTEL="20"                    # on an Intel Mac (measured on GitHub's Intel runner, not on yours)
 
 # ------------------------------------------------------------------ where things go (all of it is listed to you)
 AGENTS_DIR="$HOME/Library/LaunchAgents"
@@ -517,6 +519,21 @@ bridge_goes_live() {
                 say "note     Look stays off: $MODEL cannot see images, and a second model for seeing would not fit in this"
                 say "         Mac's memory beside it. (A gemma3 model can see; see docs/INSTALL.md, 'Look'.)" ;;
         esac
+    fi
+    # An Intel Mac answers on its processor alone: a whole reply from gemma3:4b took about 8 s (worst 12 s) on
+    # GitHub's 4-thread Intel runner, so the Bridge's 10 s wait for Talk would cut her off. 20 s, unless you chose.
+    if [ "$CHIP" = Intel ]; then
+        talk_set=0
+        if ! grep -Eq '^[[:space:]]*TALK_TIMEOUT_S[[:space:]]*=' "$BRIDGE_DIR/.env" 2>/dev/null; then
+            printf 'TALK_TIMEOUT_S=%s\n' "$TALK_TIMEOUT_INTEL" >> "$BRIDGE_DIR/.env"; talk_set=1
+        elif env_swap "$BRIDGE_DIR/.env" TALK_TIMEOUT_S "$BRIDGE_EXAMPLE_TALK_TIMEOUT" "$TALK_TIMEOUT_INTEL"; then
+            talk_set=1
+        fi
+        if [ "$talk_set" = 1 ]; then
+            say "ok       Bridge .env: TALK_TIMEOUT_S=$TALK_TIMEOUT_INTEL (it was $BRIDGE_EXAMPLE_TALK_TIMEOUT): on an Intel Mac her reply can take longer than 10 s."
+            say "         Measure this Mac:  cd amika-brain && .venv/bin/python -m amika_brain.measure   then set it to suit."
+            changed=1
+        fi
     fi
     if [ "$changed" = 1 ]; then
         launchctl kickstart -k "gui/$(id -u)/$L_BRIDGE" >/dev/null 2>&1 || true

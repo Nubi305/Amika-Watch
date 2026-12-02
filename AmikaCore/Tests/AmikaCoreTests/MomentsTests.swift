@@ -1207,6 +1207,39 @@ struct MomentsTests {
         }
     }
 
+    /// Review r7. B-N2: Forget moments re-plans with the memory it kept, so tonight's notice is still known; Delete
+    /// All starts from an empty one. B-N3: the Watch's Delete All resets its settings in memory before it plans.
+    /// B-N4: the iPhone re-plans when the app comes to the front.
+    @Test func aWipeAndTonightsWindDown() throws {
+        var ten = AmikaSettings()
+        ten.quietHours.start = ClockTime(hour: 22, minute: 0)
+        var eleven = AmikaSettings()
+        eleven.quietHours.start = ClockTime(hour: 23, minute: 0)
+        let planned = BedtimeSchedule.plan(settings: ten, device: .watch, memory: BedtimeMemory(), now: at(2026, 12, 2, 15, 0), calendar: ny)
+        // 22:10, Forget moments (memory kept), then quiet hours moved to 23:00: tonight stays left out.
+        let forgot = BedtimeSchedule.plan(settings: ten, device: .watch, memory: planned.memory, now: at(2026, 12, 2, 22, 10), calendar: ny)
+        #expect(forgot.memory.shown == at(2026, 12, 2, 22, 0) && forgot.requests == [BedtimeNotice(hour: 22, minute: 0)])
+        let moved = BedtimeSchedule.plan(settings: eleven, device: .watch, memory: forgot.memory, now: at(2026, 12, 2, 22, 20), calendar: ny)
+        #expect(moved.requests.count == 6 && moved.memory.skipped == at(2026, 12, 2, 23, 0))
+        // Had the memory been dropped, a second would come at 23:00: what Delete All (a fresh start) does.
+        let fresh = BedtimeSchedule.afterDeleteAll(device: .watch, now: at(2026, 12, 2, 22, 20), calendar: ny)
+        #expect(fresh.requests == [BedtimeNotice(hour: 23, minute: 0)] && fresh.memory.shown == nil)
+        func read(_ path: String) throws -> String {
+            try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)
+        }
+        let moments = try read("AmikaWatch/Services/MomentsWatch.swift")
+        #expect(!moments.contains("removeObject(forKey: Keys.bedtime)"))
+        let watch = try read("AmikaWatch/ViewModels/WatchViewModel.swift")
+        let wipe = try #require(watch.range(of: "private func wipeThisWatch()"))
+        let reset = try #require(watch.range(of: "settings = AmikaSettings()", range: wipe.upperBound..<watch.endIndex))
+        let plan = try #require(watch.range(of: "MomentsWatch.shared.planBedtimeAfterDeleteAll()", range: wipe.upperBound..<watch.endIndex))
+        let keys = try #require(watch.range(of: "DeleteAll.keysToRemove(from: domain.keys)", range: wipe.upperBound..<watch.endIndex))
+        #expect(keys.lowerBound < reset.lowerBound && reset.lowerBound < plan.lowerBound)
+        let app = try read("AmikaPhone/AmikaPhoneApp.swift")
+        let front = try #require(app.range(of: "if phase == .active, !ProcessInfo.processInfo.arguments.contains(\"-AmikaUITest\") {"))
+        #expect(app.range(of: "BedtimePhone.plan()", range: front.upperBound..<app.endIndex) != nil)
+    }
+
     /// At most 3 moments a day: the Bridge's 2 shared slots plus the device's bedtime. For that, a check-in the Watch
     /// showed by itself (Health Context off, or the Bridge unreachable) is the day's check-in: none is claimed from
     /// the Bridge later that day, whatever Health Context says then.

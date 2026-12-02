@@ -62,6 +62,9 @@ continues whatever was left. What it does, in order:
    model whatever the memory. How fast she answers there is **not measured**; it will be slower than on Apple
    Silicon. Her brain's ears and stock voice need PyTorch, whose last Intel-Mac build is old (2.2): if those
    packages do not install, the script says so, installs her brain for typed chat, and tries again on every run.
+   On an Intel Mac the script also gives her longer to answer: `TALK_TIMEOUT_S=20` in the Bridge's `.env` (once; the
+   usual 10 seconds would cut her off, since a reply took about 8 seconds on GitHub's Intel test Mac). To measure
+   your own Mac: `cd amika-brain && .venv/bin/python -m amika_brain.measure`, then set the number to suit.
 
    B-hybrid keeps her exact voice, her emotion tags and her character in a shorter form, free and fully on your
    Mac. Option A adds OpenAmika's full memory and character, needs a 27B model (tens of GB of memory and disk), and
