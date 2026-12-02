@@ -242,6 +242,7 @@ final class PhoneModel {
         case .talkInterrupted(let id, _):
             assemblers[id] = nil
             LiteVoice.shared.stopListening()  // you stopped her on the Watch: no barge-in needed
+            PhoneTalkVoice.shared.stop()  // and if the iPhone is saying the reply (Watch on its charger), it stops
             speechEnds[id] = nil
             petCancelled()
         case .digestRequest:
