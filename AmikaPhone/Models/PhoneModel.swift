@@ -269,7 +269,7 @@ final class PhoneModel {
             finishedTalks.insert(id)
             replyRelays.removeAll { $0.id == id }
             LiteVoice.shared.stopListening()  // you stopped her on the Watch: no barge-in needed
-            PhoneTalkVoice.shared.stop()  // and if the iPhone is saying the reply (Watch on its charger), it stops
+            PhoneTalkVoice.shared.stop(turnId: id)  // and if the iPhone is saying the reply (Watch on its charger), it stops
             speechEnds[id] = nil
             petCancelled()
         case .chunkMissing(let id, let index, _):
@@ -452,7 +452,7 @@ final class PhoneModel {
         // D-57 (docs/VOICE.md, spec 13.8): the iPhone says the reply only while the Watch is on its charger; the Watch
         // shows it. Otherwise the Watch that made the turn speaks it. Every message (and every resend) carries it.
         let onPhone = PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
-        if onPhone { PhoneTalkVoice.shared.say(reply, speed: settings.voiceSpeed) }
+        if onPhone { PhoneTalkVoice.shared.say(reply, turnId: id, speed: settings.voiceSpeed) }
         let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970, mode: mode,
                                mouth: mouth, spokenOnPhone: onPhone)
         replyRelays.append((id, relay))

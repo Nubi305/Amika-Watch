@@ -371,6 +371,63 @@ struct TalkVoiceTests {
         }
     }
 
+    @Test func stopOnTheWatchCutsOnlyItsOwnTurnOnTheIPhone() {
+        var q = PhoneReplyQueue<String>()
+        let startsIdle = q.add("one", turnId: "a")          // idle: start saying
+        let first = q.next()
+        #expect(startsIdle && first == "one" && q.speakingTurn == "a")
+        let queued = [q.add("two", turnId: "b"), q.add("two more", turnId: "b"), q.add("three", turnId: "c")]
+        #expect(queued == [false, false, false])             // they wait their turn
+        // A late Stop for an old turn (not being said, nothing waiting): nothing is cut, nothing dropped.
+        let cutOld = q.stop(turnId: "old")
+        #expect(!cutOld && q.waiting.count == 3)
+        // Stop for a waiting turn: its replies go, the one being said goes on.
+        let cutWaiting = q.stop(turnId: "b")
+        #expect(!cutWaiting && q.waiting.map(\.turnId) == ["c"] && q.speakingTurn == "a")
+        // Stop for the turn being said: cut her voice; the next turn's reply is still said.
+        let cutSpeaking = q.stop(turnId: "a")
+        let third = q.next()
+        #expect(cutSpeaking && third == "three" && q.speakingTurn == "c")
+        // A Stop for "a" arriving late, while "c" is said: "c" is not cut.
+        let cutLate = q.stop(turnId: "a")
+        let none = q.next()
+        #expect(!cutLate && none == nil && q.speakingTurn == nil)
+        let idleAgain = q.add("four", turnId: "d")
+        #expect(idleAgain)
+    }
+
+    @Test func aLongReplyOnTheIPhoneKeepsTheWakeMicDeaf() {
+        // Each report covers `cap` seconds; reporting again every renewEvery leaves no gap, with half a cap spare.
+        let cap = AlwaysListeningPolicy().ownVoiceMax
+        let every = PhoneReplyQueue<String>.renewEvery(cap: cap)
+        #expect(every > 0 && every <= cap / 2)
+        var m = ListeningMachine()
+        var t: TimeInterval = 1000
+        _ = m.handle(.ownVoice(until: t + cap, source: .reply), now: t)
+        for _ in 0..<5 {  // a 150 s reply
+            #expect(m.isDeaf(at: t + every))
+            t += every
+            _ = m.handle(.ownVoice(until: t + cap, source: .reply), now: t)
+        }
+        #expect(t - 1000 > cap && m.isDeaf(at: t + 1))
+        _ = m.handle(.ownVoiceEnded(source: .reply), now: t + 1)
+        #expect(!m.isDeaf(at: t + 1 + m.policy.ownVoiceTail + 0.1))
+    }
+
+    @Test func aLateFinishedCallbackDoesNotEndTheNextPlayback() {
+        var g = PlaybackGeneration()
+        let first = g.begin()
+        let second = g.begin()                 // stopped and a new one started before the first's callback landed
+        let oldEnds = g.ends(first)            // the old callback: ignored
+        let currentEnds = g.ends(second)       // the current one ends it
+        let endsTwice = g.ends(second)         // only once (didFinish and didCancel both arriving)
+        #expect(!oldEnds && currentEnds && !endsTwice)
+        let third = g.begin()
+        let staleEnds = g.ends(second)
+        let thirdEnds = g.ends(third)
+        #expect(!staleEnds && thirdEnds)
+    }
+
     @Test func aWatchOnItsChargerMakesTheIPhoneTheSpeaker() {
         let now = at(2026, 12, 1, 12, 0)
         let charging = WatchStateReport(id: "r", timestamp: now.timeIntervalSince1970 - 60, charging: true, batteryLevel: 0.5)

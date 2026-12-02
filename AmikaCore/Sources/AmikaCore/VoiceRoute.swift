@@ -453,6 +453,65 @@ public enum TalkVoice {
     }
 }
 
+/// The replies the iPhone says for the Watch, one at a time in arrival order, each tied to its turn. Stop on the
+/// Watch (talk_interrupted) names a turn: only that turn's replies are dropped, and her voice is cut only if that
+/// turn is the one being said, so a late Stop for an old turn never cuts the next reply.
+public struct PhoneReplyQueue<Reply> {
+    public private(set) var waiting: [(turnId: String, reply: Reply)] = []
+    /// The turn whose reply is being said now.
+    public private(set) var speakingTurn: String?
+
+    public init() {}
+
+    /// While she speaks, the wake mic's deaf window (`cap` = AlwaysListeningPolicy.ownVoiceMax from each report) is
+    /// reported again this often, so a reply longer than the cap stays covered with half a cap to spare.
+    public static func renewEvery(cap: TimeInterval) -> TimeInterval { cap / 2 }
+
+    /// Adds a reply. True when nothing is being said or waiting: the caller starts saying.
+    public mutating func add(_ reply: Reply, turnId: String) -> Bool {
+        let idle = speakingTurn == nil && waiting.isEmpty
+        waiting.append((turnId, reply))
+        return idle
+    }
+
+    /// The next reply to say (it becomes the one being said), or nil when none waits (nothing is being said then).
+    public mutating func next() -> Reply? {
+        guard !waiting.isEmpty else {
+            speakingTurn = nil
+            return nil
+        }
+        let item = waiting.removeFirst()
+        speakingTurn = item.turnId
+        return item.reply
+    }
+
+    /// Stop for `turnId`: its waiting replies are dropped. True when that turn is being said now: cut her voice.
+    public mutating func stop(turnId: String) -> Bool {
+        waiting.removeAll { $0.turnId == turnId }
+        return speakingTurn == turnId
+    }
+}
+
+/// Which playback a "finished" or "cancelled" callback belongs to. Callbacks hop to the main actor and can land after
+/// the next playback has started: only the callback of the playback that is current may end it.
+public struct PlaybackGeneration: Sendable, Equatable {
+    public private(set) var current = 0
+    public init() {}
+
+    /// A new playback starts: its number.
+    public mutating func begin() -> Int {
+        current += 1
+        return current
+    }
+
+    /// A callback for playback `number` arrived: true (once) if that playback is still the current one.
+    public mutating func ends(_ number: Int) -> Bool {
+        guard number == current else { return false }
+        current += 1
+        return true
+    }
+}
+
 // MARK: - AirPods lost mid-speech (spec 16.4-e, 22.4-b)
 
 /// What to do when the audio route changes while she is speaking. Headphones that go away (AirPods out of the ear,

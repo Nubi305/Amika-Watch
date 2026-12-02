@@ -161,62 +161,62 @@ final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
         speech.delegate = self
     }
 
+    /// Which playback is current, so a finished / cancelled callback that lands late cannot end the next one.
+    private var generation = PlaybackGeneration()
+    /// The playback each player or utterance belongs to (callbacks arrive off the main actor with the object only).
+    private var numbers: [ObjectIdentifier: Int] = [:]
+
     func say(text: String, audio: Data?, speed: VoiceSpeed) async {
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            done?.resume()  // never leave an earlier caller waiting
             done = c
+            let number = generation.begin()
+            numbers = [:]
             if let audio, !audio.isEmpty, let p = try? AVAudioPlayer(data: WAV.wrap(pcm: audio)) {
                 player = p
                 p.delegate = self
-                Self.startMouth(audio, player: p)
+                numbers[ObjectIdentifier(p)] = number
                 if p.play() { return }
-                VoiceMouth.shared.stop()
             }
-            guard !text.isEmpty else { finish(); return }
+            guard !text.isEmpty else { finish(number); return }
             let utterance = AVSpeechUtterance(string: text)
             utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
             utterance.rate = speed.speechRate
+            numbers[ObjectIdentifier(utterance)] = number
             speech.speak(utterance)
         }
     }
 
-    /// Alive (D-27): her mouth follows this reply. The whole reply is known before it plays, so it is analysed at once
-    /// and read at the player's clock (AmikaCore LipSync; the same VoiceMouth the Watch's player feeds).
-    static func startMouth(_ pcm: Data, player: AVAudioPlayer) {
-        let mouth = VoiceMouth.shared
-        mouth.begin()
-        mouth.outputLatency = AVAudioSession.sharedInstance().outputLatency
-        mouth.append(pcm)
-        mouth.finish()
-        mouth.position = { [weak player] in
-            guard let player, player.isPlaying else { return nil }
-            return player.currentTime
-        }
-    }
-
-    private func finish() {
-        VoiceMouth.shared.stop()
+    /// Playback `number` is over. Ignored unless it is the current one (a late callback of a stopped playback).
+    private func finish(_ number: Int?) {
+        guard let number, generation.ends(number) else { return }
         player = nil
+        numbers = [:]
         done?.resume()
         done = nil
     }
 
     /// Stop on the Watch: she falls silent here at once; `say` returns.
     func stop() {
+        let number = generation.current
         player?.stop()
         if speech.isSpeaking || speech.isPaused { speech.stopSpeaking(at: .immediate) }
-        finish()
+        finish(number)
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        Task { @MainActor in self.finish() }
+        let id = ObjectIdentifier(player)
+        Task { @MainActor in self.finish(self.numbers[id]) }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.finish() }
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor in self.finish(self.numbers[id]) }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.finish() }
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor in self.finish(self.numbers[id]) }
     }
 }
 
