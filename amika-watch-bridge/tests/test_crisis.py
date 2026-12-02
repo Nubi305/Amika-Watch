@@ -80,7 +80,7 @@ class EchoBrain:
             await asyncio.sleep(self.delay)
         return TalkResponse(text=self.text, avatar_state="talking", emotion="")
 
-    async def transcribe(self, pcm):
+    async def transcribe(self, pcm, sample_rate=24_000):
         return "everything is too much, i want to vanish"
 
 

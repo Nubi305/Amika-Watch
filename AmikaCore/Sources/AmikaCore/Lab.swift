@@ -115,6 +115,15 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     /// Crisis care (D-31, docs/CRISIS.md): the Bridge's guard screens 3 made-up lines; each judgement is timed
     /// and the guard's VRAM is read from Ollama. Measured on the user's PC; no spec budget.
     case crisisGuard = "crisis_guard"
+    /// Voice at :00 (docs/VOICE.md): her audio start minus the top of the hour, per hour a Watch route was meant to speak.
+    case voiceAtHour = "voice_at_hour"
+    /// Voice at :00: Companion Mode's battery drain per hour (a Companion Mode battery run).
+    case batteryCompanion = "battery_companion"
+    // Alive Amika (D-27, AliveLab.swift): 10 s of her talking with lip-sync on each device.
+    case aliveFrameWatch = "alive_frame_watch"
+    case aliveCPUWatch = "alive_cpu_watch"
+    case aliveFramePhone = "alive_frame_phone"
+    case aliveCPUPhone = "alive_cpu_phone"
     // Speech gate (Silero VAD before a wake snippet leaves the Watch, docs/ALWAYS_LISTENING.md)
     case snippetsPerHourUngated = "snippets_per_hour_ungated"
     case snippetsPerHourGated = "snippets_per_hour_gated"
@@ -154,6 +163,10 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .wakeFalse: "Wake word: false wakes"
         case .mcpRead: "Ask her: What's my PC doing?"
         case .crisisGuard: "Crisis guard: screening time"
+        case .voiceAtHour: "She spoke at :00"
+        case .batteryCompanion: "Companion Mode battery"
+        case .aliveFrameWatch, .aliveFramePhone: "Alive Amika: frame interval"
+        case .aliveCPUWatch, .aliveCPUPhone: "Alive Amika: CPU"
         case .snippetsPerHourUngated: "Wake snippets per hour, no gate"
         case .snippetsPerHourGated: "Wake snippets per hour, speech gate"
         case .speechGateChunkMs: "Speech gate: ms per 32 ms chunk"
@@ -167,8 +180,8 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     /// Where the check is run (where its numbers are taken).
     public var device: LabDevice {
         switch self {
-        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .crisisGuard, .wakeFalseAnalyzer, .wakeFalseSFSpeech,
-             .kokoroSynthesisMs: .phone
+        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .crisisGuard, .aliveFramePhone, .aliveCPUPhone,
+             .wakeFalseAnalyzer, .wakeFalseSFSpeech, .kokoroSynthesisMs: .phone
         default: .watch
         }
     }
@@ -178,8 +191,8 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .speaker, .haptics, .wakeWordTest, .wakeFalse, .mcpRead, .wakeFalseAnalyzer, .wakeFalseSFSpeech: .count
         case .micLevel: .dbfs
         case .snippetsPerHourUngated, .snippetsPerHourGated: .perHour
-        case .batteryWatch, .batteryPhone: .pctPerHour
-        case .batteryWatchExtra4h, .batteryPhoneExtra4h, .batteryWatch8h: .pct
+        case .batteryWatch, .batteryPhone, .batteryCompanion: .pctPerHour
+        case .batteryWatchExtra4h, .batteryPhoneExtra4h, .batteryWatch8h, .aliveCPUWatch, .aliveCPUPhone: .pct
         default: .ms
         }
     }
@@ -208,6 +221,12 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
             "Ask her \"What's my PC doing?\" (a read-only tool question). Read her answer, then mark it Real if it matches your PC, Invented if not."
         case .crisisGuard:
             "Tap Run to see what screens a turn: the guard model with the phrase list, or the phrase list alone (the model is optional). With the model, the Bridge screens 3 made-up lines, times each and reads the guard's VRAM."
+        case .voiceAtHour:
+            "Turn on Companion Mode (or the smart alarm) and wear the Watch. Each hour she speaks, the delay from :00 to her voice is recorded."
+        case .batteryCompanion:
+            "Start a battery run of kind Companion Mode with Companion Mode running. The Watch samples its battery every 10 minutes."
+        case .aliveFrameWatch, .aliveCPUWatch, .aliveFramePhone, .aliveCPUPhone:
+            "Tap Run. Amika talks for 10 s with lip-sync on a test sound (muted). Timed: the gap between frames, and the app's CPU."
         case .snippetsPerHourUngated, .snippetsPerHourGated:
             "Turn on Always Listening on the Watch and leave it in a normal room (fan, music, TV) for an hour or more. Both rates come from the same listening: every snippet the energy VAD cut, and those the speech gate let through. Tap Save."
         case .kokoroSynthesisMs:
@@ -237,7 +256,7 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     /// fetch with no answer). With every try lost the check fails rather than reading "not measured".
     public var failsWhenAllLost: Bool {
         switch self {
-        case .wcRoundTrip, .lookEndToEnd, .digestFetch, .crisisGuard: true
+        case .wcRoundTrip, .lookEndToEnd, .digestFetch, .crisisGuard, .voiceAtHour: true
         default: false
         }
     }
@@ -245,6 +264,9 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     /// The Talk legs that subtract two devices' clocks. Within the clock offset's error (RTT/2) a short leg can
     /// come out negative; it is kept as measured, not clamped, and the Bridge accepts signed values for these.
     public var crossesClocks: Bool { self == .talkWatchToPhone || self == .talkPhoneToWatch }
+
+    /// Timings that may be negative: the cross-clock Talk legs, and her voice starting just before :00.
+    public var allowsNegativeMs: Bool { crossesClocks || self == .voiceAtHour }
 
     /// The checks a device's Lab screen runs itself.
     public static func runOn(_ device: LabDevice) -> [LabCheck] { allCases.filter { $0.device == device } }
@@ -621,7 +643,7 @@ public enum LabAudioLevel {
 
     /// The test tone for the speaker check: 440 Hz with 10 ms fades, 24 kHz mono PCM16 (the format of her voice).
     public static func tone(hz: Double = 440, seconds: Double = 0.6, volume: Double = 0.4) -> Data {
-        let rate = Double(AudioFormat.sampleRate)
+        let rate = Double(AudioFormat.replySampleRate)
         let count = Int(rate * seconds)
         let fade = max(1, Int(rate * 0.01))
         var data = Data(capacity: count * 2)
@@ -674,12 +696,15 @@ public enum BatteryRunKind: String, Codable, Sendable, CaseIterable {
     case amikaIdle = "amika_idle"
     /// Anything else the user wants to compare, named by its label ("Always Listening on").
     case custom
+    /// Voice at :00 (docs/VOICE.md): Companion Mode running (a workout session keeps the app awake).
+    case companionMode = "companion_mode"
 
     public var title: String {
         switch self {
         case .baseline: "Baseline (no Amika)"
         case .amikaIdle: "Amika idle (on face, no Talk)"
         case .custom: "Custom"
+        case .companionMode: "Companion Mode on"
         }
     }
 }

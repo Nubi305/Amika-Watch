@@ -64,19 +64,20 @@ final class WatchConnectivityManager: NSObject {
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else { return false }
         if case .ping = wire {
+            // Both handlers run on WCSession's queue: @Sendable, and they hop (docs/ISOLATION.md).
             // A ping asks for a reply: the iPhone answers inside the same exchange (its pong), so the round trip
             // does not depend on the iPhone seeing the Watch as reachable for a message of its own.
-            session.sendMessage(wire.dictionary(), replyHandler: { [weak self] reply in
+            session.sendMessage(wire.dictionary(), replyHandler: { @Sendable [weak self] reply in
                 labTrace("reply type=\(reply["type"] as? String ?? "?") seq=\(reply["seq"] as? Int ?? -1)")
                 guard let pong = LabWire(dictionary: reply) else { return }
                 Task { @MainActor in self?.onLab?(pong) }
-            }, errorHandler: { [weak self] error in
+            }, errorHandler: { @Sendable [weak self] error in
                 let code = (error as NSError).code
                 labTrace("ping error=\(code)")
                 Task { @MainActor in self?.lastLabErrorCode = code }
             })
         } else {
-            session.sendMessage(wire.dictionary(), replyHandler: nil) { _ in }
+            session.sendMessage(wire.dictionary(), replyHandler: nil) { @Sendable _ in }
         }
         return true
     }
@@ -102,6 +103,7 @@ final class WatchConnectivityManager: NSObject {
 
     fileprivate func activationCompleted(activated: Bool, reachable: Bool, error: String?) {
         isActivated = activated
+        if activated { ArtPackReceiver.hello() }  // which art suits this screen, and what is kept (docs/ALIVE.md)
         if let error { onActivationFailed?(error) }
         reachabilityChanged(reachable)
     }
@@ -134,8 +136,15 @@ extension WatchConnectivityManager: WCSessionDelegate {
         deliver(applicationContext)
     }
 
-    /// An hourly voice clip from the iPhone (docs/HOURLY.md). The file is gone once this returns: keep it now.
+    /// An hourly voice clip from the iPhone (docs/HOURLY.md), or a file of Amika's art pack (ArtPackReceiver). The
+    /// file is gone once this returns: keep it now.
     nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        if let art = ArtPackWire(dictionary: file.metadata ?? [:]) {
+            if ArtPackReceiver.received(art, file: file.fileURL) {
+                Task { @MainActor in ArtPackReceiver.changed() }
+            }
+            return
+        }
         let wipedAt = UserDefaults.standard.object(forKey: DeleteAll.handledAtKey) as? TimeInterval
         guard let meta = HourlyClipMeta(dictionary: file.metadata ?? [:]), HourlyRuntime.isSpoken(meta),  // no chimes (review B1)
               !DeleteAll.isFromBeforeWipe(meta.timestamp, wipedAt: wipedAt),  // made before a Delete All done here
@@ -150,6 +159,10 @@ extension WatchConnectivityManager: WCSessionDelegate {
     nonisolated private func deliver(_ dictionary: [String: Any]) {
         if let lab = LabWire(dictionary: dictionary) {
             Task { @MainActor in self.onLab?(lab) }
+            return
+        }
+        if case .delete? = ArtPackWire(dictionary: dictionary) {  // Delete All on the iPhone (docs/ALIVE.md)
+            Task { @MainActor in ArtPackReceiver.deleteAll() }
             return
         }
         guard let message = WCMessage(dictionary: dictionary) else { return }

@@ -23,7 +23,7 @@ from .storage import Storage
 from .logging_setup import hash_ip, log_event, setup_logging
 from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, OpenAmikaClient, OpenAmikaDown, build_context_line, make_openamika
 from .schemas import (AudioRequest, AudioResponse, DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
-                      TalkRequest, TalkResponse)
+                      TalkRequest, TalkResponse, MAX_UPLOAD_S)
 from .triage import MockInbox, build_digest
 from .vision import COULD_NOT_SEE, DARK_THRESHOLD, TOO_DARK, Describer, PhotoError, make_describer, photo_in_memory, prepare, wipe
 
@@ -111,7 +111,9 @@ def create_app(
         for enrich in ctx.state.get("talk_context_hooks", ()):  # e.g. bridge/health_context.py: the latest health values
             context = enrich(context)
         medical_question = medical.is_medical(body.text)  # the one place a turn is called medical (spec 18.2)
-        context_line = build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")),
+        # bridge/day_context.py: next events, weather, home. Cached values only: a slow service never holds a turn.
+        extra = [part for hook in ctx.state.get("context_line_hooks", ()) for part in hook(context)]
+        context_line = build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")), extra=extra,
                                           medical_question=medical_question)
         # Crisis care (D-31, bridge/crisis.py): the guard reads the user's words while OpenAmika answers; it never
         # changes her reply, and waits at most CRISIS_WAIT_MS for it once the reply is here.
@@ -149,10 +151,11 @@ def create_app(
         try:
             if not pcm or len(pcm) % 2:
                 return JSONResponse({"error": "audio_not_pcm16"}, status_code=400)
-            if len(pcm) > MAX_AUDIO_BYTES:
+            if len(pcm) > MAX_AUDIO_BYTES or len(pcm) > MAX_UPLOAD_S * body.sample_rate * 2:
                 return JSONResponse({"error": "audio_too_long"}, status_code=413)
             try:
-                transcript = await asyncio.wait_for(openamika.transcribe(pcm), request_scope.remaining(settings.talk_timeout_s))
+                transcript = await asyncio.wait_for(openamika.transcribe(pcm, sample_rate=body.sample_rate),
+                                                    request_scope.remaining(settings.talk_timeout_s))
             except (OpenAmikaDown, asyncio.TimeoutError):
                 reply = AudioResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down")
                 log_event(logger, "audio fallback", logging.WARNING, event="talk_fallback", session_id=body.session_id, error_kind="stt")

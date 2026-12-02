@@ -188,3 +188,10 @@ def no_real_home(tmp_path_factory, monkeypatch):
     one, whatever settings it builds."""
     monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
     monkeypatch.setenv("USERPROFILE", os.environ["HOME"])
+
+
+@pytest.fixture(autouse=True)
+def _no_fallback_voice(monkeypatch):
+    """Amika Studio's fallback voice (bridge/fallback_voice.py) is off in every test unless the test sets it up: a
+    developer's own ~/AmikaStudio/voice must not change what the suite sees."""
+    monkeypatch.setenv("FALLBACK_VOICE_DIR", "off")

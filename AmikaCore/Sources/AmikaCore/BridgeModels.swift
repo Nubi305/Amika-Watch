@@ -142,12 +142,16 @@ public struct AudioRequest: Codable, Sendable, Equatable {
         case sessionId = "session_id", audioBase64 = "audio_base64", audioFormat = "audio_format", context
     }
 
-    public init(sessionId: String, pcm: Data, context: TalkContext) {
+    /// `sampleRate`: the rate the PCM was recorded at; 16 kHz from this build's Watch and iPhone (D-47).
+    public init(sessionId: String, pcm: Data, context: TalkContext, sampleRate: Int = AudioFormat.uploadSampleRate) {
         self.sessionId = sessionId
         self.audioBase64 = pcm.base64EncodedString()
-        self.audioFormat = "pcm16_24k_mono"
+        self.audioFormat = AudioFormat.pcmFormatName(sampleRate: sampleRate)
         self.context = context
     }
+
+    /// The rate `audioFormat` says (24 kHz for the older "pcm16_24k_mono").
+    public var sampleRate: Int? { AudioFormat.sampleRate(ofFormatName: audioFormat) }
 }
 
 /// Her reply to an utterance, plus what the Bridge heard.

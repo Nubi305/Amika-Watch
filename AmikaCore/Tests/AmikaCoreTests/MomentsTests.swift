@@ -805,8 +805,8 @@ struct MomentsTests {
     /// The limit as the user reads it: 2 a day in all, and with Health Context off one heart check-in on top, kept on
     /// the Watch (D-49). The iPhone's Settings footer and docs/MOMENTS.md say so.
     @Test func theSettingsTextSaysTheWatchOnlyCheckInComesOnTop() throws {
-        #expect(MomentText.limitFooter.contains("At most 2 a day") && MomentText.limitFooter.contains("Health Context off"))
-        #expect(MomentText.limitFooter.contains("one more"))
+        // D-62: bedtime comes from the device, so 3 moments a day in all (this test read "At most 2 a day" before).
+        #expect(MomentText.limitFooter.contains("At most 3 moments a day") && MomentText.limitFooter.contains("Health Context off"))
         let relay = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaPhone/Interaction/HeartRelay.swift"), encoding: .utf8)
         #expect(relay.contains("Text(MomentText.limitFooter)") && !relay.contains("At most 2 a day in all, never"))
         let morning = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Views/MorningView.swift"), encoding: .utf8)
@@ -992,5 +992,133 @@ struct MomentsTests {
             MomentClaimResponse(id: request.id, kind: "morning", allowed: true, reason: "", text: "x")
         }, morning: { throw Down() })
         #expect(unstamped.timestamp == phoneNow.timeIntervalSince1970)
+    }
+
+    // MARK: - D-62: the bedtime wind-down is the devices' own local notification
+
+    /// The notice: the fixed text, the Breathe link, at the start of quiet hours, every night. None (cancel) with the
+    /// switch off, quiet hours off or empty.
+    @Test func theBedtimeNoticeFollowsQuietHoursAndItsSwitch() {
+        var s = AmikaSettings()
+        let notice = BedtimeSchedule.notice(settings: s, device: .watch)
+        #expect(notice?.hour == s.quietHours.start.hour && notice?.minute == s.quietHours.start.minute)
+        #expect(notice?.body == MomentText.bedtime && notice?.title == "Amika" && notice?.deepLink == MomentLink.bedtime)
+        #expect(notice?.userInfo == ["deep_link": MomentLink.bedtime])
+        #expect(BedtimeNotice.identifier == "amika-moment-bedtime")
+        s.quietHours.start = ClockTime(hour: 21, minute: 30)
+        #expect(BedtimeSchedule.notice(settings: s, device: .watch)?.hour == 21)   // re-planned when quiet hours change
+        #expect(BedtimeSchedule.notice(settings: s, device: .watch)?.minute == 30)
+        var off = s
+        off.momentBedtime = false
+        #expect(BedtimeSchedule.notice(settings: off, device: .watch) == nil)
+        var noQuiet = s
+        noQuiet.quietHours.enabled = false
+        #expect(BedtimeSchedule.notice(settings: noQuiet, device: .watch) == nil)
+        var empty = s
+        empty.quietHours.end = empty.quietHours.start
+        #expect(BedtimeSchedule.notice(settings: empty, device: .watch) == nil)
+        // The other moments' switches and Health Context do not matter.
+        var others = s
+        others.momentMorning = false
+        others.momentStress = false
+        others.healthContext = false
+        #expect(BedtimeSchedule.notice(settings: others, device: .watch) != nil)
+    }
+
+    /// One sender, never both: the Watch when its app is installed, the iPhone only when it is not.
+    @Test func oneDeviceSendsTheBedtimeNotice() {
+        let s = AmikaSettings()
+        #expect(BedtimeSchedule.sends(.watch))
+        #expect(!BedtimeSchedule.sends(.phone(paired: true, watchAppInstalled: true)))
+        #expect(BedtimeSchedule.sends(.phone(paired: true, watchAppInstalled: false)))
+        #expect(BedtimeSchedule.sends(.phone(paired: false, watchAppInstalled: false)))
+        #expect(BedtimeSchedule.sends(.phone(paired: false, watchAppInstalled: true)))  // a stale flag without a paired Watch
+        #expect(BedtimeSchedule.notice(settings: s, device: .phone(paired: true, watchAppInstalled: true)) == nil)
+        #expect(BedtimeSchedule.notice(settings: s, device: .phone(paired: false, watchAppInstalled: false)) != nil)
+        for paired in [true, false] {
+            for installed in [true, false] {
+                let phone = BedtimeSchedule.sends(.phone(paired: paired, watchAppInstalled: installed))
+                let watchRuns = paired && installed  // the Watch app can only plan when it is there
+                #expect(phone != watchRuns)
+            }
+        }
+    }
+
+    /// Once a night across the DST nights, as a daily calendar trigger on hour and minute fires. A start inside the
+    /// missing hour (02:30 on the spring-forward night) moves to the next valid time, still once.
+    @Test func theBedtimeNoticeFiresOnceANightAcrossDST() throws {
+        var s = AmikaSettings()
+        for (y, mo, d) in [(2026, 3, 6), (2026, 10, 30), (2026, 12, 30)] {
+            for start in [ClockTime(hour: 23, minute: 0), ClockTime(hour: 1, minute: 30), ClockTime(hour: 2, minute: 30), ClockTime(hour: 0, minute: 5)] {
+                s.quietHours.start = start
+                s.quietHours.end = ClockTime(hour: 7, minute: 0)
+                let notice = try #require(BedtimeSchedule.notice(settings: s, device: .watch))
+                let from = at(y, mo, d, 12, 0)
+                let dates = BedtimeSchedule.fireDates(notice, after: from, count: 4, calendar: ny)
+                #expect(dates.count == 4)
+                var days = Set<DateComponents>()
+                for (i, date) in dates.enumerated() {
+                    days.insert(ny.dateComponents([.year, .month, .day], from: date))
+                    if i > 0 {
+                        let gap = date.timeIntervalSince(dates[i - 1])
+                        #expect(gap >= 23 * 3600 - 1800 && gap <= 25 * 3600 + 1800)
+                    }
+                    // It is the start of quiet hours as the Watch's own rule sees it: the wind-down's window is open.
+                    let c = MomentConditions(now: date, calendar: ny, settings: s)
+                    #expect(MomentPolicy.bedtimeStart(atOrBefore: date, c) == date)
+                }
+                #expect(days.count == 4)
+            }
+        }
+        // Another zone, another hemisphere's DST.
+        let santiago = m3Cal("America/Santiago")
+        s.quietHours.start = ClockTime(hour: 23, minute: 30)
+        let notice = try #require(BedtimeSchedule.notice(settings: s, device: .watch))
+        let dates = BedtimeSchedule.fireDates(notice, after: at(2026, 9, 4, 12, 0, cal: santiago), count: 3, calendar: santiago)
+        #expect(Set(dates.map { santiago.dateComponents([.day], from: $0).day }).count == 3)
+    }
+
+    /// Delete All and the wiring: the Watch's wipe removes every amika-moment-* request (this one too), the iPhone's
+    /// removes all pending requests; both apps plan through AmikaCore and the Watch plans when settings arrive.
+    @Test func theBedtimeNoticeIsWipedAndWired() throws {
+        #expect(MomentNotifications.ours([BedtimeNotice.identifier, "hourly-1"]) == [BedtimeNotice.identifier])
+        func read(_ path: String) throws -> String {
+            try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)
+        }
+        let watch = try read("AmikaWatch/Services/MomentsWatch.swift")
+        #expect(watch.contains("BedtimeSchedule.notice(settings:") && watch.contains("device: .watch"))
+        #expect(watch.contains("removePendingNotificationRequests(withIdentifiers: MomentNotifications.ours(pending))"))
+        let model = try read("AmikaWatch/ViewModels/WatchViewModel.swift")
+        #expect(model.components(separatedBy: "MomentsWatch.shared.planBedtime(").count >= 3)  // at launch and on a settings sync
+        let phone = try read("AmikaPhone/Interaction/HeartRelay.swift")
+        #expect(phone.contains("BedtimeSchedule.notice(settings:") && phone.contains(".phone(paired:"))
+        let phoneModel = try read("AmikaPhone/Models/PhoneModel.swift")
+        #expect(phoneModel.contains("BedtimePhone.plan(") && phoneModel.contains("center.removeAllPendingNotificationRequests()"))
+        let services = try read("AmikaPhone/Services/PhoneServices.swift")
+        #expect(services.contains("sessionWatchStateDidChange") && services.contains("BedtimePhone.plan("))
+        #expect(DeleteAll.knownStoringCalls["AmikaPhone/Interaction/HeartRelay.swift .add(UNNotificationRequest"] == .notifications)
+    }
+
+    /// At most 3 moments a day: the Bridge's 2 shared slots plus the device's bedtime. For that, a check-in the Watch
+    /// showed by itself (Health Context off, or the Bridge unreachable) is the day's check-in: none is claimed from
+    /// the Bridge later that day, whatever Health Context says then.
+    @Test func aWatchOwnCheckInIsTheDaysCheckIn() {
+        let shown = at(2026, 12, 2, 10, 0)
+        var ledger = MomentLedger()
+        ledger.recordWatchOwn(.stress, at: shown)
+        #expect(ledger.lastShown(.stress) == shown)
+        func block(_ now: Date) -> MomentBlock? {
+            MomentPolicy.localBlock(.stress, MomentConditions(now: now, calendar: ny, settings: healthOn), ledger: ledger)
+        }
+        #expect(block(at(2026, 12, 2, 11, 0)) == .cooldown)
+        #expect(block(at(2026, 12, 2, 14, 0)) == .capReached)  // past the 3 h cooldown, Health Context on: still no ask
+        #expect(block(at(2026, 12, 3, 14, 0)) == nil)
+        // A check-in claimed from the Bridge does not do this (the Bridge's own count decides the next).
+        var claimed = MomentLedger()
+        claimed.record(.stress, at: shown)
+        #expect(MomentPolicy.localBlock(.stress, MomentConditions(now: at(2026, 12, 2, 14, 0), calendar: ny, settings: healthOn),
+                                        ledger: claimed) == nil)
+        let source = (try? String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Services/MomentsWatch.swift"), encoding: .utf8)) ?? ""
+        #expect(source.components(separatedBy: "ledger.recordWatchOwn(").count == 3)
     }
 }

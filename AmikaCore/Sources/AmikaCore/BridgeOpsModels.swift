@@ -35,6 +35,10 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
     public var momentMorningEnabled: Bool
     public var momentStressEnabled: Bool
     public var momentBedtimeEnabled: Bool
+    // Her knowledge of your day (docs/CONTEXT.md): each off by default.
+    public var calendarContextEnabled: Bool
+    public var weatherEnabled: Bool
+    public var homeContextEnabled: Bool
 
     enum CodingKeys: String, CodingKey {
         case quietHoursEnabled = "quiet_hours_enabled", quietStart = "quiet_start", quietEnd = "quiet_end"
@@ -49,6 +53,8 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         case crisisCardEnabled = "crisis_card_enabled"
         case momentMorningEnabled = "moment_morning_enabled", momentStressEnabled = "moment_stress_enabled"
         case momentBedtimeEnabled = "moment_bedtime_enabled"
+        case calendarContextEnabled = "calendar_context_enabled", weatherEnabled = "weather_enabled"
+        case homeContextEnabled = "home_context_enabled"
     }
 
     /// Every key is optional on the way in (spec 22.2 forward compatibility): an older Bridge does not send a key a
@@ -84,6 +90,9 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         momentMorningEnabled = try value(.momentMorningEnabled, d.momentMorningEnabled)
         momentStressEnabled = try value(.momentStressEnabled, d.momentStressEnabled)
         momentBedtimeEnabled = try value(.momentBedtimeEnabled, d.momentBedtimeEnabled)
+        calendarContextEnabled = try value(.calendarContextEnabled, d.calendarContextEnabled)
+        weatherEnabled = try value(.weatherEnabled, d.weatherEnabled)
+        homeContextEnabled = try value(.homeContextEnabled, d.homeContextEnabled)
     }
 
     /// The Bridge's copy of `settings`: what the iPhone POSTs (spec 16.8: the iPhone is the source of truth).
@@ -113,6 +122,9 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         momentMorningEnabled = settings.momentMorning
         momentStressEnabled = settings.momentStress
         momentBedtimeEnabled = settings.momentBedtime
+        calendarContextEnabled = settings.calendarContext
+        weatherEnabled = settings.weatherContext
+        homeContextEnabled = settings.homeContext
     }
 }
 
@@ -144,6 +156,9 @@ extension AmikaSettings {
         s.momentMorning = b.momentMorningEnabled
         s.momentStress = b.momentStressEnabled
         s.momentBedtime = b.momentBedtimeEnabled
+        s.calendarContext = b.calendarContextEnabled
+        s.weatherContext = b.weatherEnabled
+        s.homeContext = b.homeContextEnabled
         self = s
     }
 

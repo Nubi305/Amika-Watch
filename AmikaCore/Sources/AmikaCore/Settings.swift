@@ -87,17 +87,34 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     @ListeningSetting<ListeningDefaultDevice> public var listeningDevice = ListeningDevice.watch
     /// v1.5 #6/#26: how the Watch Talk control behaves. Hold-to-Talk is the default. Old saved settings decode as it.
     /// Watch-sync keys the Bridge does not store (GET/POST /settings): device-only preferences. v1.5: talk_mode.
-    public static let watchOnlyKeys: Set<String> = ["talk_mode", "crisis_country"]
+    public static let watchOnlyKeys: Set<String> = Set(["talk_mode", "crisis_country"]).union(voiceRouteKeys)
     @DefaultTalkMode public var talkMode: TalkMode = .holdToTalk
     /// Crisis care (D-31, Crisis.swift): the crisis card beside her reply, on by default. Old saved settings decode as on.
     @ListeningSetting<CrisisCardOnByDefault> public var crisisCard = true
     /// The country whose helplines the card shows (ISO 3166 code, e.g. "US"). "" = not chosen yet: the card then
-    /// uses the device region and says so (CrisisCountry.resolve), never silently. Stays on the devices.
+    /// shows the United States numbers and says so (CrisisCountry.resolve), never silently. Stays on the devices.
     @ListeningSetting<CrisisCountryNotChosen> public var crisisCountry = ""
+    /// Voice at :00 (D-26, docs/VOICE.md, VoiceRoute.swift): one switch per route. Device preferences, synced to the
+    /// Watch, not stored by the Bridge. Old saved settings decode with these defaults.
+    public static let voiceRouteKeys: Set<String> = ["companion_mode", "companion_battery_floor", "smart_alarm_chain",
+                                                     "phone_voice"]
+    /// Companion Mode: a workout session keeps the Watch app awake so she speaks at :00 (off: battery and rings).
+    @ListeningSetting<VoiceRouteOff> public var companionMode = false
+    /// Companion Mode ends below this battery percent; 0 = never for battery.
+    @ListeningSetting<CompanionDefaultFloor> public var companionBatteryFloor = CompanionGuard.defaultBatteryFloor
+    /// The smart-alarm chain (experiment).
+    @ListeningSetting<VoiceRouteOff> public var smartAlarmChain = false
+    /// Her voice from the iPhone when the Watch is off the wrist (the iPhone hourly's sound is her clip).
+    @ListeningSetting<VoiceRouteOn> public var phoneVoice = true
     /// Heart & rituals (Moments.swift): one toggle per moment, default on. Old saved settings decode as on.
     @DefaultOn public var momentMorning = true
     @DefaultOn public var momentStress = true
     @DefaultOn public var momentBedtime = true
+    /// Her knowledge of your day (docs/CONTEXT.md, D-36..D-38): each off until the user turns it on. Old saved
+    /// settings decode as off.
+    @ListeningSetting<ListeningOffByDefault> public var calendarContext = false
+    @ListeningSetting<ListeningOffByDefault> public var weatherContext = false
+    @ListeningSetting<ListeningOffByDefault> public var homeContext = false
 
     public init() {}
 
@@ -114,6 +131,10 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
             "listening_device": listeningDevice.rawValue,
             "talk_mode": talkMode.rawValue,
             "crisis_card_enabled": crisisCard, "crisis_country": crisisCountry,
+            "companion_mode": companionMode, "companion_battery_floor": companionBatteryFloor,
+            "smart_alarm_chain": smartAlarmChain, "phone_voice": phoneVoice,
+            "calendar_context_enabled": calendarContext, "weather_enabled": weatherContext,
+            "home_context_enabled": homeContext,
         ].merging(momentsDictionary()) { current, _ in current }
     }
 
@@ -145,7 +166,14 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
         s.talkMode = r.string("talk_mode").flatMap(TalkMode.init(rawValue:)) ?? s.talkMode
         s.crisisCard = r.bool("crisis_card_enabled") ?? s.crisisCard
         s.crisisCountry = r.string("crisis_country").map(CrisisCountry.sanitized) ?? s.crisisCountry
+        s.companionMode = r.bool("companion_mode") ?? s.companionMode
+        s.companionBatteryFloor = r.int("companion_battery_floor").map { min(max($0, 0), 100) } ?? s.companionBatteryFloor
+        s.smartAlarmChain = r.bool("smart_alarm_chain") ?? s.smartAlarmChain
+        s.phoneVoice = r.bool("phone_voice") ?? s.phoneVoice
         s.readMoments(r)
+        s.calendarContext = r.bool("calendar_context_enabled") ?? s.calendarContext
+        s.weatherContext = r.bool("weather_enabled") ?? s.weatherContext
+        s.homeContext = r.bool("home_context_enabled") ?? s.homeContext
         self = s
     }
 }
@@ -176,3 +204,8 @@ public struct HourlyMute: Codable, Sendable, Equatable {
         return String(format: "%04d-%02d-%02d", p.year ?? 0, p.month ?? 0, p.day ?? 0)
     }
 }
+
+// Defaults of the voice-route settings (decoded through ListeningSetting, so old saved settings keep working).
+public enum VoiceRouteOff: ListeningSettingDefault { public static let value = false }
+public enum VoiceRouteOn: ListeningSettingDefault { public static let value = true }
+public enum CompanionDefaultFloor: ListeningSettingDefault { public static let value = CompanionGuard.defaultBatteryFloor }
