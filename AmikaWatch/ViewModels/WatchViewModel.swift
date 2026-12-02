@@ -425,6 +425,7 @@ final class WatchViewModel {
                     streaming.append(r.textChunk)
                 }
                 replyTextFinal = true
+                if let care = r.care { lastCare = care }  // he stopped her; the card his words are due still shows
                 if !replyText.isEmpty {
                     streaming.finish(fullText: replyText)
                     lastAmikaText = replyText

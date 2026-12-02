@@ -47,6 +47,13 @@ public struct StreamRelay: Sendable {
     public private(set) var approvals: [Approval] = []
     /// Crisis care: what the turn's last event carried, for the crisis card beside this reply (nil: none).
     public private(set) var care: StreamCare?
+    /// What he typed, for a typed turn (a spoken turn's words are `transcript`). Read only by the phrase backstop on
+    /// this iPhone, and only when the Bridge's verdict did not come (`careNotice`).
+    public var userText: String?
+    /// The user's switch (AmikaSettings.crisisCard). Off: his words are not read here.
+    public var crisisCard = true
+    /// The line Chat shows when he stopped her before she said anything and a card is due (a card sits beside a line).
+    public static let stoppedLine = "Stopped before I answered."
     private var held: Data?
     /// The audio messages handed out, by chunk index, for `chunk_missing` (spec 22.3 TTS step 4).
     private var sentAudio: [Int: TalkReplyChunk] = [:]
@@ -60,6 +67,13 @@ public struct StreamRelay: Sendable {
     }
 
     public var isRunning: Bool { outcome == .running }
+    /// The crisis card or medical note for this turn, as the apps show it (D-31, D-60): the Bridge's verdict when its
+    /// last event carried one. Without one, the phrase backstop reads his words here, so a turn that was stopped, broke
+    /// off, or ran on a Bridge that does not screen still gets the card. On the turn's closing message to the Watch.
+    public var careNotice: CareNotice? {
+        let words = userText ?? (transcript.isEmpty ? nil : transcript)
+        return CrisisBackstop.care(forUserText: words, bridge: care?.notice, cardEnabled: crisisCard)
+    }
     /// True once the Watch got any part of her reply (after that there is no going back to the whole-reply path).
     public var hasSentAnything: Bool { sentSomething }
     public var spokenSeconds: TimeInterval { TimeInterval(audioBytes) / TimeInterval(AudioFormat.bytesPerSecond) }
@@ -187,6 +201,7 @@ public struct StreamRelay: Sendable {
         final.audioIsFinal = true
         final.fallback = fallback
         final.error = error
+        final.care = careNotice  // the Watch shows the card beside the finished reply (WatchViewModel.lastCare)
         if final.audioChunk != nil { sentAudio[final.audioChunkIndex] = final }  // a resend of the last chunk still ends the reply
         return final
     }

@@ -966,7 +966,8 @@ extension PhoneModel {
         // Watch still gets every message, marked so it shows the reply and stays silent.
         let onPhone = PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
         let (relay, diverted) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: onPhone, spokenOnPhone: onPhone,
-                                                    fromWatch: true, speed: settings.voiceSpeed, divert: { heard in
+                                                    fromWatch: true, speed: settings.voiceSpeed, userText: text,
+                                                    crisisCard: settings.crisisCard, divert: { heard in
             // A spoken "Amika, look" is a Look, not a Talk (as in answerAudio): the stream is dropped before she answers.
             guard case .look(let side) = SpokenRequest.route(heard) else { return false }
             look = side
@@ -1007,7 +1008,13 @@ extension PhoneModel {
         case .running, .nothingSent, .brokeOff:
             break
         }
-        if !said.isEmpty { chat.append(ChatLine(fromAmika: true, text: said, at: Date())) }
+        // Crisis care (D-31, D-60): the card beside her line. Stopped before she said anything: the card still shows.
+        let care = relay.careNotice
+        if !said.isEmpty {
+            chat.append(ChatLine(fromAmika: true, text: said, at: Date(), care: care))
+        } else if care != nil {
+            chat.append(ChatLine(fromAmika: true, text: StreamRelay.stoppedLine, at: Date(), care: care))
+        }
         if answered, case .useBridgeReply(true) = liteSwitch.record(.answered, now: nowStamp) { liteCameBack() }
     }
 
@@ -1087,13 +1094,14 @@ extension PhoneModel {
         let quiet = settings.quietHours.contains(Date(), calendar: .current)
         var outcome = BridgeOutcome.unreachable
         var fallbackLine = BridgeError.unreachable("").userMessage
+        var bridgeCare: CareNotice?  // the Bridge's verdict with its failure, if it sent one
         if let bridge = try? client() {
             let events = pcm.map {
                 bridge.audioStream(AudioRequest(sessionId: sessionId, pcm: $0, context: context, sampleRate: PhoneWakeCapture.sampleRate))
             }
                 ?? bridge.talkStream(TalkRequest(sessionId: sessionId, text: text ?? "", context: context))
             let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: settings.voice && !quiet,
-                                                  speed: settings.voiceSpeed) { _ in }
+                                                  speed: settings.voiceSpeed, userText: text, crisisCard: settings.crisisCard) { _ in }
             if relay.hasSentAnything {
                 finishStreamedTurn(relay, spoken: pcm != nil)
                 return
@@ -1102,6 +1110,7 @@ extension PhoneModel {
                 fallbackLine = failure.fallbackText
                 outcome = .of(TalkResponse(text: failure.fallbackText, avatarState: "sad", fallback: true, error: failure.error))
             }
+            bridgeCare = relay.care?.notice
         }
         // Nothing of hers came: Lite Amika answers when it can, else the line says what is wrong.
         switch liteSwitch.record(outcome, now: nowStamp) {
@@ -1109,10 +1118,17 @@ extension PhoneModel {
             if let text { await liteText(id: id, sessionId: sessionId, text: text, why: why) }
             else if let pcm { await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why) }
         case .showError(let message):
-            chat.append(ChatLine(fromAmika: true, text: message, at: Date()))
+            chat.append(errorLine(message, userText: text, bridgeCare: bridgeCare))
         case .useBridgeReply:
-            chat.append(ChatLine(fromAmika: true, text: fallbackLine, at: Date()))
+            chat.append(errorLine(fallbackLine, userText: text, bridgeCare: bridgeCare))
         }
+    }
+
+    /// An error line on the iPhone's own turn, with the card it is due (D-60): the Bridge's verdict if it sent one
+    /// with its failure, else the phrase backstop on what he typed (a spoken turn was never heard: nothing to read).
+    private func errorLine(_ message: String, userText: String?, bridgeCare: CareNotice?) -> ChatLine {
+        let care = CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, cardEnabled: settings.crisisCard)
+        return ChatLine(fromAmika: true, text: message, at: Date(), care: care)
     }
 
     /// -AmikaUITest: a seeded stream (no Bridge), slow enough for a UI test to see the status bar and the cursor.

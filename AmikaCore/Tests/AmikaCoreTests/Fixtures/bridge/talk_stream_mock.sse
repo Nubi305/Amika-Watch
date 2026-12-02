@@ -11,5 +11,5 @@ event: sentence
 data: {"index":0,"text":"Hi, it's Amika (mock Bridge). I heard: Hi Amika","emotion":"casual_neutral","avatar_state":"talking","audio_base64":"AAAEABIAKQBIAG8AnADOAAQBPQF2Aa0B4gETAjwCXgJ3AoQChgJ6AmACOAICAr0B"}
 
 event: done
-data: {"text":"Hi, it's Amika (mock Bridge). I heard: Hi Amika","audio_format":"pcm16_24k_mono","avatar_state":"talking","fallback":false,"error":"","emotion":"casual_neutral","audio_base64":null,"timing":{"first_audio_ms":5.0}}
+data: {"text":"Hi, it's Amika (mock Bridge). I heard: Hi Amika","audio_format":"pcm16_24k_mono","avatar_state":"talking","fallback":false,"error":"","emotion":"casual_neutral","care":null,"audio_base64":null,"timing":{"first_audio_ms":5.0}}
 

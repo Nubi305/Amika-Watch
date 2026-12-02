@@ -217,10 +217,13 @@ final class StreamingRelay {
     /// voice on the iPhone; `divert` sees what speech to text heard and may take the turn away (a spoken Look).
     /// The relay it returns says how the turn ended and whether anything went out.
     func run(_ events: AsyncThrowingStream<StreamEvent, Error>, id: String, sessionId: String, speakHere: Bool,
-             spokenOnPhone: Bool = false, fromWatch: Bool = false, speed: VoiceSpeed = .normal, divert: ((String) -> Bool)? = nil,
+             spokenOnPhone: Bool = false, fromWatch: Bool = false, speed: VoiceSpeed = .normal, userText: String? = nil,
+             crisisCard: Bool = true, divert: ((String) -> Bool)? = nil,
              toWatch: (TalkReplyChunk) -> Void) async -> (relay: StreamRelay, diverted: Bool) {
         var relay = StreamRelay(id: id, sessionId: sessionId)
         relay.spokenOnPhone = spokenOnPhone
+        relay.userText = userText      // crisis care (D-60): the phrase backstop's words when the Bridge's verdict
+        relay.crisisCard = crisisCard  // never comes (Stop, a broken stream); off in Settings, they are not read
         relayed = nil
         defer { relayed = relay }
         current = (id, sessionId)

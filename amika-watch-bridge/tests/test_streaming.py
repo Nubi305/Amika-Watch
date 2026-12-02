@@ -190,15 +190,17 @@ def test_brain_down_broken_and_silent(oa, log_dir):
 
 
 def test_care_rides_on_the_last_event_with_and_without_a_screen(oa, log_dir):
-    # Crisis care (bridge/care_hook.py): a stand-in screen with bridge/crisis.py's contract. No screen: as before.
+    # Crisis care (bridge/care_hook.py): a stand-in screen with bridge/crisis.py's contract. Nothing flagged: no card
+    # (`care` absent or null: the reply's schema carries the key since the crisis piece merged). The real screen on
+    # these paths: tests/test_care_on_every_path.py.
     client, _ = live_client(oa, log_dir)
     state = client.app.state.ctx.state
     with client:
-        assert "care" not in stream(client, "Hello")[-1][1]
+        assert stream(client, "Hello")[-1][1].get("care") is None
         screen = state["crisis_screen"] = FakeScreen(word="dog")
         done = stream(client, "I love my dog")[-1]
         assert done[0] == "done" and done[1]["care"] == CARE and done[1]["text"]       # her reply is not changed
-        assert "care" not in stream(client, "Hello")[-1][1]
+        assert stream(client, "Hello")[-1][1].get("care") is None
         audio = {"session_id": "s1", "audio_base64": base64.b64encode(b"\x01\x00" * 12_000).decode(), "context": CONTEXT}
         heard = parse(client.post("/audio/stream", json=audio, headers=AUTH).text)[-1]  # "What is my dog's name?"
         assert heard[0] == "done" and heard[1]["care"] == CARE
@@ -208,9 +210,9 @@ def test_care_rides_on_the_last_event_with_and_without_a_screen(oa, log_dir):
         assert failed == ("error", {"error": "openamika_down", "fallback_text": FALLBACK_TEXT, "care": CARE})
         state["crisis_screen"] = FakeScreen(word="dog", breaks=True)                   # a broken guard costs nothing
         done = stream(client, "I love my dog")[-1]
-        assert done[0] == "done" and "care" not in done[1]
+        assert done[0] == "done" and done[1].get("care") is None
         state["crisis_screen"] = FakeScreen(word="dog", off=True)                      # the card is off in Settings
-        assert "care" not in stream(client, "I love my dog")[-1][1]
+        assert stream(client, "I love my dog")[-1][1].get("care") is None
     state.pop("crisis_screen", None)
 
 

@@ -91,7 +91,6 @@ public struct StreamTiming: Codable, Sendable, Equatable {
     }
 }
 
-/// The last event of a turn: the whole reply's text (no audio: the sentences carried it).
 /// Crisis care on a streamed turn: the Bridge's `care` object (bridge/crisis.py through bridge/care_hook.py) as it
 /// is on the wire, on the turn's last event. Present only when the Bridge screens turns and this one needs the crisis
 /// card ("crisis") or the medical note ("medical"). The card itself is the crisis piece's; this only carries the object.
@@ -120,6 +119,16 @@ public struct StreamCare: Codable, Sendable, Equatable {
     }
 }
 
+extension StreamCare {
+    /// The same object as the crisis piece reads it (Crisis.swift): categories this app does not know are dropped, as
+    /// CareNotice's own decoder does, and a "crisis" notice with none of them still shows the card.
+    public var notice: CareNotice {
+        CareNotice(categories: categories.compactMap(CrisisCategory.init(rawValue:)), sources: sources, kind: kind,
+                   version: version, notes: notes)
+    }
+}
+
+/// The last event of a turn: the whole reply's text (no audio: the sentences carried it).
 public struct StreamDone: Codable, Sendable, Equatable {
     public var text: String
     public var avatarState: String
