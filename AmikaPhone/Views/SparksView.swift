@@ -27,6 +27,16 @@ final class SparksModel {
         if uiTestMode { seed() }
     }
 
+    /// Delete All (red team re-review note 5): nothing of the Bridge's approvals, jobs or helpers stays on screen.
+    func wipe() {
+        approvals = []
+        jobs = []
+        helpers = []
+        error = nil
+        note = nil
+        busy = []
+    }
+
     var board: JobsBoard { JobsBoard(jobs) }
     var summary: ApprovalsSummary { ApprovalsSummary(approvals) }
     var jobsSummary: JobsSummary { JobsSummary(jobs) }

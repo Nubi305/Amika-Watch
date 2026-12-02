@@ -155,6 +155,7 @@ struct AmikaPrimaryButtonStyle: ButtonStyle {
             .amikaFont(amikaOnWatch ? AmikaType.watchDigestName : AmikaType.phoneHeadline)
             .multilineTextAlignment(.center)
             .lineLimit(nil)
+            .fixedSize(horizontal: false, vertical: true)  // grows instead of clipping (CI audit "Text clipped")
             .foregroundStyle(Color(palette.onAccent))
             .padding(.horizontal, AmikaSpacing.l)
             .padding(.vertical, AmikaSpacing.m + 2)
@@ -162,6 +163,27 @@ struct AmikaPrimaryButtonStyle: ButtonStyle {
             .background(Color(palette.accentFill).opacity(isEnabled ? 1 : 0.45), in: shape)
             .contentShape(shape)
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+            .animation(.amika(AmikaMotion.press, reduceMotion: reduceMotion), value: configuration.isPressed)
+    }
+}
+
+/// A secondary action drawn on a card: palette text on the opaque palette surface, both from the palette so the
+/// pair is in the contrast proof (AmikaCore "text on surface", "Home secondary buttons" test). Used for the Home
+/// helpers row instead of `.bordered`, whose translucent system fill measured below 4.5:1 in dark mode on CI.
+struct AmikaCardButtonStyle: ButtonStyle {
+    @Environment(\.amikaPalette) var palette
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        configuration.label
+            .foregroundStyle(Color(palette.text))
+            .padding(.horizontal, AmikaSpacing.m)
+            .padding(.vertical, AmikaSpacing.xs)
+            .background(Color(palette.surface), in: shape)
+            .overlay(shape.strokeBorder(Color(palette.textSecondary).opacity(0.35), lineWidth: 1))
+            .contentShape(shape)
+            .opacity(configuration.isPressed ? 0.7 : 1)
             .animation(.amika(AmikaMotion.press, reduceMotion: reduceMotion), value: configuration.isPressed)
     }
 }

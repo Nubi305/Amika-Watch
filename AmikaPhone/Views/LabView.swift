@@ -30,6 +30,8 @@ final class PhoneLab {
     private(set) var storedRuns: [LabReport] = []
     private(set) var mcpAnswer: String?
     private(set) var mcpAsking = false
+    /// What the Watch said it runs, with its last Lab result ("watchOS 26.1"); nil until it sent one.
+    private(set) var watchOS: String?
     private var marks: [String: [String: TimeInterval]] = [:]
     private var serverTimings: [String: [String: Double]] = [:]
     private var ticker: Timer?
@@ -37,6 +39,8 @@ final class PhoneLab {
 
     init() {
         load()
+        WakeComparison.shared.publish = { [weak self] rows in rows.forEach { self?.record($0) } }
+        LiteVoice.shared.publishLab = { [weak self] result in self?.record(result) }
         ticker = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.sampleBattery() }
         }
@@ -63,7 +67,7 @@ final class PhoneLab {
     var report: LabReport {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
         return LabReport(runId: reportId, createdAt: ISO8601.string(Date(), timeZone: .current), appVersion: version,
-                         phoneOS: "iOS \(UIDevice.current.systemVersion)", watchOS: nil,
+                         phoneOS: "iOS \(UIDevice.current.systemVersion)", watchOS: watchOS,
                          results: LabReport.merged(Array(results.values)))
     }
 
@@ -96,7 +100,12 @@ final class PhoneLab {
             talkArmed = on
             marks = [:]
             serverTimings = [:]
-        case .result(_, let json):
+        case .result(_, let json, let os):
+            if let os, !os.isEmpty {
+                // The Bridge takes at most 32 of [A-Za-z0-9 ._()-] (bridge/diagnostics.py watch_os).
+                watchOS = String(os.filter { $0.isASCII && ($0.isLetter || $0.isNumber || " ._()-".contains($0)) }.prefix(32))
+                defaults.set(watchOS, forKey: Keys.watchOS)
+            }
             if let result = try? JSONDecoder().decode(LabResult.self, from: json) { record(result) }
         default:
             break
@@ -196,11 +205,16 @@ final class PhoneLab {
 
     func sampleBattery() {
         guard var run = battery else { return }
-        if run.isFinished(now: now) { stopBattery(); return }
-        guard run.sampleDue(now: now), let reading = ports.battery() else { return }
-        run.add(BatterySample(at: now, level: reading.level, charging: reading.charging))
-        battery = run
-        publish(run)
+        // BatteryRun.step takes a final sample at the end, so a run covers its full hours (AmikaCore LabTests).
+        switch run.step(now: now, reading: { ports.battery() }) {
+        case .waiting: return
+        case .sampled:
+            battery = run
+            publish(run)
+        case .finished:
+            battery = run
+            stopBattery()
+        }
     }
 
     private func publish(_ run: BatteryRun) {
@@ -216,6 +230,7 @@ final class PhoneLab {
         static let results = "amika.lab.results"
         static let battery = "amika.lab.battery"
         static let runs = "amika.lab.runs"
+        static let watchOS = "amika.lab.watch_os"
     }
 
     private func save() {
@@ -231,6 +246,7 @@ final class PhoneLab {
             results = Dictionary(list.map { ($0.check, $0) }, uniquingKeysWith: { a, b in a.measuredAt > b.measuredAt ? a : b })
         }
         if let data = defaults.data(forKey: Keys.battery) { battery = try? decoder.decode(BatteryRun.self, from: data) }
+        watchOS = defaults.string(forKey: Keys.watchOS)
         if let data = defaults.data(forKey: Keys.runs) { finishedRuns = (try? decoder.decode([BatteryRun].self, from: data)) ?? [] }
     }
 }
@@ -262,11 +278,15 @@ struct PhoneLabView: View {
                     .font(.footnote)
                 // Plain style: the default List button kept a fixed height, and the audit flagged its Dynamic Type.
                 Button { Task { await lab.sendReport() } } label: {
-                    Label("Send report to Bridge", systemImage: "paperplane").frame(maxWidth: .infinity, alignment: .leading)
+                    Label("Send report to Bridge", systemImage: "paperplane")
+                        .fixedSize(horizontal: false, vertical: true)  // audit "Text clipped" without it
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.plain)
                 ShareLink(item: report.markdown()) {
-                    Label("Export as markdown", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, alignment: .leading)
+                    Label("Export as markdown", systemImage: "square.and.arrow.up")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.plain)
                 if !lab.status.isEmpty { Text(lab.status).font(.footnote) }
@@ -298,6 +318,18 @@ struct PhoneLabView: View {
             Section("Alive Amika") {
                 Text(LabCheck.aliveFramePhone.instruction).font(.footnote)
                 AliveLabRunner(device: .phone, size: 200) { lab.recordAlive($0) }
+            }
+            Section("Wake word: false wakes") {
+                Text(LabCheck.wakeFalseAnalyzer.instruction).font(.footnote)
+                let comparison = WakeComparison.shared
+                Text("\(comparison.tally.snippets) snippets: SpeechAnalyzer \(comparison.tally.analyzerWakes), "
+                     + "SFSpeechRecognizer \(comparison.tally.sfSpeechWakes)")
+                    .accessibilityIdentifier("lab.wakeTally")
+                if comparison.running {
+                    Button("Stop comparing", role: .destructive) { comparison.stop() }
+                } else {
+                    Button("Start comparing") { comparison.start() }
+                }
             }
             Section("iPhone battery") {
                 Text(LabCheck.batteryPhone.instruction).font(.footnote)

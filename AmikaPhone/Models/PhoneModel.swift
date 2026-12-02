@@ -4,6 +4,7 @@ import AVFoundation
 import Foundation
 import Observation
 import UIKit
+import UserNotifications
 import AmikaCore
 
 struct ChatLine: Identifiable, Equatable {
@@ -38,6 +39,8 @@ final class PhoneModel {
     private let connectivity: PhoneConnectivityManager
     private let camera = CameraManager()
     private var assemblers: [String: (assembler: ChunkAssembler, sessionId: String)] = [:]
+    /// Per talk id: the iPhone hears the end of speech and tells the Watch (speech_ended), which may miss it on its own.
+    @ObservationIgnored private var speechEnds: [String: PhoneSpeechEnd] = [:]
     private var digestETag: String?
     private var ticker: Timer?
     // Lite Amika (docs/LITE.md): the on-device fallback when the PC is asleep.
@@ -46,6 +49,13 @@ final class PhoneModel {
     private(set) var persona: PersonaSummary = PhoneModel.loadPersona()
     private(set) var liteHistory: LiteHistory = PhoneModel.loadLiteHistory()
     private(set) var liteDraft = ""
+    /// Delete All (re-review note 2): while it runs, Quick Ideas from the Watch wait; one from before it is dropped.
+    @ObservationIgnored private var wipingAll = false
+    @ObservationIgnored private var wipeStartedAt: Date?
+    @ObservationIgnored private var heldIdeas: [QuickIdea] = []
+    /// Delete All (review N7): lite uploads on their way, and how many times lite data was wiped.
+    @ObservationIgnored private var liteUploadsInFlight = 0
+    @ObservationIgnored private var liteWipes = 0
     private let lite = LiteAmika()
     private var personaFetchedAt: TimeInterval = -.infinity  // one brain GET an hour at most (review note 11)
     private var healthTicker: Timer?
@@ -208,6 +218,15 @@ final class PhoneModel {
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
                                 at: Date().timeIntervalSince1970)
             assemblers[chunk.id] = entry
+            if chunk.isFinal {
+                speechEnds[chunk.id] = nil
+            } else {
+                var end = speechEnds[chunk.id] ?? PhoneSpeechEnd()
+                if end.add(index: chunk.chunkIndex, data: chunk.audioData) {
+                    connectivity.send(.speechEnded(id: chunk.id, timestamp: Date().timeIntervalSince1970))
+                }
+                speechEnds[chunk.id] = end
+            }
             if chunk.isFinal { lab.talkMark(chunk.id, "received") }
             petAudioArrived()
             checkAssemblers()
@@ -223,6 +242,8 @@ final class PhoneModel {
             }
         case .talkInterrupted(let id, _):
             assemblers[id] = nil
+            LiteVoice.shared.stopListening()  // you stopped her on the Watch: no barge-in needed
+            speechEnds[id] = nil
             petCancelled()
         case .digestRequest:
             Task { await refreshDigest() }
@@ -238,8 +259,8 @@ final class PhoneModel {
             Task {
                 // Spec 2.3: the camera only works while this app is in front. Locked or in the background: ask the user (M2b).
                 guard UIApplication.shared.applicationState == .active else {
-                    connectivity.send(.lookReply(LookAnswer(id: ask.id, description: "Tap notification on phone to let Amika look",
-                                                            timestamp: Date().timeIntervalSince1970, photoTaken: false, error: "phone_locked")))
+                    // v1.5 (spec 4.7, 16.5): "Amika wants to look - Tap to let her see"; the tap answers this request.
+                    await AmikaNotifications.shared.requestLook(ask)
                     return
                 }
                 var answer = await lookNow(camera: ask.camera, source: ask.source)
@@ -256,11 +277,14 @@ final class PhoneModel {
             }
             Task { await PhoneHandoffNotifier.deliver(handoff) }
         case .quickIdea(let idea):
-            // v1.5 #17: saved here first (then the Watch may forget it), then sent to the Bridge.
-            ideaRelay.receive(idea)
-            connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
-            Task { await flushIdeas() }
+            switch DeleteAll.arrival(ofIdeaMadeAt: idea.createdAt, wipeStartedAt: wipeStartedAt, wiping: wipingAll) {
+            case .forward: acceptIdea(idea)
+            case .hold: heldIdeas.append(idea)  // said after Delete All was pressed: after the wipe, it goes on
+            case .drop:  // said before Delete All: gone with everything else; the Watch may forget it too
+                connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
+            }
         default:
+            if HeartRelay.handle(message, model: self) { return }  // v1.5 heart & rituals (HeartRelay.swift)
             SparksModel.shared.attach(self)  // v1.5 approvals and jobs (SparksView.swift)
             SparksModel.shared.handle(message)
         }
@@ -362,7 +386,22 @@ final class PhoneModel {
     }
 
     /// Her reply to the Watch as talk_reply messages: the text with the first audio chunk, then the rest (spec 22.2, 22.3).
-    private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full) {
+    /// A lite answer in her Kokoro voice when the iPhone has it (LiteVoice), with lip-sync; otherwise text only and
+    /// the Watch speaks it with the system voice. While it plays, the iPhone mic listens for you (barge-in).
+    private func relayLite(_ answer: String, id: String, sessionId: String) async {
+        var reply = TalkResponse.lite(answer)
+        // Kokoro gets 6 s; later than that her reply goes as text and the Watch speaks it (docs/LITE.md).
+        let voice = await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(answer) }
+        if let voice { reply.audioBase64 = voice.audio.base64EncodedString() }
+        relay(reply, id: id, sessionId: sessionId, mode: .lite, mouth: voice?.mouth)
+        guard let voice, !PhoneListening.shared.isListening else { return }  // the iPhone mic is already busy
+        LiteVoice.shared.listenForBargeIn(id: id, seconds: Double(voice.audio.count) / Double(AudioFormat.bytesPerSecond)) { [weak self] id in
+            // talk_interrupted to the Watch: it stops her playback (the same message the Watch sends when you tap Stop).
+            self?.connectivity.send(.talkInterrupted(id: id, timestamp: Date().timeIntervalSince1970))
+        }
+    }
+
+    private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full, mouth: LipSync? = nil) {
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode))
         lab.talkMark(id, "reply_sent")
         defer { lab.talkRelayed(id) }
@@ -380,11 +419,14 @@ final class PhoneModel {
             return
         }
         for (index, chunk) in chunks.enumerated() {
-            connectivity.send(.talkReply(TalkReplyChunk(id: id, sessionId: sessionId, textChunk: index == 0 ? reply.text : "",
-                                                        textIsFinal: index == 0, audioChunk: chunk, audioChunkIndex: index,
-                                                        audioTotalChunks: total, audioIsFinal: index == total - 1,
-                                                        avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error,
-                                                        timestamp: now)))
+            var part = TalkReplyChunk(id: id, sessionId: sessionId, textChunk: index == 0 ? reply.text : "",
+                                      textIsFinal: index == 0, audioChunk: chunk, audioChunkIndex: index,
+                                      audioTotalChunks: total, audioIsFinal: index == total - 1,
+                                      avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error,
+                                      timestamp: now)
+            part.mode = mode
+            if index == 0 { part.mouth = mouth }
+            connectivity.send(.talkReply(part))
         }
     }
 
@@ -533,8 +575,8 @@ extension PhoneModel {
                 self?.liteDraft = partial
             }
             liteDraft = ""
-            relay(.lite(answer), id: id, sessionId: sessionId, mode: .lite)
             liteHistory.append(LiteTurn(sessionId: sessionId, user: text, amika: answer, at: ISO8601.string(Date(), timeZone: .current)))
+            await relayLite(answer, id: id, sessionId: sessionId)
             saveLiteHistory()
         } catch LiteError.refused {
             liteDraft = ""
@@ -563,9 +605,13 @@ extension PhoneModel {
         let turns = liteHistory.drain()
         guard !turns.isEmpty else { return }
         saveLiteHistory()
+        let wipesBefore = liteWipes
+        liteUploadsInFlight += 1
+        defer { liteUploadsInFlight -= 1 }
         do {
             _ = try await client().addLiteHistory(turns)
         } catch {
+            guard liteWipes == wipesBefore else { return }  // Delete All came meanwhile: these turns are gone
             liteHistory.restore(turns)
             saveLiteHistory()
         }
@@ -574,11 +620,99 @@ extension PhoneModel {
     /// Settings > Lite Amika > Delete Lite Data (after a confirmation). The iPhone's Delete All, when it lands, must
     /// call this too, or his lite words would survive it and be uploaded again.
     func wipeLite() {
+        liteWipes += 1
         liteHistory.wipe()
         saveLiteHistory()
         persona = .neutral
         UserDefaults.standard.removeObject(forKey: LiteKeys.persona)
         lite.reset()
+        LiteVoice.shared.wipe()
+    }
+
+    // MARK: - Delete All My Amika Data (spec 20.2, docs/DECISIONS.md D-29, red team RT-13)
+
+    /// Review N7: first stops and wipes what this iPhone would send to the Bridge (waiting ideas, lite turns, and
+    /// an upload already on its way), so nothing reaches the Bridge after its wipe; then asks the Bridge to delete
+    /// (its stores, OpenAmika's memory and its backups); then wipes the rest of this iPhone whatever the Bridge
+    /// answered, and tells the Watch (now and queued: review N6). `force` is "Delete anyway" (review N4).
+    func deleteAllMyData(force: Bool = false) async -> DeleteAll.Outcome {
+        wipeStartedAt = Date()
+        wipingAll = true
+        defer {
+            wipingAll = false
+            let held = heldIdeas
+            heldIdeas = []
+            held.forEach(acceptIdea)
+        }
+        wipeLite()
+        ideaRelay.wipe()
+        await ideaRelay.waitUntilIdle()
+        await waitForLiteUploads()
+        let outcome: DeleteAll.Outcome
+        if ProcessInfo.processInfo.arguments.contains("-AmikaUITestDeleteBusy") {
+            outcome = Self.uiTestDeleteOutcome(force: force)  // UI tests: no Bridge; a busy OpenAmika, then forced
+        } else {
+            do {
+                outcome = DeleteAll.outcome(of: try await client().deleteAllData(force: force))
+            } catch {
+                outcome = DeleteAll.bridgeUnreachable
+            }
+        }
+        await wipeThisPhone()
+        connectivity.sendDeleteAll(.deleteAll(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
+        return outcome
+    }
+
+    /// v1.5 #17: saved here first (then the Watch may forget it), then sent to the Bridge.
+    private func acceptIdea(_ idea: QuickIdea) {
+        ideaRelay.receive(idea)
+        connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
+        Task { await flushIdeas() }
+    }
+
+    /// `-AmikaUITestDeleteBusy`: what the Bridge would answer with OpenAmika busy, and then forced.
+    private static func uiTestDeleteOutcome(force: Bool) -> DeleteAll.Outcome {
+        let memory = force ? "wiped" : "busy"
+        return DeleteAll.outcome(of: DeleteDataResponse(deleted: force, counts: [:], openamikaMemory: memory,
+                                                        openamikaBackupId: nil, error: force ? "" : "openamika_busy"))
+    }
+
+    /// A lite history upload already sent: wait for its answer (at most 20 s), so a failed one cannot put the turns
+    /// back after the wipe, and a late one does not land after the Bridge's.
+    private func waitForLiteUploads() async {
+        var waited = 0
+        while liteUploadsInFlight > 0, waited < 200 {
+            try? await Task.sleep(for: .milliseconds(100))
+            waited += 1
+        }
+    }
+
+    /// Every store this app keeps (DeleteAll.Store; AmikaCore's DeleteAllTests fails when a new one is not listed).
+    /// Only the Bridge address and its key in the Keychain stay, so deleting the data does not unpair the iPhone.
+    private func wipeThisPhone() async {
+        wipeLite()  // again: a lite turn may have been saved while the Bridge was answering
+        ideaRelay.wipe()
+        URLCache.shared.removeAllCachedResponses()  // the Bridge's own session keeps none; anything else (review N5)
+        SparksModel.shared.wipe()  // approvals, jobs and helpers on screen (re-review note 5)
+        await HourlyClipRenderer.shared.wipe()  // Library/Sounds and its pending notifications
+        await AmikaNotifications.shared.wipe()  // alert notifications and the pending Look
+        AlertsFetcher.shared.wipe()  // the alerts cursor (AmikaNotifications.wipe does it too; harmless twice)
+        PetStore.clear()
+        let center = UNUserNotificationCenter.current()
+        center.removeAllPendingNotificationRequests()
+        center.removeAllDeliveredNotifications()
+        if let id = Bundle.main.bundleIdentifier, let domain = UserDefaults.standard.persistentDomain(forName: id) {
+            for key in DeleteAll.keysToRemove(from: domain.keys) { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        if let groupID = PetStore.groupID, let group = PetStore.shared, let domain = group.persistentDomain(forName: groupID) {
+            for key in DeleteAll.keysToRemove(from: domain.keys) { group.removeObject(forKey: key) }
+        }
+        chat = []
+        lastLook = nil
+        cameraLog = []
+        digest = nil
+        digestETag = nil
+        settings = AmikaSettings()
     }
 
     /// -AmikaUITest -AmikaSeedLite: one lite exchange in Chat, so the UI test can see the label.

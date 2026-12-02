@@ -121,10 +121,13 @@ What you get:
   run, the same length, at a similar time of day.
 - **Watch after 8 h** (spec 23.3, "Run Amika for 8h with hourly ON, no Talk"): an **Amika idle** Watch run that
   covered 8 hours must still have at least 20%. **Start it at 100%** (the first reading must be 95% or more).
-  Baseline and Custom runs, fewer than 8 covered hours, or a lower start: not measured.
+  Baseline and Custom runs, fewer than 8 covered hours, or a lower start: not measured. A run takes one last
+  reading when its time is up (the first Lab tick at or after the end), so an 8-hour run covers 8 hours; without it
+  the last 10-minute sample would land at 7 h 50 min.
 - The order of runs does not matter: the drain line comes from the latest Amika idle run (else the latest run, as
   Measured), and the extra drain compares the latest Amika run with the latest baseline, whichever came first.
-- Labels are cut to 60 characters.
+- Labels are cut to 60 characters (counted as Unicode code points, as the Bridge counts them; runs saved earlier
+  are cut when read back).
 
 **Important: apps are suspended when you leave them.** The Lab samples only while its screen is open (Watch: a
 timer while the app is in front; iPhone: every 30 s check while the app is in front). Two ways to cover hours:
@@ -143,9 +146,24 @@ slope. Prefer 4 hours or more.
 
 - **Wake word: 20 tries**: only offered when the build has the Always Listening wake-word detector. The Lab asks
   you to say the wake word 20 times; each try waits 5 s. Heard = hit, silence = miss. Pass only with 20 of 20; a
-  run stopped early is Measured, not Pass. Without the detector in the build, it stays **not measured**.
+  run stopped early is Measured, not Pass. The Lab counts every wake that Always Listening reports (the same moment
+  it starts a Talk turn), so **turn Always Listening on first**. A wake reaches the Lab only after the iPhone has
+  confirmed the phrase; if that takes longer than the 5 s window, the try counts as a miss. That delay is not measured.
 - **Wake word: false wakes**: tap **She woke by mistake** each time she wakes without the wake word. Reported as
   a count next to the number of wakes. Only offered when the build has the detector (otherwise she cannot wake).
+
+### 9b. Speech gate (Always Listening, Watch)
+
+Silero VAD checks each wake snippet on the Watch before it goes to the iPhone (docs/ALWAYS_LISTENING.md "Speech
+gate"). Turn on Always Listening and leave it running in a normal room, with a fan, music or the TV on, for an hour
+or more; then open any of the four checks and tap **Save** (**Reset counts** starts a new measurement).
+
+- **Wake snippets per hour, no gate / speech gate**: both from the same listening time, so they compare directly:
+  every snippet the energy VAD cut (what the Watch sent before the gate) and the ones the gate let through. Snippets
+  the gate could not check are counted as let through. Not measured until there has been a minute of listening.
+- **Speech gate: ms per 32 ms chunk / CPU ms per chunk**: each chunk the model checked, wall clock and the gate
+  thread's CPU time (Core ML worker threads, if it uses any, are not counted). No budget in the spec: reported as
+  Measured. Battery: a battery run (section 8) labelled "Always Listening on".
 
 ### 10. Ask her about your PC (iPhone, read-only tool)
 
@@ -195,6 +213,8 @@ iPhone Lab, top section:
 - **Checks**: every check of both devices with its latest result, or **not measured**. Watch results come to the
   iPhone with `transferUserInfo`, so they arrive even if the iPhone app was closed during the check (they show
   when it next opens).
+- The report names the Watch's watchOS version, which the Watch sends with each result; before any Watch result
+  arrives it says "Watch: unknown".
 - **Send report to Bridge**: `POST /diagnostics`. Sending the same results twice replaces the earlier copy.
 - **Export as markdown**: the same report as a markdown table, through the share sheet (Notes, Mail, Files).
   Results that miss their budget by more than 50% are listed under **Known issues** (spec 23.2 asks for that).
@@ -218,3 +238,29 @@ report had.
 - Network sizes (digest < 50 KB, audio < 100 KB per turn, photo < 300 KB per Look): not measured.
 - Hourly notification delivery within 1 minute of :00 (spec 23.2): checked by hand, not timed by the Lab.
 - "Talk 10 min < 10% battery" (spec 23.2): use a Custom battery run while talking; it is not judged.
+
+## Review findings not fixed in code
+
+- Look end to end is timed from the tap to her reply arriving on the Watch, not to "description spoken" (spec
+  23.2). The speech start-up is not measured. Not done in code; section 6 says so.
+- Digest fetch times the iPhone's fetch from the Bridge, not the Watch-side total. Not done in code; section 7
+  says so.
+- Look and digest pass on the mean of the tries that came back, even when most were lost; the line shows the lost
+  count. A check where every try was lost is Fail but is not listed under Known issues.
+- "Extra drain over 4 h" is computed from runs as short as 30 minutes (the slope × 4); the line does not show the
+  hours covered. Prefer runs of 4 hours or more.
+- The Lab times with the wall clock: a clock change during a turn could make a same-clock leg negative, and the
+  Bridge would then refuse the whole report.
+- Lab data kept on the devices (`amika.lab.*` in UserDefaults, including battery labels) is not cleared by Delete
+  All on the devices.
+
+## Builder tooling: not done (lead decision, permission-gated)
+
+These were asked for, then dropped by the lead because the session's permission checks refused them. They are optional conveniences for whoever builds the app, not part of the Lab:
+
+- Vendoring three agent skills into `.claude/skills/` (AvdLee Swift-Concurrency-Agent-Skill, twostraws SwiftUI-Agent-Skill, the `axiom-watchos` folder of CharlesWiltgen/Axiom): not done.
+- `apple-doc-mcp-server@1.9.6` in `.mcp.json`: not done.
+- SwiftLint (`accessibility_label_for_image`, `accessibility_trait_for_button`) on Linux: not done. Static checks belong to the ci-guards work (Python, no third-party binaries).
+- The test kit that depended on them (hosted AmikaPhoneTests and AmikaWatchTests bundles, swift-snapshot-testing, AccessibilitySnapshot, ViewInspector): not done.
+
+Done from the same batch: XcodeGen 2.48.0 comes from its GitHub release with a checked SHA-256 (`.github/scripts/install_xcodegen.sh`, tested in `amika-watch-bridge/tests/test_ci_tooling.py`), and `.swift-format` sets 4 spaces and 130 columns. The existing code has not been reformatted to it.

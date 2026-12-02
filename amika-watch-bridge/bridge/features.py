@@ -3,6 +3,8 @@
 A feature module exposes `register(app: FastAPI, ctx: AppContext) -> None`: it adds its routes (protected ones with
 `dependencies=ctx.authed`), registers its tables with `ctx.storage.register(...)`, and may put shared objects in
 `ctx.state` for other features. Add the module to FEATURES; order is the order of registration.
+Work that needs another feature's shared object, whatever the order, goes in `ctx.state["after_features"]` (a list
+of no-argument callables): bridge.app runs them once every feature has registered (heart's bedtime built-in).
 """
 from __future__ import annotations
 
@@ -70,4 +72,10 @@ FEATURES.append("bridge.persona_cache")
 FEATURES.append("bridge.lite_history")  # POST /chat/history: lite turns join M4's history (docs/LITE.md)
 FEATURES.append("bridge.live2d")  # D-28: optional Live2D switch, model + runtime read from the user's own OpenAmika
 FEATURES.append("bridge.art_pack")  # Amika's art from the PC: the CI-built apps download the private pack (docs/ALIVE.md)
+FEATURES.append("bridge.watchdog")  # installer: exit when the event loop stalls, so the supervisor restarts it
+# v1.5 alerts and scheduled tasks (docs/V15_DESIGN.md sections 5, 6): alerts first, the scheduler delivers through it.
+FEATURES.append("bridge.alerts")  # GET /alerts, POST /alerts/focus, /alerts/test, GET /alerts/channels; Bark, APNs stub
+FEATURES.append("bridge.scheduler")  # /scheduled-tasks CRUD, cron runner via her inject, built-in daily summary
+FEATURES.append("bridge.moments")  # heart & rituals: POST /moments/claim, GET /moments/morning (docs/MOMENTS.md)
+FEATURES.append("bridge.model_files")  # GET /models/manifest, /models/files/{sha256}: Lite voice + VAD, pinned (docs/LITE.md)
 FEATURES.append("bridge.hardening")  # red team (docs/SECURITY.md): body cap, no browser requests; outermost of the features

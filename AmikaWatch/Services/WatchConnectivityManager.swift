@@ -47,6 +47,12 @@ final class WatchConnectivityManager: NSObject {
         return false
     }
 
+    /// Delete All (review N8): drops what waits for the iPhone (the offline queue and transfers not yet sent).
+    func wipeOutgoing() {
+        _ = queue.drain()
+        WCSession.default.outstandingUserInfoTransfers.forEach { $0.cancel() }
+    }
+
     private func flushQueue() {
         for message in queue.drain() { sendOrQueue(message) }
     }
@@ -138,7 +144,9 @@ extension WatchConnectivityManager: WCSessionDelegate {
             }
             return
         }
+        let wipedAt = UserDefaults.standard.object(forKey: DeleteAll.handledAtKey) as? TimeInterval
         guard let meta = HourlyClipMeta(dictionary: file.metadata ?? [:]), HourlyRuntime.isSpoken(meta),  // no chimes (review B1)
+              !DeleteAll.isFromBeforeWipe(meta.timestamp, wipedAt: wipedAt),  // made before a Delete All done here
               HourlyVoiceClips.keepIncoming(file.fileURL, meta: meta) else { return }
         Task { @MainActor in
             HourlyVoiceClips.shared.added(meta)

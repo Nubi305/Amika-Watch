@@ -1,0 +1,181 @@
+"""check_ipa on fake .ipa files (zips built here), and ipa.yml's shape. No Xcode: the real archive runs in ipa.yml."""
+import plistlib
+import re
+import zipfile
+from pathlib import Path
+
+import pytest
+
+import check_ipa
+
+ROOT = Path(__file__).resolve().parents[2]
+APP = "Payload/Amika.app"
+WATCH = f"{APP}/Watch/Amika.app"
+
+
+PHONE_ID = "com.example.amikawatch"
+
+
+def bundle(files, path, executable, bundle_id=PHONE_ID, **extra):
+    files[f"{path}/Info.plist"] = plistlib.dumps({"CFBundleExecutable": executable,
+                                                  "CFBundleIdentifier": bundle_id, **extra})
+    files[f"{path}/{executable}"] = b"\xcf\xfa\xed\xfe"
+
+
+def good():
+    files = {}
+    bundle(files, APP, "Amika")
+    bundle(files, f"{APP}/PlugIns/AmikaWidgets.appex", "AmikaWidgets", f"{PHONE_ID}.widgets",
+           NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
+    bundle(files, WATCH, "Amika", f"{PHONE_ID}.watchkitapp", WKApplication=True, WKCompanionAppBundleIdentifier=PHONE_ID)
+    bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{PHONE_ID}.watchkitapp.complication",
+           NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
+    files[f"{APP}/Assets.car"] = b"car"
+    return files
+
+
+def ipa(tmp_path, files, name="Amika-unsigned.ipa"):
+    path = tmp_path / name
+    with zipfile.ZipFile(path, "w") as z:
+        for entry, data in files.items():
+            z.writestr(entry, data)
+    return str(path)
+
+
+def problems(tmp_path, files):
+    return check_ipa.check_ipa(ipa(tmp_path, files))[0]
+
+
+def test_a_complete_ipa_passes_and_lists_both_apps_and_extensions(tmp_path, capsys):
+    path = ipa(tmp_path, good())
+    assert check_ipa.main([path]) == 0
+    out = capsys.readouterr().out
+    assert "iPhone app  Payload/Amika.app" in out and "Watch app   Payload/Amika.app/Watch/Amika.app" in out
+    assert "AmikaWidgets.appex" in out and "AmikaComplication.appex" in out and "ok" in out
+
+
+def test_no_payload_app_or_no_info_plist_fails(tmp_path):
+    assert any("exactly one Payload/*.app" in p for p in problems(tmp_path, {"Payload/readme.txt": b"x"}))
+    files = good()
+    del files[f"{APP}/Info.plist"]
+    assert any("Payload/Amika.app/Info.plist is missing" in p for p in problems(tmp_path, files))
+
+
+def test_two_apps_in_payload_fail(tmp_path):
+    files = good()
+    bundle(files, "Payload/Other.app", "Other")
+    assert any("exactly one" in p for p in problems(tmp_path, files))
+
+
+def test_a_missing_watch_app_fails(tmp_path):
+    files = {k: v for k, v in good().items() if "/Watch/" not in k}
+    assert any("no Watch app" in p for p in problems(tmp_path, files))
+
+
+def test_a_watch_app_without_wkapplication_fails(tmp_path):
+    files = good()
+    bundle(files, WATCH, "Amika", f"{PHONE_ID}.watchkitapp", WKCompanionAppBundleIdentifier=PHONE_ID)  # no WKApplication
+    assert any("WKApplication" in p for p in problems(tmp_path, files))
+
+
+@pytest.mark.parametrize("which", ["/PlugIns/AmikaWidgets.appex/", "/PlugIns/AmikaComplication.appex/"])
+def test_a_missing_extension_fails(tmp_path, which):
+    files = {k: v for k, v in good().items() if which not in k}
+    assert any("no app extension" in p for p in problems(tmp_path, files))
+
+
+def test_an_extension_without_an_extension_point_fails(tmp_path):
+    files = good()
+    bundle(files, f"{APP}/PlugIns/AmikaWidgets.appex", "AmikaWidgets", f"{PHONE_ID}.widgets")
+    assert any("NSExtensionPointIdentifier" in p for p in problems(tmp_path, files))
+
+
+def test_a_missing_executable_and_an_unfilled_build_variable_fail(tmp_path):
+    files = good()
+    del files[f"{WATCH}/Amika"]
+    files[f"{APP}/Info.plist"] = plistlib.dumps({"CFBundleExecutable": "Amika",
+                                                 "CFBundleIdentifier": "$(PRODUCT_BUNDLE_IDENTIFIER)"})
+    found = problems(tmp_path, files)
+    assert any("executable 'Amika'" in p and "Watch" in p for p in found)
+    assert any("$(PRODUCT_BUNDLE_IDENTIFIER)" in p for p in found)
+
+
+def test_bundle_ids_must_nest_and_the_watch_must_name_its_iphone_app(tmp_path):
+    # The reviewer's probe: both apps with the same ID passed before.
+    files = good()
+    bundle(files, WATCH, "Amika", PHONE_ID, WKApplication=True, WKCompanionAppBundleIdentifier=PHONE_ID)
+    assert any("does not start with its parent's 'com.example.amikawatch'" in p for p in problems(tmp_path, files))
+    files = good()
+    bundle(files, WATCH, "Amika", f"{PHONE_ID}.watchkitapp", WKApplication=True)
+    assert any("WKCompanionAppBundleIdentifier is None" in p for p in problems(tmp_path, files))
+    files = good()
+    bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{PHONE_ID}.complication",
+           NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
+    assert any("does not start with its parent's 'com.example.amikawatch.watchkitapp'" in p
+               for p in problems(tmp_path, files))
+
+
+def test_the_summary_claims_file_names_only_not_nothing_private(tmp_path, capsys):
+    assert check_ipa.main([ipa(tmp_path, good())]) == 0
+    out = capsys.readouterr().out
+    assert "no private file names" in out and "nothing private" not in out
+    assert "names only" in check_ipa.__doc__ and "Assets.car" in check_ipa.__doc__
+
+
+@pytest.mark.parametrize("private", [f"{APP}/PrivateAssets.xcassets/amika_idle.png", f"{APP}/.env",
+                                     f"{APP}/embedded.mobileprovision"])
+def test_nothing_private_may_ship(tmp_path, private):
+    files = good()
+    files[private] = b"secret"
+    assert any("private file" in p for p in problems(tmp_path, files))
+
+
+def test_not_a_zip_fails_and_main_exits_1(tmp_path, capsys):
+    bad = tmp_path / "x.ipa"
+    bad.write_bytes(b"nope")
+    assert check_ipa.main([str(bad)]) == 1
+    assert "not a readable .ipa" in capsys.readouterr().err
+    assert check_ipa.main([]) == 2
+
+
+# ---------------------------------------------------------------- the workflow that makes it
+
+WORKFLOW = (ROOT / ".github/workflows/ipa.yml").read_text()
+
+
+def test_ipa_workflow_runs_only_by_hand_and_on_main():
+    # macOS runners are the bottleneck: never on a claude/** push (the lead's CI rule).
+    on = WORKFLOW[WORKFLOW.index("\non:"):WORKFLOW.index("\nconcurrency:")]
+    assert "workflow_dispatch:" in on and "bundle_prefix:" in on
+    assert "branches: [main]" in on and "claude" not in on and "pull_request" not in on
+    assert "runs-on: macos" in WORKFLOW
+
+
+def test_ipa_workflow_archives_unsigned_checks_and_uploads_for_7_days():
+    assert "xcodegen" in WORKFLOW
+    assert "xcodebuild archive" in WORKFLOW and "-scheme AmikaPhone" in WORKFLOW
+    assert "-destination 'generic/platform=iOS'" in WORKFLOW and "CODE_SIGNING_ALLOWED=NO" in WORKFLOW
+    assert "Payload" in WORKFLOW and "Amika-unsigned.ipa" in WORKFLOW and "unzip -l Amika-unsigned.ipa" in WORKFLOW
+    assert WORKFLOW.index("check_ipa.py Amika-unsigned.ipa") < WORKFLOW.index("actions/upload-artifact")
+    assert "retention-days: 7" in WORKFLOW and "if-no-files-found: error" in WORKFLOW
+    # the prefix comes from the input, then the repository variable; it reaches the script as an env var only
+    assert "inputs.bundle_prefix || vars.AMIKA_BUNDLE_PREFIX" in WORKFLOW
+    assert "${{ inputs.bundle_prefix }}" not in WORKFLOW.split("env:", 1)[1]
+    assert "secrets." not in WORKFLOW  # no key, no team, no signing identity in a public artifact
+
+
+def test_ci_yml_is_left_alone_and_the_bridge_job_runs_these_tests():
+    ci = (ROOT / ".github/workflows/ci.yml").read_text()
+    assert "ipa.yml" not in ci and "check_ipa" not in ci and "Amika-unsigned" not in ci
+    assert "python -m pytest .github/scripts" in ci
+
+
+def test_ipa_workflow_is_valid_yaml_with_the_expected_jobs():
+    # A YAML error makes GitHub fail the run with no jobs at all (it happened: a ": " in a plain `run:` scalar).
+    yaml = pytest.importorskip("yaml")
+    data = yaml.safe_load(WORKFLOW)
+    assert set(data["jobs"]) == {"ipa"}
+    on = data[True] if True in data else data["on"]  # YAML 1.1 reads the key `on` as True
+    assert "workflow_dispatch" in on and "push" in on
+    for step in data["jobs"]["ipa"]["steps"]:
+        assert isinstance(step.get("run", ""), str)

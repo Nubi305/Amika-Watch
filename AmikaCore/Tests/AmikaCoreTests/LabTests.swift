@@ -112,7 +112,8 @@ struct LabResultTests {
         for check in LabCheck.allCases {
             #expect(!check.title.isEmpty && !check.instruction.isEmpty)
         }
-        #expect(LabCheck.runOn(.phone) == [.digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .aliveFramePhone, .aliveCPUPhone])
+        #expect(LabCheck.runOn(.phone) == [.digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .aliveFramePhone, .aliveCPUPhone,
+                                           .wakeFalseAnalyzer, .wakeFalseSFSpeech, .kokoroSynthesisMs])
         #expect(LabCheck.runOn(.watch).count + LabCheck.runOn(.phone).count == LabCheck.allCases.count)
     }
 }
@@ -328,6 +329,47 @@ struct LabBatteryTests {
         #expect(run(.amikaIdle, perHour: 2, hours: 8.5).eightHourResult(at: 1).status == .pass)
     }
 
+    // Re-review B2: the app's own loop (one step a second, samples 600 s apart) must cover 8 hours. Without a final
+    // sample at the end the last one landed at 7 h 50 min and "Watch after 8 h" stayed not measured.
+    @Test func anEightHourRunSampledByTheAppLoopCoversEightHours() {
+        var run = BatteryRun(device: .watch, kind: .amikaIdle, label: "8 h", hours: 8, startedAt: 0)
+        var finishedAt: TimeInterval?
+        for t in stride(from: 0.0, through: 9 * 3_600, by: 1) {
+            let level = 1 - 0.05 * t / 3_600
+            if run.step(now: t, reading: { (level, false) }) == .finished { finishedAt = t; break }
+        }
+        #expect(finishedAt.map { abs($0 - 28_800) < 0.5 } == true, "finished at \(String(describing: finishedAt?.bitPattern))")
+        #expect(run.coveredHours >= 8)
+        #expect(run.samples.count == 49)
+        let result = run.eightHourResult(at: 1)
+        #expect(result.status == .pass)
+        #expect(abs((result.value ?? 0) - 60) < 0.01)
+        // A further step after the end adds nothing.
+        #expect(run.step(now: 8 * 3_600 + 5, reading: { (0.1, false) }) == .finished)
+        #expect(run.samples.count == 49)
+    }
+
+    @Test func aRunWithNoReadingAtTheEndStillFinishes() {
+        var run = BatteryRun(device: .watch, kind: .amikaIdle, label: "x", hours: 1, startedAt: 0)
+        #expect(run.step(now: 0, reading: { (1, false) }) == .sampled)
+        #expect(run.step(now: 300, reading: { (1, false) }) == .waiting)
+        #expect(run.step(now: 3_600, reading: { nil }) == .finished)
+        #expect(run.samples.count == 1)
+    }
+
+    // Re-review non-blocking: the Bridge caps labels in code points, so the cut counts scalars, on whole characters.
+    @Test func theLabelCutCountsScalarsAndAppliesToSavedRuns() throws {
+        let marks = "e" + String(repeating: "\u{301}", count: 600)
+        #expect(BatteryRun(device: .watch, kind: .custom, label: marks, hours: 1, startedAt: 0).label == "")
+        let family = String(repeating: "\u{1F469}\u{1F3FD}\u{200D}\u{1F4BB}", count: 30)
+        let cut = BatteryRun(device: .watch, kind: .custom, label: family, hours: 1, startedAt: 0).label
+        #expect(cut.unicodeScalars.count <= BatteryRun.labelMax && cut.count == 15)
+        var saved = BatteryRun(device: .watch, kind: .custom, label: "x", hours: 1, startedAt: 0)
+        saved.label = String(repeating: "a", count: 200)
+        let decoded = try JSONDecoder().decode(BatteryRun.self, from: JSONEncoder().encode(saved))
+        #expect(decoded.label.count == 60)
+    }
+
     // Review non-blocking 2: starting below 95% the level at 8 h says nothing about the 23.3 rule.
     @Test func eightHourRuleNeedsAFullStart() {
         #expect(run(.amikaIdle, perHour: 5, hours: 8, start: 0.6).eightHourResult(at: 1).status == .notMeasured)
@@ -420,7 +462,8 @@ struct LabReportTests {
         let timed = LabTalkPhoneMarks(talkId: "u", received: 1, bridgeSent: 2, bridgeReplied: 3, replySent: 4,
                                       serverTiming: ["stt": 300.5, "brain": 450, "tts": 120])
         let all: [LabWire] = [.ping(id: "p", seq: 3, sentAt: 1.5), .pong(id: "p", seq: 3, sentAt: 1.5, phoneAt: 9.25),
-                              .armTalk(id: "a", on: true), .talkMarks(marks), .talkMarks(timed), .result(id: "r", json: Data("{}".utf8))]
+                              .armTalk(id: "a", on: true), .talkMarks(marks), .talkMarks(timed), .result(id: "r", json: Data("{}".utf8)),
+                              .result(id: "w", json: Data("{}".utf8), watchOS: "watchOS 26.1")]
         for wire in all {
             let d = wire.dictionary(now: 7)
             #expect(LabWire(dictionary: d) == wire)
