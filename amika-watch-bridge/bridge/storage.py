@@ -15,6 +15,8 @@ from typing import Any, Callable, Iterable
 
 PurgeHook = Callable[[sqlite3.Connection, datetime], int]
 WipeHook = Callable[[sqlite3.Connection], int]
+CountHook = Callable[[sqlite3.Connection], int]
+ErrorHook = Callable[[str, Exception], None]  # (store name, error)
 
 
 @dataclass(frozen=True)
@@ -23,11 +25,14 @@ class StoreSpec:
     schema: str  # CREATE TABLE IF NOT EXISTS ... statements
     purge: PurgeHook
     wipe: WipeHook
+    # Rows (or items, for a RAM store) held now, for GET /debug. None: COUNT(*) of the table named `name`, if any.
+    count: CountHook | None = None
 
 
 class Storage:
     def __init__(self, path: Path | str | None = None):
         """`None` keeps everything in memory (tests)."""
+        self.path = None if path is None else Path(path)
         target = ":memory:" if path is None else str(path)
         if path is not None:
             Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -54,17 +59,38 @@ class Storage:
         with self._lock:
             return self._conn.execute(sql, tuple(params)).fetchall()
 
-    def purge_all(self, now: datetime) -> dict[str, int]:
-        """Runs every store's retention rule; returns rows removed per store (counts only, never content)."""
+    def purge_all(self, now: datetime, on_error: ErrorHook | None = None) -> dict[str, int]:
+        """Runs every store's retention rule; returns rows removed per store (counts only, never content).
+        With `on_error`, a store whose hook raises is reported to it and left out, and the other stores still run."""
+        return self._each(lambda spec: spec.purge(self._conn, now), on_error)
+
+    def wipe_all(self, on_error: ErrorHook | None = None) -> dict[str, int]:
+        return self._each(lambda spec: spec.wipe(self._conn), on_error)
+
+    def _each(self, hook: Callable[[StoreSpec], int], on_error: ErrorHook | None) -> dict[str, int]:
         with self._lock:
-            counts = {name: spec.purge(self._conn, now) for name, spec in sorted(self._stores.items())}
+            counts: dict[str, int] = {}
+            for name, spec in sorted(self._stores.items()):
+                try:
+                    counts[name] = hook(spec)
+                except Exception as exc:
+                    if on_error is None:
+                        raise
+                    on_error(name, exc)
             self._conn.execute("VACUUM")
             return counts
 
-    def wipe_all(self) -> dict[str, int]:
+    def count_all(self) -> dict[str, int | None]:
+        """Rows held per store (counts only). None when a store has no count hook and no table of its name."""
         with self._lock:
-            counts = {name: spec.wipe(self._conn) for name, spec in sorted(self._stores.items())}
-            self._conn.execute("VACUUM")
+            counts: dict[str, int | None] = {}
+            for name, spec in sorted(self._stores.items()):
+                if spec.count is not None:
+                    counts[name] = spec.count(self._conn)
+                elif self._conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (name,)).fetchone():
+                    counts[name] = self._conn.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0]
+                else:
+                    counts[name] = None
             return counts
 
     def close(self) -> None:

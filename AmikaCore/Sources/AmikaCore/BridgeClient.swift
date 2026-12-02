@@ -132,15 +132,69 @@ public final class BridgeClient: Sendable {
         return try Self.decode(LookResponse.self, response.body)
     }
 
+    // MARK: - M6/M7: settings, health context, avatar, feedback, Delete All, debug
+
+    /// The Bridge's copy of the settings (e.g. to restore them after reinstalling the app).
+    public func settings() async throws -> SettingsResponse {
+        let response = try await send("GET", "settings")
+        try Self.check(response, allow: [200])
+        return try Self.decode(SettingsResponse.self, response.body)
+    }
+
+    /// Sends the iPhone's settings (the source of truth, spec 16.8). Call it whenever the user changes one.
+    public func updateSettings(_ settings: BridgeSettings) async throws -> SettingsResponse {
+        let response = try await send("POST", "settings", body: try Self.encode(settings))
+        try Self.check(response, allow: [200])
+        return try Self.decode(SettingsResponse.self, response.body)
+    }
+
+    /// The Watch's latest health values. A 409 is returned, not thrown: `bridgeHasHealthOff` means "POST /settings again".
+    public func sendHealthContext(_ request: HealthContextRequest) async throws -> HealthContextResponse {
+        let response = try await send("POST", "health-context", body: try Self.encode(request))
+        try Self.check(response, allow: [200, 409])
+        return try Self.decode(HealthContextResponse.self, response.body)
+    }
+
+    public func avatarState() async throws -> AvatarStateResponse {
+        let response = try await send("GET", "avatar-state")
+        try Self.check(response, allow: [200])
+        return try Self.decode(AvatarStateResponse.self, response.body)
+    }
+
+    public func sendFeedback(_ request: FeedbackRequest) async throws -> FeedbackResponse {
+        let response = try await send("POST", "feedback", body: try Self.encode(request))
+        try Self.check(response, allow: [200])
+        return try Self.decode(FeedbackResponse.self, response.body)
+    }
+
+    /// Delete All on the Bridge (and OpenAmika's memory in live mode). Every outcome carries a body with counts and
+    /// `userMessage`, so it is returned, not thrown. OpenAmika may wait for her to finish speaking and back her memory
+    /// up first, so this call gets a long timeout.
+    public func deleteAllData(force: Bool = false) async throws -> DeleteDataResponse {
+        let response = try await send("DELETE", "data", body: try Self.encode(DeleteDataRequest(force: force)),
+                                      timeout: Self.deleteTimeout)
+        try Self.check(response, allow: [200, 400, 409, 500, 502, 503])
+        return try Self.decode(DeleteDataResponse.self, response.body)
+    }
+
+    public func debugInfo() async throws -> DebugInfo {
+        let response = try await send("GET", "debug")
+        try Self.check(response, allow: [200])
+        return try Self.decode(DebugInfo.self, response.body)
+    }
+
+    /// The Bridge allows OpenAmika up to 120 s for a memory wipe; a little more so the answer is not cut off.
+    public static let deleteTimeout: TimeInterval = 130
+
     // MARK: - plumbing
 
     private func send(_ method: String, _ path: String, headers: [String: String] = [:], body: Data? = nil,
-                      authenticated: Bool = true) async throws -> HTTPResponse {
+                      authenticated: Bool = true, timeout: TimeInterval? = nil) async throws -> HTTPResponse {
         guard let url = URL(string: path, relativeTo: baseURL.appendingSlash()) else { throw BridgeError.invalidResponse }
         var all = headers
         if authenticated { all["X-API-Key"] = apiKey }
         if body != nil { all["Content-Type"] = "application/json" }
-        let request = HTTPRequest(method: method, url: url.absoluteURL, headers: all, body: body, timeout: timeout)
+        let request = HTTPRequest(method: method, url: url.absoluteURL, headers: all, body: body, timeout: timeout ?? self.timeout)
         do {
             return try await transport.send(request)
         } catch let error as BridgeError {

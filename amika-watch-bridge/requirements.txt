@@ -1,6 +1,7 @@
 # Runtime, pinned (spec 17.2). Resolved with Python 3.13; spec minimum is 3.11.
 # M5 adds google-api-python-client, msal, requests; M4 adds python-socketio.
 # pillow: photo orientation, size, EXIF strip, darkness (spec 16.5). websockets: OpenAmika camera route.
+# zeroconf (+ its dependency ifaddr): Bonjour _amika._tcp advertising (spec 17.5); wheels for Windows, Mac, Linux.
 fastapi==0.115.14
 starlette==0.46.2
 pydantic==2.14.4
@@ -19,3 +20,5 @@ click==8.5.1
 annotated-types==0.8.0
 typing_extensions==4.16.0
 typing-inspection==0.4.5
+zeroconf==0.154.0
+ifaddr==0.2.0

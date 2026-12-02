@@ -33,7 +33,9 @@ def log_dir(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def settings(log_dir: Path):
-    return load_settings({"BRIDGE_API_KEY": API_KEY, "BRIDGE_LOG_DIR": str(log_dir), "TALK_TIMEOUT_S": "1"})
+    # BONJOUR off: a test that runs the app's lifespan must not multicast on the build machine's network.
+    return load_settings({"BRIDGE_API_KEY": API_KEY, "BRIDGE_LOG_DIR": str(log_dir), "TALK_TIMEOUT_S": "1", "BONJOUR": "off",
+                          "BACKUP_DIR": str(log_dir.parent / "backups")})
 
 
 @pytest.fixture

@@ -6,9 +6,9 @@ public, D-09), `DigestResponse.more_count` ("+X more on iPhone", spec 8.3), and 
 """
 from __future__ import annotations
 
-from typing import List, Literal, Optional
+from typing import Dict, List, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 MAX_TEXT = 2000
 SNIPPET_MAX = 200  # spec 25.4: "Only snippet (max 200 chars)"
@@ -116,3 +116,118 @@ class HealthResponse(BaseModel):
     outlook: str
     server_time: str
     version: str
+
+
+# --- M6/M7: settings, health context, avatar, feedback, Delete All, debug (spec 25.3, 5.2, 20.2, 16.12) ---------------
+
+CLOCK_HHMM = r"^([01][0-9]|2[0-3]):[0-5][0-9]$"
+
+
+class BridgeSettings(BaseModel):
+    """The Bridge's copy of the user's settings (spec 4.1 screen 5, 16.8). Keys are spec 22.2's Settings Sync keys
+    (AmikaCore `AmikaSettings.wcDictionary()`), so the iPhone sends the same dictionary it gives the Watch.
+    Defaults are spec 4.1 / 16.2 step 5; Health Context is off until the user turns it on (D-12)."""
+    quiet_hours_enabled: bool = True
+    quiet_start: str = Field(default="23:00", pattern=CLOCK_HHMM)
+    quiet_end: str = Field(default="07:00", pattern=CLOCK_HHMM)
+    hourly_enabled: bool = True
+    hourly_digest_enabled: bool = True
+    auto_look_enabled: bool = False
+    manual_look_enabled: bool = True
+    voice_enabled: bool = True
+    haptics_enabled: bool = True
+    haptics_only: bool = False
+    health_context_enabled: bool = False
+    voice_speed: Literal["slow", "normal", "fast"] = "normal"
+    gmail_enabled: bool = True
+    outlook_enabled: bool = True
+    imessage_enabled: bool = False
+    voice_with_voiceover: bool = False
+    voice_during_workout: bool = False
+
+
+class SettingsRequest(BaseModel):
+    """POST /settings. The keys sent replace the stored ones; keys left out keep their value. Values are checked
+    against BridgeSettings strictly ("yes" is not a bool). Unknown keys are ignored and listed back in `ignored`, so a
+    newer iPhone does not break an older Bridge (spec 22.2 versioning)."""
+    model_config = ConfigDict(extra="allow")
+
+
+class SettingsResponse(BridgeSettings):
+    updated_at: Optional[str] = None  # None: never set, these are the defaults
+    ignored: List[str] = []
+
+
+class HealthContextRequest(BaseModel):
+    """POST /health-context (spec 4.8, 5.2 in 25.4's snake_case, D-02). Same limits as TalkContext."""
+    heart_rate: Optional[int] = Field(default=None, ge=20, le=250)
+    steps_today: Optional[int] = Field(default=None, ge=0, le=200_000)
+    workout_active: bool = False
+    workout_type: Optional[str] = Field(default=None, max_length=64)
+
+
+class HealthContextResponse(BaseModel):
+    ok: bool
+    stored: bool
+    error: str = ""
+
+
+class AvatarStateResponse(BaseModel):
+    """GET /avatar-state (spec 5.2 `{ state }`): her latest state, back to "idle" once a reply is old."""
+    state: str
+    updated_at: Optional[str] = None
+
+
+class FeedbackRequest(BaseModel):
+    """POST /feedback (spec 21.5): "Amika said X, should have said Y"."""
+    said: str = Field(min_length=1, max_length=MAX_TEXT)
+    should_say: str = Field(default="", max_length=MAX_TEXT)
+    session_id: Optional[str] = Field(default=None, max_length=128)
+
+
+class FeedbackResponse(BaseModel):
+    received: bool
+
+
+class DeleteRequest(BaseModel):
+    """DELETE /data (spec 20.2 Delete All). `confirm` must be exactly "DELETE". `force`: if OpenAmika is busy
+    (speaking, listening), stop her and wipe anyway, as OpenAmika's own page offers."""
+    confirm: str = Field(default="", max_length=16)
+    force: bool = False
+
+
+class DeleteResponse(BaseModel):
+    deleted: bool  # True only when the Bridge's data AND (in live mode) OpenAmika's memory are gone
+    counts: Dict[str, int] = {}  # rows removed per store; never content
+    openamika_memory: str = "skipped_mock"  # wiped | skipped_mock | busy | refused | unreachable | unconfirmed | failed
+    openamika_backup_id: Optional[str] = None  # OpenAmika keeps a backup of the wiped memory under memory_f/backups/<id>
+    error: str = ""
+
+
+class DebugResponse(BaseModel):
+    """GET /debug (spec 16.12, 17.13, 21.1): what the iPhone's Debug screen and bug report show. Times, counts,
+    statuses and kinds only: no message text, no photo, no audio, no health value, no key, no IP."""
+    version: str
+    started_at: str
+    uptime_s: int
+    server_time: str
+    timezone: str
+    openamika_mode: str
+    openamika: str
+    last_talk_at: Optional[str] = None
+    last_digest_at: Optional[str] = None
+    last_look_at: Optional[str] = None
+    last_error_kind: Optional[str] = None
+    last_error_at: Optional[str] = None
+    errors_24h: int = 0
+    auth_failures_24h: int = 0
+    blocked_ips: int = 0
+    last_purge_at: Optional[str] = None
+    last_purge_rows: Optional[int] = None
+    backup_age_days: Optional[float] = None  # None: no backup found in BACKUP_DIR
+    bonjour: str = "off"  # advertising | starting | off | local_only | failed | stopped
+    lan_only: bool = True
+    api_key_rotation: str = "none"  # none | next_key_set | next_key_in_use
+    health_context_enabled: bool = False
+    health_context_age_s: Optional[int] = None
+    store_counts: Dict[str, Optional[int]] = {}
