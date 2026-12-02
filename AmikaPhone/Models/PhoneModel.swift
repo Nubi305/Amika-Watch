@@ -492,10 +492,10 @@ final class PhoneModel {
         // D-57 (docs/VOICE.md, spec 13.8): the iPhone says the reply only while the Watch is on its charger; the Watch
         // shows it. Otherwise the Watch that made the turn speaks it. Every message (and every resend) carries it.
         // A turn already stopped on the Watch (Stop arrived before her reply did) is not said here.
-        let onPhone = !finishedTalks.contains(id) && PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
-        if onPhone { PhoneTalkVoice.shared.say(reply, turnId: id, speed: settings.voiceSpeed) }
+        let phoneSpeaks = !finishedTalks.contains(id) && PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
+        if phoneSpeaks { PhoneTalkVoice.shared.say(reply, turnId: id, speed: settings.voiceSpeed) }
         let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970, mode: mode,
-                               mouth: mouth, spokenOnPhone: onPhone)
+                               mouth: mouth, spokenOnPhone: phoneSpeaks)
         replyRelays.append((id, relay))
         if replyRelays.count > 4 { replyRelays.removeFirst() }
         for message in relay.messages { connectivity.send(.talkReply(message)) }
@@ -875,10 +875,21 @@ extension PhoneModel {
             chat.append(ChatLine(fromAmika: true, text: response.reply.text, at: Date(), care: response.reply.care))
             return response.reply
         } catch let error as BridgeError {
-            chat.append(ChatLine(fromAmika: true, text: error.userMessage, at: Date()))
-            return TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge")
+            let reply = await wakeErrorReply(error.userMessage, pcm: pcm)
+            chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), care: reply.care))
+            return reply
         } catch {
-            return TalkResponse(text: "Bridge offline - Check Mac is on", avatarState: "sad", fallback: true, error: "bridge")
+            let reply = await wakeErrorReply("Bridge offline - Check Mac is on", pcm: pcm)
+            if reply.care != nil { chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), care: reply.care)) }  // the card needs a line to sit beside
+            return reply
         }
+    }
+
+    /// The Bridge did not answer an iPhone wake turn, so nothing screened what was said. The iPhone transcribes it
+    /// on device (as Amika Lite does) only to give the phrase backstop the words; when speech recognition can't run,
+    /// the error goes out without a card.
+    private func wakeErrorReply(_ message: String, pcm: Data) async -> TalkResponse {
+        let heard = try? await LiteListener.transcribe(pcm, sampleRate: PhoneWakeCapture.sampleRate)
+        return onPhone(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), userText: heard, original: nil)
     }
 }

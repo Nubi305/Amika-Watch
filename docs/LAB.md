@@ -193,8 +193,8 @@ the drawn face, the same on every install); with private art installed, the spri
 
 iPhone Lab > **Crisis guard** > **Run guard selftest** (check `crisis_guard`, D-31, docs/CRISIS.md). The guard model
 is optional (`./install.sh --guard`, docs/CRISIS.md "Install"). The line under the button says what screens a turn
-now: "Guard model and phrases", or "Phrases only" with the reason (no model installed, switched off, or not
-answering). With phrases only, the crisis card still comes for explicit statements; there is nothing to time.
+now: "Guard model and phrases", or "Phrases only" with the reason (no model installed, switched off, not
+answering, or answering later than replies wait for it). With phrases only, the crisis card still comes for explicit statements; there is nothing to time.
 
 The Bridge judges 3 made-up lines with the guard (`POST /crisis/selftest`):
 

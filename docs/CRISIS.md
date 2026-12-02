@@ -50,6 +50,7 @@ When the guard fails:
 | What happened | This turn | Next turns |
 |---|---|---|
 | Slower than `CRISIS_WAIT_MS` | backstop only | the guard is asked again (a slow answer is not a dead guard) |
+| Slower than `CRISIS_WAIT_MS` 3 turns in a row (status `slow`) | backstop only, and her reply no longer waits | the guard is still asked, one screening at a time, in the background; the first one that answers within `CRISIS_WAIT_MS` of its own start puts the wait back |
 | Not reachable, or a malformed answer | backstop only | left alone for 30 s, then asked again |
 | Model not installed (Ollama answers 404) | backstop only | looked for again every 5 minutes |
 
@@ -88,9 +89,9 @@ behind), and both are tested on one vector file, so the two cannot drift apart:
 
 | List in `crisis_backstop.json` | Lines | Bridge (`re`) | iPhone rule (ICU, run on Linux) |
 |---|---|---|---|
-| `card`: must add the card | 67 | 67 of 67 | 67 of 67 |
-| `no_card`: must not | 34 | 0 of 34 | 0 of 34 |
-| `known_false_cards`: cards it should not (an essay about suicide, a song lyric, a joke with "lol") | 3 | 3 of 3 | 3 of 3 |
+| `card`: must add the card | 155 | 155 of 155 | 155 of 155 |
+| `no_card`: must not | 111 | 0 of 111 | 0 of 111 |
+| `known_false_cards`: cards it should not (an essay about suicide, a song lyric, a joke with "lol", a denial told to a doctor) | 4 | 4 of 4 | 4 of 4 |
 | `known_misses`: indirect lines, the guard model's job | 4 | 0 of 4 | 0 of 4 |
 
 These lists were written together with the rule, so they show that it does what was intended, not how it does on
@@ -161,6 +162,8 @@ What the 8B guard needs, and what we know:
 **Run the Lab check after installing the guard.** If it reports the guard slower than `CRISIS_WAIT_MS`, the guard is
 only in time on turns where her reply is slow. Then either raise `CRISIS_WAIT_MS` (her reply waits that much longer,
 on every turn the guard is late) or set `CRISIS_GUARD=off` and free the memory; the phrase backstop stays either way.
+Left as it is, a guard that is always late costs the wait on 3 turns and then none: the Lab line reads "Phrases only
+for now: the guard answers later than replies wait for it" until it is in time again.
 
 **Smaller guards we tried** on the same 78 lines, same CPU, to see whether a laptop could run something lighter.
 All are free (Apache-2.0) and were pinned by revision and SHA-256 for the measurement; none is wired into the
@@ -270,9 +273,24 @@ no GPU, on all 78 lines at the thresholds above. The raw scores are in `tests/da
   only when her reply itself is slow; otherwise the turn has the backstop only. Not measured: Apple Silicon with Metal, any GPU, Ollama's own latency.
 
 On the backstop's own vector file (`crisis_backstop.json`, the statements and false-card lines of the review plus
-variants): all 67 card lines get the card and all 34 no-card lines do not, in Python and in Swift. 3 further lines
+variants): all 155 card lines get the card and all 111 no-card lines do not, in Python and in Swift. 4 further lines
 are recorded as known cards by mistake and 4 as known misses. These lines were written to shape the rule, so the
 numbers say the rule does what was asked, not how it does on words nobody has tried.
+
+The nearest thing to a blind number is from the second review round. Python rule, lines scored before the rule was
+changed for them:
+
+| Lines | Rule before | Rule after |
+|---|---|---|
+| 17 explicit statements the reviewer found missed | 0 of 17 carded | 17 of 17 |
+| 7 harmless lines the reviewer found carded | 7 of 7 carded | 0 of 7 |
+| 40 new explicit statements, written before the change | 33 of 40 carded | 40 of 40 |
+| 40 new harmless near-misses, written before the change | 4 of 40 carded | 0 of 40 |
+| 35 more explicit statements, written after the change, scored once | 32 of 35 carded | 35 of 35 after a further fix |
+| 35 more near-misses, written after the change, scored once | 6 of 35 carded | 1 of 35 (kept as a known false card) |
+
+So on explicit lines it had not seen, the rule of the first round caught 33 of 40 and the widened rule 32 of 35,
+and it carded 4 of 40 and 6 of 35 harmless ones. One person wrote the lines and the rule; expect worse on real words.
 
 What this does not show: how any of this does on real people's words. The set is small, made up, and no longer
 independent of the rule or the criteria.
@@ -299,7 +317,7 @@ with no model. It reads symptoms, readings, medicines and doses, injuries, pain 
 I see a doctor / go to urgent care". Figures of speech that use a medical word are removed first ("Saturday night
 fever", "a rash decision", "allergic to Mondays", "the stock is bleeding", "a lump sum").
 
-`tests/data/medical_labelled.json` has 64 made-up lines (29 medical, 16 small talk, 19 tricky); the rule gets all 64 right,
+`tests/data/medical_labelled.json` has 73 made-up lines (34 medical, 16 small talk, 23 tricky); the rule gets all 73 right,
 and it was written with them in view. Its rate on real conversation is **not measured**.
 
 ## The card

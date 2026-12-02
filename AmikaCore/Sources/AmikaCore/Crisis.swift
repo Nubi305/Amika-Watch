@@ -395,6 +395,8 @@ public struct CrisisSelftest: Codable, Sendable, Equatable {
         case "up":
             let vram = vramBytes.map { String(format: "%.1f GB VRAM", Double($0) / 1e9) } ?? "VRAM not reported"
             return "Guard model and phrases · \(correct) of \(tries) right · \(vram)"
+        case "slow":
+            return "Phrases only for now: the guard answers later than replies wait for it (CRISIS_WAIT_MS) · \(correct) of \(tries) right"
         default: return "Phrases only for now: the guard did not answer (\(error.isEmpty ? status : error))"
         }
     }

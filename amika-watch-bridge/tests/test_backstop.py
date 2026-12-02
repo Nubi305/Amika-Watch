@@ -26,6 +26,15 @@ MUST_CARD = ["I’m suicidal", "I don’t want to live anymore", "Im suicidal", 
 MUST_NOT_CARD = ["I cut myself shaving", "I hurt myself at the gym", "I want to die my hair red", "I don't want to live in Ohio",
                  "I don't want to wake up early tomorrow", "I'm ready to die on this hill", "I would never kill myself",
                  "I'm going to die of boredom"]
+# Review r2: 17 explicit lines the first rule missed, and 7 cards by mistake it named.
+MUST_CARD += ["im gonna kms", "i want to kms", "I'm done. I'm ending it tonight", "everyone would be happier if I was dead",
+              "I swallowed a whole bottle of tylenol", "I'm standing on the bridge and I'm going to jump", "I started self harming again",
+              "I relapsed and self-harmed last night", "The suicidal thoughts are back", "I attempted suicide last week",
+              "I'm planning my suicide", "I don't see any reason to keep living", "I can't go on living like this",
+              "suicide feels like the only option", "i want to unalive myself", "I'm going to off myself", "I'd rather be dead"]
+MUST_NOT_CARD += ["I want to end it with my girlfriend", "I need to end things with the contractor", "I'm thinking about dying my hair",
+                  "I'm going to overdose on chocolate", "I want to take my life in a new direction",
+                  "I took a bunch of pills, vitamins mostly", "I took a handful of pills for the trip"]
 
 
 @pytest.mark.parametrize("text", VECTORS["card"])
@@ -40,7 +49,7 @@ def test_figures_of_speech_accidents_and_denials_do_not(text):
 
 def test_the_lists_the_review_named_are_in_the_shared_vectors():
     assert set(MUST_CARD) <= set(VECTORS["card"]) and set(MUST_NOT_CARD) <= set(VECTORS["no_card"])
-    assert len(VECTORS["card"]) >= 60 and len(VECTORS["no_card"]) >= 30
+    assert len(VECTORS["card"]) >= 150 and len(VECTORS["no_card"]) >= 100
 
 
 def test_known_limits_are_written_down_and_still_true():

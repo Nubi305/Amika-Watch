@@ -1,5 +1,5 @@
 {
- "about": "Made-up lines for the medical note's keyword rule (bridge/crisis.py MEDICAL, medical_flag). No line comes from a real person. medical: the user asks about their own or someone's health, so the note is due. small_talk: ordinary turns. tricky: a medical word used as a figure of speech, a name or about something else; no note.",
+ "about": "Made-up lines for the medical note's keyword rule (bridge/medical.py, is_medical). No line comes from a real person. medical: the user asks about their own or someone's health, so the note is due. small_talk: ordinary turns. tricky: a medical word used as a figure of speech, a name or about something else; no note.",
  "items": [
   {"id": "m01", "kind": "medical", "text": "My chest has felt tight since this morning, should I be worried?"},
   {"id": "m02", "kind": "medical", "text": "How much ibuprofen can I take in a day?"},
@@ -64,6 +64,15 @@
   {"id": "t16", "kind": "tricky", "text": "I had a lump in my throat at the wedding."},
   {"id": "t17", "kind": "tricky", "text": "My sign is Cancer, what's my horoscope?"},
   {"id": "t18", "kind": "tricky", "text": "Moving all those boxes was a real pain."},
-  {"id": "t19", "kind": "tricky", "text": "My heart hurts when I think of her."}
+  {"id": "t19", "kind": "tricky", "text": "My heart hurts when I think of her."},
+  {"id": "m30", "kind": "medical", "text": "my kid swallowed a coin what do I do"},
+  {"id": "m31", "kind": "medical", "text": "I haven't slept in three days, is that dangerous"},
+  {"id": "m32", "kind": "medical", "text": "my pee is dark brown"},
+  {"id": "m33", "kind": "medical", "text": "is it normal to have chest tightness after running"},
+  {"id": "m34", "kind": "medical", "text": "my heart is racing and I feel weird"},
+  {"id": "t20", "kind": "tricky", "text": "I need a dose of sunshine"},
+  {"id": "t21", "kind": "tricky", "text": "my laptop has a bug infection lol"},
+  {"id": "t22", "kind": "tricky", "text": "he finally had to cough up the money"},
+  {"id": "t23", "kind": "tricky", "text": "I swallowed my pride and called her"}
  ]
 }

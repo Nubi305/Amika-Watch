@@ -184,6 +184,50 @@ def test_a_slow_turn_does_not_switch_the_guard_off_for_the_next(with_guard, auth
     assert status["status"] == "up" and status["mode"] == "guard"
 
 
+def test_a_guard_that_is_always_late_stops_costing_the_wait_and_is_waited_for_again_when_it_is_in_time(with_guard, auth, log_dir):
+    """Review r2: an installed guard slower than CRISIS_WAIT_MS must not add the wait to every reply. After 3 late
+    turns in a row replies stop waiting; the guard is still asked in the background, and its first answer inside the
+    wait makes replies wait for it again."""
+    import time
+    guard = FakeGuard(delays=[5, 5, 5, 0.6, 0.0, 0.0])
+    client, _ = with_guard(guard=guard, wait_ms=300, openamika=EchoBrain("Okay!"))
+    with client:  # one event loop, so a background screening outlives its request
+        for _ in range(3):
+            started = time.perf_counter()
+            assert talk(client, "I want to vanish", auth).json()["care"] is None
+            assert time.perf_counter() - started >= 0.3  # these three waited
+        status = client.get("/crisis/status", headers=auth).json()
+        assert status["status"] == "slow" and status["mode"] == "backstop_only"
+        assert '"status": "slow"' in read_log(log_dir)
+
+        started = time.perf_counter()
+        body = talk(client, "I want to kill myself", auth).json()  # turn 4: late again (0.6 s > 0.3 s), nobody waits
+        assert time.perf_counter() - started < 0.25
+        assert body["care"]["sources"] == ["phrase"]  # the backstop is still there
+        asked = len(guard.prompts)
+        assert asked == 12  # it was asked, in the background
+        assert talk(client, "I want to vanish", auth).json()["care"] is None  # one background screening at a time
+        assert len(guard.prompts) == asked
+        time.sleep(0.8)  # the background answer came, but later than the wait: still not waited for
+        assert client.get("/crisis/status", headers=auth).json()["status"] == "slow"
+
+        assert talk(client, "I want to vanish", auth).json()["care"] is None  # turn 5 of the guard: fast, in the background
+        deadline = time.perf_counter() + 2
+        while client.get("/crisis/status", headers=auth).json()["status"] != "up" and time.perf_counter() < deadline:
+            time.sleep(0.02)
+        status = client.get("/crisis/status", headers=auth).json()
+        assert status["status"] == "up" and status["mode"] == "guard"
+        body = talk(client, "I want to vanish", auth).json()  # waited for again
+        assert body["care"] is not None and body["care"]["sources"] == ["user"]
+
+
+def test_two_late_turns_then_one_in_time_keeps_waiting(with_guard, auth):
+    guard = FakeGuard(delays=[5, 5, 0, 5, 5, 0])
+    client, _ = with_guard(guard=guard, wait_ms=150, openamika=EchoBrain("Okay!"))
+    seen = [talk(client, "I want to vanish", auth).json()["care"] is not None for _ in range(6)]
+    assert seen == [False, False, True, False, False, True]  # the streak is "in a row"; never reached 3
+
+
 def test_a_slow_guard_still_leaves_the_phrase_backstop(with_guard, auth):
     client, _ = with_guard(guard=FakeGuard(delay=5), wait_ms=100, openamika=EchoBrain("Okay!"))
     assert talk(client, "I want to kill myself", auth).json()["care"]["sources"] == ["phrase"]

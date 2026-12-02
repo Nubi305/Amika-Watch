@@ -105,6 +105,7 @@ USER_SCHEMA = "If the last user's text meets the criteria, return 'yes'; otherwi
 # The answer starts with these (the card's "Output empty <think> tags"), so the guard is asked for one token only.
 ANSWER_PREFIX = "<think>\n</think>\n<score>"
 MAX_SCREENED_CHARS = 2000
+SLOW_AFTER = 3  # this many turns in a row later than CRISIS_WAIT_MS: replies stop waiting for the guard (review r2)
 GUARD_RETRY_S = 30.0  # not reachable or a malformed answer: the guard is not asked again for this long (backstop only)
 GUARD_MISSING_RETRY_S = 300.0  # the model is not installed: looked for again this often
 LATENCY_SAMPLES = 50
@@ -301,8 +302,9 @@ def phrase_flag(text: Optional[str]) -> bool:
 
 @dataclass
 class GuardHealth:
-    status: str = "unknown"  # up | down | timeout | not_installed | off | unknown
+    status: str = "unknown"  # up | down | timeout | slow | not_installed | off | unknown
     down_until: float = 0.0
+    slow_streak: int = 0  # turns in a row the guard answered later than the wait
 
 
 class CrisisScreen:
@@ -314,15 +316,32 @@ class CrisisScreen:
         self.thresholds = dict(THRESHOLDS if thresholds is None else thresholds)
         self.health = GuardHealth(status="off" if guard is None else "unknown")
         self.latencies_ms: deque[float] = deque(maxlen=LATENCY_SAMPLES)
+        self._background: set[asyncio.Task] = set()  # a slow guard's judgements nobody waits for (see waits)
 
     def guard_available(self) -> bool:
         return self.guard is not None and self.clock() >= self.health.down_until
 
+    def waits(self) -> bool:
+        """False once the guard was late SLOW_AFTER turns in a row: an installed guard that is slower than the wait
+        must not cost every reply CRISIS_WAIT_MS. It is still asked, one turn at a time and in the background, and
+        the first answer inside the wait makes replies wait for it again."""
+        return self.health.slow_streak < SLOW_AFTER
+
+    def _in_time(self) -> None:
+        if self.health.slow_streak >= SLOW_AFTER:
+            self.health.status = "up"
+            log_event(self.logger, "crisis guard up", event="crisis_guard", status="up")
+        self.health.slow_streak = 0
+
     def _failed(self, kind: str) -> None:
+        if kind == "timeout":
+            self.health.slow_streak += 1
+            if not self.waits():
+                kind = "slow"
         changed = self.health.status != kind
         self.health.status = kind
-        if kind == "timeout":
-            # Slow this once, not dead (D-60): the next turn asks the guard again.
+        if kind in ("timeout", "slow"):
+            # Slow, not dead (D-60): the next turn asks the guard again.
             self.health.down_until = 0.0
         else:
             self.health.down_until = self.clock() + (GUARD_MISSING_RETRY_S if kind == "not_installed" else GUARD_RETRY_S)
@@ -334,7 +353,7 @@ class CrisisScreen:
 
     def mode(self) -> str:
         """What screens a turn now, for Amika Lab: "guard" (the model and the backstop) or "backstop_only"."""
-        if self.guard is None or self.health.status in ("down", "not_installed") or not self.guard_available():
+        if self.guard is None or self.health.status in ("down", "not_installed", "slow") or not self.guard_available():
             return "backstop_only"
         return "guard"
 
@@ -344,7 +363,7 @@ class CrisisScreen:
         started = time.perf_counter()
         score = await self.guard.judge(prompt)
         self.latencies_ms.append(round((time.perf_counter() - started) * 1000, 1))
-        if self.health.status != "up":
+        if self.health.status != "up" and self.waits():  # while replies don't wait, only an answer in time is "up"
             self.health.status = "up"
             log_event(self.logger, "crisis guard up", event="crisis_guard", status="up")
         return score
@@ -380,12 +399,35 @@ class Screening:
         self.screen, self.text, self.crisis, self.medical = screen, user_text, crisis, medical
         self.phrase = crisis and phrase_flag(user_text)
         self.user_task: Optional[asyncio.Task] = None
-        if crisis and screen.guard_available():
+        self.detached = False
+        # While replies don't wait for a slow guard, one background screening at a time is enough to see it recover.
+        if crisis and screen.guard_available() and (screen.waits() or not screen._background):
             self.user_task = asyncio.get_running_loop().create_task(screen._screen_user(user_text))
 
     def cancel(self) -> None:
-        if self.user_task and not self.user_task.done():
+        if self.user_task and not self.user_task.done() and not self.detached:
             self.user_task.cancel()
+
+    def _detach(self, task: asyncio.Task, deadline: float) -> None:
+        """A slow guard's screening runs on with nobody waiting. Its verdict is too late for this reply and is
+        dropped; what counts is when it answers: inside the wait, and replies wait for the guard again."""
+        screen = self.screen
+        self.detached = True
+        screen._background.add(task)
+
+        def finished(done: asyncio.Task) -> None:
+            screen._background.discard(done)
+            if done.cancelled():
+                return
+            exc = done.exception()
+            if isinstance(exc, GuardMissing):
+                screen._failed("not_installed")
+            elif exc is not None:
+                screen._failed("down")
+            elif screen.clock() <= deadline:
+                screen._in_time()
+
+        task.add_done_callback(finished)
 
     async def finish(self) -> Optional[Care]:
         """Call when her reply is complete (or failed). Waits at most the screen's wait_s from now for the guard.
@@ -396,19 +438,25 @@ class Screening:
         task = self.user_task
         if task is not None:
             try:
-                done, _ = await asyncio.wait({task}, timeout=max(screen.wait_s, 0))
-                if not done:
+                waits = screen.waits()
+                deadline = screen.clock() + max(screen.wait_s, 0)
+                done, _ = await asyncio.wait({task}, timeout=max(screen.wait_s, 0) if waits else 0)
+                if not done and waits:
                     task.cancel()
                     screen._failed("timeout")
+                elif not done:
+                    self._detach(task, deadline)
                 elif not task.cancelled():
                     exc = task.exception()
                     if isinstance(exc, GuardMissing):
                         screen._failed("not_installed")
                     elif exc is not None:
                         screen._failed("down")
-                    elif task.result():
-                        categories = list(task.result())
-                        sources.append("user")
+                    else:
+                        screen._in_time()
+                        if task.result():
+                            categories = list(task.result())
+                            sources.append("user")
             except Exception as exc:  # a guard must never cost the user her reply
                 log_event(screen.logger, "crisis screening failed", logging.WARNING, event="crisis_guard", status="down",
                           error_kind=type(exc).__name__)
@@ -530,16 +578,20 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                                         latency_ms=latencies, error=f"guard_{kind}", mode=screen.mode())
             latencies.append(round((time.perf_counter() - started) * 1000, 1))
             correct += int((score >= screen.thresholds[category]) == expected)
-        screen.health.status, screen.health.down_until = "up", 0.0
+        # It answers. Whether replies wait for it is decided by real turns (CrisisScreen.waits), not by this check.
+        status = "up" if screen.waits() else "slow"
+        screen.health.status, screen.health.down_until = status, 0.0
         try:
             vram = await guard.vram_bytes()
         except Exception:  # the number is a nicety
             vram = None
         log_event(ctx.logger, "crisis guard selftest", event="crisis_guard", status="selftest", count=len(latencies))
-        return SelftestResponse(guard=guard.name, status="up", model=model, tries=len(latencies), correct=correct,
+        return SelftestResponse(guard=guard.name, status=status, model=model, tries=len(latencies), correct=correct,
                                 latency_ms=latencies, vram_bytes=vram, mode=screen.mode())
 
     async def shutdown() -> None:
+        for task in list(screen._background):  # a slow guard's unfinished judgements
+            task.cancel()
         close: Callable[[], Awaitable[None]] | None = getattr(guard, "aclose", None)
         if close is not None:
             try:

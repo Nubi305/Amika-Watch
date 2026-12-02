@@ -29,13 +29,13 @@ struct CrisisBackstopTests {
 
     @Test func explicitStatementsAddTheCard() throws {
         let v = try Self.vectors()
-        #expect(v.card.count >= 60)
+        #expect(v.card.count >= 150)
         for text in v.card { #expect(CrisisBackstop.matches(text), "\(text)") }
     }
 
     @Test func figuresOfSpeechAccidentsAndDenialsDoNot() throws {
         let v = try Self.vectors()
-        #expect(v.noCard.count >= 30)
+        #expect(v.noCard.count >= 100)
         for text in v.noCard { #expect(!CrisisBackstop.matches(text), "\(text)") }
     }
 

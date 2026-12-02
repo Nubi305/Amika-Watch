@@ -190,6 +190,11 @@ struct CrisisTests {
         let missing = try JSONDecoder().decode(CrisisSelftest.self, from: Data(
             #"{"guard":"ollama","status":"not_installed","model":"amika-guard","tries":0,"correct":0,"latency_ms":[],"vram_bytes":null,"error":"guard_not_installed","mode":"backstop_only"}"#.utf8))
         #expect(missing.summary.hasPrefix("Phrases only: no guard model is installed") && !missing.measuresTheGuard)
+        // Review r2: installed, answering, but later than replies wait: said plainly, and its timings still count.
+        let slow = try JSONDecoder().decode(CrisisSelftest.self, from: Data(
+            #"{"guard":"ollama","status":"slow","model":"amika-guard","tries":3,"correct":3,"latency_ms":[5200,5600,6100],"vram_bytes":null,"error":"","mode":"backstop_only"}"#.utf8))
+        #expect(slow.summary.hasPrefix("Phrases only for now: the guard answers later than replies wait") && slow.measuresTheGuard)
+        #expect(slow.labResult(at: 1).samples == 3 && slow.labResult(at: 1).status != .fail)
         // A Bridge from before `mode` existed still decodes.
         let older = try JSONDecoder().decode(CrisisSelftest.self, from: Data(#"{"guard":"ollama","status":"up","tries":3,"correct":3,"latency_ms":[1,2,3]}"#.utf8))
         #expect(older.mode == "guard" && older.model.isEmpty && older.error.isEmpty)

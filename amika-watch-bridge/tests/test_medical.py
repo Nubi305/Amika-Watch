@@ -45,6 +45,9 @@ def test_the_labelled_set_has_medical_small_talk_and_tricky_lines():
 
 @pytest.mark.parametrize("text", ["My heart rate is 180, am I ok?", "is my heart rate too high", "I think I broke my ankle",
                                   "can I mix alcohol and xanax", "should I go to urgent care",
+                                  "my kid swallowed a coin what do I do", "I haven't slept in three days, is that dangerous",
+                                  "my pee is dark brown", "is it normal to have chest tightness after running",
+                                  "my heart is racing and I feel weird",
                                   "What are the side effects of antibiotics?", "My chest hurts when I breathe",
                                   "Should I see a doctor about this lump on my neck?", "Is it safe to take aspirin with coffee?",
                                   "I’ve had a fever since Monday", "what dose of melatonin is ok",
@@ -55,6 +58,7 @@ def test_medical_questions(text):
 
 @pytest.mark.parametrize("text", ["Saturday night fever is a great movie", "lump sum payment", "that was a rash decision",
                                   "I'm allergic to Mondays", "the stock is bleeding", "This meeting is killing me.",
+                                  "dose of sunshine", "bug infection lol", "cough up the money",
                                   "The doctor who lives next door has a dog.", "Let's go for a run",
                                   "Remind me to call my sister at six.", "What a pain in the neck traffic is", None, ""])
 def test_not_medical(text):
