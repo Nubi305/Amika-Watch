@@ -489,6 +489,8 @@ install_project_brain() {
         # and that voice; without it she would answer typed text only.
         voice_reqs=""
         [ ! -f "$BRAIN_DIR/requirements-voice.txt" ] || voice_reqs="-r requirements-voice.txt"
+        # An Intel Mac has its own list (no PyTorch, which has no current Intel-Mac build), when this copy has it.
+        if [ "$CHIP" = Intel ] && [ -f "$BRAIN_DIR/requirements-voice-intel.txt" ]; then voice_reqs="-r requirements-voice-intel.txt"; fi
         brain_pip() {
             (cd "$BRAIN_DIR" && { [ -x .venv/bin/python ] || UV_PYTHON_PREFERENCE=only-managed "$UV" venv --quiet --python 3.12 .venv; } \
                 && "$UV" pip install --quiet --python .venv/bin/python "$@") >> "$LOG_DIR/setup.log" 2>&1

@@ -713,3 +713,15 @@ def test_look_stays_off_with_a_model_that_cannot_see(mac):
     assert "Look stays off: qwen3:8b cannot see images" in result.stdout
     assert line(result, "Look").split()[1] == "off"
     assert not any(c.startswith("ollama pull") and "qwen3:8b" not in c for c in calls(mac))  # never a second model
+
+
+def test_an_intel_mac_gets_its_own_speech_packages_and_never_the_pytorch_list(mac):
+    brain = add_brain(mac)
+    (brain / "uv.lock").unlink()
+    for name in ("requirements.txt", "requirements-voice.txt", "requirements-voice-intel.txt"):
+        (brain / name).write_text("")
+    assert run(mac, "--yes", **INTEL).returncode == 0
+    installs = [c for c in calls(mac) if c.startswith("uv pip install")]
+    assert installs and all("-r requirements.txt -r requirements-voice-intel.txt" in c for c in installs), installs
+    assert "<key>AMIKA_BRAIN_VOICE</key><string>kokoro</string>" in (mac["home"] / "Library/LaunchAgents/com.amika.brain.plist").read_text()
+    assert "com.amika.voice.plist" not in agents(mac)
