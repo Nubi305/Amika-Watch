@@ -1,13 +1,16 @@
 # Amika on the Mac (D-52, docs/MAC_APP.md): builds the AmikaMac target with real Xcode and runs its UI tests
 # (accessibility audit of every window, screenshots with the drawn face).
-# macOS runners are the scarce part, so this runs only on demand, on main, on the Mac app's own branch, and as a
-# build-only check on the lead branch. Every other branch gets it when the lead merges it.
+# macOS runners are the scarce part (one job at a time), so this never runs on a push: start it by hand
+# (Actions > Mac app > Run workflow, or `gh api -X POST repos/<owner>/<repo>/actions/workflows/mac-app.yml/dispatches
+# -f ref=<branch>`). The lead's CI apple job compiles the same sources on the lead and on main.
 name: Mac app
 on:
   workflow_dispatch:
-  push:
-    branches: [main, claude/epic-brown-wgr4lg, claude/v15-desktop]
-    paths: ["AmikaMac/**", "AmikaMacUITests/**", "AmikaCore/Sources/**", "Shared/**", "Config/**", "project.yml", ".github/workflows/mac-app.yml"]
+    inputs:
+      ui_tests:
+        description: "Run the UI tests after the build (untick for a build-only check)"
+        type: boolean
+        default: true
 
 concurrency:
   group: mac-app-${{ github.ref }}
@@ -39,8 +42,7 @@ jobs:
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= 2>&1 | tee build/mac-build.log \
             | grep -E "error:|warning: unre|BUILD|xcodebuild: error" | head -200
       - name: UI tests (accessibility audit, screenshots)
-        # The lead branch only checks that the Mac app still builds.
-        if: github.ref != 'refs/heads/claude/epic-brown-wgr4lg'
+        if: inputs.ui_tests
         run: |
           set -o pipefail
           xcodebuild test-without-building -scheme AmikaMac -destination "platform=macOS" -derivedDataPath build/dd \

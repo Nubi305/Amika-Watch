@@ -1,11 +1,9 @@
-"""The Mac app's workflow uses macOS runners, the scarce part: it must not run on every claude/** branch, and the lead
-branch only gets the build check (docs/MAC_APP.md)."""
+"""The Mac app's workflow uses macOS runners, the scarce part: it runs only when started by hand (docs/MAC_APP.md)."""
 from pathlib import Path
 
 import yaml
 
 WORKFLOW = Path(__file__).resolve().parents[1] / "workflows" / "mac-app.yml"
-LEAD = "claude/epic-brown-wgr4lg"
 
 
 def load() -> dict:
@@ -14,22 +12,19 @@ def load() -> dict:
     return data
 
 
-def test_runs_on_demand_and_only_on_named_branches_for_its_own_paths():
+def test_runs_only_by_hand():
+    """macOS runners run one job at a time and dozens queue: a push never starts this workflow."""
     on = load()["on"]
-    assert "workflow_dispatch" in on
-    push = on["push"]
-    assert {"main", LEAD} <= set(push["branches"])
-    assert not any("*" in b for b in push["branches"])
-    assert "AmikaMac/**" in push["paths"] and "project.yml" in push["paths"]
-    assert not any(p.startswith(("docs", "memory", "amika-watch-bridge")) for p in push["paths"])
+    assert list(on) == ["workflow_dispatch"]
+    assert on["workflow_dispatch"]["inputs"]["ui_tests"]["default"] is True
 
 
-def test_the_lead_branch_builds_but_does_not_run_the_ui_tests():
+def test_the_build_always_runs_and_the_ui_tests_can_be_left_out():
     steps = load()["jobs"]["mac"]["steps"]
     build = next(s for s in steps if s.get("name") == "Build AmikaMac")
     tests = next(s for s in steps if s.get("name", "").startswith("UI tests"))
     assert "if" not in build
-    assert LEAD in tests["if"] and "!=" in tests["if"]
+    assert tests["if"] == "inputs.ui_tests"
 
 
 def test_one_macos_job_with_a_time_limit():

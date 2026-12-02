@@ -115,8 +115,9 @@ A reply is sent only from the "Yes, send" button of the confirmation that names 
 
 ## CI
 
-`.github/workflows/mac-app.yml`: builds `AmikaMac` and runs `AmikaMacUITests` on a `macos-15` runner (Xcode 26.3, the user's toolchain, D-61). It runs on
-demand, on main, and on `claude/v15-desktop`; on the lead branch it only builds. The UI tests launch the app with
+`.github/workflows/mac-app.yml`: builds `AmikaMac` and runs `AmikaMacUITests` on a `macos-15` runner (Xcode 26.3, the user's toolchain, D-61). It runs
+only when started by hand (Actions > Mac app > Run workflow), never on a push: macOS runners run one job at a time.
+The lead's CI apple job runs on the lead and on main. The UI tests launch the app with
 `-AmikaUITest`: a pretend Bridge with made-up mail (`AmikaMac/MacStub.swift`), no Keychain, microphone, hotkey or
 notifications. They run Apple's accessibility audit on every section of the full window (light, and Home and
 Messages in dark) and on the desk window, and attach screenshots.
