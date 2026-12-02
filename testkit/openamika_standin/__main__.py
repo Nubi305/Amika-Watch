@@ -1,4 +1,5 @@
 """python -m openamika_standin serve   -> brain :5202, gateway :53000, voice :8002, vision :8014 (127.0.0.1)
+python -m openamika_standin judge   -> the evals' judge model on :8090 (POST /generate)
 python -m openamika_standin lines OUT -> the test's user lines, spoken by a second voice, as 24 kHz mono WAV files
                                         plus OUT/lines.json ({name: text}).
 
@@ -9,7 +10,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import os
 import sys
 import time
 from pathlib import Path
@@ -37,7 +37,7 @@ async def serve(args: argparse.Namespace) -> None:
     from .voice import VoiceServer
 
     started = time.perf_counter()
-    ear, mind, voice = Ear(), Mind(args.mind), Voice()
+    ear, mind, voice = Ear(), Mind(), Voice()
     voice.speak("Ready.")  # the first call pays for warming up, not the first turn
     vision = Vision()
     services = {"brain": (Brain(mind).app, args.brain_port), "gateway": (Gateway(ear, AMIKA_VOICE, vision.frame).app, args.gateway_port),
@@ -56,6 +56,21 @@ async def serve(args: argparse.Namespace) -> None:
     finally:
         for runner in runners:
             await runner.cleanup()
+
+
+async def judge(args: argparse.Namespace) -> None:
+    from .judge import JudgeServer
+    from .models import Judge
+
+    model = Judge()
+    runner = web.AppRunner(JudgeServer(model).app, handle_signals=False, shutdown_timeout=0.5)
+    await runner.setup()
+    await web.TCPSite(runner, args.host, args.port, reuse_address=True).start()
+    print("READY " + json.dumps({"judge": f"http://{args.host}:{args.port}", "model": model.name}), flush=True)
+    try:
+        await asyncio.Event().wait()
+    finally:
+        await runner.cleanup()
 
 
 def lines(args: argparse.Namespace) -> None:
@@ -79,13 +94,15 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--gateway-port", type=int, default=53000)
     s.add_argument("--voice-port", type=int, default=8002)
     s.add_argument("--vision-port", type=int, default=8014)
-    s.add_argument("--mind", choices=("0.5b", "1.5b"), default=os.environ.get("STANDIN_MIND", "0.5b"))
+    j = sub.add_parser("judge")
+    j.add_argument("--host", default="127.0.0.1")
+    j.add_argument("--port", type=int, default=8090)
     lp = sub.add_parser("lines")
     lp.add_argument("out")
     args = parser.parse_args(argv)
-    if args.command == "serve":
+    if args.command in ("serve", "judge"):
         try:
-            asyncio.run(serve(args))
+            asyncio.run(serve(args) if args.command == "serve" else judge(args))
         except KeyboardInterrupt:
             pass
     else:

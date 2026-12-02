@@ -7,6 +7,7 @@ import asyncio
 import base64
 import io
 import json
+import re
 import socket
 import sys
 import time
@@ -371,3 +372,30 @@ def test_the_user_lines_are_made_up():
 def test_live_tests_skip_without_talk_loop(monkeypatch):
     monkeypatch.delenv("TALK_LOOP", raising=False)
     assert talkloop.mode() == ""
+
+
+# ------------------------------------------------------------------------------------------------ pinned models
+def test_model_files_are_checked_by_sha256_before_load(tmp_path):
+    from openamika_standin.models import ModelFileChanged, sha256_of, verify
+
+    (tmp_path / "voices").mkdir()
+    (tmp_path / "model.bin").write_bytes(b"weights")
+    (tmp_path / "voices" / "af_heart.pt").write_bytes(b"voice")
+    pins = {"model.bin": sha256_of(str(tmp_path / "model.bin")), "voices/af_heart.pt": sha256_of(str(tmp_path / "voices" / "af_heart.pt"))}
+    verify(str(tmp_path), pins)  # unchanged: fine
+    (tmp_path / "model.bin").write_bytes(b"weights, swapped")
+    with pytest.raises(ModelFileChanged, match="model.bin: sha256"):
+        verify(str(tmp_path), pins)
+    with pytest.raises(ModelFileChanged, match="missing"):
+        verify(str(tmp_path), {"tokenizer.json": "0" * 64})
+
+
+def test_every_model_pins_its_weights_and_revision():
+    from openamika_standin import models
+
+    assert models.PINS[models.VOICE_REPO]["kokoro-v1_0.pth"] == "496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4"
+    assert models.PINS[models.VOICE_REPO]["voices/af_heart.pt"] == "0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff"
+    assert "model.bin" in models.PINS[models.EAR_REPO] and "model.safetensors" in models.PINS[models.MIND_REPO]
+    assert {f"voices/{v}.pt" for v in (models.AMIKA_VOICE, models.USER_VOICE)} <= set(models.PINS[models.VOICE_REPO])
+    assert all(re.fullmatch(r"[0-9a-f]{40}", rev) for rev in (models.EAR_REV, models.MIND_REV, models.VOICE_REV))
+    assert all(re.fullmatch(r"[0-9a-f]{64}", h) for pins in models.PINS.values() for h in pins.values())

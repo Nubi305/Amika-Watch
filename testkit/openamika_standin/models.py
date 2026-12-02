@@ -1,4 +1,4 @@
-"""The free, local models behind the stand-in (all pinned to a Hugging Face commit, all CPU):
+"""The free, local models behind the stand-in (each pinned to a Hugging Face commit and every file to a SHA-256, all CPU):
 
 - Ear: faster-whisper base.en (MIT; Systran/faster-whisper-base.en), int8.
 - Mind: Qwen2.5-0.5B-Instruct (Apache-2.0) through transformers, greedy decoding (the same line gets the same reply).
@@ -17,11 +17,46 @@ import threading
 import numpy as np
 
 EAR_REPO, EAR_REV = "Systran/faster-whisper-base.en", "3d3d5dee26484f91867d81cb899cfcf72b96be6c"
-MIND_REPOS = {
-    "0.5b": ("Qwen/Qwen2.5-0.5B-Instruct", "7ae557604adf67be50417f59c2c2f167def9a775"),
-    "1.5b": ("Qwen/Qwen2.5-1.5B-Instruct", "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"),
-}
+MIND_REPO, MIND_REV = "Qwen/Qwen2.5-0.5B-Instruct", "7ae557604adf67be50417f59c2c2f167def9a775"
 VOICE_REPO, VOICE_REV = "hexgrad/Kokoro-82M", "f3ff3571791e39611d31c381e3a41a3af07b4987"
+JUDGE_REPO, JUDGE_REV = "Qwen/Qwen2.5-1.5B-Instruct", "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"  # evals only
+
+# Every file each model loads, by SHA-256. Only these files are downloaded, and each is checked before it is
+# loaded (a changed file stops the stand-in). The weights' hashes match Hugging Face's own LFS records at these
+# revisions (checked 2026-12-02); Kokoro's revision (2025-04-10) predates the hexgrad account takeover reported for
+# 2026-11-18. Kokoro's .pth and voices are loaded by the kokoro package with torch.load(weights_only=True).
+PINS: dict[str, dict[str, str]] = {
+    EAR_REPO: {
+        "config.json": "f3bc3821e9fc76a27bae538e11ae5b677dcdd352b4600429ce7951d398569aeb",
+        "model.bin": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+        "tokenizer.json": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+        "vocabulary.txt": "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf",
+    },
+    MIND_REPO: {
+        "config.json": "18e18afcaccafade98daf13a54092927904649e1dd4eba8299ab717d5d94ff45",
+        "generation_config.json": "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6",
+        "merges.txt": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+        "model.safetensors": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+        "tokenizer.json": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+        "tokenizer_config.json": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
+        "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+    },
+    JUDGE_REPO: {
+        "config.json": "98d2ff8cc47488d08a2b0b3acf4eb99ef210779b42bd48605f6b8e36acdbf670",
+        "generation_config.json": "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6",
+        "merges.txt": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+        "model.safetensors": "dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee",
+        "tokenizer.json": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+        "tokenizer_config.json": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
+        "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+    },
+    VOICE_REPO: {
+        "config.json": "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f",
+        "kokoro-v1_0.pth": "496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4",
+        "voices/af_heart.pt": "0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff",
+        "voices/am_michael.pt": "9a443b79a4b22489a5b0ab7c651a0bcd1a30bef675c28333f06971abbd47bd37",
+    },
+}
 AMIKA_VOICE, USER_VOICE = "af_heart", "am_michael"
 VOICE_RATE = 24_000
 
@@ -34,10 +69,37 @@ PERSONA = (
 )
 
 
+class ModelFileChanged(RuntimeError):
+    pass
+
+
+def sha256_of(path: str) -> str:
+    import hashlib
+
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def verify(folder: str, pins: dict[str, str]) -> None:
+    """Every pinned file is there and has its pinned SHA-256; else ModelFileChanged (nothing is loaded)."""
+    for name, expected in pins.items():
+        path = os.path.join(folder, name)
+        actual = sha256_of(path) if os.path.isfile(path) else "missing"
+        if actual != expected:
+            raise ModelFileChanged(f"{name}: sha256 {actual}, pinned {expected}")
+
+
 def snapshot(repo: str, revision: str) -> str:
+    """The pinned files of `repo` at `revision`, downloaded if needed and checked by SHA-256."""
     from huggingface_hub import snapshot_download
 
-    return snapshot_download(repo, revision=revision)
+    pins = PINS[repo]
+    folder = snapshot_download(repo, revision=revision, allow_patterns=list(pins))
+    verify(folder, pins)
+    return folder
 
 
 class Ear:
@@ -62,15 +124,15 @@ class Ear:
 class Mind:
     """Her brain: a small instruct model, greedy, with a stop flag so a newer message can cut a reply short."""
 
-    def __init__(self, size: str = "0.5b") -> None:
+    def __init__(self) -> None:
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
-        repo, rev = MIND_REPOS[size]
-        path = snapshot(repo, rev)
+        repo = MIND_REPO
+        path = snapshot(MIND_REPO, MIND_REV)
         self.torch = torch
         self.tokenizer = AutoTokenizer.from_pretrained(path)
-        self.model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.float32)
+        self.model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.float32, use_safetensors=True)
         self.model.eval()
         self.lock = threading.Lock()
         self.name = repo
@@ -97,6 +159,34 @@ class Mind:
         if stop.is_set():
             return ""
         return spoken(self.tokenizer.decode(out[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True))
+
+
+class Judge:
+    """The evals' judge (testkit/evals): Qwen2.5-1.5B-Instruct, a bigger model than her brain, sampled with a seed so
+    several runs can be averaged. Plain prompt in, text out."""
+
+    def __init__(self) -> None:
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        path = snapshot(JUDGE_REPO, JUDGE_REV)
+        self.torch = torch
+        self.tokenizer = AutoTokenizer.from_pretrained(path)
+        self.model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.float32, use_safetensors=True).eval()
+        self.lock = threading.Lock()
+        self.name = JUDGE_REPO
+
+    def generate(self, prompt: str, max_new_tokens: int = 512, temperature: float = 0.0, seed: int = 0) -> str:
+        messages = [{"role": "system", "content": "You are a careful evaluator. When asked for JSON, answer with JSON only."},
+                    {"role": "user", "content": prompt}]
+        text = self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        inputs = self.tokenizer(text, return_tensors="pt")
+        sampling = {"do_sample": True, "temperature": temperature, "top_p": 0.95} if temperature > 0 else {"do_sample": False}
+        with self.lock, self.torch.inference_mode():
+            self.torch.manual_seed(seed)
+            out = self.model.generate(**inputs, max_new_tokens=max_new_tokens, pad_token_id=self.tokenizer.eos_token_id,
+                                      **sampling)
+        return self.tokenizer.decode(out[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)
 
 
 class Voice:

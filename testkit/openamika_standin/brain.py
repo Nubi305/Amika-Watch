@@ -5,6 +5,7 @@
   tone, raw}, `end` {turn_id}. An empty text is an `error` ("text 必填"). A model failure: `error`, then `end`.
 - `protect`: keeps the latest turn in her history; acks {ok: true}, or {ok: false} and an `error` when there is none.
 - `speech_done` {turn_id}: the reply was handed out; with protect and a complete reply the turn is archived.
+- `standin_reset` (stand-in only, for the evals): forget every turn; acks {ok: true}.
 
 History is one conversation (OpenAmika has one companion, and the Bridge's link carries no session id): the protected,
 complete turns, the last `max_turns` of them, go to the model with each new message.
@@ -71,6 +72,12 @@ class Brain:
             self._archive(self.history[-1])
             return {"ok": True}
 
+        @sio.on("standin_reset")
+        async def standin_reset(sid, _data=None):
+            self.events.append("standin_reset")
+            self.reset()
+            return {"ok": True}
+
         @sio.on("speech_done")
         async def speech_done(sid, data=None):
             self.events.append("speech_done")
@@ -80,6 +87,15 @@ class Brain:
                     turn.speech_done = True
                     self._archive(turn)
             return {"ok": True}
+
+    def reset(self) -> None:
+        """Forget the conversation (evals start each conversation fresh). Stand-in only: OpenAmika has no such event."""
+        for turn in self.history:
+            turn.stop.set()
+        for task in self.tasks.values():
+            task.cancel()
+        self.history.clear()
+        self.tasks.clear()
 
     async def _health(self, _request: web.Request) -> web.Response:
         return web.json_response({"app": "openamika-standin", "component": "brain", "status": "ok"})
