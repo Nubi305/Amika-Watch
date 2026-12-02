@@ -60,9 +60,18 @@ def to_job(raw: dict, tz) -> Job:
     return Job(id=str(raw["job"]), server=shown_server(str(raw["server"])), task=clean_untrusted(str(raw.get("task") or ""), TEXT_MAX),
                state=state, step=clean_untrusted(str(raw.get("step") or ""), TEXT_MAX), started=_iso(raw.get("started"), tz),
                updated=_iso(raw.get("updated"), tz),
-               result=clean_untrusted(result if isinstance(result, str) else (None if result is None else str(result)), RESULT_MAX) or None,
+               result=clean_untrusted(_result_text(result), RESULT_MAX) or None,
                error=clean_untrusted(str(error), RESULT_MAX) if error else None,
                needs_you=bool(pending) or state == "waiting", question=question)
+
+
+def _result_text(result) -> str | None:
+    """Text or a number only: a dict or list is never str()-ed through, it could hold the brain's config (RT-07)."""
+    if isinstance(result, str):
+        return result
+    if isinstance(result, (int, float)) and not isinstance(result, bool):
+        return str(result)
+    return None
 
 
 def shown_server(name: str) -> str:

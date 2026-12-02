@@ -22,6 +22,10 @@ jobs:
       - run: pip install -r amika-watch-bridge/requirements-dev.txt
       - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main --cov-fail-under=80
       - run: python3 .github/scripts/lint_plists.py
+      - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
+        run: |
+          cd amika-watch-bridge && bandit -q -r bridge main.py -b bandit-baseline.json
+          pip-audit -r requirements.txt
       - name: "Art tests (no models; torch and diffusers are stubbed)"
         run: pip install pillow==13.0.0 pytest==9.1.1 && python -m pytest art -q
 
