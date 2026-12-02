@@ -86,6 +86,7 @@ final class WatchViewModel {
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
+        wireAlwaysListening()
     }
 
     var needsReplyCount: Int { digest?.needsReplyCount ?? 0 }
@@ -241,7 +242,8 @@ final class WatchViewModel {
             if let chunk = r.audioChunk {
                 replyHasAudio = true
                 playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal)
-                let ready = playback.takePlayable()
+                // A quiet-hours wake turn is text + haptic only: its audio is dropped (D-007; review B3).
+                let ready = replyVoice.playable(playback.takePlayable())
                 if !ready.isEmpty {
                     player.enqueue(ready, isLast: playback.isFinished)
                     lab.talkPlaybackStarted(talkId)
@@ -255,11 +257,11 @@ final class WatchViewModel {
                 UserDefaults.standard.set(replyText, forKey: Keys.lastText)
                 transcript.append(replyText)
                 event(.reply(text: replyText, hasAudio: replyHasAudio, fallback: replyFallback))
-                if !replyHasAudio && settings.voice {
+                if !replyHasAudio && replyVoice.speaks {
                     player.speak(replyText, speed: settings.voiceSpeed)
                     lab.talkPlaybackStarted(talkId)
                 }
-                if !settings.voice { event(.audioFinished) }
+                if replyVoice.endsWithText { event(.audioFinished) }
             }
         case .chunkMissing(let id, let index, _) where id == talkId:
             if let data = sentChunks[index] {
@@ -305,6 +307,8 @@ final class WatchViewModel {
         case .replyResult(let r):
             Haptics.play(r.success ? .success : .failure, enabled: settings.haptics)
             banner = r.success ? "Sent" : "Not sent - \(r.error)"
+        case .listening(let m):
+            AlwaysListeningEngine.shared.received(m)
         case .quickIdeaAck(let id, _):
             IdeaStore.shared.acknowledge(id)
         default:
@@ -532,5 +536,52 @@ extension WatchViewModel {
             await scheduler.requestPermission()
             await scheduler.replan()
         }
+    }
+}
+
+// MARK: - Always Listening (D-007): the wake phrase starts a Talk turn
+
+extension WatchViewModel {
+    var alwaysListening: AlwaysListeningEngine { .shared }
+
+    /// Connects the Always Listening engine to this model: settings, the iPhone link, and the Talk turn.
+    func wireAlwaysListening() {
+        let engine = AlwaysListeningEngine.shared
+        // UI tests run in one launch (relaunching the watch simulator app is flaky), so -AmikaUITest turns the synced
+        // switch on as well: no mic, no iPhone, Start just shows the listening state.
+        let uiTestListening = uiTestMode || ProcessInfo.processInfo.arguments.contains("-AmikaUITestListening")
+        engine.settingsProvider = { [weak self] in
+            var s = self?.settings ?? AmikaSettings()
+            if uiTestListening { s.alwaysListening = true }
+            return s
+        }
+        engine.reachability = { [weak self] in self?.connectivity.isReachable ?? false }
+        engine.sendMessage = { [weak self] message in self?.connectivity.send(message) { _ in } }
+        engine.talkIsIdle = { [weak self] in
+            switch self?.talk.state ?? .idle {
+            case .listening, .thinking, .speaking: false
+            case .idle, .replayOffered, .failed, .paused: true
+            }
+        }
+        engine.onWake = { [weak self] quiet in self?.startTurnFromWakePhrase(quiet: quiet) }
+        engine.onTurnFinished = { [weak self] in self?.endQuietWakeTurn() }
+        engine.start(uiTestMode: uiTestMode)
+    }
+
+    /// The wake phrase was heard: start a Talk turn through the TalkModes wake input, so the talk mode, Water Lock and
+    /// low-battery gates, the start haptic and the pet's state all apply as to any turn. In quiet hours her reply is text + haptic only: `replyVoice` drops its audio for this one turn. The Voice
+    /// setting itself is not touched, so a settings sync during the turn cannot undo it.
+    func startTurnFromWakePhrase(quiet: Bool) {
+        alwaysListening.mutedVoiceForQuietTurn = quiet
+        startTurnFromWake()
+    }
+
+    /// Whether this reply is heard: the Voice setting, and never in a quiet-hours wake turn.
+    var replyVoice: ReplyVoice {
+        ReplyVoice(voiceSetting: settings.voice, quietWakeTurn: alwaysListening.mutedVoiceForQuietTurn)
+    }
+
+    private func endQuietWakeTurn() {
+        alwaysListening.mutedVoiceForQuietTurn = false
     }
 }
