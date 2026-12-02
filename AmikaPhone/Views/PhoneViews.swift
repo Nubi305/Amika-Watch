@@ -60,10 +60,17 @@ struct ChatView: View {
                 if model.chat.isEmpty { Text("Say Hi to Amika to start") }
                 ForEach(model.chat) { line in
                     VStack(alignment: .leading) {
-                        Text(line.fromAmika ? "Amika" : "You").font(.caption).foregroundStyle(line.fromAmika ? pink : .secondary)
+                        HStack(spacing: 6) {
+                            Text(line.fromAmika ? "Amika" : "You").font(.caption).foregroundStyle(line.fromAmika ? pink : .secondary)
+                            if line.mode == .lite && line.fromAmika { LiteBadge() }
+                        }
                         Text(line.text)
                     }
                 }
+                if !model.liteDraft.isEmpty {
+                    HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft).foregroundStyle(.secondary) }
+                }
+                if let reason = model.liteSwitch.reason { Text(reason.banner).font(.footnote).foregroundStyle(.secondary) }
             }
             .navigationTitle("Chat")
         }
@@ -217,6 +224,7 @@ struct PhoneSettingsView: View {
                     Toggle("Outlook", isOn: $model.settings.outlook)
                     Toggle("iMessage (requires Mac Bridge)", isOn: $model.settings.iMessage)
                 }
+                LiteSettingsSection(model: model)
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
                 }

@@ -95,3 +95,8 @@ def test_request_fixtures_are_what_the_bridge_accepts(name):
     model, example = REQUESTS[name]
     assert model.model_validate(example).model_dump() == example
     check(name, example)
+
+
+# Lite Amika (docs/LITE.md): the persona summary the iPhone caches, decoded by AmikaCore's LiteModeTests.
+def test_persona_summary_fixture_matches_the_bridge(client, auth):
+    check("persona_summary.json", client.get("/persona/summary", headers=auth).json())

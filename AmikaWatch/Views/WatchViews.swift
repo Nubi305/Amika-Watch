@@ -55,6 +55,7 @@ struct AmikaHomeView: View {
                     NavigationLink { TalkView(model: model) } label: { AvatarView(state: model.talk.state.avatar) }
                         .buttonStyle(.plain)
                     Text(model.lastAmikaText).font(.system(size: 14, design: .rounded)).lineLimit(2)
+                    if model.lastReplyMode == .lite { WatchLiteBadge() }
                     NavigationLink { TalkView(model: model) } label: {
                         Label("Tap to Talk", systemImage: "mic.fill").frame(maxWidth: .infinity, minHeight: 60)
                     }
@@ -91,6 +92,7 @@ struct TalkView: View {
             AvatarView(state: model.talk.state.avatar, size: 60)
             Text(model.talk.state.label).font(.headline).multilineTextAlignment(.center)
                 .accessibilityIdentifier("talkStateLabel")
+            if model.lastReplyMode == .lite { WatchLiteBadge() }
             Button { model.tapTalk() } label: {
                 Image(systemName: "mic.fill").font(.title2).frame(maxWidth: .infinity, minHeight: 44)
             }

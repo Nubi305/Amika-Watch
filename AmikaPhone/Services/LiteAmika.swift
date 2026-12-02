@@ -1,0 +1,169 @@
+// Lite Amika on the iPhone (docs/LITE.md). Written on Linux; compiled and judged by the macOS CI (docs/DECISIONS.md D-07).
+// Apple's Foundation Models framework (iOS 26): on-device, free, no network (project rule R-001). It is not on
+// watchOS: the Watch only relays. The switching rules, prompt, budget and labels are AmikaCore's LiteMode.swift
+// (tested on Linux); this file only calls the system.
+// The simulator CI cannot run the model; on a real iPhone its behaviour is not measured yet.
+import AVFoundation
+import Foundation
+import Speech
+import AmikaCore
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
+
+enum LiteError: Error {
+    case unavailable(LiteAvailability)
+    case speechUnavailable
+    case nothingHeard
+    case refused
+    case failed
+}
+
+/// The on-device session. One per lite conversation; renewed when LiteBudget says so.
+@MainActor
+final class LiteAmika {
+    private var budget = LiteBudget()
+    #if canImport(FoundationModels)
+    private var session: LanguageModelSession?
+    #endif
+
+    /// Checked before every lite turn (the model can be downloading, or Apple Intelligence turned off, at any time).
+    var availability: LiteAvailability {
+        #if canImport(FoundationModels)
+        let model = SystemLanguageModel.default
+        switch model.availability {
+        case .available:
+            return model.supportsLocale() ? .available : .unsupportedLanguage
+        case .unavailable(.deviceNotEligible):
+            return .deviceNotEligible
+        case .unavailable(.appleIntelligenceNotEnabled):
+            return .appleIntelligenceNotEnabled
+        case .unavailable(.modelNotReady):
+            return .modelNotReady
+        case .unavailable:
+            return .unknown
+        }
+        #else
+        return .unknown
+        #endif
+    }
+
+    /// Her lite reply to `text`, streamed into `onPartial`. Throws LiteError; the caller then shows the old fallback text.
+    func reply(to text: String, sessionId: String, persona: PersonaSummary, context: LiteContext,
+               onPartial: @escaping @MainActor (String) -> Void) async throws -> String {
+        let available = availability
+        guard available.isAvailable else { throw LiteError.unavailable(available) }
+        #if canImport(FoundationModels)
+        let fresh = budget.beginTurn(sessionId: sessionId, now: Date().timeIntervalSince1970)
+        if fresh || session == nil {
+            session = LanguageModelSession(instructions: LitePrompt.build(persona: persona, context: context))
+        }
+        guard let session else { throw LiteError.failed }
+        let options = GenerationOptions(sampling: nil, temperature: nil, maximumResponseTokens: LiteBudget.maxReplyTokens)
+        let prompt = LitePrompt.turn(text, time: context.time)
+        do {
+            var latest = ""
+            for try await snapshot in session.streamResponse(to: prompt, options: options) {
+                latest = snapshot.content
+                onPartial(latest)
+            }
+            let clipped = LiteBudget.clip(latest)
+            guard !clipped.isEmpty else { throw LiteError.failed }
+            return clipped
+        } catch let error as LanguageModelSession.GenerationError {
+            self.session = nil  // a full or broken session is never reused
+            switch error {
+            case .guardrailViolation, .refusal: throw LiteError.refused
+            default: throw LiteError.failed  // e.g. exceededContextWindowSize: the next turn starts a fresh session
+            }
+        } catch let error as LiteError {
+            throw error
+        } catch {
+            self.session = nil
+            throw LiteError.failed
+        }
+        #else
+        throw LiteError.unavailable(.unknown)
+        #endif
+    }
+
+    /// Ends the conversation (Delete All, or the Bridge is back).
+    func reset() {
+        budget = LiteBudget()
+        #if canImport(FoundationModels)
+        session = nil
+        #endif
+    }
+}
+
+/// On-device speech to text for the Watch's spoken turn while the PC is asleep. Never sent anywhere.
+@MainActor
+enum LiteListener {
+    /// Requests permission the first time. False when speech recognition is denied or not on this device.
+    static func authorize() async -> Bool {
+        let status = await withCheckedContinuation { (done: CheckedContinuation<SFSpeechRecognizerAuthorizationStatus, Never>) in
+            SFSpeechRecognizer.requestAuthorization { done.resume(returning: $0) }
+        }
+        return status == .authorized
+    }
+
+    /// 24 kHz mono PCM16 (the Watch's format) -> text, on device only.
+    static func transcribe(_ pcm: Data) async throws -> String {
+        guard await authorize(), let recognizer = SFSpeechRecognizer(), recognizer.isAvailable,
+              recognizer.supportsOnDeviceRecognition else { throw LiteError.speechUnavailable }
+        guard let buffer = floatBuffer(pcm) else { throw LiteError.nothingHeard }
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.requiresOnDeviceRecognition = true
+        request.shouldReportPartialResults = false
+        request.append(buffer)
+        request.endAudio()
+        let once = Once()
+        return try await withCheckedThrowingContinuation { (done: CheckedContinuation<String, Error>) in
+            let task = recognizer.recognitionTask(with: request) { result, error in
+                if let result, result.isFinal {
+                    let text = result.bestTranscription.formattedString
+                    once.run { text.isEmpty ? done.resume(throwing: LiteError.nothingHeard) : done.resume(returning: text) }
+                } else if error != nil {
+                    once.run { done.resume(throwing: LiteError.nothingHeard) }
+                }
+            }
+            // Spec 16.10: no spinner forever.
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(10))
+                task.cancel()
+                once.run { done.resume(throwing: LiteError.nothingHeard) }
+            }
+        }
+    }
+
+    private static func floatBuffer(_ pcm: Data) -> AVAudioPCMBuffer? {
+        let frames = pcm.count / 2
+        guard frames > 0,
+              let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(AudioFormat.sampleRate), channels: 1,
+                                         interleaved: false),
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)),
+              let out = buffer.floatChannelData?[0] else { return nil }
+        pcm.withUnsafeBytes { raw in
+            for i in 0..<frames {
+                let sample = Int16(littleEndian: raw.loadUnaligned(fromByteOffset: i * 2, as: Int16.self))
+                out[i] = Float(sample) / 32_768
+            }
+        }
+        buffer.frameLength = AVAudioFrameCount(frames)
+        return buffer
+    }
+}
+
+/// Resumes a continuation once, whichever callback comes first.
+private final class Once: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = false
+
+    func run(_ body: () -> Void) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !done else { return }
+        done = true
+        body()
+    }
+}

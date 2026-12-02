@@ -10,6 +10,8 @@ struct ChatLine: Identifiable, Equatable {
     let fromAmika: Bool
     let text: String
     let at: Date
+    /// Lite Amika (docs/LITE.md): "lite" lines are labelled in Chat.
+    var mode: ReplyMode = .full
 }
 
 /// The iPhone app: relay Watch <-> Bridge (spec 4.2), own the camera, settings and Keychain.
@@ -35,6 +37,13 @@ final class PhoneModel {
     private var assemblers: [String: (assembler: ChunkAssembler, sessionId: String)] = [:]
     private var digestETag: String?
     private var ticker: Timer?
+    // Lite Amika (docs/LITE.md): the on-device fallback when the PC is asleep.
+    private(set) var liteSwitch = LiteSwitch()
+    private(set) var liteAvailability: LiteAvailability = .unknown
+    private(set) var persona: PersonaSummary = PhoneModel.loadPersona()
+    private(set) var liteHistory: LiteHistory = PhoneModel.loadLiteHistory()
+    private(set) var liteDraft = ""
+    private let lite = LiteAmika()
 
     init(connectivity: PhoneConnectivityManager = .shared) {
         self.connectivity = connectivity
@@ -43,6 +52,8 @@ final class PhoneModel {
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.checkAssemblers() }
         }
+        liteAvailability = lite.availability
+        if ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") { seedLiteForUITest() }
     }
 
     // MARK: - Bridge
@@ -64,11 +75,16 @@ final class PhoneModel {
             let health = try await client().health()
             bridgeStatus = "Connected (Bridge \(health.version))"
             openAmikaStatus = health.openamika
+            if liteSwitch.recordHealth(reachable: true, openamika: health.openamika, now: nowStamp) { liteCameBack() }
+            await refreshPersona()
         } catch let error as BridgeError {
             bridgeStatus = error.userMessage
+            if case .unreachable = error { liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp) }
         } catch {
             bridgeStatus = "Bridge offline - Check PC is on"
+            liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp)
         }
+        liteAvailability = lite.availability
         pushSettings()
     }
 
@@ -212,35 +228,67 @@ final class PhoneModel {
     }
 
     private func answerAudio(id: String, sessionId: String, pcm: Data) async {
+        // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
+        let route = liteSwitch.route(now: nowStamp)
+        if case .lite(let why) = route { await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why); return }
+        let decision: TurnDecision
         do {
-            let response = try await client().audio(AudioRequest(sessionId: sessionId, pcm: pcm, context: context()))
-            if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
-            relay(response.reply, id: id, sessionId: sessionId)
+            let response = try await bridge(for: route).audio(AudioRequest(sessionId: sessionId, pcm: pcm, context: context()))
+            decision = liteSwitch.record(.of(response.reply), now: nowStamp)
+            if case .useBridgeReply(let cameBack) = decision {
+                if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
+                relay(response.reply, id: id, sessionId: sessionId)
+                if cameBack { liteCameBack() }
+                return
+            }
         } catch let error as BridgeError {
-            relay(TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
+            decision = liteSwitch.record(.of(error), now: nowStamp)
         } catch {
-            relay(TalkResponse(text: "Bridge offline - Check PC is on", avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
+            decision = liteSwitch.record(.unreachable, now: nowStamp)
+        }
+        switch decision {
+        case .answerInLite(let why): await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why)
+        case .showError(let message): relay(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
+        case .useBridgeReply: break
         }
     }
 
     private func answerText(id: String, sessionId: String, text: String) async {
+        let route = liteSwitch.route(now: nowStamp)
+        if case .lite(let why) = route { await liteText(id: id, sessionId: sessionId, text: text, why: why); return }
+        let decision: TurnDecision
         do {
-            relay(try await client().talk(TalkRequest(sessionId: sessionId, text: text, context: context())), id: id, sessionId: sessionId)
+            let reply = try await bridge(for: route).talk(TalkRequest(sessionId: sessionId, text: text, context: context()))
+            decision = liteSwitch.record(.of(reply), now: nowStamp)
+            if case .useBridgeReply(let cameBack) = decision {
+                relay(reply, id: id, sessionId: sessionId)
+                if cameBack { liteCameBack() }
+                return
+            }
+        } catch let error as BridgeError {
+            decision = liteSwitch.record(.of(error), now: nowStamp)
         } catch {
-            relay(TalkResponse(text: "Bridge offline - Check PC is on", avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
+            decision = liteSwitch.record(.unreachable, now: nowStamp)
+        }
+        switch decision {
+        case .answerInLite(let why): await liteText(id: id, sessionId: sessionId, text: text, why: why)
+        case .showError(let message): relay(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
+        case .useBridgeReply: break
         }
     }
 
     /// Her reply to the Watch as talk_reply messages: the text with the first audio chunk, then the rest (spec 22.2, 22.3).
-    private func relay(_ reply: TalkResponse, id: String, sessionId: String) {
-        chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date()))
+    private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full) {
+        chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode))
         let chunks = AudioChunker.split(reply.audio ?? Data())
         let total = chunks.count
         let now = Date().timeIntervalSince1970
         if chunks.isEmpty {
-            connectivity.send(.talkReply(TalkReplyChunk(id: id, sessionId: sessionId, textChunk: reply.text, textIsFinal: true, audioChunk: nil,
-                                                        audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true,
-                                                        avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error, timestamp: now)))
+            var only = TalkReplyChunk(id: id, sessionId: sessionId, textChunk: reply.text, textIsFinal: true, audioChunk: nil,
+                                      audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true,
+                                      avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error, timestamp: now)
+            only.mode = mode
+            connectivity.send(.talkReply(only))
             return
         }
         for (index, chunk) in chunks.enumerated() {
@@ -251,4 +299,111 @@ final class PhoneModel {
                                                         timestamp: now)))
         }
     }
+}
+
+// MARK: - Lite Amika (docs/LITE.md)
+
+extension PhoneModel {
+    fileprivate var nowStamp: TimeInterval { Date().timeIntervalSince1970 }
+
+    fileprivate func bridge(for route: TurnRoute) throws -> BridgeClient {
+        if case .probeBridgeThenLite(let timeout) = route { return try client().withTimeout(timeout) }
+        return try client()
+    }
+
+    /// Fetched while the Bridge is up; the cached copy is what lite uses when it is not.
+    func refreshPersona() async {
+        guard let fresh = try? await client().personaSummary() else { return }
+        persona = fresh
+        if let data = try? JSONEncoder().encode(fresh) { UserDefaults.standard.set(data, forKey: LiteKeys.persona) }
+    }
+
+    fileprivate static func loadPersona() -> PersonaSummary {
+        guard let data = UserDefaults.standard.data(forKey: LiteKeys.persona),
+              let saved = try? JSONDecoder().decode(PersonaSummary.self, from: data) else { return .neutral }
+        return saved
+    }
+
+    fileprivate static func loadLiteHistory() -> LiteHistory {
+        guard let data = UserDefaults.standard.data(forKey: LiteKeys.history),
+              let saved = try? JSONDecoder().decode(LiteHistory.self, from: data) else { return LiteHistory() }
+        return saved
+    }
+
+    private func saveLiteHistory() {
+        if let data = try? JSONEncoder().encode(liteHistory) { UserDefaults.standard.set(data, forKey: LiteKeys.history) }
+    }
+
+    private func liteContext() -> LiteContext {
+        let talk = context()
+        return LiteContext(time: talk.time, device: talk.device, quietHours: talk.quietHours,
+                           healthContextEnabled: settings.healthContext,  // spec 2.7: no health values unless this is on
+                           digestSummary: digest?.summary, digestAge: digest.map { "as of \($0.timestamp)" },
+                           lastLookDescription: lastLook?.text)
+    }
+
+    fileprivate func liteAudio(id: String, sessionId: String, pcm: Data, why: LiteReason) async {
+        guard lite.availability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why) }
+        do {
+            let heard = try await LiteListener.transcribe(pcm)
+            await liteText(id: id, sessionId: sessionId, text: heard, why: why)
+        } catch {
+            relay(TalkResponse(text: LiteText.didNotHear, avatarState: "idle", fallback: true, error: "stt_empty"), id: id,
+                  sessionId: sessionId, mode: .lite)
+        }
+    }
+
+    fileprivate func liteText(id: String, sessionId: String, text: String, why: LiteReason) async {
+        liteAvailability = lite.availability
+        guard liteAvailability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why) }
+        chat.append(ChatLine(fromAmika: false, text: text, at: Date(), mode: .lite))
+        liteDraft = ""
+        do {
+            let answer = try await lite.reply(to: text, sessionId: sessionId, persona: persona, context: liteContext()) { [weak self] partial in
+                self?.liteDraft = partial
+            }
+            liteDraft = ""
+            relay(.lite(answer), id: id, sessionId: sessionId, mode: .lite)
+            liteHistory.append(LiteTurn(sessionId: sessionId, user: text, amika: answer, at: ISO8601.string(Date(), timeZone: .current)))
+            saveLiteHistory()
+        } catch LiteError.refused {
+            liteDraft = ""
+            relay(.lite(LiteText.refused), id: id, sessionId: sessionId, mode: .lite)
+        } catch {
+            liteDraft = ""
+            liteUnavailable(id: id, sessionId: sessionId, why: why)
+        }
+    }
+
+    /// Lite can't answer on this iPhone: the old fallback text stays (spec 16.10), so nothing is worse than before.
+    private func liteUnavailable(id: String, sessionId: String, why: LiteReason) {
+        relay(TalkResponse(text: why.fallbackText, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
+    }
+
+    /// The Bridge answered again. Lite turns wait in `liteHistory` for the Bridge's chat history endpoint, which does
+    /// not exist yet (docs/LITE.md, follow-up): they stay queued, capped at 50, until it lands. Nothing is lost.
+    fileprivate func liteCameBack() {
+        lite.reset()
+        liteDraft = ""
+    }
+
+    /// Settings > Delete All (spec 16.8) clears what lite keeps on this iPhone.
+    func wipeLite() {
+        liteHistory.wipe()
+        saveLiteHistory()
+        persona = .neutral
+        UserDefaults.standard.removeObject(forKey: LiteKeys.persona)
+        lite.reset()
+    }
+
+    /// -AmikaUITest -AmikaSeedLite: one lite exchange in Chat, so the UI test can see the label.
+    fileprivate func seedLiteForUITest() {
+        chat.append(ChatLine(fromAmika: false, text: "Are you there?", at: Date(), mode: .lite))
+        chat.append(ChatLine(fromAmika: true, text: "I'm here, the short version of me. Your PC is asleep.", at: Date(), mode: .lite))
+    }
+}
+
+private enum LiteKeys {
+    static let persona = "amika.lite.persona"
+    static let history = "amika.lite.history"
 }

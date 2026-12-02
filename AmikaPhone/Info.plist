@@ -32,6 +32,8 @@
 	<string>Amika uses your phone camera to see what you see when you ask her to look. Photos are analyzed and immediately deleted, never stored.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Amika needs mic to hear you</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>When your PC is asleep, Lite Amika turns what you say on your Watch into text on this iPhone, on device only.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Amika needs local network to find your PC Bridge</string>
 	<key>NSBonjourServices</key>

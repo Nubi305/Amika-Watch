@@ -30,3 +30,5 @@ class AppContext:
 
 # Module paths, imported lazily by bridge.app. Example: "bridge.chat_history".
 FEATURES: list[str] = []
+# Lite Amika (docs/LITE.md): the short persona summary the iPhone caches for its on-device fallback.
+FEATURES.append("bridge.persona_cache")
