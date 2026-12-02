@@ -26,7 +26,7 @@ FAKE_BRIDGE_INSTALL = """#!/bin/sh
 HERE=$(cd "$(dirname "$0")" && pwd)
 echo "bridge-install $*" >> "$FAKE_LOG"
 [ -z "${FAKE_BRIDGE_FAILS:-}" ] || { echo "PROBLEM  uv sync failed"; exit 1; }
-[ -f "$HERE/.env" ] || printf 'BRIDGE_PORT=8000\\nOPENAMIKA_MODE=mock\\nOLLAMA_MODEL=qwen2.5:7b\\nVISION_PROVIDER=mock\\nVISION_MODEL=qwen2.5vl:7b\\n' > "$HERE/.env"
+[ -f "$HERE/.env" ] || printf 'BRIDGE_PORT=8000\\nOPENAMIKA_MODE=mock\\nOLLAMA_MODEL=qwen2.5:7b\\nVISION_PROVIDER=mock\\nVISION_MODEL=qwen2.5vl:7b\\nTALK_TIMEOUT_S=10\\n' > "$HERE/.env"
 mkdir -p "$HERE/.venv/bin"
 if [ ! -e "$HERE/.venv/bin/python" ]; then
     printf '#!/bin/sh\\n[ "$1" = - ] && exec "$FAKE_REAL_PYTHON" "$@"\\necho "bridge-python $*" >> "$FAKE_LOG"\\necho "[QR CODE]"\\n' > "$HERE/.venv/bin/python"
@@ -850,7 +850,8 @@ def test_the_bridge_key_never_stays_in_the_install_log(mac):
 def test_the_example_values_the_script_swaps_are_the_ones_in_the_bridges_env_example():
     example = (REPO / "amika-watch-bridge/.env.example").read_text()
     script = SCRIPT.read_text()
-    for name, key in (("BRIDGE_EXAMPLE_TRIAGE_MODEL", "OLLAMA_MODEL"), ("BRIDGE_EXAMPLE_VISION_MODEL", "VISION_MODEL")):
+    for name, key in (("BRIDGE_EXAMPLE_TRIAGE_MODEL", "OLLAMA_MODEL"), ("BRIDGE_EXAMPLE_VISION_MODEL", "VISION_MODEL"),
+                      ("BRIDGE_EXAMPLE_TALK_TIMEOUT", "TALK_TIMEOUT_S")):
         value = re.search(rf'^{name}="([^"]+)"', script, re.M).group(1)
         assert f"\n{key}={value}\n" in example, (name, value)
     assert "\nOPENAMIKA_MODE=mock\n" in example and "\nVISION_PROVIDER=mock\n" in example
@@ -937,3 +938,30 @@ echo "key: s3cr3t-key-000"
     assert run(mac, "--yes").returncode == 0
     assert 'BRIDGE_API_KEY="s3cr3t-key-000"' in (mac["repo"] / "amika-watch-bridge/.env").read_text()
     assert "s3cr3t-key-000" not in (mac["home"] / "Library/Logs/Amika/bridge-install.log").read_text()
+
+
+def test_an_intel_mac_gives_her_20_seconds_to_answer_once_and_says_how_to_measure(mac):
+    add_brain(mac)
+    env_file = mac["repo"] / "amika-watch-bridge/.env"
+    result = run(mac, "--yes", **INTEL)
+    assert "TALK_TIMEOUT_S=20" in env_file.read_text() and "TALK_TIMEOUT_S=10" not in env_file.read_text()
+    assert "TALK_TIMEOUT_S=20 (it was 10)" in result.stdout and "python -m amika_brain.measure" in result.stdout
+    env_file.write_text(env_file.read_text().replace("TALK_TIMEOUT_S=20", "TALK_TIMEOUT_S=10"))
+    run(mac, "--yes", **INTEL)  # once only: a value set back by hand stays
+    assert "TALK_TIMEOUT_S=10" in env_file.read_text()
+
+
+def test_the_talk_wait_is_added_when_unset_kept_when_chosen_and_untouched_on_apple_silicon(mac):
+    add_brain(mac)
+    installer = mac["repo"] / "amika-watch-bridge/install.sh"
+    plain = installer.read_text()
+    env_file = mac["repo"] / "amika-watch-bridge/.env"
+    installer.write_text(plain.replace("TALK_TIMEOUT_S=10\\n", ""))
+    run(mac, "--yes", **INTEL)
+    assert env_file.read_text().count("TALK_TIMEOUT_S=20") == 1
+    for chosen, env in (("TALK_TIMEOUT_S=35", INTEL), ("TALK_TIMEOUT_S=10", {})):
+        env_file.unlink()
+        (mac["home"] / "Library/Application Support/Amika/bridge-live").unlink()
+        installer.write_text(plain.replace("TALK_TIMEOUT_S=10", chosen))
+        run(mac, "--yes", **env)
+        assert chosen in env_file.read_text() and "TALK_TIMEOUT_S=20" not in env_file.read_text()
