@@ -8,10 +8,11 @@ import Foundation
 // - voiceChat: one tap starts a conversation. Silence ends each turn, listening restarts after her reply, and
 //   speaking (or pressing) while she talks stops her and starts a new turn (barge-in). Stop, or a failed turn, ends it.
 //
-// Hands-free entry (#5) is NOT an always-on wake word: watchOS gives third-party apps no on-device keyword detector
-// and spec 16.4 forbids always-on listening. The hands-free ways in are the Siri / Action Button App Intent, Double
-// Tap on the Talk button, and voiceChat while the app is open. This file holds only the decisions; the Watch app wires
-// them to the mic, the player and the haptics.
+// Hands-free entry (#5): this piece builds no always-on wake word. watchOS gives third-party apps no on-device keyword
+// detector, and spec 16.4 forbids always-on listening by default. The hands-free ways in here are the Siri / Action
+// Button App Intent, Double Tap on the Talk button, and voiceChat while the app is open. The user's opt-in "Always
+// Listening" switch (decision D-007) is a separate engine; when it hears the wake phrase it sends `.wake`, which starts
+// a turn like a tap. This file holds only the decisions; the Watch app wires them to the mic, the player and the haptics.
 
 public enum TalkMode: String, Codable, Sendable, CaseIterable {
     case holdToTalk = "hold_to_talk"
@@ -64,6 +65,8 @@ public enum TalkInput: Sendable, Equatable {
     case turnFailed
     /// The Stop button.
     case stop
+    /// Start a turn without a touch: the opt-in wake phrase engine (D-007) heard "Hey Amika". Ends on silence.
+    case wake
 }
 
 public enum TalkAction: Sendable, Equatable {
@@ -182,6 +185,17 @@ public struct TalkModeController: Sendable, Equatable {
             conversationActive = false
             pressedAt = nil
             return TalkStep(.stopAll)
+
+        case .wake:
+            switch talk {
+            case .listening, .thinking:
+                return .nothing  // already in a turn
+            case .speaking:
+                return TalkStep(.interruptAndListen, haptic: .click)
+            case .idle, .replayOffered, .failed, .paused:
+                if mode == .voiceChat { conversationActive = true }
+                return TalkStep(.startListening, haptic: .click)
+            }
         }
     }
 }

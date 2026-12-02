@@ -210,7 +210,7 @@ struct PhoneSettingsView: View {
                 } header: {
                     Text("Watch Talk")
                 } footer: {
-                    Text("Hands-free: say \"Hey Siri, talk to Amika\", use the Action Button, or Double Tap the Talk button. Amika never listens all the time.")
+                    Text("Hands-free: say \"Hey Siri, talk to Amika\", use the Action Button, or Double Tap the Talk button.")
                 }
                 Section("Privacy") {
                     Toggle("Health Context", isOn: $model.settings.healthContext)

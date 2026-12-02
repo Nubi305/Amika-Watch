@@ -111,6 +111,18 @@ struct TalkModesTests {
         #expect(c.handle(.stop, talk: speaking, now: 7) == TalkStep(.stopAll) && !c.conversationActive)
     }
 
+    @Test func wakeStartsATurnThatEndsOnSilence() {
+        var hold = TalkModeController(mode: .holdToTalk)
+        #expect(hold.handle(.wake, talk: .idle, now: 0) == TalkStep(.startListening, haptic: .click))
+        #expect(!hold.isPressed && hold.handle(.silenceDetected, talk: listening, now: 2).action == .sendTurn)
+        #expect(hold.handle(.wake, talk: listening, now: 3) == .nothing)
+        #expect(hold.handle(.wake, talk: thinking, now: 4) == .nothing)
+        #expect(hold.handle(.wake, talk: speaking, now: 5).action == .interruptAndListen)
+        var chat = TalkModeController(mode: .voiceChat)
+        _ = chat.handle(.wake, talk: .idle, now: 0)
+        #expect(chat.conversationActive && chat.handle(.replyFinished, talk: .idle, now: 5).action == .startListening)
+    }
+
     @Test func modeTextsAreNeverEmpty() {
         for mode in TalkMode.allCases {
             #expect(!mode.title.isEmpty && !mode.idleHint.isEmpty && !mode.detail.isEmpty)

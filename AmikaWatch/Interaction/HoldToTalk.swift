@@ -9,7 +9,7 @@ struct HoldToTalkArea<Content: View>: View {
     @Bindable var model: WatchViewModel
     @ViewBuilder var content: () -> Content
     /// Moving the finger further than this means the user is scrolling, not talking.
-    private let scrollSlop: CGFloat = 24
+    private static let scrollSlop: CGFloat = 24
 
     var body: some View {
         let mode = model.settings.talkMode
@@ -37,7 +37,7 @@ struct HoldToTalkArea<Content: View>: View {
             .onChanged { value in
                 if !model.isHolding {
                     model.talkInput(.pressDown)
-                } else if hypot(value.translation.width, value.translation.height) > scrollSlop {
+                } else if hypot(value.translation.width, value.translation.height) > Self.scrollSlop {
                     model.talkInput(.pressCancelled)
                 }
             }

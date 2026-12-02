@@ -339,6 +339,11 @@ extension WatchViewModel {
         }
     }
 
+    /// The hook for the opt-in Always Listening engine (D-007): it heard the wake phrase, so start a turn.
+    func startTurnFromWake() {
+        talkInput(.wake)
+    }
+
     /// The Stop button: ends the turn and Voice Chat.
     func stopTalking() {
         talkInput(.stop)

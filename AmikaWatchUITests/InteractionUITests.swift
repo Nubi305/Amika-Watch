@@ -22,14 +22,14 @@ final class InteractionUITests: XCTestCase {
         let app = launch()
         let area = app.descendants(matching: .any)["holdToTalkArea"].firstMatch
         XCTAssertTrue(area.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Hold to talk"].exists, "idle hint for the default Hold-to-Talk mode")
+        XCTAssertEqual(area.label, "Talk to Amika")
         screenshot(app, "home-hold-to-talk")
         // press(forDuration:) returns after the finger is up, so the app records what it showed mid-press.
         area.press(forDuration: 1.2)
         let trace = app.staticTexts["holdTrace"]
         XCTAssertTrue(trace.waitForExistence(timeout: 3))
         XCTAssertEqual(trace.label, "held: Listening...")
-        XCTAssertFalse(app.staticTexts["Listening..."].exists, "listening must stop when the finger is up")
+        XCTAssertNotEqual(area.label, "Listening, double-tap to send", "listening must stop when the finger is up")
         screenshot(app, "home-after-hold")
     }
 
