@@ -194,7 +194,10 @@ class AmikaBrain(Brain):
 
     async def _health(self, _request: web.Request) -> web.Response:
         return web.json_response({"app": "amika-brain", "component": "brain", "status": "ok",
-                                  "mind": getattr(self.mind, "name", type(self.mind).__name__)})
+                                  "mind": getattr(self.mind, "name", type(self.mind).__name__),
+                                  # false while the model is not loaded or has not read her persona yet: a Talk
+                                  # now fails at once (Ollama or the model is not there) or waits for the load
+                                  "mind_ready": bool(getattr(self.mind, "ready", True))})
 
     async def _seen(self, request: web.Request) -> web.Response:
         if not self.testing:

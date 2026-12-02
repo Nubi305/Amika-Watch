@@ -102,7 +102,11 @@ What amika-brain does about it:
   beginning of the prompt is the same. So the prompt is ordered by how often things change: her character and reply
   format first (about 1,800 tokens, never changes), then the conversation, and last what is new: the time, where she
   is, the Bridge's context line, what she remembers, and his message. That first read took 106 s on the runner, so
-  amika-brain does it when it starts, before he says anything (the log says "persona read"). A later turn reads only
+  amika-brain does it when it starts, before he says anything (the log says "persona read"). It keeps trying in
+  the background until Ollama answers and the model is pulled, so the order you install things in does not matter,
+  and it does it again when Ollama restarts. `GET /api/evo/health` on her brain says `"mind_ready": true` once she is
+  warm; a Talk before Ollama or the model is there fails at once ("model failed"), and one that arrives during the
+  load waits for it. A later turn reads only
   the previous reply and the new message. The conversation window grows to 12 turns and then drops its older half
   at once (a window that slides by one turn would change the beginning every time). `keep_alive` 30 minutes keeps
   the model and what it has read in memory between turns; after 30 quiet minutes, or after the Mac slept, the next

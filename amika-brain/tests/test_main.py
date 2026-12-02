@@ -152,6 +152,10 @@ def test_the_server_starts_answers_and_keeps_her_memory_out_of_the_repository(en
         warm = fake_ollama.warms[0]
         assert "Amika" in warm["messages"][0]["content"] and "[THESE MONTHS]" in warm["messages"][0]["content"]
         assert (warm["options"]["num_predict"], warm["keep_alive"]) == (1, "30m") and warm["options"]["num_ctx"] >= 4096
+        deadline = time.monotonic() + 5
+        while not httpx.get(ready["brain"] + "/api/evo/health").json()["mind_ready"] and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert httpx.get(ready["brain"] + "/api/evo/health").json()["mind_ready"] is True
         assert (env / "memory.sqlite3").is_file() and oct((env / "memory.sqlite3").stat().st_mode & 0o777) == "0o600"
     finally:
         process.terminate()

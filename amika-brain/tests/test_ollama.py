@@ -6,6 +6,7 @@ import time
 from datetime import datetime
 
 import pytest
+from conftest import FakeOllama, _build, free_port
 
 from amika_brain.hardware import TIERS, tier_for
 from amika_brain.ollama import MindError, Ollama, OllamaMind, loopback_url
@@ -165,3 +166,75 @@ def test_tiers_follow_the_study():
     intel = tier_for(16, "x86_64")
     assert (intel.model, intel.num_ctx, intel.learn, intel.ear) == ("gemma3:4b", 4096, False, "base.en") and "CPU only" in intel.note
     assert all(t.learn and t.ear == "small.en" for t in TIERS)
+
+
+# ------------------------------------------------------------------------------------------------ warm-up that keeps trying
+def _until(check, seconds: float = 5.0) -> bool:
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if check():
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain(host):
+    """The install order: her brain first, then Ollama, then the pull. Nothing is there at start; she keeps trying."""
+    port = free_port()
+    mind = OllamaMind(Ollama(f"http://127.0.0.1:{port}"), "gemma3:4b", Persona(user_name="Sam", city="Larkhaven"))
+    said: list[str] = []
+    stop = threading.Event()
+    thread = threading.Thread(target=mind.keep_warm, args=(stop,), kwargs={"retry_s": 0.05, "watch_s": 0.05, "log": said.append}, daemon=True)
+    thread.start()
+    try:
+        assert _until(lambda: any("Ollama is not answering" in line for line in said)) and not mind.ready
+        fake_ollama = host.run(_build(FakeOllama))        # Ollama is installed, the model is not pulled yet
+        url = host.start(fake_ollama.app, port)
+        assert _until(lambda: any("gemma3:4b is not pulled yet" in line for line in said)) and not mind.ready
+        assert not fake_ollama.loads and not fake_ollama.warms
+        fake_ollama.models.append("gemma3:4b")            # ollama pull finished
+        assert _until(lambda: mind.ready)
+        assert [body["model"] for body in fake_ollama.loads] == ["gemma3:4b"] and len(fake_ollama.warms) == 1
+        assert any(line.startswith("persona read:") for line in said)
+        assert len([line for line in said if "not loaded yet" in line]) == 2  # each reason said once, not every retry
+        # Ollama restarts under her (the model is gone long before keep_alive): warmed again, once
+        fake_ollama.forgot = True
+        assert _until(lambda: len(fake_ollama.warms) == 2)
+        fake_ollama.forgot = False
+        assert _until(lambda: mind.ready) and any("a restart" in line for line in said)
+        time.sleep(0.3)
+        assert len(fake_ollama.warms) == 2                 # and then left alone
+        # Ollama goes down: not ready; back: warm again
+        host.stop(url)
+        assert _until(lambda: not mind.ready)
+        again = host.run(_build(FakeOllama))
+        again.models.append("gemma3:4b")
+        url = host.start(again.app, port)
+        assert _until(lambda: mind.ready and len(again.warms) == 1)
+    finally:
+        stop.set()
+        thread.join(5)
+        host.stop(url)
+    assert not thread.is_alive()
+
+
+def test_a_model_ollama_unloaded_itself_after_keep_alive_is_left_alone(fake_ollama):
+    mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona(), keep_alive="1m")
+    stop = threading.Event()
+    thread = threading.Thread(target=mind.keep_warm, args=(stop,), kwargs={"retry_s": 0.05, "watch_s": 0.05}, daemon=True)
+    thread.start()
+    try:
+        assert _until(lambda: mind.ready)
+        mind.last_used = time.monotonic() - 120   # two quiet minutes: keep_alive (1m) has run out
+        fake_ollama.forgot = True
+        time.sleep(0.4)
+        assert mind.ready and len(fake_ollama.warms) == 1  # not reloaded just to sit in memory
+    finally:
+        stop.set()
+        thread.join(5)
+
+
+def test_keep_alive_is_read_as_seconds():
+    from amika_brain.ollama import keep_alive_seconds
+
+    assert [keep_alive_seconds(v) for v in ("30m", "45s", "2h", "90", "-1", "forever")] == [1800, 45, 7200, 90, None, None]

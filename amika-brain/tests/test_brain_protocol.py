@@ -8,6 +8,7 @@ from datetime import datetime
 
 import httpx
 import pytest
+from conftest import free_port
 
 from amika_brain import honesty
 from amika_brain.brain import NO_BACKUP, AmikaBrain
@@ -321,7 +322,8 @@ def test_wipe_while_she_answers_is_busy_unless_it_waits_or_forces(start, clients
 # ------------------------------------------------------------------------------------------------ who may ask
 def test_a_web_page_cannot_reach_her(start):
     brain, url, store = start(StubMind())
-    assert httpx.get(url + "/api/evo/health").json() == {"app": "amika-brain", "component": "brain", "status": "ok", "mind": "stub"}
+    assert httpx.get(url + "/api/evo/health").json() == {"app": "amika-brain", "component": "brain", "status": "ok", "mind": "stub",
+                                                            "mind_ready": True}
     assert httpx.get(url + "/api/evo/health", headers={"Origin": "https://evil.example"}).status_code == 403
     assert httpx.get(url + "/api/evo/health", headers={"Host": "evil.example:5202"}).status_code == 403
     assert httpx.post(url + "/api/build_f/wipe", headers={**WIPE, "Origin": "https://evil.example"},
@@ -406,3 +408,16 @@ def test_a_role_play_word_in_her_own_reply_does_not_switch_the_rule_off(start, c
     client = clients(url)
     client.say("Good morning.", "t1")       # her reply holds "pretend" and "in this story"; his message does not
     assert client.say("Are you an AI?", "t2")[1][1]["reply"] == honesty.HONEST.text and brain.honesty_fired == 1
+
+
+def test_a_talk_before_ollama_is_there_fails_at_once_and_health_says_she_is_not_ready(start, clients):
+    """What the Bridge sees while the model is not there yet: `error` then `end`, with no wait, and mind_ready false."""
+    mind = OllamaMind(Ollama(f"http://127.0.0.1:{free_port()}"), "gemma3:4b", Persona(user_name="Sam", city="Larkhaven"))
+    brain, url, _store = start(mind)
+    assert httpx.get(url + "/api/evo/health").json()["mind_ready"] is False
+    began = time.monotonic()
+    events = clients(url).say("Hello?", "t1", keep=False)
+    assert [name for name, _ in events] == ["begin", "error", "end"] and time.monotonic() - began < 2
+    assert events[1][1]["message"] == "model failed: MindError" and brain.history == []
+    mind.ready = True
+    assert httpx.get(url + "/api/evo/health").json()["mind_ready"] is True

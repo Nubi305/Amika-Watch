@@ -17,6 +17,7 @@ import json
 import logging
 import socket
 import sys
+import threading
 import time
 from typing import Any
 
@@ -217,8 +218,12 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
         await runner.setup()
         await web.TCPSite(runner, args.host, port, reuse_address=True).start()
         runners.append(runner)
-    if isinstance(mind, OllamaMind):  # load the model now, in the background: Ollama may also still be starting
-        asyncio.get_running_loop().run_in_executor(None, _warm, mind)
+    warm_stop = threading.Event()
+    if isinstance(mind, OllamaMind):
+        # Load the model and read her persona in the background, and keep trying: Ollama may still be starting, or be
+        # installed (and the model pulled) only after her brain, and it may restart later.
+        threading.Thread(target=mind.keep_warm, args=(warm_stop,), kwargs={"log": log.info}, daemon=True,
+                         name="amika-warm").start()
     urls = {service: f"http://{args.host}:{port}" for service, (_app, port) in services.items()}
     if voice == "openamika":
         urls["voice"] = settings.voice_url
@@ -227,22 +232,12 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
     try:
         await asyncio.Event().wait()
     finally:
+        warm_stop.set()
         for runner in runners:
             await runner.cleanup()
         if genie is not None:
             genie.close()
         store.close()
-
-
-def _warm(mind: OllamaMind) -> None:
-    try:
-        started = time.perf_counter()
-        mind.ollama.load(mind.model, mind.keep_alive)
-        log.info("model loaded: %s", mind.model)
-        mind.warm()  # on a CPU this read is the slow part of a first reply: done now, before he says anything
-        log.info("persona read: %.1f s since the load began", time.perf_counter() - started)
-    except MindError as exc:
-        log.warning("model not loaded yet: %s", exc)
 
 
 def main(argv: list[str] | None = None) -> int:
