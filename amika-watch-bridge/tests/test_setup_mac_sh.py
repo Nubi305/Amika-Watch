@@ -558,3 +558,18 @@ def test_no_bash_4_only_syntax_and_no_silent_installs():
         assert banned not in code.replace("with sudo", "").replace("nothing with sudo", ""), banned
     assert "--accept-voice-license" not in code
     assert text.startswith("#!/bin/bash\n") and os.access(SCRIPT, os.X_OK)
+
+
+def test_brain_without_a_lockfile_gets_python_312_and_its_voice_packages(mac):
+    # amika-brain as it is on claude/v15-mac-brain: requirements.txt + requirements-voice.txt (ears, Kokoro), no uv.lock.
+    brain = add_brain(mac)
+    (brain / "uv.lock").unlink()
+    (brain / "requirements.txt").write_text("")
+    (brain / "requirements-voice.txt").write_text("")
+    result = run(mac, "--yes", FAKE_MEM=8 * GB)
+    assert result.returncode == 0, result.stderr
+    log = calls(mac)
+    assert any(c.startswith("uv venv --quiet --python 3.12 .venv") for c in log), log
+    assert any(c.startswith("uv pip install") and "-r requirements.txt -r requirements-voice.txt" in c for c in log), log
+    run(mac, "--yes", FAKE_MEM=8 * GB)
+    assert len([c for c in calls(mac) if c.startswith("uv venv")]) == 1

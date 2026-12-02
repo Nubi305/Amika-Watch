@@ -185,7 +185,7 @@ say "  $BRAIN_HOME   (her memory and her brain's settings)"
 say "  $LOG_DIR and $HOME/Library/Logs/AmikaBridge   (logs)"
 say "  $HOME/.local/share/uv and $HOME/.cache/uv   (the Python that the uv tool downloads; shared with other uv projects)"
 say "  $HOME/.ollama   (the language model, written by Ollama itself when you agree to the download)"
-say "Also: her brain downloads its own small speech models the first time it starts (amika-brain/README.md says where)."
+say "Also: her brain downloads its own speech models (under 1 GB, from Hugging Face) the first time it starts."
 say "Nothing else, nothing with sudo, no system setting, no firewall rule."
 
 # ------------------------------------------------------------------ launchd helpers
@@ -456,8 +456,13 @@ install_project_brain() {
         (cd "$BRAIN_DIR" && UV_PYTHON_PREFERENCE=only-managed "$UV" sync --locked --no-dev --quiet) >> "$LOG_DIR/setup.log" 2>&1 \
             || fail "Could not install her brain's Python packages (network?). See $LOG_DIR/setup.log, then run ./setup-mac.sh again."
     else
-        (cd "$BRAIN_DIR" && { [ -x .venv/bin/python ] || UV_PYTHON_PREFERENCE=only-managed "$UV" venv --quiet .venv; } \
-            && "$UV" pip install --quiet --python .venv/bin/python -r requirements.txt) >> "$LOG_DIR/setup.log" 2>&1 \
+        # Python 3.12: her stock voice (Kokoro) needs a Python below 3.13. requirements-voice.txt holds her ears
+        # and that voice; without it she would answer typed text only.
+        voice_reqs=""
+        [ ! -f "$BRAIN_DIR/requirements-voice.txt" ] || voice_reqs="-r requirements-voice.txt"
+        # shellcheck disable=SC2086  # $voice_reqs is two plain words or nothing
+        (cd "$BRAIN_DIR" && { [ -x .venv/bin/python ] || UV_PYTHON_PREFERENCE=only-managed "$UV" venv --quiet --python 3.12 .venv; } \
+            && "$UV" pip install --quiet --python .venv/bin/python -r requirements.txt $voice_reqs) >> "$LOG_DIR/setup.log" 2>&1 \
             || fail "Could not install her brain's Python packages (network?). See $LOG_DIR/setup.log, then run ./setup-mac.sh again."
     fi
     [ -x "$BRAIN_DIR/.venv/bin/python" ] || fail "uv finished but amika-brain/.venv/bin/python is missing. Delete amika-brain/.venv and run ./setup-mac.sh again."
