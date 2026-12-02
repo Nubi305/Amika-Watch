@@ -420,7 +420,7 @@ private struct DeleteAllSection: View {
             if working { ProgressView() }
             if let outcome { Text(outcome).font(.footnote).foregroundStyle(.primary) }
         } footer: {
-            Text(DeleteAll.confirmation)
+            Text(DeleteAll.confirmation).foregroundStyle(.primary)  // full contrast for the audit (D-25)
         }
         .alert("Delete All My Amika Data?", isPresented: $asking) {
             TextField("Type \(DeleteAll.confirmWord)", text: $typed)

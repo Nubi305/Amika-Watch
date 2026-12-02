@@ -40,6 +40,7 @@ brain (it is the user's own).
 | RT-12 | Low | iPhone Keychain item used `kSecAttrAccessibleAfterFirstUnlock`, not `…ThisDeviceOnly`: the key travelled in backups to a new phone. | **Fixed** (`AmikaPhone/Services/PhoneServices.swift`): saved ThisDeviceOnly; an older item is changed in place with `SecItemUpdate` when read, never deleted. Checked by a source test only: on a device, **not measured**. A new phone pairs again. |
 | RT-13 | Low | The apps kept Lite history, the persona cache, the pet snapshot, hourly clips, idea outboxes, the digest cache and the last line on the devices, and had no Delete All of their own. | **Fixed**: Settings > Delete All My Amika Data (type DELETE) asks the Bridge, then wipes this iPhone whatever it answered (every key of the app's UserDefaults domain and App Group but the Bridge address, Library/Sounds, notifications, Lite session, chat), then sends the Watch WC `delete_all` (queued if away), which wipes its digest, last line, ideas, clips, notifications, pet and defaults. AmikaCore's `DeleteAllTests` scans the app sources for every storing call (files, App Group, Keychain, notifications) and fails on one that `DeleteAll.knownStoringCalls` does not list. Kept on purpose: the Bridge address and its key, so deleting data does not unpair. Compiled by macOS CI; run on a device: **not measured**. |
 | RT-14 | Low | `/ideas` keeps format characters (Cf) in the user's own text (on purpose for emoji and Indic scripts), so a right-to-left override could reorder how an idea is displayed. | **Fixed** for display: AmikaCore `IdeaRecord.displayText` drops bidi controls and keeps zero-width joiners (tested). The Bridge still stores the words as dictated. |
+| RT-15 | Medium | Bark: the Bridge judged "public server" by an exact hostname, but httpx dials what it normalises. `BARK_SERVER=https://api.day.app.` (trailing dot) or ideographic full stops reached the public server while the Bridge sent title, body and link in clear (readable by the public server and APNs). | **Fixed** in `bridge/alerts.py` `is_public_bark`: judged by the host httpx dials (IDNA, lower case, no trailing dot); an unreadable host counts as public. `tests/test_redteam_bark.py`: 10 spellings get only "Amika: <kind>"; with a key, only ciphertext. |
 
 ## Every attack tried (spec 20.4 and the brief)
 
@@ -82,11 +83,11 @@ brain (it is the user's own).
 
 ## Scanners (free; pinned in `requirements-dev.txt`, run in CI)
 
-- **bandit 1.9.4**, `bandit -r bridge main.py -b bandit-baseline.json`. The 29 baseline findings, triaged:
+- **bandit 1.9.4**, `bandit -r bridge main.py -b bandit-baseline.json`. The baseline findings, triaged:
   B608 (SQL by f-string): table and column names are module constants, every value is a `?` parameter. B104 (bind
   0.0.0.0): by design for the LAN; LAN-only routes check the peer. B105 (hard-coded password): names such as
   `token_type`, `"api_key"` field names, not secrets. B101 (assert): type narrowing only, never a security check.
-  B110 (try/except/pass): best-effort cleanup. A new finding fails CI.
+  B110 (try/except/pass): best-effort cleanup, and `scheduler.py` `cron_text` falling back to the stored schedule when a built-in's live one does not parse. A new finding fails CI.
 - **pip-audit 2.10.1**, `pip-audit -r requirements.txt`: no known vulnerabilities after RT-06.
 
 ## Not measured
@@ -95,7 +96,7 @@ brain (it is the user's own).
   (flagging, prompt, cleaning, UNTRUSTED marking) are checked, the model is not.
 - Real devices: Keychain behaviour, WatchConnectivity, the iPhone on public WiFi (plain HTTP on the LAN; anyone on the
   same network can read traffic, including the key; the app warns, see Settings).
-- Bark / alerts: `bridge/alerts.py` is not on the base branch yet; payload content without a key is not tested.
+- Bark: what the real public server and APNs do with a payload (the tests check what the Bridge sends).
 - uvicorn's own console tracebacks (outside `bridge.log`).
 - Memory use is measured as bytes pulled from the socket, not process RSS.
 - Backups copied outside BACKUP_DIR, and OS copies (Time Machine, File History).

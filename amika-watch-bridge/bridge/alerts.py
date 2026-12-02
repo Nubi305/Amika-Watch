@@ -33,7 +33,6 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Literal, Optional
-from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -198,7 +197,15 @@ def new_iv(mode: str) -> str:
 
 
 def is_public_bark(server: str) -> bool:
-    return (urlparse(server).hostname or "").lower() == "api.day.app"
+    """True for the public api.day.app however it is spelled, judged by the host httpx will actually dial (IDNA
+    applied, lower case, no trailing dot): RT-15, before, "https://api.day.app." or ideographic dots counted as
+    self-hosted and got the content in clear. A server whose host cannot be read counts as public (fail safe)."""
+    try:
+        host = httpx.URL(server.strip()).host
+    except (httpx.InvalidURL, ValueError, UnicodeError):
+        return True
+    host = host.lower().rstrip(".")
+    return host == "api.day.app" or not host or "%" in host
 
 
 class BarkChannel:

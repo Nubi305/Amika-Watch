@@ -583,6 +583,8 @@ extension PhoneModel {
         wipeLite()
         ideaRelay.wipe()
         await HourlyClipRenderer.shared.wipe()  // Library/Sounds and its pending notifications
+        await AmikaNotifications.shared.wipe()  // alert notifications and the pending Look
+        AlertsFetcher.shared.wipe()  // the alerts cursor (AmikaNotifications.wipe does it too; harmless twice)
         PetStore.clear()
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
