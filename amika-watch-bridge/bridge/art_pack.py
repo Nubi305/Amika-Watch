@@ -11,10 +11,14 @@ is served only whole: its manifest.json must be amika-alive/1 for that target, a
 patches, sequence frames) must be a plain PNG name present in the folder, a regular file inside it (a symlink out of
 the folder is refused). Names are never taken from the request: a file is served only if the manifest lists it.
 
-`version` is a SHA-256 over every target's file hashes: the iPhone downloads again only when it changes. Like every
-route, both need the key; the LAN-only guard (bridge/ops.py) applies to them as to the rest. Logs carry counts and
-error kinds only: never a target, a file name, a size or the folder (bridge/logging_setup.py also strips them from
-request paths). Responses are `Cache-Control: no-store`.
+`version` is a SHA-256 over every target's file hashes: the iPhone downloads again only when it changes. A file's
+hash is kept by (path, modification time, size, inode), so a request reads and hashes only what changed since the
+last one; the handlers are plain functions, so the file work runs off the event loop.
+
+Like every route, both need the key. They are also LAN/tailnet only whatever BRIDGE_LAN_ONLY says: the art is
+private, so each route checks the caller itself (ops.is_local_client) and answers 403 `public_ip` to anyone else.
+Logs carry counts and error kinds only: never a target, a file name, a size or the folder (bridge/logging_setup.py
+also strips them from request paths). Responses are `Cache-Control: no-store`.
 """
 from __future__ import annotations
 
@@ -25,10 +29,11 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 
-from .logging_setup import log_event
+from .logging_setup import hash_ip, log_event
+from .ops import is_local_client
 
 SCHEMA = "amika-art-pack/1"
 ALIVE_SCHEMA = "amika-alive/1"
@@ -93,17 +98,43 @@ def _named_files(manifest: dict) -> list[str] | None:
     return out
 
 
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+# A file's hash by path, kept while its (mtime, size, inode) stay the same. Bounded: one pack is at most 8 targets of
+# 256 files; anything past that is a folder that keeps changing, and the cache starts over.
+_HASHES: dict[str, tuple[tuple[int, int, int], str]] = {}
+_HASHES_MAX = 4096
+
+
+def clear_cache() -> None:
+    _HASHES.clear()
+
+
 def _file(folder: Path, name: str) -> PackFile | None:
     path = folder / name
     try:
         if path.is_symlink() or not path.is_file() or path.resolve().parent != folder.resolve():
             return None
+        stat = path.stat()
+        if not stat.st_size or stat.st_size > MAX_FILE_BYTES:  # the apps refuse an empty file
+            return None
+        key = (stat.st_mtime_ns, stat.st_size, stat.st_ino)
+        kept = _HASHES.get(str(path))
+        if kept is not None and kept[0] == key:
+            return PackFile(name, path, kept[1], stat.st_size)
         data = path.read_bytes()
     except OSError:
         return None
-    if not data or len(data) > MAX_FILE_BYTES:  # the apps refuse an empty file
+    if not data or len(data) > MAX_FILE_BYTES:
         return None
-    return PackFile(name, path, hashlib.sha256(data).hexdigest(), len(data))
+    digest = _sha256(data)
+    if len(data) == stat.st_size:  # a file caught mid-write is hashed as read and not remembered
+        if len(_HASHES) >= _HASHES_MAX:
+            _HASHES.clear()
+        _HASHES[str(path)] = (key, digest)
+    return PackFile(name, path, digest, len(data))
 
 
 def load_target(folder: Path, target: str) -> PackTarget | None:
@@ -175,8 +206,20 @@ def register(app: FastAPI, ctx) -> None:
                   event="art_pack", status=status, error_kind=kind)
         return JSONResponse({"error": kind}, status_code=status, headers=NO_STORE)
 
+    def refused(request: Request) -> JSONResponse | None:
+        """The art never leaves the LAN or the tailnet, with BRIDGE_LAN_ONLY on or off."""
+        if is_local_client(request.scope):
+            return None
+        client = request.scope.get("client")
+        log_event(ctx.logger, "art_pack", logging.WARNING, event="art_pack", status=403, error_kind="public_ip",
+                  ip_hash=hash_ip(client[0] if client else None))
+        return JSONResponse({"error": "forbidden"}, status_code=403, headers=NO_STORE)
+
+    # Plain functions: FastAPI runs them in its thread pool, so reading and hashing files never blocks the event loop.
     @app.get("/art/manifest", dependencies=ctx.authed)
-    async def art_manifest():
+    def art_manifest(request: Request):
+        if (no := refused(request)) is not None:
+            return no
         targets = scan(root())
         if not targets:
             return error(404, "no_art_pack")
@@ -186,7 +229,9 @@ def register(app: FastAPI, ctx) -> None:
         return JSONResponse(body, headers=NO_STORE)
 
     @app.get("/art/file/{target}/{name}", dependencies=ctx.authed)
-    async def art_file(target: str, name: str):
+    def art_file(target: str, name: str, request: Request):
+        if (no := refused(request)) is not None:
+            return no
         if target not in TARGETS or not (name == MANIFEST or valid_name(name)):
             return error(404, "not_found")
         targets = scan(root())
@@ -199,6 +244,8 @@ def register(app: FastAPI, ctx) -> None:
         try:
             data = f.path.read_bytes()
         except OSError:
+            return error(404, "not_found")
+        if len(data) != f.size:  # rewritten since it was listed: the next index has it
             return error(404, "not_found")
         kind = "application/json" if name == MANIFEST else "image/png"
         return Response(content=data, media_type=kind, headers=NO_STORE)

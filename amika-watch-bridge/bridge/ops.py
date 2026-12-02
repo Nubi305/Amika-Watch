@@ -75,6 +75,15 @@ def _is_ip(host: str | None) -> bool:
     return True
 
 
+def is_local_client(scope: Scope) -> bool:
+    """The LAN guard's own test, for a route that must hold it even when BRIDGE_LAN_ONLY is off (bridge/art_pack.py):
+    the caller's address is local or on the tailnet, and a proxy header does not come with a client that is not an
+    address (RT-04)."""
+    client = scope.get("client")
+    host = client[0] if client else None
+    return is_local_address(host) and not (_forwarded(scope) and not _is_ip(host))
+
+
 class LanOnlyMiddleware:
     """Threat 1: refuses a client from a public address before anything else runs (so before the key check, and it
     never counts toward an IP block). Behind a local proxy uvicorn takes the client from X-Forwarded-For; a value

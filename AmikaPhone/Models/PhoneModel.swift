@@ -698,6 +698,7 @@ extension PhoneModel {
         await AmikaNotifications.shared.wipe()  // alert notifications and the pending Look
         AlertsFetcher.shared.wipe()  // the alerts cursor (AmikaNotifications.wipe does it too; harmless twice)
         PetStore.clear()
+        ArtPackSync.shared.deleteAll()  // her art from the PC, here and on the Watch (DeleteAll.Store.artPack)
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()

@@ -5,9 +5,12 @@
 // target and the target that suits the paired Watch's screen (the Watch says which in art_pack_hello), only the files
 // whose hash changed, checks each SHA-256, and switches to the new pack only when it is whole (AmikaCore
 // ArtPackStore, which protects every folder and file as it makes them). A failed download, or no pack on the PC
-// (404 no_art_pack), discards staged files and keeps what is kept. Then it sends the Watch its target with
-// transferFile. Delete All removes it here and on the Watch, stops a download in flight, and the pack downloads again
-// at the next successful health check (not at the Watch's hello right after).
+// (404 no_art_pack), discards staged files. One "no pack" keeps the kept art (the art tools may be rewriting the
+// folder); two health checks in a row saying so remove it here and on the Watch (ArtPackAbsence): art taken off the
+// PC does not stay on the devices. Then it sends the Watch its target with transferFile. Removing (Delete All, or
+// Remove Downloaded Art) deletes it here, stops a download in flight, and owes the Watch an art_pack_delete until the
+// Watch says it keeps none (ArtPackDeleteRelay): sent now if WatchConnectivity is activated, else on activation, and
+// again whenever the Watch still reports a version. The pack downloads again at the next successful health check.
 // Nothing about the files (names, sizes) is logged.
 import Foundation
 import Observation
@@ -38,6 +41,18 @@ final class ArtPackSync {
 
     private static let watchTargetsKey = "amika.artPack.watchTargets"
     private static let watchVersionKey = "amika.artPack.watchVersion"
+    private static let relayKey = "amika.artPack.deleteRelay"
+    private static let absenceKey = "amika.artPack.absence"
+
+    /// The delete owed to the Watch; kept across launches.
+    private var relay = ArtPackDeleteRelay() {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(relay), forKey: Self.relayKey) }
+    }
+
+    /// How many health checks in a row found no pack on the PC; kept across launches.
+    private var absence = ArtPackAbsence() {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(absence), forKey: Self.absenceKey) }
+    }
 
     /// The paired Watch's targets, nearest to its screen first (from its hello).
     private var watchTargets: [String] {
@@ -52,6 +67,13 @@ final class ArtPackSync {
     }
 
     private init() {
+        let defaults = UserDefaults.standard
+        if let data = defaults.data(forKey: Self.relayKey), let kept = try? JSONDecoder().decode(ArtPackDeleteRelay.self, from: data) {
+            relay = kept
+        }
+        if let data = defaults.data(forKey: Self.absenceKey), let kept = try? JSONDecoder().decode(ArtPackAbsence.self, from: data) {
+            absence = kept
+        }
         keptTargets = Self.kept()
         onDisk = ArtPackFiles.store?.hasFiles ?? false
     }
@@ -79,10 +101,17 @@ final class ArtPackSync {
         do {
             guard let index = try await client.artIndex() else {
                 store.discardStaging()
-                lastProblem = nil  // no pack on the PC: keep what is here (Delete All removes it)
-                sendWatchIfNeeded()
+                lastProblem = nil
+                // No pack on the PC. Once: keep what is here. Twice in a row: it was taken off the PC, so it goes
+                // from this iPhone and the Watch too.
+                if absence.answered(hasPack: false) == .remove {
+                    if store.hasFiles || watchVersion != nil { deleteAll() }
+                } else {
+                    sendWatchIfNeeded()
+                }
                 return
             }
+            _ = absence.answered(hasPack: true)
             let plan = ArtPackPlan.targets(in: index, watchTargets: watchTargets)
             let wanted = [plan.phone, plan.watch].compactMap { $0 }
             let installed = store.installed()
@@ -116,6 +145,11 @@ final class ArtPackSync {
         guard case .hello(let targets, let version) = wire else { return }
         watchTargets = targets
         watchVersion = version
+        if relay.hello(watchVersion: version) == .sendDeleteAgain {
+            watchVersion = nil  // what it keeps is on its way out
+            sendDeleteIfOwed()
+            return
+        }
         let installed = ArtPackFiles.store?.installed()
         if !targets.isEmpty, !targets.contains(where: { installed?.targets[$0] != nil }), let bridge = client?() {
             Task { await self.sync(client: bridge) }
@@ -128,7 +162,7 @@ final class ArtPackSync {
     /// is still on its way.
     func sendWatchIfNeeded() {
         let session = WCSession.default
-        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
+        guard relay.maySendArt, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
               let store = ArtPackFiles.store, let installed = store.installed(), watchVersion != installed.version,
               let target = watchTargets.first(where: { installed.targets[$0] != nil }),
               let files = installed.targets[target]?.files else { return }
@@ -144,18 +178,33 @@ final class ArtPackSync {
         }
     }
 
-    /// Delete All: the pack on this iPhone and on the Watch. It downloads again at the next connection.
+    /// WatchConnectivity activated: a delete owed to the Watch goes now; otherwise the Watch gets its art if it lacks it.
+    func sessionActivated() {
+        sendDeleteIfOwed()
+        sendWatchIfNeeded()
+    }
+
+    /// Queues art_pack_delete for the Watch while one is owed and the session can take it. One copy in the queue is
+    /// enough: transferUserInfo keeps it until the Watch app next runs.
+    private func sendDeleteIfOwed() {
+        let session = WCSession.default
+        guard relay.shouldSend(activated: session.activationState == .activated) else { return }
+        let queued = session.outstandingUserInfoTransfers.contains { ArtPackWire(dictionary: $0.userInfo) == .delete }
+        if !queued { session.transferUserInfo(ArtPackWire.delete.dictionary()) }
+    }
+
+    /// Delete All, Remove Downloaded Art, or the pack left the PC: the art goes from this iPhone and from the Watch.
+    /// It downloads again at the next successful health check if the PC still has it.
     func deleteAll() {
         generation += 1
         waitForNextConnection = true
+        relay.deleted()
         let session = WCSession.default
         for transfer in session.outstandingFileTransfers where ArtPackWire(dictionary: transfer.file.metadata ?? [:]) != nil {
             transfer.cancel()
         }
         ArtPackFiles.deleteAll()
-        if session.activationState == .activated {
-            session.transferUserInfo(ArtPackWire.delete.dictionary())
-        }
+        sendDeleteIfOwed()
         watchVersion = nil
         changed()
     }
@@ -168,8 +217,8 @@ final class ArtPackSync {
     }
 }
 
-/// Settings: where Amika's art comes from, and removing whatever of the pack is on disk (until the app has a Delete
-/// All).
+/// Settings: where Amika's art comes from, and removing only the art (whatever of the pack is on disk, and the
+/// Watch's copy). Delete All My Amika Data removes it too.
 struct ArtPackRow: View {
     @State private var sync = ArtPackSync.shared
     @State private var confirm = false

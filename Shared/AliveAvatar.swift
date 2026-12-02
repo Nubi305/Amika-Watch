@@ -121,11 +121,11 @@ struct AliveFace: View {
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let alive = (box ?? ownBox).frame(at: context.date, state: state, conditions: conditions)
             ZStack {
-                // Emotion change: the old look fades out under the new one (AliveFrame.outgoing, 0.25 s).
+                // Emotion change: the old look stays whole under the new one while it fades in (AliveFrame.outgoing,
+                // 0.25 s). Fading both would leave her a quarter see-through half way (re-review r2).
                 if let old = alive.outgoing {
                     AmikaDrawing(state: old.state, frame: Self.petFrame(old, state: old.state, date: context.date),
                                  dimmed: luminanceReduced, alive: old)
-                        .opacity(1 - old.transition)
                 }
                 AmikaDrawing(state: state, frame: Self.petFrame(alive, state: state, date: context.date), dimmed: luminanceReduced, alive: alive)
                     .opacity(alive.incomingOpacity)
@@ -169,7 +169,7 @@ struct AliveSpritePlayer: View {
             // Base, then the patches (eyes, brows, mouth, blush); breath and sway around the manifest's pivot.
             ZStack(alignment: .topLeading) {
                 if let old = alive.outgoing {
-                    AliveComposite(art: art, frame: old, size: size).opacity(1 - old.transition)
+                    AliveComposite(art: art, frame: old, size: size)
                 }
                 AliveComposite(art: art, frame: alive, size: size).opacity(alive.incomingOpacity)
             }

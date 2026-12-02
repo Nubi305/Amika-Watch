@@ -24,7 +24,7 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
 - **Sways**: two slow sines, at most 1.2 degrees, around her chin.
 - **Gaze**: small saccades while idle; up while thinking; at you while listening.
 - **Emotion change**: a 0.25 s crossfade between the two looks: the players draw the old look
-  (`AliveFrame.outgoing`, with the same breath, sway and gaze) under the new one and fade it out.
+  (`AliveFrame.outgoing`, with the same breath, sway and gaze) whole under the new one, which fades in over it (fading both would leave her partly see-through half way). On a device: not measured.
 - **Mouth**: from her voice (below); without an analysed voice while she talks, a gentle flap.
 - **Calm**: Reduce Motion, Always On (wrist down) and Low Power hold her still. Under Low Power the mouth still
   follows her voice (it tells you she is speaking; on a device: not measured, since the player is paused unless it
@@ -107,30 +107,45 @@ art tools made on your PC, and the apps download it at run time.
   target) and every file the manifest names, each with its SHA-256 and size, plus a pack `version` (a SHA-256 over
   all of them). `GET /art/file/{target}/{name}` serves a file only if that manifest lists it. A symlink out of the
   folder, a missing or empty file, a bad name or more than 256 files (manifest included, the apps' limit) leaves the
-  whole target out. No pack: 404 `no_art_pack` (not counted as an error on /debug). Both need the key and the
-  LAN-only guard applies (with `BRIDGE_LAN_ONLY` off, it does not). The Bridge's log has counts only; `/art/file/`
-  paths, however spelled, are logged as `/art/file/{target}/{name}`. Started as `uvicorn main:app`, pass
+  whole target out. No pack: 404 `no_art_pack` (not counted as an error on /debug). Both need the key. Both are LAN and
+  tailnet only whatever `BRIDGE_LAN_ONLY` says: each route checks the caller itself and answers 403 to a public
+  address (tested with the guard off). A file's hash is kept by path, modification time, size and inode, so a
+  request hashes only what changed, and the file work runs off the event loop. The Bridge's log has counts only;
+  `/art/file/` paths, however spelled (doubled slashes, upper case), are logged as `/art/file/{target}/{name}`. Started as `uvicorn main:app`, pass
   `--no-access-log`: uvicorn's own access log prints paths (`python main.py` does not).
 - **iPhone** (`ArtPackSync`): after every successful health check (at launch and every 5 minutes), it reads the
   index. When the version changed, it downloads the `phone` target and the target nearest the paired Watch's screen
   (the Watch says which), only files whose hash changed. It checks each SHA-256 and switches to the new pack only
   when it is whole (AmikaCore `ArtPackStore`). Then it sends the Watch its target with `transferFile`. A failed
-  download discards its staged files; with no pack on the PC (404) it discards them too and keeps what it has.
+  download discards its staged files. No pack on the PC (404): the first time it keeps what it has (the art tools
+  may be rewriting the folder); when two health checks in a row say so, the art is removed from the iPhone and the
+  Watch (`ArtPackAbsence`), so art taken off the PC does not stay on the devices. A Bridge that does not answer
+  changes nothing.
 - **Watch** (`ArtPackReceiver`): it tells the iPhone its targets and kept version (`art_pack_hello`). It keeps each
-  file only when its hash matches and switches when its target is whole.
+  file only when its hash matches and switches when its target is whole. Staged files of a transfer nobody finished
+  are discarded after an hour.
 - **On disk**: `Library/Application Support/ArtPack` in the App Group container, so the widgets and the complication
   can draw her stills. When the group is not provisioned, the app's own Application Support is used and the widgets
-  keep the drawn face. The store protects the folder before it writes anything, then every folder and file as it
-  makes them, staged files included: excluded from backup, protected until first unlock (tested with a hook that
-  records each item; that iOS honours the flags: Apple's documented behaviour, not measured).
-- **Delete All**: `ArtPackSync.deleteAll()` removes the pack on the iPhone (a download in flight stops and keeps
-  nothing) and sends `art_pack_delete` to the Watch, which removes its copy. The pack downloads again at the next
-  successful health check, not at the Watch's hello right after. Neither app has a Delete All screen yet
-  (the per-feature wipes say "not wired"), so Settings > Amika has **Remove Downloaded Art**, which calls it. It
-  shows whenever anything of the pack is on disk, an unfinished download included.
+  keep the drawn face. The store makes every folder on the way itself (on a fresh install
+  nothing has made `Library/Application Support` yet; tested from an empty folder) and hands each one, then every
+  folder and file under it, staged files included, to the protect hook before any file is written. The pack's own
+  folder and everything in it are excluded from backup and protected until first unlock; a parent folder the store
+  had to make gets the file protection only, because other things are kept there (tested with a hook that records
+  each item; that iOS honours the flags: Apple's documented behaviour, not measured).
+- **Delete All**: Delete All My Amika Data removes the art on both devices (`PhoneModel.wipeThisPhone` calls
+  `ArtPackSync.deleteAll()`, the Watch's wipe calls `ArtPackReceiver.deleteAll()`; the art pack is a listed store in
+  `DeleteAll.Store`, and a test fails if either call goes). Settings > Amika > **Remove Downloaded Art** removes only
+  the art; it shows whenever anything of the pack is on disk, an unfinished download included. Either way a download
+  in flight stops and keeps nothing, and the iPhone owes the Watch an `art_pack_delete` until the Watch says it keeps
+  none (`ArtPackDeleteRelay`, kept across launches): sent at once when WatchConnectivity is activated, otherwise on
+  activation, and again whenever the Watch still reports a version; no art is sent to the Watch while it is owed.
+  Delete All keeps the Bridge address and key, so if the PC still has the pack it downloads again at the next
+  successful health check (within about 5 minutes), not at the Watch's hello right after.
 - **Tested** on Linux: the Bridge routes (`tests/test_art_pack.py`, placeholder PNGs made at test time) and the plain
   logic (`ArtPackTests.swift`: index checks, which files to fetch, the hashes against the standard's vectors,
-  staging, whole-pack switching, delete, the Watch messages).
+  staging, whole-pack switching, delete, the Watch messages, a fresh install with no parent folders, the owed
+  delete, the two-in-a-row "no pack" rule). The app-side wiring of these (`ArtPackSync`, `ArtPackReceiver`) is
+  read and parsed here, not compiled: the macOS CI is its check.
 - **Not measured**: a download over Wi-Fi or Tailscale; WatchConnectivity file transfer time to a real Watch; the
   widget and complication drawing the pack's stills on a device; memory for the 1024 px phone target in a widget.
   CI has no pack, so CI shows the drawn face, as before.

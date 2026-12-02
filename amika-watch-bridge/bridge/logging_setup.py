@@ -38,11 +38,11 @@ REDACTED_PATH_PREFIXES = ("/art/file/",)
 
 def log_path(path):
     """A request path as it may be logged: the art pack's file routes lose their target and file name, however the
-    path is spelled (doubled or trailing slashes)."""
+    path is spelled (doubled or trailing slashes, upper case)."""
     if isinstance(path, str):
         squeezed = re.sub(r"/+", "/", path)
         for prefix in REDACTED_PATH_PREFIXES:
-            if squeezed.startswith(prefix):
+            if squeezed.lower().startswith(prefix):
                 return prefix + "{target}/{name}"
     return path
 

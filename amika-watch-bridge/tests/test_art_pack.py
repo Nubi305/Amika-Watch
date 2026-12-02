@@ -7,11 +7,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import struct
 import zlib
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
 from bridge import art_pack
 from conftest import read_log
@@ -229,3 +231,79 @@ def test_odd_art_paths_are_redacted_too():
                  "/art/file/phone/x.png/"]:
         assert "eyes_closed" not in log_path(path) and "x.png" not in log_path(path), path
     assert log_path("/health") == "/health"
+
+
+# --- re-review v15-alive-r2 ---
+
+def test_never_served_to_a_public_address_even_with_the_lan_guard_off(make_client, pack, auth):
+    """The art is private: the routes check the caller themselves, so BRIDGE_LAN_ONLY=off (features=[] here: no
+    LanOnlyMiddleware at all) does not open them. LAN and tailnet callers are served."""
+    app = make(make_client, pack).app
+    for path in ["/art/manifest", "/art/file/phone/base.png"]:
+        assert TestClient(app, client=("8.8.8.8", 50000)).get(path, headers=auth).status_code == 403, path
+        assert TestClient(app, client=("192.168.1.50", 50000)).get(path, headers=auth).status_code == 200, path
+        assert TestClient(app, client=("100.101.102.103", 50000)).get(path, headers=auth).status_code == 200, path
+    # A proxy header whose client is not an address (RT-04) is refused as the guard refuses it.
+    forged = TestClient(app, client=("not-an-ip", 1)).get("/art/manifest", headers={**auth, "X-Forwarded-For": "x"})
+    assert forged.status_code == 403
+    assert TestClient(app, client=("8.8.8.8", 50000)).get("/art/manifest").status_code in (401, 403)  # no key either
+
+
+def test_a_public_refusal_logs_no_name(make_client, pack, auth, log_dir):
+    app = make(make_client, pack).app
+    TestClient(app, client=("8.8.8.8", 50000)).get("/art/file/phone/eyes_closed.png", headers=auth)
+    text = read_log(log_dir)
+    assert "public_ip" in text and "eyes_closed" not in text and "8.8.8.8" not in text
+
+
+def test_unchanged_files_are_not_hashed_again(make_client, pack, auth, monkeypatch):
+    """scan() ran a SHA-256 over the whole pack on every request. Hashes are now kept by (path, mtime, size, inode)."""
+    art_pack.clear_cache()
+    hashed: list[str] = []
+    real = art_pack._sha256
+    monkeypatch.setattr(art_pack, "_sha256", lambda data: (hashed.append("x"), real(data))[1])
+    client = make(make_client, pack)
+    first = client.get("/art/manifest", headers=auth).json()
+    total = sum(len(t["files"]) for t in first["targets"].values())
+    assert len(hashed) == total
+    assert client.get("/art/manifest", headers=auth).json() == first
+    assert client.get("/art/file/phone/base.png", headers=auth).status_code == 200
+    assert len(hashed) == total  # nothing read again to hash
+    # One file changes (size and time): only it is hashed again, and the version moves.
+    changed = pack / "layers" / "phone" / "base.png"
+    changed.write_bytes(png(128, 128, rgba=(1, 2, 3, 255)) + b"")
+    os.utime(changed, ns=(1, 1))
+    second = client.get("/art/manifest", headers=auth).json()
+    assert len(hashed) == total + 1
+    assert second["version"] != first["version"]
+    served = client.get("/art/file/phone/base.png", headers=auth).content
+    entry = next(f for f in second["targets"]["phone"]["files"] if f["name"] == "base.png")
+    assert hashlib.sha256(served).hexdigest() == entry["sha256"] and len(served) == entry["bytes"]
+
+
+def test_a_file_that_changed_since_the_index_is_never_served_under_the_old_hash(make_client, pack, auth):
+    """Same size, same mtime, new content cannot be told apart by the cache; a different size or time is, and the
+    bytes served always match the hash the index now gives."""
+    art_pack.clear_cache()
+    client = make(make_client, pack)
+    client.get("/art/manifest", headers=auth)
+    f = pack / "layers" / "phone" / "eyes_closed.png"
+    f.write_bytes(f.read_bytes() + b"\x00")
+    index = client.get("/art/manifest", headers=auth).json()
+    entry = next(x for x in index["targets"]["phone"]["files"] if x["name"] == "eyes_closed.png")
+    assert hashlib.sha256(client.get("/art/file/phone/eyes_closed.png", headers=auth).content).hexdigest() == entry["sha256"]
+
+
+def test_no_pack_is_not_an_error_on_debug(make_client, tmp_path, auth):
+    client = make_client()
+    client.app.state.ctx.state["art_pack_dir"] = tmp_path / "none"
+    for _ in range(3):
+        assert client.get("/art/manifest", headers=auth).status_code == 404
+    debug = client.get("/debug", headers=auth).json()
+    assert debug.get("last_error_kind") is None and debug.get("errors_24h") == 0
+
+
+def test_art_paths_are_redacted_whatever_their_case():
+    from bridge.logging_setup import log_path
+    for path in ["/ART/file/phone/eyes_closed.png", "/Art/File/phone/eyes_closed.png", "/art/FILE/phone/eyes_closed.png"]:
+        assert "eyes_closed" not in log_path(path), path

@@ -15,6 +15,8 @@ enum ArtPackReceiver {
     /// reaches the iPhone app whenever it next runs.
     @MainActor
     static func hello() {
+        // A transfer the iPhone cancelled half way (a delete, a newer pack) leaves staged files nobody will finish.
+        ArtPackFiles.store?.discardStaging(olderThan: 3600)
         guard WCSession.default.activationState == .activated else { return }
         let wire = ArtPackWire.hello(targets: AliveArt.targets, version: ArtPackFiles.store?.installed()?.version)
         WCSession.default.transferUserInfo(wire.dictionary())
@@ -48,7 +50,8 @@ enum ArtPackReceiver {
         hello()
     }
 
-    /// Delete All from the iPhone.
+    /// The iPhone removed the art (art_pack_delete), or Delete All on this Watch (WatchViewModel.wipeThisWatch). The
+    /// hello that follows tells the iPhone the Watch keeps none, which is what stops it sending the delete again.
     @MainActor
     static func deleteAll() {
         ArtPackFiles.deleteAll()

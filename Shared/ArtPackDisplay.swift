@@ -33,16 +33,25 @@ enum ArtPackFiles {
             .appendingPathComponent("ArtPack", isDirectory: true)
     }
 
-    /// The store, protecting root and every folder and file as it is created (staged files included).
-    static var store: ArtPackStore? { root.map { ArtPackStore(root: $0, protect: { protect($0) }) } }
+    /// The store, protecting every folder and file as it is created (staged files included). On a fresh install it
+    /// also makes the folders above root ("Library/Application Support"); those get file protection but stay in
+    /// backups, because other things live there (ArtPackStore.holdsArt).
+    static var store: ArtPackStore? {
+        root.map { root -> ArtPackStore in
+            let own = ArtPackStore(root: root)
+            return ArtPackStore(root: root, protect: { protect($0, holdsArt: own.holdsArt($0)) })
+        }
+    }
 
     /// One item of the pack: excluded from backup (it downloads again from the PC) and readable only after the first
     /// unlock. The store calls it for root before anything is written, then for each folder and file it makes.
-    static func protect(_ url: URL) {
-        var item = url
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try? item.setResourceValues(values)
+    static func protect(_ url: URL, holdsArt: Bool = true) {
+        if holdsArt {
+            var item = url
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? item.setResourceValues(values)
+        }
         #if os(iOS) || os(watchOS)
         try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
                                                ofItemAtPath: url.path)

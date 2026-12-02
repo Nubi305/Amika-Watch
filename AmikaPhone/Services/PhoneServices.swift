@@ -96,6 +96,7 @@ extension PhoneConnectivityManager: WCSessionDelegate {
         Task { @MainActor in
             self.reachability(reachable)
             if activated, let pending = self.pendingDeleteAll { self.sendDeleteAll(pending) }
+            if activated { ArtPackSync.shared.sessionActivated() }  // an art delete owed to the Watch goes now
         }
     }
 

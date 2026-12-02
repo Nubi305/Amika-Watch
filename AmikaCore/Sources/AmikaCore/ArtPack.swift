@@ -192,20 +192,31 @@ public struct ArtPackStore: Sendable {
         return manifest
     }
 
-    /// Makes `folder` (and its parents up to root) and protects each one made, root first.
+    /// Makes `folder` and every folder missing on the way to it, outermost first, and hands each one made to the
+    /// protect hook. That includes folders above root: on a fresh install nothing has made the container's
+    /// "Library/Application Support" yet (re-review r2 B1). The hook decides what a folder needs: `holdsArt` tells it
+    /// which ones are ours.
     private func makeFolder(_ folder: URL) throws {
         let fm = FileManager.default
         var missing: [URL] = []
         var url = folder.standardizedFileURL
-        let top = root.standardizedFileURL.deletingLastPathComponent().path
-        while !fm.fileExists(atPath: url.path), url.path != top, url.path != "/" {
+        while !fm.fileExists(atPath: url.path), url.path != "/", !url.path.isEmpty {
             missing.append(url)
-            url = url.deletingLastPathComponent()
+            url = url.deletingLastPathComponent().standardizedFileURL
         }
         for dir in missing.reversed() {
-            try fm.createDirectory(at: dir, withIntermediateDirectories: false)
+            // "With intermediates" only so that a folder another thread made meanwhile is not an error.
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
             protect(dir)
         }
+    }
+
+    /// True for root and everything under it: the items that hold her art (the apps exclude exactly these from
+    /// backup; a parent folder the store had to make holds other things too and stays in backups).
+    public func holdsArt(_ url: URL) -> Bool {
+        let base = root.standardizedFileURL.path
+        let path = url.standardizedFileURL.path
+        return path == base || path.hasPrefix(base.hasSuffix("/") ? base : base + "/")
     }
 
     /// Root exists and is protected (again after Delete All). Called before every write.
@@ -228,6 +239,24 @@ public struct ArtPackStore: Sendable {
     public func discardStaging() {
         try? FileManager.default.removeItem(at: root.appendingPathComponent("staging", isDirectory: true))
         try? FileManager.default.removeItem(at: next)
+    }
+
+    /// Staged downloads nobody finished within `age` seconds go (the Watch: a transfer cancelled half way). A
+    /// download under way keeps touching its folder, so it stays.
+    public func discardStaging(olderThan age: TimeInterval, now: Date = Date()) {
+        let fm = FileManager.default
+        let staging = root.appendingPathComponent("staging", isDirectory: true)
+        for name in (try? fm.contentsOfDirectory(atPath: staging.path)) ?? [] {
+            let folder = staging.appendingPathComponent(name, isDirectory: true)
+            var newest = (try? fm.attributesOfItem(atPath: folder.path))?[.modificationDate] as? Date ?? .distantPast
+            if let items = fm.enumerator(atPath: folder.path) {
+                for case let item as String in items {
+                    let at = (try? fm.attributesOfItem(atPath: folder.appendingPathComponent(item).path))?[.modificationDate] as? Date
+                    if let at, at > newest { newest = at }
+                }
+            }
+            if now.timeIntervalSince(newest) > age { try? fm.removeItem(at: folder) }
+        }
     }
 
     /// Keeps one downloaded or received file for `version` after checking its name and SHA-256.
@@ -304,6 +333,69 @@ public struct ArtPackStore: Sendable {
     public func deleteAll() {
         try? FileManager.default.removeItem(at: root)
     }
+}
+
+// MARK: - deleting on the Watch, and a pack that left the PC
+
+/// The iPhone owes the Watch an `art_pack_delete` from the moment the art is removed until the Watch says it keeps
+/// none. WatchConnectivity may not be activated at that moment, and a queued message can be cancelled (Delete All
+/// cancels everything on its way), so the iPhone keeps this (Codable: it survives the app closing) and sends the
+/// delete again on activation and whenever the Watch still reports a version. While it is owed the Watch is sent no
+/// art: a late delete would only remove it again.
+public struct ArtPackDeleteRelay: Codable, Sendable, Equatable {
+    public private(set) var owed = false
+
+    public init() {}
+
+    public enum Hello: Sendable, Equatable {
+        /// Nothing owed (any more): carry on as usual.
+        case settled
+        /// The Watch still keeps art that was deleted here: send `art_pack_delete` again.
+        case sendDeleteAgain
+    }
+
+    /// The art was removed on the iPhone.
+    public mutating func deleted() { owed = true }
+
+    /// Whether to send the delete now (after `deleted()`, and each time the session activates).
+    public func shouldSend(activated: Bool) -> Bool { owed && activated }
+
+    /// The Watch said hello with the version it keeps.
+    public mutating func hello(watchVersion: String?) -> Hello {
+        guard owed else { return .settled }
+        if watchVersion == nil {
+            owed = false
+            return .settled
+        }
+        return .sendDeleteAgain
+    }
+
+    public var maySendArt: Bool { !owed }
+}
+
+/// What a "no pack on the PC" answer (404 `no_art_pack`) means for the art already downloaded. One such answer can be
+/// the art tools rewriting the folder (no target is whole for a moment); `removeAfter` in a row, from health checks
+/// minutes apart, mean the user took the art off the PC, and it goes from the iPhone and the Watch too. A Bridge that
+/// does not answer says nothing either way. Codable: the count survives the app closing.
+public struct ArtPackAbsence: Codable, Sendable, Equatable {
+    public static let removeAfter = 2
+    public private(set) var misses = 0
+
+    public init() {}
+
+    public enum Verdict: Sendable, Equatable { case keep, remove }
+
+    public mutating func answered(hasPack: Bool) -> Verdict {
+        if hasPack {
+            misses = 0
+            return .keep
+        }
+        misses = min(misses + 1, Self.removeAfter)
+        return misses >= Self.removeAfter ? .remove : .keep
+    }
+
+    /// The Bridge could not be asked (off, away from home): nothing changes.
+    public mutating func failed() {}
 }
 
 // MARK: - iPhone <-> Watch
