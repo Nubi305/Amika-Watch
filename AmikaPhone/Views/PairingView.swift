@@ -5,6 +5,9 @@ import SwiftUI
 import UIKit
 import AmikaCore
 
+/// A darker pink than the app tint, so buttons on white pass the 4.5:1 contrast check (spec 16.9).
+private let readablePink = Color(red: 0xB0 / 255, green: 0x1E / 255, blue: 0x5E / 255)
+
 struct PairingView: View {
     @Bindable var model: PhoneModel
     @State private var step: PairingStep = .scanning
@@ -46,6 +49,7 @@ struct PairingView: View {
         }
         .navigationTitle("Pair Bridge")
         .navigationBarTitleDisplayMode(.inline)
+        .tint(readablePink)
     }
 
     @ViewBuilder private var scanning: some View {
