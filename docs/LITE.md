@@ -42,6 +42,7 @@ outage replies (`fallback: true` with `error` `openamika_down` or `openamika_tim
 |---|---|---|---|---|
 | Reply, `fallback: false` | — | answered | her reply | full |
 | Reply, `fallback: true`, error `openamika_down`/`openamika_timeout` (M4) | openAmikaDown | brainDown | lite | lite |
+| Reply, `fallback: true`, error `warming` (amika-brain on a Mac, her model still reading her persona; 503 with a body) | — | answered | "I'm still waking up. Give me a minute." | unchanged (WarmingStatusTests) |
 | Reply, `fallback: true`, any other error (`stt_empty`, `empty_reply`, …) | — | answered | the Bridge's text | unchanged |
 | HTTP 503 | openAmikaDown | brainDown | lite | lite |
 | Transport error (PC asleep, off, iPhone away from home) | bridgeDown | unreachable | lite | lite |

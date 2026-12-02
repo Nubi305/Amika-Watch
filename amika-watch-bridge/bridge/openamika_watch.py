@@ -103,12 +103,13 @@ class OpenAmikaWatch:
         return bool(self.restart_cmd)
 
     async def probe(self) -> str:
-        """Asks OpenAmika now, records the answer, restarts her if due. Returns "up", "down" or "mock"."""
+        """Asks OpenAmika now, records the answer, restarts her if due. Returns "up", "down", "warming" or "mock".
+        "warming" (amika-brain: up, her model still loading) is not an outage: no restart try."""
         try:
             status = await asyncio.wait_for(self.client.health(), self.probe_timeout_s)
         except Exception:
             status = "down"
-        if status not in ("up", "mock"):
+        if status not in ("up", "mock", "warming"):
             status = "down"
         await self.observe(status)
         return status

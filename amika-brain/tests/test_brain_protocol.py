@@ -323,7 +323,7 @@ def test_wipe_while_she_answers_is_busy_unless_it_waits_or_forces(start, clients
 def test_a_web_page_cannot_reach_her(start):
     brain, url, store = start(StubMind())
     assert httpx.get(url + "/api/evo/health").json() == {"app": "amika-brain", "component": "brain", "status": "ok", "mind": "stub",
-                                                            "mind_ready": True}
+                                                            "mind_state": "ready", "mind_ready": True}
     assert httpx.get(url + "/api/evo/health", headers={"Origin": "https://evil.example"}).status_code == 403
     assert httpx.get(url + "/api/evo/health", headers={"Host": "evil.example:5202"}).status_code == 403
     assert httpx.post(url + "/api/build_f/wipe", headers={**WIPE, "Origin": "https://evil.example"},
@@ -410,14 +410,62 @@ def test_a_role_play_word_in_her_own_reply_does_not_switch_the_rule_off(start, c
     assert client.say("Are you an AI?", "t2")[1][1]["reply"] == honesty.HONEST.text and brain.honesty_fired == 1
 
 
-def test_a_talk_before_ollama_is_there_fails_at_once_and_health_says_she_is_not_ready(start, clients):
-    """What the Bridge sees while the model is not there yet: `error` then `end`, with no wait, and mind_ready false."""
+def test_without_the_warm_up_watching_a_talk_is_tried_and_fails_at_once_when_ollama_is_not_there(start, clients):
+    """No keep_warm running (a test, the measuring tool): nobody knows her state, so a Talk is tried; with Ollama not
+    there it fails at once: `error` then `end`."""
     mind = OllamaMind(Ollama(f"http://127.0.0.1:{free_port()}"), "gemma3:4b", Persona(user_name="Sam", city="Larkhaven"))
     brain, url, _store = start(mind)
-    assert httpx.get(url + "/api/evo/health").json()["mind_ready"] is False
+    assert httpx.get(url + "/api/evo/health").json()["mind_state"] == "ready"
     began = time.monotonic()
     events = clients(url).say("Hello?", "t1", keep=False)
     assert [name for name, _ in events] == ["begin", "error", "end"] and time.monotonic() - began < 2
     assert events[1][1]["message"] == "model failed: MindError" and brain.history == []
-    mind.ready = True
-    assert httpx.get(url + "/api/evo/health").json()["mind_ready"] is True
+
+
+def test_a_talk_while_she_is_warming_is_answered_at_once_and_never_waits_behind_the_read(start, clients, fake_ollama):
+    """The first evening on an Intel Mac (lead, run 46991146148): Ollama arrived after her brain and reading her persona
+    takes about 100 s. Talks then must not each wait behind that read: her brain answers each at once with the error
+    "warming" (and the seconds so far), and health says so. Once warm, the turn's beginning is the warm-up's."""
+    fake_ollama.models.append("gemma3:4b")
+    fake_ollama.warm_s = 1.5
+    mind = OllamaMind(Ollama(fake_ollama.url), "gemma3:4b", Persona(user_name="Sam", city="Larkhaven"))
+    stop = threading.Event()
+    threading.Thread(target=mind.keep_warm, args=(stop,), kwargs={"retry_s": 0.05, "watch_s": 0.05}, daemon=True).start()
+    try:
+        brain, url, _store = start(mind)
+        deadline = time.monotonic() + 5
+        while mind.state != "warming" and time.monotonic() < deadline:
+            time.sleep(0.01)
+        health = httpx.get(url + "/api/evo/health").json()
+        assert (health["mind_state"], health["mind_ready"]) == ("warming", False) and health["warming_s"] >= 0
+        client = clients(url)
+        for n in range(3):                                    # three Talks in a row, as mac-setup sent them
+            began = time.monotonic()
+            events = client.say("Hello?", f"t{n}", keep=False)
+            assert [name for name, _ in events] == ["begin", "error", "end"] and time.monotonic() - began < 0.5
+            assert events[1][1]["message"] == "warming" and events[1][1]["warming_s"] >= 0
+        assert brain.history == [] and fake_ollama.chats == []  # nothing went to the model
+        deadline = time.monotonic() + 5
+        while not httpx.get(url + "/api/evo/health").json()["mind_ready"] and time.monotonic() < deadline:
+            time.sleep(0.05)
+        health = httpx.get(url + "/api/evo/health").json()
+        assert health["mind_state"] == "ready" and "warming_s" not in health
+        assert health["persona_read"]["tokens"] == 880 and health["persona_read"]["read_s"] == pytest.approx(1.5, abs=0.2)
+        assert [name for name, _ in client.say("Hello?", "t9")] == ["begin", "surface_done", "end"]
+        turn, warm = fake_ollama.chats[-1]["messages"], fake_ollama.warms[0]["messages"]
+        assert turn[0] == warm[0] and turn[-1]["role"] == warm[-1]["role"] == "user"  # the cached part is each turn's start
+    finally:
+        stop.set()
+
+
+def test_a_talk_while_ollama_is_not_there_says_not_ready_at_once(start, clients):
+    mind = OllamaMind(Ollama(f"http://127.0.0.1:{free_port()}"), "gemma3:4b", Persona())
+    stop = threading.Event()
+    threading.Thread(target=mind.keep_warm, args=(stop,), kwargs={"retry_s": 0.05, "watch_s": 0.05}, daemon=True).start()
+    try:
+        _brain, url, _store = start(mind)
+        assert httpx.get(url + "/api/evo/health").json()["mind_state"] == "waiting"
+        events = clients(url).say("Hello?", "t1", keep=False)
+        assert [name for name, _ in events] == ["begin", "error", "end"] and events[1][1]["message"] == "not ready"
+    finally:
+        stop.set()

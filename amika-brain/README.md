@@ -104,13 +104,20 @@ What amika-brain does about it:
   is, the Bridge's context line, what she remembers, and his message. That first read took 106 s on the runner, so
   amika-brain does it when it starts, before he says anything (the log says "persona read"). It keeps trying in
   the background until Ollama answers and the model is pulled, so the order you install things in does not matter,
-  and it does it again when Ollama restarts. `GET /api/evo/health` on her brain says `"mind_ready": true` once she is
-  warm; a Talk before Ollama or the model is there fails at once ("model failed"), and one that arrives during the
-  load waits for it. A later turn reads only
-  the previous reply and the new message. The conversation window grows to 12 turns and then drops its older half
-  at once (a window that slides by one turn would change the beginning every time). `keep_alive` 30 minutes keeps
-  the model and what it has read in memory between turns; after 30 quiet minutes, or after the Mac slept, the next
-  reply pays the full read again.
+  and it does it again when Ollama restarts.
+- **While she warms, a Talk is answered at once, not queued behind the read.** `GET /api/evo/health` on her brain
+  (port 5202) says `"mind_state"`: `"waiting"` (Ollama does not answer or the model is not pulled), `"warming"` (with
+  `"warming_s"`, the seconds so far) or `"ready"`, and once warm `"persona_read"` (seconds, tokens, ms per token).
+  A Talk while she is not ready never reaches the model: her brain answers `error` `"warming"` (or `"not ready"`)
+  and `end` at once. The Bridge turns `"warming"` into her line "I'm still waking up. Give me a minute." (fallback,
+  error `"warming"`), and its `/health` says `"openamika": "warming"`, which the apps show as waking up (not down: no
+  Lite, no restart). Check readiness with `mind_state`, not with the model being listed in Ollama's `/api/ps`: a
+  model can be in memory before it has read her persona. A later turn reads only the previous reply and the new
+  message. The conversation window grows to 12 turns and then drops its older half at once (a window that slides by
+  one turn would change the beginning every time). `keep_alive` 30 minutes keeps the model and what it has read in
+  memory between turns. After 30 quiet minutes Ollama unloads it; where a warm-up takes more than 8 s (an Intel Mac)
+  she is then marked not ready, so the next Talk hears she is waking up and starts the warm-up, instead of waiting
+  behind it. `tools/first_evening.py` replays the first evening against a running brain (the Intel Mac workflow runs it).
 - **No idle fact-finding by the model** (`learn` is off on this tier): each such call kept every core busy for 7 s
   on the runner. (It did not make Ollama 0.40.19 forget what it had read: the next reply came as fast as the others.)
   Facts are still picked up by the rules (his name, people, pets, work, likes).

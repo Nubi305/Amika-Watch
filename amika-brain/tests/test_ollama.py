@@ -238,3 +238,46 @@ def test_keep_alive_is_read_as_seconds():
     from amika_brain.ollama import keep_alive_seconds
 
     assert [keep_alive_seconds(v) for v in ("30m", "45s", "2h", "90", "-1", "forever")] == [1800, 45, 7200, 90, None, None]
+
+
+def test_where_a_warm_up_is_slow_a_model_unloaded_after_keep_alive_waits_for_the_next_talk(fake_ollama):
+    """On an Intel Mac a warm-up takes minutes: after keep_alive ran out she is marked not ready (a Talk then hears she
+    is warming instead of waiting behind the read) and the warm-up starts when a Talk comes, not before."""
+    mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona(), keep_alive="1m")
+    said: list[str] = []
+    stop = threading.Event()
+    thread = threading.Thread(target=mind.keep_warm, args=(stop,),
+                              kwargs={"retry_s": 0.05, "watch_s": 0.05, "slow_s": -1.0, "log": said.append}, daemon=True)
+    thread.start()
+    try:
+        assert _until(lambda: mind.state == "ready")
+        assert mind.persona_read["tokens"] == 880 and mind.persona_read["seconds"] >= 0
+        mind.last_used = time.monotonic() - 120
+        fake_ollama.forgot = True
+        assert _until(lambda: mind.state == "waiting") and any("keep_alive" in line for line in said)
+        time.sleep(0.3)
+        assert len(fake_ollama.warms) == 1                    # not reloaded just to sit in memory
+        fake_ollama.forgot = False
+        mind.nudge.set()                                       # a Talk came
+        assert _until(lambda: mind.state == "ready") and len(fake_ollama.warms) == 2
+    finally:
+        stop.set()
+        thread.join(5)
+
+
+def test_state_reads_warming_with_seconds_while_the_persona_is_read(fake_ollama):
+    fake_ollama.warm_s = 0.6
+    mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona())
+    assert mind.state == "ready"  # nobody watching: every Talk is tried
+    stop = threading.Event()
+    thread = threading.Thread(target=mind.keep_warm, args=(stop,), kwargs={"retry_s": 0.05, "watch_s": 0.05}, daemon=True)
+    thread.start()
+    try:
+        assert _until(lambda: mind.state == "warming")
+        time.sleep(0.3)
+        assert mind.warming_s() >= 0.2
+        assert _until(lambda: mind.state == "ready") and mind.warming_s() is None
+    finally:
+        stop.set()
+        thread.join(5)
+    assert mind.state == "ready" and not mind.watched

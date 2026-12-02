@@ -81,6 +81,7 @@ class FakeOllama:
         self.script: Callable[[dict], str] = lambda body: '[casual_happy]"Hi there."'
         self.facts: Callable[[dict], list] = lambda body: []
         self.delay_s = 0.0
+        self.warm_s = 0.0  # how long reading her persona takes (on an Intel Mac's CPU, a minute or more)
         self.status = 200
         self.error = ""
         self.cut_short = False
@@ -116,8 +117,11 @@ class FakeOllama:
             return web.json_response({"model": body.get("model"), "done": True, "done_reason": "load"})
         if (body.get("options") or {}).get("num_predict") == 1 and self.status == 200 and body.get("model") in self.models:
             self.warms.append(body)
+            if self.warm_s:
+                await asyncio.sleep(self.warm_s)
             return web.Response(body=json.dumps({"model": body["model"], "message": {"role": "assistant", "content": ""},
-                                                 "done": True, "prompt_eval_count": 880}).encode() + b"\n",
+                                                 "done": True, "prompt_eval_count": 880,
+                                                 "prompt_eval_duration": int(self.warm_s * 1e9)}).encode() + b"\n",
                                 content_type="application/x-ndjson")
         self.chats.append(body)
         if self.status != 200:
