@@ -1,0 +1,36 @@
+{
+  "alerts": [
+    {
+      "body": "Dinner at 7?",
+      "category": "amika-digest-item",
+      "created_at": "2026-12-01T20:00:00.000000+00:00",
+      "data": {
+        "source": "gmail",
+        "thread_id": "mock-g-1"
+      },
+      "deep_link": "amika://digest/mock-g-1",
+      "id": "al-fixture-0",
+      "kind": "notify",
+      "proactive": false,
+      "requested_kind": "notify",
+      "title": "Sarah needs you"
+    },
+    {
+      "body": "The trip plan is ready.",
+      "category": "amika-job",
+      "created_at": "2026-12-01T20:00:00.000001+00:00",
+      "data": {
+        "job": "j-1",
+        "server": "hermes"
+      },
+      "deep_link": "amika://sparks",
+      "id": "al-fixture-1",
+      "kind": "call",
+      "proactive": false,
+      "requested_kind": "call",
+      "title": "Hermes is done"
+    }
+  ],
+  "focus": false,
+  "quiet_hours": false
+}

@@ -89,6 +89,13 @@ class MockOpenAmika:
             seconds = len(pcm) / 48_000
             return f"(mock transcript of {seconds:.1f} s of audio)" if seconds >= 0.3 else ""
 
+    # v1.5 scheduled tasks (bridge/scheduler.py): she speaks first with a note. The mock never starts a turn herself,
+    # so `on_proactive` (set by bridge/alerts.py) is never called here.
+    on_proactive = None
+
+    async def inject(self, note: str, context_line: str) -> str:
+        return f"(mock) Amika, from your scheduled note: {clean_untrusted(note, 120)}"
+
 
 def make_openamika(settings, logger) -> OpenAmikaClient:
     """`OPENAMIKA_MODE`: "mock" (canned replies) or "live" (the real OpenAmika on this PC)."""

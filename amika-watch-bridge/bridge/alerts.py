@@ -1,0 +1,449 @@
+"""Alerts that reach the user when the app is closed (docs/V15_DESIGN.md section 5, steal list #1, #15; D-005).
+
+An `Alert {kind: call | notify | passive, title, body, deep_link, category, data}` goes out through the configured
+channels (`ALERT_CHANNELS`, in order):
+
+- `app`: always kept. The iPhone fetches `GET /alerts?since=` on launch, on background refresh and on the hourly
+  wake, and posts each as a local notification with the actions of its category (V15_DESIGN section 9).
+- `bark`: POST to a self-hosted bark-server or the public `https://api.day.app` (docs/BARK.md). `call` uses Bark's
+  `call=1` and `level=timeSensitive`. With `BARK_ENCRYPTION_KEY`, the whole payload is AES-encrypted (Bark's
+  `ciphertext` + `iv`, the mode the user picks in the Bark app), so neither the Bark server nor APNs reads it. On the
+  public server without a key, the title is "Amika" and the body "Amika: <kind>": no content leaves the PC.
+- `apns`: the interface only. It needs a paid Apple Developer account (D-005); config refuses it with that reason,
+  and `ApnsChannel.send` raises `NeedsPaidAccount`. Nothing pretends to deliver.
+
+Quiet hours (the user's, from /settings) and the iPhone-reported Focus downgrade an alert one step: call -> notify ->
+passive. Proactive alerts (she starts, nobody asked) are capped at 2 per local day; the cap is counted in the
+Bridge's TIMEZONE, so a DST day or midnight never gives a third.
+
+API for other features (heart, story, the scheduler):  `hub = ctx.state["alerts"]`
+    await hub.deliver(Alert(kind="notify", title=..., body=..., proactive=True))  -> DeliveryResult (capped?)
+    hub.proactive_left()  -> how many proactive alerts may still go today
+Titles and bodies are cleaned (bridge/sanitize.py) and never logged.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import logging
+import secrets
+import sqlite3
+import string
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from typing import Any, Callable, Dict, List, Literal, Optional
+from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
+
+import httpx
+from fastapi import FastAPI, Query
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from .features import AppContext
+from .logging_setup import log_event
+from .sanitize import clean_untrusted
+from .storage import StoreSpec
+
+KINDS = ("call", "notify", "passive")
+DOWNGRADE = {"call": "notify", "notify": "passive", "passive": "passive"}
+CATEGORIES = ("amika-digest-item", "amika-approval", "amika-job", "amika-idea", "amika-look")
+PROACTIVE_DAILY_CAP = 2  # spec 26: "proactive spam (2 per day max, quiet hours)" is a never
+RETENTION = timedelta(days=7)
+FOCUS_DEFAULT = timedelta(hours=2)  # a Focus report without `until` stops counting after 2 h (a stale report must not stick)
+MAX_TITLE = 80
+MAX_BODY = 400
+PUBLIC_BARK = "https://api.day.app"
+PAID_ACCOUNT_ERROR = ("APNs, PushKit and CallKit need a paid Apple Developer account (D-005). This Bridge runs on a free "
+                      "Apple ID: use ALERT_CHANNELS=app,bark instead.")
+BARK_LEVEL = {"call": "timeSensitive", "notify": "active", "passive": "passive"}
+_IV_ALPHABET = string.ascii_letters + string.digits
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS alerts (
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    requested_kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    deep_link TEXT NOT NULL,
+    category TEXT,
+    data TEXT NOT NULL,
+    proactive INTEGER NOT NULL,
+    local_day TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    channels TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS alerts_created ON alerts (created_at);
+"""
+
+
+class NeedsPaidAccount(Exception):
+    """APNs / PushKit / CallKit: not possible on a free Apple ID (D-005)."""
+
+    def __init__(self) -> None:
+        super().__init__(PAID_ACCOUNT_ERROR)
+
+
+@dataclass
+class Alert:
+    kind: str
+    title: str
+    body: str
+    deep_link: str = "amika://home"
+    category: Optional[str] = None
+    data: Dict[str, str] = field(default_factory=dict)
+    proactive: bool = False
+
+
+@dataclass
+class DeliveryResult:
+    delivered: bool
+    alert_id: Optional[str]
+    kind: str  # after any downgrade
+    requested_kind: str
+    downgraded_by: Optional[str]  # "quiet_hours" | "focus" | None
+    capped: bool
+    channels: Dict[str, str]
+
+
+class AlertOut(BaseModel):
+    id: str
+    kind: Literal["call", "notify", "passive"]
+    requested_kind: Literal["call", "notify", "passive"]
+    title: str
+    body: str
+    deep_link: str
+    category: Optional[str]
+    data: Dict[str, str]
+    proactive: bool
+    created_at: str
+
+
+class AlertsResponse(BaseModel):
+    alerts: List[AlertOut]
+    quiet_hours: bool
+    focus: bool
+
+
+class FocusRequest(BaseModel):
+    focus: bool
+    until: Optional[str] = Field(default=None, max_length=64)
+
+
+class TestAlertRequest(BaseModel):
+    kind: Literal["call", "notify", "passive"] = "notify"
+
+
+class ChannelStatus(BaseModel):
+    name: str
+    status: str  # "on" | "needs_paid_account" | "misconfigured"
+    detail: str
+
+
+class ChannelsResponse(BaseModel):
+    channels: List[ChannelStatus]
+    proactive_today: int
+    proactive_cap: int
+
+
+class DeliveryResponse(BaseModel):
+    delivered: bool
+    alert_id: Optional[str]
+    kind: str
+    requested_kind: str
+    downgraded_by: Optional[str]
+    capped: bool
+    channels: Dict[str, str]
+
+
+# ------------------------------------------------------------------------------------------------ Bark encryption
+def bark_encrypt(plaintext: bytes, key: str, iv: str, mode: str) -> str:
+    """Bark's end-to-end encryption (Bark app: Settings > Encryption): AES with the key's length (16/24/32 characters
+    = AES-128/192/256), the key and IV taken as their UTF-8 bytes, result base64. CBC: PKCS7 padding, 16-character IV.
+    GCM: no padding, 12-character IV, the 16-byte tag appended to the ciphertext."""
+    from cryptography.hazmat.primitives import padding
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
+    key_bytes, iv_bytes = key.encode(), iv.encode()
+    if mode == "gcm":
+        encryptor = Cipher(algorithms.AES(key_bytes), modes.GCM(iv_bytes)).encryptor()
+        sealed = encryptor.update(plaintext) + encryptor.finalize() + encryptor.tag
+    else:
+        padder = padding.PKCS7(128).padder()
+        padded = padder.update(plaintext) + padder.finalize()
+        encryptor = Cipher(algorithms.AES(key_bytes), modes.CBC(iv_bytes)).encryptor()
+        sealed = encryptor.update(padded) + encryptor.finalize()
+    return base64.b64encode(sealed).decode()
+
+
+def new_iv(mode: str) -> str:
+    """A fresh random IV per push (Bark takes `iv` in the request), printable so the Bark app can read it."""
+    return "".join(secrets.choice(_IV_ALPHABET) for _ in range(12 if mode == "gcm" else 16))
+
+
+def is_public_bark(server: str) -> bool:
+    return (urlparse(server).hostname or "").lower() == "api.day.app"
+
+
+class BarkChannel:
+    name = "bark"
+
+    def __init__(self, server: str, device_key: str, encryption_key: str, encryption_mode: str,
+                 transport: Callable[[], Optional[httpx.AsyncBaseTransport]], timeout_s: float = 5.0):
+        self.server = server.rstrip("/")
+        self.device_key = device_key
+        self.encryption_key = encryption_key
+        self.encryption_mode = encryption_mode
+        self.transport = transport
+        self.timeout_s = timeout_s
+
+    @property
+    def public(self) -> bool:
+        return is_public_bark(self.server)
+
+    def payload(self, alert_id: str, alert: Alert) -> dict[str, Any]:
+        """The JSON body for bark-server's POST /push."""
+        fields: dict[str, Any] = {"title": alert.title, "body": alert.body, "group": "Amika", "level": BARK_LEVEL[alert.kind],
+                                  "url": alert.deep_link, "id": alert_id}
+        if alert.kind == "call":
+            fields["call"] = "1"
+        if self.encryption_key:
+            iv = new_iv(self.encryption_mode)
+            plain = json.dumps(fields, ensure_ascii=False, separators=(",", ":")).encode()
+            return {"device_key": self.device_key, "ciphertext": bark_encrypt(plain, self.encryption_key, iv, self.encryption_mode),
+                    "iv": iv}
+        if self.public:
+            # The public server and APNs would read it: only that there is something, never what (D-005).
+            fields = {"title": "Amika", "body": f"Amika: {alert.kind}", "group": "Amika", "level": BARK_LEVEL[alert.kind],
+                      **({"call": "1"} if alert.kind == "call" else {})}
+        return {"device_key": self.device_key, **fields}
+
+    async def send(self, alert_id: str, alert: Alert) -> str:
+        body = self.payload(alert_id, alert)
+        try:
+            async with httpx.AsyncClient(transport=self.transport(), timeout=self.timeout_s) as http:
+                response = await http.post(f"{self.server}/push", json=body)
+        except httpx.HTTPError:
+            return "unreachable"
+        if response.status_code != 200:
+            return f"http_{response.status_code}"
+        try:
+            ok = response.json().get("code") == 200
+        except ValueError:
+            ok = False
+        return "sent" if ok else "refused"
+
+
+class ApnsChannel:
+    """Where APNs (and the PushKit/CallKit call path) plug in once there is a paid Apple Developer account. Until
+    then it refuses: there is no fake delivery."""
+
+    name = "apns"
+
+    async def send(self, alert_id: str, alert: Alert) -> str:
+        raise NeedsPaidAccount()
+
+
+# ------------------------------------------------------------------------------------------------ quiet hours
+def _minutes(hhmm: str) -> int:
+    hour, minute = hhmm.split(":")
+    return int(hour) * 60 + int(minute)
+
+
+def in_quiet_hours(local: datetime, enabled: bool, start: str, end: str) -> bool:
+    """Spec 4.1: quiet hours, default 23:00-07:00, crossing midnight when start > end. Equal times: no window."""
+    if not enabled:
+        return False
+    now, begin, finish = local.hour * 60 + local.minute, _minutes(start), _minutes(end)
+    if begin == finish:
+        return False
+    return begin <= now < finish if begin < finish else (now >= begin or now < finish)
+
+
+def received_stamp(value: datetime) -> str:
+    return value.astimezone(timezone.utc).isoformat(timespec="microseconds")
+
+
+def parse_time(text: str) -> datetime:
+    value = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    if value.tzinfo is None:
+        raise ValueError("time needs an offset")
+    return value.astimezone(timezone.utc)
+
+
+# ------------------------------------------------------------------------------------------------ the hub
+class AlertHub:
+    def __init__(self, ctx: AppContext, now: Optional[Callable[[], datetime]] = None):
+        self.ctx = ctx
+        self.now = now or ctx.now
+        self.tz = ZoneInfo(ctx.settings.timezone)
+        self.focus_until: Optional[datetime] = None
+        channels = list(getattr(ctx.settings, "alert_channels", ("app",)) or ("app",))
+        self.channel_names = channels
+        self.channels: dict[str, Any] = {}
+        if "bark" in channels:
+            s = ctx.settings
+            self.channels["bark"] = BarkChannel(s.bark_server, s.bark_device_key, s.bark_encryption_key, s.bark_encryption_mode,
+                                                transport=lambda: ctx.state.get("alerts_transport"))
+        if "apns" in channels:
+            self.channels["apns"] = ApnsChannel()
+
+    # -- state
+    def local_now(self) -> datetime:
+        return self.now().astimezone(self.tz)
+
+    def quiet_now(self) -> bool:
+        s = self.ctx.state.get("bridge_settings")
+        if s is None:
+            return in_quiet_hours(self.local_now(), True, "23:00", "07:00")
+        return in_quiet_hours(self.local_now(), s.quiet_hours_enabled, s.quiet_start, s.quiet_end)
+
+    def focus_now(self) -> bool:
+        return self.focus_until is not None and self.now().astimezone(timezone.utc) < self.focus_until
+
+    def set_focus(self, focus: bool, until: Optional[datetime]) -> None:
+        now = self.now().astimezone(timezone.utc)
+        self.focus_until = (until or now + FOCUS_DEFAULT) if focus else None
+
+    def proactive_today(self) -> int:
+        day = self.local_now().date().isoformat()
+        rows = self.ctx.storage.query("SELECT COUNT(*) AS n FROM alerts WHERE proactive = 1 AND local_day = ?", (day,))
+        return int(rows[0]["n"]) if rows else 0
+
+    def proactive_left(self) -> int:
+        return max(0, PROACTIVE_DAILY_CAP - self.proactive_today())
+
+    # -- delivery
+    async def deliver(self, alert: Alert) -> DeliveryResult:
+        if alert.kind not in KINDS:
+            raise ValueError(f"unknown alert kind {alert.kind!r}")
+        requested = alert.kind
+        if alert.proactive and self.proactive_left() <= 0:
+            log_event(self.ctx.logger, "proactive alert capped", event="alert", status="capped", mode=requested)
+            return DeliveryResult(False, None, requested, requested, None, True, {})
+        downgraded_by = "quiet_hours" if self.quiet_now() else "focus" if self.focus_now() else None
+        kind = DOWNGRADE[requested] if downgraded_by else requested
+        category = alert.category if alert.category in CATEGORIES else None
+        clean = Alert(kind=kind, title=clean_untrusted(alert.title, MAX_TITLE) or "Amika",
+                      body=clean_untrusted(alert.body, MAX_BODY),
+                      deep_link=alert.deep_link if alert.deep_link.startswith("amika://") else "amika://home",
+                      category=category, data={str(k)[:32]: clean_untrusted(str(v), 128) for k, v in list(alert.data.items())[:8]},
+                      proactive=alert.proactive)
+        alert_id = f"al-{uuid.uuid4().hex[:16]}"
+        statuses: dict[str, str] = {}
+        for name in self.channel_names:
+            if name == "app":
+                statuses["app"] = "queued"
+                continue
+            channel = self.channels.get(name)
+            try:
+                statuses[name] = await channel.send(alert_id, clean) if channel else "off"
+            except NeedsPaidAccount:
+                statuses[name] = "needs_paid_account"
+        # Strictly increasing, so alerts made in the same instant still page correctly with `since`.
+        created = self.now()
+        latest = self.ctx.storage.query("SELECT MAX(created_at) AS m FROM alerts")
+        if latest and latest[0]["m"]:
+            created = max(created, parse_time(latest[0]["m"]) + timedelta(microseconds=1))
+        self.ctx.storage.execute(
+            "INSERT INTO alerts (id, kind, requested_kind, title, body, deep_link, category, data, proactive, local_day, created_at, channels)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (alert_id, kind, requested, clean.title, clean.body, clean.deep_link, category, json.dumps(clean.data),
+             int(clean.proactive), self.local_now().date().isoformat(), received_stamp(created), json.dumps(statuses)))
+        log_event(self.ctx.logger, "alert", event="alert", status="delivered", mode=kind, action=downgraded_by,
+                  alert_id=alert_id, channel_status=statuses)
+        return DeliveryResult(True, alert_id, kind, requested, downgraded_by, False, statuses)
+
+    def list(self, since: Optional[datetime], limit: int) -> list[AlertOut]:
+        floor = received_stamp(since) if since else ""
+        rows = self.ctx.storage.query("SELECT * FROM alerts WHERE created_at > ? ORDER BY created_at, id LIMIT ?", (floor, limit))
+        return [AlertOut(id=r["id"], kind=r["kind"], requested_kind=r["requested_kind"], title=r["title"], body=r["body"],
+                         deep_link=r["deep_link"], category=r["category"], data=json.loads(r["data"]), proactive=bool(r["proactive"]),
+                         created_at=r["created_at"]) for r in rows]
+
+    def channel_status(self) -> list[ChannelStatus]:
+        out = []
+        for name in self.channel_names:
+            if name == "app":
+                out.append(ChannelStatus(name="app", status="on", detail="The iPhone fetches GET /alerts."))
+            elif name == "bark":
+                bark = self.channels["bark"]
+                where = "public api.day.app" if bark.public else "self-hosted"
+                how = f"encrypted ({bark.encryption_mode.upper()})" if bark.encryption_key else (
+                    "not encrypted: only 'Amika: <kind>' is sent" if bark.public else "not encrypted")
+                out.append(ChannelStatus(name="bark", status="on", detail=f"{where}, {how}"))
+            elif name == "apns":
+                out.append(ChannelStatus(name="apns", status="needs_paid_account", detail=PAID_ACCOUNT_ERROR))
+        return out
+
+
+def _purge(conn: sqlite3.Connection, now: datetime) -> int:
+    return conn.execute("DELETE FROM alerts WHERE created_at < ?", (received_stamp(now - RETENTION),)).rowcount
+
+
+def _wipe(conn: sqlite3.Connection) -> int:
+    return conn.execute("DELETE FROM alerts").rowcount
+
+
+STORE = StoreSpec(name="alerts", schema=SCHEMA, purge=_purge, wipe=_wipe)
+
+
+def _bad(field_name: str, problem: str) -> JSONResponse:
+    return JSONResponse({"error": "invalid_request", "problems": [{"field": field_name, "problem": problem}]}, status_code=422)
+
+
+def _result(r: DeliveryResult) -> DeliveryResponse:
+    return DeliveryResponse(delivered=r.delivered, alert_id=r.alert_id, kind=r.kind, requested_kind=r.requested_kind,
+                            downgraded_by=r.downgraded_by, capped=r.capped, channels=r.channels)
+
+
+def register(app: FastAPI, ctx: AppContext) -> None:
+    ctx.storage.register(STORE)
+    hub = AlertHub(ctx)
+    ctx.state["alerts"] = hub
+
+    # OpenAmika's own proactive turns (her reflection, a helper reporting back): delivered as `notify`, capped.
+    async def on_proactive(text: str) -> None:
+        if text.strip():
+            await hub.deliver(Alert(kind="notify", title="Amika", body=text, deep_link="amika://chat", proactive=True))
+
+    if hasattr(ctx.openamika, "on_proactive"):
+        ctx.openamika.on_proactive = on_proactive
+
+    @app.get("/alerts", response_model=AlertsResponse, dependencies=ctx.authed)
+    async def list_alerts(since: Optional[str] = Query(None, max_length=64), limit: int = Query(50, ge=1, le=200)):
+        floor = None
+        if since:
+            try:
+                floor = parse_time(since)
+            except (ValueError, OverflowError):
+                return _bad("since", "not an ISO time with offset")
+        alerts = hub.list(floor, limit)
+        log_event(ctx.logger, "alerts listed", logging.INFO, event="alerts", count=len(alerts))
+        return AlertsResponse(alerts=alerts, quiet_hours=hub.quiet_now(), focus=hub.focus_now())
+
+    @app.post("/alerts/focus", dependencies=ctx.authed)
+    async def report_focus(body: FocusRequest):
+        until = None
+        if body.until:
+            try:
+                until = parse_time(body.until)
+            except (ValueError, OverflowError):
+                return _bad("until", "not an ISO time with offset")
+        hub.set_focus(body.focus, until)
+        log_event(ctx.logger, "focus reported", event="alerts", status="focus" if body.focus else "no_focus")
+        return {"ok": True, "focus": hub.focus_now()}
+
+    @app.get("/alerts/channels", response_model=ChannelsResponse, dependencies=ctx.authed)
+    async def channels():
+        return ChannelsResponse(channels=hub.channel_status(), proactive_today=hub.proactive_today(), proactive_cap=PROACTIVE_DAILY_CAP)
+
+    @app.post("/alerts/test", response_model=DeliveryResponse, dependencies=ctx.authed)
+    async def test_alert(body: TestAlertRequest):
+        """Settings > Alerts > Send test (and docs/BARK.md): one alert of the kind asked, through every channel."""
+        result = await hub.deliver(Alert(kind=body.kind, title="Amika", body=f"Test alert ({body.kind}) from your Bridge.",
+                                         deep_link="amika://home"))
+        return _result(result)
+

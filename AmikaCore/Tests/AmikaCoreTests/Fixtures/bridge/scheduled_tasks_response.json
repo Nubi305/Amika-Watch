@@ -1,0 +1,46 @@
+{
+  "tasks": [
+    {
+      "builtin": true,
+      "cron": "0 * * * *",
+      "deliver": "notify",
+      "enabled": true,
+      "id": "builtin-hourly",
+      "last_run_at": null,
+      "last_status": null,
+      "next_run": "2026-12-01T16:00:00-05:00",
+      "proactive": false,
+      "prompt": "",
+      "runs_on": "devices",
+      "title": "Hourly digest"
+    },
+    {
+      "builtin": true,
+      "cron": "0 21 * * *",
+      "deliver": "notify",
+      "enabled": true,
+      "id": "builtin-daily-summary",
+      "last_run_at": null,
+      "last_status": null,
+      "next_run": "2026-12-01T21:00:00-05:00",
+      "proactive": false,
+      "prompt": "It is evening. In two or three short sentences, sum up his day for him and wish him a good evening. Do not ask him to reply.",
+      "runs_on": "bridge",
+      "title": "Daily summary"
+    },
+    {
+      "builtin": false,
+      "cron": "0 8 * * 1-5",
+      "deliver": "call",
+      "enabled": true,
+      "id": "st-fixture",
+      "last_run_at": null,
+      "last_status": null,
+      "next_run": "2026-12-02T08:00:00-05:00",
+      "proactive": false,
+      "prompt": "Remind me to stretch",
+      "runs_on": "bridge",
+      "title": "Scheduled prompt"
+    }
+  ]
+}
