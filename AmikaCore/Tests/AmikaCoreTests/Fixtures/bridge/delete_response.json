@@ -1,0 +1,12 @@
+{
+  "counts": {
+    "avatar_state": 1,
+    "bridge_settings": 1,
+    "feedback": 1,
+    "health_context": 1
+  },
+  "deleted": true,
+  "error": "",
+  "openamika_backup_id": null,
+  "openamika_memory": "skipped_mock"
+}

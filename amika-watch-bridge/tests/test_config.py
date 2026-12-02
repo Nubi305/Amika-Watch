@@ -37,8 +37,22 @@ def test_vision_provider_must_be_a_known_route():
     assert "not one of" in problems({**GOOD, "VISION_PROVIDER": "gpt-vision"})
 
 
-def test_live_openamika_is_refused_until_m4():
-    assert "not available yet" in problems({**GOOD, "OPENAMIKA_MODE": "live"})
+def test_live_openamika_is_accepted_with_its_voice_server_and_unknown_modes_are_not():
+    live = load_settings({**GOOD, "OPENAMIKA_MODE": "Live", "OPENAMIKA_TTS_URL": "http://127.0.0.1:9002/"})
+    assert live.openamika_mode == "live" and live.openamika_tts_url == "http://127.0.0.1:9002"
+    assert live.openamika_tts_character == "MekaHime_Amika"
+    assert load_settings(GOOD).openamika_tts_url == "http://127.0.0.1:8002"
+    assert "not one of: mock, live" in problems({**GOOD, "OPENAMIKA_MODE": "hermes"})
+
+
+def test_mode_picks_the_openamika_client():
+    from bridge.openamika import MockOpenAmika, make_openamika
+    from bridge.openamika_live import LiveOpenAmika
+
+    logger = logging.getLogger("test")
+    assert isinstance(make_openamika(load_settings(GOOD), logger), MockOpenAmika)
+    live = make_openamika(load_settings({**GOOD, "OPENAMIKA_MODE": "live", "TALK_TIMEOUT_S": "7"}), logger)
+    assert isinstance(live, LiveOpenAmika) and live.mode == "live" and live.talk_budget_s == 7 - 0.4
 
 
 def test_bad_port_and_timezone_are_all_reported_together():

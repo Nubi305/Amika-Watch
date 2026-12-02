@@ -1,0 +1,12 @@
+{
+  "counts": {
+    "avatar_state": 0,
+    "bridge_settings": 0,
+    "feedback": 0,
+    "health_context": 0
+  },
+  "deleted": false,
+  "error": "openamika_busy",
+  "openamika_backup_id": null,
+  "openamika_memory": "busy"
+}
