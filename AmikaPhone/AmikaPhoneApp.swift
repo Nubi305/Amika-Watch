@@ -11,6 +11,7 @@ struct AmikaPhoneApp: App {
         PhoneConnectivityManager.shared.activate()
         let model = PhoneModel()
         HourlyClipRenderer.shared.attach(model)  // hourly: her line as a clip for the Watch (docs/HOURLY.md)
+        DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
         _model = State(initialValue: model)
     }
 
@@ -29,6 +30,7 @@ struct AmikaPhoneApp: App {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
                 Task { await HourlyClipRenderer.shared.prepareNextHour() }
+                Task { await DayContextRelay.shared.refresh() }  // next events, weather, home (docs/CONTEXT.md)
             }
         }
         .backgroundTask(.appRefresh(HourlyClipRenderer.refreshIdentifier)) {

@@ -373,6 +373,7 @@ struct PhoneSettingsView: View {
                     Toggle("Outlook", isOn: $model.settings.outlook)
                     Toggle("iMessage (requires Mac Bridge)", isOn: $model.settings.iMessage)
                 }
+                DayContextSettingsSection(model: model)  // calendar, weather, home (docs/CONTEXT.md)
                 LiteSettingsSection(model: model)
                 Section("Appearance") {
                     // Steal list #38: Amika Pink (follows light/dark) / Dark / Light. Applied by .amikaTheme().
