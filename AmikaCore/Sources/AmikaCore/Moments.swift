@@ -4,11 +4,12 @@ import Foundation
 // - stress check-in: heart rate high for a while while you were still. She says what she noticed and offers a
 //   1-minute breathing session. Never a diagnosis (spec 18.2), the health disclaimer once (spec 16.15).
 // - morning: the first wrist raise after the night's quiet hours. A short morning brief from the Bridge.
-// - bedtime: at the start of quiet hours, a wind-down offer. The only moment allowed inside quiet hours.
+// - bedtime: at the start of quiet hours, a wind-down offer. The only moment allowed inside quiet hours. It is the
+//   device's own local notification (D-62, BedtimeSchedule): the Watch's, or the iPhone's with no Watch app.
 // Each has its own toggle (default on). The proactive cap (2 a day, every proactive thing together) is counted by the
 // Bridge's scheduler only (docs/V15_DESIGN.md section 6): the Watch never keeps a second count of those. The one
-// thing outside it: with Health Context off a stress check-in stays on the Watch, once a local day, on top of the 2
-// (D-49: 3 in all are possible that day). Locally it checks
+// things outside it: a stress check-in the Watch shows by itself (Health Context off, D-49; the Bridge unreachable,
+// D-54), once a local day, and the bedtime wind-down. At most 3 moments a day in all. Locally it checks
 // only what it can see (toggle, quiet hours, Focus, workout, per-moment cooldown), then asks the Bridge, which
 // answers allowed or not. No answer (iPhone or Bridge away) means no moment: missing one is better than spamming.
 // The exception (D-54): a stress check-in with Health Context on and no Bridge falls back to the Watch's own.
@@ -125,6 +126,18 @@ public struct MomentLedger: Sendable, Equatable, Codable {
     private mutating func set(_ key: String, _ date: Date) {
         if let old = last[key], Self.ahead(old, of: date) { return }
         last[key] = date
+    }
+
+    /// A check-in the Watch showed by itself (D-49, D-54): also the day's check-in, so none is claimed from the Bridge
+    /// later that local day (that keeps the day at 3 moments at most: D-62).
+    public mutating func recordWatchOwn(_ kind: MomentKind, at date: Date) {
+        record(kind, at: date)
+        set("\(kind.rawValue)_watch", date)
+    }
+
+    public func watchOwn(_ kind: MomentKind, sameDayAs now: Date, calendar: Calendar) -> Bool {
+        guard let at = last["\(kind.rawValue)_watch"] else { return false }
+        return Self.sameDay(at, as: now, calendar: calendar)
     }
 
     /// The Bridge refused this moment (the cap, quiet hours, Focus): not asked again that local day (stress).
@@ -303,6 +316,7 @@ public enum MomentPolicy {
             if c.settings.quietHours.contains(c.now, calendar: c.calendar) { return .quietHours }
             if let last = ledger.lastShown(.stress),
                (c.now >= last && c.now.timeIntervalSince(last) < stressCooldown) || MomentLedger.ahead(last, of: c.now) { return .cooldown }
+            if ledger.watchOwn(.stress, sameDayAs: c.now, calendar: c.calendar) { return .capReached }
         case .morning:
             if c.settings.quietHours.contains(c.now, calendar: c.calendar) { return .quietHours }
             guard let start = morningStart(before: c.now, c), c.now.timeIntervalSince(start) < morningWindow else { return .notNow }
@@ -329,7 +343,7 @@ public enum MomentPolicy {
         return latest(q.start, atOrBefore: now, calendar: c.calendar)
     }
 
-    /// The next quiet-hours start after `now` (the Bridge schedules the wind-down; the Watch shows it).
+    /// The next quiet-hours start after `now` (where the device's own wind-down notice falls next: D-62).
     public static func nextBedtime(after now: Date, settings: AmikaSettings, calendar: Calendar) -> Date? {
         let q = settings.quietHours
         guard settings.momentBedtime, q.enabled, q.start != q.end else { return nil }
@@ -389,7 +403,7 @@ public enum MomentText {
 
     /// The iPhone's Settings > Moments footer. "2 a day" is the shared count; with Health Context off the heart
     /// check-in is the Watch's own and comes on top (D-49).
-    public static let limitFooter = "At most 2 a day in all; with Health Context off, a heart check-in stays on your Watch and can add one more that day. Never in quiet hours (bedtime comes as they start), Focus or a workout. The heart check-in says what Amika noticed and offers a minute of breathing. It is not medical advice."
+    public static let limitFooter = "At most 3 moments a day. The morning greeting and the heart check-in share 2 a day with Amika's other alerts; with Health Context off, or when Amika's computer can't be reached, the heart check-in comes from your Watch itself, once a day. The bedtime wind-down comes from your Watch (your iPhone without the Watch app) as quiet hours start. Never in quiet hours otherwise, in Focus or a workout. The heart check-in says what Amika noticed and offers a minute of breathing. It is not medical advice."
 
     /// Words a stress check-in must never use (tested): she notices, she does not diagnose.
     public static let diagnosisWords = ["stress", "anxiety", "anxious", "panic", "attack", "arrhythmia", "condition",
@@ -896,6 +910,75 @@ public enum MomentLink {
         case .morning, .stress:
             nil
         }
+    }
+}
+
+// MARK: - D-62: the bedtime wind-down, a local notification of the device
+
+/// The wind-down as the device schedules it: every night at `hour`:`minute` (the start of quiet hours), the fixed
+/// text, the Breathe link. The apps turn it into one repeating calendar notification under `identifier`.
+public struct BedtimeNotice: Sendable, Equatable {
+    /// One request, replaced on every re-plan; `MomentNotifications.prefix`, so the Watch's wipe removes it.
+    public static let identifier = MomentNotifications.prefix + "bedtime"
+
+    public var hour: Int
+    public var minute: Int
+    public var title: String
+    public var body: String
+    public var deepLink: String
+
+    public init(hour: Int, minute: Int, title: String = "Amika", body: String = MomentText.bedtime,
+                deepLink: String = MomentLink.bedtime) {
+        self.hour = hour
+        self.minute = minute
+        self.title = title
+        self.body = body
+        self.deepLink = deepLink
+    }
+
+    /// As the alerts piece posts links: a tap opens the moment (Watch) or Amika's tab (iPhone).
+    public var userInfo: [String: String] { ["deep_link": deepLink] }
+}
+
+public enum BedtimeSchedule {
+    public enum Device: Sendable, Equatable {
+        case watch
+        /// The iPhone, with what WCSession says of the Watch.
+        case phone(paired: Bool, watchAppInstalled: Bool)
+    }
+
+    /// One sender, never both: the Watch app when there is one (it plans for itself), else the iPhone.
+    public static func sends(_ device: Device) -> Bool {
+        switch device {
+        case .watch: true
+        case .phone(let paired, let installed): !(paired && installed)
+        }
+    }
+
+    /// What this device should have pending: the notice, or nil (remove it): not this device's to send, the bedtime
+    /// switch off, quiet hours off or empty. Asked again whenever settings or the Watch's presence change.
+    public static func notice(settings: AmikaSettings, device: Device) -> BedtimeNotice? {
+        let q = settings.quietHours
+        guard sends(device), settings.momentBedtime, q.enabled, q.start != q.end else { return nil }
+        return BedtimeNotice(hour: q.start.hour, minute: q.start.minute)
+    }
+
+    /// The next `count` times a nightly notice falls after `now`, by this package's own clock rule (a time inside a
+    /// spring-forward gap moves to the next valid time; a repeated hour counts once). How the system's repeating
+    /// calendar trigger treats those two nights on a device is not measured.
+    public static func fireDates(_ notice: BedtimeNotice, after now: Date, count: Int, calendar: Calendar) -> [Date] {
+        var out: [Date] = []
+        let day = calendar.startOfDay(for: now)
+        var offset = 0
+        while out.count < count, offset < count + 3 {
+            if let d = calendar.date(byAdding: .day, value: offset, to: day),
+               let t = MomentPolicy.at(ClockTime(hour: notice.hour, minute: notice.minute), on: d, calendar: calendar),
+               t > now, out.last.map({ t > $0 }) ?? true {
+                out.append(t)
+            }
+            offset += 1
+        }
+        return out
     }
 }
 

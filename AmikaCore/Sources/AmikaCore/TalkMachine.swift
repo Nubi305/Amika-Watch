@@ -71,6 +71,11 @@ public enum TalkEvent: Sendable, Equatable {
     /// A paused reply carries on (spec 16.4: resume after the call). The Watch keeps her text while paused.
     case resumed(text: String, fallback: Bool)
     case tick
+    /// Her voice was queued to play until `playsUntil` (or a chunk came): the stall rule's clock (review B2).
+    case audioProgress(playsUntil: TimeInterval)
+    /// Her voice started playing (handed to the player) and runs until `playsUntil`. Moves Thinking to Speaking even
+    /// when the chunk with her text was lost, so Talk never sits on Thinking while she speaks (re-review N1).
+    case audioPlaying(playsUntil: TimeInterval)
 }
 
 public struct TalkMachine: Sendable {
@@ -80,14 +85,36 @@ public struct TalkMachine: Sendable {
     public static let giveUpAfter: TimeInterval = 30
 
     public private(set) var state: TalkState = .idle
+    /// When the voice queued for this turn runs out; nil until a chunk of her voice came (review B2).
+    private var audioPlaysUntil: TimeInterval?
+    /// After the queued voice ran out, how long Speaking waits for more before it ends (review B2).
+    public static let speakingGrace: TimeInterval = 3
 
     public init() {}
+
+    /// True when Speaking has played everything that came and nothing more came for `speakingGrace`: a reply whose
+    /// end was lost. The Watch then ends it as finished (`audioFinished`), so "Speaking..." never stays until Stop.
+    /// Never for the system voice (no audio chunks).
+    public func audioStalled(at now: TimeInterval) -> Bool {
+        guard case .speaking = state, let until = audioPlaysUntil else { return false }
+        return now - until >= Self.speakingGrace
+    }
 
     /// Applies an event at time `now`. Returns true when the recorder must stop (15 s cap or Stop).
     @discardableResult
     public mutating func handle(_ event: TalkEvent, now: TimeInterval) -> Bool {
+        if case .audioProgress(let until) = event {
+            audioPlaysUntil = max(audioPlaysUntil ?? until, until)
+            return false
+        }
+        if case .audioPlaying(let until) = event {
+            audioPlaysUntil = max(audioPlaysUntil ?? until, until)
+            if case .thinking = state { state = .speaking(text: "", fallback: false) }  // her text follows, or never comes
+            return false
+        }
         switch (state, event) {
         case (_, .tapTalk(let reachable, let micAllowed)):
+            audioPlaysUntil = nil
             if !reachable { state = .failed(.iPhoneNotReachable); return false }
             if !micAllowed { state = .failed(.micDenied); return false }
             state = .listening(startedAt: now)
@@ -105,8 +132,16 @@ public struct TalkMachine: Sendable {
         case (.thinking, .reply(let text, let hasAudio, let fallback)):
             // No audio from the Bridge: speak the text with the system voice (spec 4.6 fallback), never stay silent.
             state = .speaking(text: text, fallback: fallback || !hasAudio)
+            if !hasAudio { audioPlaysUntil = nil }  // the system voice: the stall rule never cuts it
+        case (.speaking(let shown, _), .reply(let text, _, let fallback)) where shown.isEmpty:
+            // Her voice started before her text came (re-review N1): show the text, keep playing.
+            state = .speaking(text: text, fallback: fallback)
         case (.thinking, .timeoutFromPhone):
             state = .failed(.didNotHear)
+        case (.listening, .timeoutFromPhone):
+            // The iPhone heard nothing of this turn for 5 s (spec 22.3; audit 22.3-u6): stop the mic, say so now.
+            state = .failed(.didNotHear)
+            return true
         case (.speaking(let text, _), .audioFailed):
             state = .replayOffered(text: text)
         case (.speaking, .audioFinished), (.speaking, .stop), (.replayOffered, .stop), (.failed, .stop), (.paused, .stop):

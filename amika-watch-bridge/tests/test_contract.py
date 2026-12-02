@@ -46,6 +46,13 @@ REQUESTS = {
         "context": {"time": "2026-12-01T15:00:00-05:00", "timezone": "America/New_York", "device": "watch",
                     "heart_rate": None, "workout_active": False, "workout_type": None, "steps_today": None,
                     "location_city": None, "last_look_description": None, "digest_summary": None, "quiet_hours": False}}),
+    # D-47: what current apps send (16 kHz upload); audio_request.json stays as older apps send it.
+    "audio_request_16k.json": (AudioRequest, {
+        "session_id": "6F1C2D3E-0000-4000-8000-000000000001", "audio_format": "pcm16_16k_mono",
+        "audio_base64": base64.b64encode(b"\x01\x00" * 16_000).decode(),
+        "context": {"time": "2026-12-01T15:00:00-05:00", "timezone": "America/New_York", "device": "watch",
+                    "heart_rate": None, "workout_active": False, "workout_type": None, "steps_today": None,
+                    "location_city": None, "last_look_description": None, "digest_summary": None, "quiet_hours": False}}),
     "reply_request.json": (ReplyRequest, {"thread_id": "mock-g-1", "source": "gmail", "text": "Yes, 7 works.", "confirmed": True}),
     "look_request.json": (LookRequest, {"user_id": "main", "photo_base64": JPEG_B64, "source": "watch_button"}),
     # M5 message triage (bridge/messages.py)
@@ -60,7 +67,8 @@ REQUESTS = {
         "haptics_enabled": True, "haptics_only": False, "health_context_enabled": True, "voice_speed": "fast",
         "gmail_enabled": True, "outlook_enabled": False, "imessage_enabled": False, "voice_with_voiceover": False,
         "voice_during_workout": False, "always_listening": True, "wake_phrase": "Hey Amika",
-        "listening_battery_floor": 25, "listening_device": "both"}),
+        "listening_battery_floor": 25, "listening_device": "both",
+        "calendar_context_enabled": True, "weather_enabled": False, "home_context_enabled": False}),
     "health_context_request.json": (HealthContextRequest, {"heart_rate": 92, "steps_today": 6500, "workout_active": True,
                                                            "workout_type": "Running"}),
     "feedback_request.json": (FeedbackRequest, {"said": "It is 3pm in Tokyo.", "should_say": "It is 3pm here in Miami.",
@@ -255,6 +263,25 @@ def test_hourly_clip_fixtures(client, auth):
     check("hourly_clip_response.json", normalize("hourly_clip", response))
 
 
+# --- Our Story journal (docs/STORY.md), appended by the story piece ---
+
+def test_journal_fixtures(client, auth):
+    from test_journal import EchoWriter, seed_day
+
+    ctx = client.app.state.amika_ctx
+    seed_day(ctx)
+    ctx.state["journal"].writer = EchoWriter()
+    with client:  # the run is a background task: one event loop for it and the requests
+        run = client.post("/journal/run", headers=auth)
+        assert run.status_code == 202
+        check("journal_run_response.json", run.json())
+
+        async def finished():
+            await ctx.state["journal"].task
+
+        client.portal.call(finished)
+        check("journal_list.json", client.get("/journal", params={"days": 7}, headers=auth).json())
+    check("journal_settings.json", client.get("/journal/settings", headers=auth).json())
 # --- heart & rituals (docs/MOMENTS.md), appended by the heart piece ---
 # The iPhone's settings dictionary now carries the moment toggles too (AmikaCore Moments.swift).
 REQUESTS["settings_request.json"][1].update({"moment_morning_enabled": True, "moment_stress_enabled": False,
@@ -340,3 +367,40 @@ def test_alerts_and_scheduled_task_fixtures_match_the_bridge(settings, log_dir, 
     run = client.post("/scheduled-tasks/builtin-daily-summary/run", headers=auth).json()
     run["delivery"]["alert_id"] = "al-fixture-run"
     check("scheduled_task_run_response.json", run)
+
+
+# --- her knowledge of your day (docs/CONTEXT.md): calendar, weather, home ---
+
+CALENDAR_REQUEST = {"events": [
+    {"title": "Lunch with Sarah", "start": "2026-12-01T16:00:00-05:00", "end": "2026-12-01T17:00:00-05:00",
+     "location": "Cafe Luna", "all_day": False},
+    {"title": "Mom's birthday", "start": "2026-12-02T00:00:00-05:00", "end": None, "location": None, "all_day": True}]}
+WEATHER_LOCATION_REQUEST = {"latitude": 40.71, "longitude": -74.01}
+
+
+def test_day_context_fixtures_match_the_bridge(make_client, auth):
+    import httpx
+
+    from bridge.calendar_context import CalendarContextRequest
+    from bridge.weather import WeatherLocationRequest
+    from test_day_context import FakeOpenMeteo
+    from test_home import SERVER_NAME, TURN_ON_KITCHEN, ha_status
+    from test_approvals import FakeBrain
+
+    client = make_client()
+    ctx = client.app.state.ctx
+    ctx.state["day_context"].weather.api.transport = httpx.MockTransport(FakeOpenMeteo().handler)
+    assert CalendarContextRequest.model_validate(CALENDAR_REQUEST).model_dump() == CALENDAR_REQUEST
+    assert WeatherLocationRequest.model_validate(WEATHER_LOCATION_REQUEST).model_dump() == WEATHER_LOCATION_REQUEST
+    check("calendar_context_request.json", CALENDAR_REQUEST)
+    check("weather_location_request.json", WEATHER_LOCATION_REQUEST)
+    check("calendar_context_off.json", client.post("/calendar-context", json=CALENDAR_REQUEST, headers=auth).json())
+    client.post("/settings", json={"calendar_context_enabled": True, "weather_enabled": True}, headers=auth)
+    check("calendar_context_response.json", client.post("/calendar-context", json=CALENDAR_REQUEST, headers=auth).json())
+    check("weather_location_response.json",
+          client.post("/weather-location", json=WEATHER_LOCATION_REQUEST, headers=auth).json())
+    check("weather_response.json", client.get("/weather", headers=auth).json())
+    ctx.state["brain_tools"] = FakeBrain(status=ha_status(pending=[dict(TURN_ON_KITCHEN)])).tools()
+    body = client.get("/home", headers=auth).json()
+    assert body["server"] == SERVER_NAME
+    check("home_status.json", body)

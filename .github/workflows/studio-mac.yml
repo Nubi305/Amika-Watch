@@ -1,14 +1,10 @@
 # Amika Studio on the user's kind of Mac (docs/STUDIO.md, D-61: Intel, x86_64): do the documented installs work there?
-# One macOS job, run only when the Intel voice requirements or this file change (macOS minutes are scarce), or by hand.
+# One macOS job, run by hand only (macOS minutes are scarce).
 # No model is downloaded, nothing is generated, and the user's look and voice are never involved (D-009).
-# The Apple Silicon job was dropped (the user has no such Mac); studio-mac-measure.yml measures the CPU voice.
+# The Apple Silicon job was dropped (the user has no such Mac).
 name: Studio on a Mac
 on:
-  push:
-    branches: [main, "claude/**"]
-    paths:
-      - "amika-watch-bridge/studio/requirements-voice-intel-mac.txt"
-      - ".github/workflows/studio-mac.yml"
+  # By hand only: macOS runners are the bottleneck (the Linux studio.yml runs on every push).
   workflow_dispatch:
 
 concurrency:
