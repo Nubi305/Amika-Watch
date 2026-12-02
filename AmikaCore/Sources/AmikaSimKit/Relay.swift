@@ -10,17 +10,21 @@ public struct RelayPolicy: Codable, Sendable, Equatable {
     /// ChunkAssembler's quick gap request (nil = v1: ask only after 2 s with no chunk).
     public var gapRequestAfter: Double?
 
-    public init(phoneTickSeconds: Double?, phoneRetransmitsReply: Bool, gapRequestAfter: Double? = nil) {
+    /// The Watch skips a voice gap after this long (PlaybackBuffer.takePlayable(at:)); nil = waits forever (v1).
+    public var watchGapSkip: Double?
+
+    public init(phoneTickSeconds: Double?, phoneRetransmitsReply: Bool, gapRequestAfter: Double? = nil, watchGapSkip: Double? = nil) {
         self.phoneTickSeconds = phoneTickSeconds
         self.phoneRetransmitsReply = phoneRetransmitsReply
         self.gapRequestAfter = gapRequestAfter
+        self.watchGapSkip = watchGapSkip
     }
 
     /// PhoneModel as of base commit 3084d24: a 0.5 s timer re-checks, `chunk_missing` from the Watch is ignored.
     public static let v1 = RelayPolicy(phoneTickSeconds: 0.5, phoneRetransmitsReply: false)
     /// After this piece's changes (docs/PERF.md).
     public static let current = RelayPolicy(phoneTickSeconds: 0.5, phoneRetransmitsReply: true,
-                                            gapRequestAfter: ChunkAssembler.quickGapRequest)
+                                            gapRequestAfter: ChunkAssembler.quickGapRequest, watchGapSkip: PlaybackBuffer.gapSkipAfter)
     /// Only for tests: re-check on chunk arrival only.
     public static let arrivalOnly = RelayPolicy(phoneTickSeconds: nil, phoneRetransmitsReply: false)
 }
@@ -177,7 +181,7 @@ public func simulateStreamDownlink(sentences: [(arrival: Double, text: String, p
 
 func runDownlink(batches: [(Double, [TalkReplyChunk])], profile: LinkProfile, policy: RelayPolicy, rng: inout SeededRandom,
                  horizon: Double, retransmit: (Int) -> TalkReplyChunk?) -> DownlinkOutcome {
-    enum Event { case phoneSends(TalkReplyChunk), watchGets(TalkReplyChunk), phoneGetsMissing(Int) }
+    enum Event { case phoneSends(TalkReplyChunk), watchGets(TalkReplyChunk), phoneGetsMissing(Int), watchTick }
     var queue = EventQueue<Event>()
     var up = SerialLink(model: profile.up), down = SerialLink(model: profile.down)
     let start = batches.first?.0 ?? 0
@@ -187,6 +191,12 @@ func runDownlink(batches: [(Double, [TalkReplyChunk])], profile: LinkProfile, po
     var playheadFree = 0.0  // when the queued audio runs out
     var stalls = 0
     var retransmits = 0
+    func play(_ t: Double) {
+        let ready = policy.watchGapSkip.map { playback.takePlayable(at: t, skipAfter: $0) } ?? playback.takePlayable()
+        guard !ready.isEmpty else { return }
+        if first == nil { first = t; playheadFree = t } else if t > playheadFree + 0.001 { stalls += 1 }
+        playheadFree = max(playheadFree, t) + ready.reduce(0) { $0 + WAV.duration(ofPCMBytes: $1.count) }
+    }
     while let (t, event) = queue.pop() {
         if t > start + horizon { break }
         switch event {
@@ -198,12 +208,9 @@ func runDownlink(batches: [(Double, [TalkReplyChunk])], profile: LinkProfile, po
         case .watchGets(let r):
             guard let chunk = r.audioChunk else { continue }  // text only: the system voice, not modelled
             playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal)
-            let ready = playback.takePlayable()
-            if !ready.isEmpty {
-                if first == nil { first = t; playheadFree = t } else if t > playheadFree + 0.001 { stalls += 1 }
-                playheadFree = max(playheadFree, t) + ready.reduce(0) { $0 + WAV.duration(ofPCMBytes: $1.count) }
-            }
+            play(t)
             if let gap = playback.gap {
+                if let skip = policy.watchGapSkip { queue.push(t + skip + 0.001, .watchTick) }
                 let ask = WCMessage.chunkMissing(id: "sim", missingIndex: gap, timestamp: t)
                 if let arrival = up.send(at: t, bytes: payloadBytes(ask), rng: &rng) { queue.push(arrival, .phoneGetsMissing(gap)) }
             }
@@ -211,6 +218,8 @@ func runDownlink(batches: [(Double, [TalkReplyChunk])], profile: LinkProfile, po
             guard policy.phoneRetransmitsReply, let again = retransmit(index) else { continue }
             retransmits += 1
             if let arrival = down.send(at: t, bytes: payloadBytes(.talkReply(again)), rng: &rng) { queue.push(arrival, .watchGets(again)) }
+        case .watchTick:
+            play(t)
         }
     }
     return DownlinkOutcome(firstVoiceAt: first, stalls: stalls, retransmits: retransmits)

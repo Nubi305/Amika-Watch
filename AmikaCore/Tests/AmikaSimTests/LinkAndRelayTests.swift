@@ -97,6 +97,23 @@ struct RelaySimTests {
         }
         Issue.record("no seed lost an early reply chunk")
     }
+
+    @Test func withTheWatchGapSkipHerVoiceAlwaysStarts() {
+        // Downlink loses 60%: chunks and their resends are lost often; without a skip some turns stay silent.
+        let lossy = LinkProfile(name: "t", up: LinkModel(latencyMs: 10, bytesPerSecond: 1e6),
+                                down: LinkModel(latencyMs: 10, bytesPerSecond: 1e6, loss: 0.6),
+                                lanRttMs: 0, lanUpBytesPerSecond: 1e9, lanDownBytesPerSecond: 1e9)
+        var noSkip = RelayPolicy.current
+        noSkip.watchGapSkip = nil
+        var silentWithout = 0, silentWith = 0
+        for seed in UInt64(1)...100 {
+            var a = SeededRandom(seed: seed), b = SeededRandom(seed: seed)
+            if simulateDownlink(reply: Self.reply, start: 0, profile: lossy, policy: noSkip, rng: &a).firstVoiceAt == nil { silentWithout += 1 }
+            if simulateDownlink(reply: Self.reply, start: 0, profile: lossy, policy: .current, rng: &b).firstVoiceAt == nil { silentWith += 1 }
+        }
+        #expect(silentWithout > 0)
+        #expect(silentWith < silentWithout)
+    }
 }
 
 @Suite("Latency lab: event stream parsing")

@@ -74,6 +74,7 @@ of the current relay on the `ci` profile gives p50 3,615 / 3,749 / 4,215 / 4,551
    `ChunkAssembler(startedAt:gapRequestAfter:)`: a gap (an index missing below one that arrived) is asked for once
    it has been open 0.3 s, **even while the Watch is still recording**, so it is usually back before the user stops.
    One retry, then go on without it (spec's rule kept; the default stays the spec's 2 s). `PhoneModel` uses 0.3 s.
+   This departs from spec 22.3's "Phone detects gap after 2s"; it is listed as a decision in the report to the lead.
    Iteration 1 alone (asking 0.3 s after the final chunk) gave 10 s p50 5,136 ms; asking during recording gives
    4,227 ms. Rows 2 → 3: 10 s p50 −36%, p95 −42%; 15 s p50 −35%, p95 −38%; no turn lost.
 3. **Sentence-first (measured on a lab prototype, not shipped).** `tools/sim_bridge.py` adds a lab-only route
@@ -114,8 +115,10 @@ Under the assumptions above, simulated, not measured on devices:
 - **A resent voice chunk waits behind the whole reply.** The iPhone sends all of a reply's chunks at once; a resend
   queues behind them (≈ 2.4 s at 120 KB/s for a 6 s reply). Pacing the relay (a few chunks ahead of playback) would
   let resends through. Under 10% at p50; it is p95.
-- **The Watch never plays past a gap that stays missing** (`PlaybackBuffer` has no skip; spec 22.3 says "plays
-  with gap"). With the resend in place this needs two losses of the same chunk.
+- **The Watch never played past a gap that stays missing** (spec 22.3 says "plays with gap"). AmikaCore now has
+  `PlaybackBuffer.takePlayable(at:skipAfter:)`: a gap that has held playback for 1 s (`gapSkipAfter`) is skipped,
+  including a lost first chunk. The lab's "current" policy uses it. **WatchViewModel still calls
+  `takePlayable()`**: it needs to call `takePlayable(at:)` on each chunk and on its timer (not this piece's file).
 
 ## For the streaming piece
 

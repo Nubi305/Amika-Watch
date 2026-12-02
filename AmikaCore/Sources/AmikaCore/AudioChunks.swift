@@ -152,10 +152,39 @@ public struct PlaybackBuffer: Sendable {
         return nextIndex > finalIndex
     }
 
+    /// Spec 22.3: "if chunk missing ... else plays with gap". How long a gap may hold playback before it is skipped.
+    public static let gapSkipAfter: TimeInterval = 1.0
+    private var gapSeenAt: (index: Int, at: TimeInterval)?
+
+    /// Like `takePlayable()`, but a gap that has held playback for `skipAfter` seconds is skipped, so her voice
+    /// can never stall forever on a chunk that is not coming (docs/PERF.md). Call it on every chunk and on a timer.
+    public mutating func takePlayable(at now: TimeInterval, skipAfter: TimeInterval = PlaybackBuffer.gapSkipAfter) -> [Data] {
+        var out = takePlayable()
+        guard let missing = gap else {
+            gapSeenAt = nil
+            return out
+        }
+        if gapSeenAt?.index != missing { gapSeenAt = (missing, now) }
+        guard let seen = gapSeenAt, now - seen.at >= skipAfter, let resume = chunks.keys.filter({ $0 > missing }).min() else {
+            return out
+        }
+        while let before = chunks.removeValue(forKey: nextIndex) {  // not started yet: play what came before the gap
+            out.append(before)
+            nextIndex += 1
+        }
+        nextIndex = resume
+        started = true
+        gapSeenAt = nil
+        out += takePlayable(at: now, skipAfter: skipAfter)
+        return out
+    }
+
     /// The first index not yet received while later ones are, i.e. a gap to ask for (spec 22.3 TTS step 4).
+    /// Before playback starts this also finds a missing second chunk (0 here, 1 lost, 2 here), which would
+    /// otherwise hold the start until the final chunk came (docs/PERF.md).
     public var gap: Int? {
-        guard let highest = chunks.keys.max(), highest > nextIndex, chunks[nextIndex] == nil else { return nil }
-        return nextIndex
+        guard let highest = chunks.keys.max(), highest > nextIndex else { return nil }
+        return (nextIndex..<highest).first { chunks[$0] == nil }
     }
 }
 

@@ -1,9 +1,25 @@
 {
-  "about": "Latency lab CI gate (docs/PERF.md). p50 ms from 'stop speaking' to 'first audio sample on the Watch', route /audio, iPhone relay policy 'current', 5 runs per length. Simulated, not measured on devices. Recorded 2026-12-02 on the build container; a run fails when p50 > budget * (1 + tolerance_pct/100) + tolerance_ms, or when a turn never plays.",
+  "about": "Latency lab CI gate (docs/PERF.md). p50 ms from 'stop speaking' to 'first audio sample on the Watch', route /audio, iPhone relay policy 'current', 5 runs per length. Simulated, not measured on devices. Recorded 2026-12-02 (re-recorded after the Watch gap skip changed the seeded loss pattern) on the build container; a run fails when p50 > budget * (1 + tolerance_pct/100) + tolerance_ms, or when a turn never plays.",
   "tolerance_pct": 10,
   "tolerance_ms": 150,
   "profiles": {
-    "ci": {"p50_ms": {"1": 3615, "3": 3749, "10": 4215, "15": 4551}, "max_hangs": 0},
-    "ci-lossy": {"p50_ms": {"1": 3621, "3": 5933, "10": 4909, "15": 4554}, "max_hangs": 0}
+    "ci": {
+      "p50_ms": {
+        "1": 3617,
+        "3": 3749,
+        "10": 4217,
+        "15": 4553
+      },
+      "max_hangs": 0
+    },
+    "ci-lossy": {
+      "p50_ms": {
+        "1": 3620,
+        "3": 4739,
+        "10": 4821,
+        "15": 4633
+      },
+      "max_hangs": 0
+    }
   }
 }

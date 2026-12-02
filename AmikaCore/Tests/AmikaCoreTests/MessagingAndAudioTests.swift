@@ -247,3 +247,55 @@ struct QuickGapRequestTests {
         #expect(a.next(at: 2.6) == .proceedWithGaps(Data([1, 3]), missing: [1]))
     }
 }
+
+@Suite("Playback skips a gap that is not coming (spec 22.3 'plays with gap', docs/PERF.md)")
+struct PlaybackGapSkipTests {
+    static func chunk(_ n: UInt8) -> Data { Data([n, n]) }
+
+    @Test func aMissingMiddleChunkIsSkippedAfterTheTimeout() {
+        var b = PlaybackBuffer()
+        b.add(index: 0, data: Self.chunk(0), isFinal: false)
+        b.add(index: 1, data: Self.chunk(1), isFinal: false)
+        #expect(b.takePlayable(at: 0) == [Self.chunk(0), Self.chunk(1)])
+        b.add(index: 3, data: Self.chunk(3), isFinal: true)
+        #expect(b.takePlayable(at: 0.1).isEmpty && b.gap == 2)
+        #expect(b.takePlayable(at: 0.9).isEmpty)  // still waiting for the resend
+        #expect(b.takePlayable(at: 1.1) == [Self.chunk(3)])
+        #expect(b.isFinished)
+    }
+
+    @Test func aLostFirstChunkDoesNotKeepHerSilent() {
+        var b = PlaybackBuffer()
+        b.add(index: 1, data: Self.chunk(1), isFinal: false)
+        b.add(index: 2, data: Self.chunk(2), isFinal: false)
+        #expect(b.takePlayable(at: 0).isEmpty)
+        #expect(b.takePlayable(at: 1.0) == [Self.chunk(1), Self.chunk(2)])
+    }
+
+    @Test func aResendInTimeIsPlayedInOrder() {
+        var b = PlaybackBuffer()
+        b.add(index: 0, data: Self.chunk(0), isFinal: false)
+        b.add(index: 1, data: Self.chunk(1), isFinal: false)
+        #expect(b.takePlayable(at: 0).count == 2)
+        b.add(index: 3, data: Self.chunk(3), isFinal: true)
+        #expect(b.takePlayable(at: 0.1).isEmpty)
+        b.add(index: 2, data: Self.chunk(2), isFinal: false)
+        #expect(b.takePlayable(at: 0.6) == [Self.chunk(2), Self.chunk(3)])
+    }
+
+    @Test func theOldCallNeverSkips() {
+        var b = PlaybackBuffer()
+        b.add(index: 1, data: Self.chunk(1), isFinal: false)
+        b.add(index: 2, data: Self.chunk(2), isFinal: false)
+        #expect(b.takePlayable().isEmpty && b.gap == 0)
+    }
+
+    @Test func aLostSecondChunkIsAskedForAndSkippedBeforeStart() {
+        var b = PlaybackBuffer()
+        b.add(index: 0, data: Self.chunk(0), isFinal: false)
+        b.add(index: 2, data: Self.chunk(2), isFinal: false)
+        #expect(b.takePlayable(at: 0).isEmpty)
+        #expect(b.gap == 1)  // v1 reported no gap here, so the Watch never asked for chunk 1
+        #expect(b.takePlayable(at: 1.0) == [Self.chunk(0), Self.chunk(2)])
+    }
+}
