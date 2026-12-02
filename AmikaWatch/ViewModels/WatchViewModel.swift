@@ -114,6 +114,7 @@ final class WatchViewModel {
         if case .listening = talk.state { _ = recorder.stop() }
         player.stop()
         if !talkId.isEmpty { connectivity.send(.talkInterrupted(id: talkId, timestamp: now)) { _ in } }
+        petPreviousTalk = .none  // Amika Pet: a turn the user stopped ends with no mood
         event(.stop)
         finishTalk()
     }
@@ -221,6 +222,7 @@ final class WatchViewModel {
         switch message {
         case .talkReply(let r) where r.id == talkId:
             if !r.textChunk.isEmpty { replyText += r.textChunk }
+            if r.textIsFinal { petReplyAvatar = AvatarState(bridge: r.avatarState) }
             replyFallback = replyFallback || r.fallback
             lab.talkAudioArrived(talkId)
             if let chunk = r.audioChunk {
@@ -271,6 +273,7 @@ final class WatchViewModel {
             digestUpdatedAt = Date()
             saveCache()
             if push.needsReplyCount > hadNeeds { Haptics.play(.alert, enabled: settings.haptics) }
+            publishPet()
         case .bridgeStatus(let status):
             bridgeConnected = status.bridgeConnected
             openAmikaConnected = status.openAmikaConnected
@@ -369,6 +372,18 @@ final class WatchViewModel {
         box.append(recorder.stop())
         return box.data
     }
+
+    // MARK: - Amika Pet (pet piece; logic in Pet/WatchPet.swift)
+
+    /// Helper jobs and pending approvals, set by the jobs/approvals piece once it lands.
+    var petJobs = PetJobs()
+    var petApprovals = 0
+    var petOutcome: PetOutcome?
+    var petClock = Date()
+    @ObservationIgnored var petPreviousTalk: PetTalkPhase = .none
+    /// avatar_state of the last reply (the Bridge's mapping of OpenAmika's emotion, M4): her mood after the turn.
+    @ObservationIgnored var petReplyAvatar: AvatarState = .talking
+    @ObservationIgnored var petReloadGuard = ComplicationReloadGuard()
 }
 
 /// Collects mic chunks from the audio thread for the Lab's loopback check.

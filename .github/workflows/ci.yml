@@ -73,11 +73,25 @@ jobs:
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH_ULTRA" -only-testing:AmikaWatchUITests/DesignUITests \
             -resultBundlePath build/watch-ultra.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-ultra.log \
             | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -300
+      - name: watchOS pet screenshots (smallest + Ultra)
+        if: always()
+        run: |
+          set -o pipefail
+          mkdir -p build
+          for udid in $(python3 .github/scripts/pick_watch_sizes.py); do
+            xcrun simctl bootstatus "$udid" -b
+            xcodebuild test -scheme AmikaWatch -destination "id=$udid" -only-testing:AmikaWatchUITests/PetUITests \
+              -resultBundlePath build/watch-pet-$udid.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build/watch-pet.log \
+              | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error" | head -100
+          done
       - name: Export screenshots
         if: always()
         run: |
           for r in ios watch watch-ultra; do
             [ -d build/$r.xcresult ] && xcrun xcresulttool export attachments --path build/$r.xcresult --output-path build/screens-$r || true
+          done
+          for r in build/watch-pet-*.xcresult; do
+            [ -d "$r" ] && xcrun xcresulttool export attachments --path "$r" --output-path "build/screens-$(basename "$r" .xcresult)" || true
           done
           python3 .github/scripts/name_screens.py build/screens-* || true
           ls -R build/screens-* 2>/dev/null | head -120 || true

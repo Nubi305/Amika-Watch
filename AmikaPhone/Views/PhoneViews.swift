@@ -44,13 +44,14 @@ struct HomeView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
                 }
-                Stage(art: "amika_idle") {
+                Stage(art: nil) {
                     VStack(spacing: AmikaSpacing.s) {
-                        Image(systemName: "person.crop.circle.fill").resizable().scaledToFit().frame(maxWidth: 140)
-                            .foregroundStyle(pink).accessibilityHidden(true)
+                        AmikaAvatar(state: model.petState, size: 220)
                         Text("Amika").amikaFont(AmikaType.phoneTitle).foregroundStyle(colors.text)
                     }
                 }
+                .onChange(of: model.petState, initial: true) { model.publishPet() }
+                PetCycleButton()
                 if let line = model.chat.last(where: \.fromAmika) {
                     ChatBubble(text: line.text, fromAmika: true, time: line.at)
                 } else {
