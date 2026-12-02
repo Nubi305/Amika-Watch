@@ -206,6 +206,16 @@ struct ReplyRelayTests {
         #expect(relay.retransmit(index: 7) == nil)
     }
 
+    @Test func theCrisisCardRidesWithTheTextOfARelayedReply() {
+        var reply = TalkResponse(text: "I'm here.", audioBase64: Data(count: 9_600 * 2 + 100).base64EncodedString())
+        reply.care = CareNotice(categories: [.selfHarm])
+        let voiced = ReplyRelay(reply: reply, id: "t", sessionId: "s", timestamp: 1).messages
+        #expect(voiced.count > 1 && voiced[0].care == reply.care && voiced.dropFirst().allSatisfy { $0.care == nil })
+        reply.audioBase64 = nil
+        let textOnly = ReplyRelay(reply: reply, id: "t", sessionId: "s", timestamp: 1, mode: .lite).messages
+        #expect(textOnly.count == 1 && textOnly[0].care == reply.care)
+    }
+
     @Test func noAudioIsOneTextMessage() {
         var relay = ReplyRelay(reply: TalkResponse(text: "Asleep", fallback: true), id: "t", sessionId: "s", timestamp: 1)
         #expect(relay.messages.count == 1 && relay.messages[0].audioChunk == nil && relay.messages[0].fallback)

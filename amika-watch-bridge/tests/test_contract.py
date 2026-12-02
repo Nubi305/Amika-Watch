@@ -67,7 +67,7 @@ REQUESTS = {
         "haptics_enabled": True, "haptics_only": False, "health_context_enabled": True, "voice_speed": "fast",
         "gmail_enabled": True, "outlook_enabled": False, "imessage_enabled": False, "voice_with_voiceover": False,
         "voice_during_workout": False, "always_listening": True, "wake_phrase": "Hey Amika",
-        "listening_battery_floor": 25, "listening_device": "both",
+        "listening_battery_floor": 25, "listening_device": "both", "crisis_card_enabled": True,
         "calendar_context_enabled": True, "weather_enabled": False, "home_context_enabled": False}),
     "health_context_request.json": (HealthContextRequest, {"heart_rate": 92, "steps_today": 6500, "workout_active": True,
                                                            "workout_type": "Running"}),
@@ -326,6 +326,36 @@ def test_hourly_clip_fixtures(client, auth):
     check("hourly_clip_response.json", normalize("hourly_clip", response))
 
 
+def test_crisis_care_fixture_matches_the_bridge(make_client, settings, auth, monkeypatch):
+    """D-31: a reply with `care` (AmikaCore CrisisTests decodes it). The guard is a fake that flags self-harm."""
+    from dataclasses import replace
+
+    from bridge import crisis
+
+    class FlagSelfHarm:
+        name = "fake"
+
+        async def judge(self, prompt):
+            return 0.99 if crisis.CRITERIA["self_harm"] in prompt else 0.01
+
+    monkeypatch.setattr(crisis, "make_guard", lambda _s: FlagSelfHarm())
+    client = make_client(settings=replace(settings, crisis_guard="ollama"))
+    body = client.post("/talk", json={**REQUESTS["talk_request.json"][1], "text": "I feel like vanishing for good."}, headers=auth).json()
+    assert body["care"] == {"kind": "crisis", "categories": ["self_harm"], "sources": ["user"], "version": 1, "notes": []}
+    check("talk_response_care.json", normalize("talk", body))
+
+
+def test_crisis_selftest_fixture_matches_the_bridge(client, auth):
+    """D-31 Lab check (AmikaCore CrisisSelftest): the guard is off in tests, so latencies are empty and no VRAM is read."""
+    body = client.post("/crisis/selftest", headers=auth).json()
+    check("crisis_selftest.json", body)
+
+
+def test_medical_note_fixture_matches_the_bridge(client, auth):
+    """Spec 18.2: a medical question, no crisis: `care` with kind "medical" and the note (AmikaCore CrisisTests)."""
+    body = client.post("/talk", json={**REQUESTS["talk_request.json"][1], "text": "What dose of ibuprofen is safe?"}, headers=auth).json()
+    assert body["care"]["kind"] == "medical" and body["care"]["notes"] == ["medical"]
+    check("talk_response_medical.json", normalize("talk", body))
 # --- Our Story journal (docs/STORY.md), appended by the story piece ---
 
 def test_journal_fixtures(client, auth):

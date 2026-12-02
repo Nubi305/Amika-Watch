@@ -73,6 +73,7 @@ FEATURES.append("bridge.persona_cache")
 FEATURES.append("bridge.lite_history")  # POST /chat/history: lite turns join M4's history (docs/LITE.md)
 # bridge-ops (docs/briefs/bridge-ops.md): OpenAmika crash watch, version pin, GET /export
 FEATURES.extend(["bridge.openamika_watch", "bridge.version_check", "bridge.export"])
+FEATURES.append("bridge.crisis")  # D-31 crisis care: the guard beside each turn, `care` on /talk and /audio (docs/CRISIS.md)
 FEATURES.append("bridge.live2d")  # D-28: optional Live2D switch, model + runtime read from the user's own OpenAmika
 FEATURES.append("bridge.art_pack")  # Amika's art from the PC: the CI-built apps download the private pack (docs/ALIVE.md)
 FEATURES.append("bridge.watchdog")  # installer: exit when the event loop stalls, so the supervisor restarts it

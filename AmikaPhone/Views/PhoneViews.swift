@@ -60,6 +60,10 @@ struct HomeView: View {
                 PhoneTalkButton(model: model)  // phone-wiring: Talk on the iPhone (HomeWiringViews.swift)
                 if let line = model.chat.last(where: \.fromAmika) {
                     ChatBubble(text: line.text, fromAmika: true, time: line.at)
+                    if line.care?.showsMedicalNote == true { MedicalNoteView() }
+                    if let card = CrisisCard.forReply(line.care, settings: model.settings) {
+                        CrisisCardView(card: card)
+                    }
                 } else {
                     ChatBubble(text: HomeText.chatEmpty, fromAmika: true)
                 }
@@ -131,6 +135,11 @@ struct ChatView: View {
                         ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
                         if line.mode == .lite && line.fromAmika {
                             LiteBadge().frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        if line.fromAmika, line.care?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
+                        // Crisis care (D-31): beside her reply, fixed words and the country's numbers.
+                        if line.fromAmika, let card = CrisisCard.forReply(line.care, settings: model.settings) {
+                            CrisisCardView(card: card)
                         }
                     }
                     if !model.liteDraft.isEmpty {
@@ -442,6 +451,13 @@ struct PhoneSettingsView: View {
                 Section("Privacy") {
                     Toggle("Health Context", isOn: $model.settings.healthContext)
                     FaceIDLockToggle()
+                }
+                Section {
+                    CrisisSettingsRows(settings: $model.settings)
+                } header: {
+                    Text("Crisis support")
+                } footer: {
+                    Text("If something you say sounds like you're in crisis, a card with free helplines shows beside her reply. Nothing about it is saved.")
                 }
                 DeleteAllSection(model: model)
                 Section("Message sources") {

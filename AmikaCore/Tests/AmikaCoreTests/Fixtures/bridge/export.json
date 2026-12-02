@@ -116,6 +116,7 @@
     "always_listening": false,
     "auto_look_enabled": false,
     "calendar_context_enabled": false,
+    "crisis_card_enabled": true,
     "gmail_enabled": true,
     "haptics_enabled": true,
     "haptics_only": false,

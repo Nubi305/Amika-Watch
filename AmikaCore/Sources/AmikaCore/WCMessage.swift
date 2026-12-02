@@ -179,6 +179,9 @@ public struct TalkReplyChunk: Sendable, Equatable {
     public var timestamp: TimeInterval
     /// Lite Amika (docs/LITE.md): the optional `mode` key, "full" when absent. Written only for lite replies.
     public var mode: ReplyMode = .full
+    /// Crisis care (D-31, Crisis.swift): the optional `care_categories` key, on the chunk with `text_is_final`.
+    /// The Watch shows the crisis card beside the reply when it is there. Older apps ignore the key.
+    public var care: CareNotice? = nil
     /// Voice at :00 (docs/VOICE.md): the iPhone is saying this reply itself (the Watch is on its charger or gone quiet,
     /// spec 13.8), so the Watch shows the text and does not play it. Optional key "spoken_on_phone", false when absent.
     public var spokenOnPhone: Bool = false
@@ -394,6 +397,10 @@ extension WCMessage {
                   "timestamp": m.timestamp]
             if let chunk = m.audioChunk { d["audio_chunk"] = chunk }
             if m.mode != .full { d["mode"] = m.mode.rawValue }
+            if let care = m.care {
+                if care.showsCard { d["care_categories"] = care.wcCategories }
+                if !care.notes.isEmpty { d["care_notes"] = care.notes }
+            }
             if m.spokenOnPhone { d["spoken_on_phone"] = true }
             if let mouth = m.mouth, !mouth.frames.isEmpty { d["mouth"] = Data(mouth.frames) }
         case .lookRequest(let m):
@@ -494,6 +501,11 @@ extension WCMessage {
                 error: r.string("error") ?? "", timestamp: ts))
             if case .talkReply(var reply) = self, let mode = r.string("mode").flatMap(ReplyMode.init(rawValue:)) {
                 reply.mode = mode
+                self = .talkReply(reply)
+            }
+            if case .talkReply(var reply) = self, let care = CareNotice(wcCategories: d["care_categories"] as? [String],
+                                                                                 wcNotes: d["care_notes"] as? [String]) {
+                reply.care = care
                 self = .talkReply(reply)
             }
             if case .talkReply(var reply) = self, r.bool("spoken_on_phone") == true {

@@ -279,6 +279,15 @@ public final class BridgeClient: Sendable {
         return try Self.decode(DiagnosticsList.self, response.body)
     }
 
+    /// Crisis care Lab check (D-31): the guard screens 3 made-up lines on the PC (POST /crisis/selftest).
+    /// A CPU-only guard can take tens of seconds per line, so this waits longer than a normal call.
+    public func crisisSelftest() async throws -> CrisisSelftest {
+        let response = try await send("POST", "crisis/selftest", timeout: Self.crisisSelftestTimeout)
+        try Self.check(response, allow: [200])
+        return try Self.decode(CrisisSelftest.self, response.body)
+    }
+
+    public static let crisisSelftestTimeout: TimeInterval = 180
     /// The Live2D switch (D-28): which of OpenAmika's models the Bridge can serve (GET /live2d/models).
     public func live2dModels() async throws -> Live2DModelsResponse {
         let response = try await send("GET", "live2d/models")

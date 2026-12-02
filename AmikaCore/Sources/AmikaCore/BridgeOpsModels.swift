@@ -29,6 +29,8 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
     public var wakePhrase: String
     public var listeningBatteryFloor: Int
     public var listeningDevice: String
+    /// Crisis care (D-31): the crisis card beside her reply; the Bridge does not screen turns while it is off.
+    public var crisisCardEnabled: Bool
     // Heart & rituals (Moments.swift)
     public var momentMorningEnabled: Bool
     public var momentStressEnabled: Bool
@@ -48,6 +50,7 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         case voiceDuringWorkout = "voice_during_workout"
         case alwaysListening = "always_listening", wakePhrase = "wake_phrase"
         case listeningBatteryFloor = "listening_battery_floor", listeningDevice = "listening_device"
+        case crisisCardEnabled = "crisis_card_enabled"
         case momentMorningEnabled = "moment_morning_enabled", momentStressEnabled = "moment_stress_enabled"
         case momentBedtimeEnabled = "moment_bedtime_enabled"
         case calendarContextEnabled = "calendar_context_enabled", weatherEnabled = "weather_enabled"
@@ -83,6 +86,7 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         wakePhrase = try value(.wakePhrase, d.wakePhrase)
         listeningBatteryFloor = try value(.listeningBatteryFloor, d.listeningBatteryFloor)
         listeningDevice = try value(.listeningDevice, d.listeningDevice)
+        crisisCardEnabled = try value(.crisisCardEnabled, d.crisisCardEnabled)
         momentMorningEnabled = try value(.momentMorningEnabled, d.momentMorningEnabled)
         momentStressEnabled = try value(.momentStressEnabled, d.momentStressEnabled)
         momentBedtimeEnabled = try value(.momentBedtimeEnabled, d.momentBedtimeEnabled)
@@ -114,6 +118,7 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         wakePhrase = settings.wakePhrase
         listeningBatteryFloor = settings.listeningBatteryFloor
         listeningDevice = settings.listeningDevice.rawValue
+        crisisCardEnabled = settings.crisisCard
         momentMorningEnabled = settings.momentMorning
         momentStressEnabled = settings.momentStress
         momentBedtimeEnabled = settings.momentBedtime
@@ -147,6 +152,7 @@ extension AmikaSettings {
         s.wakePhrase = WakePhraseMatcher.sanitizedPhrase(b.wakePhrase)
         s.listeningBatteryFloor = min(max(b.listeningBatteryFloor, 0), 100)
         s.listeningDevice = ListeningDevice(rawValue: b.listeningDevice) ?? s.listeningDevice
+        s.crisisCard = b.crisisCardEnabled
         s.momentMorning = b.momentMorningEnabled
         s.momentStress = b.momentStressEnabled
         s.momentBedtime = b.momentBedtimeEnabled

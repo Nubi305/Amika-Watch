@@ -36,6 +36,7 @@ ALLOWED_FIELDS = frozenset({
     "alert_id", "task_id", "channel_status",
     "first_audio_ms",  # v1.5 streaming: request arrival to her first sentence with voice going out
 })
+# Crisis care (bridge/crisis.py) logs the guard's health only ("status", "error_kind"): no new field, on purpose.
 
 # Spec 21.1: every line names the part of the Bridge it comes from (talk / digest / look / health / ...).
 _PATH_COMPONENTS = {"/talk": "talk", "/audio": "talk", "/hourly-digest": "digest", "/reply": "digest", "/digest": "digest",

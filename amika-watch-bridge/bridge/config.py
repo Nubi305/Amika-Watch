@@ -1,6 +1,7 @@
 """Loads .env, validates it, exposes Settings (spec 25.1, 25.2, 25.5 startup checks)."""
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import platform
@@ -9,6 +10,7 @@ import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Mapping
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 MIN_KEY_LENGTH = 32
@@ -21,6 +23,8 @@ OPENAMIKA_MODES = ("mock", "live")
 VISION_PROVIDERS = ("mock", "ollama", "openamika")
 # M5 message triage: mock = MockInbox (default); live = Gmail/Outlook through tokens the Bridge holds, encrypted.
 DIGEST_MODES = ("mock", "live")
+# Crisis care (D-31, docs/CRISIS.md): the guard model that screens each turn. Local only (free), like triage.
+CRISIS_GUARDS = ("off", "mock", "ollama", "llamacpp")
 TOKEN_KEY_HELP = ("BRIDGE_TOKEN_KEY encrypts the Gmail/Outlook tokens on this Mac. Generate one: "
                   "python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\"")
 
@@ -121,6 +125,12 @@ class Settings:
     bridge_name: str = ""
     pairing_ttl_s: int = 300
     tailscale_url: str | None = None
+    # Crisis care (bridge/crisis.py). "off" here so tests and bare Settings never reach for a model; load_settings
+    # defaults to "ollama" (the user said yes to the card, D-31). A guard that is not installed fails open.
+    crisis_guard: str = "off"
+    crisis_guard_url: str = "http://127.0.0.1:11434"
+    crisis_guard_model: str = "amika-guard"
+    crisis_wait_ms: int = 1500
     # bridge-ops (spec 17.3, 17.4, 24.3). Empty restart command: the Bridge never restarts OpenAmika itself.
     openamika_restart_cmd: tuple[str, ...] = ()
     gpu_max_temp_c: int = 83
@@ -146,6 +156,20 @@ class Settings:
 
     def __repr__(self) -> str:  # never print the key, even in a traceback
         return f"Settings(host={self.host!r}, port={self.port}, openamika_mode={self.openamika_mode!r}, api_key=<hidden>)"
+
+
+def _is_loopback(url: str) -> bool:
+    host = (urlsplit(url).hostname or "").lower()
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _on(env: Mapping[str, str], name: str) -> bool:
+    return (env.get(name) or "").strip().lower() in ("1", "true", "yes", "on")
 
 
 def _int(env: Mapping[str, str], name: str, default: int, problems: list[str]) -> int:
@@ -265,6 +289,26 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         # The iPhone sends plain HTTP only to LAN addresses (spec 16.13); use `tailscale serve` or `tailscale cert`.
         problems.append(f"TAILSCALE_URL must start with https:// (e.g. https://my-pc.tail1234.ts.net), got {tailscale!r}.")
 
+    crisis_guard = (env.get("CRISIS_GUARD") or "ollama").strip().lower()
+    if crisis_guard not in CRISIS_GUARDS:
+        problems.append(f"CRISIS_GUARD={crisis_guard!r} is not one of: {', '.join(CRISIS_GUARDS)} (local models only).")
+    crisis_wait = _int(env, "CRISIS_WAIT_MS", 1500, problems)
+    if not 0 <= crisis_wait <= 10_000:
+        problems.append(f"CRISIS_WAIT_MS must be 0-10000, got {crisis_wait}.")
+    # The guard reads the user's most private words, so it runs on this computer: the address must be loopback unless
+    # CRISIS_GUARD_ALLOW_REMOTE=1 says otherwise (your own machine on the home network). OLLAMA_BASE_URL is the
+    # default only when it is loopback itself.
+    ollama_url = (env.get("OLLAMA_BASE_URL") or "").strip()
+    default_guard_url = "http://127.0.0.1:8090" if crisis_guard == "llamacpp" else (
+        ollama_url if ollama_url and _is_loopback(ollama_url) else "http://127.0.0.1:11434")
+    guard_url = (env.get("CRISIS_GUARD_URL") or default_guard_url).strip().rstrip("/")
+    if crisis_guard in ("ollama", "llamacpp"):
+        parts = urlsplit(guard_url)
+        if parts.scheme not in ("http", "https") or not parts.hostname:
+            problems.append(f"CRISIS_GUARD_URL={guard_url!r} is not an http:// or https:// address.")
+        elif not _is_loopback(guard_url) and not _on(env, "CRISIS_GUARD_ALLOW_REMOTE"):
+            problems.append(f"CRISIS_GUARD_URL points at {parts.hostname}, not this computer, so what you say would leave it. "
+                            "Use http://127.0.0.1:11434, or set CRISIS_GUARD_ALLOW_REMOTE=1 if that is your own machine.")
     try:
         restart_cmd = parse_command(env.get("OPENAMIKA_RESTART_CMD") or "")
     except ValueError:
@@ -327,6 +371,10 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         bridge_name=(env.get("BRIDGE_NAME") or "").strip()[:64],
         pairing_ttl_s=pairing_ttl,
         tailscale_url=tailscale or None,
+        crisis_guard=crisis_guard,
+        crisis_guard_url=guard_url,
+        crisis_guard_model=(env.get("CRISIS_GUARD_MODEL") or "amika-guard").strip(),
+        crisis_wait_ms=crisis_wait,
         openamika_restart_cmd=tuple(restart_cmd),
         gpu_max_temp_c=gpu_temp,
         gpu_max_vram_pct=gpu_vram,

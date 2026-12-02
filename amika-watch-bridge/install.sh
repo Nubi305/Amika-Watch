@@ -6,13 +6,15 @@
 #   ./install.sh --yes           no questions (CI); --no-autostart  skip the login item; --no-start  do not start it
 #   ./install.sh --skip-checks   do not knock on OpenAmika's and Ollama's ports
 #   ./install.sh --tailscale     away from home (optional): tailscale serve over HTTPS + TAILSCALE_URL (never installs it)
+#   ./install.sh --guard         optional crisis guard model: 5.1 GB download, SHA-256 checked, into Ollama as amika-guard
 #
 # What it does: downloads uv (a pinned release, SHA-256 checked, into .tools/), lets uv install Python and build .venv
 # exactly as uv.lock says (every package hash-checked), writes .env from .env.example
 # with a fresh random BRIDGE_API_KEY (owner-only; an existing .env or key is never overwritten), checks BRIDGE_PORT
 # is free, registers the launchd agent ~/Library/LaunchAgents/com.amika.bridge.plist (Linux: a systemd user unit),
 # starts the Bridge, reports OpenAmika and Ollama as ok / missing / not checked, and prints the pairing code.
-# It never downloads a model and never changes the firewall: the Mac's one manual step is printed at the end.
+# It downloads no model unless you ask with --guard (the crisis card works without one, from a phrase list), and
+# never changes the firewall: the Mac's one manual step is printed at the end.
 # Remove everything with ./uninstall.sh (bridge.db and .env stay unless --purge).
 set -eu
 umask 077
@@ -20,7 +22,7 @@ umask 077
 HERE=$(cd "$(dirname "$0")" && pwd)
 LABEL=com.amika.bridge
 UNIT=amika-bridge.service
-UPGRADE=0 AUTOSTART=1 START=1 SKIP_CHECKS="" TAILSCALE=0
+UPGRADE=0 AUTOSTART=1 START=1 SKIP_CHECKS="" TAILSCALE=0 GUARD=0
 for arg in "$@"; do
     case "$arg" in
         --upgrade) UPGRADE=1 ;;
@@ -29,7 +31,8 @@ for arg in "$@"; do
         --no-start) START=0 ;;
         --skip-checks) SKIP_CHECKS=--skip-checks ;;
         --tailscale) TAILSCALE=1 ;;
-        -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --guard) GUARD=1 ;;
+        -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $arg (see ./install.sh --help)" >&2; exit 1 ;;
     esac
 done
@@ -264,6 +267,29 @@ fi
 # ------------------------------------------------------------------ 6. checks
 step "OpenAmika and Ollama on this computer"
 "$VENV_PY" "$HELPER" checks "$HERE" $SKIP_CHECKS
+
+# ------------------------------------------------------------------ 6b. the crisis guard model (optional, docs/CRISIS.md)
+# The crisis card works with no model: a list of explicit phrases adds it. The guard model also catches what a list
+# cannot. It is only fetched on request, and a failure here never fails the install.
+step "Crisis guard model (optional)"
+OLLAMA_BIN=${AMIKA_OLLAMA:-ollama}
+GUARD_TOOL=${AMIKA_GUARD_TOOL:-$HERE/tools/get_guard_model.py}
+if [ "$GUARD" = 1 ]; then
+    if ! command -v "$OLLAMA_BIN" >/dev/null 2>&1; then
+        say "skipped  Ollama is not installed, and the guard model runs in it. Install Ollama (ollama.com), then: ./install.sh --guard"
+    elif "$VENV_PY" "$GUARD_TOOL" --dir "$HERE/models" \
+        && "$OLLAMA_BIN" create amika-guard -f "$HERE/models/Modelfile.amika-guard"; then
+        say "ok       amika-guard is in Ollama (the pinned file, SHA-256 checked). Amika Lab > Crisis guard shows it working."
+    else
+        say "PROBLEM  The guard model was not set up (see above). The crisis card still works from the phrase list."
+        say "         Try again later: ./install.sh --guard"
+    fi
+else
+    say "The crisis card works now, from a list of explicit phrases (no model needed)."
+    say "Optional: a guard model that also catches indirect lines. 5.1 GB download, runs in Ollama, wants about"
+    say "  6 GB of free memory; on a Mac without much memory it can be too slow to help (docs/CRISIS.md)."
+    say "  Add it any time:  ./install.sh --guard"
+fi
 
 # ------------------------------------------------------------------ 7. firewall, pairing, how to stop
 step "Firewall (one manual step on a Mac)"

@@ -65,6 +65,9 @@ final class WatchViewModel {
     /// one the tests and the latency lab drive (review r3 B1).
     private var voice = ReplyVoiceQueue()
     private var replyText = ""
+    /// Crisis care (D-31, docs/CRISIS.md): the card for her last reply, if the Bridge's guard flagged the turn.
+    /// In memory only: never saved, gone at the next turn or relaunch.
+    private(set) var lastCare: CareNotice?
     private var replyFallback = false
     /// The iPhone is saying this reply (docs/VOICE.md, spec 13.8): shown here, not played. Set by every chunk.
     private var replySpokenOnPhone = false
@@ -100,6 +103,10 @@ final class WatchViewModel {
             lastAmikaText = "I'm here, the short version of me. Your Mac is asleep."
             lastReplyMode = .lite
         }
+        if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedCrisis") {
+            lastAmikaText = "I'm glad you told me. I'm here with you."
+            lastCare = CareNotice(categories: [.distress], sources: ["user"])
+        }
         configureLab()
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
@@ -111,6 +118,11 @@ final class WatchViewModel {
     }
 
     var needsReplyCount: Int { digest?.needsReplyCount ?? 0 }
+
+    /// The crisis card beside her last reply, in the user's country (Settings on the iPhone), or nil.
+    var crisisCard: CrisisCard? {
+        CrisisCard.forReply(lastCare, settings: settings)
+    }
 
     var visibleItems: [DigestItem] { filter.apply(digest?.items ?? []) }
 
@@ -165,6 +177,7 @@ final class WatchViewModel {
         chunkIndex = 0
         sentChunks = SentVoiceChunks()
         replyText = ""
+        lastCare = nil
         replyTextFinal = false
         replyMouth = nil
         replyFallback = false
@@ -446,6 +459,7 @@ final class WatchViewModel {
                 lastReplyMode = r.mode
                 UserDefaults.standard.set(r.mode.rawValue, forKey: "amika.lastReplyMode")  // the badge survives a relaunch
                 lastAmikaText = replyText
+                lastCare = r.care
                 UserDefaults.standard.set(replyText, forKey: Keys.lastText)
                 transcript.append(replyText)
                 replay.finish(text: replyText, now: now)
