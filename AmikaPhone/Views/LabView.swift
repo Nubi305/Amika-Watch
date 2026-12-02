@@ -178,7 +178,7 @@ final class PhoneLab {
 
     // MARK: - MCP read-only question
 
-    static let mcpQuestion = "What's my PC doing?"
+    static let mcpQuestion = "What's my Mac doing?"
 
     func askPC() async {
         guard !mcpAsking else { return }
@@ -328,7 +328,7 @@ struct PhoneLabView: View {
                 Button(lab.guardRunning ? "Screening..." : "Run guard selftest") { Task { await lab.runCrisisGuard() } }
                     .disabled(lab.guardRunning)
             }
-            Section("Ask her about your PC") {
+            Section("Ask her about your Mac") {
                 Text(LabCheck.mcpRead.instruction).font(.footnote)
                 if let answer = lab.mcpAnswer {
                     Text(answer)

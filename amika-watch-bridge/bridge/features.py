@@ -58,6 +58,7 @@ FEATURES: list[str] = [
     "bridge.avatar",  # GET /avatar-state
     "bridge.feedback",  # POST /feedback, kept 30 days
     "bridge.data_lifecycle",  # DELETE /data, daily 03:00 purge, backup reminder
+    "bridge.gpu_guard",  # bridge-ops: heavy routes wait while the GPU is too hot or full (spec 17.4); inside LAN-only
     "bridge.ops",  # GET /debug, LAN-only guard, file permissions, API key reload
     "bridge.discovery",  # Bonjour _amika._tcp
     "bridge.ideas",  # Quick Idea (#17): POST/GET /ideas, 30-day retention
@@ -70,6 +71,8 @@ FEATURES: list[str] = [
 # Lite Amika (docs/LITE.md): the short persona summary the iPhone caches for its on-device fallback.
 FEATURES.append("bridge.persona_cache")
 FEATURES.append("bridge.lite_history")  # POST /chat/history: lite turns join M4's history (docs/LITE.md)
+# bridge-ops (docs/briefs/bridge-ops.md): OpenAmika crash watch, version pin, GET /export
+FEATURES.extend(["bridge.openamika_watch", "bridge.version_check", "bridge.export"])
 FEATURES.append("bridge.crisis")  # D-31 crisis care: the guard beside each turn, `care` on /talk and /audio (docs/CRISIS.md)
 FEATURES.append("bridge.live2d")  # D-28: optional Live2D switch, model + runtime read from the user's own OpenAmika
 FEATURES.append("bridge.art_pack")  # Amika's art from the PC: the CI-built apps download the private pack (docs/ALIVE.md)

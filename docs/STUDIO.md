@@ -3,43 +3,64 @@
 The heavy, private jobs that run on the user's own computer, decisions D-27 (Amika fully alive) and D-32 (her real
 voice files used on that computer only). Code: `amika-watch-bridge/studio/`.
 
-The user's computer is a Mac laptop (D-52: Apple Silicon assumed, not confirmed; no Windows PC, no NVIDIA GPU). So:
+The user's computer is an **Intel Mac** (D-61: a 2019 MacBook, 6-core Core i7, x86_64, 16 GB, macOS 15; no NVIDIA
+GPU, no Windows PC, not Apple Silicon). What that means for each job:
 
-| Job | On an Apple Silicon Mac | What it needs |
-| --- | --- | --- |
-| `voice`: her voice as ONNX on the CPU (Genie-TTS) | **Yes.** CPU only, no GPU. | Her voice files from an OpenAmika install (`--openamika`), 3 GB free disk, Apple's command line tools for one package. |
-| `lipsync`: her vowel profile | **Yes.** numpy only, seconds. | Her vowels: from the CPU voice above (`--source fallback`), from her voice server if one is running, or from WAV files. |
-| `motion`: the motion library (Wan 2.2 TI2V-5B) | **Only on a Mac with a lot of memory.** The job asks for 64 GB. With less, this job needs hardware the user does not have (a 64 GB Mac, or a PC with a 24 GB NVIDIA card). | 40 GB free disk, ffmpeg, the Mac motion venv (mlx-gen). |
+| Job | On the user's Intel Mac | On an Apple Silicon Mac | What it needs |
+| --- | --- | --- | --- |
+| `voice`: her voice as ONNX on the CPU (Genie-TTS) | **Should run, never tried.** Every package has an Intel macOS build, with older pins (below). The one open risk: Genie's one-time converter with the last PyTorch made for Intel Macs (2.2.2). | Yes, CPU only (never tried either). | Her voice files from an OpenAmika install (`--openamika`), 3 GB free disk, Apple's command line tools for one package. |
+| `lipsync`: her vowel profile | **Yes in principle**: numpy only, seconds. Never run on a Mac. | Same. | Her vowels: from the CPU voice above (`--source fallback`), from her voice server if one is running, or from WAV files. |
+| `motion`: the motion library (Wan 2.2 TI2V-5B) | **No. It cannot run on this Mac**, and no switch changes that: the model needs a 24 GB NVIDIA card or an Apple Silicon Mac with about 64 GB; MLX does not exist for Intel Macs, PyTorch has no current Intel Mac build, and a CPU with 16 GB cannot hold a 34 GB model. The job says so and downloads nothing. | Only with a lot of memory: the job asks for 64 GB. | Hardware the user does not have. |
 
-Nothing here was run on a Mac by this project (its build environment is Linux without a GPU): every Mac figure below
-is someone else's published number, labelled so, or "not measured". An Intel Mac can run `voice` and `lipsync`
-(untested) but not `motion` (MLX needs Apple Silicon). Without the motion library Amika still moves: the apps use her
-layered stills (blink, mouth, breathing) and a clip is only played when its manifest is there.
+Nothing here was run on any Mac by this project (its build environment is Linux without a GPU): every Mac figure
+below is someone else's published number, labelled so, or "not measured". The CI workflow "Studio on a Mac" installs
+the venvs on GitHub's Intel and Apple Silicon Mac runners; its last run is the only Mac evidence there is.
 
-## Install on the Mac
+Without the motion library Amika still moves: the apps use her layered stills (blink, mouth, breathing) and a clip is
+only played when its manifest is there. Getting the motion library would take someone else's computer (a 64 GB Apple
+Silicon Mac or a PC with a 24 GB NVIDIA card) run by the user with their private look: the user's decision; no paid
+cloud service is proposed (R-001).
+
+## Install on the user's Mac (Intel)
 
 Once, in Terminal (Homebrew from https://brew.sh; Xcode is already installed for the apps, docs/BUILD_ON_MAC.md):
 
 ```
 xcode-select --install          # only if Xcode's command line tools are missing: one voice package is compiled
-brew install python@3.13 ffmpeg
+brew install python@3.12 ffmpeg
 cd amika-watch-bridge
-python3.13 -m venv .venv && .venv/bin/pip install -r requirements.txt              # the Bridge's venv, if not made yet
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt              # the Bridge's venv, if not made yet
 
-python3.13 -m venv studio/.venv-voice                                              # for `voice` (and `lipsync --source fallback`)
-studio/.venv-voice/bin/pip install -r studio/requirements-voice.txt
-
-python3.13 -m venv studio/.venv-motion                                             # only for `motion`, only on a 64 GB Mac
-studio/.venv-motion/bin/pip install -r studio/requirements-motion-mac.txt
+python3.12 -m venv studio/.venv-voice                                              # for `voice` and `lipsync --source fallback`
+studio/.venv-voice/bin/pip install -r studio/requirements-voice-intel-mac.txt
 ```
 
-Then:
+Python **3.12**, not 3.13: the last PyTorch for Intel Macs (2.2.2, January 2024) has no 3.13 build.
+`requirements-voice-intel-mac.txt` pins genie-tts 2.0.2, torch 2.2.2, numpy 1.26.4 (torch 2.2 needs numpy 1.x),
+soxr 1.2.0; genie-tts brings onnxruntime 1.22.1, whose macOS build is universal (Intel included). PyTorch is only
+used once, to convert her model; speaking afterwards is onnxruntime alone. Checked: each of those packages has an
+Intel macOS wheel for Python 3.12 on PyPI, and the set installs and imports together on Linux. Not checked: Genie's
+converter with torch 2.2.2 (it was written against newer PyTorch); if it fails, the job stops with "Genie could not
+convert her model" and nothing else is affected: Amika keeps her normal voice paths, only this CPU fallback is missing.
+Speed of Genie on this 2019 CPU: not measured (on a 4-core cloud CPU it spoke faster than real time, below).
+
+There is no motion venv to make on this Mac.
+
+### On an Apple Silicon Mac instead (not the user's)
+
+```
+brew install python@3.13 ffmpeg
+python3.13 -m venv studio/.venv-voice  && studio/.venv-voice/bin/pip install -r studio/requirements-voice.txt
+python3.13 -m venv studio/.venv-motion && studio/.venv-motion/bin/pip install -r studio/requirements-motion-mac.txt   # 64 GB Macs
+```
+
+## Running the jobs
 
 ```
 ./amika-studio voice   --openamika ~/OpenAmika             # her voice as ONNX on the CPU: the Bridge's fallback
 ./amika-studio lipsync --source fallback                   # her vowel profile, spoken by that CPU voice
-./amika-studio motion  --alive ../art/out/alive/layers     # the motion library and its manifests (64 GB Mac)
-./amika-studio all     --openamika ... --source fallback --alive ...   # all three, in that order
+./amika-studio motion  --alive ../art/out/alive/layers     # the motion library: NOT on the user's Intel Mac
+./amika-studio all     --openamika ... --source fallback --alive ...   # all three (stops at motion on an Intel Mac)
 ./amika-studio --dry-run all                               # every job end to end on stand-ins (what CI runs)
 ```
 
@@ -192,6 +213,8 @@ encoded again at CRF 34, then 38, and `within_budget` says whether it fits. Meas
 by SHA-256), 704 x 704, 40 steps, guidance 5.0, 24 fps, 4k+1 frames. One pinned copy of the weights, two ways to run
 it (`--backend auto` picks by the computer):
 
+**On the user's Intel Mac: neither.** The job stops at its first check and says why (table at the top).
+
 **On an Apple Silicon Mac: `mlx`**, through **mlx-gen 0.41.1** (MIT, PyPI; it runs the model with MLX, Apple's array
 framework, and reads this same Diffusers repository). The studio starts mlx-gen's `mlxgen-generate-wan` once per clip
 with the rest image as the first frame, offline (`HF_HUB_OFFLINE=1`) and pointed at a Hugging Face cache folder that
@@ -303,15 +326,19 @@ Measured in this repository's cloud container (Linux, 4 CPU cores, no GPU), on s
 - The Mac path, on Linux with stand-ins: the preflight on a faked Apple Silicon Mac (16, 64, 128 GiB), the mlx
   backend against a fake `mlxgen-generate-wan` (the command line, offline mode, the linked cache, frames read back
   from a real H.264 file), the whole motion job through it.
+- The Intel Mac pins (`requirements-voice-intel-mac.txt`) install and import together on Linux x86_64 with Python
+  3.12 (torch 2.2.2, numpy 1.26.4, onnxruntime 1.22.1, onnx 1.23.2, pyopenjtalk-plus, jieba_fast compiled); each
+  except jieba_fast has an Intel macOS wheel for Python 3.12 on PyPI.
 - Packages: both voice and NVIDIA motion requirements files resolve with pip on Linux; every package of the voice
   file except `jieba_fast` (compiled on install on every platform) and mlx, torch, opencv, av for the Mac motion file
   have Apple Silicon wheels for Python 3.13 on PyPI (pip `--platform macosx_15_0_arm64`, 2026-12-02).
 
 Not measured:
 
-- **anything on a Mac**: installing either venv there (CI job "Studio on a Mac" tries the voice venv, mlx-gen's
-  install and the dry run on a GitHub Apple Silicon runner; see its last run), Genie's speed on Apple Silicon, mlx-gen
-  generating a single frame, the user's Mac's chip and memory (not known);
+- **anything on a Mac**: installing the venvs there (CI workflow "Studio on a Mac" tries the Intel voice venv on
+  GitHub's Intel Mac runner, and the voice venv, mlx-gen's install and the dry run on an Apple Silicon runner; see
+  its last run), Genie converting or speaking on an Intel Mac, Genie's converter with torch 2.2.2 on any computer,
+  mlx-gen generating a single frame;
 - anything on her voice: conversion of her model, its speed on the user's Mac, similarity to her reference, quality
   compared with her GPU voice; lip-sync accuracy on her voice; mouth timing on a device;
 - Wan 2.2 TI2V-5B: never run here (no GPU, no Mac): its time and memory, motion quality, whether 704 x 704

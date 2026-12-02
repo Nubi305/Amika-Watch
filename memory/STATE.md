@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T20:40:59.905Z"
+updated: "2026-12-02T21:27:54.611Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 1,110 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 1,200 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: crisis-b (D-60, D-52) done on claude/v15-crisis-b: guard screens only the user's words; phrase backstop on Bridge and iPhone from one vector file; medical decided in bridge/medical.py; guard optional (install.sh --guard); 8B recorded: 0 missed of 37, 2 false cards of 38 with backstop; lead branch merged; Bridge 1968 passed, AmikaCore 925 passed
+- **Last step**: Lead (local d/9d525d7, pushed under skip-ci heads): merged voice-b, perf-b, context-merge, talkloop-b, studio-b (18801b3), alive-b, story-b, heart-b D-62 (f00d57a), voice-b follow-ups (5beb685). D-61 (Xcode 26.3, iOS/watchOS 26.0, CI apple on macos-15), D-62 (bedtime on devices), D-59 amended (DMARC, strangers' priority, alert_count). Isolation session started for Swift 6 callback traps.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -23,7 +23,7 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - (none)
 
 ## Next
-- [ ] T-019 crisis-b: read CI on the pushed head, then wait for the lead's review
+- [ ] T-018 When run 46957712756 (4af8f5e) apple job reports: push the merged lead without [skip ci] (it holds context, talkloop, studio, alive, story, heart D-62, voice follow-ups); route failures; then merge perf-b 34eff5b, onboarding f969e98 + PC->Mac sweep, bridge-ops-b after r3, mac-setup after r2, isolation fixes; fast-forward main only on a fully green lead run.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._

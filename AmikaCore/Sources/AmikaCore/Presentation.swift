@@ -33,6 +33,7 @@ public enum DigestText {
         case .needsReply: ("NEEDS REPLY", "exclamationmark.circle.fill", "#FF453A")
         case .waiting: ("WAITING", "clock.fill", "#FFD60A")
         case .done: ("DONE", "checkmark.circle.fill", "#8E8E93")
+        case .suspicious: ("SUSPICIOUS", "exclamationmark.shield.fill", "#FF9F0A")
         }
     }
 

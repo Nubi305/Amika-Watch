@@ -716,7 +716,7 @@
       "test_name": "hardcoded_sql_expressions"
     },
     {
-      "code": "20 DIGEST_MODES = (\"mock\", \"live\")\n21 TOKEN_KEY_HELP = (\"BRIDGE_TOKEN_KEY encrypts the Gmail/Outlook tokens on this PC. Generate one: \"\n22                   \"python -c \\\"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\\\"\")\n23 \n",
+      "code": "20 DIGEST_MODES = (\"mock\", \"live\")\n21 TOKEN_KEY_HELP = (\"BRIDGE_TOKEN_KEY encrypts the Gmail/Outlook tokens on this Mac. Generate one: \"\n22                   \"python -c \\\"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\\\"\")\n23 \n",
       "col_offset": 18,
       "end_col_offset": 111,
       "filename": "bridge/config.py",
@@ -726,7 +726,7 @@
         "link": "https://cwe.mitre.org/data/definitions/259.html"
       },
       "issue_severity": "LOW",
-      "issue_text": "Possible hardcoded password: 'BRIDGE_TOKEN_KEY encrypts the Gmail/Outlook tokens on this PC. Generate one: python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\"'",
+      "issue_text": "Possible hardcoded password: 'BRIDGE_TOKEN_KEY encrypts the Gmail/Outlook tokens on this Mac. Generate one: python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\"'",
       "line_number": 21,
       "line_range": [
         21,

@@ -16,8 +16,18 @@ final class WatchConnectivityManager: NSObject {
 
     private(set) var isReachable = false
     private(set) var isActivated = false
-    /// Digest / reply / look requests made while the iPhone was away (spec 17.6: max 5, oldest dropped).
-    private var queue = OfflineQueue<WCMessage>()
+    /// Activation ended with an error or in another state (spec 22.5 "WCSession not activated").
+    private(set) var activationFailed = false
+    /// Digest / reply / look requests made while the iPhone was away (spec 17.6: max 5, oldest dropped), kept in
+    /// UserDefaults so they survive the app being killed (AmikaCore RetryQueue: never audio, a Look for 2 minutes).
+    private var queue = RetryQueue(plist: UserDefaults.standard.array(forKey: RetryQueue.storageKey) as? [[String: Any]] ?? [])
+    // Resilience (SPEC_STATUS 2.9; wired by WatchResilience).
+    /// phone_link (AmikaCore ResilienceWire), handed over before WCMessage decoding.
+    var onResilience: (@MainActor (ResilienceWire) -> Void)?
+    /// A queued request goes out again now that the iPhone is back.
+    var onRetrySent: (@MainActor (WCMessage) -> Void)?
+    /// A request failed on its one retry (spec 22.5), or got too old while waiting.
+    var onGaveUp: (@MainActor (WCMessage, _ expired: Bool) -> Void)?
 
     /// Spec 22.1: activate on launch, before any UI.
     func activate() {
@@ -29,32 +39,89 @@ final class WatchConnectivityManager: NSObject {
     /// Immediate send (Talk, Look). Always with an error handler (spec 22.5 rule).
     func send(_ message: WCMessage, onError: @escaping @Sendable (Error) -> Void) {
         let session = WCSession.default
-        guard session.activationState == .activated, session.isReachable else {
-            onError(WCError(.notReachable))
+        let wire = message.dictionary()
+        let type = wire["type"] as? String ?? "?"
+        // Spec 22.1: activation and reachability are checked before every send (AmikaCore WatchSendGuard).
+        switch WatchSendGuard.decision(activated: session.activationState == .activated, reachable: session.isReachable) {
+        case .send:
+            break
+        case .fail(let failure):
+            AmikaLog.link.notice("not sent (\(failure.rawValue, privacy: .public)): \(type, privacy: .public)")
+            let code: WCError.Code = failure == .wcSessionNotActivated ? .sessionNotActivated : .notReachable
+            onError(WCError(code))
             return
         }
-        session.sendMessage(message.dictionary(), replyHandler: nil, errorHandler: onError)
+        // Spec 22.5: every errorHandler logs (the type and WCError code only), then tells the caller.
+        session.sendMessage(wire, replyHandler: nil, errorHandler: AmikaLog.sendFailed(type, then: onError))
     }
 
-    /// Sends now if the iPhone is reachable, else queues it. Returns false when queued.
+    /// Sends now if the iPhone is reachable, else queues it. Returns false when queued. A send that fails is queued
+    /// for its one retry when the iPhone is back (spec 22.5).
     @discardableResult
     func sendOrQueue(_ message: WCMessage) -> Bool {
+        let now = Date().timeIntervalSince1970
         if isReachable {
-            send(message) { [weak self] _ in Task { @MainActor in self?.queue.enqueue(message) } }
+            send(message) { [weak self] _ in
+                Task { @MainActor in self?.sendFailed(QueuedRequest(message: message, queuedAt: now, attempts: 1)) }
+            }
             return true
         }
-        queue.enqueue(message)
+        queue.enqueue(message, now: now)
+        saveQueue()
         return false
     }
 
     /// Delete All (review N8): drops what waits for the iPhone (the offline queue and transfers not yet sent).
     func wipeOutgoing() {
-        _ = queue.drain()
+        queue.removeAll()
+        saveQueue()
         WCSession.default.outstandingUserInfoTransfers.forEach { $0.cancel() }
     }
 
+    /// Retry on "iPhone not connected" (watch-screens): activates the session if it never did, reads reachability
+    /// again and tells the model. True when the iPhone is reachable now.
+    @discardableResult
+    func recheck() -> Bool {
+        guard WCSession.isSupported() else { return false }
+        let session = WCSession.default
+        if session.activationState != .activated {
+            session.delegate = self
+            session.activate()  // the answer comes through activationDidCompleteWith
+        }
+        reachabilityChanged(session.activationState == .activated && session.isReachable)
+        return isReachable
+    }
+
     private func flushQueue() {
-        for message in queue.drain() { sendOrQueue(message) }
+        guard !queue.isEmpty else { return }
+        let due = queue.takeDue(now: Date().timeIntervalSince1970)
+        saveQueue()
+        AmikaLog.link.info("iPhone is back: \(due.send.count, privacy: .public) queued sent, \(due.expired.count, privacy: .public) too old")
+        for item in due.expired { onGaveUp?(item.message, true) }
+        for item in due.send {
+            onRetrySent?(item.message)
+            send(item.message) { [weak self] _ in Task { @MainActor in self?.sendFailed(item) } }
+        }
+    }
+
+    private func sendFailed(_ item: QueuedRequest) {
+        let kept = queue.sendFailed(item, now: Date().timeIntervalSince1970)
+        saveQueue()
+        if !kept { onGaveUp?(item.message, false) }
+    }
+
+    private func saveQueue() {
+        if queue.isEmpty {
+            UserDefaults.standard.removeObject(forKey: RetryQueue.storageKey)
+        } else {
+            UserDefaults.standard.set(queue.plist(), forKey: RetryQueue.storageKey)
+        }
+    }
+
+    /// The Watch's crash report (spec 21.1): queued, delivered when the iPhone app next runs.
+    func transferResilience(_ wire: ResilienceWire) {
+        guard WCSession.default.activationState == .activated else { return }
+        WCSession.default.transferUserInfo(wire.dictionary())
     }
 
     // MARK: - Amika Lab (docs/LAB.md)
@@ -67,19 +134,30 @@ final class WatchConnectivityManager: NSObject {
             // Both handlers run on WCSession's queue: @Sendable, and they hop (docs/ISOLATION.md).
             // A ping asks for a reply: the iPhone answers inside the same exchange (its pong), so the round trip
             // does not depend on the iPhone seeing the Watch as reachable for a message of its own.
-            session.sendMessage(wire.dictionary(), replyHandler: { @Sendable [weak self] reply in
-                labTrace("reply type=\(reply["type"] as? String ?? "?") seq=\(reply["seq"] as? Int ?? -1)")
-                guard let pong = LabWire(dictionary: reply) else { return }
-                Task { @MainActor in self?.onLab?(pong) }
-            }, errorHandler: { @Sendable [weak self] error in
-                let code = (error as NSError).code
-                labTrace("ping error=\(code)")
-                Task { @MainActor in self?.lastLabErrorCode = code }
-            })
+            session.sendMessage(wire.dictionary(), replyHandler: Self.labPingReply(self),
+                                errorHandler: AmikaLog.sendFailed("lab ping", then: Self.labPingError(self)))
         } else {
-            session.sendMessage(wire.dictionary(), replyHandler: nil) { @Sendable _ in }
+            session.sendMessage(wire.dictionary(), replyHandler: nil, errorHandler: AmikaLog.sendFailed("lab"))
         }
         return true
+    }
+
+    // WCSession calls these on a background queue: built outside the main actor so Swift 6 puts no main-actor check
+    // in them (review v15-resilience B1); each hops to the main actor for the manager's state.
+    nonisolated private static func labPingReply(_ manager: WatchConnectivityManager) -> @Sendable ([String: Any]) -> Void {
+        { [weak manager] reply in
+            labTrace("reply type=\(reply["type"] as? String ?? "?") seq=\(reply["seq"] as? Int ?? -1)")
+            guard let pong = LabWire(dictionary: reply) else { return }
+            Task { @MainActor in manager?.onLab?(pong) }
+        }
+    }
+
+    nonisolated private static func labPingError(_ manager: WatchConnectivityManager) -> @Sendable (Error) -> Void {
+        { [weak manager] error in
+            let code = (error as NSError).code
+            labTrace("ping error=\(code)")
+            Task { @MainActor in manager?.lastLabErrorCode = code }
+        }
     }
 
     /// The last WCError code a Lab ping got (counts only; for the CI self-test line).
@@ -103,6 +181,7 @@ final class WatchConnectivityManager: NSObject {
 
     fileprivate func activationCompleted(activated: Bool, reachable: Bool, error: String?) {
         isActivated = activated
+        activationFailed = !activated || error != nil
         if activated { ArtPackReceiver.hello() }  // which art suits this screen, and what is kept (docs/ALIVE.md)
         if let error { onActivationFailed?(error) }
         reachabilityChanged(reachable)
@@ -116,6 +195,11 @@ extension WatchConnectivityManager: WCSessionDelegate {
         labTrace("activated state=\(activationState.rawValue) companion_app=\(session.isCompanionAppInstalled) "
                  + "reachable=\(reachable) error=\((error as NSError?)?.code.description ?? "none")")
         let text = error?.localizedDescription
+        if activated, error == nil {
+            AmikaLog.link.info("activated companion_app=\(session.isCompanionAppInstalled, privacy: .public) reachable=\(reachable, privacy: .public)")
+        } else {
+            AmikaLog.link.error("activation failed: state \(activationState.rawValue, privacy: .public) code \((error as NSError?)?.code ?? 0, privacy: .public)")
+        }
         Task { @MainActor in self.activationCompleted(activated: activated, reachable: reachable, error: text) }
     }
 
@@ -161,6 +245,13 @@ extension WatchConnectivityManager: WCSessionDelegate {
             Task { @MainActor in self.onLab?(lab) }
             return
         }
+        if let version = newerProtocol.versionToLog(dictionary) {
+            AmikaLog.link.notice("the iPhone app speaks protocol_version \(version, privacy: .public), newer than this app's: update the Watch app")
+        }
+        if let wire = ResilienceWire(dictionary: dictionary) {  // resilience: the iPhone's link report
+            Task { @MainActor in self.onResilience?(wire) }
+            return
+        }
         if case .delete? = ArtPackWire(dictionary: dictionary) {  // Delete All on the iPhone (docs/ALIVE.md)
             Task { @MainActor in ArtPackReceiver.deleteAll() }
             return
@@ -169,6 +260,9 @@ extension WatchConnectivityManager: WCSessionDelegate {
         Task { @MainActor in self.received(message) }
     }
 }
+
+/// Spec 22.2: a newer protocol_version is logged once per version.
+private let newerProtocol = NewerProtocolLog()
 
 /// CI's paired-simulator check (-AmikaLabWCSelfTest): one line per WatchConnectivity event, states and counts only.
 private let labWCTrace = ProcessInfo.processInfo.arguments.contains("-AmikaLabWCSelfTest")

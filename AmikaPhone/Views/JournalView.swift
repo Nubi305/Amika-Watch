@@ -36,7 +36,7 @@ final class JournalModel {
         } catch let failure as BridgeError {
             error = failure.userMessage
         } catch {
-            self.error = "Bridge offline - Check PC is on"
+            self.error = "Bridge offline - Check Mac is on"
         }
         loaded = true
     }
@@ -60,7 +60,7 @@ final class JournalModel {
         } catch let failure as BridgeError {
             error = failure.userMessage
         } catch {
-            self.error = "Bridge offline - Check PC is on"
+            self.error = "Bridge offline - Check Mac is on"
         }
     }
 
@@ -75,7 +75,7 @@ final class JournalModel {
             error = failure.userMessage
         } catch {
             retentionDays = previous
-            self.error = "Bridge offline - Check PC is on"
+            self.error = "Bridge offline - Check Mac is on"
         }
     }
 }

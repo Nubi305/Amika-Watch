@@ -1,0 +1,198 @@
+// Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI.
+import Foundation
+import Observation
+import SwiftUI
+import WatchKit
+import AmikaCore
+
+/// Resilience on the Watch (docs/SPEC_STATUS.md 2.9): where the iPhone is and why the Bridge is out, in the spec's
+/// words (AmikaCore WatchLinkText); what happens to requests that could not be sent (AmikaCore RetryQueue, held by
+/// WatchConnectivityManager); and the crash marker (AmikaCore CrashMarker). All decisions and texts are AmikaCore's.
+@MainActor
+@Observable
+final class WatchResilience {
+    static let shared = WatchResilience()
+
+    /// The iPhone's last link report (phone_link).
+    private(set) var phone: PhoneLinkReport?
+    /// How this Watch is online by itself (NWPathMonitor).
+    private(set) var ownPath: WatchOwnPath = .unknown
+    /// "Amika crashed last time - Send report?" is waiting for an answer.
+    var crashOffer = false
+
+    @ObservationIgnored private weak var model: WatchViewModel?
+    @ObservationIgnored private var lastLinkBanner: String?
+    @ObservationIgnored private var talkNote = TalkRetryNote()
+    @ObservationIgnored private var wasReachable = false
+    @ObservationIgnored private var marker = CrashMarker(running: UserDefaults.standard.bool(forKey: CrashMarker.runningKey),
+                                                         offer: UserDefaults.standard.bool(forKey: CrashMarker.offerKey))
+    @ObservationIgnored private var launched = false
+    private let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
+
+    /// From WatchViewModel.init: the link callbacks, the network monitor, Low Power changes.
+    func attach(_ model: WatchViewModel) {
+        self.model = model
+        launchedOnce()
+        let connectivity = WatchConnectivityManager.shared
+        connectivity.onResilience = { [weak self] wire in
+            switch wire {
+            case .phoneLink(let report):
+                guard let self, report.supersedes(self.phone) else { return }  // a late, older report changes nothing
+                self.phone = report
+                self?.linkChanged()
+            case .digestCurrent(let current):
+                self?.model?.digestConfirmed(digestId: current.digestId)
+            case .crashReport:
+                break  // Watch -> iPhone only
+            }
+        }
+        connectivity.onRetrySent = { [weak self] message in
+            if case .lookRequest(let ask) = message { self?.model?.lookRetried(id: ask.id) }
+        }
+        connectivity.onGaveUp = { [weak self] message, expired in self?.gaveUp(message, expired: expired) }
+        guard !uiTest else {
+            seedForUITest()
+            return
+        }
+        NetworkMonitor.shared.onChange = { [weak self] path in
+            self?.ownPath = WatchOwnPath.of(path)
+            self?.linkChanged()
+        }
+        NetworkMonitor.shared.start()
+        NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { @Sendable [weak self] _ in
+            Task { @MainActor in self?.linkChanged() }
+        }
+    }
+
+    // MARK: - the link banner
+
+    /// Something about the link changed (reachability, bridge_status, phone_link, the network, Low Power).
+    func linkChanged() {
+        if uiTest {
+            seedForUITest()  // the view model's own "iPhone not connected" must not replace the seeded line
+            return
+        }
+        guard let model else { return }
+        let reachable = WatchConnectivityManager.shared.isReachable
+        var inputs = WatchLinkInputs()
+        inputs.activationFailed = WatchConnectivityManager.shared.activationFailed
+        inputs.iPhoneReachable = reachable
+        inputs.ownPath = ownPath
+        inputs.bridgeConnected = model.bridgeConnected
+        inputs.openAmikaConnected = model.openAmikaConnected
+        inputs.phone = phone
+        inputs.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        inputs.lastDigestAge = model.digestUpdatedAt.map { TimeText.ago($0, now: Date()) }.flatMap { $0 == "now" ? nil : $0 }
+        let text = WatchLinkText.banner(inputs)
+        model.setLinkBanner(text, replacing: lastLinkBanner)
+        lastLinkBanner = text
+        // The iPhone came back: a Talk turn that failed without it is not replayed (no audio is kept); say so once.
+        if reachable, !wasReachable, text == nil || text == PhoneLinkText.lowPower,
+           let note = talkNote.iPhoneCameBack(at: Date().timeIntervalSince1970) {
+            model.setLinkBanner(note, replacing: nil)
+            lastLinkBanner = note
+            Haptics.play(.notification, enabled: model.settings.haptics)
+        }
+        wasReachable = reachable
+    }
+
+    /// A Talk turn failed because the iPhone could not be reached.
+    func talkFailed() {
+        talkNote.talkFailed(at: Date().timeIntervalSince1970)
+    }
+
+    private func gaveUp(_ message: WCMessage, expired: Bool) {
+        guard let model else { return }
+        switch message {
+        case .lookRequest(let ask):
+            model.lookGaveUp(id: ask.id, text: expired ? WatchLinkText.lookExpired : "Need your phone nearby for Amika to see.")
+        case .replyRequest, .sendToPhone:
+            // The user is waiting on these: say it. (A digest or approvals refresh that failed just stays as it was.)
+            model.setLinkBanner(WatchLinkText.notSent, replacing: nil)
+            lastLinkBanner = WatchLinkText.notSent
+            Haptics.play(.failure, enabled: model.settings.haptics)
+        default:
+            break
+        }
+    }
+
+    // MARK: - crash marker (spec 21.1)
+
+    private func launchedOnce() {
+        guard !launched else { return }
+        launched = true
+        marker.launched()
+        #if targetEnvironment(simulator)
+        marker.answered()  // Xcode and the UI tests end the app in front every time: never a crash to report
+        #endif
+        saveMarker()
+        crashOffer = marker.offer && !uiTest
+        if marker.offer { AmikaLog.app.notice("the last run ended in front without leaving: offering a crash report") }
+    }
+
+    /// From the app's scenePhase: in front, or left the front the normal way.
+    func sceneChanged(_ phase: ScenePhase) {
+        guard !uiTest else { return }
+        switch phase {
+        case .active: marker.cameToFront()
+        case .background: marker.leftFront()
+        default: return  // inactive: still the frontmost app (wrist down, a system sheet)
+        }
+        saveMarker()
+    }
+
+    /// [Send]: versions only, through the iPhone to the Bridge's /feedback (queued until the iPhone app runs).
+    func sendCrashReport() {
+        let info = Bundle.main.infoDictionary
+        let device = WKInterfaceDevice.current()
+        let report = CrashReport(app: "watch", version: info?["CFBundleShortVersionString"] as? String ?? "",
+                                 build: info?["CFBundleVersion"] as? String ?? "",
+                                 os: "\(device.systemName) \(device.systemVersion)", at: Date().timeIntervalSince1970)
+        WatchConnectivityManager.shared.transferResilience(.crashReport(report))
+        dismissCrash()
+    }
+
+    /// [Dismiss].
+    func dismissCrash() {
+        marker.answered()
+        saveMarker()
+        crashOffer = false
+    }
+
+    private func saveMarker() {
+        UserDefaults.standard.set(marker.running, forKey: CrashMarker.runningKey)
+        UserDefaults.standard.set(marker.offer, forKey: CrashMarker.offerKey)
+    }
+
+    // MARK: - UI tests
+
+    /// -AmikaUITest never touches the network or the stored marker; these arguments show the states instead.
+    private func seedForUITest() {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-AmikaUITestIPhoneFar") {
+            var inputs = WatchLinkInputs()
+            inputs.iPhoneReachable = false
+            inputs.ownPath = .ownCellular
+            let text = WatchLinkText.banner(inputs)
+            model?.setLinkBanner(text, replacing: nil)
+            lastLinkBanner = text
+        }
+        if arguments.contains("-AmikaUITestCrashed") { crashOffer = true }
+    }
+}
+
+/// "Amika crashed last time - Send report?" [Send] [Dismiss] (spec 21.1).
+private struct WatchCrashPrompt: ViewModifier {
+    @Bindable var resilience = WatchResilience.shared
+
+    func body(content: Content) -> some View {
+        content.alert(CrashMarker.prompt, isPresented: $resilience.crashOffer) {
+            Button(CrashMarker.sendButton) { resilience.sendCrashReport() }
+            Button(CrashMarker.dismissButton, role: .cancel) { resilience.dismissCrash() }
+        }
+    }
+}
+
+extension View {
+    func crashPrompt() -> some View { modifier(WatchCrashPrompt()) }
+}

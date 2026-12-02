@@ -1,5 +1,5 @@
 """Checks before a job starts: the GPU (nvidia-smi) and its free VRAM, or an Apple Silicon Mac and its memory (sysctl),
-and free disk space (studio brief point 4; the user's computer is a Mac, D-52).
+and free disk space (studio brief point 4; the user's computer is an Intel Mac, D-61).
 
 A job states what it needs (`Needs`); `check` returns a report and raises StudioError listing every problem, so the
 user fixes them in one pass. Everything external (nvidia-smi, disk usage) is injectable for the tests.
@@ -34,6 +34,7 @@ class Mac:
     """An Apple Silicon Mac: its GPU shares the computer's memory, so the whole memory is the figure that matters."""
     chip: str
     memory_gib: float
+    apple_silicon: bool = True  # False: an Intel Mac (x86_64), where neither MLX nor current PyTorch runs
 
 
 @dataclass(frozen=True)
@@ -58,7 +59,8 @@ class Report:
     def lines(self) -> list[str]:
         out = []
         if self.mac:
-            out.append(f"Mac: {self.mac.chip}, {self.mac.memory_gib:.0f} GiB memory (shared with its GPU)")
+            out.append(f"Mac: {self.mac.chip}, {self.mac.memory_gib:.0f} GiB memory "
+                       + ("(shared with its GPU)" if self.mac.apple_silicon else "(an Intel Mac)"))
         elif self.gpus:
             for g in self.gpus:
                 out.append(f"GPU: {g.name}, {g.free_mib / 1024:.1f} of {g.total_mib / 1024:.1f} GiB free, driver {g.driver}")
@@ -100,26 +102,28 @@ def query_gpus(run: Runner = run_command) -> list[Gpu]:
 
 
 def query_mac(run: Runner = run_command, system: Optional[tuple[str, str]] = None) -> Optional[Mac]:
-    """This computer if it is an Apple Silicon Mac (macOS on arm64), else None. Memory and chip name from sysctl."""
+    """This computer if it is a Mac, else None: Apple Silicon (macOS on arm64) or Intel. Memory and chip name from
+    sysctl."""
     name, machine = system or (platform.system(), platform.machine())
-    if name != "Darwin" or machine != "arm64":
+    if name != "Darwin":
         return None
     try:
         memory = int(run(["sysctl", "-n", "hw.memsize"]).strip()) / GIB
     except (OSError, subprocess.SubprocessError, ValueError):
         memory = 0.0
     try:
-        chip = run(["sysctl", "-n", "machdep.cpu.brand_string"]).strip() or "Apple Silicon"
+        chip = run(["sysctl", "-n", "machdep.cpu.brand_string"]).strip() or "Mac"
     except (OSError, subprocess.SubprocessError):
-        chip = "Apple Silicon"
-    return Mac(chip, memory)
+        chip = "Mac"
+    return Mac(chip, memory, machine == "arm64")
 
 
 def accelerator(run: Runner = run_command, system: Optional[tuple[str, str]] = None) -> str:
     """What this computer can generate video with: "nvidia", "apple" or "none"."""
     if query_gpus(run):
         return "nvidia"
-    return "apple" if query_mac(run, system) else "none"
+    mac = query_mac(run, system)
+    return "apple" if mac is not None and mac.apple_silicon else "none"
 
 
 def _same_disk_groups(paths: dict[Path, int], free_of: DiskFree) -> list[tuple[list[Path], int, int]]:
@@ -142,7 +146,13 @@ def check(needs: Needs, *, run: Runner = run_command, free_of: DiskFree = disk_f
     notes: list[str] = []
     if needs.vram_gib > 0:
         best: Optional[Gpu] = max(gpus, key=lambda g: g.free_mib, default=None)
-        if best is None and mac is not None and needs.mac_memory_gib > 0:
+        if best is None and mac is not None and not mac.apple_silicon:
+            msg = (f"{needs.job} cannot run on this Mac: it is an Intel Mac ({mac.chip}, {mac.memory_gib:.0f} GiB). "
+                   f"{needs.job} needs a PC with an NVIDIA GPU ({needs.vram_gib:g} GiB free)"
+                   + (f" or an Apple Silicon Mac with {needs.mac_memory_gib:g} GiB of memory" if needs.mac_memory_gib else "")
+                   + ". Nothing else is missing: without the motion library Amika uses her layered stills.")
+            (notes if dry_run else problems).append(("dry run: " if dry_run else "") + msg)
+        elif best is None and mac is not None and needs.mac_memory_gib > 0:
             if mac.memory_gib < needs.mac_memory_gib:
                 msg = (f"{needs.job} needs an Apple Silicon Mac with {needs.mac_memory_gib:g} GiB of memory (the size "
                        f"published runs used; not measured by this project); this Mac has {mac.memory_gib:.0f} GiB. "

@@ -67,7 +67,6 @@ final class PhoneModel {
     @ObservationIgnored private var liteWipes = 0
     private let lite = LiteAmika()
     private var personaFetchedAt: TimeInterval = -.infinity  // one brain GET an hour at most (review note 11)
-    private var healthTicker: Timer?
     private var bridgeSettings = BridgeSettingsSync()  // the Bridge's copy of `settings` (spec 16.8)
 
     init(connectivity: PhoneConnectivityManager = .shared) {
@@ -80,10 +79,9 @@ final class PhoneModel {
         liteAvailability = lite.availability
         if ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") { seedLiteForUITest() }
         if ProcessInfo.processInfo.arguments.contains("-AmikaSeedCrisis") { seedCrisisForUITest() }
-        // Spec 17.3: poll the Bridge's health every 5 minutes and tell the Watch (spec 16.10 rows).
-        healthTicker = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
-            Task { @MainActor in await self?.testConnection() }
-        }
+        // Spec 17.3: poll the Bridge's health every 5 minutes and tell the Watch (spec 16.10 rows). Resilience: the
+        // timer is PhoneResilience's, so a Bridge that is down is asked with backoff, and not at all while offline.
+        PhoneResilience.shared.attach(self)
         wireAlwaysListening()
         configureLab()
         ArtPackSync.shared.client = { [weak self] in try? self?.client() }
@@ -94,6 +92,8 @@ final class PhoneModel {
     func client() throws -> BridgeClient {
         guard let url = URL(string: bridgeURL) else { throw BridgeError.insecureURL("Bridge URL must look like http://192.168.1.10:8000") }
         if case .lanHTTP(let warning) = BridgeURLPolicy.check(url) { urlWarning = warning } else { urlWarning = nil }
+        // Spec 16.13: "Never send API key over HTTP on public WiFi" (checked on every network change, AmikaCore PublicWiFi).
+        if PhoneResilience.shared.blocksPlainHTTP(url) { throw BridgeError.insecureURL(PublicWiFi.warning) }
         return try BridgeClient(baseURL: url, apiKey: apiKey, transport: URLSessionTransport())
     }
 
@@ -102,12 +102,14 @@ final class PhoneModel {
         UserDefaults.standard.set(bridgeURL, forKey: "amika.bridgeURL")
         _ = KeychainManager.save(apiKey)
         bridgeSettings.forget()  // a new URL or key may be a Bridge that never had them
+        PhoneResilience.shared.connectionSaved()  // and may be on another network: home is learned again
         pushSettings()
     }
 
     func testConnection() async {
         var bridgeUp = false
         var brainUp = false
+        var unreachable = false  // resilience: no answer at all (PC asleep, away from home), not a bad one
         do {
             let health = try await client().health()
             bridgeStatus = "Connected (Bridge \(health.version))"
@@ -120,11 +122,16 @@ final class PhoneModel {
             brainUp = health.openamika != "down"
         } catch let error as BridgeError {
             bridgeStatus = error.userMessage
-            if case .unreachable = error { liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp) }
+            if case .unreachable = error {
+                unreachable = true
+                liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp)
+            }
         } catch {
-            bridgeStatus = "Bridge offline - Check PC is on"
+            bridgeStatus = "Bridge offline - Check Mac is on"
+            unreachable = true
             liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp)
         }
+        PhoneResilience.shared.healthChecked(bridgeUp: bridgeUp, unreachable: unreachable)  // backoff, cause, Watch report
         liteAvailability = lite.availability
         bridgeSettings.health(reachable: bridgeUp)
         pushSettings()
@@ -133,7 +140,9 @@ final class PhoneModel {
         await flushIdeas()  // Quick Ideas that waited for the Bridge
     }
 
-    func refreshDigest(force: Bool = false) async {
+    func refreshDigest(force: Bool = false, watchAsked: Bool = false) async {
+        // Spec 21.4 / 16.3: on cellular or in Low Power an automatic fetch runs once an hour; a tap always goes.
+        guard PhoneResilience.shared.allowsDigestFetch(userAsked: force) else { return }
         do {
             switch try await client().digest(device: .phone, etag: digestETag, forceRefresh: force) {
             case .fresh(let fresh, let etag):
@@ -144,18 +153,30 @@ final class PhoneModel {
                 publishPet()
                 connectivity.pushDigest(DigestPush(id: UUID().uuidString, digest: fresh, timestamp: Date().timeIntervalSince1970))
             case .notModified:
-                break
+                // Resilience (day-in-life finding): nothing new to push, but the Watch must hear that its digest is
+                // still current, or its hourly line stops naming who waits 75 minutes after the last push. A
+                // digest_current is about 100 bytes; the whole digest goes again only when the Watch asked for it.
+                guard let digest else { break }
+                let stamp = Date().timeIntervalSince1970
+                if watchAsked {
+                    connectivity.pushDigest(DigestPush(id: UUID().uuidString, digest: digest, timestamp: stamp))
+                } else {
+                    connectivity.sendResilience(.digestCurrent(DigestCurrent(digestId: digest.digestId, timestamp: stamp)))
+                }
             }
         } catch let error as BridgeError {
             digestError = error.userMessage
+            PhoneResilience.shared.digestFetchFailed()  // a failed fetch does not use up the cellular / Low Power hour
         } catch {
             digestError = "Couldn't load messages"
+            PhoneResilience.shared.digestFetchFailed()
         }
     }
 
-    var searchedDigest: [DigestItem] { DigestText.search(digest?.items ?? [], query: digestSearch) }
+    var searchedDigest: [DigestItem] { DigestText.search(shownDigest?.items ?? [], query: digestSearch) }
 
     func sendReply(_ item: DigestItem, text: String) async -> String {
+        if DemoMode.isDemo(item) { return DemoMode.replyNotSent }  // a made-up thread (Demo Mode, spec 16.2)
         do {
             let result = try await client().reply(ReplyRequest(threadId: item.id, source: item.source, text: text, confirmed: true))
             if result.success { await refreshDigest(force: true) }
@@ -273,7 +294,7 @@ final class PhoneModel {
             finishedTalks.insert(id)
             replyRelays.removeAll { $0.id == id }
             LiteVoice.shared.stopListening()  // you stopped her on the Watch: no barge-in needed
-            PhoneTalkVoice.shared.stop()  // and if the iPhone is saying the reply (Watch on its charger), it stops
+            PhoneTalkVoice.shared.stop(turnId: id)  // and if the iPhone is saying the reply (Watch on its charger), it stops
             speechEnds[id] = nil
             petCancelled()
         case .chunkMissing(let id, let index, _):
@@ -282,7 +303,8 @@ final class PhoneModel {
                 connectivity.send(.talkReply(again))
             }
         case .digestRequest:
-            Task { await refreshDigest() }
+            PhoneResilience.shared.userAskedForDigest()  // the Watch's refresh is the user's tap
+            Task { await refreshDigest(watchAsked: true) }
         case .replyRequest(let ask):
             Task {
                 let item = DigestItem(id: ask.threadId, senderName: "", senderEmail: "", subject: "", snippet: "", urgency: .needsReply,
@@ -321,6 +343,7 @@ final class PhoneModel {
             }
         default:
             if HeartRelay.handle(message, model: self) { return }  // v1.5 heart & rituals (HeartRelay.swift)
+            if WatchThreadRelay.handle(message, model: self) { return }  // watch-screens: Mark Done, Open on iPhone
             SparksModel.shared.attach(self)  // v1.5 approvals and jobs (SparksView.swift)
             SparksModel.shared.handle(message)
         }
@@ -468,8 +491,9 @@ final class PhoneModel {
                    speakingFor: Double(reply.audio?.count ?? 0) / Double(AudioFormat.replyBytesPerSecond))
         // D-57 (docs/VOICE.md, spec 13.8): the iPhone says the reply only while the Watch is on its charger; the Watch
         // shows it. Otherwise the Watch that made the turn speaks it. Every message (and every resend) carries it.
-        let onPhone = PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
-        if onPhone { PhoneTalkVoice.shared.say(reply, speed: settings.voiceSpeed) }
+        // A turn already stopped on the Watch (Stop arrived before her reply did) is not said here.
+        let onPhone = !finishedTalks.contains(id) && PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
+        if onPhone { PhoneTalkVoice.shared.say(reply, turnId: id, speed: settings.voiceSpeed) }
         let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970, mode: mode,
                                mouth: mouth, spokenOnPhone: onPhone)
         replyRelays.append((id, relay))
@@ -709,6 +733,7 @@ extension PhoneModel {
         }
         await wipeThisPhone()
         connectivity.sendDeleteAll(.deleteAll(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
+        PhoneOnboarding.shared.deletedAll()  // spec 20.2: first-run starts again (Onboarding/PhoneOnboarding.swift)
         return outcome
     }
 
@@ -766,12 +791,13 @@ extension PhoneModel {
         // After the reset, so its switches read off: the day's status lines, location and widget events go, and a
         // refresh under way keeps nothing (docs/CONTEXT.md).
         DayContextRelay.shared.wipe()
+        BedtimePhone.planAfterDeleteAll()  // heart (D-62, review NB2): the defaults (bedtime on) take effect at once
     }
 
     /// -AmikaUITest -AmikaSeedLite: one lite exchange in Chat, so the UI test can see the label.
     fileprivate func seedLiteForUITest() {
         chat.append(ChatLine(fromAmika: false, text: "Are you there?", at: Date(), mode: .lite))
-        chat.append(ChatLine(fromAmika: true, text: "I'm here, the short version of me. Your PC is asleep.", at: Date(), mode: .lite))
+        chat.append(ChatLine(fromAmika: true, text: "I'm here, the short version of me. Your Mac is asleep.", at: Date(), mode: .lite))
     }
 
     /// -AmikaUITest -AmikaSeedCrisis: one made-up exchange the guard flagged, so the UI test sees the card beside her reply.
@@ -797,12 +823,22 @@ extension PhoneModel {
         apiKey = result.apiKey
         saveConnection()
         await testConnection()
+        await PhoneOnboarding.shared.pairedByCode()  // first-run's Bridge step shows the result at once
     }
 
     /// Spec 16.2, AmikaCore DemoMode: no key yet, or the Bridge can't be reached and there is no real digest.
     var isDemoMode: Bool {
         let reachable: Bool? = bridgeStatus == "Not checked" ? nil : bridgeStatus.hasPrefix("Connected")
         return DemoMode.shouldUse(bridgeConfigured: !apiKey.isEmpty, bridgeReachable: reachable, hasRealDigest: digest != nil)
+    }
+
+    /// Demo Mode's "say hi" in Chat: a mock exchange from AmikaCore's Demo data. Returns her line (spoken by the view).
+    @discardableResult
+    func addDemoExchange() -> String {
+        let reply = DemoMode.reply(to: DemoMode.sayHi).text
+        chat.append(ChatLine(fromAmika: false, text: DemoMode.sayHi, at: Date()))
+        chat.append(ChatLine(fromAmika: true, text: reply, at: Date()))
+        return reply
     }
 }
 
@@ -842,7 +878,7 @@ extension PhoneModel {
             chat.append(ChatLine(fromAmika: true, text: error.userMessage, at: Date()))
             return TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge")
         } catch {
-            return TalkResponse(text: "Bridge offline - Check PC is on", avatarState: "sad", fallback: true, error: "bridge")
+            return TalkResponse(text: "Bridge offline - Check Mac is on", avatarState: "sad", fallback: true, error: "bridge")
         }
     }
 }

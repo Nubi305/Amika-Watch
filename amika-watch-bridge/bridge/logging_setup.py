@@ -11,7 +11,7 @@ import logging
 import re
 import secrets
 import sys
-import time
+from datetime import datetime
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -28,10 +28,48 @@ ALLOWED_FIELDS = frozenset({
     "store_counts", "stores", "changed", "age_days", "port", "file", "file_mode", "keys",
     # v1.5 approvals and jobs (ids are random tokens, never content)
     "decision", "action", "approval_id",
+    # bridge-ops: OpenAmika watch, GPU guard, version pin (numbers, short hashes, fixed words)
+    "component", "attempt", "delay_s", "returncode", "down_s", "version", "pinned", "fingerprint", "temp_c", "vram_pct",
+    # Mac guard and sleep/wake (D-52): fixed words and small numbers
+    "pressure", "speed_limit", "thermal_warning", "asleep_s",
     # v1.5 alerts and scheduled tasks: ids, kinds and per-channel statuses ("sent", "unreachable"), never text
     "alert_id", "task_id", "channel_status",
 })
 # Crisis care (bridge/crisis.py) logs the guard's health only ("status", "error_kind"): no new field, on purpose.
+
+# Spec 21.1: every line names the part of the Bridge it comes from (talk / digest / look / health / ...).
+_PATH_COMPONENTS = {"/talk": "talk", "/audio": "talk", "/hourly-digest": "digest", "/reply": "digest", "/digest": "digest",
+                    "/look": "look", "/health": "health", "/debug": "health", "/export": "export", "/data": "data",
+                    "/settings": "settings", "/chat": "chat", "/ideas": "ideas", "/feedback": "feedback",
+                    "/approvals": "approvals", "/jobs": "jobs", "/pair": "pairing", "/persona": "persona",
+                    "/hourly": "hourly", "/diagnostics": "lab", "/mail": "digest", "/avatar-state": "avatar",
+                    "/health-context": "health_context"}
+_EVENT_COMPONENTS = {"talk": "talk", "talk_fallback": "talk", "look": "look", "digest": "digest", "reply": "digest",
+                     "startup": "openamika", "shutdown": "openamika", "persona_summary": "persona",
+                     "purge": "data", "backup": "data", "auth_failed": "auth", "lan_only_refused": "auth"}
+
+
+def component_for(message: str, fields: dict) -> str:
+    """The `component` of a log line: the caller's, else from the request path, else from the event's name."""
+    if fields.get("component"):
+        return str(fields["component"])
+    path = str(fields.get("path") or "")
+    if message == "request" and path:
+        best = max((p for p in _PATH_COMPONENTS if path == p or path.startswith(p + "/") or path.startswith(p + "?")),
+                   key=len, default=None)
+        return _PATH_COMPONENTS[best] if best else "http"
+    event = str(fields.get("event") or "")
+    if event in _EVENT_COMPONENTS:
+        return _EVENT_COMPONENTS[event]
+    for prefix in ("openamika", "gpu", "digest", "mail", "approval", "job", "pair", "hourly", "export", "key"):
+        if event.startswith(prefix):
+            return prefix
+    return "bridge"
+
+
+def iso_timestamp(created: float) -> str:
+    """ISO 8601 with the PC's UTC offset (spec 21.1), e.g. 2026-12-01T15:00:00-05:00."""
+    return datetime.fromtimestamp(created).astimezone().isoformat(timespec="seconds")
 
 # Paths whose tail names private things (the art pack's targets and file names): logged as the route template only.
 REDACTED_PATH_PREFIXES = ("/art/file/",)
@@ -60,8 +98,9 @@ class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         fields = getattr(record, "fields", {}) or {}
         entry = {
-            "ts": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(record.created)),
+            "ts": iso_timestamp(record.created),
             "level": record.levelname,
+            "component": component_for(record.getMessage(), fields),
             "msg": record.getMessage(),
         }
         entry.update({k: (log_path(v) if k == "path" else v) for k, v in fields.items() if k in ALLOWED_FIELDS})
