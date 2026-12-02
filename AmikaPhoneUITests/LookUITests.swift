@@ -34,7 +34,7 @@ final class LookUITests: XCTestCase {
         for tab in tabs {
             app.tabBars.buttons[tab].tap()
             AuditRules.settle(app)
-            let tabBar = app.tabBars.firstMatch.frame
+            let tabBar = AuditRules.tabBarFrame(app)
             // Shared rules (AuditRules.swift): every issue printed; only D-46 and D-25 are skipped, and logged.
             try app.performAccessibilityAudit { issue in
                 AuditRules.handle(issue, prefix: "AUDIT", screen: tab, tabBar: tabBar)
