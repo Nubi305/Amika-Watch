@@ -140,7 +140,8 @@ art tools made on your PC, and the apps download it at run time.
   none (`ArtPackDeleteRelay`, kept across launches): sent at once when WatchConnectivity is activated, otherwise on
   activation, and again whenever the Watch still reports a version; no art is sent to the Watch while it is owed.
   Delete All keeps the Bridge address and key, so if the PC still has the pack it downloads again at the next
-  successful health check (within about 5 minutes), not at the Watch's hello right after.
+  successful health check (within about 5 minutes), not at the Watch's hello right after. That is intended (lead decision):
+  the pack is her look, made on the PC, not data about you, and the PC keeps it.
 - **Tested** on Linux: the Bridge routes (`tests/test_art_pack.py`, placeholder PNGs made at test time) and the plain
   logic (`ArtPackTests.swift`: index checks, which files to fetch, the hashes against the standard's vectors,
   staging, whole-pack switching, delete, the Watch messages, a fresh install with no parent folders, the owed
