@@ -24,6 +24,11 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
     public var imessageEnabled: Bool
     public var voiceWithVoiceover: Bool
     public var voiceDuringWorkout: Bool
+    // Always Listening (D-007): settings only, wake audio never reaches the Bridge.
+    public var alwaysListening: Bool
+    public var wakePhrase: String
+    public var listeningBatteryFloor: Int
+    public var listeningDevice: String
     // Heart & rituals (Moments.swift)
     public var momentMorningEnabled: Bool
     public var momentStressEnabled: Bool
@@ -37,6 +42,8 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         case voiceSpeed = "voice_speed", gmailEnabled = "gmail_enabled", outlookEnabled = "outlook_enabled"
         case imessageEnabled = "imessage_enabled", voiceWithVoiceover = "voice_with_voiceover"
         case voiceDuringWorkout = "voice_during_workout"
+        case alwaysListening = "always_listening", wakePhrase = "wake_phrase"
+        case listeningBatteryFloor = "listening_battery_floor", listeningDevice = "listening_device"
         case momentMorningEnabled = "moment_morning_enabled", momentStressEnabled = "moment_stress_enabled"
         case momentBedtimeEnabled = "moment_bedtime_enabled"
     }
@@ -66,6 +73,10 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         imessageEnabled = try value(.imessageEnabled, d.imessageEnabled)
         voiceWithVoiceover = try value(.voiceWithVoiceover, d.voiceWithVoiceover)
         voiceDuringWorkout = try value(.voiceDuringWorkout, d.voiceDuringWorkout)
+        alwaysListening = try value(.alwaysListening, d.alwaysListening)
+        wakePhrase = try value(.wakePhrase, d.wakePhrase)
+        listeningBatteryFloor = try value(.listeningBatteryFloor, d.listeningBatteryFloor)
+        listeningDevice = try value(.listeningDevice, d.listeningDevice)
         momentMorningEnabled = try value(.momentMorningEnabled, d.momentMorningEnabled)
         momentStressEnabled = try value(.momentStressEnabled, d.momentStressEnabled)
         momentBedtimeEnabled = try value(.momentBedtimeEnabled, d.momentBedtimeEnabled)
@@ -90,6 +101,10 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         imessageEnabled = settings.iMessage
         voiceWithVoiceover = settings.voiceWithVoiceOver
         voiceDuringWorkout = settings.voiceDuringWorkout
+        alwaysListening = settings.alwaysListening
+        wakePhrase = settings.wakePhrase
+        listeningBatteryFloor = settings.listeningBatteryFloor
+        listeningDevice = settings.listeningDevice.rawValue
         momentMorningEnabled = settings.momentMorning
         momentStressEnabled = settings.momentStress
         momentBedtimeEnabled = settings.momentBedtime
@@ -116,6 +131,10 @@ extension AmikaSettings {
         s.iMessage = b.imessageEnabled
         s.voiceWithVoiceOver = b.voiceWithVoiceover
         s.voiceDuringWorkout = b.voiceDuringWorkout
+        s.alwaysListening = b.alwaysListening
+        s.wakePhrase = WakePhraseMatcher.sanitizedPhrase(b.wakePhrase)
+        s.listeningBatteryFloor = min(max(b.listeningBatteryFloor, 0), 100)
+        s.listeningDevice = ListeningDevice(rawValue: b.listeningDevice) ?? s.listeningDevice
         s.momentMorning = b.momentMorningEnabled
         s.momentStress = b.momentStressEnabled
         s.momentBedtime = b.momentBedtimeEnabled

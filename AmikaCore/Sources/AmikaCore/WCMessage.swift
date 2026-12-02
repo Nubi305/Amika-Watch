@@ -24,6 +24,8 @@ public enum WCMessage: Sendable, Equatable {
     case talkInterrupted(id: String, timestamp: TimeInterval)
     case healthUpdate(HealthUpdate)
     case bridgeStatus(BridgeStatus)
+    /// Always Listening (D-007): wake_snippet, wake_result, listening_status (WakeWord.swift).
+    case listening(ListeningMessage)
     case sendToPhone(PhoneHandoff)
     case quickIdea(QuickIdea)
     case quickIdeaAck(id: String, timestamp: TimeInterval)
@@ -54,6 +56,7 @@ public enum WCMessage: Sendable, Equatable {
         case .talkInterrupted: "talk_interrupted"
         case .healthUpdate: "health_update"
         case .bridgeStatus: "bridge_status"
+        case .listening(let m): m.type
         case .sendToPhone: "send_to_phone"
         case .quickIdea: "quick_idea"
         case .quickIdeaAck: "quick_idea_ack"
@@ -362,6 +365,8 @@ extension WCMessage {
         case .bridgeStatus(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "bridge_connected": m.bridgeConnected,
                   "openamika_connected": m.openAmikaConnected]
+        case .listening(let m):
+            d += m.fields()
         case .sendToPhone(let m):
             d += ["id": m.id, "text": m.text, "timestamp": m.timestamp]
         case .quickIdea(let m):
@@ -444,6 +449,9 @@ extension WCMessage {
         case "bridge_status":
             self = .bridgeStatus(BridgeStatus(id: id, timestamp: ts, bridgeConnected: r.bool("bridge_connected") ?? false,
                                               openAmikaConnected: r.bool("openamika_connected") ?? false))
+        case _ where ListeningMessage.types.contains(type):
+            guard let m = ListeningMessage(type: type, dictionary: d) else { return nil }
+            self = .listening(m)
         case "send_to_phone":
             guard !id.isEmpty, let text = r.string("text") else { return nil }
             self = .sendToPhone(PhoneHandoff(id: id, text: text, timestamp: ts))

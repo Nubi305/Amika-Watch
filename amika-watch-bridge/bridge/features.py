@@ -69,3 +69,4 @@ FEATURES: list[str] = [
 FEATURES.append("bridge.persona_cache")
 FEATURES.append("bridge.lite_history")  # POST /chat/history: lite turns join M4's history (docs/LITE.md)
 FEATURES.append("bridge.moments")  # heart & rituals: POST /moments/claim, GET /moments/morning (docs/MOMENTS.md)
+FEATURES.append("bridge.hardening")  # red team (docs/SECURITY.md): body cap, no browser requests; outermost of the features

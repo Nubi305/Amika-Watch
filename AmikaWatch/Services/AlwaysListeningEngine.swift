@@ -1,0 +1,397 @@
+// Always Listening on the Watch (D-007, docs/ALWAYS_LISTENING.md). NOT measured on a real Watch yet.
+// The rules live in AmikaCore (ListeningMachine, tested on Linux); this file wires them to the mic, WatchConnectivity,
+// the battery and notifications. Audio stays in memory only and is released after the check (Swift copies buffers, so it is not reliably zeroed); nothing is
+// written to disk or logged.
+import AVFoundation
+import Foundation
+import Observation
+import UserNotifications
+import WatchKit
+import AmikaCore
+
+/// Mic capture for the wake phrase: AVAudioEngine tap -> 16 kHz Int16 -> WakeSnippetCollector (energy VAD with a
+/// 0.5 s pre-roll). Only completed snippets leave the audio thread. The tap runs off the main actor.
+final class WakeCapture: @unchecked Sendable {
+    private let engine = AVAudioEngine()
+    private let lock = NSLock()
+    private var converter: AVAudioConverter?
+    private var collector: WakeSnippetCollector
+    private let output: AVAudioFormat
+    private var tapInstalled = false
+
+    /// A finished snippet as little-endian PCM16 at `sampleRate`, on the audio thread.
+    var onSnippet: (@Sendable (Data) -> Void)?
+
+    init(sampleRate: Int = WakeSnippetChunk.sampleRate) {
+        var config = WakeSnippetCollector.Config()
+        config.sampleRate = sampleRate
+        collector = WakeSnippetCollector(config: config)
+        output = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(sampleRate), channels: 1, interleaved: true)!
+    }
+
+    var isRunning: Bool { engine.isRunning }
+
+    /// Must first be called from a user tap in the foreground (watchOS rule, F-listening-01).
+    func start() throws {
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.playAndRecord, mode: .default)
+        try session.setActive(true)
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { throw AmikaAudioError.noMicrophone }
+        converter = AVAudioConverter(from: format, to: output)
+        lock.withLock { collector.reset() }
+        if tapInstalled { input.removeTap(onBus: 0) }
+        input.installTap(onBus: 0, bufferSize: 1_024, format: format) { [weak self] buffer, _ in
+            self?.consume(buffer)
+        }
+        tapInstalled = true
+        engine.prepare()
+        do {
+            try engine.start()
+        } catch {
+            input.removeTap(onBus: 0)
+            tapInstalled = false
+            throw error
+        }
+    }
+
+    func stop() {
+        if tapInstalled {
+            engine.inputNode.removeTap(onBus: 0)
+            tapInstalled = false
+        }
+        engine.stop()
+        lock.withLock { collector.reset() }
+    }
+
+    private func consume(_ buffer: AVAudioPCMBuffer) {
+        guard let converter else { return }
+        let ratio = output.sampleRate / buffer.format.sampleRate
+        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32
+        guard let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity) else { return }
+        let input = WakeOneShotInput(buffer)
+        var error: NSError?
+        let status = converter.convert(to: converted, error: &error) { _, inputStatus in input.take(inputStatus) }
+        guard status != .error, error == nil, let channel = converted.int16ChannelData?[0], converted.frameLength > 0 else { return }
+        let samples = Array(UnsafeBufferPointer(start: channel, count: Int(converted.frameLength)))
+        let snippets = lock.withLock { collector.feed(samples) }
+        for var snippet in snippets {
+            onSnippet?(PCM16.data(snippet))
+            for i in snippet.indices { snippet[i] = 0 }
+        }
+    }
+}
+
+/// Hands the converter one buffer, then "no data now" (a class: Swift 6 forbids mutating a captured local).
+private final class WakeOneShotInput: @unchecked Sendable {
+    private var buffer: AVAudioPCMBuffer?
+
+    init(_ buffer: AVAudioPCMBuffer) {
+        self.buffer = buffer
+    }
+
+    func take(_ status: UnsafeMutablePointer<AVAudioConverterInputStatus>) -> AVAudioBuffer? {
+        guard let buffer else {
+            status.pointee = .noDataNow
+            return nil
+        }
+        self.buffer = nil
+        status.pointee = .haveData
+        return buffer
+    }
+}
+
+/// The Watch's Always Listening engine. One per app (a shared instance, so the view model and the views read the
+/// same state). Snippets go to the iPhone, which checks them with on-device speech recognition (WakeVerifier).
+@MainActor
+@Observable
+final class AlwaysListeningEngine {
+    static let shared = AlwaysListeningEngine()
+
+    /// What views see: a copy of `core`, replaced only when what they show changes, so an idle tick re-renders nothing.
+    private(set) var machine: ListeningMachine
+    /// The live state machine (not observed: the engine mutates it every tick).
+    @ObservationIgnored private var core: ListeningMachine
+    private(set) var phrase = WakePhraseMatcher.defaultPhrase
+    private(set) var verifierReachable = false
+    private(set) var enabled = false
+    /// True during a quiet-hours wake turn: the Watch drops its reply audio (text + haptic only). Cleared when it ends.
+    var mutedVoiceForQuietTurn = false
+    /// The iPhone engine's last status (listeningDevice = both).
+    private(set) var phoneStatus: ListeningStatus?
+
+    // Wiring, set by WatchViewModel.wireAlwaysListening().
+    @ObservationIgnored var settingsProvider: (@MainActor () -> AmikaSettings)?
+    @ObservationIgnored var reachability: (@MainActor () -> Bool)?
+    @ObservationIgnored var sendMessage: (@MainActor (WCMessage) -> Void)?
+    @ObservationIgnored var talkIsIdle: (@MainActor () -> Bool)?
+    /// Start a Talk turn (the TalkModes wake hook). `quiet`: quiet hours, text + haptic only.
+    @ObservationIgnored var onWake: (@MainActor (_ quiet: Bool) -> Void)?
+    @ObservationIgnored var onTurnFinished: (@MainActor () -> Void)?
+
+    private let capture = WakeCapture()
+    @ObservationIgnored private var uiTestMode = false
+    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    @ObservationIgnored private var snippetId = ""
+    @ObservationIgnored private var pendingSnippet = Data()
+    @ObservationIgnored private var idleSince: Date?
+    @ObservationIgnored private var talkWasIdle = true
+    /// The wake's Talk turn has really started (the talk machine left idle); until then it is not "finished".
+    @ObservationIgnored private var turnSeenBusy = false
+    @ObservationIgnored private var lastStatusKey = ""
+    @ObservationIgnored private var savedCounters = ListeningCounters()
+    @ObservationIgnored private var notificationsAsked = false
+
+    private init() {
+        let saved = UserDefaults.standard.data(forKey: Keys.counters)
+            .flatMap { try? JSONDecoder().decode(ListeningCounters.self, from: $0) } ?? ListeningCounters()
+        core = ListeningMachine(counters: saved)
+        machine = core
+        savedCounters = saved
+    }
+
+    // MARK: - what the screens show
+
+    var state: ListeningState { machine.state }
+    var counters: ListeningCounters { machine.counters }
+    /// True while the mic is open for the wake phrase: the indicator and the pet's listening-for-wake look.
+    var isListening: Bool { machine.state.isCapturing }
+    var statusText: String { machine.state.statusText(phrase: phrase, verifierReachable: verifierReachable) }
+
+    var canStart: Bool {
+        switch machine.state {
+        case .armed: true
+        case .paused(let reason): reason != .lowBattery && reason != .lowPowerMode
+        default: false
+        }
+    }
+
+    var canReportFalseWake: Bool { machine.counters.wakes > machine.counters.falseWakesReported }
+
+    // MARK: - control
+
+    func start(uiTestMode: Bool) {
+        guard timer == nil else { return }
+        self.uiTestMode = uiTestMode
+        WKInterfaceDevice.current().isBatteryMonitoringEnabled = true
+        capture.onSnippet = { [weak self] data in
+            Task { @MainActor in self?.snippetReady(data) }
+        }
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { note in
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            guard raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began else { return }
+            Task { @MainActor in AlwaysListeningEngine.shared.interrupted() }
+        })
+        observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { _ in
+            Task { @MainActor in AlwaysListeningEngine.shared.configurationChanged() }
+        })
+        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
+            Task { @MainActor in AlwaysListeningEngine.shared.tick() }
+        }
+        tick()
+    }
+
+    /// The "Start listening" button. watchOS lets recording start only from the foreground, so only from here.
+    func tapStart() {
+        askForNotificationsOnce()
+        if uiTestMode {
+            run(.startTapped)
+            return
+        }
+        Task {
+            let allowed = await AVAudioApplication.requestRecordPermission()
+            guard allowed else {
+                run(.captureFailed(micDenied: true))
+                return
+            }
+            run(.startTapped)
+        }
+    }
+
+    func tapStop() {
+        run(.stopTapped)
+    }
+
+    func reportFalseWake() {
+        core.reportFalseWake()
+        publish()
+        saveCounters()
+    }
+
+    func received(_ message: ListeningMessage) {
+        switch message {
+        case .wakeResult(let result) where result.origin == "phone":
+            // A Talk turn by hand is running: the iPhone's wake must not toggle it off (review N5).
+            if result.matched, talkIsIdle?() ?? true { run(.remoteWake) }
+        case .wakeResult(let result) where result.id == snippetId:
+            if WakeResult.verifierUnavailableErrors.contains(result.error) {
+                run(.verifierUnavailable)  // the iPhone cannot check: say so instead of "Listening" (review N7)
+            } else {
+                run(.verified(matched: result.matched))
+            }
+        case .listeningStatus(let status) where status.device == "phone":
+            phoneStatus = status
+        default:
+            break
+        }
+    }
+
+    // MARK: - engine
+
+    private func tick() {
+        let settings = settingsProvider?() ?? AmikaSettings()
+        let nextPhrase = WakePhraseMatcher.sanitizedPhrase(settings.wakePhrase)
+        if phrase != nextPhrase { phrase = nextPhrase }  // equal writes still re-render
+        let nextReachable = uiTestMode || (reachability?() ?? false)
+        if verifierReachable != nextReachable { verifierReachable = nextReachable }  // equal writes still re-render
+        let nextEnabled = settings.alwaysListening && settings.listeningDevice.usesWatch
+        if enabled != nextEnabled { enabled = nextEnabled }  // equal writes still re-render
+        core.policy = AlwaysListeningPolicy(settings: settings)
+        core.quietHours = settings.quietHours.contains(Date(), calendar: .current)
+        core.answersRemoteWakes = settings.alwaysListening  // Listen on = iPhone still answers here (review B2)
+        run(.configure(enabled: enabled, consented: true))  // the iPhone sends the switch only after consent
+
+        let level = WKInterfaceDevice.current().batteryLevel
+        let percent: Int? = level < 0 ? nil : Int((level * 100).rounded())
+        run(.conditions(batteryPercent: uiTestMode ? nil : percent, lowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled))
+        run(.tick)
+
+        // The Talk turn owns the mic: a turn started by hand pauses listening; listening resumes when it ends.
+        let idle = talkIsIdle?() ?? true
+        if !idle, talkWasIdle {
+            turnSeenBusy = true
+            run(.talkStartedElsewhere)
+        }
+        talkWasIdle = idle
+        if case .triggered(let at) = core.state {
+            if !idle { turnSeenBusy = true }
+            // A turn that never started (mic refused, iPhone gone) must not leave listening stuck: give it 8 s.
+            let neverStarted = !turnSeenBusy && Date().timeIntervalSince1970 - at > 8
+            if idle, turnSeenBusy || neverStarted {
+                idleSince = idleSince ?? Date()
+                if let since = idleSince, Date().timeIntervalSince(since) >= 0.8 {
+                    idleSince = nil
+                    turnSeenBusy = false
+                    onTurnFinished?()
+                    run(.turnFinished)
+                }
+            } else {
+                idleSince = nil
+            }
+        }
+        reportStatusIfChanged()
+        saveCounters()
+    }
+
+    private func run(_ event: ListeningEvent) {
+        let actions = core.handle(event, now: Date().timeIntervalSince1970)
+        publish()
+        for action in actions {
+            perform(action)
+        }
+    }
+
+    private func perform(_ action: ListeningAction) {
+        switch action {
+        case .startCapture:
+            if uiTestMode {
+                run(.captureStarted)
+                return
+            }
+            do {
+                try capture.start()
+                run(.captureStarted)
+            } catch {
+                capture.stop()
+                run(.captureFailed(micDenied: false))
+            }
+        case .stopCapture:
+            capture.stop()
+            wipeSnippet()
+        case .sendSnippet:
+            snippetId = UUID().uuidString
+            let now = Date().timeIntervalSince1970
+            for chunk in WakeSnippetChunk.split(id: snippetId, pcm: pendingSnippet, timestamp: now) {
+                sendMessage?(.listening(.wakeSnippet(chunk)))
+            }
+            wipeSnippet()
+        case .startTurn(let quiet):
+            talkWasIdle = false  // this turn is ours, not one started by hand
+            turnSeenBusy = false
+            onWake?(quiet)
+        case .notifyResume(let reason):
+            postResumeNotification(reason)
+        }
+    }
+
+    private func snippetReady(_ data: Data) {
+        pendingSnippet = data
+        run(.snippetReady(verifierReachable: verifierReachable))
+        wipeSnippet()  // sent or skipped: it does not stay in memory
+    }
+
+    private func wipeSnippet() {
+        pendingSnippet.resetBytes(in: 0..<pendingSnippet.count)
+        pendingSnippet = Data()
+    }
+
+    private func interrupted() {
+        run(.interruptionBegan)
+    }
+
+    /// The engine stops itself when the audio route or session changes under it. Never pretend: pause.
+    private func configurationChanged() {
+        guard core.state.isCapturing, !uiTestMode, !capture.isRunning else { return }
+        run(.interruptionBegan)
+    }
+
+    private func reportStatusIfChanged() {
+        let key = core.state.key + "\(core.counters.wakes)"  // not per snippet: less radio traffic (review N11)
+        guard key != lastStatusKey else { return }
+        lastStatusKey = key
+        let status = ListeningStatus(id: UUID().uuidString, device: "watch", state: core.state, counters: core.counters,
+                                     timestamp: Date().timeIntervalSince1970)
+        sendMessage?(.listening(.listeningStatus(status)))
+    }
+
+    private func saveCounters() {
+        guard core.counters != savedCounters else { return }
+        savedCounters = core.counters
+        if let data = try? JSONEncoder().encode(core.counters) { UserDefaults.standard.set(data, forKey: Keys.counters) }
+    }
+
+    // MARK: - "Tap to resume listening"
+
+    private func askForNotificationsOnce() {
+        guard !notificationsAsked, !uiTestMode else { return }
+        notificationsAsked = true
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    }
+
+    private func postResumeNotification(_ reason: ListeningPauseReason) {
+        guard !uiTestMode else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Amika stopped listening"
+        content.body = reason == .lowBattery || reason == .lowPowerMode
+            ? reason.text : "Tap to resume listening"
+        content.threadIdentifier = "amika-listening"
+        let request = UNNotificationRequest(identifier: "amika-listening-paused", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request) { _ in }
+    }
+
+    private enum Keys {
+        static let counters = "amika.listening.counters"
+    }
+}
+
+extension AlwaysListeningEngine {
+    /// Views see a new copy only when the state, counters or last skip changed.
+    fileprivate func publish() {
+        if machine.state != core.state || machine.counters != core.counters || machine.lastSkip != core.lastSkip {
+            machine = core
+        }
+    }
+}

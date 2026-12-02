@@ -79,6 +79,7 @@ struct AmikaHomeView: View {
                         }
                         .buttonStyle(.glass)
                     }
+                    ListeningStatusLine(engine: model.alwaysListening)  // Always Listening status, only when it is on (D-007)
                     JobsHomeRow()  // v1.5 approvals and jobs (JobsView.swift)
                     MomentsHomeRow()  // v1.5 heart & rituals: Breathe, Morning, moments (MorningView.swift)
                 }
@@ -268,6 +269,8 @@ struct WatchSettingsView: View {
             LabeledContent("Talk Mode", value: s.talkMode.title)
             LabeledContent("iPhone", value: model.iPhoneReachable ? "Connected" : "Not connected")
             Text("Change settings in the Amika app on your iPhone.").font(.footnote).foregroundStyle(.secondary)
+            NavigationLink("Always Listening") { AlwaysListeningWatchView(engine: model.alwaysListening) }
+                .accessibilityIdentifier("alwaysListeningRow")
             Section("Debug") {
                 NavigationLink("Lab") { WatchLabView(lab: model.lab) }
                     .accessibilityIdentifier("labLink")

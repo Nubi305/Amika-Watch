@@ -25,7 +25,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from .mail_sources import MailThread
-from .sanitize import UNTRUSTED_RULE, clean_untrusted, untrusted
+from .sanitize import UNTRUSTED_RULE, clean_untrusted, looks_like_instructions, untrusted
 
 STATUSES = ("NEEDS_REPLY", "WAITING", "DONE")
 PRIORITIES = ("high", "medium", "low")
@@ -53,6 +53,7 @@ TRIAGE_SCHEMA: dict[str, Any] = {
 }
 
 OFFLINE = "Not sorted: the local model is offline"
+SUSPICIOUS = "Suspicious instructions in message - ignored"  # spec 20.4, word for word
 UNCLEAR = "Not sorted: the local model gave no clear answer"
 OUT_OF_TIME = "Not sorted yet: too many new messages this hour"
 _LINKISH = re.compile(r"(https?:|www\.|\S@\S|\.(com|net|org|io|ru|cn)\b)", re.IGNORECASE)
@@ -96,6 +97,9 @@ def rule_for(thread: MailThread, muted: set[str]) -> Classification | None:
         return Classification("DONE", reason)
     if thread.sender_email.lower() in muted:
         return Classification("DONE", "You muted this sender")
+    if looks_like_instructions(thread.subject, thread.snippet):
+        # Spec 20.4 / RT-02: shown, low, flagged; never given to the model, so it cannot hide itself or draft a reply.
+        return Classification("NEEDS_REPLY", SUSPICIOUS, "low")
     if thread.is_invite:
         return Classification("NEEDS_REPLY", "Calendar invite: not answered yet", "medium")
     return None

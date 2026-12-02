@@ -110,3 +110,20 @@ def test_delete_all_puts_the_defaults_back(client, auth):
     assert body["health_context_enabled"] is False
     assert body["voice_speed"] == "normal" and body["updated_at"] is None
     assert client.app.state.ctx.state["health_opt_in"] is False
+
+
+def test_always_listening_settings_are_stored_and_checked(client, auth):
+    """D-007: the switch, phrase, battery floor and device travel with the other settings; off by default."""
+    body = client.get("/settings", headers=auth).json()
+    assert (body["always_listening"], body["wake_phrase"], body["listening_battery_floor"], body["listening_device"]) \
+        == (False, "Hey Amika", 20, "watch")
+    r = client.post("/settings", json={"always_listening": True, "wake_phrase": "Hello Luna", "listening_battery_floor": 0,
+                                       "listening_device": "both"}, headers=auth)
+    assert r.status_code == 200
+    stored = client.get("/settings", headers=auth).json()
+    assert (stored["always_listening"], stored["wake_phrase"], stored["listening_battery_floor"], stored["listening_device"]) \
+        == (True, "Hello Luna", 0, "both")
+    for bad in ({"listening_battery_floor": 101}, {"listening_battery_floor": -1}, {"listening_device": "toaster"},
+                {"wake_phrase": "x"}, {"wake_phrase": "a" * 41}, {"always_listening": "yes"}):
+        assert client.post("/settings", json=bad, headers=auth).status_code == 422, bad
+    assert client.get("/settings", headers=auth).json()["listening_device"] == "both"
