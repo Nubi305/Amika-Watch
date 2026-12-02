@@ -71,3 +71,4 @@ FEATURES.append("bridge.lite_history")  # POST /chat/history: lite turns join M4
 # v1.5 alerts and scheduled tasks (docs/V15_DESIGN.md sections 5, 6): alerts first, the scheduler delivers through it.
 FEATURES.append("bridge.alerts")  # GET /alerts, POST /alerts/focus, /alerts/test, GET /alerts/channels; Bark, APNs stub
 FEATURES.append("bridge.scheduler")  # /scheduled-tasks CRUD, cron runner via her inject, built-in daily summary
+FEATURES.append("bridge.hardening")  # red team (docs/SECURITY.md): body cap, no browser requests; outermost of the features

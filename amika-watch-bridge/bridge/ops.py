@@ -63,9 +63,22 @@ def is_local_address(host: str | None) -> bool:
     return ip.is_private or ip.is_loopback or ip.is_link_local
 
 
+def _forwarded(scope: Scope) -> bool:
+    return any(key.lower() in (b"x-forwarded-for", b"forwarded") for key, _ in scope.get("headers") or ())
+
+
+def _is_ip(host: str | None) -> bool:
+    try:
+        ipaddress.ip_address((host or "").split("%", 1)[0])
+    except ValueError:
+        return False
+    return True
+
+
 class LanOnlyMiddleware:
     """Threat 1: refuses a client from a public address before anything else runs (so before the key check, and it
-    never counts toward an IP block). Plain ASGI, so it covers HTTP and WebSocket scopes alike: an
+    never counts toward an IP block). Behind a local proxy uvicorn takes the client from X-Forwarded-For; a value
+    there that is not an IP address (which is_local_address would count as local) is refused too (RT-04). Plain ASGI, so it covers HTTP and WebSocket scopes alike: an
     `@app.middleware("http")` never sees a websocket, and socket routes (M4) must not slip past it."""
 
     def __init__(self, app: ASGIApp, logger: logging.Logger):
@@ -78,12 +91,13 @@ class LanOnlyMiddleware:
             return
         client = scope.get("client")
         host = client[0] if client else None
-        if is_local_address(host):
+        forged = _forwarded(scope) and not _is_ip(host)
+        if is_local_address(host) and not forged:
             await self.app(scope, receive, send)
             return
         log_event(self.logger, "refused a client from a public address (the Bridge is LAN/Tailscale only)",
                   logging.WARNING, event="lan_only_refused", ip_hash=hash_ip(host), path=scope.get("path", ""),
-                  error_kind="public_ip")
+                  error_kind="forwarded_not_ip" if forged else "public_ip")
         if scope["type"] == "http":
             await JSONResponse({"error": "forbidden"}, status_code=403)(scope, receive, send)
         else:  # closed before accept: the ASGI spec has the server answer the upgrade with HTTP 403 (not measured here)

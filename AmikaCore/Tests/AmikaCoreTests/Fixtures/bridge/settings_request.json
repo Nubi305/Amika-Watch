@@ -1,4 +1,5 @@
 {
+  "always_listening": true,
   "auto_look_enabled": false,
   "gmail_enabled": true,
   "haptics_enabled": true,
@@ -7,6 +8,8 @@
   "hourly_digest_enabled": true,
   "hourly_enabled": true,
   "imessage_enabled": false,
+  "listening_battery_floor": 25,
+  "listening_device": "both",
   "manual_look_enabled": true,
   "outlook_enabled": false,
   "quiet_end": "06:45",
@@ -15,5 +18,6 @@
   "voice_during_workout": false,
   "voice_enabled": true,
   "voice_speed": "fast",
-  "voice_with_voiceover": false
+  "voice_with_voiceover": false,
+  "wake_phrase": "Hey Amika"
 }

@@ -63,6 +63,7 @@ final class PhoneModel {
         healthTicker = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.testConnection() }
         }
+        wireAlwaysListening()
         configureLab()
     }
 
@@ -224,6 +225,8 @@ final class PhoneModel {
                 answer.id = ask.id
                 connectivity.send(.lookReply(answer))
             }
+        case .listening(let m):
+            PhoneListening.shared.received(m)
         case .sendToPhone(let handoff):
             // v1.5 #35: an answer sent from the Watch lands in Chat, on the clipboard and as a notification.
             // relay() already put her answer in Chat; add it only if it isn't the latest line (e.g. it was cut).
@@ -585,5 +588,45 @@ extension PhoneModel {
     var isDemoMode: Bool {
         let reachable: Bool? = bridgeStatus == "Not checked" ? nil : bridgeStatus.hasPrefix("Connected")
         return DemoMode.shouldUse(bridgeConfigured: !apiKey.isEmpty, bridgeReachable: reachable, hasRealDigest: digest != nil)
+    }
+}
+
+// MARK: - Always Listening (D-007)
+
+extension PhoneModel {
+    var listening: PhoneListening { .shared }
+
+    func wireAlwaysListening() {
+        let listening = PhoneListening.shared
+        listening.settingsProvider = { [weak self] in self?.settings ?? AmikaSettings() }
+        listening.watchReachable = { [weak self] in self?.connectivity.watchReachable ?? false }
+        listening.sendToWatch = { [weak self] message in self?.connectivity.send(message) }
+        listening.answer = { [weak self] pcm in await self?.answerWakeOnPhone(pcm: pcm) }
+        listening.start()
+    }
+
+    /// The consent screen's "Turn On". Returns false (and leaves the switch off) when a permission is missing.
+    func turnOnAlwaysListening() async -> Bool {
+        guard await PhoneListening.shared.grantConsent() else { return false }
+        settings.alwaysListening = true
+        pushSettings()
+        return true
+    }
+
+    /// No Watch nearby: the iPhone heard the wake phrase and the request after it. Same Bridge call as a Watch turn.
+    func answerWakeOnPhone(pcm: Data) async -> TalkResponse? {
+        do {
+            var context = context()
+            context.device = "phone"  // the user is talking to the iPhone, not the Watch (review N8)
+            let response = try await client().audio(AudioRequest(sessionId: UUID().uuidString, pcm: pcm, context: context))
+            if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
+            chat.append(ChatLine(fromAmika: true, text: response.reply.text, at: Date()))
+            return response.reply
+        } catch let error as BridgeError {
+            chat.append(ChatLine(fromAmika: true, text: error.userMessage, at: Date()))
+            return TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge")
+        } catch {
+            return TalkResponse(text: "Bridge offline - Check PC is on", avatarState: "sad", fallback: true, error: "bridge")
+        }
     }
 }

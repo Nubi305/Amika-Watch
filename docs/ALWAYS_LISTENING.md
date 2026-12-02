@@ -1,0 +1,155 @@
+# Always Listening ("Hey Amika") — design, limits, measurement plan
+
+Decision D-007 (the user, 2026-12-02: "Make it always on or a switch that I can have is always on"). This supersedes
+spec 16.4/16.16 and V15_DESIGN section 7's "no always-on wake word" **for this one opt-in feature only**. Research:
+`memory/findings/listening.md` (F-listening-01). Nothing below has run on a real Watch or iPhone yet: **not measured**.
+
+## What the platforms allow (F-listening-01, Apple docs and Apple engineers' forum answers)
+
+| Fact | Consequence here |
+|---|---|
+| watchOS: `WKBackgroundModes audio` + an active `playAndRecord` session keeps recording in the background, but recording must be **started from a user action in the foreground** and **cannot resume by itself** after a call or Siri interruption | The Watch shows **Start listening**; an interruption pauses listening, posts "Tap to resume listening" and the status says *Paused - tap to resume*. It never claims to listen when it is not. |
+| watchOS has **no Speech framework** (no `SFSpeechRecognizer`, no `SpeechAnalyzer`) | The Watch only detects *that someone speaks* (energy VAD). The words are checked on the iPhone. |
+| iOS: audio background mode + a session activated in the foreground keeps recording; on-device recognition has no 1-minute limit; background recognition is undocumented | The iPhone checks snippets with on-device `SFSpeechRecognizer` (`requiresOnDeviceRecognition`). Whether this works with the iPhone locked: **not measured** — test it. |
+| Free Apple ID: Background Modes allowed, Siri capability not | No Siri entitlement is used. |
+| Battery cost of continuous listening: no published number | Every screen says **not measured** until the user measures. |
+
+## How it works
+
+```
+Watch mic ─► AVAudioEngine tap ─► 16 kHz Int16 ─► EnergyVAD (hysteresis) ──► nothing (silence: no traffic)
+                                                    │ speech
+                                                    ▼
+                         0.5 s pre-roll ring + up to 2 s of speech = a snippet (RAM only)
+                                                    │ rate limit 20/min, iPhone reachable?
+                                                    ▼
+                      wake_snippet chunks (9,600 B, WatchConnectivity sendMessage)
+                                                    ▼
+iPhone: WakeSnippetAssembler ─► SFSpeechRecognizer (on-device only, contextualStrings) ─► WakePhraseMatcher
+                                                    │ wake_result {matched} (never the words)
+                                                    ▼
+Watch: ListeningMachine ─► stop the wake mic ─► start a Talk turn (the TalkModes wake hook) ─► turn ends ─►
+        2 s cooldown ─► reopen the wake mic (or "Paused - tap to resume" if watchOS refuses from the background)
+```
+
+| Piece | File | Tested where |
+|---|---|---|
+| `WakePhraseMatcher`, `EnergyVAD`, `PreRollBuffer`, `WakeSnippetCollector`, `SnippetRateLimiter`, `AlwaysListeningPolicy`, `ListeningMachine`, `UtteranceRecorder`, the WC messages, `WakeSnippetAssembler` | `AmikaCore/Sources/AmikaCore/WakeWord.swift` | `WakeWordTests.swift` (Linux + macOS CI) |
+| Settings `alwaysListening`, `wakePhrase`, `listeningBatteryFloor`, `listeningDevice` (old saved settings still decode) | `Settings.swift` | `WakeWordTests.swift` |
+| Watch engine: capture, VAD, snippet relay, interruptions, resume notification, battery / Low Power Mode | `AmikaWatch/Services/AlwaysListeningEngine.swift` | macOS CI build + UI steps `AlwaysListeningSteps` (in the Watch walk-through) |
+| Watch screens: Home status line, Settings › Always Listening (Start / Stop / "That wasn't me" / Debug) | `AmikaWatch/Views/AlwaysListeningViews.swift` | UI steps `AlwaysListeningSteps` |
+| iPhone verifier (on-device recognizer, injectable fake) | `AmikaPhone/Services/WakeVerifier.swift` | macOS CI build |
+| iPhone engine (listen on iPhone, answer on iPhone when no Watch) | `AmikaPhone/Services/PhoneAlwaysListening.swift` | macOS CI build |
+| iPhone Settings switch + consent screen + options + Debug | `AmikaPhone/Views/AlwaysListeningViews.swift` | UI test `ListeningUITests` |
+
+### States (`ListeningState`)
+
+`off` → (switch on, no consent) `needsConsent` → (consent) `armed` → (Start tap) `listening` ⇄ `verifying` →
+(match) `triggered` → (turn over) `listening` … and `paused(reason)` from anywhere: `interrupted`, `lowBattery`,
+`lowPowerMode`, `micDenied`, `speechDenied`, `captureFailed`.
+
+Rules: off until the user turns it on **and** accepts the consent screen; starts only from a tap; pauses below the
+battery floor (default 20 %, 0 = never) and in Low Power Mode (a tap cannot override them; when conditions are fine
+again it goes back to `armed`, still needing a tap); quiet hours keep listening but her reply is **text + haptic
+only**; a 2 s cooldown after a trigger stops double wakes (the iPhone and the Watch hearing the same "Hey Amika", or
+her own voice); a snippet the iPhone does not answer within 4 s is dropped; at most one snippet is in flight; a Talk
+turn started by hand takes the mic and listening resumes after it. A wake the iPhone heard starts the turn on the Watch
+even with *Listen on = iPhone* (the Watch's own mic stays off), never toggles off a Talk turn already running, and
+never opens the Watch's mic afterwards unless it was listening before. If the iPhone answers that it cannot check
+(speech permission revoked, no on-device recognition), the Watch pauses with *Paused - speech recognition not allowed* instead of
+claiming to listen. In a quiet-hours wake turn the Watch drops the reply's audio (`ReplyVoice`), so she is not heard
+and the turn ends with the text.
+
+VAD: the start level follows the room's noise floor; "speech" that lasts 5 s without a pause is taken as a new steady
+noise (a fan switched on) and becomes the floor, so the VAD cannot stay stuck. A snippet is at most the 0.5 s pre-roll
++ 2 s, pauses included. Real Watch mic levels: not measured.
+
+### Wake phrase matching
+
+Case, accents and punctuation are ignored; `c/q/ck→k`, `ph→f`, doubled letters collapse, "ah/uh" count as "a", and
+a name split by the recognizer is joined ("a mika"). The name counts after a greeting ("hey/hi/okay…") or at the very
+start of the utterance ("Amika, what time is it?"); never in the middle of a sentence ("I told Amika"). Table-tested
+positives: *hey amika, Hey Amica, hey a mika, amika, …*; negatives: *America, hey america, a Mike, Monica, hey mika,
+hey Erica, ordinary sentences*. Known ambiguity: an utterance starting "a mica …" sounds like "Amika" and wakes her.
+A custom phrase from Settings works the same way ("Hello Luna").
+
+### Privacy
+
+- Audio: only from the user's Watch to the user's iPhone (WatchConnectivity), in RAM only, released after the check (not reliably zeroed: Swift copies buffers, so a wipe can miss a copy; review N3). The
+  iPhone's recognizer is on-device only (`requiresOnDeviceRecognition = true`); an iPhone that cannot recognize
+  on-device refuses to turn the feature on.
+- Nothing stored, nothing logged: the transcript never leaves `WakeVerifier.check`; `wake_result` carries only
+  `matched`. Counters (snippets sent/checked, wakes, false wakes the user reports, pauses) are the only record.
+- When the iPhone answers by itself (no Watch reachable), the request after the wake goes to the user's own PC
+  Bridge (`POST /audio`) exactly like a Watch Talk turn.
+
+## WatchConnectivity messages (WCMessage `.listening`)
+
+| type | fields | direction |
+|---|---|---|
+| `wake_snippet` | `id, audio_format: pcm16_16k_mono, audio_data, chunk_index, total_chunks, timestamp` | Watch → iPhone |
+| `wake_result` | `id, matched, origin: watch_snippet\|phone, error, timestamp` | iPhone → Watch |
+| `listening_status` | `id, device, state, reason, timestamp, snippets_sent, snippets_checked, skipped_unreachable, skipped_rate_limited, wakes, false_wakes_reported, pauses` | both ways |
+
+Settings keys (settings sync, and the Bridge's `/settings` mirror — settings only, never audio): `always_listening`, `wake_phrase`, `listening_battery_floor`, `listening_device`
+(`watch` default, `phone`, `both`).
+
+## Decisions made here (and what was rejected)
+
+- **Snippets are 16 kHz 16-bit PCM in 9,600-byte chunks** (≈9 messages for 2.5 s). Rejected: μ-law (half the
+  traffic, but an unmeasured hit on recognition accuracy); one big message (over the 10 KB rule of spec 22.2).
+- **The Watch relays only when the VAD hears speech.** Rejected: streaming all audio to the iPhone (constant radio
+  use, battery).
+- **The iPhone answers on the Watch when reachable**, else records the request (ends 1.5 s after speech, max 10 s)
+  and answers on the iPhone through the same Bridge `/audio` call. Words said in the same breath as "Hey Amika" are
+  not part of the request (the snippet is only for the check): say the phrase, then the request.
+- **The listening messages are one `WCMessage.listening` case** wrapping `ListeningMessage`, so the shared
+  `WCMessage.swift` gets four small additions instead of three cases in every switch (other sessions edit it too).
+- **Wake starts a turn through the TalkModes wake input** (`startTurnFromWakePhrase` → `startTurnFromWake()`), so
+  the talk mode, the Water Lock and low-battery gates, the start haptic and the pet apply to wake turns as to any
+  turn; this engine plays no haptic itself so it is felt once. Quiet hours still go through `ReplyVoice`.
+- **Pet look**: `AlwaysListeningEngine.shared.isListening` is the `wakeWordArmed` input of `PetState.derive`
+  (`listeningForWakeWord`).
+
+## Delete All (when it is built)
+
+It must also clear the UserDefaults keys `amika.listening.counters` (Watch and iPhone) and `amika.listening.consent`
+(iPhone). They hold counts and a flag only, no audio or words.
+
+## Phase 2 (design only, not built): an on-Watch wake model
+
+Goal: cut WatchConnectivity traffic and battery by deciding on the Watch.
+
+1. **Enrollment** on the iPhone: the user says "Hey Amika" 10+ times (different rooms, distances, with AirPods off),
+   recorded on the Watch at 16 kHz, kept only until training ends.
+2. **Negatives**: room noise from the user's places (2-3 minutes each), plus ordinary speech (the user reading a
+   paragraph) and near words (America, Monica, a Mike).
+3. **Training** with Create ML (Sound Classification) on the user's Mac — free, on-device, no cloud. Two classes:
+   `wake`, `other`. Export `.mlmodel`.
+4. **On the Watch**: SoundAnalysis `SNClassifySoundRequest` with the model, on CPU, in the existing capture tap, behind
+   the energy VAD. Only windows with `wake` confidence ≥ a tuned threshold become snippets; the iPhone's recognizer
+   stays as the second check (two-stage: few false wakes).
+5. Unknowns to measure first: whether SoundAnalysis runs in the watchOS background audio mode (undocumented), CPU
+   cost per hour, and accuracy for the user's voice.
+
+## Measurement plan (on the user's devices)
+
+Use the Debug rows (Watch: Settings › Always Listening; iPhone: Settings › Listening options). Record results in
+`docs/TEST_REPORT.md`.
+
+| Measure | How | Pass mark (proposal) |
+|---|---|---|
+| Battery per hour, listening on vs off | Watch charged to 100 %, normal wear, 2 h with listening on, note % per hour; repeat 2 h off, same activity | user decides; spec 8.2's budget is the reference |
+| False wakes per hour | 2 h of normal life with TV/talk around; count "That wasn't me" taps and `wakes` | ≤ 1 per hour |
+| Missed wakes | Say "Hey Amika" 20 times at normal voice, Watch on wrist, iPhone in pocket; count turns that start | ≥ 17 of 20 |
+| Wake-to-listening latency | Video the Watch: from the end of "Amika" to the Listening screen | ≤ 2 s |
+| Background | Lower the wrist / lock the iPhone, wait 10 min, say the phrase | works, or the status honestly shows Paused |
+| Interruption | Take a phone call, then check the Watch | status shows "Paused - tap to resume" and a notification appears |
+| Snippet traffic | `snippets_sent` per hour in a quiet room vs a talking room | — (informs Phase 2) |
+
+## Not measured (as of this branch)
+
+Battery cost; false-wake and missed-wake rates; latency; whether the Watch keeps recording with the wrist down for
+hours; whether watchOS lets the mic reopen from the background after a turn (if not, the status says "Paused - tap to
+resume" after each wake); whether on-device recognition runs with the iPhone locked; recognition accuracy for the name
+"Amika" with `contextualStrings`.
