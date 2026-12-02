@@ -23,6 +23,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-03 The user's iPhone is an iPhone 17 Pro Max on iOS 27 (he wrote 27.2.1, 24B156) (finding, mac, 2026-12-02)
 - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most (finding, mac, 2026-12-02)
 - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, apple-platform, 2026-12-02)
+- F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, mail, 2026-12-02)
+- F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm) (finding, mac, 2026-12-02)
+- F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app (finding, mac, 2026-12-02)
+- F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most (finding, mac, 2026-12-02)
+- F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
+- F-journal-01 Journal grounding still keeps recombined count facts (finding, journal, 2026-12-02)
 
 ## Every entry
 
@@ -69,6 +75,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv; system Python fails
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
+- `findings/audio.md`: 1 finding
+  - F-audio-01 D-47 upload rate travels in audio_format
+- `findings/ci.md`: 2 findings
+  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
+  - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
+- `findings/crisis.md`: 1 finding
+  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
 - `findings/heart.md`: 1 finding
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
 - `findings/install.md`: 2 findings
@@ -79,6 +92,16 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-03 The user's iPhone is an iPhone 17 Pro Max on iOS 27 (he wrote 27.2.1, 24B156)
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
+- `findings/journal.md`: 1 finding
+  - F-journal-01 Journal grounding still keeps recombined count facts
+- `findings/listening.md`: 1 finding
+  - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
+- `findings/mac.md`: 3 findings
+  - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
+  - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
+  - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
+- `findings/mail.md`: 1 finding
+  - F-mail-01 Instruction regex misses 18 of 25 rewrites
 - `findings/merge.md`: 2 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns

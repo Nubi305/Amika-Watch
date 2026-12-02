@@ -272,6 +272,8 @@ final class StreamingRelay {
                 }
                 for chunk in chunks { toWatch(chunk) }
                 if !chunks.isEmpty { relayed = relay }
+                // She waits for his yes: the card goes to Approvals and to the Watch now (SparksModel.refresh pushes it).
+                if event.parksAnApproval { Task { @MainActor in await SparksModel.shared.refresh() } }
                 if speakHere, !stopped, case .sentence(let sentence) = event {
                     // Her voice, or the system voice for a sentence whose voice failed (review r2 N3): never silent.
                     if let audio = sentence.audio { voice.enqueue(audio) } else { voice.enqueue(text: sentence.text) }

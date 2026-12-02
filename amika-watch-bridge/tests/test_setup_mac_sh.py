@@ -52,13 +52,22 @@ while [ $# -gt 0 ]; do [ "$1" = --json-output ] && cp "$FAKE_STATE/devices.json"
     # launchctl: remembers which labels are loaded, so "list LABEL" answers like the real one.
     "launchctl": """echo "launchctl $*" >> "$FAKE_LOG"
 last=""; for a in "$@"; do last=$a; done
+# her brain loads its model into Ollama when it starts, if Ollama runs then (Ollama's /api/ps then lists it)
+warm() {
+    [ -e "$FAKE_STATE/up/ollama" ] || return 0
+    model=$(sed -n 's/.*"model"[^"]*"\\([^"]*\\)".*/\\1/p' "$HOME/Library/Application Support/AmikaBrain/config.json" 2>/dev/null | head -n 1)
+    case "$model" in *:*) ;; *) model="$model:latest" ;; esac
+    printf '{"models":[{"name":"%s"}]}' "$model" > "$FAKE_STATE/ps"
+}
 case "$1" in
+    kickstart) case "$last" in */com.amika.brain) warm ;; esac ;;
     load) touch "$FAKE_STATE/loaded/$(basename "$last" .plist)"
           # a loaded brain answers at once, unless the test wants a slow one
           case "$(basename "$last" .plist)" in com.amika.brain|com.amika.openamika)
               [ -n "${FAKE_BRAIN_SLOW:-}" ] || touch "$FAKE_STATE/up/brain"
+              [ "$(basename "$last" .plist)" != com.amika.brain ] || warm
               # in B-lite her brain serves the stock voice on :8002 itself
-              if [ -z "${FAKE_BRAIN_SLOW:-}${FAKE_VOICE_DOWN:-}" ] && grep -q "AMIKA_BRAIN_VOICE=kokoro\|<string>kokoro</string>" "$last" 2>/dev/null; then
+              if [ -z "${FAKE_BRAIN_SLOW:-}${FAKE_VOICE_DOWN:-}" ] && grep -q "AMIKA_BRAIN_VOICE=kokoro\\|<string>kokoro</string>" "$last" 2>/dev/null; then
                   touch "$FAKE_STATE/up/voice"; fi ;; esac ;;
     unload) rm -f "$FAKE_STATE/loaded/$(basename "$last" .plist)" ;;
     list) [ -e "$FAKE_STATE/loaded/$2" ] || exit 1 ;;
@@ -66,6 +75,7 @@ esac""",
     # curl: a URL answers when a file in up/ names its service.
     "curl": """last=""; for a in "$@"; do last=$a; done
 case "$last" in
+    *:11434/api/ps) [ -e "$FAKE_STATE/up/ollama" ] || exit 7; cat "$FAKE_STATE/ps" 2>/dev/null || echo '{"models":[]}' ;;
     *:11434/*) [ -e "$FAKE_STATE/up/ollama" ] ;;
     *:5202/*) [ -e "$FAKE_STATE/up/brain" ] ;;
     *:8002/*) [ -e "$FAKE_STATE/up/voice" ] ;;
@@ -1186,3 +1196,80 @@ def test_the_intel_talk_step_is_on_demand_only_and_never_prints_the_key():
     assert talk["if"] == "github.event_name == 'workflow_dispatch'" and talk["continue-on-error"] is True
     assert "/talk" in talk["run"] and "X-API-Key" in talk["run"] and "not measured" in talk["run"]
     assert not re.search(r"(print|echo)[^\n]*\bkey\b", talk["run"]) and "cat amika-watch-bridge/.env" not in talk["run"]
+
+
+# ------------------------------------------------------------------ the model is in memory before her first reply
+def test_ollama_that_arrives_after_her_brain_gets_the_model_loaded_once(mac):
+    add_brain(mac)
+    first = run(mac, "--yes")  # no Ollama yet: her brain is installed and starts without a model
+    assert "Her brain loads the language model" not in first.stdout and not (mac["state"] / "ps").exists()
+    (mac["state"] / "up" / "ollama").touch()  # the person installs Ollama and runs the script again
+    second = run(mac, "--yes")
+    assert "her brain was started again so that it loads qwen3:8b now" in second.stdout
+    assert [c for c in calls(mac) if "kickstart" in c and c.endswith("com.amika.brain")] == ["launchctl kickstart -k gui/501/com.amika.brain"]
+    assert "Her brain     ok" in second.stdout
+    before = len(calls(mac))
+    third = run(mac, "--yes")  # in memory now: nothing is restarted
+    assert "Her brain loads the language model" not in third.stdout
+    assert not any("kickstart" in c for c in calls(mac)[before:])
+
+
+def test_check_never_restarts_her_brain_and_a_fresh_install_is_not_restarted_twice(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    result = run(mac, "--yes")  # Ollama was there when her brain first started: it loads the model itself
+    assert "Her brain loads the language model" not in result.stdout
+    (mac["state"] / "ps").unlink()  # Ollama dropped the model (its keep-alive ran out)
+    before = len(calls(mac))
+    run(mac, "--check")
+    assert not any("kickstart" in c for c in calls(mac)[before:])
+
+
+def test_the_intel_talk_steps_own_request_is_accepted_by_the_real_bridge(client, tmp_path, monkeypatch, capsys):
+    """The step's embedded Python, run here against the real Bridge app (mock brain): a refused request fails on
+    Linux, not on the runner. Its urlopen is pointed at the test client; everything else is the step's own code."""
+    import io
+    import urllib.error
+    import urllib.request
+
+    import yaml
+    from conftest import API_KEY
+
+    steps = yaml.safe_load((REPO / ".github/workflows/setup-mac-intel.yml").read_text())["jobs"]["setup-mac-intel"]["steps"]
+    run_text = next(s for s in steps if s.get("name", "").startswith("one Talk through the Bridge"))["run"]
+    code = run_text.split("<<'EOF'\n", 1)[1].rsplit("\nEOF", 1)[0]
+    contract = json.loads((REPO / "AmikaCore/Tests/AmikaCoreTests/Fixtures/bridge/talk_request.json").read_text())
+    (tmp_path / "amika-watch-bridge").mkdir()
+    (tmp_path / "amika-watch-bridge" / ".env").write_text(f'# a comment\nBRIDGE_API_KEY="{API_KEY}"\nBRIDGE_PORT=8000\nTALK_TIMEOUT_S=20\n')
+    monkeypatch.chdir(tmp_path)
+    sent = []
+
+    class Answer(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+    def urlopen(request, timeout=None):
+        assert request.full_url == "http://127.0.0.1:8000/talk"
+        body = json.loads(request.data)
+        sent.append(body)
+        r = client.post("/talk", content=request.data, headers=dict(request.header_items()))
+        if r.status_code != 200:
+            raise urllib.error.HTTPError(request.full_url, r.status_code, "refused", {}, io.BytesIO(r.content))
+        return Answer(r.content)
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    exec(compile(code, "talk-step", "exec"), {"__name__": "talk-step"})
+    out = capsys.readouterr().out
+    assert len(sent) == 3 and all(set(body) <= set(contract) and set(body["context"]) <= set(contract["context"]) for body in sent)
+    talks = [text for text in out.splitlines() if text.startswith("talk ")]
+    assert len(talks) == 3 and all("HTTP 200, whole reply in" in t and "fallback=False" in t and "sound: " in t for t in talks), out
+    assert "none came back" not in out and API_KEY not in out and "TALK_TIMEOUT_S=20" in out
+
+    # and a refusal is shown with its status and the start of its body, never as "no answer"
+    (tmp_path / "amika-watch-bridge" / ".env").write_text("BRIDGE_API_KEY=wrong-key-" + "y" * 40 + "\n")
+    exec(compile(code, "talk-step", "exec"), {"__name__": "talk-step"})
+    refused = capsys.readouterr().out
+    assert refused.count("not measured: the Bridge answered HTTP 401") == 3 and "wrong-key" not in refused

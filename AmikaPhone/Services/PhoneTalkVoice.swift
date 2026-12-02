@@ -37,8 +37,9 @@ final class PhoneTalkVoice {
     }
 
     /// D-57: the reply to a Watch turn is said here only when the Watch is charging; an old report alone never.
-    func phoneSpeaks(turnId: String, settings: AmikaSettings, now: Date = Date()) -> Bool {
-        TalkVoice.phoneSpeaks(turnCharging: turnCharging[turnId], lastReport: HourlyClipRenderer.shared.lastReport,
+    /// A turn made on this iPhone (`origin`): the iPhone says it, whatever the Watch is doing.
+    func phoneSpeaks(turnId: String, origin: TurnOrigin = .watch, isError: Bool = false, settings: AmikaSettings, now: Date = Date()) -> Bool {
+        TalkVoice.phoneSpeaks(origin: origin, isError: isError, turnCharging: turnCharging[turnId], lastReport: HourlyClipRenderer.shared.lastReport,
                               settings: settings, now: now, calendar: .current)
     }
 
