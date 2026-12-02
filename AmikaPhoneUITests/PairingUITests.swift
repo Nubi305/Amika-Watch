@@ -1,0 +1,77 @@
+// Runs on the macOS CI runner (.github/workflows/ci.yml); not compiled in the Linux container.
+import XCTest
+
+/// Pair by QR (docs/V15_DESIGN.md section 4), Face ID lock (#38) and the Demo Mode banner (spec 16.2).
+final class PairingUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func launch() -> XCUIApplication {
+        let app = XCUIApplication()
+        // The camera permission alert, if the simulator shows one, must not block the test (either answer is fine).
+        addUIInterruptionMonitor(withDescription: "Camera permission") { alert in
+            for label in ["Allow", "OK", "Don’t Allow", "Don't Allow"] where alert.buttons[label].exists {
+                alert.buttons[label].tap()
+                return true
+            }
+            return false
+        }
+        app.launch()
+        return app
+    }
+
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func dismissSystemAlertIfAny(_ app: XCUIApplication) {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for label in ["Allow", "OK", "Don’t Allow", "Don't Allow"] where springboard.alerts.buttons[label].waitForExistence(timeout: 1) {
+            springboard.alerts.buttons[label].tap()
+            return
+        }
+        app.tap()  // lets the interruption monitor run if an alert is up
+    }
+
+    func testSettingsPairBridgeOpensTheScanner() throws {
+        let app = launch()
+        app.tabBars.buttons["Settings"].tap()
+        let pair = app.buttons["pairBridgeButton"]
+        XCTAssertTrue(pair.waitForExistence(timeout: 5))
+        pair.tap()
+        dismissSystemAlertIfAny(app)
+        XCTAssertTrue(app.navigationBars["Pair Bridge"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["pairingInstructions"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["pairingManualButton"].exists, "manual entry must stay as the fallback")
+        shot(app, "phone-pair-bridge")
+        try app.performAccessibilityAudit()
+
+        // Manual entry goes back to Settings, where the address and key fields are.
+        app.buttons["pairingManualButton"].tap()
+        XCTAssertTrue(app.buttons["pairBridgeButton"].waitForExistence(timeout: 5))
+    }
+
+    func testFaceIDLockToggleIsInSettings() {
+        let app = launch()
+        app.tabBars.buttons["Settings"].tap()
+        let toggle = app.switches["faceIDLockToggle"]
+        var swipes = 0
+        while !toggle.exists && swipes < 8 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(toggle.exists, "Face ID Lock toggle missing from Settings")
+        XCTAssertEqual(toggle.value as? String, "0", "the lock is off until the user turns it on")
+        shot(app, "phone-settings-face-id-lock")
+    }
+
+    func testDemoModeBannerWithoutABridge() {
+        let app = launch()  // a fresh simulator has no key: Demo Mode, never a blank screen
+        XCTAssertTrue(app.descendants(matching: .any)["demoModeBanner"].waitForExistence(timeout: 5))
+        shot(app, "phone-demo-mode")
+    }
+}

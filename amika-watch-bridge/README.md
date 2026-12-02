@@ -58,3 +58,17 @@ Both real routes are tested against faked network answers only. Against a real O
 
 Logs: `bridge.log`, JSON lines, rotating at 10 MB with 3 files kept. Fields are whitelisted, so message text, snippets, photos, audio,
 health values and keys are never written.
+
+## Pair the iPhone by QR (`/pair`)
+
+On the PC that runs the Bridge, either open <http://localhost:8000/pair> in a browser, or start it with
+`python main.py --pair` (if the Bridge is already running, this asks it for a code and prints it). On the iPhone:
+**Settings > Pair Bridge**, point the camera at the code, check the name and addresses, tap **Pair**.
+
+- The code holds the Bridge's name, the addresses the iPhone tries in order (LAN IP, `<pc>.local`, then
+  `TAILSCALE_URL` if set; HTTPS only) and a one-time 128-bit token valid `PAIRING_TTL_S` seconds (default 300).
+  **The API key is not in the code**: the iPhone gets it once from `POST /pair/verify`, then the token is dead.
+- `/pair` answers only a browser on this PC (127.0.0.1 / ::1, a localhost `Host`, no `Origin` from another site,
+  no `X-Forwarded-For`); anything else gets 403. Behind `tailscale serve` or another proxy it is refused on purpose.
+- Wrong codes count toward the same lockout as wrong API keys (10 a minute, then 10 minutes blocked).
+- Manual entry (address + key in Settings) still works.

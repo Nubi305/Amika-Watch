@@ -16,6 +16,8 @@ struct PhoneRootView: View {
             Tab("Settings", systemImage: "gearshape.fill") { PhoneSettingsView(model: model) }
         }
         .tint(pink)
+        .demoModeBanner(model.isDemoMode)
+        .amikaAppLock()
     }
 }
 
@@ -184,6 +186,8 @@ struct PhoneSettingsView: View {
                     LabeledContent("Bridge", value: model.bridgeStatus)
                     LabeledContent("OpenAmika", value: model.openAmikaStatus)
                     if let warning = model.urlWarning { Text(warning).font(.footnote).foregroundStyle(.orange) }
+                    NavigationLink("Pair Bridge") { PairingView(model: model) }
+                        .accessibilityIdentifier("pairBridgeButton")
                 }
                 Section("Hourly") {
                     Toggle("Hourly Time Voice", isOn: $model.settings.hourlyTimeVoice)
@@ -202,6 +206,7 @@ struct PhoneSettingsView: View {
                 }
                 Section("Privacy") {
                     Toggle("Health Context", isOn: $model.settings.healthContext)
+                    FaceIDLockToggle()
                 }
                 Section("Message sources") {
                     Toggle("Gmail", isOn: $model.settings.gmail)

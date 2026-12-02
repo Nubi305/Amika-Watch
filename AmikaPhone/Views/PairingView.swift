@@ -1,0 +1,107 @@
+// Written on Linux; judged by the macOS CI (docs/DECISIONS.md D-07).
+// Settings > Pair Bridge (docs/V15_DESIGN.md section 4). The states come from AmikaCore's PairingStep; this is the
+// pairing step only, not an onboarding flow (onboarding is built elsewhere and can show this view as its step).
+import SwiftUI
+import UIKit
+import AmikaCore
+
+struct PairingView: View {
+    @Bindable var model: PhoneModel
+    @State private var step: PairingStep = .scanning
+    @State private var problem: ScannerProblem?
+    @State private var scannerID = UUID()
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List {
+            switch step {
+            case .scanning:
+                scanning
+            case .confirm(let link):
+                confirm(link)
+            case .connecting(let link):
+                Section {
+                    HStack(spacing: 12) {
+                        ProgressView()
+                        Text("Connecting to \(link.bridgeName)...")
+                    }
+                }
+            case .paired(let result):
+                Section {
+                    Label("Paired with \(result.bridgeName)", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    LabeledContent("Address", value: result.bridgeURL.absoluteString)
+                    if let warning = result.warning { Text(warning).font(.footnote) }
+                    Text("The key is saved in this iPhone's Keychain and your Watch has the new settings.").font(.footnote)
+                    Button("Done") { dismiss() }.accessibilityIdentifier("pairingDoneButton")
+                }
+            case .failed(let message, let canRescan):
+                Section {
+                    Label(message, systemImage: "exclamationmark.triangle.fill").accessibilityIdentifier("pairingError")
+                    if canRescan {
+                        Button("Scan Again") { rescan() }.accessibilityIdentifier("pairingRescanButton")
+                    }
+                    manualEntry
+                }
+            }
+        }
+        .navigationTitle("Pair Bridge")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    @ViewBuilder private var scanning: some View {
+        Section {
+            if let problem {
+                Label(problem == .denied ? "Camera not allowed - enable it in iPhone Settings > Amika"
+                                         : "No camera on this device",
+                      systemImage: "camera.fill")
+                    .accessibilityIdentifier("pairingCameraProblem")
+            } else {
+                PairingScanner(onCode: { step = step.next(.scanned($0)) }, onProblem: { problem = $0 })
+                    .id(scannerID)
+                    .frame(height: 320)
+                    .listRowInsets(EdgeInsets())
+                    .accessibilityLabel("Camera viewfinder for the pairing code")
+            }
+        } footer: {
+            Text("On your PC, open http://localhost:8000/pair or run: python main.py --pair. Then point the camera at the code.")
+                .accessibilityIdentifier("pairingInstructions")
+        }
+        Section { manualEntry }
+    }
+
+    @ViewBuilder private func confirm(_ link: PairingLink) -> some View {
+        Section("Pair with this Bridge?") {
+            LabeledContent("Bridge", value: link.bridgeName)
+            ForEach(link.urls, id: \.self) { Text($0.absoluteString).font(.footnote.monospaced()) }
+            if !link.skipped.isEmpty {
+                Text("Skipped \(link.skipped.count) address(es) this iPhone may not use (plain HTTP outside your home network).")
+                    .font(.footnote)
+            }
+            Button("Pair") { connect(link) }.accessibilityIdentifier("pairingConfirmButton")
+            Button("Cancel", role: .cancel) { rescan() }
+        }
+    }
+
+    private var manualEntry: some View {
+        Button("Enter the address and key by hand") { dismiss() }.accessibilityIdentifier("pairingManualButton")
+    }
+
+    private func rescan() {
+        problem = nil
+        scannerID = UUID()  // a fresh scanner forgets the last code it read
+        step = step.next(.cancelled)
+    }
+
+    private func connect(_ link: PairingLink) {
+        step = step.next(.confirmed)
+        Task {
+            do {
+                let result = try await Pairer(transport: URLSessionTransport()).pair(link, deviceName: UIDevice.current.name)
+                step = step.next(.finished(result))
+                await model.applyPairing(result)
+            } catch {
+                step = step.next(.failed(error))
+            }
+        }
+    }
+}

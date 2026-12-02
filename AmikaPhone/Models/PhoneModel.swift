@@ -252,3 +252,22 @@ final class PhoneModel {
         }
     }
 }
+
+// MARK: - Pair by QR and Demo Mode (docs/V15_DESIGN.md section 4, spec 16.2)
+
+extension PhoneModel {
+    /// Saves what pairing gave: the URL that answered, the key in the Keychain; pushes settings to the Watch
+    /// (saveConnection does), then checks the connection.
+    func applyPairing(_ result: PairingResult) async {
+        bridgeURL = result.bridgeURL.absoluteString
+        apiKey = result.apiKey
+        saveConnection()
+        await testConnection()
+    }
+
+    /// Spec 16.2: no key yet, or the last check could not reach the Bridge.
+    var isDemoMode: Bool {
+        let reachable: Bool? = bridgeStatus == "Not checked" ? nil : bridgeStatus.hasPrefix("Connected")
+        return DemoMode.isOn(hasAPIKey: !apiKey.isEmpty, bridgeReachable: reachable)
+    }
+}

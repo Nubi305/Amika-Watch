@@ -47,5 +47,7 @@
 	<array>
 		<string>audio</string>
 	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID keeps your chats with Amika private when the lock is on in Settings.</string>
 </dict>
 </plist>

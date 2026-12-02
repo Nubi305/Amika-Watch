@@ -84,6 +84,7 @@ def create_app(
     ctx = AppContext(settings=settings, logger=logger, storage=storage, now=now, authed=authed, openamika=openamika,
                      describer=describer, state={"inbox": inbox, "health_opt_in": False})
     app.state.ctx = ctx
+    ctx.state["auth_guard"] = guard  # pairing: wrong tokens share the wrong-key lockout
 
     @app.get("/health", response_model=HealthResponse)
     async def health() -> HealthResponse:
