@@ -162,7 +162,7 @@ CI screenshots always show the fallback.
 | iPhone Digest | `EmptyState` "All caught up", only for a loaded empty digest | 3 `SkeletonRow`s, after 10 s a Retry banner | `Banner` + Retry, never with "All caught up" |
 | iPhone Camera | `EmptyState` "Amika hasn't looked yet - Tap Look Now" | button reads "Amika is looking..." | the answer text |
 | Watch Home | Amika's last line | — | `Banner`, coloured by `BannerTone` (Sent green, Queued pink, offline yellow, failures red) |
-| Watch Digest | `EmptyState` "All caught up", only for a loaded empty digest | 2 `SkeletonRow`s on first run; else the cached digest + "Updated ... - Tap to retry" | `Banner` + Retry when nothing is cached |
+| Watch Digest | `EmptyState` "All caught up", only for a loaded empty digest | 2 `SkeletonRow`s on first run; else the cached digest + "Updated ... - Tap to retry" | `Banner` + Retry when nothing is cached and the problem is offline or a failure ("Queued" stays loading) |
 | Watch Talk | "Tap to Talk" | Listening / Thinking / Speaking labels (TalkMachine) | failure message |
 | Watch Look | "Look Now" | "Asking phone to look..." | failure text |
 
