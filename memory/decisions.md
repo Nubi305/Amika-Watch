@@ -68,3 +68,19 @@ Chose: Quick Ideas (#17) go Watch -> iPhone -> Bridge, each hop keeping the idea
 What: opt-in Hey Amika (D-007). Watch energy VAD sends 0.5 s pre-roll + up to 2 s snippets (16 kHz PCM16, 9,600 B WC chunks, max 20/min, skipped when iPhone unreachable); iPhone checks with on-device SFSpeechRecognizer + WakePhraseMatcher and returns wake_result (matched only). Wake starts the turn through TalkModes startTurnFromWake; quiet hours drop reply audio (ReplyVoice); Listen on = iPhone still answers on the Watch. Why: watchOS has no Speech framework and recording must start from a tap; streaming all audio costs radio/battery. Rejected: mu-law snippets (unmeasured accuracy hit), one big message (>10 KB), streaming all audio, three new WCMessage cases. Details: docs/ALWAYS_LISTENING.md, review docs/reviews/v15-listening.md. Battery, false/missed wakes, latency: not measured. (Re-filed: was D-012 on claude/v15-listening, collided with the lead's D-012.)
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-015 Amika speaks at :00 by herself; build every route that can make the Watch talk
+The hourly piece builds, behind Settings switches and measured in the Lab: (1) Companion Mode, a workout session that keeps the Watch app awake so she speaks at :00 through the Watch speaker (and Always Listening keeps working wrist-down); (2) a chained smart-alarm session as an experiment; (3) her voice from the iPhone or through AirPods when the Watch can't. Tap-to-hear stays as the fallback. Battery cost is measured, never assumed. Rejected: tap-to-hear only.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-016 Amika is fully alive: blinks, breathes, lip-syncs, from the locked look
+Two ways are built and judged with numbers: layered sprites (the locked base image plus inpainted eye and mouth patches, composited live, with breathing and sway animated at runtime) and a posing model (Talking Head Anime 3: MIT code, CC BY 4.0 weights, credited). Tools are built and tested on a stand-in image; the private art is made only in the lead's private folder (D-009). One preview is shown to the user before the full set. Rejected: the 7 static frames.
+Why: the user, 2026-12-02: "there are tons of ways we could make frames, so she blinks and she is fully alive".
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+## D-017 The iPhone shows our own Amika by default; OpenAmika's Live2D model is an optional switch
+iPhone Home shows our own animated Amika (the same living model as the Watch, larger). A Settings switch can load OpenAmika's Live2D model from the user's PC at run time; it is never bundled (personal-use license). Rejected: Live2D as the default.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
