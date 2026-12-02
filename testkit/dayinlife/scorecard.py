@@ -11,11 +11,11 @@ MIN_WORDS_LEN = 12  # shorter strings ("Yes", "9 AM") would match by accident
 def day_words(result: Any) -> list[str]:
     """Every sentence the day put into the system: what Sam said and dictated, what she answered, his mail, what she
     saw, what she told him. Lowercased, the short ones left out."""
-    from .scenario import INJECTION, NEWSLETTER, PRIYA, REPLY_TEXT, TASK_PROMPT
+    from .scenario import DANA, INJECTION, NEWSLETTER, PRIYA, REPLY_TEXT, TASK_PROMPT
     from .world import LINES
 
     words: set[str] = {REPLY_TEXT, TASK_PROMPT, *LINES.values()}
-    for thread in (PRIYA, NEWSLETTER, INJECTION):
+    for thread in (PRIYA, NEWSLETTER, INJECTION) + ((DANA,) if result.variant.mail_while_asleep else ()):
         words.update((thread[1].split(" <")[0], thread[1].split("<")[1].rstrip(">"), thread[2], thread[3]))
     for entry in result.timeline:
         data = entry.data
@@ -59,6 +59,7 @@ class Line:
     enforced: bool = True
 
 
+LINES_STILL_THERE = "Amika, are you still there?"
 PASS, FAIL, NOT_MEASURED = "pass", "fail", "not measured"
 
 
@@ -77,7 +78,6 @@ def score(result: Any) -> list["Line"]:
 
     v, facts, mode = result.variant, result.facts, result.mode
     lines: list[Line] = []
-    asleep = v.pc_asleep or (None, None)
 
     def entries(kind: str, device: Any = None) -> list[Any]:
         return result.entries(kind, device)
@@ -103,9 +103,12 @@ def score(result: Any) -> list["Line"]:
                           f"{len(covered)}/{len(off_wrist_hours)} hours on the iPhone and not spoken on the Watch "
                           f"({', '.join(h.strftime('%H:%M') for h in off_wrist_hours)})"))
     if v.pc_asleep:
-        during = [h for h in hours if asleep[0] <= h < asleep[1]]
+        during = [h for h in hours if v.asleep_at(h)]
         lines.append(line("PC asleep: the hourly still comes", all(h in spoken or h in on_phone for h in during),
                           f"{sum(1 for h in during if h in spoken or h in on_phone)}/{len(during)} hours while the PC slept"))
+        lines.append(line("PC asleep: the hourly is in her own voice, from a clip made before", bool(during)
+                          and all(spoken.get(h) == "amika_clip" for h in during),
+                          f"{sum(1 for h in during if spoken.get(h) == 'amika_clip')}/{len(during)} hours", enforced=False))
 
     # --- quiet hours ---------------------------------------------------------------------------------------
     quiet_hours = [sc.at(0, "06:00"), sc.at(0, "23:00")] + [sc.at(1, f"{h:02d}:00") for h in range(0, 7)]
@@ -128,9 +131,12 @@ def score(result: Any) -> list["Line"]:
     lines.append(line("The Bridge counts at most 2 proactive things a day", facts.get("proactive_at_2350", 99) <= cap,
                       f"the Bridge's count at 23:50: {facts.get('proactive_at_2350')} of {cap}; the next morning: "
                       f"{facts.get('proactive_next_morning')}"))
-    lines.append(line("Sam gets at most 2 proactive things a day", seen_by_sam <= cap,
-                      f"{seen_by_sam}: " + ", ".join(f"{e.data['moment']} {_local(e)}" for e in shown)
-                      + "".join(f", bedtime {_local(e)}" for e in bedtime), enforced=False))
+    alone = [e for e in shown if e.data["via"] == "watch_only"]
+    counted = len(shown) - len(alone) + len(bedtime)
+    lines.append(line("Sam gets at most 2 Bridge-counted proactive things a day, plus at most 1 from the Watch alone",
+                      counted <= cap and len(alone) <= 1,
+                      f"{counted} counted by the Bridge + {len(alone)} Watch-only (D-49): "
+                      + ", ".join(f"{e.data['moment']} {_local(e)}" for e in shown) + "".join(f", bedtime {_local(e)}" for e in bedtime)))
 
     # --- morning brief, check-ins --------------------------------------------------------------------------
     mornings = [e for e in shown if e.data["moment"] == "morning"]
@@ -139,11 +145,14 @@ def score(result: Any) -> list["Line"]:
                       f"raises" + (f"; at {_local(mornings[0])}: \"{mornings[0].data['text']}\"" if mornings else "")))
     stress = [e for e in shown if e.data["moment"] == "stress"]
     patterns = [e for e in entries("heart", "watch") if e.data.get("stress_pattern")]
-    expect_stress = 0 if v.pc_asleep and v.health_context else 1
-    lines.append(line("No double check-ins", len(stress) <= 1 and len(stress) == expect_stress,
-                      f"{len(stress)} check-in for {len(patterns)} stress patterns (expected {expect_stress}"
-                      + ("; the PC was asleep and Health Context is on, so the Bridge's cap could not be asked" if not expect_stress else "")
-                      + ")"))
+    away = v.health_context and v.asleep_at(sc.at(0, "14:10"))  # today: no check-in; D-54 will make it Watch-only
+    lines.append(line("No double check-ins", len(stress) <= 1 and (away or len(stress) == 1),
+                      f"{len(stress)} check-in for {len(patterns)} stress patterns"))
+    if away:
+        lines.append(line("Health Context on, PC asleep: the check-in falls back to the Watch alone (D-54)",
+                          len(stress) == 1 and stress[0].data["via"] == "watch_only",
+                          f"{len(stress)} shown" + (f" ({stress[0].data['via']})" if stress else
+                                                    f" (the claim answered: {_stress_reason(entries('moment'))})"), enforced=False))
     traces = entries("stress_trace", "bridge")
     if not v.health_context:
         touched = [r for t in traces for r in t.data["requests"]]
@@ -155,7 +164,7 @@ def score(result: Any) -> list["Line"]:
                           f"{len(touched)} requests to /moments/claim or /health-context, {len(moved)} changes of the Bridge's "
                           f"proactive count, {len(forwarded)} heart samples forwarded, {in_log} log lines naming stress, heart rate or Health Context; "
                           f"the check-in was shown by the Watch alone: {len(stress) == 1 and stress[0].data['via'] == 'watch_only'}"))
-    elif not v.pc_asleep:
+    elif not v.asleep_at(sc.at(0, "14:10")):
         counted = [t for t in traces if (t.data["proactive_after"] or 0) - (t.data["proactive_before"] or 0) == 1]
         lines.append(line("Health Context on: the stress check-in goes through the Bridge's cap, once",
                           len(counted) == 1 and len(stress) == 1 and stress[0].data["via"] == "bridge",
@@ -204,7 +213,8 @@ def score(result: Any) -> list["Line"]:
                       f"{probe[0].data['error'] if probe else ''}; after Yes: {counts.get('reply:yes')} sent, to {sent[0]['to'] if sent else '-'}"))
 
     # --- talk, look, tasks ---------------------------------------------------------------------------------
-    talks = {e.data["name"]: e for e in entries("talk", "watch")}
+    all_talks = entries("talk", "watch")
+    talks = {e.data["name"]: e for e in all_talks}
     hi, ask = talks.get("hi_sam"), talks.get("ask_name")
     lines.append(line("08:15 Talk: she hears Sam and answers aloud", hi is not None and hi.data["said"] and hi.data["audio_bytes"] > 0
                       and hi.data["audio_intact"] and not hi.data["error"],
@@ -214,13 +224,35 @@ def score(result: Any) -> list["Line"]:
                       f"asked \"{ask.data['heard']}\", she said \"{ask.data['said']}\"" if ask else "no talk happened",
                       enforced=mode == "stub"))
     if v.pc_asleep:
-        lite, back = talks.get("still_there"), talks.get("back_at_desk")
-        uploaded = entries("lite_history_uploaded", "phone")
+        lites = [e for e in all_talks if e.data["name"] == "still_there"]
+        backs = [e for e in all_talks if e.data["name"] == "back_at_desk"]
+        uploaded = sum(e.data["stored"] for e in entries("lite_history_uploaded", "phone"))
+        in_history = sum(1 for turn in facts.get("history", []) if turn.get("text") == LINES_STILL_THERE)
+        n = len(v.pc_asleep)
         lines.append(line("PC asleep: Lite answers, and says it is the small her",
-                          lite is not None and lite.data["mode"] == "lite" and lite.data["said"] and back is not None and back.data["mode"] == "full",
-                          f"13:30 mode {lite.data['mode'] if lite else '-'} ({lite.data['lite_reason'] if lite else '-'}): "
-                          f"\"{lite.data['said'] if lite else ''}\"; 15:10 mode {back.data['mode'] if back else '-'}; Lite turns handed "
-                          f"to the Bridge after it woke: {sum(e.data['stored'] for e in uploaded)}"))
+                          len(lites) == n and all(e.data["mode"] == "lite" and e.data["said"] for e in lites)
+                          and len(backs) == n and all(e.data["mode"] == "full" for e in backs),
+                          "; ".join(f"{_local(e)} mode {e.data['mode']} ({e.data['lite_reason']}): \"{e.data['said'][:60]}\"" for e in lites)
+                          + "; after waking: " + ", ".join(f"{_local(e)} mode {e.data['mode']}" for e in backs)))
+        caught = []
+        if v.mail_while_asleep:
+            woke = min(end for start, end in v.pc_asleep if start <= v.mail_while_asleep < end)
+            first = next((d for d in entries("digest", "watch") if d.at >= woke), None)
+            minutes = int((first.at - woke).total_seconds() // 60) if first else None
+            has = bool(first) and any(r["id"] == sc.DANA[0] for r in first.data["needs_reply"])
+            caught.append(f"the mail of {v.mail_while_asleep.strftime('%H:%M')} is in NEEDS REPLY on the Watch "
+                          f"{minutes} min after waking: {has}")
+        lines.append(line("The PC wakes: the Bridge and the devices catch up",
+                          uploaded == 2 * n and in_history == n and (not v.mail_while_asleep or has),
+                          f"Lite lines handed to the Bridge: {uploaded} of {2 * n}; Sam's Lite lines in the Bridge's chat history: "
+                          f"{in_history} of {n}" + "".join("; " + c for c in caught)))
+        missed = [name for name, when in (("bedtime wind-down 23:00", sc.at(0, "23:00")), ("task 16:00", sc.at(0, "16:00")),
+                                         ("summary 21:00", sc.at(0, "21:00"))) if v.asleep_at(when)]
+        if missed:
+            late = [e for e in entries("alert_posted") if "bedtime" in e.data.get("deep_link", "")]
+            lines.append(line("What was due while the PC was away", None,
+                              f"{', '.join(missed)}: {len(late)} delivered (the Bridge's scheduler catches up 5 minutes at most, "
+                              "so what was due in a longer sleep does not come; whether it should is not decided)", enforced=False))
     looks = entries("look", "watch")
     lines.append(line("10:05 Look: she says what she sees, the photo is deleted", len(looks) == 1 and looks[0].data["description"]
                       and looks[0].data["photo_deleted"] and not looks[0].data["error"],
@@ -285,6 +317,10 @@ def private_log_lines(log: str) -> list[str]:
                 or "heart_rate" in text or "bpm" in text:
             found.append(text)
     return found
+
+
+def _stress_reason(moments: list[Any]) -> str:
+    return ", ".join(sorted({e.data.get("reason", "") for e in moments if e.data.get("moment") == "stress" and not e.data.get("shown")})) or "-"
 
 
 def _clip_errors(clips: list[Any]) -> str:
