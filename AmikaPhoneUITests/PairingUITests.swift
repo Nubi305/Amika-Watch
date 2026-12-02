@@ -61,15 +61,12 @@ final class PairingUITests: XCTestCase {
             print("AUDIT TREE [Pair Bridge] type=\(element.elementType.rawValue) id='\(element.identifier)' label='\(element.label)' frame=\(element.frame)")
         }
         print("AUDIT FRAMES [Pair Bridge] banner=\(banner.exists ? banner.frame : .zero) navs=\(bars) tab=\(app.tabBars.firstMatch.frame)")
-        // Audit this screen. The tab bar and the navigation bar are system chrome of the base app, audited by
-        // LookUITests, so issues inside them are left to that test. Every issue is printed for the CI log.
-        let chrome = [app.tabBars.firstMatch.frame, app.navigationBars.firstMatch.frame].filter { !$0.isEmpty }
+        // Audit this screen with the shared rules (AuditRules.swift, D-46 and D-25 only, both logged); every other
+        // issue fails, including ones on the navigation bar (lead, merging pairing with design).
+        AuditRules.settle(app)
+        let tabBar = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame : .zero
         try app.performAccessibilityAudit { issue in
-            let element = issue.element
-            let frame = element?.frame ?? .zero
-            let ignored = !frame.isEmpty && chrome.contains { $0.intersects(frame) }
-            print("AUDIT [Pair Bridge] \(issue.compactDescription) | label='\(element?.label ?? "")' type=\(element?.elementType.rawValue ?? 0) frame=\(frame) ignored=\(ignored) | \(issue.detailedDescription)")
-            return ignored
+            AuditRules.handle(issue, prefix: "AUDIT", screen: "Pair Bridge", tabBar: tabBar)
         }
 
         // Manual entry goes back to Settings, where the address and key fields are.
