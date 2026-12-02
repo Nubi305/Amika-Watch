@@ -36,3 +36,6 @@ AmikaWatch.xcodeproj/
 AmikaWatch/PrivateAssets.xcassets/
 AmikaPhone/PrivateAssets.xcassets/
 art/private/
+
+# Personal signing values (docs/BUILD_ON_MAC.md)
+Config/Local.xcconfig
