@@ -38,6 +38,8 @@ public enum WCMessage: Sendable, Equatable {
     case approvalDecision(ApprovalDecisionAsk)
     case jobStop(JobStopAsk)
     case actionResult(ActionResultPush)
+    case momentRequest(MomentAsk)  // heart & rituals (Moments.swift)
+    case momentPush(MomentPush)
     case unknown(type: String)
 
     public var type: String {
@@ -67,6 +69,8 @@ public enum WCMessage: Sendable, Equatable {
         case .approvalDecision: "approval_decision"
         case .jobStop: "job_stop"
         case .actionResult: "action_result"
+        case .momentRequest: "moment_request"
+        case .momentPush: "moment_push"
         case .unknown(let type): type
         }
     }
@@ -390,6 +394,8 @@ extension WCMessage {
             d += ["id": id, "timestamp": timestamp]
         case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
             d += approvalsDictionary() ?? [:]
+        case .momentRequest, .momentPush:
+            d += momentsDictionary() ?? [:]
         case .unknown:
             break
         }
@@ -477,6 +483,11 @@ extension WCMessage {
         case "delete_all":
             self = .deleteAll(id: id, timestamp: ts)
         default:
+            if let decoded = WCMessage.momentsMessage(type: type, d) {
+                guard let message = decoded else { return nil }
+                self = message
+                return
+            }
             if let decoded = WCMessage.approvalsMessage(type: type, d) {
                 guard let message = decoded else { return nil }
                 self = message
@@ -589,7 +600,8 @@ public enum LabWire: Sendable, Equatable {
     /// iPhone -> Watch: the iPhone's marks for one Talk turn (iPhone clock).
     case talkMarks(LabTalkPhoneMarks)
     /// Watch -> iPhone: a finished Watch check, for the report on the iPhone. JSON of `LabResult`.
-    case result(id: String, json: Data)
+    /// `watchOS` ("watchOS 26.1"): the Watch says what it runs, so the report is not "Watch: unknown".
+    case result(id: String, json: Data, watchOS: String? = nil)
 
     public var type: String {
         switch self {
@@ -614,8 +626,9 @@ public enum LabWire: Sendable, Equatable {
             d += ["id": m.talkId, "received": m.received, "bridge_sent": m.bridgeSent, "bridge_replied": m.bridgeReplied,
                   "reply_sent": m.replySent]
             for (stage, ms) in m.serverTiming { d["server_\(stage)_ms"] = ms }
-        case .result(let id, let json):
+        case .result(let id, let json, let watchOS):
             d += ["id": id, "result": json]
+            if let watchOS { d["watch_os"] = watchOS }
         }
         return d
     }
@@ -642,7 +655,7 @@ public enum LabWire: Sendable, Equatable {
                                                 serverTiming: timing))
         case "lab_result":
             guard let json = d["result"] as? Data else { return nil }
-            self = .result(id: id, json: json)
+            self = .result(id: id, json: json, watchOS: r.string("watch_os"))
         default:
             return nil
         }

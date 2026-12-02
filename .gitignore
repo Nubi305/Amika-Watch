@@ -40,6 +40,8 @@ art/private/
 # Personal signing values (docs/BUILD_ON_MAC.md)
 Config/Local.xcconfig
 
+# uv and WinSW downloaded by the installers (pinned, SHA-256 checked)
+.tools/
 # Amika Studio venvs (amika-watch-bridge/studio; its outputs go to ~/AmikaStudio, outside the repo)
 amika-watch-bridge/studio/.venv-voice/
 amika-watch-bridge/studio/.venv-motion/
