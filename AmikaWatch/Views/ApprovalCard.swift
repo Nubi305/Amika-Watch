@@ -116,6 +116,7 @@ final class ApprovalsWatchModel {
         if uiTestMode {
             queue.remove(card.id)
             note = choice == .approve ? "Approved" : "Denied"
+            showNextIfIdle()
             return
         }
         let ask = ApprovalDecisionAsk(id: UUID().uuidString, timestamp: now, approvalId: card.id, decision: choice)
@@ -166,6 +167,8 @@ final class ApprovalsWatchModel {
         queue.update([
             Approval(id: "oc-ui1", source: .openamikaCall, title: "Let Amika run gmail send_email?",
                      detail: "to: sam@example.com, body: 7 works for me.", server: "gmail", createdAt: "2026-12-01T15:00:00-05:00"),
+            Approval(id: "oj-ui2", source: .openamikaJob, title: "hermes asks: OK to go on?", detail: "Book Luigi's, 7pm, 2 people?",
+                     server: "hermes", job: "j-ok", createdAt: "2026-12-01T15:01:00-05:00"),
         ])
         jobs = JobsSummary(active: 3, needsYou: 1, current: Job(id: "j-ok", server: "hermes", task: "Book a table", state: .waiting,
                                                                 needsYou: true))
