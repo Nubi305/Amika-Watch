@@ -629,7 +629,7 @@ def test_missing_xcode_names_the_one_this_mac_can_run_and_where_to_get_it(mac):
     assert "Get Xcode 26.3 (free): open  https://developer.apple.com/download/all/?q=Xcode%2026.3" in sequoia
     assert "Not the App Store: it offers only the newest Xcode, which does not run on this macOS" in sequoia
     tahoe = run(mac, "--check", FAKE_MACOS="26.2", FAKE_XCODE="none").stdout
-    assert "Install Xcode from the App Store" in tahoe and "developer.apple.com" not in tahoe
+    assert "Install Xcode from the App Store" in tahoe and "Xcode%2026.3" not in tahoe
 
 
 def test_an_old_xcode_and_an_unselected_xcode_are_told_apart(mac, tmp_path):
@@ -748,7 +748,8 @@ def test_option_a_without_a_terminal_removes_nothing_and_keeps_the_working_brain
     assert agents(mac) == ["com.amika.brain.plist", "com.amika.voice.plist"]
     assert tier.read_text().strip() == "b-hybrid"
     assert "OPENAMIKA_MODE=live" in (mac["repo"] / "amika-watch-bridge/.env").read_text()
-    assert "PROBLEM  Option A (real OpenAmika) is not installed" in result.stdout and "Nothing was removed" in result.stdout
+    assert "PROBLEM  Option A (real OpenAmika) is not installed" in result.stdout and "Her working brain was not touched" in result.stdout
+    assert not any(c.startswith("ollama pull") for c in calls(mac))  # N6: no 27B download for an Option A that cannot install
     assert line(result, "Option A").split()[2] == "PROBLEM"
     assert "Next step: Option A is not installed" in result.stdout
     assert not any(c.startswith("launchctl unload") for c in calls(mac))
@@ -861,3 +862,78 @@ def test_ci_runs_the_script_on_the_intel_runner_from_its_own_workflow():
     assert "runs-on: macos-15-intel" in workflow and "./setup-mac.sh --yes" in workflow
     assert "workflow_dispatch" in workflow and "schedule" in workflow and "\n  push:" not in workflow  # never on a push
     assert "setup-mac" not in (REPO / ".github/workflows/ci.yml").read_text()
+
+
+# ------------------------------------------------------------------ the second review's follow-ups (N1 to N8)
+def test_a_missing_brain_folder_does_not_remove_a_running_openamika(mac):
+    tier = working_b(mac)
+    assert run(mac, "--tier", "a", typed="n\nn\nn\n", FAKE_MEM=36 * GB).returncode == 0
+    assert agents(mac) == ["com.amika.openamika.plist"]
+    shutil.rmtree(mac["repo"] / "amika-brain")
+    tier.write_text("b-hybrid\n")
+    result = run(mac, "--yes", FAKE_MEM=36 * GB)
+    assert result.returncode == 0, result.stderr
+    assert agents(mac) == ["com.amika.openamika.plist"]  # nothing to replace it with: it stays
+    assert "removed" not in result.stdout
+
+
+def test_a_cloud_model_is_refused_whatever_its_capitals(mac):
+    home = mac["home"] / "Library/Application Support/AmikaBrain"
+    home.mkdir(parents=True)
+    (home / "config.json").write_text('{"model": "GPT-OSS:120B-Cloud"}')
+    out = run(mac, "--check").stdout
+    assert "GPT-OSS:120B-Cloud: that is a cloud model" in out and "Language model: qwen3:8b" in out
+
+
+@pytest.mark.parametrize("model, sees", [("gemma3:4b", True), ("gemma3:12b-it-qat", True), ("gemma3:27b", True),
+                                         ("gemma3:1b", False), ("gemma3:270m", False)])
+def test_only_the_gemma3_sizes_that_take_images_turn_look_on(mac, model, sees):
+    add_brain(mac)
+    home = mac["home"] / "Library/Application Support/AmikaBrain"
+    home.mkdir(parents=True)
+    (home / "config.json").write_text('{"model": "%s"}' % model)
+    result = run(mac, "--yes")
+    env_text = (mac["repo"] / "amika-watch-bridge/.env").read_text()
+    assert ("VISION_PROVIDER=ollama" in env_text) == sees
+    assert ("Look stays off" in result.stdout) != sees
+
+
+@pytest.mark.parametrize("odd", ['[]', '{"result": []}', '{"result": {"devices": {"a": 1}}}', '{"result": {"devices": [1, "x", null]}}',
+                                 '{"result": {"devices": [{"hardwareProperties": "?", "deviceProperties": 3}]}}', 'not json'])
+def test_odd_device_lists_never_print_a_traceback(mac, odd):
+    run(mac, "--yes")
+    (mac["state"] / "devices.json").write_text(odd)
+    result = run(mac, "--check")
+    assert result.returncode == 0
+    assert "Traceback" not in result.stdout + result.stderr
+    assert "iPhone        waiting   Xcode sees none" in result.stdout
+
+
+def test_an_ipad_is_not_listed_as_a_target(mac):
+    run(mac, "--yes")
+    see(mac, device(model="iPad Air", kind="iPad"), device())
+    out = run(mac, "--check").stdout
+    assert "iPad" not in out and "iPhone        ok        iPhone 16, iOS 26.2" in out
+
+
+def test_tahoe_advice_does_not_promise_that_the_app_stores_xcode_runs(mac):
+    out = run(mac, "--check", FAKE_MACOS="26.3", FAKE_XCODE="none").stdout
+    assert "If the App Store says this macOS is too old for its Xcode" in out
+    assert "the newest Xcode 26.4 or later whose page names macOS 26.3" in out
+
+
+def test_a_flag_without_its_value_says_what_is_missing(mac):
+    for flag, words in (("--tier", "--tier needs a value: a, b-hybrid or b-lite"), ("--keep-awake", "--keep-awake needs a value: on or off")):
+        result = run(mac, "--check", flag)
+        assert result.returncode == 1 and words in result.stderr
+
+
+def test_a_quoted_key_is_scrubbed_from_the_install_log_too(mac):
+    installer = mac["repo"] / "amika-watch-bridge/install.sh"
+    installer.write_text(installer.read_text() + """
+grep -q BRIDGE_API_KEY "$HERE/.env" || echo 'BRIDGE_API_KEY="s3cr3t-key-000"' >> "$HERE/.env"
+echo "key: s3cr3t-key-000"
+""")
+    assert run(mac, "--yes").returncode == 0
+    assert 'BRIDGE_API_KEY="s3cr3t-key-000"' in (mac["repo"] / "amika-watch-bridge/.env").read_text()
+    assert "s3cr3t-key-000" not in (mac["home"] / "Library/Logs/Amika/bridge-install.log").read_text()
