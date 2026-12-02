@@ -29,6 +29,8 @@ public enum WCMessage: Sendable, Equatable {
     case sendToPhone(PhoneHandoff)
     case quickIdea(QuickIdea)
     case quickIdeaAck(id: String, timestamp: TimeInterval)
+    /// iPhone -> Watch: speech has ended in this Talk turn's audio (VoiceCapture.swift PhoneSpeechEnd).
+    case speechEnded(id: String, timestamp: TimeInterval)
     // v1.5 approvals and helper jobs (Approvals.swift)
     case approvalsRequest(id: String, timestamp: TimeInterval)
     case approvalsPush(ApprovalsPush)
@@ -58,6 +60,7 @@ public enum WCMessage: Sendable, Equatable {
         case .sendToPhone: "send_to_phone"
         case .quickIdea: "quick_idea"
         case .quickIdeaAck: "quick_idea_ack"
+        case .speechEnded: "speech_ended"
         case .approvalsRequest: "approvals_request"
         case .approvalsPush: "approvals_push"
         case .approvalDecision: "approval_decision"
@@ -368,7 +371,7 @@ extension WCMessage {
         case .quickIdea(let m):
             d += ["id": m.id, "text": m.text, "created_at": m.createdAt.timeIntervalSince1970,
                   "timestamp": m.createdAt.timeIntervalSince1970]
-        case .quickIdeaAck(let id, let timestamp):
+        case .quickIdeaAck(let id, let timestamp), .speechEnded(let id, let timestamp):
             d += ["id": id, "timestamp": timestamp]
         case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
             d += approvalsDictionary() ?? [:]
@@ -456,6 +459,9 @@ extension WCMessage {
         case "quick_idea_ack":
             guard !id.isEmpty else { return nil }
             self = .quickIdeaAck(id: id, timestamp: ts)
+        case "speech_ended":
+            guard !id.isEmpty else { return nil }
+            self = .speechEnded(id: id, timestamp: ts)
         default:
             if let decoded = WCMessage.approvalsMessage(type: type, d) {
                 guard let message = decoded else { return nil }

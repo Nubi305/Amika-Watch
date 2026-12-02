@@ -38,6 +38,8 @@ final class PhoneModel {
     private let connectivity: PhoneConnectivityManager
     private let camera = CameraManager()
     private var assemblers: [String: (assembler: ChunkAssembler, sessionId: String)] = [:]
+    /// Per talk id: the iPhone hears the end of speech and tells the Watch (speech_ended), which may miss it on its own.
+    @ObservationIgnored private var speechEnds: [String: PhoneSpeechEnd] = [:]
     private var digestETag: String?
     private var ticker: Timer?
     // Lite Amika (docs/LITE.md): the on-device fallback when the PC is asleep.
@@ -187,6 +189,15 @@ final class PhoneModel {
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
                                 at: Date().timeIntervalSince1970)
             assemblers[chunk.id] = entry
+            if chunk.isFinal {
+                speechEnds[chunk.id] = nil
+            } else {
+                var end = speechEnds[chunk.id] ?? PhoneSpeechEnd()
+                if end.add(index: chunk.chunkIndex, data: chunk.audioData) {
+                    connectivity.send(.speechEnded(id: chunk.id, timestamp: Date().timeIntervalSince1970))
+                }
+                speechEnds[chunk.id] = end
+            }
             if chunk.isFinal { lab.talkMark(chunk.id, "received") }
             petAudioArrived()
             checkAssemblers()
@@ -202,6 +213,7 @@ final class PhoneModel {
             }
         case .talkInterrupted(let id, _):
             assemblers[id] = nil
+            speechEnds[id] = nil
             petCancelled()
         case .digestRequest:
             Task { await refreshDigest() }

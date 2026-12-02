@@ -1,0 +1,80 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+@Suite("Watch voice loop: stop tail, meter warm-up, iPhone speech end, interruptions")
+struct VoiceCaptureTests {
+    private func pcm(seconds: Double, peak: Int16) -> Data {
+        let frames = Int(seconds * Double(AudioFormat.sampleRate))
+        var samples = [Int16](repeating: 0, count: frames)
+        for i in stride(from: 0, to: frames, by: 2) { samples[i] = peak.littleEndian }
+        return samples.withUnsafeBytes { Data($0) }
+    }
+
+    @Test func stopTailIsThreeTenths() {
+        #expect(MicStop.tail == 0.3)
+    }
+
+    @Test func meterIsHeldStillForTheFirstSecond() {
+        var vad = VoiceActivity(startedAt: 100)
+        do { let r = vad.feed(peak: 12_000, at: 100.2); #expect(r.level == 0) }
+        do { let r = vad.feed(peak: 12_000, at: 100.99); #expect(r.level == 0) }
+        do { let r = vad.feed(peak: 12_000, at: 101.0); #expect(r.level == 1) }
+        do { let r = vad.feed(peak: 6_000, at: 101.1); #expect(r.level == 0.5) }
+    }
+
+    @Test func speechEndsAfterSilenceFollowingSpeechOnce() {
+        var vad = VoiceActivity(startedAt: 0)
+        #expect(!vad.feed(peak: 100, at: 3).speechEnded)  // silence before any speech: nothing
+        do { let r = vad.feed(peak: 5_000, at: 3.5); #expect(!r.speechEnded) }
+        do { let r = vad.feed(peak: 100, at: 4.9); #expect(!r.speechEnded) }
+        do { let r = vad.feed(peak: 100, at: 5.0); #expect(r.speechEnded) }
+        #expect(!vad.feed(peak: 100, at: 6.0).speechEnded)  // once
+    }
+
+    @Test func peakReadsLittleEndianPCM() {
+        #expect(VoiceActivity.peak(ofPCM16: pcm(seconds: 0.01, peak: -3_000)) == 3_000)
+        #expect(VoiceActivity.peak(ofPCM16: Data()) == 0)
+    }
+
+    @Test func iPhoneTellsTheWatchOnceWhenSpeechHasEnded() {
+        var end = PhoneSpeechEnd()
+        let speech = pcm(seconds: 0.2, peak: 8_000)
+        let quiet = pcm(seconds: 0.2, peak: 50)
+        var sent = 0
+        var index = 0
+        for data in [speech, speech, speech] + Array(repeating: quiet, count: 7) {  // 0.6 s speech, 1.4 s quiet
+            if end.add(index: index, data: data) { sent += 1 }
+            index += 1
+        }
+        #expect(sent == 0)
+        if end.add(index: index, data: quiet) { sent += 1 }  // 1.6 s quiet
+        index += 1
+        for _ in 0..<5 { if end.add(index: index, data: quiet) { sent += 1 }; index += 1 }
+        #expect(sent == 1 && end.announced)
+    }
+
+    @Test func iPhoneWaitsForAMissingChunk() {
+        var end = PhoneSpeechEnd()
+        let speech = pcm(seconds: 0.2, peak: 8_000)
+        let quiet = pcm(seconds: 0.2, peak: 50)
+        do { let r = end.add(index: 0, data: speech); #expect(!r) }
+        for i in 2..<12 { let r = end.add(index: i, data: quiet); #expect(!r) }  // chunk 1 missing: nothing judged yet
+        do { let r = end.add(index: 1, data: quiet); #expect(r) }  // the gap fills: 2.2 s of quiet after speech
+    }
+
+    @Test func interruptionsAndLostRoutesStopATurnCleanly() {
+        #expect(AudioDisruptionPolicy.input(for: .interruptionBegan, talk: .listening(startedAt: 0)) == .stop)
+        #expect(AudioDisruptionPolicy.input(for: .routeLost, talk: .speaking(text: "Hi", fallback: false)) == .stop)
+        #expect(AudioDisruptionPolicy.input(for: .interruptionBegan, talk: .idle) == nil)
+        #expect(AudioDisruptionPolicy.input(for: .interruptionEnded, talk: .idle) == nil)  // never restarts the mic
+        #expect(AudioDisruptionPolicy.input(for: .routeChanged, talk: .speaking(text: "Hi", fallback: false)) == nil)
+    }
+
+    @Test func speechEndedRoundTrips() {
+        let message = WCMessage.speechEnded(id: "t-1", timestamp: 3)
+        #expect(WCMessage(dictionary: message.dictionary()) == message)
+        #expect(message.dictionary()["type"] as? String == "speech_ended")
+        #expect(WCMessage(dictionary: ["type": "speech_ended", "protocol_version": 1]) == nil)
+    }
+}

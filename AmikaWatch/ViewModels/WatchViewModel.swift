@@ -77,6 +77,8 @@ final class WatchViewModel {
         recorder.onChunk = { [weak self] chunk in Task { @MainActor in self?.sendChunk(chunk, isFinal: false) } }
         // Silence ends the turn in Tap-to-Talk and Voice Chat; in Hold-to-Talk the finger decides (TalkModes.swift).
         recorder.onSilence = { [weak self] in Task { @MainActor in self?.talkInput(.silenceDetected) } }
+        recorder.onLevel = { [weak self] level in Task { @MainActor in self?.setMicLevel(level) } }
+        watchAudioDisruptions()
         if uiTestMode { iPhoneReachable = true }
         if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") {
             lastAmikaText = "I'm here, the short version of me. Your PC is asleep."
@@ -121,6 +123,7 @@ final class WatchViewModel {
 
     func stop() {
         if case .listening = talk.state { _ = recorder.stop() }
+        micLevel = 0
         player.stop()
         if !talkId.isEmpty { connectivity.send(.talkInterrupted(id: talkId, timestamp: now)) { _ in } }
         petPreviousTalk = .none  // Amika Pet: a turn the user stopped ends with no mood
@@ -146,8 +149,20 @@ final class WatchViewModel {
         }
     }
 
+    /// Ends the turn after a 0.3 s tail (MicStop.tail) so her last word isn't cut off; called again during the tail, it waits.
     private func stopListening() {
-        guard case .listening = talk.state else { return }
+        guard case .listening = talk.state, tailFor != talkId else { return }
+        tailFor = talkId
+        let id = talkId
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(MicStop.tail))
+            self?.finishListening(id)
+        }
+    }
+
+    private func finishListening(_ id: String) {
+        guard id == talkId, case .listening = talk.state else { return }  // stopped or a new turn during the tail
+        micLevel = 0
         let rest = recorder.stop()
         let hadAudio = chunkIndex > 0 || !rest.isEmpty
         sendChunk(rest, isFinal: true)
@@ -311,6 +326,8 @@ final class WatchViewModel {
             AlwaysListeningEngine.shared.received(m)
         case .quickIdeaAck(let id, _):
             IdeaStore.shared.acknowledge(id)
+        case .speechEnded(let id, _) where id == talkId:
+            talkInput(.silenceDetected)  // the iPhone heard the end of speech; Hold-to-Talk ignores it (the finger decides)
         default:
             ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
         }
@@ -353,6 +370,11 @@ final class WatchViewModel {
     private(set) var uiTestHoldTrace = ""
     /// A Look asked for during a Talk turn (spec 23.5); started when the turn ends.
     private(set) var pendingLook: CameraSide?
+    /// The mic level, 0...1, while listening (held at 0 for the first second: VoiceActivity).
+    private(set) var micLevel: Double = 0
+    /// The talk id whose 0.3 s stop tail is running.
+    private var tailFor = ""
+    private var audioObservers: [NSObjectProtocol] = []
     // MARK: - Amika Lab (docs/LAB.md): wires the Lab to the real audio, haptics, link and battery
 
     private func configureLab() {
@@ -585,3 +607,37 @@ extension WatchViewModel {
         alwaysListening.mutedVoiceForQuietTurn = false
     }
 }
+
+// MARK: - Voice capture (REUSE.md section 1 item 6): level meter, audio interruptions
+
+extension WatchViewModel {
+    func setMicLevel(_ level: Double) {
+        guard case .listening = talk.state else { micLevel = 0; return }
+        micLevel = level
+    }
+
+    /// A call, Siri, an alarm or the headphones going away ends the turn cleanly; nothing restarts by itself.
+    func watchAudioDisruptions() {
+        let center = NotificationCenter.default
+        let interruption = center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
+                                              queue: .main) { [weak self] note in
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            let began = raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began
+            Task { @MainActor in self?.audioDisrupted(began ? .interruptionBegan : .interruptionEnded) }
+        }
+        let route = center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil,
+                                       queue: .main) { [weak self] note in
+            let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            let lost = raw.flatMap(AVAudioSession.RouteChangeReason.init(rawValue:)) == .oldDeviceUnavailable
+            Task { @MainActor in self?.audioDisrupted(lost ? .routeLost : .routeChanged) }
+        }
+        audioObservers = [interruption, route]
+    }
+
+    func audioDisrupted(_ disruption: AudioDisruption) {
+        guard let input = AudioDisruptionPolicy.input(for: disruption, talk: talk.state) else { return }
+        talkInput(input)
+        banner = AudioDisruptionPolicy.message
+    }
+}
+

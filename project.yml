@@ -78,7 +78,10 @@ targets:
   AmikaComplication:
     type: app-extension
     platform: watchOS
-    sources: [AmikaComplication, Shared]
+    sources:
+      - AmikaComplication
+      - Shared
+      - AmikaWatch/Interaction/TalkIntent.swift  # the Talk control's intent (TalkControl.swift)
     dependencies:
       - package: AmikaCore
       - sdk: WidgetKit.framework
