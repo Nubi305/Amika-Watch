@@ -190,6 +190,105 @@ def test_a_command_that_cannot_start_counts_as_a_try(log_dir):
     assert events(log_dir, "openamika_restart")[0]["error_kind"] == "restart_cmd_not_found"
 
 
+def test_a_mac_waking_from_sleep_is_not_a_crash(log_dir):
+    """D-52: the user's PC is a laptop. A late loop turn = it slept; OpenAmika gets 90 s to wake before she is "down"."""
+    logger = setup_logging(log_dir, [], to_stdout=False)
+    brain, wall = Brain("up"), Wall()
+    watch, spawned = watch_with(brain, wall, logger)
+
+    async def scenario():
+        watch.tick(30)
+        await watch.probe()
+        wall.advance(30)
+        assert watch.tick(30) is False  # on time: no wake
+        await watch.probe()
+        wall.advance(3 * 3600)  # the lid was closed for three hours
+        assert watch.tick(30) is True
+        brain.status = "down"  # she is still waking
+        assert await watch.probe() == "down"  # /health tells what the probe saw
+        assert watch.down_since is None and events(log_dir, "openamika_down") == []
+        wall.advance(60)
+        watch.tick(30)
+        await watch.probe()
+        assert watch.down_since is None and spawned == []
+        brain.status = "up"
+        wall.advance(30)
+        watch.tick(30)
+        await watch.probe()
+        assert events(log_dir, "openamika_up") == []  # she was never "down"
+        # A second sleep; this time she does not come back: a normal outage once the grace is over.
+        wall.advance(3600)
+        watch.tick(30)
+        brain.status = "down"
+        await watch.probe()
+        for _ in range(3):  # three more turns of the loop: 90 s after the wake
+            wall.advance(30)
+            watch.tick(30)
+            await watch.probe()
+        assert watch.down_since == wall() and len(events(log_dir, "openamika_down")) == 1
+        wall.advance(30)
+        watch.tick(30)
+        await watch.probe()
+        assert len(spawned) == 1  # try 1, 30 s after she counted as down
+        await watch.aclose()
+
+    run(scenario())
+    woke = events(log_dir, "pc_woke")
+    assert len(woke) == 2 and len(events(log_dir, 'openamika_down')) == 1 and woke[0]["asleep_s"] == 3 * 3600 - 30 and woke[0]["component"] == "pc"
+    assert watch.summary()["pc_woke_at"] is not None
+
+
+def test_sleeping_through_the_backoff_neither_fires_at_once_nor_gives_up(log_dir):
+    logger = setup_logging(log_dir, [], to_stdout=False)
+    brain, wall = Brain("down"), Wall()
+    watch, spawned = watch_with(brain, wall, logger)
+
+    async def scenario():
+        watch.tick(30)
+        await watch.probe()  # down at 0
+        down_since = watch.down_since
+        for _ in range(3):  # tries 1-3 while awake: at 30, 150, 450 s
+            for step in (30, 120, 300)[len(spawned):len(spawned) + 1]:
+                wall.advance(step)
+                watch._last_tick = wall()  # awake: the loop kept turning
+                await watch.probe()
+        assert len(spawned) == 3 and not watch.gave_up
+        wall.advance(8 * 3600)  # asleep overnight, long past the 5 min after the third try
+        assert watch.tick(30) is True
+        await watch.probe()
+        assert not watch.gave_up and len(spawned) == 3 and watch.down_since == down_since
+        wall.advance(299)
+        watch._last_tick = wall()
+        await watch.probe()
+        assert not watch.gave_up  # 5 min awake since the wake are not over
+        wall.advance(1)
+        await watch.probe()
+        assert watch.gave_up and len(spawned) == 3
+        await watch.aclose()
+
+    run(scenario())
+
+
+def test_the_loop_ticks_before_each_probe(log_dir):
+    logger = setup_logging(log_dir, [], to_stdout=False)
+    brain, wall = Brain("up"), Wall()
+    watch, _ = watch_with(brain, wall, logger)
+    turns = []
+
+    async def sleep(seconds):
+        turns.append(seconds)
+        wall.advance(seconds if len(turns) != 2 else 7200)  # the second sleep(30) spans a two-hour nap
+        if len(turns) == 3:
+            raise asyncio.CancelledError
+
+    async def scenario():
+        with pytest.raises(asyncio.CancelledError):
+            await watch.run_forever(sleep)
+
+    run(scenario())
+    assert len(events(log_dir, "pc_woke")) == 1 and watch.woke_at is not None
+
+
 def test_spawn_runs_the_argv_without_a_shell(tmp_path):
     marker = tmp_path / "ran.txt"
     code = "import sys, pathlib; pathlib.Path(sys.argv[1]).write_text(' '.join(sys.argv[2:]))"
@@ -294,6 +393,65 @@ def test_heavy_routes_wait_when_the_gpu_is_busy(make_client, output, log_dir):
     assert r.status_code == 503 and r.json()["error"] == "pc_busy" and r.headers["Retry-After"] == "60"
     assert client.post("/talk", json=TALK, headers=AUTH).status_code == 200  # talking is never refused
     assert len(events(log_dir, "gpu_busy")) == 1
+
+
+# ---- Mac guard (D-52: the user's PC is a Mac laptop; no nvidia-smi there)
+
+def test_mac_parsers():
+    from bridge.mac_guard import MacReading, parse_pressure, parse_therm
+
+    assert [parse_pressure(x) for x in ("1\n", "2", "4\n", "", None, "x", "3")] == ["normal", "warn", "critical", None, None, None, None]
+    calm = "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\n"
+    assert parse_therm(calm) == (None, 0)
+    intel = "CPU_Scheduler_Limit \t= 100\nCPU_Available_CPUs \t= 8\nCPU_Speed_Limit \t= 48\n"
+    assert parse_therm(intel) == (48, None)
+    assert parse_therm("Thermal warning level set to 2\n") == (None, 2)
+    assert parse_therm("something new\n") == (None, None) and parse_therm(None) == (None, None)
+    assert MacReading("critical", None, 0).busy and MacReading("normal", 59, None).busy and MacReading(None, None, 1).busy
+    assert not MacReading("warn", 60, 0).busy and MacReading(None, None, None).empty
+
+
+def mac_client(make_client, outputs):
+    client = make_client()
+
+    async def reader():
+        if isinstance(outputs, Exception):
+            raise outputs
+        return outputs
+
+    client.app.state.ctx.state["mac_guard"].reader = reader
+    return client
+
+
+CALM = "Note: No thermal warning level has been recorded\n"
+
+
+@pytest.mark.parametrize("outputs,why", [(("4\n", CALM), "critical"), (("1\n", "CPU_Speed_Limit = 40\n"), "hot")])
+def test_heavy_routes_wait_when_the_mac_is_short_of_memory_or_hot(make_client, outputs, why, log_dir):
+    client = mac_client(make_client, outputs)
+    r = client.post("/look", json=LOOK, headers=AUTH)
+    assert r.status_code == 503 and r.json()["error"] == "pc_busy" and r.headers["Retry-After"] == "60"
+    assert client.post("/talk", json=TALK, headers=AUTH).status_code == 200  # talking is never refused
+    assert len(events(log_dir, "mac_busy")) == 1 and len(events(log_dir, "mac_refused")) == 1
+    assert client.post("/look", json=LOOK).status_code == 401  # without the key: nothing about the Mac
+    mac = client.get("/debug", headers=AUTH).json()["mac"]
+    assert mac["state"] == "busy" and mac["guard"] == "on"
+    assert mac["memory_pressure"] == ("critical" if why == "critical" else "normal")
+
+
+@pytest.mark.parametrize("outputs,state", [(("2\n", CALM), "ok"), (None, "not_a_mac"), (("", "gibberish"), "read_failed"),
+                                           (OSError("boom"), "read_failed")])
+def test_a_calm_mac_or_no_mac_lets_look_through(make_client, outputs, state):
+    client = mac_client(make_client, outputs)
+    assert client.post("/look", json=LOOK, headers=AUTH).status_code != 503  # the guard lets it through to Look
+    mac = client.get("/debug", headers=AUTH).json()["mac"]
+    assert mac["state"] == state and mac["guard"] == ("on" if state == "ok" else "off")
+
+
+def test_this_linux_box_is_not_a_mac():
+    from bridge.mac_guard import read_mac
+
+    assert run(read_mac()) is None
 
 
 def test_gpu_under_its_limits_lets_look_through(make_client):
@@ -697,7 +855,7 @@ def test_readme_restart_examples_parse_through_dotenv(tmp_path):
 
     readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
     lines = [line for line in readme.splitlines() if line.startswith("OPENAMIKA_RESTART_CMD=")]
-    assert len(lines) == 3
+    assert len(lines) == 5
     parsed = []
     for line in lines:
         env = tmp_path / ".env"
@@ -705,4 +863,6 @@ def test_readme_restart_examples_parse_through_dotenv(tmp_path):
         parsed.append(parse_command(dotenv_values(env)["OPENAMIKA_RESTART_CMD"]))
     assert parsed == [["cmd", "/c", "C:\\OpenAmika\\Start_OpenAmika.bat"],
                       ["cmd", "/c", "C:\\Program Files\\OpenAmika\\Start_OpenAmika.bat"],
+                      ["/Users/me/OpenAmika/start.sh"],
+                      ["launchctl", "kickstart", "-k", "gui/501/com.me.openamika"],
                       ["/home/me/OpenAmika/start.sh"]]

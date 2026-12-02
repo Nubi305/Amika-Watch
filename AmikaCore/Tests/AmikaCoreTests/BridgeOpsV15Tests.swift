@@ -84,6 +84,12 @@ struct BridgeOpsV15Tests {
         let gpu = try #require(debug.gpu)
         #expect(gpu.isBusy && gpu.guard == "on" && gpu.tempC == 86 && gpu.maxTempC == 83 && gpu.vramPct == 95.2)
         #expect(debug.openamikaRestart == "off" && debug.openamikaRestarts == 0 && debug.openamikaPinned == true)
+        let mac = try #require(debug.mac)
+        #expect(mac.state == "not_a_mac" && mac.guard == "off" && !mac.isBusy && mac.minSpeedLimit == 60)
+        #expect(debug.pcWokeAt == nil)
+        let busy = try JSONDecoder().decode(MacStatus.self, from: Data(
+            #"{"state":"busy","guard":"on","memory_pressure":"critical","thermal_warning":0,"min_speed_limit":60}"#.utf8))
+        #expect(busy.isBusy && busy.memoryPressure == "critical" && busy.cpuSpeedLimit == nil)
         let m6 = try JSONDecoder().decode(DebugInfo.self, from: try fixture("debug.json"))
         #expect(m6.gpu == nil && m6.gmail == nil && m6.openamikaRestart == nil && m6.pc?.source == "psutil")
     }

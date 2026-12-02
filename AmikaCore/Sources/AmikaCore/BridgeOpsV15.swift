@@ -95,6 +95,26 @@ public struct GpuStatus: Codable, Sendable, Equatable {
     public var isBusy: Bool { state == "busy" }
 }
 
+/// The Mac guard's last reading on /debug (D-52). `guard` "off": not a Mac, or nothing readable; nothing is refused.
+public struct MacStatus: Codable, Sendable, Equatable {
+    public var state: String
+    public var `guard`: String
+    /// "normal", "warn" or "critical".
+    public var memoryPressure: String?
+    public var cpuSpeedLimit: Int?
+    public var thermalWarning: Int?
+    public var minSpeedLimit: Int
+    public var readAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case state, `guard`, memoryPressure = "memory_pressure", cpuSpeedLimit = "cpu_speed_limit"
+        case thermalWarning = "thermal_warning", minSpeedLimit = "min_speed_limit", readAt = "read_at"
+    }
+
+    /// True while heavy routes (Look) are refused.
+    public var isBusy: Bool { state == "busy" }
+}
+
 /// GET /export (spec 20.3, GDPR / CCPA): everything the Bridge keeps about the user. The share sheet can save
 /// `rawJSON` as a file as it came; the typed fields are for showing counts.
 public struct BridgeExport: Sendable, Equatable {

@@ -8,6 +8,7 @@
   `mark_heavy(ctx, path)`. /talk and /audio are never heavy: talking to her is never refused by the guard.
 - No nvidia-smi, or a reading that fails: no guard (every route runs), and /debug says why.
 - /debug shows the last reading (numbers only).
+- On a Mac (no nvidia-smi) the same routes are guarded by bridge/mac_guard.py: memory pressure and heat (D-52).
 """
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .features import AppContext
 from .logging_setup import log_event
+from .mac_guard import MacGuard, read_mac
 
 NVIDIA_SMI_ARGS = ("--query-gpu=memory.used,memory.total,temperature.gpu", "--format=csv,noheader,nounits")
 READ_TTL_S = 15.0
@@ -150,18 +152,26 @@ class GpuGuardMiddleware:
         self.app, self.ctx = app, ctx
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        guard: GpuGuard | None = self.ctx.state.get("gpu_guard")
         # Only a caller with the key learns that the PC is busy; anyone else gets the route's own 401.
-        if (scope["type"] == "http" and guard is not None and scope.get("method") != "GET"
+        if (scope["type"] == "http" and scope.get("method") != "GET"
                 and scope.get("path") in self.ctx.state.get("heavy_paths", ()) and scope.get("path") not in NEVER_HEAVY
-                and self._has_key(scope) and await guard.busy()):
-            log_event(self.ctx.logger, "heavy route refused: GPU busy", logging.WARNING, event="gpu_refused",
-                      component="gpu", path=scope.get("path"), error_kind="pc_busy", retry_after_s=RETRY_AFTER_S)
+                and self._has_key(scope) and (which := await self._busy()) is not None):
+            log_event(self.ctx.logger, "heavy route refused: PC busy", logging.WARNING, event=f"{which}_refused",
+                      component="gpu" if which == "gpu" else "pc", path=scope.get("path"), error_kind="pc_busy",
+                      retry_after_s=RETRY_AFTER_S)
             response = JSONResponse({"error": "pc_busy", "retry_after_s": RETRY_AFTER_S}, status_code=503,
                                     headers={"Retry-After": str(RETRY_AFTER_S)})
             await response(scope, receive, send)
             return
         await self.app(scope, receive, send)
+
+    async def _busy(self) -> str | None:
+        """"gpu" or "mac" when that guard says busy (bridge/mac_guard.py is the one that matters on a Mac)."""
+        for name in ("gpu", "mac"):
+            guard = self.ctx.state.get(f"{name}_guard")
+            if guard is not None and await guard.busy():
+                return name
+        return None
 
     def _has_key(self, scope: Scope) -> bool:
         sent = next((v for k, v in scope.get("headers") or () if k.lower() == b"x-api-key"), b"")
@@ -174,6 +184,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     guard = GpuGuard(ctx.state.get("gpu_reader", nvidia_smi), ctx.logger, ctx.now, ctx.settings.gpu_max_temp_c,
                      ctx.settings.gpu_max_vram_pct)
     ctx.state["gpu_guard"] = guard
+    ctx.state["mac_guard"] = MacGuard(ctx.state.get("mac_reader", read_mac), ctx.logger, ctx.now)
     for path in DEFAULT_HEAVY:
         mark_heavy(ctx, path)
     app.add_middleware(GpuGuardMiddleware, ctx=ctx)

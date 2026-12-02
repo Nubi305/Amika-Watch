@@ -309,6 +309,10 @@ public struct DebugInfo: Codable, Sendable, Equatable {
     public var outlook: String?
     public var pc: PcStatus?
     public var gpu: GpuStatus?
+    /// The Mac guard's reading (memory pressure, heat): the guard that matters when the PC is a Mac (D-52).
+    public var mac: MacStatus?
+    /// The last wake from sleep the Bridge noticed; for 90 s after it a silent OpenAmika is not counted as down.
+    public var pcWokeAt: String?
     public var openamikaDownSince: String?
     public var openamikaRestarts: Int?
     /// "off" (no OPENAMIKA_RESTART_CMD), "on", or "gave_up" after three tries.
@@ -326,7 +330,8 @@ public struct DebugInfo: Codable, Sendable, Equatable {
         case lastPurgeAt = "last_purge_at", lastPurgeRows = "last_purge_rows", backupAgeDays = "backup_age_days", bonjour
         case lanOnly = "lan_only", apiKeyRotation = "api_key_rotation", healthContextEnabled = "health_context_enabled"
         case healthContextAgeS = "health_context_age_s", storeCounts = "store_counts"
-        case userId = "user_id", gmail, outlook, pc, gpu, openamikaDownSince = "openamika_down_since"
+        case userId = "user_id", gmail, outlook, pc, gpu, mac, pcWokeAt = "pc_woke_at"
+        case openamikaDownSince = "openamika_down_since"
         case openamikaRestarts = "openamika_restarts", openamikaRestart = "openamika_restart"
         case openamikaVersion = "openamika_version", openamikaPinned = "openamika_pinned"
         case openamikaApiFingerprint = "openamika_api_fingerprint", personaHash = "persona_hash"

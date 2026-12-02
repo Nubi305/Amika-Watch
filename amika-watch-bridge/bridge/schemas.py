@@ -338,9 +338,11 @@ class DebugResponse(BaseModel):
     outlook: Optional[str] = None
     pc: Optional["PcStatus"] = None
     gpu: Optional["GpuStatus"] = None
+    mac: Optional["MacStatus"] = None
     openamika_down_since: Optional[str] = None
     openamika_restarts: Optional[int] = None
     openamika_restart: Optional[str] = None  # off | on | gave_up
+    pc_woke_at: Optional[str] = None  # the last wake from sleep the OpenAmika watch noticed (D-52)
     openamika_version: Optional[str] = None
     openamika_pinned: Optional[bool] = None
     openamika_api_fingerprint: Optional[str] = None
@@ -366,6 +368,17 @@ class GpuStatus(BaseModel):
     vram_pct: Optional[float] = None
     max_temp_c: int
     max_vram_pct: int
+    read_at: Optional[str] = None
+
+
+class MacStatus(BaseModel):
+    """The Mac guard's last reading (bridge/mac_guard.py, D-52). guard "off": not a Mac or nothing readable."""
+    state: str  # not_read | ok | busy | not_a_mac | read_failed
+    guard: str  # on | off
+    memory_pressure: Optional[str] = None  # normal | warn | critical
+    cpu_speed_limit: Optional[int] = None  # percent (Intel Macs)
+    thermal_warning: Optional[int] = None
+    min_speed_limit: int
     read_at: Optional[str] = None
 
 

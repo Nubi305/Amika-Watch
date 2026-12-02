@@ -29,6 +29,8 @@ ALLOWED_FIELDS = frozenset({
     "decision", "action", "approval_id",
     # bridge-ops: OpenAmika watch, GPU guard, version pin (numbers, short hashes, fixed words)
     "component", "attempt", "delay_s", "returncode", "down_s", "version", "pinned", "fingerprint", "temp_c", "vram_pct",
+    # Mac guard and sleep/wake (D-52): fixed words and small numbers
+    "pressure", "speed_limit", "thermal_warning", "asleep_s",
     # v1.5 alerts and scheduled tasks: ids, kinds and per-channel statuses ("sent", "unreachable"), never text
     "alert_id", "task_id", "channel_status",
 })

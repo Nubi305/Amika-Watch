@@ -36,7 +36,7 @@ from .keys import KeyReloader
 from .logging_setup import hash_ip, log_event
 from .openamika_watch import probe_status
 from .pc_stats import read_pc
-from .schemas import DebugResponse, GpuStatus, PcStatus
+from .schemas import DebugResponse, GpuStatus, MacStatus, PcStatus
 
 TAILSCALE_V4 = ipaddress.ip_network("100.64.0.0/10")  # CGNAT range Tailscale hands out
 # IETF protocol assignments. Python's is_private counts all of it as private, but it holds Teredo (2001::/32) and AMT
@@ -180,6 +180,10 @@ async def ops_extras(ctx: AppContext) -> dict:
     if gpu is not None:
         await gpu.read()
         extras["gpu"] = GpuStatus(**gpu.summary())
+    mac = ctx.state.get("mac_guard")
+    if mac is not None:
+        await mac.read()
+        extras["mac"] = MacStatus(**mac.summary())
     watch = ctx.state.get("openamika_watch")
     if watch is not None:
         extras.update({k: v for k, v in watch.summary().items() if k in DebugResponse.model_fields})

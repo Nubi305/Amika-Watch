@@ -267,17 +267,35 @@ nothing more is tried until she has been up once. Without `OPENAMIKA_RESTART_CMD
 OPENAMIKA_RESTART_CMD=cmd /c C:\OpenAmika\Start_OpenAmika.bat
 # a path with spaces: quote it, or give a JSON list
 OPENAMIKA_RESTART_CMD=["cmd", "/c", "C:\\Program Files\\OpenAmika\\Start_OpenAmika.bat"]
-# Mac / Linux
+# Mac: a shell script of your own (chmod +x it; it must start OpenAmika and return or keep running)
+OPENAMIKA_RESTART_CMD=/Users/me/OpenAmika/start.sh
+# Mac, when OpenAmika runs as a LaunchAgent: restart that agent (501 is your user id: run `id -u`)
+OPENAMIKA_RESTART_CMD=launchctl kickstart -k gui/501/com.me.openamika
+# Linux
 OPENAMIKA_RESTART_CMD=/home/me/OpenAmika/start.sh
 ```
 
-Tested with a fake OpenAmika and a fake command; a real OpenAmika restarted by its real `.bat`: **not measured**.
+**A laptop sleeps.** When the Mac wakes, OpenAmika is waking too. The watch notices the sleep (a 30 s turn that
+comes more than a minute late), logs `pc_woke`, and for 90 s does not count a silent OpenAmika as down: no
+`openamika_down`, no `openamika_down_since`, no restart try (`/health` still says `openamika: "down"` while she does
+not answer). Still silent after 90 s: a normal outage from then. If she was already down before the sleep, the
+restart waits start again at the wake. `/debug` shows `pc_woke_at`.
+
+Tested with a fake OpenAmika, a fake command and a fake clock; a real OpenAmika restarted by its real script, and a
+real Mac's sleep and wake: **not measured**.
 
 **GPU guard (spec 17.4).** With `nvidia-smi` on the PATH, the Bridge reads GPU memory and temperature (at most every
 15 s, the worst GPU counts). Above `GPU_MAX_TEMP_C` (83) or `GPU_MAX_VRAM_PCT` (95), `/look` answers
 503 `{"error": "pc_busy"}` with `Retry-After: 60`. `/talk` and `/audio` are never refused. No `nvidia-smi` (Mac, CI):
 no guard, and `/debug` `gpu.state` says `no_nvidia_smi`. Tested with fake `nvidia-smi` output only: **not measured**
 on a real GPU.
+
+**Mac guard (a Mac has no `nvidia-smi`).** On macOS the same routes are guarded by memory and heat instead: the
+Bridge reads `sysctl -n kern.memorystatus_vm_pressure_level` (1 normal, 2 warn, 4 critical) and `pmset -g therm`
+(both free, no root, at most every 15 s). Memory pressure critical, a `CPU_Speed_Limit` under 60 (Intel Macs), or a
+recorded thermal warning level above 0: `/look` answers the same 503 `pc_busy`; `/talk` and `/audio` never.
+Output it cannot read counts as no reading, never as busy. `/debug` shows it as `mac`. Tested with made-up command
+output only; what an Apple Silicon Mac prints under real heat or memory pressure: **not measured**.
 
 **Version pin (spec 17.2, 24.3).** OpenAmika has no route that tells its version. With `OPENAMIKA_DIR` set, the Bridge
 reads the commit checked out there (from `.git`, at startup and daily) and compares it with the pin `eaf2a641`:

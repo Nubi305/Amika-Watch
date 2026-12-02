@@ -9,6 +9,12 @@
   times: 30 s after she went down, then 2 min and 5 min after the try before. If she is still down 5 min after the
   last try, `openamika_restart_gave_up` is logged and nothing more is tried until she has come back up once.
   Not set: nothing is ever started (the Bridge never restarts something the user did not configure).
+- A laptop sleeps (D-52). The loop notes the wall clock at every turn; a turn that comes more than WAKE_GAP_S late
+  means the PC slept (or the process was stopped), not that OpenAmika crashed: `pc_woke` is logged and for
+  WAKE_GRACE_S OpenAmika, who is waking too, may fail her probe without `openamika_down`, `openamika_down_since`
+  or a restart try (/health still says "down" while she is: that is the probe's answer). Still down when the grace
+  ends: a normal outage from then. An outage that began before the sleep keeps its `down_since`, but its restart
+  timers start again at the wake, so sleeping through the backoff neither fires a try at once nor gives up.
 - The command is started detached: the Bridge does not wait for it (OpenAmika's own start script keeps running). Its
   exit code, when it ends, is logged (`openamika_restart_exit`); its output goes nowhere.
 """
@@ -29,6 +35,8 @@ from .logging_setup import log_event
 PROBE_INTERVAL_S = 30.0
 PROBE_TIMEOUT_S = 5.0
 RESTART_DELAYS_S = (30.0, 120.0, 300.0)  # before try 1, 2, 3; the last also before giving up
+WAKE_GAP_S = 60.0  # a loop turn this much later than planned: the PC was asleep
+WAKE_GRACE_S = 90.0  # after a wake, how long OpenAmika may be silent before it counts as down
 COMPONENT = "openamika"
 CREATE_NO_WINDOW, CREATE_NEW_PROCESS_GROUP = 0x08000000, 0x00000200  # Windows process creation flags
 
@@ -62,6 +70,8 @@ class OpenAmikaWatch:
         self.restarts = 0  # tries since she went down
         self.last_restart_at: datetime | None = None
         self.gave_up = False
+        self.woke_at: datetime | None = None  # the last wake from sleep the loop noticed
+        self._last_tick: datetime | None = None
         self._children: set[asyncio.Task] = set()
 
     @property
@@ -79,11 +89,31 @@ class OpenAmikaWatch:
         await self.observe(status)
         return status
 
+    def tick(self, planned_gap_s: float = PROBE_INTERVAL_S) -> bool:
+        """Called once per loop turn. True when this turn came so late that the PC must have slept."""
+        now = self.now()
+        last, self._last_tick = self._last_tick, now
+        if last is None:
+            return False
+        late = (now - last).total_seconds() - planned_gap_s
+        if late < WAKE_GAP_S:
+            return False
+        self.woke_at = now
+        if self.down_since is not None:  # an outage from before the sleep: its timers start again now
+            self.last_restart_at = now
+        log_event(self.logger, "the PC woke from sleep", event="pc_woke", component="pc", asleep_s=int(late))
+        return True
+
+    def waking(self, now: datetime) -> bool:
+        return self.woke_at is not None and 0 <= (now - self.woke_at).total_seconds() < WAKE_GRACE_S
+
     async def observe(self, status: str) -> None:
         now = self.now()
         self.last_probe_at = now
         self.status = status
         if status == "down":
+            if self.waking(now):  # she is waking with the PC: not an outage yet, and no restart try
+                return
             if self.down_since is None:
                 self.down_since = now
                 log_event(self.logger, "OpenAmika stopped answering", logging.WARNING, event="openamika_down",
@@ -139,12 +169,13 @@ class OpenAmikaWatch:
 
         return {"openamika_down_since": stamp(self.down_since), "openamika_restarts": self.restarts,
                 "openamika_restart": ("gave_up" if self.gave_up else "on") if self.restart_enabled else "off",
-                "openamika_last_probe_at": stamp(self.last_probe_at)}
+                "openamika_last_probe_at": stamp(self.last_probe_at), "pc_woke_at": stamp(self.woke_at)}
 
     async def run_forever(self, sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep,
                           interval_s: float = PROBE_INTERVAL_S) -> None:
         while True:
             try:
+                self.tick(interval_s)
                 await self.probe()
             except Exception:  # pragma: no cover - a probe never raises, but the loop must not die
                 log_event(self.logger, "OpenAmika probe failed", logging.WARNING, event="openamika_probe",
