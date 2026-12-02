@@ -21,10 +21,10 @@ struct PhoneRootView: View {
             Tab("Camera", systemImage: "eye.fill") { CameraView(model: model) }
             Tab("Settings", systemImage: "gearshape.fill") { PhoneSettingsView(model: model) }
         }
-        .tabBarMinimizeBehavior(.onScrollDown)
-        .amikaTheme()  // palette, tint and the user's theme (Shared/AmikaDesign.swift, steal list #38)
-        .demoModeBanner(model.isDemoMode)
-        .amikaAppLock()
+        .bisect("noMinimize") { $0.tabBarMinimizeBehavior(.onScrollDown) }
+        .bisect("noTheme") { $0.amikaTheme() }  // palette, tint and the user's theme (Shared/AmikaDesign.swift, steal list #38)
+        .bisect("noDemo") { $0.demoModeBanner(model.isDemoMode) }
+        .bisect("noLock") { $0.amikaAppLock() }
     }
 }
 
@@ -283,8 +283,10 @@ struct CameraView: View {
                     }
                     .disabled(looking)
                     .accessibilityIdentifier("lookNowButton")
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: AmikaSpacing.s, leading: 0, bottom: AmikaSpacing.s, trailing: 0))
+                    .bisect("noRowStyle") {
+                        $0.listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets(top: AmikaSpacing.s, leading: 0, bottom: AmikaSpacing.s, trailing: 0))
+                    }
                     if !answer.isEmpty { Text(answer).font(.footnote) }
                 }
                 Section("Toggles") {
@@ -297,7 +299,7 @@ struct CameraView: View {
                 }
             }
             .onChange(of: model.settings) { model.pushSettings() }
-            .headerProminence(.increased)
+            .bisect("noProminence") { $0.headerProminence(.increased) }
             .amikaScreenBackground()
             .navigationTitle("Eyes")
         }
@@ -377,7 +379,7 @@ struct PhoneSettingsView: View {
                 }
             }
             .onChange(of: model.settings) { model.pushSettings() }
-            .headerProminence(.increased)
+            .bisect("noProminence") { $0.headerProminence(.increased) }
             .amikaScreenBackground()
             .navigationTitle("Settings")
         }

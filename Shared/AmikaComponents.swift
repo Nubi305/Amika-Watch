@@ -84,7 +84,7 @@ struct StatusChip: View {
         .padding(.horizontal, AmikaSpacing.s)
         .padding(.vertical, AmikaSpacing.xs)
         .background(Color(fill), in: .capsule)
-        .fixedSize(horizontal: false, vertical: true)
+        .bisect("noChipFixed") { $0.fixedSize(horizontal: false, vertical: true) }
         .accessibilityElement(children: .combine)
     }
 }
@@ -123,7 +123,7 @@ struct AmikaButton: View {
         switch kind {
         case .primary:
             Button(action: action) { label.frame(maxWidth: fullWidth ? .infinity : nil) }
-                .buttonStyle(AmikaPrimaryButtonStyle())
+                .bisect("noPrimaryStyle") { $0.buttonStyle(AmikaPrimaryButtonStyle()) }
         case .secondary:
             Button(action: action) {
                 label.amikaFont(amikaOnWatch ? AmikaType.watchDigestName : AmikaType.phoneHeadline)
