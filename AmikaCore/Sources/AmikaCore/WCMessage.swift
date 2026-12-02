@@ -24,6 +24,9 @@ public enum WCMessage: Sendable, Equatable {
     case talkInterrupted(id: String, timestamp: TimeInterval)
     case healthUpdate(HealthUpdate)
     case bridgeStatus(BridgeStatus)
+    case sendToPhone(PhoneHandoff)
+    case quickIdea(QuickIdea)
+    case quickIdeaAck(id: String, timestamp: TimeInterval)
     // v1.5 approvals and helper jobs (Approvals.swift)
     case approvalsRequest(id: String, timestamp: TimeInterval)
     case approvalsPush(ApprovalsPush)
@@ -49,6 +52,9 @@ public enum WCMessage: Sendable, Equatable {
         case .talkInterrupted: "talk_interrupted"
         case .healthUpdate: "health_update"
         case .bridgeStatus: "bridge_status"
+        case .sendToPhone: "send_to_phone"
+        case .quickIdea: "quick_idea"
+        case .quickIdeaAck: "quick_idea_ack"
         case .approvalsRequest: "approvals_request"
         case .approvalsPush: "approvals_push"
         case .approvalDecision: "approval_decision"
@@ -352,6 +358,13 @@ extension WCMessage {
         case .bridgeStatus(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "bridge_connected": m.bridgeConnected,
                   "openamika_connected": m.openAmikaConnected]
+        case .sendToPhone(let m):
+            d += ["id": m.id, "text": m.text, "timestamp": m.timestamp]
+        case .quickIdea(let m):
+            d += ["id": m.id, "text": m.text, "created_at": m.createdAt.timeIntervalSince1970,
+                  "timestamp": m.createdAt.timeIntervalSince1970]
+        case .quickIdeaAck(let id, let timestamp):
+            d += ["id": id, "timestamp": timestamp]
         case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
             d += approvalsDictionary() ?? [:]
         case .unknown:
@@ -425,6 +438,16 @@ extension WCMessage {
         case "bridge_status":
             self = .bridgeStatus(BridgeStatus(id: id, timestamp: ts, bridgeConnected: r.bool("bridge_connected") ?? false,
                                               openAmikaConnected: r.bool("openamika_connected") ?? false))
+        case "send_to_phone":
+            guard !id.isEmpty, let text = r.string("text") else { return nil }
+            self = .sendToPhone(PhoneHandoff(id: id, text: text, timestamp: ts))
+        case "quick_idea":
+            guard !id.isEmpty, let text = r.string("text"), let created = r.double("created_at") else { return nil }
+            self = .quickIdea(QuickIdea(id: id, text: String(text.prefix(QuickIdea.maxLength)),
+                                        createdAt: Date(timeIntervalSince1970: created)))
+        case "quick_idea_ack":
+            guard !id.isEmpty else { return nil }
+            self = .quickIdeaAck(id: id, timestamp: ts)
         default:
             if let decoded = WCMessage.approvalsMessage(type: type, d) {
                 guard let message = decoded else { return nil }
@@ -595,5 +618,94 @@ public enum LabWire: Sendable, Equatable {
         default:
             return nil
         }
+    }
+}
+
+// MARK: - hourly (docs/HOURLY.md), appended by the hourly piece
+// Not WCMessage cases, so the switches above stay as they are while other pieces add cases: these travel as
+// `transferFile` metadata (hourly_clip) and as `sendMessage` / `transferUserInfo` dictionaries (watch_state), and the
+// receiving delegate tries `HourlyClipMeta(dictionary:)` / `WatchStateReport(dictionary:)` when WCMessage says `.unknown`.
+
+/// Metadata of an hourly voice clip sent iPhone -> Watch with `transferFile`.
+public struct HourlyClipMeta: Sendable, Equatable {
+    public static let type = "hourly_clip"
+    public var id: String
+    public var timestamp: TimeInterval
+    /// The top of the hour the clip is for (seconds since 1970): an instant, so a zone change never mismatches it.
+    public var hourStart: TimeInterval
+    public var fileName: String
+    /// The spoken line (the summary only, never message bodies). Also the notification body.
+    public var text: String
+    public var durationMs: Int
+    public var voice: String  // "amika" | "tone"
+    public var digestId: String
+
+    public init(id: String, timestamp: TimeInterval, hourStart: TimeInterval, fileName: String, text: String, durationMs: Int,
+                voice: String, digestId: String) {
+        self.id = id
+        self.timestamp = timestamp
+        self.hourStart = hourStart
+        self.fileName = fileName
+        self.text = text
+        self.durationMs = durationMs
+        self.voice = voice
+        self.digestId = digestId
+    }
+
+    public func dictionary() -> [String: Any] {
+        ["type": Self.type, "protocol_version": wcProtocolVersion, "id": id, "timestamp": timestamp, "hour_start": hourStart,
+         "file_name": fileName, "text": text, "duration_ms": durationMs, "voice": voice, "digest_id": digestId]
+    }
+
+    public init?(dictionary d: [String: Any]) {
+        let r = Reader(d)
+        guard r.string("type") == Self.type, let hour = r.double("hour_start"), let name = r.string("file_name"),
+              HourlyRuntime.hour(fromClipName: name) != nil, !name.contains("/") else { return nil }
+        self.init(id: r.string("id") ?? "", timestamp: r.double("timestamp") ?? 0, hourStart: hour, fileName: name,
+                  text: r.string("text") ?? "", durationMs: r.int("duration_ms") ?? 0, voice: r.string("voice") ?? "tone",
+                  digestId: r.string("digest_id") ?? "")
+    }
+}
+
+/// Watch -> iPhone: charging is the only public sign the Watch is off the wrist (docs/HOURLY.md 1d).
+public struct WatchStateReport: Sendable, Equatable {
+    public static let type = "watch_state"
+    public var id: String
+    public var timestamp: TimeInterval
+    public var charging: Bool
+    public var batteryLevel: Double?  // 0...1, nil when unknown
+
+    /// The Watch's Snooze 1h / Mute Today (spec 16.3), so the iPhone's own hourly obeys it too (review B3).
+    public var mute: HourlyMute?
+
+    public init(id: String, timestamp: TimeInterval, charging: Bool, batteryLevel: Double?, mute: HourlyMute? = nil) {
+        self.id = id
+        self.timestamp = timestamp
+        self.charging = charging
+        self.batteryLevel = batteryLevel
+        self.mute = mute
+    }
+
+    public func dictionary() -> [String: Any] {
+        var d: [String: Any] = ["type": Self.type, "protocol_version": wcProtocolVersion, "id": id, "timestamp": timestamp,
+                                "charging": charging]
+        if let batteryLevel { d["battery_level"] = batteryLevel }
+        if let mute {
+            d["mute_updated_at"] = mute.updatedAt.timeIntervalSince1970
+            if let until = mute.snoozedUntil { d["snoozed_until"] = until.timeIntervalSince1970 }
+            if let day = mute.mutedDay { d["muted_day"] = day }
+        }
+        return d
+    }
+
+    public init?(dictionary d: [String: Any]) {
+        let r = Reader(d)
+        guard r.string("type") == Self.type, let charging = r.bool("charging") else { return nil }
+        let mute = r.double("mute_updated_at").map {
+            HourlyMute(snoozedUntil: r.double("snoozed_until").map(Date.init(timeIntervalSince1970:)), mutedDay: r.string("muted_day"),
+                       updatedAt: Date(timeIntervalSince1970: $0))
+        }
+        self.init(id: r.string("id") ?? "", timestamp: r.double("timestamp") ?? 0, charging: charging,
+                  batteryLevel: r.double("battery_level"), mute: mute)
     }
 }
