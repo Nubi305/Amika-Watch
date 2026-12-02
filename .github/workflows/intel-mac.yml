@@ -1,0 +1,117 @@
+# The nearest judge there is to an Intel Mac (docs/OPENAMIKA_ON_MAC.md, "Intel Mac"): GitHub's Intel macOS runner.
+# It installs amika-brain's PyTorch-free set (requirements-voice-intel.txt) on macOS x86_64, runs its tests, and times
+# her mind (Ollama, CPU only), her Kokoro voice and her ears with amika-brain/amika_brain/measure.py. The report is the
+# job summary and is printed in the log. It is not the user's Mac: another CPU, fewer cores.
+# Sparing: one macOS runner, no Xcode; nightly and on demand, and on a push only when one of its own files changed.
+name: Intel Mac
+on:
+  push:
+    branches: [main, claude/epic-brown-wgr4lg, claude/v15-mac-brain]
+    paths:
+      - ".github/workflows/intel-mac.yml"
+      - "amika-brain/requirements-voice-intel.txt"
+      - "amika-brain/amika_brain/measure.py"
+      - "amika-brain/amika_brain/onnx_voice.py"
+      - "amika-brain/amika_brain/hardware.py"
+  schedule:
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "Ollama models to time, comma separated (free local models only)"
+        default: "gemma3:4b,qwen3:4b,llama3.2:3b,gemma3:1b,qwen3:8b"
+
+concurrency:
+  group: intel-mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  intel-mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 120
+    env:
+      MODELS: ${{ inputs.models || 'gemma3:4b,qwen3:4b,llama3.2:3b,gemma3:1b,qwen3:8b' }}
+      HF_HOME: ${{ github.workspace }}/.cache/hf
+      AMIKA_BRAIN_HOME: ${{ github.workspace }}/.cache/amika-brain-home
+    steps:
+      - uses: actions/checkout@v4
+      - name: This machine
+        run: |
+          uname -m
+          sw_vers
+          sysctl -n machdep.cpu.brand_string hw.physicalcpu hw.logicalcpu hw.memsize
+          sysctl -n machdep.cpu.leaf7_features | tr ' ' '\n' | grep -i avx || true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+          cache: pip
+          cache-dependency-path: |
+            amika-brain/requirements.txt
+            amika-brain/requirements-voice-intel.txt
+      - name: Install amika-brain without PyTorch (does every package have a macOS x86_64 build?)
+        working-directory: amika-brain
+        run: |
+          python -m pip install -r requirements.txt -r requirements-voice-intel.txt pytest==9.2.0 httpx==0.28.1
+          python -m pip list --format=freeze | grep -i -E "^(torch|onnxruntime|ctranslate2|faster-whisper|numpy|spacy|misaki)=" || true
+          ! python -m pip list --format=freeze | grep -i "^torch="
+      - name: Models cache (Hugging Face, pinned commits)
+        uses: actions/cache@v4
+        with:
+          path: .cache/hf
+          key: intel-mac-hf-${{ hashFiles('amika-brain/amika_brain/onnx_voice.py', 'amika-brain/amika_brain/ears.py', 'amika-brain/openamika_protocol/models.py') }}
+          restore-keys: intel-mac-hf-
+      - name: Ollama (the official macOS build; Homebrew's if that cannot be fetched)
+        run: |
+          mkdir -p "$HOME/ollama" && cd "$HOME/ollama"
+          if curl -fsSL --retry 3 -o ollama.tgz https://github.com/ollama/ollama/releases/latest/download/ollama-darwin.tgz \
+             && tar -xzf ollama.tgz && [ -x ./ollama ]; then
+            echo "$HOME/ollama" >> "$GITHUB_PATH"; export PATH="$HOME/ollama:$PATH"
+          else
+            echo "::warning::the official build could not be fetched: Homebrew's"
+            brew install ollama
+          fi
+          file "$(command -v ollama)"
+          (OLLAMA_KEEP_ALIVE=30m ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
+          for _ in $(seq 60); do curl -fs http://127.0.0.1:11434/api/version && break; sleep 1; done
+          ollama --version
+      - name: Pull the models (a tag that does not exist is reported, not fatal)
+        run: |
+          for model in $(echo "$MODELS" | tr ',' ' '); do
+            if ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1; then echo "pulled $model"
+            else echo "::warning::could not pull $model"; tail -c 400 "$RUNNER_TEMP/pull.log"; fi
+          done
+          ollama list
+          df -h / | tail -1
+      - name: What python -m amika_brain --check says here
+        working-directory: amika-brain
+        run: python -m amika_brain --check || true
+      - name: Measure
+        if: always()
+        working-directory: amika-brain
+        run: python -m amika_brain.measure --models "$MODELS" --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/numbers.json"
+      - name: She starts (brain, gateway and Kokoro voice) and says READY
+        if: always()
+        working-directory: amika-brain
+        run: |
+          python -m amika_brain --voice kokoro --ear small.en > "$RUNNER_TEMP/brain.log" 2>&1 &
+          for _ in $(seq 180); do grep -q "^READY " "$RUNNER_TEMP/brain.log" && break; sleep 1; done
+          grep "^READY " "$RUNNER_TEMP/brain.log"
+          curl -fs "http://127.0.0.1:5202/socket.io/?EIO=4&transport=polling" > /dev/null && echo "brain answers"
+          curl -fs http://127.0.0.1:8002/ping && echo " voice answers"
+          curl -fs http://127.0.0.1:53000/health; echo
+          ps -axo rss,command | grep "[a]mika_brain" | awk '{printf "amika-brain resident memory: %.0f MB\n", $1/1024}'
+      - name: amika-brain's tests on macOS x86_64, with her ONNX voice heard back by her ears
+        if: always()
+        working-directory: amika-brain
+        env:
+          AMIKA_BRAIN_ONNX_VOICE: "1"
+        run: python -m pytest tests -q -p no:cacheprovider --ignore=tests/test_bridge_live.py
+      - name: Numbers and logs
+        if: always()
+        run: |
+          cat "$RUNNER_TEMP/numbers.json" 2>/dev/null || echo "no numbers"
+          echo "--- ollama log (the lines about the CPU and the model) ---"
+          grep -i -E "cpu|avx|metal|gpu|offload|threads|inference compute|library" "$RUNNER_TEMP/ollama.log" | head -60 || true
+          echo "--- amika-brain log ---"
+          tail -30 "$RUNNER_TEMP/brain.log" 2>/dev/null || true

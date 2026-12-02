@@ -50,7 +50,27 @@ def voice_server_answers(url: str, timeout_s: float = 1.5) -> Optional[str]:
 def kokoro_installed() -> bool:
     import importlib.util
 
+    """Kokoro with PyTorch (the talk loop's own), or without it through ONNX Runtime (onnx_voice.py: an Intel Mac)."""
+    from . import onnx_voice
+
+    return kokoro_torch_installed() or onnx_voice.installed()
+
+
+def kokoro_torch_installed() -> bool:
+    import importlib.util
+
     return importlib.util.find_spec("kokoro") is not None and importlib.util.find_spec("torch") is not None
+
+
+def load_kokoro():
+    """The Kokoro voice that is installed here: `speak(text, voice) -> float32 audio at 24 kHz`."""
+    if kokoro_torch_installed():
+        from openamika_protocol.models import Voice
+
+        return Voice()
+    from .onnx_voice import OnnxVoice
+
+    return OnnxVoice()
 
 
 def choose_voice(wanted: str, voice_url: str) -> str:

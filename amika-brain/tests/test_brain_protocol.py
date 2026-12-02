@@ -126,7 +126,7 @@ def test_the_first_sentence_goes_out_while_the_rest_is_being_written(start, clie
 
 def test_a_newer_message_drops_the_turn_and_stops_the_model(start, clients, fake_ollama):
     fake_ollama.script = lambda body: ('[casual_neutral]"' + "word " * 300 + '"'
-                                       if body["messages"][-1]["content"] == "Tell me a story" else '[casual_smile]"Okay."')
+                                       if body["messages"][-1]["content"].endswith("Tell me a story") else '[casual_smile]"Okay."')
     fake_ollama.delay_s = 0.02
     brain, url, store = start(ollama_mind(fake_ollama))
     client = clients(url)
@@ -176,9 +176,10 @@ def test_her_memory_survives_a_restart_and_reaches_the_model(start, clients, fak
     assert [m["role"] for m in body["messages"]] == ["system", "user", "assistant", "user", "assistant", "user"]
     assert body["messages"][1]["content"] == "My name is Sam and my dog is called Max."
     assert body["messages"][2]["content"] == '[casual_happy]"Hi there."'  # her own words go back in her format
-    system = fake_ollama.system_of()
-    assert "[Context: Time 4pm]" in system and "What you remember about him:" in system and "His dog is called Max." in system
-    assert system.index("[Context: Time 4pm]") < system.index("What you remember about him:") < system.index("[HOW YOU WRITE")
+    newest = body["messages"][-1]["content"]
+    assert "[Context: Time 4pm]" in newest and "What you remember about him:" in newest and "His dog is called Max." in newest
+    assert newest.index("[Context: Time 4pm]") < newest.index("What you remember about him:") < newest.index("What's my dog's name?")
+    assert "Max" not in fake_ollama.system_of() and "Time 4pm" not in fake_ollama.system_of()
 
 
 def test_old_moments_come_back_when_they_fit_the_message(start, clients, fake_ollama):
@@ -189,8 +190,22 @@ def test_old_moments_come_back_when_they_fit_the_message(start, clients, fake_ol
         client.say(f"Filler number {index}.", f"f{index}")
     client.say("Remember that Appalachian trail last summer?", "t9")
     body = fake_ollama.chats[-1]
-    assert len(body["messages"]) == 1 + 2 * 2 + 1  # only the last two turns as history
-    assert "Diego" in fake_ollama.system_of() and "Diego" not in str(body["messages"][1:])
+    assert len(body["messages"]) <= 1 + 2 * 2 + 1  # at most the last two turns as history
+    assert "Diego" in body["messages"][-1]["content"] and "Diego" not in str(body["messages"][:-1])
+
+
+def test_the_history_window_drops_half_at_once_not_one_turn_each_time(start, clients, fake_ollama):
+    """A window that slides by one changes the start of the prompt every turn, and a CPU model reads it all again."""
+    brain, url, store = start(ollama_mind(fake_ollama), max_turns=6)
+    client = clients(url)
+    firsts = []
+    for index in range(16):
+        client.say(f"Line number {index}.", f"t{index}")
+        firsts.append(fake_ollama.chats[-1]["messages"][1]["content"])
+    sizes = [(len(body["messages"]) - 2) // 2 for body in fake_ollama.chats]
+    assert max(sizes) == 6 and sizes[:8] == [0, 1, 2, 3, 4, 5, 6, 3]
+    changes = sum(1 for a, b in zip(firsts[1:], firsts[2:]) if a != b)
+    assert changes <= 3  # the first turn she is given changed 3 times in 14 turns, not 8
 
 
 def test_a_note_makes_her_speak_first(start, clients):

@@ -38,6 +38,10 @@ def _port_free(host: str, port: int) -> bool:
             return False
 
 
+def _voice_requirements(settings: config.Settings) -> str:
+    return "requirements-voice.txt" if settings.tier.name != "Intel" else "requirements-voice-intel.txt"
+
+
 def check(settings: config.Settings, args: argparse.Namespace) -> dict[str, Any]:
     """What is ready. Every item: {ok, detail, fix?}. `ready` = she can answer (text); `voice`/`ears` say how."""
     from .voice import choose_voice, kokoro_installed, voice_server_answers
@@ -87,12 +91,12 @@ def check(settings: config.Settings, args: argparse.Namespace) -> dict[str, Any]
         items["voice"] = {"ok": True, "detail": "Kokoro (not her own voice); OpenAmika's voice server is not running on :8002"}
     else:
         items["voice"] = {"ok": False, "detail": "no voice: the Watch and iPhone will use the system voice",
-                          "fix": "pip install -r requirements-voice.txt (Kokoro), or install OpenAmika's voice server"}
+                          "fix": f"pip install -r {_voice_requirements(settings)} (Kokoro), or install OpenAmika's voice server"}
     if settings.ear == "none":
         items["ears"] = {"ok": False, "detail": "speech to text is switched off (ear: none): typed Talk only"}
     elif importlib.util.find_spec("faster_whisper") is None:
         items["ears"] = {"ok": False, "detail": "faster-whisper is not installed: typed Talk only",
-                         "fix": "pip install -r requirements-voice.txt"}
+                         "fix": f"pip install -r {_voice_requirements(settings)}"}
     else:
         items["ears"] = {"ok": True, "detail": f"faster-whisper {settings.ear}"}
     ports = {"brain": args.brain_port, "gateway": args.gateway_port}
@@ -148,10 +152,12 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
     services: dict[str, tuple[Any, int]] = {}
     if voice == "kokoro":
         try:
-            from openamika_protocol.models import AMIKA_VOICE, Voice
+            from openamika_protocol.models import AMIKA_VOICE
             from openamika_protocol.voice import VoiceServer
 
-            kokoro = Voice()
+            from .voice import load_kokoro
+
+            kokoro = load_kokoro()
             kokoro.speak("Ready.")  # the first call pays for warming up, not the first turn
             services["voice"] = (VoiceServer(kokoro, AMIKA_VOICE).app, args.voice_port)
         except Exception as exc:

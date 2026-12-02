@@ -33,7 +33,8 @@ Needs Python 3.12 and Ollama. (The mac-setup installer does these steps for you;
 cd amika-brain
 python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt                              # she can answer typed text
-.venv/bin/pip install -r requirements.txt -r requirements-voice.txt   # + ears, + the Kokoro voice
+.venv/bin/pip install -r requirements.txt -r requirements-voice.txt   # + ears, + the Kokoro voice (Apple Silicon)
+.venv/bin/pip install -r requirements.txt -r requirements-voice-intel.txt   # the same on an Intel Mac (no PyTorch)
 .venv/bin/python -m amika_brain --check
 ```
 
@@ -81,11 +82,41 @@ Picked from the Mac's memory, because macOS, her ears, her voice and the Bridge 
 | 16-18 GB | `qwen3:8b` | 8192 | B-hybrid |
 | 24 GB | `gemma3:12b` | 8192 | B-hybrid |
 | 32 GB and more | `gemma3:12b` | 8192 | B-hybrid; this Mac can run real OpenAmika (Option A) instead |
+| Intel Mac, any memory | `gemma3:4b` | 4096 | B-lite; see "Intel Mac" below |
 
 Set `model` to use another (any model Ollama has pulled). Requests go to Ollama's native `/api/chat` with `num_ctx`
 set (Ollama's default would silently cut her prompt), `keep_alive` 30 minutes, and thinking switched off for models
 that have it. The address must be this Mac (`127.0.0.1`, `localhost`): anything else is refused, and there is no
 OpenRouter or other paid client in the package.
+
+## Intel Mac
+
+On an Intel Mac, Ollama runs the model on the CPU only (Ollama's macOS page: "Apple M series (CPU and GPU support) or
+x86 (CPU only)"; it needs macOS 14 or newer). The graphics card is not used, so speed, not memory, decides the model.
+What amika-brain does about it:
+
+- **A 4B model whatever the memory** (`gemma3:4b`, context window 4096). The numbers that chose it are in
+  "Measured" below. Set `model` to try another.
+- **She reads her persona once, not on every turn.** Ollama keeps what it has already read as long as the beginning
+  of the prompt is the same. So the prompt is ordered by how often things change: her character and reply format
+  first (about 2,000 tokens, never changes), then the conversation, and last what is new: the time, where she is,
+  the Bridge's context line, what she remembers, and his message. A warm turn then reads only the previous reply and
+  the new message. The conversation window grows to 12 turns and then drops its older half at once (a window that
+  slides by one turn would change the beginning every time). `keep_alive` 30 minutes keeps the model and what it has
+  read in memory between turns; after 30 quiet minutes, or after the Mac slept, the next reply pays the full read
+  again.
+- **No idle fact-finding by the model** (`learn` is off on this tier): that second kind of request makes Ollama
+  throw away what it had read. Facts are still picked up by the rules (his name, people, pets, work, likes).
+- **Her ears and voice without PyTorch.** PyTorch's last macOS x86_64 build is 2.2.2 (PyPI), so
+  `requirements-voice.txt` cannot be installed. `requirements-voice-intel.txt` has faster-whisper (CTranslate2 4.9.1
+  has macOS x86_64 builds) and Kokoro-82M through ONNX Runtime 1.23.2, the last ONNX Runtime with a macOS x86_64
+  build (`amika_brain/onnx_voice.py`; the same model and voice as the PyTorch one, exported by onnx-community,
+  Apache-2.0, pinned by commit and SHA-256).
+- **Not her own voice.** OpenAmika's voice server (GPT-SoVITS) pins a PyTorch that has no Intel-Mac build. Running
+  her GPT-SoVITS voice through ONNX on an Intel Mac was not tried: not measured. Kokoro is the stock voice `af_heart`.
+
+`python -m amika_brain.measure --models gemma3:4b,qwen3:4b` times her on the machine it runs on (first word, tokens
+per second, her voice and ears) and prints the table; run it on your own Mac to know your own Mac.
 
 ## Her voice
 
@@ -162,10 +193,23 @@ is not measured.
   `python -m pytest amika-brain/tests -q` with the Bridge's `requirements-dev.txt` installed. CI runs them.
 - `NOTICE`: OpenAmika's MIT licence for the adapted persona, and the models' licences.
 
+## Measured
+
+With `python -m amika_brain.measure`. Each line is for the machine named in it, and none of them is the user's Mac.
+
+- Linux build machine (Intel Xeon 2.3 GHz, 4 logical CPUs, 15.7 GB; 2026-12-02), the PyTorch-free set of
+  `requirements-voice-intel.txt`: Kokoro through ONNX Runtime 1.23.2 makes speech in 0.21-0.24 of its length (6.1 s of
+  speech in 1.4 s) and loads in 2-6 s; faster-whisper small.en hears a 2.2 s clip in 1.05 s, base.en in 0.44 s, both
+  word for word; brain, gateway, ears and voice together start in 3.9 s and hold about 1 GB of memory. Her mind was
+  not measured there (no Ollama on that machine).
+- GitHub's Intel macOS runner (`macos-15-intel`, workflow "Intel Mac"): not measured yet.
+
 ## Not measured
 
-Built and tested on Linux. On a Mac, nothing has been run: not the install, Ollama with these models, speed, memory
-use, the launchd agent, Kokoro or faster-whisper on Apple Silicon, or OpenAmika's voice server beside it.
+Built and tested on Linux. On the user's own Mac, nothing has been run. On Apple Silicon nothing has been run at
+all: not the install, Ollama with these models, speed, memory use, Kokoro or faster-whisper, or OpenAmika's voice
+server beside it. The launchd agent has not been loaded on any Mac. For an Intel Mac, see "Measured" above: GitHub's
+Intel macOS runner is another machine than his.
 
 - The Ollama model tags and sizes in the table were not checked against Ollama's library (not reachable from the
   build machine). If `ollama pull` says a tag does not exist, set `model` to one that does.

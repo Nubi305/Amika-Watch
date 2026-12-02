@@ -14,7 +14,7 @@ command line. The mac-setup installer writes config.json (or the launchd plist's
 | ear                | AMIKA_BRAIN_EAR           | small.en (or base.en, none) |
 | user_name          | AMIKA_BRAIN_USER_NAME     | (none: "him")              |
 | city               | AMIKA_BRAIN_CITY          | (none: "his city")         |
-| learn              | AMIKA_BRAIN_LEARN         | true: the mind adds facts in idle moments (false: rules only) |
+| learn              | AMIKA_BRAIN_LEARN         | true on Apple Silicon: the mind adds facts in idle moments; false on an Intel Mac (rules only) |
 | (not in the file)  | AMIKA_BRAIN_HOME          | ~/Library/Application Support/AmikaBrain |
 """
 from __future__ import annotations
@@ -104,7 +104,7 @@ def load(env: Mapping[str, str] = os.environ, overrides: Optional[Mapping[str, A
                         voice=str(pick("voice", "auto")).lower(), voice_url=str(pick("voice_url", "http://127.0.0.1:8002")),
                         voice_character=str(pick("voice_character", "MekaHime_Amika")),
                         openamika_dir=str(pick("openamika_dir", "")), ear=str(pick("ear", "small.en")).lower(),
-                        user_name=str(pick("user_name", "")), city=str(pick("city", "")), learn=_truthy(pick("learn", True)),
+                        user_name=str(pick("user_name", "")), city=str(pick("city", "")), learn=_truthy(pick("learn", tier.learn)),
                         problems=problems)
     if settings.voice not in ("auto", "openamika", "kokoro", "none"):
         problems.append(f"voice {settings.voice!r} is not auto, openamika, kokoro or none; using auto")

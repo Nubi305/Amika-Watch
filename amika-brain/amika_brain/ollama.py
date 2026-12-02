@@ -82,9 +82,10 @@ class Ollama:
         """Ask Ollama to load the model now (a chat with no messages), so her first reply does not pay for it."""
         self._json("POST", "/api/chat", {"model": model, "messages": [], "keep_alive": keep_alive}, timeout_s=self.timeout_s)
 
-    def chat(self, body: dict, stop: Optional[threading.Event] = None) -> Iterator[str]:
+    def chat(self, body: dict, stop: Optional[threading.Event] = None, stats: Optional[dict] = None) -> Iterator[str]:
         """POST /api/chat with stream=true; yields the content as it comes. Setting `stop` closes the connection, which
-        makes Ollama stop generating (a newer message drops the turn). Raises MindError."""
+        makes Ollama stop generating (a newer message drops the turn). Raises MindError. `stats`, when given, receives
+        Ollama's own counts from the last line (prompt_eval_count, eval_count, the durations in nanoseconds)."""
         conn = http.client.HTTPConnection(self.host, self.port, timeout=self.timeout_s)
         finished = threading.Event()
 
@@ -123,6 +124,8 @@ class Ollama:
                     yield message["content"]
                 if data.get("done"):
                     done = True
+                    if stats is not None:
+                        stats.update({key: value for key, value in data.items() if isinstance(value, (int, float))})
                     break
             if not done and not (stop is not None and stop.is_set()):
                 raise MindError("Ollama stopped before the reply was finished")
@@ -173,14 +176,18 @@ class OllamaMind:
         return body
 
     def messages(self, history: list[tuple[str, str]], text: str, context: str) -> list[dict]:
-        messages = [{"role": "system", "content": self.persona.system_prompt(self.clock(), context)}]
+        """Ordered so that a model on a CPU reads as little as possible each turn: first what never changes (her
+        character and format), then the conversation so far, and only then what is new: this moment's context and his
+        message. Ollama keeps what it has already read while the beginning of the prompt stays the same."""
+        messages = [{"role": "system", "content": self.persona.stable_prompt()}]
         for user, amika in history:
             messages += [{"role": "user", "content": user}, {"role": "assistant", "content": amika}]
-        messages.append({"role": "user", "content": text})
+        messages.append({"role": "user", "content": self.persona.now_block(self.clock(), context) + "\n\n" + text})
         return messages
 
-    def stream(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event) -> Iterator[str]:
-        yield from self.ollama.chat(self.body(self.messages(history, text, context)), stop)
+    def stream(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,
+               stats: Optional[dict] = None) -> Iterator[str]:
+        yield from self.ollama.chat(self.body(self.messages(history, text, context)), stop, stats)
 
     def reply(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event) -> str:
         raw = "".join(self.stream(history, text, context, stop))

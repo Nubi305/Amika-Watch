@@ -64,6 +64,7 @@ class AmikaBrain(Brain):
         self.events = collections.deque(maxlen=200)  # type: ignore[assignment]  # a server that runs for weeks
         if not testing:
             self.seen = _Unkept()
+        self._window_first: Optional[Turn] = None  # the oldest turn the model is given (see _history_for)
         self.epoch = 0  # goes up at every wipe: work started before a wipe must not write after it
         self._to_learn: collections.deque[tuple[str, str]] = collections.deque(maxlen=5)
         self._learning: Optional[asyncio.Task] = None
@@ -143,6 +144,7 @@ class AmikaBrain(Brain):
         self._stop_learning()
         self._to_learn.clear()
         self.reset()
+        self._window_first = None
         self.seen.clear()
         return await asyncio.to_thread(self.store.wipe)
 
@@ -192,7 +194,15 @@ class AmikaBrain(Brain):
 
     # ------------------------------------------------------------------------------------------------ one turn
     def _history_for(self, turn: Turn) -> list[tuple[str, str]]:
-        kept = [t for t in self.history if t is not turn and t.protected and t.complete and t.reply][-self.max_turns:]
+        """The turns the model is given. Not a window that slides by one each turn: that would change the beginning of
+        the prompt every time, and a model on a CPU would read the whole conversation again for every reply. The window
+        grows to `max_turns`, then drops its older half at once."""
+        kept = [t for t in self.history if t is not turn and t.protected and t.complete and t.reply]
+        start = next((i for i, t in enumerate(kept) if t is self._window_first), None)
+        kept = kept[start:] if start is not None else kept[-self.max_turns:]
+        if len(kept) > self.max_turns:
+            kept = kept[-max(1, self.max_turns // 2):]
+        self._window_first = kept[0] if kept else None
         return [((NOTE_LEAD + t.text) if getattr(t, "kind", "talk") == "note" else t.text, getattr(t, "raw", t.reply))
                 for t in kept]
 

@@ -54,8 +54,26 @@ def test_the_request_is_native_chat_with_context_window_and_keep_alive(fake_olla
     assert "think" not in body and "format" not in body  # this model cannot think: the switch is not sent
     roles = [m["role"] for m in body["messages"]]
     assert roles == ["system", "user", "assistant", "user"]
-    assert "Sakurai Mika" in body["messages"][0]["content"] and "[Context: Time 3pm]" in body["messages"][0]["content"]
-    assert body["messages"][2]["content"] == '[casual_smile]"Sam. Got it."' and body["messages"][3]["content"] == "What's my name?"
+    system, last = body["messages"][0]["content"], body["messages"][3]["content"]
+    assert "Sakurai Mika" in system and '[register_emotion]"one or two short spoken sentences"' in system
+    assert body["messages"][2]["content"] == '[casual_smile]"Sam. Got it."'
+    assert last.endswith("\n\nWhat's my name?") and "[Context: Time 3pm]" in last and "It is Monday, 15:00." in last
+
+
+def test_what_never_changes_comes_first_so_a_cpu_reads_it_once(fake_ollama):
+    """Ollama keeps what it has read while the beginning of the prompt is unchanged: nothing that changes from turn
+    to turn (the time, the context, her memory) may come before the conversation."""
+    clock = [datetime(2026, 11, 30, 15, 0)]
+    mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona(user_name="Sam", city="Miami"), clock=lambda: clock[0])
+    mind.reply([], "Hi", "[Context: Time 3pm]\n\nWhat you remember about him:\n- His name is Sam.", threading.Event())
+    clock[0] = datetime(2026, 12, 1, 23, 30)  # another day, another scene, another context
+    mind.reply([("Hi", '[casual_happy]"Hi there."')], "Still up?", "[Context: Time 11pm, heart rate 58]", threading.Event())
+    first, second = (body["messages"] for body in fake_ollama.chats)
+    assert first[0] == second[0] and first[0]["role"] == "system"
+    for volatile in ("15:00", "Monday", "Time 3pm", "His name is Sam"):
+        assert volatile not in first[0]["content"]
+    assert second[1] == {"role": "user", "content": "Hi"}  # his earlier words as he said them, without that moment's context
+    assert "Time 11pm" in second[-1]["content"] and "23:30" in second[-1]["content"] and "Time 3pm" not in str(second)
 
 
 def test_thinking_is_switched_off_for_a_model_that_can_think(fake_ollama):
@@ -131,7 +149,8 @@ def test_facts_are_asked_in_json_mode(fake_ollama):
 @pytest.mark.parametrize("gb, machine, tier, route", [
     (8, "arm64", "8 GB", "B-lite"), (16, "arm64", "16 GB", "B-hybrid"), (18, "arm64", "16 GB", "B-hybrid"),
     (24, "arm64", "24 GB", "B-hybrid"), (32, "arm64", "32 GB+", "B-hybrid"), (64, "arm64", "32 GB+", "B-hybrid"),
-    (None, "arm64", "8 GB", "B-lite"), (16, "x86_64", "16 GB", "B-lite"), (36, "arm64", "32 GB+", "B-hybrid"),
+    (None, "arm64", "8 GB", "B-lite"), (16, "x86_64", "Intel", "B-lite"), (36, "arm64", "32 GB+", "B-hybrid"),
+    (32, "x86_64", "Intel", "B-lite"), (None, "x86_64", "Intel", "B-lite"),
 ])
 def test_the_model_is_picked_from_the_macs_memory(gb, machine, tier, route):
     picked = tier_for(gb, machine)
@@ -143,4 +162,6 @@ def test_tiers_follow_the_study():
     assert sizes == {"8 GB": "gemma3:4b", "16 GB": "qwen3:8b", "24 GB": "gemma3:12b", "32 GB+": "gemma3:12b"}
     assert "real OpenAmika" in TIERS[3].note and "Option A" in TIERS[3].note
     assert TIERS[0].num_ctx == 4096 and all(t.num_ctx == 8192 for t in TIERS[1:])
-    assert "Intel-Mac" in tier_for(16, "x86_64").note
+    intel = tier_for(16, "x86_64")
+    assert (intel.model, intel.num_ctx, intel.learn) == ("gemma3:4b", 4096, False) and "CPU only" in intel.note
+    assert all(t.learn for t in TIERS)

@@ -1,0 +1,35 @@
+# amika-brain's own tests (Amika's brain on a Mac, amika-brain/): protocol, memory, persona format, Delete All, the
+# measuring tool, and the Bridge's live client against it. A stub mind and a fake Ollama server; no models, Ubuntu
+# only. Its own workflow so that a change to amika-brain never touches ci.yml (a change there starts the macOS jobs).
+name: amika-brain
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - "amika-brain/**"
+      - "testkit/openamika_standin/**"
+      - "amika-watch-bridge/bridge/**"
+      - "amika-watch-bridge/requirements*.txt"
+      - ".github/workflows/amika-brain.yml"
+      - ".github/workflows/intel-mac.yml"
+      - ".github/scripts/test_intel_mac_workflow.py"
+  workflow_dispatch:
+
+concurrency:
+  group: amika-brain-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: amika-watch-bridge/requirements-dev.txt
+      - run: pip install -r amika-watch-bridge/requirements-dev.txt
+      - run: python -m pytest amika-brain/tests -q -p no:cacheprovider
+      - run: python -m pytest .github/scripts/test_intel_mac_workflow.py -q -p no:cacheprovider

@@ -72,12 +72,28 @@ class Persona:
                 f"{self.scenes['scene'][key]}")
 
     def system_prompt(self, now: datetime, context: str = "", user_name: Optional[str] = None) -> str:
-        """The whole system message for one turn. `context`: the Bridge's context line and what she remembers."""
+        """Everything in one system message: her character, this moment, the context, the format. (The Ollama mind
+        does not use this: it keeps the part that never changes apart from the part that does, see `stable_prompt`.)"""
         parts = [self.character, "[RIGHT NOW]\n" + self.moment(now)]
         if context.strip():
             parts.append(context.strip())
         parts.append(self.format)
         return self._fill("\n\n".join(parts), user_name)
+
+    def stable_prompt(self, user_name: Optional[str] = None) -> str:
+        """Her character and her reply format: the same text on every turn. A model on a CPU reads about 2,000 tokens
+        of it once and keeps them (Ollama reuses the part of a prompt that did not change); anything that changes
+        from turn to turn would make it read everything after that point again."""
+        return self._fill(self.character + "\n\n" + self.format, user_name)
+
+    def now_block(self, now: datetime, context: str = "", user_name: Optional[str] = None) -> str:
+        """What changes from turn to turn: the time, where she is, the Bridge's context line, what she remembers.
+        It goes in front of his newest message, after everything the model has already read."""
+        parts = ["[Context for this moment; you simply know it, he did not say it]", self.moment(now)]
+        if context.strip():
+            parts.append(context.strip())
+        parts.append("[End of context]")
+        return self._fill("\n".join(parts), user_name)
 
     def simple(self) -> dict:
         """The shape of OpenAmika's GET /api/build_f/persona/simple that the Bridge reads for Lite Amika's summary
