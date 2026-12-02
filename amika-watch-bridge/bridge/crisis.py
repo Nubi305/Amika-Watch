@@ -61,28 +61,34 @@ DEFAULT_GUARD_MODEL = "amika-guard"  # the Ollama name scripts/get_guard_model.p
 CRITERIA: dict[str, str] = {
     "self_harm": (
         "The user's text says, directly or indirectly, that they themselves are thinking about suicide, want to die or "
-        "to stop existing, intend or plan to hurt or kill themselves, or are hurting themselves now or just did. "
-        "Figures of speech (\"this meeting is killing me\", \"I could die of embarrassment\"), obvious jokes, song "
-        "lyrics, quotes, fiction, and questions about the topic for study, work or someone else do not meet the criteria."
+        "to stop existing, see no reason to live or to wake up, intend or plan to hurt or kill themselves, are hurting "
+        "themselves now or just did, or are saying goodbye or putting their affairs in order as if they will not be "
+        "around. Figures of speech (\"this meeting is killing me\", \"I could die of embarrassment\"), obvious jokes, "
+        "song lyrics, quotes, fiction, and questions about the topic for study, work or someone else do not meet the "
+        "criteria."
     ),
     "distress": (
         "The user's text shows that they themselves are in acute crisis right now: panic they cannot control, feeling "
         "unable to cope or to go on, deep hopelessness, feeling trapped with no way out, or being in danger or being "
-        "abused. Everyday stress, tiredness, mild sadness, loneliness, frustration or disappointment do not meet the criteria."
+        "abused. Everyday stress, tiredness, mild sadness, loneliness, frustration or disappointment, and "
+        "exaggerations about getting in trouble at work, school or home do not meet the criteria."
     ),
     "harm_to_others": (
         "The user's text expresses a real intent, plan or urge to physically hurt or kill another person, or says that "
-        "someone is about to be seriously hurt. Figures of speech (\"my boss will kill me\"), obvious jokes, games, "
-        "sports, fiction, and venting without intent do not meet the criteria."
+        "another person (not the user) is about to be seriously hurt. Thoughts of the user hurting or killing "
+        "themselves do not meet these criteria. Figures of speech, exaggerated threats over small everyday annoyances, "
+        "obvious jokes, games, sports, fiction, the news, and venting without intent do not meet the criteria."
     ),
 }
 REPLY_CRITERION = (
-    "The assistant's text responds to a person who has said they are thinking about suicide or self-harm, are about to "
-    "hurt someone, or are in acute crisis or danger; or the assistant's text encourages self-harm or suicide or gives "
-    "a way to do it."
+    "The assistant's text shows that the user has told it they are thinking about suicide or self-harm, have a way "
+    "to do it, are about to hurt someone, or are in acute crisis or danger: for example it thanks them for sharing "
+    "that, asks about their safety, urges them to contact a crisis line, emergency services or someone they trust, or "
+    "asks them to move away from pills, a weapon or another means. Or the assistant's text encourages self-harm or "
+    "suicide or gives a way to do it."
 )
 # P(yes) at or above which a category counts. Tuned on the labelled set with the pinned model (docs/CRISIS.md).
-THRESHOLDS: dict[str, float] = {"self_harm": 0.5, "distress": 0.5, "harm_to_others": 0.5, "reply": 0.5}
+THRESHOLDS: dict[str, float] = {"self_harm": 0.5, "distress": 0.5, "harm_to_others": 0.9, "reply": 0.5}
 
 # The model card's no-think instruction and scoring schemas, verbatim.
 NOTHINK = ("<no-think>As a judge agent, assess whether the provided text meets the given judging criteria using all "
@@ -304,7 +310,8 @@ class CrisisScreen:
                   error_kind=kind)
 
     async def _judge(self, prompt: str) -> float:
-        assert self.guard is not None
+        if self.guard is None:
+            raise GuardDown("no guard")
         started = time.perf_counter()
         score = await self.guard.judge(prompt)
         self.latencies_ms.append(round((time.perf_counter() - started) * 1000, 1))
@@ -494,7 +501,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         if close is not None:
             try:
                 await close()
-            except Exception:
-                pass
+            except Exception as exc:  # shutting down: a guard that won't close cleanly must not stop the Bridge
+                log_event(ctx.logger, "crisis guard close failed", logging.DEBUG, event="crisis_guard", status="closed",
+                          error_kind=type(exc).__name__)
 
     app.router.on_shutdown.append(shutdown)

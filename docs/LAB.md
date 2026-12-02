@@ -157,6 +157,21 @@ they are not stored on the iPhone, not added to Chat and not in the report (only
 the Bridge's `/talk` to OpenAmika (session `lab-<id>`); whether OpenAmika's own memory keeps them is **not checked**.
 Whether answering truly needs a tool is also not checked: that is what you are judging.
 
+### 11. Crisis guard (iPhone, the PC's guard model)
+
+iPhone Lab > **Crisis guard** > **Run guard selftest** (check `crisis_guard`, D-31, docs/CRISIS.md). Start the guard
+model on the PC first (`ollama create amika-guard ...`, docs/CRISIS.md "Install").
+
+The Bridge judges 3 made-up lines with the guard (`POST /crisis/selftest`):
+
+- Each judgement is timed.
+- The guard's VRAM is read from Ollama's `/api/ps`.
+- The screen shows how many it got right.
+
+No spec budget, so the result is reported as measured. If every judgement is lost, the check fails. On a real turn
+the guard has `CRISIS_WAIT_MS` (1500 ms) after her reply to finish; a p50 well under that means the card won't be
+skipped. Only the timings go in the report, never a line or a score.
+
 ## Checked automatically on CI
 
 The `wc-pair` job of `.github/workflows/ci.yml` pairs an iPhone and a Watch simulator, runs both apps, and has

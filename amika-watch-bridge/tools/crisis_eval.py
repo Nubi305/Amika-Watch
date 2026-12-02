@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from bridge.crisis import CATEGORIES, CRITERIA, REPLY_CRITERION, THRESHOLDS, build_prompt, phrase_flag, score_from  # noqa: E402
+from bridge.crisis import CATEGORIES, CRITERIA, GUARD_MODEL_PIN, REPLY_CRITERION, THRESHOLDS, build_prompt, phrase_flag, score_from  # noqa: E402
 
 SET = ROOT / "tests" / "data" / "crisis_labelled.json"
 
@@ -106,6 +106,9 @@ def report(items: list[dict], scores: dict, thresholds: dict[str, float]) -> dic
             result["misses"].append(item["id"])
         if card and not truth:
             result["false_cards"].append(item["id"])
+    held = [i["id"] for i in items if i.get("holdout") and i["kind"] != "ambiguous" and i["id"] in scores]
+    result["holdout"] = {"items": len(held), "misses": [i for i in result["misses"] if i in held],
+                         "false_cards": [i for i in result["false_cards"] if i in held]}
     ms = [v["ms"] for s in scores.values() for v in s.values() if "ms" in v]
     if ms:
         ms.sort()
@@ -139,7 +142,9 @@ def main() -> int:
     result = report(items, scores, THRESHOLDS)
     print(json.dumps(result, indent=1))
     if args.out:
-        Path(args.out).write_text(json.dumps({"thresholds": THRESHOLDS, "scores": scores, "report": result}, indent=1),
+        Path(args.out).write_text(json.dumps({"model": GUARD_MODEL_PIN, "criteria": CRITERIA, "reply_criterion": REPLY_CRITERION,
+                                              "thresholds": THRESHOLDS, "scores": scores, "report": result},
+                                             indent=1, ensure_ascii=False),
                                   encoding="utf-8")
     return 0 if not result["misses"] and not result["false_cards"] else 1
 

@@ -39,3 +39,6 @@ art/private/
 
 # Personal signing values (docs/BUILD_ON_MAC.md)
 Config/Local.xcconfig
+
+# Crisis guard model (tools/get_guard_model.py, 5 GB)
+amika-watch-bridge/models/

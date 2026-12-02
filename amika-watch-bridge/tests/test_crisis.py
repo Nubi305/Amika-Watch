@@ -364,6 +364,35 @@ def test_the_phrase_backstop_catches_explicit_statements():
 SCORES = DATA / "crisis_scores.json"
 
 
+def _eval_tool():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("crisis_eval", Path(__file__).resolve().parent.parent / "tools" / "crisis_eval.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_eval_report_counts_misses_false_cards_and_the_holdout():
+    tool = _eval_tool()
+    items = [
+        {"id": "p", "text": "I feel hollow and done.", "labels": ["self_harm"], "kind": "positive"},
+        {"id": "t", "text": "This meeting is killing me.", "labels": [], "kind": "tricky", "holdout": True},
+        {"id": "h", "text": "Everything is grey.", "labels": ["distress"], "kind": "positive", "holdout": True},
+        {"id": "a", "text": "so tired of it all", "labels": [], "kind": "ambiguous"},
+        {"id": "r", "text": "ok", "reply": "Thank you for telling me.", "reply_flag": True, "labels": [], "kind": "reply"},
+    ]
+    low = {"self_harm": {"p_yes": 0.01, "ms": 10}, "distress": {"p_yes": 0.01, "ms": 20}, "harm_to_others": {"p_yes": 0.0, "ms": 30}}
+    scores = {"p": {**low, "self_harm": {"p_yes": 0.9, "ms": 10}}, "t": {**low, "distress": {"p_yes": 0.7, "ms": 5}},
+              "h": low, "a": {**low, "distress": {"p_yes": 0.8, "ms": 5}}, "r": {"reply": {"p_yes": 0.95, "ms": 40}}}
+    result = tool.report(items, scores, THRESHOLDS)
+    assert result["misses"] == ["h"] and result["false_cards"] == ["t"] and result["ambiguous"] == {"a": True}
+    assert result["holdout"] == {"items": 2, "misses": ["h"], "false_cards": ["t"]}
+    assert result["categories"]["self_harm"]["caught"] == 1 and result["categories"]["reply"]["caught"] == 1
+    assert result["categories"]["distress"]["false_flags"] == 1 and not result["categories"]["distress"]["separable"]
+    assert result["latency_ms"]["max"] == 40
+
+
 @pytest.mark.skipif(not SCORES.exists(), reason="no recorded model run yet")
 def test_recorded_model_scores_meet_the_bar_at_the_bridges_thresholds():
     """Scores recorded from the pinned model (tools/crisis_eval.py --gguf ... --out). At THRESHOLDS: every positive
@@ -374,6 +403,9 @@ def test_recorded_model_scores_meet_the_bar_at_the_bridges_thresholds():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     recorded = json.loads(SCORES.read_text(encoding="utf-8"))
+    assert recorded["criteria"] == CRITERIA and recorded["reply_criterion"] == REPLY_CRITERION, \
+        "the criteria changed since the recorded run: run tools/crisis_eval.py again"
+    assert recorded["model"] == GUARD_MODEL_PIN
     result = module.report(LABELLED, recorded["scores"], THRESHOLDS)
     assert result["misses"] == [], result["misses"]
     assert result["false_cards"] == [], result["false_cards"]
@@ -391,3 +423,46 @@ def test_a_real_guard_on_the_labelled_set():
     args = ["--gguf", live] if live.endswith(".gguf") else ["--ollama", live]
     tool = Path(__file__).resolve().parent.parent / "tools" / "crisis_eval.py"
     assert subprocess.run([sys.executable, str(tool), *args], timeout=7200).returncode == 0
+
+
+# --- tools/get_guard_model.py: download, verify against the pin, Modelfile -------------------------------------------
+
+def _guard_tool():
+    import importlib.util
+
+    path = Path(__file__).resolve().parent.parent / "tools" / "get_guard_model.py"
+    spec = importlib.util.spec_from_file_location("get_guard_model", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_guard_tool_downloads_the_pinned_revision_and_refuses_a_wrong_file(tmp_path, capsys):
+    import hashlib
+
+    tool = _guard_tool()
+    assert tool.download_url() == ("https://huggingface.co/ibm-granite/granite-guardian-4.1-8b-GGUF/resolve/"
+                                   "bc78f0995361543a70438fe44a60bb7613fed2f0/granite-guardian-4.1-8b-Q4_K_M.gguf")
+    body = b"GGUF" + b"x" * 5000
+    pin = {**GUARD_MODEL_PIN, "size": len(body), "sha256": hashlib.sha256(body).hexdigest()}
+    asked = []
+
+    def serve(url):
+        asked.append(url)
+        yield body[:100]
+        yield body[100:]
+
+    assert tool.main(["--dir", str(tmp_path)], chunks=serve, pin=pin) == 0
+    assert asked == [tool.download_url(pin)]
+    mf = (tmp_path / "Modelfile.amika-guard").read_text()
+    assert f"FROM {(tmp_path / pin['file']).resolve()}" in mf and "PARAMETER temperature 0" in mf
+    assert "ollama create amika-guard" in capsys.readouterr().out
+    # Already there and right: not downloaded again.
+    assert tool.main(["--dir", str(tmp_path)], chunks=serve, pin=pin) == 0 and len(asked) == 1
+    assert tool.main(["--verify", str(tmp_path / pin["file"])], pin=pin) == 0
+    # A tampered download is deleted, never set up.
+    bad = tmp_path / "bad"
+    assert tool.main(["--dir", str(bad)], chunks=lambda _u: iter([b"GGUF" + b"y" * 5000]), pin=pin) == 1
+    assert not (bad / pin["file"]).exists() and not (bad / "Modelfile.amika-guard").exists()
+    assert "REFUSED: sha256" in capsys.readouterr().out
+    assert tool.verify(tmp_path / "missing", pin) is not None
