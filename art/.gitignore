@@ -1,0 +1,8 @@
+# The reference photo and every generated image stay on the machine that made them.
+# The repository is public: no faces of real people go into it.
+private/
+out/
+*.png
+*.jpg
+*.jpeg
+*.webp
