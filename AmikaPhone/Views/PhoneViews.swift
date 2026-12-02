@@ -29,7 +29,7 @@ struct PhoneRootView: View {
 /// Screen 1 (spec 4.2). Live2D comes in M4 (renderer chosen then, spec 12); until then a placeholder stage.
 struct HomeView: View {
     @Bindable var model: PhoneModel
-    @Environment(\.amikaPalette) private var palette
+    @Environment(\.amikaPalette) var palette
 
     var body: some View {
         let colors = palette.colors
@@ -126,7 +126,7 @@ struct ChatView: View {
 /// Screen 3 (spec 4.2, 16.6): 50 items, search, pull to refresh, reply with suggested reply chip.
 struct PhoneDigestView: View {
     @Bindable var model: PhoneModel
-    @Environment(\.amikaPalette) private var palette
+    @Environment(\.amikaPalette) var palette
 
     var body: some View {
         NavigationStack {
@@ -166,7 +166,7 @@ struct PhoneDigestView: View {
 /// One digest row: who, when, what, and the status chip (colour + word + icon, spec 16.9).
 struct PhoneDigestRow: View {
     let item: DigestItem
-    @Environment(\.amikaPalette) private var palette
+    @Environment(\.amikaPalette) var palette
 
     var body: some View {
         let colors = palette.colors
@@ -218,7 +218,7 @@ struct PhoneThreadView: View {
 /// Screen 4 (spec 4.2, 19.3): last description, Look Now, and the log proving no photo is kept.
 struct CameraView: View {
     @Bindable var model: PhoneModel
-    @Environment(\.amikaPalette) private var palette
+    @Environment(\.amikaPalette) var palette
     @State private var looking = false
     @State private var answer = ""
 
@@ -269,7 +269,7 @@ struct CameraView: View {
 /// Screen 5 (spec 4.2): Bridge connection + every setting, synced to the Watch.
 struct PhoneSettingsView: View {
     @Bindable var model: PhoneModel
-    @AppStorage("amikaTheme") private var theme = AmikaTheme.pink.rawValue
+    @AppStorage("amikaTheme") var theme = AmikaTheme.pink.rawValue
 
     var body: some View {
         NavigationStack {

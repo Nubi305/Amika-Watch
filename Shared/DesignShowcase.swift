@@ -89,12 +89,13 @@ struct DesignShowcase: View {
     }
 
     private var swatches: some View {
-        let entries: [(String, RGB)] = [("Text", palette.text), ("Secondary", palette.textSecondary),
-                                        ("Accent", palette.accentText), ("Danger", palette.danger),
-                                        ("Warning", palette.warning), ("Success", palette.success)]
+        let entries: [Swatch] = [Swatch(name: "Text", rgb: palette.text), Swatch(name: "Secondary", rgb: palette.textSecondary),
+                                 Swatch(name: "Accent", rgb: palette.accentText), Swatch(name: "Danger", rgb: palette.danger),
+                                 Swatch(name: "Warning", rgb: palette.warning), Swatch(name: "Success", rgb: palette.success)]
         return LazyVGrid(columns: [GridItem(.adaptive(minimum: amikaOnWatch ? 70 : 100), spacing: AmikaSpacing.s)],
                          alignment: .leading, spacing: AmikaSpacing.s) {
-            ForEach(entries, id: \.0) { name, rgb in
+            ForEach(entries, id: \.name) { swatch in
+                let name = swatch.name, rgb = swatch.rgb
                 VStack(alignment: .leading, spacing: AmikaSpacing.xxs) {
                     Text(name).amikaFont(AmikaType.chip).foregroundStyle(Color(rgb))
                     Text(String(format: "%.1f:1", Contrast.ratio(rgb, palette.background)))
@@ -107,6 +108,11 @@ struct DesignShowcase: View {
             }
         }
     }
+}
+
+private struct Swatch {
+    let name: String
+    let rgb: RGB
 }
 
 #Preview("Showcase") {
