@@ -238,6 +238,26 @@ final class WatchViewModel {
         look = .failed(text)
     }
 
+    /// Resilience: the iPhone's refresh found the inbox unchanged (digest_current). The digest held here counts as
+    /// fresh again, so the next hourly line still names who waits; a Watch holding another digest (or none) asks
+    /// for it, once per id (AmikaCore DigestConfirmation and its 08:00 -> 09:00 test).
+    func digestConfirmed(digestId: String) {
+        switch DigestConfirmation.decide(confirmedId: digestId, heldId: digest?.digestId, askedFor: askedForDigestId) {
+        case .confirmed:
+            digestUpdatedAt = Date()
+            saveCache()
+            publishPet()
+            Task { await HourlyScheduler.shared.replan() }
+        case .ask:
+            askedForDigestId = digestId
+            connectivity.sendOrQueue(.digestRequest(id: UUID().uuidString, timestamp: now))
+        case .wait:
+            break
+        }
+    }
+
+    private var askedForDigestId: String?
+
     /// Resilience: the one status line for the link. A nil clears the banner only if it still shows `old`.
     func setLinkBanner(_ text: String?, replacing old: String?) {
         if let text { banner = text } else if banner == old { banner = nil }

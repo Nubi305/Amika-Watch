@@ -125,7 +125,7 @@ final class PhoneModel {
         await flushIdeas()  // Quick Ideas that waited for the Bridge
     }
 
-    func refreshDigest(force: Bool = false) async {
+    func refreshDigest(force: Bool = false, watchAsked: Bool = false) async {
         // Spec 21.4 / 16.3: on cellular or in Low Power an automatic fetch runs once an hour; a tap always goes.
         guard PhoneResilience.shared.allowsDigestFetch(userAsked: force) else { return }
         do {
@@ -138,7 +138,16 @@ final class PhoneModel {
                 publishPet()
                 connectivity.pushDigest(DigestPush(id: UUID().uuidString, digest: fresh, timestamp: Date().timeIntervalSince1970))
             case .notModified:
-                break
+                // Resilience (day-in-life finding): nothing new to push, but the Watch must hear that its digest is
+                // still current, or its hourly line stops naming who waits 75 minutes after the last push. A
+                // digest_current is about 100 bytes; the whole digest goes again only when the Watch asked for it.
+                guard let digest else { break }
+                let stamp = Date().timeIntervalSince1970
+                if watchAsked {
+                    connectivity.pushDigest(DigestPush(id: UUID().uuidString, digest: digest, timestamp: stamp))
+                } else {
+                    connectivity.sendResilience(.digestCurrent(DigestCurrent(digestId: digest.digestId, timestamp: stamp)))
+                }
             }
         } catch let error as BridgeError {
             digestError = error.userMessage
@@ -240,7 +249,7 @@ final class PhoneModel {
             petCancelled()
         case .digestRequest:
             PhoneResilience.shared.userAskedForDigest()  // the Watch's refresh is the user's tap
-            Task { await refreshDigest() }
+            Task { await refreshDigest(watchAsked: true) }
         case .replyRequest(let ask):
             Task {
                 let item = DigestItem(id: ask.threadId, senderName: "", senderEmail: "", subject: "", snippet: "", urgency: .needsReply,

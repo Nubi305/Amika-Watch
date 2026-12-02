@@ -156,4 +156,18 @@ struct ResilienceAuditTests {
         #expect(client.contains("blocksPlainHTTP"))
         #expect(client.contains("PublicWiFi.warning"))
     }
+
+    @Test func anUnchangedDigestIsConfirmedToTheWatch() throws {
+        // Day-in-life finding: a 304 must still reach the Watch (digest_current), and the Watch must act on it.
+        let phone = try Self.source("AmikaPhone/Models/PhoneModel.swift")
+        let refresh = try Self.body(of: "func refreshDigest(", in: phone)
+        let notModified = try #require(refresh.components(separatedBy: "case .notModified:").dropFirst().first)
+        #expect(notModified.contains(".digestCurrent(DigestCurrent("))
+        #expect(notModified.contains("pushDigest("), "the Watch's own request is answered with the digest itself")
+        #expect(try Self.source("AmikaWatch/Services/WatchResilience.swift").contains("digestConfirmed(digestId:"))
+        let watch = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
+        let confirmed = try Self.body(of: "func digestConfirmed(", in: watch)
+        #expect(confirmed.contains("DigestConfirmation.decide(") && confirmed.contains("digestUpdatedAt = Date()"))
+        #expect(confirmed.contains("HourlyScheduler.shared.replan()"))
+    }
 }

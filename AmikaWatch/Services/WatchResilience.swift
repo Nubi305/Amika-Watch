@@ -35,9 +35,15 @@ final class WatchResilience {
         launchedOnce()
         let connectivity = WatchConnectivityManager.shared
         connectivity.onResilience = { [weak self] wire in
-            guard case .phoneLink(let report) = wire else { return }
-            self?.phone = report
-            self?.linkChanged()
+            switch wire {
+            case .phoneLink(let report):
+                self?.phone = report
+                self?.linkChanged()
+            case .digestCurrent(let current):
+                self?.model?.digestConfirmed(digestId: current.digestId)
+            case .crashReport:
+                break  // Watch -> iPhone only
+            }
         }
         connectivity.onRetrySent = { [weak self] message in
             if case .lookRequest(let ask) = message { self?.model?.lookRetried(id: ask.id) }

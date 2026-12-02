@@ -164,7 +164,10 @@ public enum ResilienceWire: Sendable, Equatable {
     case phoneLink(PhoneLinkReport)
     /// Watch -> iPhone: "Send report" after a crash; the iPhone posts it to the Bridge's /feedback.
     case crashReport(CrashReport)
+    /// iPhone -> Watch: the Bridge answered "not modified": the digest with this id is still the current one.
+    case digestCurrent(DigestCurrent)
 
+    public static let digestCurrentType = "digest_current"
     public static let phoneLinkType = "phone_link"
     public static let crashReportType = "crash_report"
 
@@ -178,6 +181,9 @@ public enum ResilienceWire: Sendable, Equatable {
         case .crashReport(let r):
             return ["type": Self.crashReportType, "protocol_version": wcProtocolVersion, "timestamp": r.at, "app": r.app,
                     "version": r.version, "build": r.build, "os": r.os]
+        case .digestCurrent(let c):
+            return ["type": Self.digestCurrentType, "protocol_version": wcProtocolVersion, "timestamp": c.timestamp,
+                    "digest_id": c.digestId]
         }
     }
 
@@ -194,9 +200,40 @@ public enum ResilienceWire: Sendable, Equatable {
             self = .crashReport(CrashReport(app: r.string("app") ?? "", version: r.string("version") ?? "",
                                             build: r.string("build") ?? "", os: r.string("os") ?? "",
                                             at: r.double("timestamp") ?? 0))
+        case Self.digestCurrentType:
+            guard let id = r.string("digest_id"), !id.isEmpty else { return nil }
+            self = .digestCurrent(DigestCurrent(digestId: id, timestamp: r.double("timestamp") ?? 0))
         default:
             return nil
         }
+    }
+}
+
+/// The iPhone's refresh found the inbox unchanged (HTTP 304): nothing new to push, but the Watch must know its digest
+/// is still current, or its hourly line stops naming who waits once the last push is 75 minutes old
+/// (ComplicationTimeline.staleAfter) although nothing changed. About 100 bytes instead of the whole digest again.
+public struct DigestCurrent: Sendable, Equatable {
+    public var digestId: String
+    public var timestamp: TimeInterval
+
+    public init(digestId: String, timestamp: TimeInterval) {
+        self.digestId = digestId
+        self.timestamp = timestamp
+    }
+}
+
+/// What the Watch does with a `digest_current`.
+public enum DigestConfirmation: Sendable, Equatable {
+    /// It holds that digest: its age starts again from now.
+    case confirmed
+    /// It holds another digest or none (a push was lost, Delete All, a new install): ask for the digest, once per id.
+    case ask
+    /// Already asked for this id: wait for the answer.
+    case wait
+
+    public static func decide(confirmedId: String, heldId: String?, askedFor: String?) -> DigestConfirmation {
+        if heldId == confirmedId { return .confirmed }
+        return askedFor == confirmedId ? .wait : .ask
     }
 }
 

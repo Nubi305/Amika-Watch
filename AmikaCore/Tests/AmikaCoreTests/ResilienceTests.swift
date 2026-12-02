@@ -550,3 +550,54 @@ struct CrashMarkerTests {
         #expect(outbox.reports.count == 4)
     }
 }
+
+@Suite("Resilience: an unchanged digest stays current on the Watch (day-in-life finding)")
+struct DigestCurrentTests {
+    static var cal: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "America/New_York")!
+        return c
+    }
+
+    static func at(_ hour: Int, _ minute: Int) -> Date {
+        cal.date(from: DateComponents(year: 2026, month: 12, day: 2, hour: hour, minute: minute))!
+    }
+
+    static let summary = "You have 1 that needs you: Sarah about dinner"
+
+    /// The 9am line as the Watch plans it at 08:31, with the digest's age counted from `receivedAt`.
+    static func nineOClockLine(receivedAt: Date) throws -> String {
+        let digest = HourlyDigestInfo(summary: summary, needsReplyCount: 1, receivedAt: receivedAt)
+        let slots = HourlyNotificationPlan.plan(after: at(8, 31), hours: 1, calendar: cal, clock: .twelve, settings: AmikaSettings(),
+                                                mute: nil, digest: digest)
+        return try #require(slots.first?.notification).body
+    }
+
+    @Test func eightToNineWithAnUnchangedInbox() throws {
+        // The digest was pushed at 07:30; the 08:00 line named Sarah. Every refresh since was a 304: no new push.
+        let pushed = Self.at(7, 30)
+        // Before the fix the Watch counted the digest's age from that push: at 09:00 it is 90 minutes old.
+        #expect(try Self.nineOClockLine(receivedAt: pushed) == "It's 9am. Tap for your digest.")
+        // Now the 08:30 refresh's 304 reaches the Watch as digest_current for the digest it holds...
+        #expect(DigestConfirmation.decide(confirmedId: "d1", heldId: "d1", askedFor: nil) == .confirmed)
+        // ...so its age starts again at 08:30, and the 09:00 line still names who waits.
+        #expect(try Self.nineOClockLine(receivedAt: Self.at(8, 30)) == "It's 9am. \(Self.summary)")
+    }
+
+    @Test func aWatchHoldingAnotherDigestAsksOnce() {
+        #expect(DigestConfirmation.decide(confirmedId: "d2", heldId: "d1", askedFor: nil) == .ask)
+        #expect(DigestConfirmation.decide(confirmedId: "d2", heldId: nil, askedFor: nil) == .ask)
+        #expect(DigestConfirmation.decide(confirmedId: "d2", heldId: "d1", askedFor: "d2") == .wait, "no request loop")
+        #expect(DigestConfirmation.decide(confirmedId: "d3", heldId: "d1", askedFor: "d2") == .ask)
+    }
+
+    @Test func digestCurrentCrossesTheWire() throws {
+        let wire = ResilienceWire.digestCurrent(DigestCurrent(digestId: "d1", timestamp: 12))
+        let d = wire.dictionary()
+        #expect(d["type"] as? String == "digest_current" && d["digest_id"] as? String == "d1")
+        #expect(d.count == 4, "small: type, protocol_version, timestamp, digest_id - never the items")
+        #expect(ResilienceWire(dictionary: d) == wire)
+        #expect(ResilienceWire(dictionary: ["type": "digest_current"]) == nil)
+        #expect(WCMessage(dictionary: d) == nil || WCMessage(dictionary: d) == .unknown(type: "digest_current"))
+    }
+}
