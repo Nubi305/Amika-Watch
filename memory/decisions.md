@@ -91,7 +91,14 @@ Why: the user, 2026-12-02, to the eight recommendations in docs/REUSE.md section
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
-## D-019 LipSync vowels: uLipSync port at 12 kHz/512, synthetic default profile; timings path
+## D-019 Spec-audit decisions D-39..D-45: hourly clips, Lite prompt, talk timers, mail tokens on PC, no private APIs, naming, iMe
+Recorded in docs/DECISIONS.md D-39..D-45 on 2026-12-02. D-39 hourly clips are the one 'no audio stored' exception (kept until their hour, out of backups). D-40 Lite keeps its own on-device prompt. D-41 talk timers 10 s / 30 s. D-42 mail tokens stay on the Bridge (Fernet). D-43 degrade where Apple has no public API. D-44 storage.py, 0.3 s gap request, UserDefaults, v0.1.0, README stand-ins. D-45 iMessage switch hidden until a Mac Bridge. Rejected: the spec's literal values or names in each case (see each row). Open: steal-list changes made in sessions (audit 2.19 item 9) not yet reviewed by the lead.
+
+Why: the spec audit (docs/SPEC_STATUS.md 2.19) listed deviations with no D-number; each is a technical trade-off the lead decides under R-006.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+## D-020 LipSync vowels: uLipSync port at 12 kHz/512, synthetic default profile; timings path
 Adopted uLipSync (MIT, hecomi) MFCC + profile matching in AmikaCore/ULipSync.swift, replacing the LPC formant templates. Analysis 12 kHz, 512-sample frame (not 16 kHz/1024: less delay and Watch CPU), pair-average instead of the 149-tap low-pass. Default profile calibrated on synthetic VowelSynth vowels, standardized, no N; Kokoro install was refused in the container so no stand-in calibration. Measured synthetic: 91% grid (LPC templates 93%), open -3/close +38 ms, release 0.2% real time. MouthTrack(timings:loudness:) adds the Preston Blair path (MBP->closed, FV->barely-open i, 30 ms anticipation, 2/30 s crossfade); not wired, no producer sends timings. Anime2.5DRig spike (REUSE item 5) deferred: needs the art session's PSD and a device.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
