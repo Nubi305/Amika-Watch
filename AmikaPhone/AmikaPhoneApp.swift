@@ -10,6 +10,9 @@ struct AmikaPhoneApp: App {
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         PhoneConnectivityManager.shared.activate()
         let model = PhoneModel()
+        // v1.5 alerts: the notification delegate and every category, in one place, before anything else posts.
+        AmikaNotifications.shared.attach(model)
+        AlertsFetcher.shared.attach(model)
         HourlyClipRenderer.shared.attach(model)  // hourly: her line as a clip for the Watch (docs/HOURLY.md)
         _model = State(initialValue: model)
     }
@@ -20,6 +23,7 @@ struct AmikaPhoneApp: App {
                 DesignShowcase().amikaTheme()
             } else {
                 PhoneRootView(model: model)
+                    .onOpenURL { AppNavigator.shared.open($0) }  // the amika:// scheme (Info.plist CFBundleURLTypes)
                     // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
                     .onChange(of: scenePhase) { _, phase in if phase == .active { model.publishPet() } }
             }
@@ -29,10 +33,17 @@ struct AmikaPhoneApp: App {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
                 Task { await HourlyClipRenderer.shared.prepareNextHour() }
+                // v1.5 alerts: the Watch's pending Look (after its notification was tapped) and the queued alerts.
+                Task {
+                    // Only a tap on "Amika wants to look" takes the photo, never opening the app by hand (review).
+                    await AmikaNotifications.shared.answerTappedLook()
+                    await AlertsFetcher.shared.fetch()
+                }
             }
         }
         .backgroundTask(.appRefresh(HourlyClipRenderer.refreshIdentifier)) {
             await HourlyClipRenderer.shared.backgroundRefresh()
+            await AlertsFetcher.shared.fetch()  // v1.5 alerts: the hourly wake fetches queued alerts too
         }
     }
 }

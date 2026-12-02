@@ -10,7 +10,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, openamika, 2026-12-02)
 - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
+- F-install-01 No-Mac install: AltStore/SideStore can't install Watch apps; CI-built app has no private art (finding, install, 2026-12-02)
 - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign (finding, hourly, 2026-12-02)
+- D-019 Spec-audit decisions D-39..D-45: hourly clips, Lite prompt, talk timers, mail tokens on PC, no private APIs, naming, iMe (decision, 2026-12-02)
+- D-018 Eight reuse decisions accepted: crisis card, her voice on the PC, no training on the look yet, Tailscale, no Prompt Guar (decision, 2026-12-02)
 - D-017 The iPhone shows our own Amika by default; OpenAmika's Live2D model is an optional switch (decision, 2026-12-02)
 - D-016 Amika is fully alive: blinks, breathes, lip-syncs, from the locked look (decision, 2026-12-02)
 - D-015 Amika speaks at :00 by herself; build every route that can make the Watch talk (decision, 2026-12-02)
@@ -20,9 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - D-011 Spec-audit decisions: complication ID, no heart rate in logs, no extended session for Talk, bridge_status polling (decision, 2026-12-02)
 - D-010 A green macOS CI run counts as the user's Mac: main fast-forwards to green commits (decision, 2026-12-02)
 - D-009 Amika's look follows a private reference photo; the likeness never enters the public repo (decision, 2026-12-02)
-- D-008 Amika art: generated with free local open models, one image first; vector Amika stays for complications (decision, 2026-12-02)
-- D-007 Always Listening: an opt-in switch the user can keep on (decision, 2026-12-02)
-- D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off (decision, 2026-12-02)
 
 ## Every entry
 
@@ -34,7 +34,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-004 Branch work; fast-forward main after tests; never force-push
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
-- `decisions.md`: 14 decisions
+- `decisions.md`: 16 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -49,8 +49,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-015 Amika speaks at :00 by herself; build every route that can make the Watch talk
   - D-016 Amika is fully alive: blinks, breathes, lip-syncs, from the locked look
   - D-017 The iPhone shows our own Amika by default; OpenAmika's Live2D model is an optional switch
+  - D-018 Eight reuse decisions accepted: crisis card, her voice on the PC, no training on the look yet, Tailscale, no Prompt Guar
+  - D-019 Spec-audit decisions D-39..D-45: hourly clips, Lite prompt, talk timers, mail tokens on PC, no private APIs, naming, iMe
 - `findings/hourly.md`: 1 finding
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
+- `findings/install.md`: 1 finding
+  - F-install-01 No-Mac install: AltStore/SideStore can't install Watch apps; CI-built app has no private art
 - `findings/listening.md`: 1 finding
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
 - `findings/openamika.md`: 1 finding

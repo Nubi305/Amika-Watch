@@ -51,7 +51,8 @@ final class HourlyClipRenderer: NSObject {
         if center.delegate == nil { center.delegate = self }
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
         Task {
-            await addCategory()
+            // The hourly category is registered with all the others in Notifications.swift (AmikaNotifications):
+            // a second setNotificationCategories call would overwrite them.
             await prepareNextHour()
         }
     }
@@ -128,6 +129,11 @@ final class HourlyClipRenderer: NSObject {
             try FileManager.default.createDirectory(at: Self.soundsDirectory, withIntermediateDirectories: true)
             let url = Self.soundsDirectory.appendingPathComponent(name)
             try wav.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            // D-39: Library/Sounds is backed up by default; a clip names people and lives at most until its hour passes.
+            var noBackup = URLResourceValues()
+            noBackup.isExcludedFromBackup = true
+            var backupURL = url
+            try? backupURL.setResourceValues(noBackup)
             let meta = HourlyClipMeta(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, hourStart: hour.timeIntervalSince1970,
                                       fileName: name, text: text, durationMs: response.durationMs, voice: response.voice,
                                       digestId: digestId)
@@ -184,6 +190,8 @@ final class HourlyClipRenderer: NSObject {
 
     /// The hourly's actions (Open Digest / Snooze 1h / Mute Hourly Today), added to whatever categories exist:
     /// setNotificationCategories replaces the whole set, so the others are kept.
+    /// Unused since v1.5 alerts: AmikaNotifications registers every category, hourly's included, in one place. Left for
+    /// the hourly piece to remove (shared files are edited additively only).
     private func addCategory() async {
         let center = UNUserNotificationCenter.current()
         let existing = await center.notificationCategories()

@@ -84,3 +84,16 @@ Why: the user, 2026-12-02: "there are tons of ways we could make frames, so she 
 iPhone Home shows our own animated Amika (the same living model as the Watch, larger). A Settings switch can load OpenAmika's Live2D model from the user's PC at run time; it is never bundled (personal-use license). Rejected: Live2D as the default.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-018 Eight reuse decisions accepted: crisis card, her voice on the PC, no training on the look yet, Tailscale, no Prompt Guar
+Recorded in docs/DECISIONS.md as D-31..D-38. Crisis card (Granite Guardian beside each turn, never changes her reply); Genie-TTS CPU fallback and a lip-sync profile from her voice, on the PC only; no LoRA or THA4 student on the look for now; Tailscale for away from home; no Llama Prompt Guard; calendars via iPhone EventKit; weather via Open-Meteo with a rounded location; Home Assistant MCP only if the user runs it, every action needs a Yes on the Watch.
+Why: the user, 2026-12-02, to the eight recommendations in docs/REUSE.md section 6: "Yes to all".
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+## D-019 Spec-audit decisions D-39..D-45: hourly clips, Lite prompt, talk timers, mail tokens on PC, no private APIs, naming, iMe
+Recorded in docs/DECISIONS.md D-39..D-45 on 2026-12-02. D-39 hourly clips are the one 'no audio stored' exception (kept until their hour, out of backups). D-40 Lite keeps its own on-device prompt. D-41 talk timers 10 s / 30 s. D-42 mail tokens stay on the Bridge (Fernet). D-43 degrade where Apple has no public API. D-44 storage.py, 0.3 s gap request, UserDefaults, v0.1.0, README stand-ins. D-45 iMessage switch hidden until a Mac Bridge. Rejected: the spec's literal values or names in each case (see each row). Open: steal-list changes made in sessions (audit 2.19 item 9) not yet reviewed by the lead.
+
+Why: the spec audit (docs/SPEC_STATUS.md 2.19) listed deviations with no D-number; each is a technical trade-off the lead decides under R-006.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->

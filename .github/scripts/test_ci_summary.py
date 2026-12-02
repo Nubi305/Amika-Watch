@@ -37,3 +37,19 @@ def test_summarize_caps_each_kind():
 
 def test_empty_log():
     assert ci_summary.summarize("") == {}
+
+
+def test_design_audit_formats_are_kept():
+    """AuditRules (design, D-46) prints the reason, then the original line; the largest-size test prints scale lines."""
+    log = "\n".join([
+        "AUDIT-IGNORED (partially unsupported, D-46) AUDIT [Home] Dynamic Type font sizes are partially unsupported | x",
+        "AUDIT-IGNORED (under the tab bar, D-25) AUDIT-DARK [Settings] Contrast failed | label='Quiet Hours'",
+        "AUDIT-DT-SCALE [Camera] default=52.0 accessibilityXXXL=160.0",
+        "AUDIT-DARK [Amika] Contrast failed | label='No digest yet'",
+        "AUDIT [Lab] Text clipped | label='Export as markdown'",
+    ])
+    found = ci_summary.summarize(log)["audit"]
+    assert len(found) == 5
+    assert found[0].startswith("AUDIT-IGNORED (partially unsupported, D-46) AUDIT [Home]")
+    assert found[2].startswith("AUDIT-DT-SCALE [Camera]")
+

@@ -4,6 +4,7 @@ import AVFoundation
 import Foundation
 import Observation
 import UIKit
+import UserNotifications
 import AmikaCore
 
 struct ChatLine: Identifiable, Equatable {
@@ -48,9 +49,17 @@ final class PhoneModel {
     private(set) var persona: PersonaSummary = PhoneModel.loadPersona()
     private(set) var liteHistory: LiteHistory = PhoneModel.loadLiteHistory()
     private(set) var liteDraft = ""
+    /// Delete All (re-review note 2): while it runs, Quick Ideas from the Watch wait; one from before it is dropped.
+    @ObservationIgnored private var wipingAll = false
+    @ObservationIgnored private var wipeStartedAt: Date?
+    @ObservationIgnored private var heldIdeas: [QuickIdea] = []
+    /// Delete All (review N7): lite uploads on their way, and how many times lite data was wiped.
+    @ObservationIgnored private var liteUploadsInFlight = 0
+    @ObservationIgnored private var liteWipes = 0
     private let lite = LiteAmika()
     private var personaFetchedAt: TimeInterval = -.infinity  // one brain GET an hour at most (review note 11)
     private var healthTicker: Timer?
+    private var bridgeSettings = BridgeSettingsSync()  // the Bridge's copy of `settings` (spec 16.8)
 
     init(connectivity: PhoneConnectivityManager = .shared) {
         self.connectivity = connectivity
@@ -81,6 +90,7 @@ final class PhoneModel {
         bridgeURL = bridgeURL.trimmingCharacters(in: .whitespacesAndNewlines)
         UserDefaults.standard.set(bridgeURL, forKey: "amika.bridgeURL")
         _ = KeychainManager.save(apiKey)
+        bridgeSettings.forget()  // a new URL or key may be a Bridge that never had them
         pushSettings()
     }
 
@@ -103,6 +113,7 @@ final class PhoneModel {
             liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp)
         }
         liteAvailability = lite.availability
+        bridgeSettings.health(reachable: bridgeUp)
         pushSettings()
         connectivity.sendOrQueue(.bridgeStatus(BridgeStatus(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970,
                                                             bridgeConnected: bridgeUp, openAmikaConnected: brainUp)))
@@ -149,6 +160,21 @@ final class PhoneModel {
         if let data = try? JSONEncoder().encode(settings) { UserDefaults.standard.set(data, forKey: "amika.settings") }
         connectivity.pushSettings(SettingsSync(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, settings: settings,
                                                bridgeURL: bridgeURL, bridgeConnected: bridgeStatus.hasPrefix("Connected")))
+        Task { await syncBridgeSettings() }
+    }
+
+    /// POST /settings when the Bridge's copy is behind: one at a time, newest last; a failure waits for the next change
+    /// or the 5-minute health check (BridgeSettingsSync holds the rules and their tests).
+    private func syncBridgeSettings() async {
+        while let copy = bridgeSettings.next(for: settings) {
+            do {
+                _ = try await client().updateSettings(copy)
+                bridgeSettings.sent(copy)
+            } catch {
+                bridgeSettings.failed(copy)
+                return
+            }
+        }
     }
 
     private static func loadSettings() -> AmikaSettings {
@@ -229,8 +255,8 @@ final class PhoneModel {
             Task {
                 // Spec 2.3: the camera only works while this app is in front. Locked or in the background: ask the user (M2b).
                 guard UIApplication.shared.applicationState == .active else {
-                    connectivity.send(.lookReply(LookAnswer(id: ask.id, description: "Tap notification on phone to let Amika look",
-                                                            timestamp: Date().timeIntervalSince1970, photoTaken: false, error: "phone_locked")))
+                    // v1.5 (spec 4.7, 16.5): "Amika wants to look - Tap to let her see"; the tap answers this request.
+                    await AmikaNotifications.shared.requestLook(ask)
                     return
                 }
                 var answer = await lookNow(camera: ask.camera, source: ask.source)
@@ -247,10 +273,12 @@ final class PhoneModel {
             }
             Task { await PhoneHandoffNotifier.deliver(handoff) }
         case .quickIdea(let idea):
-            // v1.5 #17: saved here first (then the Watch may forget it), then sent to the Bridge.
-            ideaRelay.receive(idea)
-            connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
-            Task { await flushIdeas() }
+            switch DeleteAll.arrival(ofIdeaMadeAt: idea.createdAt, wipeStartedAt: wipeStartedAt, wiping: wipingAll) {
+            case .forward: acceptIdea(idea)
+            case .hold: heldIdeas.append(idea)  // said after Delete All was pressed: after the wipe, it goes on
+            case .drop:  // said before Delete All: gone with everything else; the Watch may forget it too
+                connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
+            }
         default:
             SparksModel.shared.attach(self)  // v1.5 approvals and jobs (SparksView.swift)
             SparksModel.shared.handle(message)
@@ -554,9 +582,13 @@ extension PhoneModel {
         let turns = liteHistory.drain()
         guard !turns.isEmpty else { return }
         saveLiteHistory()
+        let wipesBefore = liteWipes
+        liteUploadsInFlight += 1
+        defer { liteUploadsInFlight -= 1 }
         do {
             _ = try await client().addLiteHistory(turns)
         } catch {
+            guard liteWipes == wipesBefore else { return }  // Delete All came meanwhile: these turns are gone
             liteHistory.restore(turns)
             saveLiteHistory()
         }
@@ -565,11 +597,98 @@ extension PhoneModel {
     /// Settings > Lite Amika > Delete Lite Data (after a confirmation). The iPhone's Delete All, when it lands, must
     /// call this too, or his lite words would survive it and be uploaded again.
     func wipeLite() {
+        liteWipes += 1
         liteHistory.wipe()
         saveLiteHistory()
         persona = .neutral
         UserDefaults.standard.removeObject(forKey: LiteKeys.persona)
         lite.reset()
+    }
+
+    // MARK: - Delete All My Amika Data (spec 20.2, docs/DECISIONS.md D-29, red team RT-13)
+
+    /// Review N7: first stops and wipes what this iPhone would send to the Bridge (waiting ideas, lite turns, and
+    /// an upload already on its way), so nothing reaches the Bridge after its wipe; then asks the Bridge to delete
+    /// (its stores, OpenAmika's memory and its backups); then wipes the rest of this iPhone whatever the Bridge
+    /// answered, and tells the Watch (now and queued: review N6). `force` is "Delete anyway" (review N4).
+    func deleteAllMyData(force: Bool = false) async -> DeleteAll.Outcome {
+        wipeStartedAt = Date()
+        wipingAll = true
+        defer {
+            wipingAll = false
+            let held = heldIdeas
+            heldIdeas = []
+            held.forEach(acceptIdea)
+        }
+        wipeLite()
+        ideaRelay.wipe()
+        await ideaRelay.waitUntilIdle()
+        await waitForLiteUploads()
+        let outcome: DeleteAll.Outcome
+        if ProcessInfo.processInfo.arguments.contains("-AmikaUITestDeleteBusy") {
+            outcome = Self.uiTestDeleteOutcome(force: force)  // UI tests: no Bridge; a busy OpenAmika, then forced
+        } else {
+            do {
+                outcome = DeleteAll.outcome(of: try await client().deleteAllData(force: force))
+            } catch {
+                outcome = DeleteAll.bridgeUnreachable
+            }
+        }
+        await wipeThisPhone()
+        connectivity.sendDeleteAll(.deleteAll(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
+        return outcome
+    }
+
+    /// v1.5 #17: saved here first (then the Watch may forget it), then sent to the Bridge.
+    private func acceptIdea(_ idea: QuickIdea) {
+        ideaRelay.receive(idea)
+        connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
+        Task { await flushIdeas() }
+    }
+
+    /// `-AmikaUITestDeleteBusy`: what the Bridge would answer with OpenAmika busy, and then forced.
+    private static func uiTestDeleteOutcome(force: Bool) -> DeleteAll.Outcome {
+        let memory = force ? "wiped" : "busy"
+        return DeleteAll.outcome(of: DeleteDataResponse(deleted: force, counts: [:], openamikaMemory: memory,
+                                                        openamikaBackupId: nil, error: force ? "" : "openamika_busy"))
+    }
+
+    /// A lite history upload already sent: wait for its answer (at most 20 s), so a failed one cannot put the turns
+    /// back after the wipe, and a late one does not land after the Bridge's.
+    private func waitForLiteUploads() async {
+        var waited = 0
+        while liteUploadsInFlight > 0, waited < 200 {
+            try? await Task.sleep(for: .milliseconds(100))
+            waited += 1
+        }
+    }
+
+    /// Every store this app keeps (DeleteAll.Store; AmikaCore's DeleteAllTests fails when a new one is not listed).
+    /// Only the Bridge address and its key in the Keychain stay, so deleting the data does not unpair the iPhone.
+    private func wipeThisPhone() async {
+        wipeLite()  // again: a lite turn may have been saved while the Bridge was answering
+        ideaRelay.wipe()
+        URLCache.shared.removeAllCachedResponses()  // the Bridge's own session keeps none; anything else (review N5)
+        SparksModel.shared.wipe()  // approvals, jobs and helpers on screen (re-review note 5)
+        await HourlyClipRenderer.shared.wipe()  // Library/Sounds and its pending notifications
+        await AmikaNotifications.shared.wipe()  // alert notifications and the pending Look
+        AlertsFetcher.shared.wipe()  // the alerts cursor (AmikaNotifications.wipe does it too; harmless twice)
+        PetStore.clear()
+        let center = UNUserNotificationCenter.current()
+        center.removeAllPendingNotificationRequests()
+        center.removeAllDeliveredNotifications()
+        if let id = Bundle.main.bundleIdentifier, let domain = UserDefaults.standard.persistentDomain(forName: id) {
+            for key in DeleteAll.keysToRemove(from: domain.keys) { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        if let groupID = PetStore.groupID, let group = PetStore.shared, let domain = group.persistentDomain(forName: groupID) {
+            for key in DeleteAll.keysToRemove(from: domain.keys) { group.removeObject(forKey: key) }
+        }
+        chat = []
+        lastLook = nil
+        cameraLog = []
+        digest = nil
+        digestETag = nil
+        settings = AmikaSettings()
     }
 
     /// -AmikaUITest -AmikaSeedLite: one lite exchange in Chat, so the UI test can see the label.
