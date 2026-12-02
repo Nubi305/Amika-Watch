@@ -20,7 +20,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r amika-watch-bridge/requirements-dev.txt
-      - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main
+      - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main --cov-fail-under=80
+      - run: python3 .github/scripts/lint_plists.py
 
   apple:
     runs-on: macos-26
@@ -48,14 +49,14 @@ jobs:
           set -o pipefail
           mkdir -p build
           xcodebuild test -scheme AmikaPhone -destination "id=$IPHONE" -resultBundlePath build/ios.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error" | head -300
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -400
       - name: watchOS build + UI tests
         if: always()
         run: |
           set -o pipefail
           mkdir -p build
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error" | head -300
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -400
       - name: Export screenshots
         if: always()
         run: |
