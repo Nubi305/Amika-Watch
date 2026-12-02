@@ -117,9 +117,12 @@ extension PhoneConnectivityManager: WCSessionDelegate {
     }
 }
 
-/// The Bridge API key lives in the Keychain, never in UserDefaults (spec 16.13).
+/// The Bridge API key lives in the Keychain, never in UserDefaults (spec 16.13), and never leaves this iPhone: not in
+/// an iCloud or computer backup, not on a new phone restored from one (red team RT-12: ThisDeviceOnly). A new phone
+/// pairs again (Settings > Pair Bridge).
 enum KeychainManager {
     private static let service = "amika.bridge"
+    static let accessible = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
 
     static func save(_ value: String, account: String = "apiKey") -> Bool {
         let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
@@ -128,7 +131,7 @@ enum KeychainManager {
         guard !value.isEmpty else { return true }
         var add = base
         add[kSecValueData as String] = Data(value.utf8)
-        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        add[kSecAttrAccessible as String] = accessible
         return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
     }
 
@@ -138,7 +141,23 @@ enum KeychainManager {
                                     kSecMatchLimit as String: kSecMatchLimitOne]
         var item: CFTypeRef?
         guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
+        migrateToThisDevice(account: account)
         return String(data: data, encoding: .utf8)
+    }
+
+    /// RT-12: a key saved by an older build was AfterFirstUnlock, which travels in backups. Changed in place with
+    /// SecItemUpdate, so the key itself is never deleted or re-entered; if the update fails the old item stays.
+    private static func migrateToThisDevice(account: String) {
+        let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                   kSecAttrAccount as String: account]
+        var attributes: CFTypeRef?
+        var query = base
+        query[kSecReturnAttributes as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        guard SecItemCopyMatching(query as CFDictionary, &attributes) == errSecSuccess,
+              let found = attributes as? [String: Any],
+              (found[kSecAttrAccessible as String] as? String) != (accessible as String) else { return }
+        _ = SecItemUpdate(base as CFDictionary, [kSecAttrAccessible as String: accessible] as CFDictionary)
     }
 }
 

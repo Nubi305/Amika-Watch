@@ -4,6 +4,7 @@ import AVFoundation
 import Foundation
 import Observation
 import UIKit
+import UserNotifications
 import AmikaCore
 
 struct ChatLine: Identifiable, Equatable {
@@ -558,6 +559,46 @@ extension PhoneModel {
         persona = .neutral
         UserDefaults.standard.removeObject(forKey: LiteKeys.persona)
         lite.reset()
+    }
+
+    // MARK: - Delete All My Amika Data (spec 20.2, docs/DECISIONS.md D-29, red team RT-13)
+
+    /// Asks the Bridge to delete (its stores, OpenAmika's memory and its backups), then wipes this iPhone whatever
+    /// the Bridge answered, then tells the Watch to wipe too (queued if it is away). Returns the line to show.
+    func deleteAllMyData() async -> String {
+        let bridgeLine: String
+        do {
+            bridgeLine = try await client().deleteAllData().userMessage
+        } catch {
+            bridgeLine = "This iPhone and the Watch are wiped, but the Bridge could not be reached - delete again when the PC is on"
+        }
+        await wipeThisPhone()
+        connectivity.sendOrQueue(.deleteAll(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
+        return bridgeLine
+    }
+
+    /// Every store this app keeps (DeleteAll.Store; AmikaCore's DeleteAllTests fails when a new one is not listed).
+    /// Only the Bridge address and its key in the Keychain stay, so deleting the data does not unpair the iPhone.
+    private func wipeThisPhone() async {
+        wipeLite()
+        ideaRelay.wipe()
+        await HourlyClipRenderer.shared.wipe()  // Library/Sounds and its pending notifications
+        PetStore.clear()
+        let center = UNUserNotificationCenter.current()
+        center.removeAllPendingNotificationRequests()
+        center.removeAllDeliveredNotifications()
+        if let id = Bundle.main.bundleIdentifier, let domain = UserDefaults.standard.persistentDomain(forName: id) {
+            for key in DeleteAll.keysToRemove(from: domain.keys) { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        if let groupID = PetStore.groupID, let group = PetStore.shared, let domain = group.persistentDomain(forName: groupID) {
+            for key in DeleteAll.keysToRemove(from: domain.keys) { group.removeObject(forKey: key) }
+        }
+        chat = []
+        lastLook = nil
+        cameraLog = []
+        digest = nil
+        digestETag = nil
+        settings = AmikaSettings()
     }
 
     /// -AmikaUITest -AmikaSeedLite: one lite exchange in Chat, so the UI test can see the label.

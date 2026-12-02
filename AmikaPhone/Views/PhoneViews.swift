@@ -368,6 +368,7 @@ struct PhoneSettingsView: View {
                     Toggle("Health Context", isOn: $model.settings.healthContext)
                     FaceIDLockToggle()
                 }
+                DeleteAllSection(model: model)
                 Section("Message sources") {
                     Toggle("Gmail", isOn: $model.settings.gmail)
                     Toggle("Outlook", isOn: $model.settings.outlook)
@@ -395,6 +396,50 @@ struct PhoneSettingsView: View {
             .headerProminence(.increased)
             .amikaScreenBackground()
             .navigationTitle("Settings")
+        }
+    }
+}
+
+/// Settings > Delete All My Amika Data (spec 20.2, docs/DECISIONS.md D-29): type DELETE, then the Bridge (and its
+/// backups), this iPhone and the Watch are wiped. The text is AmikaCore's `DeleteAll.confirmation`, word for word.
+private struct DeleteAllSection: View {
+    let model: PhoneModel
+    @State private var asking = false
+    @State private var typed = ""
+    @State private var working = false
+    @State private var outcome: String?
+
+    var body: some View {
+        Section {
+            Button("Delete All My Amika Data", role: .destructive) {
+                typed = ""
+                asking = true
+            }
+            .disabled(working)
+            .accessibilityIdentifier("deleteAllButton")
+            if working { ProgressView() }
+            if let outcome { Text(outcome).font(.footnote).foregroundStyle(.primary) }
+        } footer: {
+            Text(DeleteAll.confirmation)
+        }
+        .alert("Delete All My Amika Data?", isPresented: $asking) {
+            TextField("Type \(DeleteAll.confirmWord)", text: $typed)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+            Button("Delete", role: .destructive) {
+                guard typed.trimmingCharacters(in: .whitespaces) == DeleteAll.confirmWord else {
+                    outcome = "Type \(DeleteAll.confirmWord) to confirm"
+                    return
+                }
+                working = true
+                Task {
+                    outcome = await model.deleteAllMyData()
+                    working = false
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(DeleteAll.confirmation)
         }
     }
 }

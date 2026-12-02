@@ -87,6 +87,14 @@ class Storage:
             self.wal_left = bool(busy)
             return counts
 
+    def checkpoint(self) -> bool:
+        """Copies bridge.db-wal into bridge.db and truncates it (RT-09: Delete All retries this while a reader holds
+        it). Returns True when the WAL is still there, i.e. `wal_left`."""
+        with self._lock:
+            busy = self._conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+            self.wal_left = bool(busy)
+            return self.wal_left
+
     def count_all(self) -> dict[str, int | None]:
         """Rows held per store (counts only). None when a store has no count hook and no table of its name."""
         with self._lock:

@@ -2,6 +2,7 @@
 import AVFoundation
 import Foundation
 import Observation
+import UserNotifications
 import WatchKit
 import AmikaCore
 
@@ -311,6 +312,8 @@ final class WatchViewModel {
             AlwaysListeningEngine.shared.received(m)
         case .quickIdeaAck(let id, _):
             IdeaStore.shared.acknowledge(id)
+        case .deleteAll:
+            wipeThisWatch()
         default:
             ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
         }
@@ -339,6 +342,23 @@ final class WatchViewModel {
         }
         if let s = defaults.dictionary(forKey: Keys.settings), case .settings(let sync)? = WCMessage(dictionary: s) {
             settings = sync.settings
+        }
+    }
+
+    /// Delete All My Amika Data from the iPhone (spec 20.2, RT-13): the cached digest, the last line, waiting ideas,
+    /// hourly clips and notifications, the pet snapshot and every key of this app's UserDefaults (DeleteAll.swift).
+    private func wipeThisWatch() {
+        digest = nil
+        digestUpdatedAt = nil
+        lastAmikaText = "Hi, I'm Amika."
+        lastReplyMode = .full
+        transcript = []
+        IdeaStore.shared.wipe()
+        Task { await HourlyScheduler.shared.wipe() }
+        PetStore.clear()
+        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        if let id = Bundle.main.bundleIdentifier, let domain = UserDefaults.standard.persistentDomain(forName: id) {
+            for key in DeleteAll.keysToRemove(from: domain.keys) { UserDefaults.standard.removeObject(forKey: key) }
         }
     }
 

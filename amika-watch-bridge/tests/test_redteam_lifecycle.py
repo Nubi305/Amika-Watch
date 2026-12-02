@@ -3,12 +3,15 @@ M6 proved it for feedback; here every store that keeps text is filled through th
 spill into overflow pages, and the raw bytes of every SQLite file are searched afterwards."""
 from __future__ import annotations
 
+import asyncio
 import copy
 import sqlite3
+from pathlib import Path
 
 import pytest
 
-from bridge.data_lifecycle import DailyPurge
+from conftest import read_log
+from bridge.data_lifecycle import CONFIRMATION_TEXT, DailyPurge, finish_wal
 from bridge.storage import Storage
 from test_diagnostics import RUN
 
@@ -87,20 +90,118 @@ def test_a_reopened_bridge_finds_nothing(db_client, auth, make_client):
     conn.close()
 
 
-def test_a_reader_during_delete_all_leaves_text_until_the_next_purge(db_client, auth, log_dir):
-    """The known gap (docs/SECURITY.md RT-09): a backup reading bridge.db at that very moment keeps the WAL. Delete All
-    still answers deleted, the log says wal_busy, and the next purge (at start, or 03:00) finishes the job."""
-    client, db, storage = db_client
-    storage.execute("PRAGMA busy_timeout = 50")
-    fill_every_store(client, auth)
-    reader = sqlite3.connect(db)
+async def no_sleep(_seconds):
+    return None
+
+
+def hold_a_reader(db):
+    """backup.sh copying bridge.db at that very moment: its read snapshot keeps the WAL from being truncated."""
+    reader = sqlite3.connect(db, check_same_thread=False)
     reader.execute("BEGIN")
     reader.execute("SELECT COUNT(*) FROM feedback").fetchall()
-    assert client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth).status_code == 200
-    assert storage.wal_left is True
+    return reader
+
+
+def test_delete_all_never_says_deleted_while_text_survives_in_the_wal(db_client, auth, log_dir):
+    """RT-09: before, the answer was 200 deleted while the text sat in bridge.db-wal until the next purge."""
+    client, db, storage = db_client
+    storage.execute("PRAGMA busy_timeout = 50")
+    client.app.state.ctx.state["wal_retry_sleep"] = no_sleep
+    fill_every_store(client, auth)
+    reader = hold_a_reader(db)
+    r = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth)
+    assert (r.status_code, r.json()["deleted"], r.json()["error"]) == (202, False, "finishing")
+    assert leftovers(db)  # honest: the text is still on disk, and the answer says so
+    reader.close()
+    finished = asyncio.run(finish_wal(client.app.state.ctx, sleep=no_sleep, every_s=1, for_s=3))
+    assert finished is True and leftovers(db) == set()
+    assert '"event": "wal_checkpoint", "status": "done"' in read_log(log_dir)
+
+
+def test_a_short_hold_is_waited_out_and_answered_deleted(db_client, auth):
+    """A backup copy that lets go within the quick retries: plain 200 deleted, nothing left."""
+    client, db, storage = db_client
+    storage.execute("PRAGMA busy_timeout = 50")
+    reader = hold_a_reader(db)
+
+    async def let_go(_seconds):
+        reader.close()
+
+    client.app.state.ctx.state["wal_retry_sleep"] = let_go
+    fill_every_store(client, auth)
+    r = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth)
+    assert (r.status_code, r.json()["deleted"]) == (200, True) and leftovers(db) == set()
+
+
+def test_the_finisher_gives_up_politely_and_the_daily_purge_still_finishes(db_client, auth, log_dir):
+    client, db, storage = db_client
+    storage.execute("PRAGMA busy_timeout = 50")
+    client.app.state.ctx.state["wal_retry_sleep"] = no_sleep
+    fill_every_store(client, auth)
+    reader = hold_a_reader(db)
+    assert client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth).status_code == 202
+    assert asyncio.run(finish_wal(client.app.state.ctx, sleep=no_sleep, every_s=1, for_s=2)) is False
     reader.close()
     DailyPurge(client.app.state.ctx).run_once()
     assert leftovers(db) == set()
+
+
+# ---- RT-10 / D-29: the backups go too ----
+
+def make_backup(root: Path, name: str, text: str) -> Path:
+    folder = root / name
+    folder.mkdir(parents=True)
+    (folder / "bridge.db").write_text(text)
+    (folder / ".env").write_text(f"BRIDGE_API_KEY={text}")
+    return folder
+
+
+def test_delete_all_deletes_the_backups_and_nothing_else_in_the_folder(db_client, auth, settings):
+    client, db, _ = db_client
+    root = settings.backup_dir
+    made = [make_backup(root, name, MARK) for name in ("20261201-031500", "20261202-031500", "20261202-031500-1")]
+    keep = root / "holiday-photos"
+    keep.mkdir()
+    (keep / "beach.txt").write_text("mine")
+    odd = make_backup(root, "my-copy", MARK)  # not a name backup.sh writes: never ours to delete
+    (root / "notes.txt").write_text("mine")
+    elsewhere = root.parent / "elsewhere"
+    make_backup(elsewhere, "20261130-031500", MARK)
+    (root / "20261130-031500").symlink_to(elsewhere / "20261130-031500")  # a link: not followed
+    fill_every_store(client, auth)
+    r = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth)
+    assert r.status_code == 200 and r.json()["counts"]["backups"] == 3
+    assert not any(p.exists() for p in made)
+    assert (keep / "beach.txt").read_text() == "mine" and (root / "notes.txt").exists() and odd.exists()
+    assert (elsewhere / "20261130-031500" / "bridge.db").exists()
+
+
+def test_no_backup_folder_is_fine(db_client, auth, settings):
+    client, _, _ = db_client
+    assert not settings.backup_dir.exists()
+    r = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth)
+    assert r.status_code == 200 and r.json()["counts"]["backups"] == 0
+
+
+def test_a_backup_that_cannot_be_deleted_is_never_answered_deleted(db_client, auth, settings, monkeypatch):
+    client, _, _ = db_client
+    make_backup(settings.backup_dir, "20261202-031500", MARK)
+    import bridge.data_lifecycle as lifecycle
+
+    def refuse(path):
+        raise PermissionError(13, "denied", str(path))
+
+    monkeypatch.setattr(lifecycle.shutil, "rmtree", refuse)
+    r = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth)
+    assert (r.status_code, r.json()["deleted"], r.json()["error"]) == (500, False, "store_wipe_failed")
+
+
+def test_the_iphone_shows_the_bridges_confirmation_word_for_word():
+    swift = (Path(__file__).resolve().parents[2] / "AmikaCore/Sources/AmikaCore/DeleteAll.swift").read_text()
+    assert f'confirmation = "{CONFIRMATION_TEXT}"' in swift
+    assert CONFIRMATION_TEXT == "This deletes everything Amika keeps, including backups. It cannot be undone."  # D-29
+    readme = (Path(__file__).resolve().parents[1] / "README.md").read_text()
+    assert CONFIRMATION_TEXT in readme
 
 
 def test_a_wrong_confirmation_or_no_key_deletes_nothing(db_client, auth):

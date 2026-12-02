@@ -225,7 +225,7 @@ public final class BridgeClient: Sendable {
     public func deleteAllData(force: Bool = false) async throws -> DeleteDataResponse {
         let response = try await send("DELETE", "data", body: try Self.encode(DeleteDataRequest(force: force)),
                                       timeout: Self.deleteTimeout)
-        try Self.check(response, allow: [200, 400, 409, 500, 502, 503])
+        try Self.check(response, allow: [200, 202, 400, 409, 500, 502, 503])  // 202: finishing (RT-09)
         do {
             return try Self.decode(DeleteDataResponse.self, response.body)
         } catch where response.status != 200 {
