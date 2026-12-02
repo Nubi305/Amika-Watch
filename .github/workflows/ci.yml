@@ -55,6 +55,8 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build
+          # Boot first: the first launch on a cold watchOS simulator times out ("Failed to get launch progress").
+          xcrun simctl bootstatus "$WATCH" -b
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -400
       - name: Export screenshots

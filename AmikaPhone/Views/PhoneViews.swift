@@ -30,23 +30,25 @@ struct HomeView: View {
     @Bindable var model: PhoneModel
 
     var body: some View {
-        VStack(spacing: 16) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 24).fill(pink.opacity(0.15))
-                VStack {
-                    Image(systemName: "person.crop.circle.fill").resizable().scaledToFit().frame(maxWidth: 140)
-                        .foregroundStyle(pink).accessibilityHidden(true)
-                    Text("Live2D Amika arrives in M4").font(.footnote).foregroundStyle(.primary)
+        ScrollView {
+            VStack(spacing: 16) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 24).fill(pink.opacity(0.15))
+                    VStack {
+                        Image(systemName: "person.crop.circle.fill").resizable().scaledToFit().frame(maxWidth: 140)
+                            .foregroundStyle(pink).accessibilityHidden(true)
+                        Text("Amika").font(.title2.bold()).foregroundStyle(.primary)
+                    }
+                    .padding(.vertical, 24)
                 }
+                Text(model.chat.last(where: \.fromAmika)?.text ?? "Say Hi to Amika to start").multilineTextAlignment(.center)
+                if let look = model.lastLook {
+                    Label("Last look: \(look.text)", systemImage: "eye").font(.footnote)
+                }
+                Text(model.watchReachable ? "Watch connected" : "Watch not connected").font(.footnote).foregroundStyle(.primary)
             }
-            .frame(maxHeight: 420)
-            Text(model.chat.last(where: \.fromAmika)?.text ?? "Say Hi to Amika to start").multilineTextAlignment(.center)
-            if let look = model.lastLook {
-                Label("Last look: \(look.text)", systemImage: "eye").font(.footnote)
-            }
-            Text(model.watchReachable ? "Watch connected" : "Watch not connected").font(.footnote).foregroundStyle(.primary)
+            .padding()
         }
-        .padding()
     }
 }
 
@@ -77,10 +79,18 @@ struct PhoneDigestView: View {
     var body: some View {
         NavigationStack {
             List {
+                HStack(alignment: .firstTextBaseline) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+                    TextField("Name, subject or text", text: $model.digestSearch, axis: .vertical)
+                        .lineLimit(1...3).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .accessibilityLabel("Search messages")
+                }
                 if let error = model.digestError {
                     Label { Text(error) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red) }
                 }
-                if model.searchedDigest.isEmpty { Text(DigestText.allCaughtUp) }
+                if model.digest != nil, model.digestError == nil, model.searchedDigest.isEmpty {
+                    Text(model.digestSearch.isEmpty ? DigestText.allCaughtUp : "No matches")
+                }
                 ForEach(model.searchedDigest) { item in
                     NavigationLink { PhoneThreadView(model: model, item: item) } label: {
                         let pill = DigestText.pill(item.urgency)
@@ -97,7 +107,6 @@ struct PhoneDigestView: View {
                     }
                 }
             }
-            .searchable(text: $model.digestSearch, prompt: "Name, subject or text")
             .refreshable { await model.refreshDigest(force: true) }
             .task { await model.refreshDigest() }
             .navigationTitle(model.digest.map { "\($0.needsReplyCount) need you" } ?? "Digest")
@@ -182,8 +191,12 @@ struct PhoneSettingsView: View {
         NavigationStack {
             Form {
                 Section("Bridge") {
-                    TextField("http://192.168.1.10:8000", text: $model.bridgeURL)
-                        .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    TextField("http://192.168.1.10:8000", text: $model.bridgeURL, axis: .vertical)
+                        .lineLimit(1...3).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .onChange(of: model.bridgeURL) { _, url in
+                            let oneLine = url.filter { !$0.isNewline }
+                            if oneLine != url { model.bridgeURL = oneLine }
+                        }
                     SecureField("Bridge API key", text: $model.apiKey)
                     Button("Save & Test Connection") {
                         model.saveConnection()
@@ -192,7 +205,7 @@ struct PhoneSettingsView: View {
                     LabeledContent("Bridge", value: model.bridgeStatus)
                     LabeledContent("OpenAmika", value: model.openAmikaStatus)
                     if let warning = model.urlWarning {
-                        Label { Text(warning).font(.footnote).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                        Text("\(Image(systemName: "exclamationmark.triangle.fill")) \(warning)").font(.footnote)
                     }
                 }
                 Section("Hourly") {

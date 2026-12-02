@@ -59,6 +59,7 @@ final class PhoneModel {
     }
 
     func saveConnection() {
+        bridgeURL = bridgeURL.trimmingCharacters(in: .whitespacesAndNewlines)
         UserDefaults.standard.set(bridgeURL, forKey: "amika.bridgeURL")
         _ = KeychainManager.save(apiKey)
         pushSettings()
