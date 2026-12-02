@@ -53,7 +53,7 @@ struct PetComplicationView: View {
             // Spec 4.3: mini Amika + the count.
             ZStack {
                 AccessoryWidgetBackground()
-                AmikaFace(state: snap.state, size: 40, animated: false).offset(y: snap.hasData && snap.needsReply > 0 ? -4 : 0)
+                AmikaStill(state: snap.state, size: 40).offset(y: snap.hasData && snap.needsReply > 0 ? -4 : 0)
                 if snap.hasData && snap.needsReply > 0 {
                     Text(snap.circularText)
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
@@ -67,7 +67,7 @@ struct PetComplicationView: View {
         case .accessoryRectangular:
             // The Smart Stack card: its own layout, not a stretched circle (spec 17.7).
             HStack(spacing: 6) {
-                AmikaFace(state: snap.state, size: 46, animated: false)
+                AmikaStill(state: snap.state, size: 46)
                 VStack(alignment: .leading, spacing: 1) {
                     // The lead's stale label ("2h ago") once the digest is older than one cycle: never stale as fresh.
                     Text("\(snap.hourLabel) · Amika" + (snap.entry.staleLabel.map { " · \($0)" } ?? ""))
@@ -89,7 +89,7 @@ struct PetComplicationView: View {
             }
         case .accessoryCorner:
             // Spec 4.3: the time, and a dot when something needs a reply.
-            AmikaFace(state: snap.state, size: 30, animated: false)
+            AmikaStill(state: snap.state, size: 30)
                 .overlay(alignment: .topTrailing) {
                     if snap.hasData && snap.showsDot {
                         Circle().fill(Color(amikaHex: "#FF453A")).frame(width: 8, height: 8)

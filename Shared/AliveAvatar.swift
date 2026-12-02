@@ -2,8 +2,9 @@
 // AliveManifest; tested on Linux); this file only draws it.
 //
 // - AliveFace: the code-drawn AmikaFace, alive (natural blinks, breath, sway, gaze, lip-sync). What CI tests.
-// - AliveSpritePlayer: the private layered art (git-ignored PrivateAssets.xcassets, D-009) composited from the
-//   manifest `amika_alive_<target>_manifest` (schema "amika-alive/1", art/MANIFEST.md): base + patches per target.
+// - AliveSpritePlayer: the private layered art composited from its manifest (schema "amika-alive/1",
+//   art/MANIFEST.md): base + patches per target. The art comes from the pack downloaded from the PC, else the
+//   git-ignored PrivateAssets.xcassets of a local build (D-009); see ArtPackDisplay.swift.
 // - VoiceMouth: her voice's mouth track, fed by the audio players as chunks arrive, read by the faces at play time.
 // Complications and widgets keep still frames (AmikaFace(animated: false)).
 import SwiftUI
@@ -143,7 +144,7 @@ struct AliveFace: View {
 struct AliveSpritePlayer: View {
     let state: PetState
     var size: CGFloat = 120
-    let manifest: AliveManifest
+    let art: AliveArtSet
 
     @State private var box = AliveDirectorBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -154,7 +155,8 @@ struct AliveSpritePlayer: View {
         let interval = AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.speaking, conditions: conditions)
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let alive = box.frame(at: context.date, state: state, conditions: conditions)
-            composite(alive)
+            // Base, then the patches (eyes, brows, mouth, blush); breath and sway around the manifest's pivot.
+            AliveComposite(art: art, frame: alive, size: size)
                 .opacity(luminanceReduced ? 0.7 : 1)
         }
         .frame(width: size, height: size)
@@ -163,52 +165,12 @@ struct AliveSpritePlayer: View {
         .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("amikaFace")
     }
-
-    /// Base, then the patches (eyes, brows, mouth, blush), scaled from canvas pixels to the view; breath and sway are
-    /// transforms around the manifest's pivot.
-    private func composite(_ alive: AliveFrame) -> some View {
-        let k = size / CGFloat(manifest.canvas.width)
-        let height = CGFloat(manifest.canvas.height) * k
-        let anchor = UnitPoint(x: manifest.anchor.x, y: manifest.anchor.y)
-        return ZStack(alignment: .topLeading) {
-            image(manifest.baseAsset).frame(width: size, height: height)
-            ForEach(Array(manifest.patches(for: alive).enumerated()), id: \.offset) { _, patch in
-                if let name = manifest.asset(patch) {
-                    image(name)
-                        .frame(width: CGFloat(patch.width) * k, height: CGFloat(patch.height) * k)
-                        .offset(x: CGFloat(patch.x) * k, y: CGFloat(patch.y) * k)
-                }
-            }
-        }
-        .frame(width: size, height: height, alignment: .topLeading)
-        .scaleEffect(alive.scale, anchor: anchor)
-        .rotationEffect(.degrees(alive.swayDegrees), anchor: anchor)
-        .offset(y: CGFloat(alive.bobY) * size / 100)
-    }
-
-    private func image(_ name: String) -> some View {
-        Image(name).resizable().interpolation(.high)
-    }
 }
 
-/// The private manifest for this device, read once from the asset catalog. nil without private art (CI), when it
-/// does not validate, or when its base image is missing.
+/// Device facts for the alive art: which targets suit this screen, and the lip-sync profile. The art itself is
+/// AliveArtLibrary's (ArtPackDisplay.swift): the downloaded pack, then the bundled catalog, then the drawn face.
 @MainActor
 enum AliveArt {
-    static let manifest: AliveManifest? = {
-        #if canImport(UIKit)
-        for target in targets {
-            guard let data = NSDataAsset(name: AliveManifest.manifestAsset(target: target))?.data,
-                  var manifest = try? AliveManifest.decode(data) else { continue }
-            if manifest.target == nil { manifest.target = target }
-            if AmikaArt.has(manifest.baseAsset) { return manifest }
-        }
-        return nil
-        #else
-        return nil
-        #endif
-    }()
-
     /// The lip-sync profile calibrated on her voice (private catalog), else the synthetic default.
     static let lipSyncProfile: LipSyncProfile = {
         #if canImport(UIKit)

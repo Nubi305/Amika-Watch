@@ -65,6 +65,7 @@ final class PhoneModel {
         }
         wireAlwaysListening()
         configureLab()
+        ArtPackSync.shared.client = { [weak self] in try? self?.client() }
     }
 
     // MARK: - Bridge
@@ -92,6 +93,8 @@ final class PhoneModel {
             if liteSwitch.recordHealth(reachable: true, openamika: health.openamika, now: nowStamp) { liteCameBack() }
             await refreshPersona()
             bridgeUp = true
+            // Amika's art from the PC: download a changed pack in the background (docs/ALIVE.md).
+            if let bridge = try? client() { Task { await ArtPackSync.shared.sync(client: bridge) } }
             brainUp = health.openamika != "down"
         } catch let error as BridgeError {
             bridgeStatus = error.userMessage

@@ -343,11 +343,12 @@ struct PhoneSettingsView: View {
                     Toggle("Haptics only", isOn: $model.settings.hapticsOnly)
                 }
                 Section {
+                    ArtPackRow()
                     Live2DToggle()
                 } header: {
                     Text("Amika")
                 } footer: {
-                    Text("Shows OpenAmika's own Live2D model on Home, loaded from your PC through the Bridge. Off: the drawn Amika.")
+                    Text("Amika's art downloads from your PC through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.")
                 }
                 Section("Voice") {
                     Toggle("Amika voice", isOn: $model.settings.voice)

@@ -463,9 +463,10 @@ struct AmikaAvatar: View {
     @Environment(\.isLuminanceReduced) private var luminanceReduced
 
     var body: some View {
-        if let manifest = AliveArt.manifest {
-            // Alive (D-27): the layered private art from its manifest, blinking, breathing and lip-syncing.
-            AliveSpritePlayer(state: state, size: size, manifest: manifest)
+        if let art = AliveArtLibrary.shared.art {
+            // Alive (D-27): the layered private art (downloaded from the PC, else bundled), blinking, breathing and
+            // lip-syncing.
+            AliveSpritePlayer(state: state, size: size, art: art)
         } else if let first = state.pngAsset, AmikaArt.has(first) {
             let still = reduceMotion || luminanceReduced
             // 20 fps so the 120 ms blink and 300 ms flap land on frames (AmikaCore PetState.pngFrame).

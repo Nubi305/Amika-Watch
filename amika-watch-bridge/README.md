@@ -54,6 +54,8 @@ from one IP within 60 s block that IP for 10 minutes (429).
 | GET | `/live2d/models` | Live2D switch (D-28, `../docs/ALIVE.md`): `{openamika: up\|down\|mock, models: [{id, name, model3_path, mouth_open_param, mouth_form_param}]}` from OpenAmika's `/api/avatar/models` (helper models left out). Mock mode: none. |
 | GET | `/live2d/files/{model_id}/{path}` | One file of that model, proxied from OpenAmika's `/avatar_models/...`. Path checked before any fetch (no `..`, Live2D file types only, 64 MB cap). `Cache-Control: no-store`; nothing is stored. |
 | GET | `/live2d/runtime/{name}` | One of OpenAmika's own vendor scripts: `live2dcubismcore.min.js`, `cubism4.min.js`, `pixi-legacy.min.js` (nothing else). |
+| GET | `/art/manifest` | Amika's art from your PC (`../docs/ALIVE.md` "Art from your PC"): `{schema: "amika-art-pack/1", version, targets: {target: {method, files: [{name, sha256, bytes}]}}}` for every target in `ART_PACK_DIR` that is whole. No pack: 404 `no_art_pack`. |
+| GET | `/art/file/{target}/{name}` | One file the manifest lists (`manifest.json` or a PNG); anything else 404. `Cache-Control: no-store`. Logged as the route template only. |
 
 Every response carries `X-Server-Time` (spec 18.7). `/talk` and `/audio` also carry
 `Server-Timing: stt;dur=…, brain;dur=…, tts;dur=…` (milliseconds, numbers only).

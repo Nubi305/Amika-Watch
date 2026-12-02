@@ -86,7 +86,44 @@ synthetic audio only.
   always the rotation. The manifest's `emotions` table is decoded but the director's
   own choice of eyes and mouth is what is drawn. Emotion changes are instant on the sprites (the crossfade is on the
   drawn face only). No image or description of her art is in this repository (D-008/D-009).
-- **Complications and widgets**: still frames (WidgetKit cannot animate them).
+- **Complications and widgets**: still frames (WidgetKit cannot animate them): `AmikaStill`, the art's base with the
+  state's patches when a pack or catalog is there, else the drawn face. Live Activities keep the drawn face.
+
+Where the art comes from, first found wins: the pack downloaded from your PC (next section), the bundled catalog (a
+local Xcode build with the private assets), the drawn face.
+
+## Art from your PC
+
+The apps are built by CI, and a CI build can never contain the private art (D-009). So the Bridge serves the art the
+art tools made on your PC, and the apps download it at run time.
+
+- **On the PC**: `bridge/art_pack.py`. `ART_PACK_DIR` in `.env` is the folder; empty means `art/out/alive` in the
+  checkout, where `art/layers.py` and `art/pose.py` write (`<method>/<target>/`; a plain `<target>/` folder works
+  too). `GET /art/manifest` lists every target it can serve whole: its `manifest.json` (amika-alive/1, for that
+  target) and every file the manifest names, each with its SHA-256 and size, plus a pack `version` (a SHA-256 over
+  all of them). `GET /art/file/{target}/{name}` serves a file only if that manifest lists it. A symlink out of the
+  folder, a missing file or a bad name leaves the whole target out. No pack: 404 `no_art_pack`. Both need the key
+  and the LAN-only guard applies. The log has counts only; `/art/file/` paths are logged as
+  `/art/file/{target}/{name}`.
+- **iPhone** (`ArtPackSync`): after every successful health check (at launch and every 5 minutes), it reads the
+  index. When the version changed, it downloads the `phone` target and the target nearest the paired Watch's screen
+  (the Watch says which), only files whose hash changed. It checks each SHA-256 and switches to the new pack only
+  when it is whole (AmikaCore `ArtPackStore`). Then it sends the Watch its target with `transferFile`. With no pack
+  on the PC it keeps what it has.
+- **Watch** (`ArtPackReceiver`): it tells the iPhone its targets and kept version (`art_pack_hello`). It keeps each
+  file only when its hash matches and switches when its target is whole.
+- **On disk**: `Library/Application Support/ArtPack` in the App Group container, so the widgets and the complication
+  can draw her stills. When the group is not provisioned, the app's own Application Support is used and the widgets
+  keep the drawn face. The folder is excluded from backup and its files are protected until first unlock.
+- **Delete All**: `ArtPackSync.deleteAll()` removes the pack on the iPhone and sends `art_pack_delete` to the Watch,
+  which removes its copy. The pack downloads again at the next connection. Neither app has a Delete All screen yet
+  (the per-feature wipes say "not wired"), so Settings > Amika has **Remove Downloaded Art**, which calls it.
+- **Tested** on Linux: the Bridge routes (`tests/test_art_pack.py`, placeholder PNGs made at test time) and the plain
+  logic (`ArtPackTests.swift`: index checks, which files to fetch, the hashes against the standard's vectors,
+  staging, whole-pack switching, delete, the Watch messages).
+- **Not measured**: a download over Wi-Fi or Tailscale; WatchConnectivity file transfer time to a real Watch; the
+  widget and complication drawing the pack's stills on a device; memory for the 1024 px phone target in a widget.
+  CI has no pack, so CI shows the drawn face, as before.
 
 ## CI judge: she blinks
 

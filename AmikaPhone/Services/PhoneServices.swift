@@ -108,6 +108,10 @@ extension PhoneConnectivityManager: WCSessionDelegate {
             Task { @MainActor in self.onLab?(lab) }
             return
         }
+        if let art = ArtPackWire(dictionary: dictionary) {  // Amika's art from the PC (docs/ALIVE.md)
+            Task { @MainActor in ArtPackSync.shared.received(art) }
+            return
+        }
         if let report = WatchStateReport(dictionary: dictionary) {  // hourly: charging = off the wrist (docs/HOURLY.md)
             Task { @MainActor in HourlyClipRenderer.shared.watchReported(report) }
             return

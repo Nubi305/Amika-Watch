@@ -61,13 +61,13 @@ struct PhonePetWidgetView: View {
         switch family {
         case .systemSmall:
             VStack(spacing: 4) {
-                AmikaFace(state: snap.state, size: 86, animated: false)
+                AmikaStill(state: snap.state, size: 86)
                 Text(needsLine).font(.system(.headline, design: .rounded)).foregroundStyle(.white)
                 Text(snap.state.shortLine).font(.caption2).foregroundStyle(Color(amikaHex: "#8E8E93"))
             }
         case .systemMedium:
             HStack(spacing: 12) {
-                AmikaFace(state: snap.state, size: 110, animated: false)
+                AmikaStill(state: snap.state, size: 110)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(snap.hourLabel) · Amika").font(.system(.subheadline, design: .rounded)).foregroundStyle(AmikaColor.pink)
                     Text(needsLine).font(.system(.title3, design: .rounded).bold()).foregroundStyle(.white)
@@ -81,14 +81,14 @@ struct PhonePetWidgetView: View {
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
-                AmikaFace(state: snap.state, size: 44, animated: false).offset(y: snap.hasData && snap.needsReply > 0 ? -5 : 0)
+                AmikaStill(state: snap.state, size: 44).offset(y: snap.hasData && snap.needsReply > 0 ? -5 : 0)
                 if snap.hasData && snap.needsReply > 0 {
                     Text(snap.circularText).font(.system(size: 13, weight: .heavy, design: .rounded)).offset(y: 18).widgetAccentable()
                 }
             }
         case .accessoryRectangular:
             HStack(spacing: 6) {
-                AmikaFace(state: snap.state, size: 44, animated: false)
+                AmikaStill(state: snap.state, size: 44)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Amika").font(.headline).widgetAccentable()
                     Text(needsLine).font(.body)

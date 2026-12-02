@@ -96,6 +96,7 @@ final class WatchConnectivityManager: NSObject {
 
     fileprivate func activationCompleted(activated: Bool, reachable: Bool, error: String?) {
         isActivated = activated
+        if activated { ArtPackReceiver.hello() }  // which art suits this screen, and what is kept (docs/ALIVE.md)
         if let error { onActivationFailed?(error) }
         reachabilityChanged(reachable)
     }
@@ -128,8 +129,15 @@ extension WatchConnectivityManager: WCSessionDelegate {
         deliver(applicationContext)
     }
 
-    /// An hourly voice clip from the iPhone (docs/HOURLY.md). The file is gone once this returns: keep it now.
+    /// An hourly voice clip from the iPhone (docs/HOURLY.md), or a file of Amika's art pack (ArtPackReceiver). The
+    /// file is gone once this returns: keep it now.
     nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        if let art = ArtPackWire(dictionary: file.metadata ?? [:]) {
+            if ArtPackReceiver.received(art, file: file.fileURL) {
+                Task { @MainActor in ArtPackReceiver.changed() }
+            }
+            return
+        }
         guard let meta = HourlyClipMeta(dictionary: file.metadata ?? [:]), HourlyRuntime.isSpoken(meta),  // no chimes (review B1)
               HourlyVoiceClips.keepIncoming(file.fileURL, meta: meta) else { return }
         Task { @MainActor in
@@ -142,6 +150,10 @@ extension WatchConnectivityManager: WCSessionDelegate {
     nonisolated private func deliver(_ dictionary: [String: Any]) {
         if let lab = LabWire(dictionary: dictionary) {
             Task { @MainActor in self.onLab?(lab) }
+            return
+        }
+        if case .delete? = ArtPackWire(dictionary: dictionary) {  // Delete All on the iPhone (docs/ALIVE.md)
+            Task { @MainActor in ArtPackReceiver.deleteAll() }
             return
         }
         guard let message = WCMessage(dictionary: dictionary) else { return }
