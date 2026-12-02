@@ -8,7 +8,7 @@ import httpx
 
 from test_brain_protocol import WIPE, StubMind, ollama_mind, start  # noqa: F401  (start is a fixture)
 
-RECALL, TURNS = "/api/build_f/recall", "/api/build_f/turns"
+RECALL, TURNS, PROBE = "/api/build_f/recall", "/api/build_f/turns", "/api/build_f/probe"
 
 
 def recall(url: str, message: str) -> dict:
@@ -151,3 +151,51 @@ def test_his_words_never_reach_the_log(start, caplog):
         file(url, ("phone-1", "my secret words", "her secret reply"))
         recall(url, "my secret words")
     assert "secret" not in caplog.text and "1 filed" in caplog.text
+
+
+def test_the_probe_times_her_first_word_and_files_nothing(start, clients):
+    mind = StubMind()
+    mind.delay_s = 0.15
+    brain, url, store = start(mind)
+    got = httpx.post(url + PROBE, json={})
+    assert got.status_code == 200 and got.json()["ok"] is True and got.json()["first_word_ms"] >= 150
+    assert mind.calls == [([], "Say hello in one word.", "")]  # a fixed prompt: no history, no memory, nothing of his
+    assert store.counts() == {"turns": 0, "facts": 0} and brain.history == []
+
+
+def test_the_probe_never_takes_the_mac_from_a_turn_of_his(start, clients):
+    mind = StubMind()
+    mind.delay_s = 0.6
+    brain, url, store = start(mind)
+    client = clients(url)
+    client.say("A slow question.", "t1", wait=False)
+    assert httpx.post(url + PROBE, json={}).status_code == 409
+    assert client.ended.wait(10)
+
+
+def test_a_failing_mind_gives_no_number(start):
+    mind = StubMind()
+    mind.fail = True
+    brain, url, store = start(mind)
+    assert httpx.post(url + PROBE, json={}).status_code == 503
+
+
+def test_the_probe_reads_only_her_first_token_of_a_streaming_mind(start):
+    class Streamer:
+        name = "streamer"
+
+        def __init__(self):
+            self.read = 0
+
+        def stream(self, history, text, context, stop):
+            for piece in ("", "Hel", "lo", " there"):
+                self.read += 1
+                yield piece
+
+        def reply(self, history, text, context, stop):
+            return "".join(self.stream(history, text, context, stop))
+
+    mind = Streamer()
+    brain, url, store = start(mind)
+    assert httpx.post(url + PROBE, json={}).json()["ok"] is True
+    assert mind.read == 2  # stopped at the first token with text in it

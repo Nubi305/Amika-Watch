@@ -12,6 +12,10 @@ Bridge only (brain.py's `guard` already refuses a web page and another host), ne
   turns are (brain.py `_archive`: the transcript, the facts his words plainly state, the quiet-moment learning) and
   joins the conversation she gives her model. A `turn_id` she already has is skipped (a retried upload). 409 while a
   memory wipe runs: nothing may be written into a memory that is being deleted.
+- `POST /api/build_f/probe` {} -> {ok, first_word_ms}: how long her model takes to its first token for a fixed short
+  prompt (PROBE_TEXT), with no history, no memory and nothing filed. The iPhone asks it at most every 30 minutes, so
+  Auto can tell when a slow Mac got fast again without making him wait through a slow turn. 409 while she answers a
+  turn or a wipe runs: the probe never takes the Mac from him.
 
 Nothing he or she said is logged: counts only.
 """
@@ -19,6 +23,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
+import time
 from typing import Any
 
 from aiohttp import web
@@ -33,6 +39,9 @@ RECALL_PATH = "/api/build_f/recall"
 TURNS_PATH = "/api/build_f/turns"
 MAX_TURNS = 50  # one upload; the iPhone's outbox holds as many
 MAX_TEXT = 4000  # memory.py keeps this much of a turn
+PROBE_PATH = "/api/build_f/probe"
+PROBE_TEXT = "Say hello in one word."  # fixed: nothing of his reaches the probe
+PROBE_TIMEOUT_S = 25.0
 PHONE_TONE = "casual_neutral"  # the iPhone's model writes plain sentences: filed in her format with a neutral tag
 log = logging.getLogger("amika_brain")
 
@@ -106,5 +115,33 @@ def register(brain) -> None:
         log.info("turns from the iPhone: %s filed, %s skipped", filed, skipped)
         return web.json_response({"ok": True, "filed": filed, "skipped": skipped})
 
+    def first_token_ms() -> float:
+        stop = threading.Event()
+        started = time.monotonic()
+        try:
+            if hasattr(brain.mind, "stream"):
+                for delta in brain.mind.stream([], PROBE_TEXT, "", stop):
+                    if time.monotonic() - started > PROBE_TIMEOUT_S:
+                        break
+                    if str(delta).strip():
+                        break
+            else:
+                brain.mind.reply([], PROBE_TEXT, "", stop)
+            return (time.monotonic() - started) * 1000
+        finally:
+            stop.set()  # the rest of the answer is not wanted
+
+    async def probe(request: web.Request) -> web.Response:
+        if wiping["count"] or any(not task.done() for task in brain.tasks.values()):
+            return web.json_response({"ok": False, "error": "busy", "code": "busy"}, status=409)
+        try:
+            ms = await asyncio.wait_for(asyncio.to_thread(first_token_ms), PROBE_TIMEOUT_S + 1)
+        except Exception as exc:  # a mind that failed or hung: no number rather than a wrong one
+            log.warning("probe failed: %s", type(exc).__name__)
+            return web.json_response({"ok": False, "error": "probe failed"}, status=503)
+        log.info("probe: first token in %d ms", ms)
+        return web.json_response({"ok": True, "first_word_ms": round(ms, 1)})
+
+    brain.app.router.add_post(PROBE_PATH, probe)
     brain.app.router.add_post(RECALL_PATH, recall)
     brain.app.router.add_post(TURNS_PATH, turns)

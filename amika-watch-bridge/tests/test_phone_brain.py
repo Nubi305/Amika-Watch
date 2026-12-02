@@ -32,7 +32,7 @@ class FakeBrain:
             await asyncio.sleep(self.delay_s)
         if self.fail is not None:
             raise self.fail
-        if path == phone_brain.RECALL_PATH:
+        if path in (phone_brain.RECALL_PATH, phone_brain.PROBE_PATH):  # `recall` is the answer to either
             return self.status, self.recall
         answer = self.turns if self.turns is not None else {"ok": True, "filed": len(body["turns"]), "skipped": 0}
         return self.status, answer
@@ -197,3 +197,44 @@ def test_fixtures_match_the_bridge(make_client, auth):
     body = json.loads((FIXTURES / "phone_turns_request.json").read_text(encoding="utf-8"))
     check("phone_turns_response.json", client.post("/brain/turns", json=body, headers=auth).json())
     check("phone_screen_response.json", client.post("/brain/screen", json={"text": PLAIN}, headers=auth).json())
+    probed = make(make_client, FakeBrain(recall={"ok": True, "first_word_ms": 8123.4}))
+    check("phone_probe_response.json", probed.post("/brain/probe", json={}, headers=auth).json())
+
+
+# ----------------------------------------------------------------------------------------------------------- probe
+def test_the_probe_hands_on_her_brains_first_token_time(make_client, auth):
+    brain = FakeBrain(recall={"ok": True, "first_word_ms": 8123.44})
+    got = make(make_client, brain).post("/brain/probe", json={}, headers=auth)
+    assert got.status_code == 200 and got.json() == {"probed": True, "first_word_ms": 8123.4, "reason": ""}
+    assert brain.calls == [(phone_brain.PROBE_PATH, {}, phone_brain.PROBE_TIMEOUT_S)]
+    assert phone_brain.PROBE_TIMEOUT_S < 30  # the iPhone waits BrainProbe.timeout
+
+
+@pytest.mark.parametrize("brain,reason", [
+    (FakeBrain(status=409, recall={"ok": False, "code": "busy"}), "busy"), (FakeBrain(status=404, recall=None), "no_route"),
+    (FakeBrain(fail=httpx.ConnectError("down")), "unreachable"), (FakeBrain(status=503, recall={"ok": False}), "unreachable"),
+    (FakeBrain(recall={"ok": True, "first_word_ms": "fast"}), "unreachable"), (FakeBrain(recall={"ok": True, "first_word_ms": True}), "unreachable"),
+    (FakeBrain(recall={"ok": True, "first_word_ms": -5}), "unreachable"),
+])
+def test_no_number_when_her_brain_cannot_be_timed(make_client, auth, brain, reason):
+    got = make(make_client, brain).post("/brain/probe", json={}, headers=auth).json()
+    assert got == {"probed": False, "first_word_ms": None, "reason": reason}
+
+
+def test_no_probe_while_a_talk_is_being_answered(make_client, auth, tmp_path):
+    from bridge.fallback_voice import TALK_MARKER
+
+    class Voice:
+        folder = tmp_path
+
+    brain = FakeBrain(recall={"ok": True, "first_word_ms": 900})
+    client = make(make_client, brain)
+    client.app.state.ctx.state["fallback_voice"] = Voice()
+    (tmp_path / TALK_MARKER).write_text("{}")
+    assert client.post("/brain/probe", json={}, headers=auth).json()["reason"] == "talking" and brain.calls == []
+    (tmp_path / TALK_MARKER).unlink()
+    assert client.post("/brain/probe", json={}, headers=auth).json()["probed"] is True
+
+
+def test_in_mock_mode_the_probe_has_no_brain(client, auth):
+    assert client.post("/brain/probe", json={}, headers=auth).json() == {"probed": False, "first_word_ms": None, "reason": "no_route"}

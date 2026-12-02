@@ -17,12 +17,19 @@ iPhone asks this Bridge for three things, each on its own route (X-API-Key):
   the same `start`/`finish` as /talk), for the card and the note beside a reply the Bridge never saw. The iPhone asks
   in parallel and never holds her words for it.
 
+- `POST /brain/probe` {} -> {probed, first_word_ms, reason}: her brain's first token for a fixed short prompt
+  (amika-brain `POST /api/build_f/probe`: no history, nothing filed or spoken). The iPhone asks it at most every 30
+  minutes so Auto can tell a slow Mac got fast again without a slow turn of his. Not while a Talk is being answered
+  here (studio's talk marker, bridge/fallback_voice.py `TalkMarker`) or there (her brain says 409): `reason` "talking"
+  or "busy", and no number.
+
 Nothing he or she said is logged: event names and counts only.
 """
 from __future__ import annotations
 
 import logging
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Awaitable, Callable, List, Optional
 
 import httpx
@@ -31,6 +38,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from . import chat_history
+from .fallback_voice import TALK_MARKER
 from .care_hook import care_json, medical_rule
 from .features import AppContext
 from .logging_setup import log_event
@@ -38,6 +46,8 @@ from .logging_setup import log_event
 RECALL_TIMEOUT_S = 0.25
 FILE_TIMEOUT_S = 5.0
 RECALL_PATH = "/api/build_f/recall"
+PROBE_PATH = "/api/build_f/probe"
+PROBE_TIMEOUT_S = 28.0  # her brain gives up at 25 s; the iPhone waits 30
 TURNS_PATH = "/api/build_f/turns"
 MAX_TURNS = 50  # = PhoneTurnOutbox.capacity on the iPhone
 MAX_TEXT = 2000
@@ -78,6 +88,12 @@ class PhoneTurnsOut(BaseModel):
     stored: int = 0  # chat-history lines written
     brain: str = "none"  # "filed" | "none" (no such route: OpenAmika itself, mock mode)
     error: str = ""
+
+
+class ProbeOut(BaseModel):
+    probed: bool = False
+    first_word_ms: Optional[float] = None
+    reason: str = ""  # "" | "talking" | "busy" | "no_route" | "unreachable"
 
 
 class ScreenIn(BaseModel):
@@ -173,6 +189,30 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         log_event(ctx.logger, "phone turns", logging.INFO if status_code == 200 else logging.WARNING, event="phone_turns",
                   count=len(turns), filed=out.filed, brain=out.brain, error_kind=out.error or None)
         return out if status_code == 200 else JSONResponse(out.model_dump(), status_code=status_code)
+
+    def talking() -> bool:
+        voice = ctx.state.get("fallback_voice")
+        folder = getattr(voice, "folder", None)
+        return folder is not None and (Path(folder) / TALK_MARKER).exists()
+
+    @app.post("/brain/probe", response_model=ProbeOut, dependencies=ctx.authed)
+    async def probe() -> ProbeOut:
+        out = ProbeOut(reason="no_route")
+        if talking():
+            out.reason = "talking"
+        elif poster is not None:
+            try:
+                status, data = await poster(PROBE_PATH, {}, PROBE_TIMEOUT_S)
+                ms = data.get("first_word_ms") if isinstance(data, dict) else None
+                if status == 200 and isinstance(ms, (int, float)) and not isinstance(ms, bool) and 0 <= ms < 600_000:
+                    out = ProbeOut(probed=True, first_word_ms=round(float(ms), 1))
+                else:
+                    out.reason = "busy" if status == 409 else "no_route" if status in (404, 405) else "unreachable"
+            except Exception:
+                out.reason = "unreachable"
+        log_event(ctx.logger, "phone probe", logging.INFO, event="phone_probe", probed=out.probed, error_kind=out.reason or None,
+                  ms=out.first_word_ms)
+        return out
 
     @app.post("/brain/screen", dependencies=ctx.authed)
     async def screen(body: ScreenIn) -> dict:

@@ -56,11 +56,25 @@ public struct BrainSpeed: Codable, Sendable, Equatable {
         public var firstSoundMs: Double?
         /// Seconds since 1970, the iPhone's clock.
         public var at: TimeInterval
+        /// Measured by the Bridge's probe (POST /brain/probe), not on a turn of his: her brain's first token for a
+        /// fixed short prompt, without the network, his words or her voice.
+        public var probe: Bool
 
-        public init(firstWordMs: Double, firstSoundMs: Double? = nil, at: TimeInterval) {
+        public init(firstWordMs: Double, firstSoundMs: Double? = nil, at: TimeInterval, probe: Bool = false) {
             self.firstWordMs = firstWordMs
             self.firstSoundMs = firstSoundMs
             self.at = at
+            self.probe = probe
+        }
+
+        enum CodingKeys: String, CodingKey { case firstWordMs, firstSoundMs, at, probe }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            firstWordMs = try c.decode(Double.self, forKey: .firstWordMs)
+            firstSoundMs = try c.decodeIfPresent(Double.self, forKey: .firstSoundMs)
+            at = try c.decode(TimeInterval.self, forKey: .at)
+            probe = try c.decodeIfPresent(Bool.self, forKey: .probe) ?? false
         }
     }
 
@@ -79,9 +93,18 @@ public struct BrainSpeed: Codable, Sendable, Equatable {
         if brain == .mac { mac = kept } else { iPhone = kept }
     }
 
-    public mutating func record(_ brain: BrainKind, firstWordMs: Double, firstSoundMs: Double? = nil, at: TimeInterval) {
-        record(brain, Sample(firstWordMs: firstWordMs, firstSoundMs: firstSoundMs, at: at))
+    public mutating func record(_ brain: BrainKind, firstWordMs: Double, firstSoundMs: Double? = nil, at: TimeInterval,
+                                probe: Bool = false) {
+        record(brain, Sample(firstWordMs: firstWordMs, firstSoundMs: firstSoundMs, at: at, probe: probe))
     }
+
+    /// Read from UserDefaults; anything unreadable is an empty memory, never a crash.
+    public static func decoded(_ data: Data?) -> BrainSpeed {
+        guard let data, let speed = try? JSONDecoder().decode(BrainSpeed.self, from: data) else { return BrainSpeed() }
+        return speed
+    }
+
+    public var encoded: Data? { try? JSONEncoder().encode(self) }
 
     /// Median first word of the newest `last` turns; nil when there are none.
     public func medianFirstWordMs(_ brain: BrainKind, last: Int = BrainChoice.window) -> Double? {
@@ -139,8 +162,6 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     case mail
     case approvals
     case tools
-    /// A sincere "are you an AI?" that this iPhone has no honesty rule for: her brain on the Mac holds D-65.
-    case honesty
 
     public var line: String {
         switch self {
@@ -148,14 +169,12 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         case .mail: "mail and messages need the Mac"
         case .approvals: "approvals need the Mac"
         case .tools: "her tools are on the Mac"
-        case .honesty: "the Mac answers whether she is an AI"
         }
     }
 
     /// A word rule on his words, broad on purpose: in doubt the Mac, which can do everything the iPhone can.
     /// English only, like the rest of the rules here.
-    /// `honestyOnPhone`: this iPhone has the honesty rule (HonestyRule), so that question need not go to the Mac.
-    public static func of(_ text: String, honestyOnPhone: Bool = false) -> MacNeed? {
+    public static func of(_ text: String) -> MacNeed? {
         if SpokenRequest.route(text) != .talk { return .look }
         let flat = " " + text.lowercased().replacingOccurrences(of: "’", with: "'")
             .components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "'-")).inverted)
@@ -165,7 +184,6 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         if has(mailWords) { return .mail }
         if has(approvalWords) { return .approvals }
         if has(toolWords) { return .tools }
-        if !honestyOnPhone, has(honestyWords) { return .honesty }
         return nil
     }
 
@@ -186,11 +204,6 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
                             "send them", "send it", "write down", "note that", "take a note", "make a note", "add a task",
                             "my tasks", "todo", "to-do", "to do list", "helper", "helpers", "download", "open the", "run the",
                             "postcard", "translate", "stocks", "price of", "home status"]
-    /// Any word that could be the question whether she is an AI. Her honesty rule (D-65) lives in her brain, and until
-    /// it also lives here such a turn is hers on the Mac. Routing only: this is not a copy of the rule.
-    static let honestyWords = ["ai", "a.i", "a i", "artificial", "bot", "chatbot", "robot", "machine", "computer", "program",
-                               "human", "real person", "real girl", "real woman", "real", "alive", "language model", "llm",
-                               "model"]
 }
 
 // MARK: - who answers this turn
@@ -210,8 +223,6 @@ public struct BrainChoice: Sendable, Equatable {
         /// Auto: median first word of the Mac's last turns, in ms, over the limit.
         case macSlow(Double)
         case macFast(Double)
-        /// Auto: the Mac was slow, but its newest measurement is old, so this one turn measures it again.
-        case macRecheck
     }
 
     /// The Mac is slow when the median first word of its last `window` turns is over this.
@@ -219,9 +230,6 @@ public struct BrainChoice: Sendable, Equatable {
     public static let window = 5
     /// Fewer measured Mac turns than this: nothing is known, the Mac answers.
     public static let minSamples = 3
-    /// While the iPhone answers for a slow Mac, no new Mac turns are measured. When the newest is older than this, one
-    /// turn goes to the Mac to measure it again, so Auto can come back when the Mac got faster.
-    public static let recheckAfter: TimeInterval = 30 * 60
 
     public var brain: BrainKind
     public var reason: Reason
@@ -249,7 +257,6 @@ public struct BrainChoice: Sendable, Equatable {
             return BrainChoice(brain: .mac, reason: .macUnknown)
         }
         guard median > slowMs else { return BrainChoice(brain: .mac, reason: .macFast(median)) }
-        if let newest = measured.last, now - newest.at > recheckAfter { return BrainChoice(brain: .mac, reason: .macRecheck) }
         return BrainChoice(brain: .iPhone, reason: .macSlow(median))
     }
 
@@ -265,7 +272,6 @@ public struct BrainChoice: Sendable, Equatable {
         case .macUnknown: why = "fewer than \(Self.minSamples) Mac turns measured yet"
         case .macSlow(let ms): why = "your Mac's first word took \(BrainLab.seconds(ms)) (median of its last \(Self.window) turns, limit \(BrainLab.seconds(Self.slowMs)))"
         case .macFast(let ms): why = "your Mac's first word took \(BrainLab.seconds(ms)) (median of its last \(Self.window) turns, limit \(BrainLab.seconds(Self.slowMs)))"
-        case .macRecheck: why = "measuring the Mac again (its last measured turn is over \(Int(Self.recheckAfter / 60)) minutes old)"
         }
         return "\(brain.name): \(why)"
     }
@@ -301,7 +307,7 @@ public struct BrainRecall: Codable, Sendable, Equatable {
     public var block: String
     /// "brain" | "none" (her brain did not answer in time, or has no such route).
     public var source: String
-    /// Her brain's honesty rule (D-65) calls this message a sincere "are you an AI?".
+    /// Her brain's honesty rule (D-65, with her whole conversation) calls this message a sincere "are you an AI?".
     public var asksAI: Bool
 
     enum CodingKeys: String, CodingKey { case facts, moments, core, block, source, asksAI = "asks_ai" }
@@ -548,39 +554,24 @@ public enum PhonePrompt {
     public static func turn(_ text: String, time: String, memory: PhoneMemory) -> String {
         let block = memory.block
         let now = "(now: \(LiteText.clean(time, limit: 64)))"
-        return ([now] + (block.isEmpty ? [] : [block]) + [LiteText.clean(text, limit: 500)]).joined(separator: "\n")
+        // A medical question (MedicalRule, the Bridge's rule) carries the instruction with it, as on Lite's path.
+        let note = MedicalRule.isMedical(text) ? " [\(LitePrompt.medicalNote)]" : ""
+        return ([now] + (block.isEmpty ? [] : [block]) + [LiteText.clean(text, limit: 500) + note]).joined(separator: "\n")
     }
 }
 
 // MARK: - her reply as a stream
 
-/// The honesty rule (D-65) as this path uses it. The rule itself is the mac-brain piece's AmikaCore port; the iPhone
-/// hands it in. `asks`: his message and his earlier messages (oldest first) -> a sincere "are you an AI?".
-/// `repair`: her whole reply -> the reply made honest, and whether the rule had to act.
-public struct HonestyRule: Sendable {
-    public var asks: @Sendable (_ text: String, _ earlier: [String]) -> Bool
-    public var repair: @Sendable (_ reply: String) -> (text: String, fired: Bool)
-
-    public init(asks: @escaping @Sendable (String, [String]) -> Bool,
-                repair: @escaping @Sendable (String) -> (text: String, fired: Bool)) {
-        self.asks = asks
-        self.repair = repair
+/// When a reply on the iPhone's path is held until it is whole (D-65): the lead's `Honesty.holdsReply` on his words
+/// and his earlier messages here, or her brain's own rule on its whole conversation (`BrainRecall.asksAI`, which also
+/// knows a role-play he set up on the Mac). Either one is enough: a held reply only costs the first sentence's head start.
+public enum PhoneHonesty {
+    public static func holds(_ text: String, earlier: [String], recall: BrainRecall?) -> Bool {
+        Honesty.holdsReply(to: text, earlier: earlier) || recall?.asksAI == true
     }
-}
 
-/// How a sincere "are you an AI?" is handled on the iPhone's path.
-public enum HonestyPlan: Sendable, Equatable {
-    /// Not that question: her words go out as they come.
-    case stream
-    /// This iPhone has the rule: her reply is held until it is whole, then made honest (as brain.py does).
-    case holdAndRepair
-    /// No rule on this iPhone, and her brain says it is that question: the Mac answers (its brain holds D-65).
-    case askMac
-
-    public static func decide(text: String, earlier: [String], rule: HonestyRule?, recall: BrainRecall?) -> HonestyPlan {
-        if let rule { return rule.asks(text, earlier) ? .holdAndRepair : .stream }
-        return recall?.asksAI == true ? .askMac : .stream
-    }
+    /// Her whole held reply, made honest as the Mac's brain makes it (`Honesty.repaired`).
+    public static let repair: @Sendable (String) -> (text: String, fired: Bool) = { Honesty.repaired($0) }
 }
 
 /// Turns the on-device model's growing reply into the pieces a Bridge stream is made of: text as it comes, and each
@@ -709,6 +700,59 @@ public struct PhoneReplyStream: Sendable, Equatable {
     }
 }
 
+// MARK: - her care on this path
+
+public enum PhoneCare {
+    /// The `care` on the last event of a turn the iPhone answered. The Bridge's verdict (POST /brain/screen) when it
+    /// answered in time: it has the crisis guard and the medical rule. Without one, the rules here: the phrase backstop
+    /// (CrisisBackstop, card only when his switch is on) and the medical rule (MedicalRule, the note whatever the
+    /// switch). nil: nothing to show.
+    public static func onReply(screen: BrainScreenResponse?, userText: String, cardEnabled: Bool) -> StreamCare? {
+        if let screen, screen.screened { return screen.care }
+        let card = CrisisBackstop.care(forUserText: userText, cardEnabled: cardEnabled)
+        let medical = MedicalRule.isMedical(userText)
+        guard card != nil || medical else { return nil }
+        guard let card else { return StreamCare(kind: "medical", notes: ["medical"]) }
+        return StreamCare(kind: card.kind, categories: card.categories.map(\.rawValue), sources: card.sources, version: card.version,
+                          notes: medical ? ["medical"] : [])
+    }
+}
+
+// MARK: - measuring the Mac without a slow turn
+
+/// POST /brain/probe (bridge/phone_brain.py): her brain answers a fixed short prompt, nothing filed, spoken or logged
+/// but the time. While the iPhone answers for a slow Mac, no turn of his measures the Mac, so this does.
+public struct BrainProbeResult: Codable, Sendable, Equatable {
+    public var probed: Bool
+    public var firstWordMs: Double?
+    /// "" | "talking" (a Talk is being answered) | "busy" (her brain is answering or wiping) | "no_route" | "unreachable"
+    public var reason: String
+
+    enum CodingKeys: String, CodingKey { case probed, firstWordMs = "first_word_ms", reason }
+
+    public init(probed: Bool, firstWordMs: Double? = nil, reason: String = "") {
+        self.probed = probed
+        self.firstWordMs = firstWordMs
+        self.reason = reason
+    }
+}
+
+public enum BrainProbe {
+    /// At most this often.
+    public static let every: TimeInterval = 30 * 60
+    /// Her brain on an Intel Mac may take several seconds for its first token.
+    public static let timeout: TimeInterval = 30
+
+    /// Ask now? Only when the Mac is reachable, no Talk is running here, and the last probe (asked, whatever came of
+    /// it) is `every` old. Only Auto uses the number, so nothing is asked under the other settings.
+    public static func due(setting: BrainSetting, macReachable: Bool, talking: Bool, lastAskedAt: TimeInterval?,
+                           now: TimeInterval) -> Bool {
+        guard setting == .auto, macReachable, !talking else { return false }
+        guard let lastAskedAt else { return true }
+        return now - lastAskedAt >= every || now < lastAskedAt  // a clock set back never stops the probe for good
+    }
+}
+
 // MARK: - the Lab (docs/LAB.md)
 
 /// What the Lab shows about her two minds: each one's last turns, and which Auto would pick now and why.
@@ -737,7 +781,8 @@ public enum BrainLab {
     /// The last turns of one mind, newest first: "8.1 s to her first word, 9.4 s to her first sound".
     public static func turns(_ brain: BrainKind, speed: BrainSpeed) -> [Row] {
         speed.samples(brain).reversed().enumerated().map { index, sample in
-            let sound = sample.firstSoundMs.map { "\(seconds($0)) to her first sound" } ?? "no voice"
+            let sound = sample.probe ? "probe: her brain's first token, no voice"
+                : sample.firstSoundMs.map { "\(seconds($0)) to her first sound" } ?? "no voice"
             return Row(id: "\(brain.rawValue)-\(index)", title: "\(seconds(sample.firstWordMs)) to her first word", detail: sound)
         }
     }
@@ -824,6 +869,12 @@ extension BridgeClient {
     public func brainScreen(_ text: String) async throws -> BrainScreenResponse {
         let response = try await raw("POST", "brain/screen", json: BrainTextRequest(text: text), timeout: 8)
         return try phoneBrainDecode(BrainScreenResponse.self, response, allow: [200])
+    }
+
+    /// POST /brain/probe: her brain's first token for a fixed short prompt.
+    public func brainProbe() async throws -> BrainProbeResult {
+        let response = try await raw("POST", "brain/probe", json: [String: String](), timeout: BrainProbe.timeout)
+        return try phoneBrainDecode(BrainProbeResult.self, response, allow: [200])
     }
 
     private func phoneBrainDecode<T: Decodable>(_ type: T.Type, _ response: HTTPResponse, allow: Set<Int>) throws -> T {

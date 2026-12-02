@@ -330,6 +330,11 @@ public final class BridgeClient: Sendable {
         try await send(method, path, timeout: timeout)
     }
 
+    /// An authenticated request with a JSON body, for pieces in other files (BrainChoice.swift); the caller checks it.
+    func raw<T: Encodable>(_ method: String, _ path: String, json: T, timeout: TimeInterval? = nil) async throws -> HTTPResponse {
+        try await send(method, path, body: try Self.encode(json), timeout: timeout)
+    }
+
     private func send(_ method: String, _ path: String, headers: [String: String] = [:], body: Data? = nil,
                       authenticated: Bool = true, timeout: TimeInterval? = nil) async throws -> HTTPResponse {
         guard let url = URL(string: path, relativeTo: baseURL.appendingSlash()) else { throw BridgeError.invalidResponse }
