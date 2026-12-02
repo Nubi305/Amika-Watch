@@ -24,7 +24,6 @@ jobs:
       installer: ${{ steps.f.outputs.installer }}
       experiments: ${{ steps.f.outputs.experiments }}
       vad: ${{ steps.f.outputs.vad }}
-      setupmac: ${{ steps.f.outputs.setupmac }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,13 +58,6 @@ jobs:
           case "${GITHUB_EVENT_NAME}" in
             schedule|workflow_dispatch) echo vad=true >> "$GITHUB_OUTPUT" ;;
             *) if printf '%s\n' "$vadfiles" | grep -Eq "$vad"; then echo vad=true >> "$GITHUB_OUTPUT"; else echo vad=false >> "$GITHUB_OUTPUT"; fi ;;
-          esac
-          # setup-mac.sh on the one Intel macOS runner (the user's Mac is Intel, D-61): only when what it runs changes
-          # (this push on the lead and main, the branch's change elsewhere), and nightly / on demand.
-          setupmac='^(setup-mac\.sh|amika-watch-bridge/(install\.sh|install_helper|com\.amika|uv\.lock)|amika-brain/requirements)'
-          case "${GITHUB_EVENT_NAME}" in
-            schedule|workflow_dispatch) echo setupmac=true >> "$GITHUB_OUTPUT" ;;
-            *) if printf '%s\n' "$vadfiles" | grep -Eq "$setupmac"; then echo setupmac=true >> "$GITHUB_OUTPUT"; else echo setupmac=false >> "$GITHUB_OUTPUT"; fi ;;
           esac
           echo "ref=$ref full=$full"; cat "$GITHUB_OUTPUT"
 
@@ -119,7 +111,7 @@ jobs:
           set -o pipefail
           mkdir -p build
           xcodebuild test -scheme AmikaPhone -destination "id=$IPHONE" -resultBundlePath build/ios.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -600
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE" | head -600
       - name: watchOS build + UI tests
         if: always()
         run: |
@@ -128,7 +120,7 @@ jobs:
           # Boot first: the first launch on a cold watchOS simulator times out ("Failed to get launch progress").
           xcrun simctl bootstatus "$WATCH" -b
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -400
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE" | head -400
       - name: watchOS design screenshots on Ultra
         if: always()
         run: |
@@ -273,11 +265,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: shellcheck install.sh, uninstall.sh, resideload.sh, setup-mac.sh
+      - name: shellcheck install.sh, uninstall.sh, resideload.sh
         run: |
           command -v shellcheck || sudo apt-get install -y shellcheck
           shellcheck --version | head -2
-          shellcheck amika-watch-bridge/install.sh amika-watch-bridge/uninstall.sh resideload.sh setup-mac.sh
+          shellcheck amika-watch-bridge/install.sh amika-watch-bridge/uninstall.sh resideload.sh
 
   install-windows:
     needs: changes
@@ -479,79 +471,25 @@ jobs:
           test ! -e "$AGENT"
           if launchctl list | grep -q com.amika.resideload; then echo "resideload agent still loaded"; exit 1; fi
 
-  # setup-mac.sh for real on an Intel Mac: macos-15-intel is GitHub's one x86_64 macOS image (its last), the closest
-  # judge to the user's 2019 Intel MacBook Pro (D-61). No Ollama model and no voice here by default: the Bridge, the
-  # login items, her brain when amika-brain/ is in the tree, the Xcode and device lines, a second run that changes
-  # nothing. The runner has 4 cores and no iPhone, so speed and the device install stay not measured.
-  setup-mac-intel:
-    needs: changes
-    if: needs.changes.outputs.setupmac == 'true'
-    runs-on: macos-15-intel
-    timeout-minutes: 45
+  latency:
+    # Latency lab (docs/PERF.md): the real Bridge with a slow fake OpenAmika, driven by AmikaSim over a simulated
+    # Watch<->iPhone link with no jitter and seeded loss, so it is not flaky. Fails when time-to-first-voice p50
+    # passes perf/budget.json (+ its stated tolerance) or a turn never plays. Simulated, not measured on devices.
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: this runner
+      - name: Bridge venv
         run: |
-          uname -m; sysctl -n hw.memsize hw.ncpu; sw_vers -productVersion
-          xcodebuild -version || true
-          test "$(uname -m)" = x86_64
-      - name: setup-mac.sh --yes, then a second run that changes nothing, then --check
+          apt-get update -qq && apt-get install -y -qq python3-venv curl > /dev/null
+          python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q -r amika-watch-bridge/requirements.txt
+      - name: Build AmikaSim
+        run: cd AmikaCore && swift build -c release --product AmikaSim
+      - name: Run the lab and check the budget
         run: |
-          set -euo pipefail
-          AMIKA_SETUP_WAIT=120 ./setup-mac.sh --yes --skip-model --skip-voice | tee first.log
-          grep -q "chip     Intel (x86_64)" first.log
-          grep -q "Setting up: B-lite" first.log
-          grep -q "Language model: gemma3:4b" first.log
-          grep -Eq "^Bridge +ok " first.log
-          grep -Eq "^Xcode +(ok|PROBLEM|missing|waiting) " first.log
-          grep -q "^Next step: " first.log
-          launchctl list | grep com.amika.bridge
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health)" = 200
-          if [ -d amika-brain/amika_brain ]; then
-            launchctl list | grep com.amika.brain
-            grep -E "^Her (brain|voice) " first.log
-            if grep -Eq "^Her brain +ok " first.log; then echo "her brain answers on an Intel Mac"; else echo "not measured: her brain did not answer on this runner (lines above)"; fi
-          else
-            echo "not measured: amika-brain/ is not in this tree, so her brain was not installed here"
-          fi
-          BEFORE=$(shasum amika-watch-bridge/.env "$HOME"/Library/LaunchAgents/com.amika.*.plist)
-          ./setup-mac.sh --yes --skip-model --skip-voice > second.log
-          test "$(shasum amika-watch-bridge/.env "$HOME"/Library/LaunchAgents/com.amika.*.plist)" = "$BEFORE"
-          ./setup-mac.sh --check | tee check.log
-          grep -Eq "^Bridge +ok " check.log
-          test "$(shasum amika-watch-bridge/.env "$HOME"/Library/LaunchAgents/com.amika.*.plist)" = "$BEFORE"
-      # Nightly and on demand only (a 3 GB download): how fast the Intel pick answers on this runner's processor.
-      # An indication for the user's Mac, not a measurement of it.
-      - name: gemma3:4b on the processor (experiment; never fails the run)
-        if: needs.changes.outputs.experiments == 'true'
-        continue-on-error: true
-        timeout-minutes: 25
-        run: |
-          set -u
-          brew install ollama > brew.log 2>&1 || { tail -5 brew.log; echo "not measured: Ollama did not install on this runner"; exit 0; }
-          (ollama serve > ollama.log 2>&1 &)
-          sleep 8
-          ollama pull gemma3:4b > pull.log 2>&1 || { tail -5 pull.log; echo "not measured: the model did not download"; exit 0; }
-          curl -s -m 600 http://127.0.0.1:11434/api/generate \
-            -d '{"model":"gemma3:4b","prompt":"Greet a friend who just came home, in two short sentences.","stream":false}' > answer.json \
-            || { echo "not measured: no answer within 10 minutes"; exit 0; }
-          python3 - <<'EOF'
-          import json
-          try:
-              a = json.load(open("answer.json"))
-              print("load %.1f s, first token after %.1f s, %d tokens at %.1f tokens/s (macos-15-intel, processor only)" % (
-                  a["load_duration"] / 1e9, a["prompt_eval_duration"] / 1e9, a["eval_count"], a["eval_count"] / (a["eval_duration"] / 1e9)))
-          except Exception as error:
-              print("not measured:", error)
-          EOF
-      - name: logs
-        if: always()
-        run: |
-          tail -n 60 "$HOME/Library/Logs/Amika/setup.log" 2>/dev/null || true
-          tail -n 40 "$HOME/Library/Logs/Amika/brain.log" 2>/dev/null || true
-          tail -n 30 "$HOME/Library/Logs/Amika/bridge-install.log" 2>/dev/null || true
-      - name: remove the login items
-        if: always()
-        run: |
-          ./setup-mac.sh --uninstall || true
-          ./amika-watch-bridge/uninstall.sh || true
+          /tmp/venv/bin/python tools/sim_bridge.py --port 8765 > /tmp/lab-bridge.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8765/health > /dev/null && break; sleep 1; done
+          AmikaCore/.build/release/AmikaSim --profile ci --runs 5 --out ci.json
+          AmikaCore/.build/release/AmikaSim --profile ci-lossy --runs 5 --out ci-lossy.json
+          python3 tools/latency_report.py ci.json ci-lossy.json --check perf/budget.json

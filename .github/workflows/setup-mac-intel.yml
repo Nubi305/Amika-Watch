@@ -1,0 +1,97 @@
+# setup-mac.sh run for real on GitHub's one Intel macOS image (the user's Mac is Intel, docs/DECISIONS.md D-61).
+# Its own file, so that a change here or to setup-mac.sh never starts ci.yml's macOS app jobs.
+name: setup-mac on Intel
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - setup-mac.sh
+      - amika-watch-bridge/install.sh
+      - amika-watch-bridge/install_helper.py
+      - amika-watch-bridge/com.amika.bridge.plist
+      - amika-watch-bridge/uv.lock
+      - amika-brain/requirements*.txt
+      - .github/workflows/setup-mac-intel.yml
+  workflow_dispatch:
+  schedule:
+    - cron: "43 5 * * *"  # nightly: also times the Intel model pick on this runner's processor
+
+concurrency:
+  group: setup-mac-intel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # setup-mac.sh for real on an Intel Mac: macos-15-intel is GitHub's one x86_64 macOS image (its last), the closest
+  # judge to the user's 2019 Intel MacBook Pro (D-61). No Ollama model and no voice here by default: the Bridge, the
+  # login items, her brain when amika-brain/ is in the tree, the Xcode and device lines, a second run that changes
+  # nothing. The runner has 4 cores and no iPhone, so speed and the device install stay not measured.
+  setup-mac-intel:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: this runner
+        run: |
+          uname -m; sysctl -n hw.memsize hw.ncpu; sw_vers -productVersion
+          xcodebuild -version || true
+          test "$(uname -m)" = x86_64
+      - name: setup-mac.sh --yes, then a second run that changes nothing, then --check
+        run: |
+          set -euo pipefail
+          AMIKA_SETUP_WAIT=120 ./setup-mac.sh --yes --skip-model --skip-voice | tee first.log
+          grep -q "chip     Intel (x86_64)" first.log
+          grep -q "Setting up: B-lite" first.log
+          grep -q "Language model: gemma3:4b" first.log
+          grep -Eq "^Bridge +ok " first.log
+          grep -Eq "^Xcode +(ok|PROBLEM|missing|waiting) " first.log
+          grep -q "^Next step: " first.log
+          launchctl list | grep com.amika.bridge
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health)" = 200
+          if [ -d amika-brain/amika_brain ]; then
+            launchctl list | grep com.amika.brain
+            grep -E "^Her (brain|voice) " first.log
+            if grep -Eq "^Her brain +ok " first.log; then echo "her brain answers on an Intel Mac"; else echo "not measured: her brain did not answer on this runner (lines above)"; fi
+          else
+            echo "not measured: amika-brain/ is not in this tree, so her brain was not installed here"
+          fi
+          BEFORE=$(shasum amika-watch-bridge/.env "$HOME"/Library/LaunchAgents/com.amika.*.plist)
+          ./setup-mac.sh --yes --skip-model --skip-voice > second.log
+          test "$(shasum amika-watch-bridge/.env "$HOME"/Library/LaunchAgents/com.amika.*.plist)" = "$BEFORE"
+          ./setup-mac.sh --check | tee check.log
+          grep -Eq "^Bridge +ok " check.log
+          test "$(shasum amika-watch-bridge/.env "$HOME"/Library/LaunchAgents/com.amika.*.plist)" = "$BEFORE"
+      # Nightly and on demand only (a 3 GB download): how fast the Intel pick answers on this runner's processor.
+      # An indication for the user's Mac, not a measurement of it.
+      - name: gemma3:4b on the processor (experiment; never fails the run)
+        if: github.event_name != 'push'
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          set -u
+          brew install ollama > brew.log 2>&1 || { tail -5 brew.log; echo "not measured: Ollama did not install on this runner"; exit 0; }
+          (ollama serve > ollama.log 2>&1 &)
+          sleep 8
+          ollama pull gemma3:4b > pull.log 2>&1 || { tail -5 pull.log; echo "not measured: the model did not download"; exit 0; }
+          curl -s -m 600 http://127.0.0.1:11434/api/generate \
+            -d '{"model":"gemma3:4b","prompt":"Greet a friend who just came home, in two short sentences.","stream":false}' > answer.json \
+            || { echo "not measured: no answer within 10 minutes"; exit 0; }
+          python3 - <<'EOF'
+          import json
+          try:
+              a = json.load(open("answer.json"))
+              print("load %.1f s, first token after %.1f s, %d tokens at %.1f tokens/s (macos-15-intel, processor only)" % (
+                  a["load_duration"] / 1e9, a["prompt_eval_duration"] / 1e9, a["eval_count"], a["eval_count"] / (a["eval_duration"] / 1e9)))
+          except Exception as error:
+              print("not measured:", error)
+          EOF
+      - name: logs
+        if: always()
+        run: |
+          tail -n 60 "$HOME/Library/Logs/Amika/setup.log" 2>/dev/null || true
+          tail -n 40 "$HOME/Library/Logs/Amika/brain.log" 2>/dev/null || true
+          tail -n 30 "$HOME/Library/Logs/Amika/bridge-install.log" 2>/dev/null || true
+      - name: remove the login items
+        if: always()
+        run: |
+          ./setup-mac.sh --uninstall || true
+          ./amika-watch-bridge/uninstall.sh || true

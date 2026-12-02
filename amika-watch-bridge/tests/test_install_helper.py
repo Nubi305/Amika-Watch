@@ -273,12 +273,14 @@ def test_pairing_prints_the_qr_when_the_bridge_has_it(bridge):
     assert "██ QR ██" in text and "Pair Bridge" in text and "s" * 43 not in text  # the key is not printed
 
 
-def test_pairing_falls_back_to_address_and_key(bridge):
+def test_pairing_falls_back_to_the_address_and_where_the_key_is_never_the_key(bridge):
     (bridge / ".env").write_text("BRIDGE_PORT=8123\nBRIDGE_API_KEY=" + "s" * 43 + "\n")
     buf = out()
     assert h.print_pairing(bridge, buf, get=fake_get({}), ip=lambda: "192.168.1.20") == "manual"
     text = buf.getvalue()
-    assert "Address: http://192.168.1.20:8123" in text and "API key: " + "s" * 43 in text
+    assert "Address: http://192.168.1.20:8123" in text
+    assert "s" * 43 not in text  # scrollback and install logs keep this output
+    assert f"API key: the value after BRIDGE_API_KEY= in {bridge / '.env'}" in text and "http://localhost:8123/pair" in text
 
 
 def test_main_dispatch(bridge, capsys):
