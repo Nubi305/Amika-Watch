@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code (finding, voice, 2026-12-02)
 - F-voice-01 Stale Watch report moved Talk replies to the iPhone (finding, voice, 2026-12-02)
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, setup, 2026-12-02)
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, setup, 2026-12-02)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-install-01 No-Mac install: AltStore/SideStore can't install Watch apps; CI-built app has no private art (finding, install, 2026-12-02)
 - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign (finding, hourly, 2026-12-02)
 - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps (finding, heart, 2026-12-02)
-- F-crisis-01 Crisis backstop and guard gaps (review of 30a2801) (finding, crisis, 2026-12-02)
 
 ## Every entry
 
@@ -34,7 +34,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-004 Branch work; fast-forward main after tests; never force-push
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
-- `decisions.md`: 21 decisions
+- `decisions.md`: 22 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -53,9 +53,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-019 Spec-audit decisions D-39..D-45: hourly clips, Lite prompt, talk timers, mail tokens on PC, no private APIs, naming, iMe
   - D-020 Tailscale via tailscale serve, not tailscale cert
   - D-022 ipa.yml runs only by hand and on main
-  - D-023 amika-brain: route B on the Mac is a program in amika-brain/ (branch claude/v15-mac-brain)
+  - D-023 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
   - D-024 Our Story grounding v3: a sentence restates count facts in their own order or quotes the user whole
-  - D-025 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
+  - D-025 setup-mac.sh: one command sets up Amika on the Mac (B-hybrid default, A only on request)
+  - D-026 setup-mac.sh on an Intel Mac: gemma3:4b on the processor, Xcode 26.3 check, device versions
 - `findings/audio.md`: 1 finding
   - F-audio-01 D-47 upload rate travels in audio_format
 - `findings/ci.md`: 1 finding
@@ -87,6 +88,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/setup.md`: 2 findings
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
-- `findings/voice.md`: 1 finding
+- `findings/voice.md`: 2 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
+  - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
 - `ARCHIVE.md`: 4 superseded or retired entries
