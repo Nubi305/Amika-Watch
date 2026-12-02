@@ -1,0 +1,4 @@
+# Optional: Smart Turn v3.2 end-of-turn detection for WS /live (bridge/smart_turn.py, docs/V15_DESIGN.md 1b).
+# pip install -r requirements-smartturn.txt && python -m bridge.smart_turn   (fetches the 8.7 MB model, SHA-256 pinned)
+# Without it /live works and OpenAmika's own pause rule ends his turn. CPU only; free and local (R-001).
+onnxruntime==1.32.0

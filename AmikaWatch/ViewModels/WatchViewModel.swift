@@ -65,6 +65,9 @@ final class WatchViewModel {
     /// one the tests and the latency lab drive (review r3 B1).
     private var voice = ReplyVoiceQueue()
     private var replyText = ""
+    /// Crisis care (D-31, docs/CRISIS.md): the card for her last reply, if the Bridge's guard flagged the turn.
+    /// In memory only: never saved, gone at the next turn or relaunch.
+    private(set) var lastCare: CareNotice?
     private var replyFallback = false
     /// The iPhone is saying this reply (docs/VOICE.md, spec 13.8): shown here, not played. Set by every chunk.
     private var replySpokenOnPhone = false
@@ -100,6 +103,10 @@ final class WatchViewModel {
             lastAmikaText = "I'm here, the short version of me. Your Mac is asleep."
             lastReplyMode = .lite
         }
+        if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedCrisis") {
+            lastAmikaText = "I'm glad you told me. I'm here with you."
+            lastCare = CareNotice(categories: [.distress], sources: ["user"])
+        }
         configureLab()
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
@@ -111,6 +118,11 @@ final class WatchViewModel {
     }
 
     var needsReplyCount: Int { digest?.needsReplyCount ?? 0 }
+
+    /// The crisis card beside her last reply, in the user's country (Settings on the iPhone), or nil.
+    var crisisCard: CrisisCard? {
+        CrisisCard.forReply(lastCare, settings: settings)
+    }
 
     var visibleItems: [DigestItem] { filter.apply(digest?.items ?? []) }
 
@@ -127,6 +139,7 @@ final class WatchViewModel {
         streaming.reset()
         if uiTestMode {
             event(.tapTalk(reachable: true, micAllowed: !uiTestTakeMicDenied()))
+            if ProcessInfo.processInfo.arguments.contains("-AmikaSeedStream") { uiTestSeedStream() }
             return
         }
         // Spec 23.5: a second tap while the permission answer is out must not start the recorder twice.
@@ -164,6 +177,7 @@ final class WatchViewModel {
         chunkIndex = 0
         sentChunks = SentVoiceChunks()
         replyText = ""
+        lastCare = nil
         replyTextFinal = false
         replyMouth = nil
         replyFallback = false
@@ -220,8 +234,10 @@ final class WatchViewModel {
         let index = chunkIndex
         chunkIndex += 1
         sentChunks.record(index: index, data: data, isFinal: isFinal)
-        let chunk = TalkChunk(id: talkId, sessionId: sessionId, audioData: data, chunkIndex: index,
+        var chunk = TalkChunk(id: talkId, sessionId: sessionId, audioData: data, chunkIndex: index,
                               totalChunks: isFinal ? index + 1 : -1, isFinal: isFinal, timestamp: now, context: turnContext)
+        // v1.5 streaming: this Watch plays a reply whose text and voice arrive in parts (docs/V15_DESIGN.md 1a).
+        chunk.streams = true
         connectivity.send(.talkRequest(chunk)) { [weak self] _ in
             Task { @MainActor in
                 self?.banner = "iPhone not reachable - Open iPhone app"
@@ -400,10 +416,32 @@ final class WatchViewModel {
         switch message {
         case .talkReply(let r) where r.id == talkId:
             replySpokenOnPhone = r.spokenOnPhone
+            // v1.5 streaming: the end of a turn that was stopped (on the Watch or the iPhone). Whatever text came is
+            // kept and shown; nothing is spoken (no system voice reading a cut-off sentence, review r2 B1), her voice
+            // stops, and Talk is ready again. With nothing at all: no empty bubble.
+            if r.error == "interrupted" && r.textIsFinal && !replyTextFinal {
+                if !r.textChunk.isEmpty {
+                    replyText += r.textChunk
+                    streaming.append(r.textChunk)
+                }
+                replyTextFinal = true
+                if let care = r.care { lastCare = care }  // he stopped her; the card his words are due still shows
+                if !replyText.isEmpty {
+                    streaming.finish(fullText: replyText)
+                    lastAmikaText = replyText
+                    UserDefaults.standard.set(replyText, forKey: Keys.lastText)
+                    transcript.append(replyText)
+                }
+                player.stop()
+                LipSyncClock.shared.stop()
+                event(.replyCancelled)
+                break
+            }
             // A resend of the chunk that carried her text brings it again: once the text is final, ignore it (N2).
             let newText = !replyTextFinal
             if newText && !r.textChunk.isEmpty { replyText += r.textChunk }
             if newText && !r.textChunk.isEmpty { streaming.append(r.textChunk) }  // #4: shown as it arrives
+            if newText && !r.textChunk.isEmpty && !r.textIsFinal { event(.replyProgress) }  // v1.5 streaming: she is answering
             if newText && r.textIsFinal { streaming.finish(fullText: replyText) }
             if newText && r.textIsFinal { petReplyAvatar = AvatarState(bridge: r.avatarState) }
             replyFallback = replyFallback || r.fallback
@@ -422,6 +460,7 @@ final class WatchViewModel {
                 lastReplyMode = r.mode
                 UserDefaults.standard.set(r.mode.rawValue, forKey: "amika.lastReplyMode")  // the badge survives a relaunch
                 lastAmikaText = replyText
+                lastCare = r.care
                 UserDefaults.standard.set(replyText, forKey: Keys.lastText)
                 transcript.append(replyText)
                 replay.finish(text: replyText, now: now)
@@ -436,7 +475,8 @@ final class WatchViewModel {
         case .chunkMissing(let id, let index, _) where id == talkId:
             // The last chunk keeps is_final, or the iPhone waits 5 s for an end it already had (docs/PERF.md); the turn's
             // context (charging, D-57) rides with the resend too.
-            if let chunk = sentChunks.resend(index: index, id: talkId, sessionId: sessionId, timestamp: now, context: turnContext) {
+            if var chunk = sentChunks.resend(index: index, id: talkId, sessionId: sessionId, timestamp: now, context: turnContext) {
+                chunk.streams = true  // v1.5 streaming: a resend asks for the same kind of reply as the first send
                 connectivity.send(.talkRequest(chunk)) { _ in }
             }
         case .talkInterrupted(let id, _) where id == talkId:
@@ -593,6 +633,7 @@ final class WatchViewModel {
             for key in DeleteAll.keysToRemove(from: domain.keys) { group.removeObject(forKey: key) }
         }
         WatchFirstRunStore.shared.deletedAll()  // spec 20.2: first run starts again (Views/WatchFirstRunView.swift)
+        settings = AmikaSettings()  // heart (review r7 B-N3): no later re-plan (a wrist raise) under the old settings
         MomentsWatch.shared.planBedtimeAfterDeleteAll()  // heart (D-62, review NB2): the defaults take effect at once
     }
 
@@ -1274,6 +1315,33 @@ extension WatchViewModel {
         player.resumeAfterRoute()
         if banner == AudioDisruptionPolicy.resumeHint { banner = nil }
         return true
+    }
+}
+
+// MARK: - v1.5 streaming: a seeded streamed reply for the UI test
+
+extension WatchViewModel {
+    /// -AmikaUITest -AmikaSeedStream: after Talk is tapped, her reply arrives in parts with no iPhone and no mic
+    /// (text only), slowly enough for a UI test to see the words so far with the cursor, then the whole reply.
+    fileprivate func uiTestSeedStream() {
+        let id = "ui-stream"
+        talkId = id
+        replyText = ""
+        replyTextFinal = false
+        voice = ReplyVoiceQueue()
+        streaming = StreamingText()
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            event(.recordingEnded(hadAudio: true))
+            let parts: [(String, Bool)] = [("Hi! ", false), ("Your reply ", false), ("arrives in parts.", true)]
+            for (text, last) in parts {
+                try? await Task.sleep(for: .seconds(5))
+                guard talkId == id else { return }
+                handle(.talkReply(TalkReplyChunk(id: id, sessionId: sessionId, textChunk: text, textIsFinal: last, audioChunk: nil,
+                                                 audioChunkIndex: 0, audioTotalChunks: last ? 0 : -1, audioIsFinal: last,
+                                                 avatarState: "happy", fallback: false, error: "", timestamp: now)))
+            }
+        }
     }
 }
 

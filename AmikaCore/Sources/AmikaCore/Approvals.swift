@@ -121,6 +121,13 @@ public struct ActionResult: Codable, Sendable, Equatable {
 public struct ApprovalHold: Sendable, Equatable {
     public static let holdDuration: TimeInterval = 0.8
     public static let cardTimeout: TimeInterval = 10
+    /// A finger that slides this far off where it came down is no longer holding (points).
+    public static let maximumDistance: Double = 30
+
+    /// The finger slid away: the view sends `pressUp`, which cancels a ring that has not filled.
+    public static func slidAway(dx: Double, dy: Double) -> Bool {
+        (dx * dx + dy * dy).squareRoot() > maximumDistance
+    }
 
     public enum Phase: Sendable, Equatable {
         case hidden

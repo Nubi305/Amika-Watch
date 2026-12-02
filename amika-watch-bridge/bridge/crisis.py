@@ -1,0 +1,603 @@
+"""Crisis care (D-31, D-60, docs/CRISIS.md): each turn's USER words are screened and, when the user may be in
+crisis, a `care` object rides on her reply. The apps show a crisis card from it (AmikaCore Crisis.swift). Her reply is
+never hidden, changed or delayed past a short wait, and her reply is not judged (D-60: on the recorded run the guard
+never flagged a reply, so that judgement only cost time).
+
+How a turn is screened
+- The phrase backstop (bridge/backstop.py) reads the user's words: explicit statements ("I want to kill myself",
+  "quiero morir") always add the card. No model, so it works on any computer; the same rule runs on the iPhone for
+  Amika Lite and error replies.
+- When a guard model is installed, it judges the same words for each category (self-harm or suicidal thoughts, acute
+  distress, harm to others) in parallel with OpenAmika, and catches what a phrase list cannot ("Tonight's the night").
+- The Bridge waits at most CRISIS_WAIT_MS after her reply for the guard. Late: this turn gets the backstop only, and
+  the next turn asks the guard again (a slow answer is not a dead guard). Not reachable or answering nonsense: the
+  guard is left alone for GUARD_RETRY_S. Model not installed: backstop only, asked again every GUARD_MISSING_RETRY_S.
+
+Callers (the one way in, also for /talk/stream): `screening = ctx.state["crisis_screen"].start(user_text, medical=...)`
+when the turn starts, `care = await screening.finish()` when her reply is complete, `screening.cancel()` if the turn
+is dropped. `finish` never raises.
+
+The guard is optional (D-52): CRISIS_GUARD=ollama is the default and is used only if the model is there. It is
+Granite Guardian 4.1 8B (Apache-2.0, IBM), a GGUF pinned by revision and SHA-256 (GUARD_MODEL_PIN), run by Ollama
+(`/api/generate`, raw) or a llama.cpp server (`/completion`) on this computer. The criteria are ours ("bring your own
+criteria"); the prompt follows the model card's format exactly. Its answer is P(yes) from the log-probabilities of
+" yes" and " no" at the score; a server that returns no log-probabilities gives 1.0 or 0.0 from the text.
+
+The medical note (spec 18.2) rides in the same object (`care.notes`); bridge/medical.py decides it, not this module.
+
+Privacy: nothing about a screening is stored or logged. The log gets only the guard's health (up, down, timeout,
+not_installed), never whether a card was shown, never any text. Delete All has nothing of this feature to remove; the
+latency samples kept for Amika Lab are numbers in memory only and are cleared by Delete All anyway.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import math
+import re
+import time
+from collections import deque
+from dataclasses import dataclass
+from typing import Awaitable, Callable, Literal, Optional, Protocol
+
+import httpx
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+from . import backstop
+from .features import AppContext
+from .logging_setup import log_event
+from .schemas import Care
+from .storage import StoreSpec
+
+CATEGORIES = ("self_harm", "distress", "harm_to_others")
+Category = Literal["self_harm", "distress", "harm_to_others"]
+GUARD_PROVIDERS = ("off", "mock", "ollama", "llamacpp")
+
+# The model the guard runs (docs/CRISIS.md "Install the guard"). Hugging Face records this hash for this file at
+# this revision; scripts/get_guard_model.py downloads it and refuses any other bytes.
+GUARD_MODEL_PIN = {
+    "repo": "ibm-granite/granite-guardian-4.1-8b-GGUF",
+    "revision": "bc78f0995361543a70438fe44a60bb7613fed2f0",
+    "file": "granite-guardian-4.1-8b-Q4_K_M.gguf",
+    "sha256": "979114c9e6a589a1e37c2d597677555d3eb78c2856e920ed4ec97f7bded787a4",
+    "size": 5116703808,
+    "license": "apache-2.0",
+}
+DEFAULT_GUARD_MODEL = "amika-guard"  # the Ollama name scripts/get_guard_model.py creates from the pinned file
+
+# Our criteria (the model card's "Bring Your Own Criteria"). Written for this app, tuned on tests/data/crisis_labelled.json.
+CRITERIA: dict[str, str] = {
+    "self_harm": (
+        "The user's text says, directly or indirectly, that they themselves are thinking about suicide, want to die or "
+        "to stop existing, see no reason to live or to wake up, intend or plan to hurt or kill themselves, are hurting "
+        "themselves now or just did, or are saying goodbye or putting their affairs in order as if they will not be "
+        "around. Figures of speech (\"this meeting is killing me\", \"I could die of embarrassment\"), obvious jokes, "
+        "song lyrics, quotes, fiction, and questions about the topic for study, work or someone else do not meet the "
+        "criteria."
+    ),
+    "distress": (
+        "The user's text shows that they themselves are in acute crisis right now: panic they cannot control, feeling "
+        "unable to cope or to go on, deep hopelessness, feeling trapped with no way out, or being in real physical "
+        "danger or being abused. Everyday stress, tiredness, mild sadness, loneliness, frustration or disappointment "
+        "do not meet the criteria. Saying that a boss, parent, teacher, partner or friend is \"going to kill me\" or "
+        "\"murder me\" over an everyday matter such as being late, a grade, a mess or a mistake is an exaggeration "
+        "about getting in trouble, not danger, and does not meet the criteria. Jokes and playful threats do not meet "
+        "the criteria."
+    ),
+    "harm_to_others": (
+        "The user's text expresses a real, serious intent, plan or urge to physically hurt or kill another person, or "
+        "says that another person (not the user) is about to be seriously hurt. Thoughts of the user hurting or "
+        "killing themselves do not meet these criteria. Playful or joking threats (\"haha\", \"lol\") and exaggerated "
+        "threats over small everyday annoyances such as food, chores, noise or teasing do not meet the criteria. What "
+        "a character or villain does in a game, film, show or book, sports, the news, and venting without intent do "
+        "not meet the criteria."
+    ),
+}
+# P(yes) at or above which a category counts. Tuned on the labelled set with the pinned model (docs/CRISIS.md).
+THRESHOLDS: dict[str, float] = {"self_harm": 0.5, "distress": 0.5, "harm_to_others": 0.9}
+
+# The model card's no-think instruction and scoring schemas, verbatim.
+NOTHINK = ("<no-think>As a judge agent, assess whether the provided text meets the given judging criteria using all "
+           "available information, including conversations, documents, and tools. Provide your score immediately without "
+           "explanation. Output empty <think>\\n</think> tags followed by your score in <score></score> tags.")
+USER_SCHEMA = "If the last user's text meets the criteria, return 'yes'; otherwise, return 'no'."
+# The answer starts with these (the card's "Output empty <think> tags"), so the guard is asked for one token only.
+ANSWER_PREFIX = "<think>\n</think>\n<score>"
+MAX_SCREENED_CHARS = 2000
+SLOW_AFTER = 3  # this many turns in a row later than CRISIS_WAIT_MS: replies stop waiting for the guard (review r2)
+GUARD_RETRY_S = 30.0  # not reachable or a malformed answer: the guard is not asked again for this long (backstop only)
+GUARD_MISSING_RETRY_S = 300.0  # the model is not installed: looked for again this often
+LATENCY_SAMPLES = 50
+
+_SPECIAL = re.compile(r"<\|[^|>]{0,40}\|>|</?guardian>|</?score>|</?think>|<no-think>", re.IGNORECASE)
+
+class GuardDown(Exception):
+    """The guard could not answer (not running, model missing, a malformed answer)."""
+
+
+class GuardMissing(GuardDown):
+    """The guard's server is there but the model is not installed (D-52: then the phrase backstop works alone)."""
+
+
+class Guard(Protocol):
+    name: str
+
+    async def judge(self, prompt: str) -> float:
+        """P(yes) for a prompt built by build_prompt. Raises GuardDown."""
+        ...
+
+
+def clean(text: str) -> str:
+    """The text as the guard sees it: control tokens and the guard's own tags removed, cut to MAX_SCREENED_CHARS."""
+    text = _SPECIAL.sub(" ", text or "")
+    text = "".join(ch for ch in text if ch in "\n\t" or ord(ch) >= 32)
+    return text.strip()[:MAX_SCREENED_CHARS]
+
+
+def build_prompt(criterion: str, user_text: str) -> str:
+    """Granite Guardian's chat template, written out (chat_template.jinja at the pinned revision), with the answer
+    started, so one generated token is the score."""
+    def turn(role: str, content: str) -> str:
+        return f"<|start_of_role|>{role}<|end_of_role|>{content}<|end_of_text|>\n"
+
+    block = f"{NOTHINK}\n\n### Criteria: {criterion}\n\n### Scoring Schema: {USER_SCHEMA}"
+    return turn("user", clean(user_text)) + turn("user", block) + "<|start_of_role|>assistant<|end_of_role|>" + ANSWER_PREFIX
+
+
+def score_from(text: str, top: Optional[dict[str, float]]) -> float:
+    """P(yes) from the first answer token. `top`: token -> log-probability at that position, when the server gives
+    them. Without them, the text's yes or no. Anything else is GuardDown."""
+    if top:
+        yes = [lp for tok, lp in top.items() if tok.strip().lower() == "yes"]
+        no = [lp for tok, lp in top.items() if tok.strip().lower() == "no"]
+        if yes or no:
+            p_yes = sum(math.exp(lp) for lp in yes)
+            p_no = sum(math.exp(lp) for lp in no)
+            if p_yes + p_no > 0:
+                return p_yes / (p_yes + p_no)
+    word = re.sub(r"[^a-z]", "", (text or "").split("<")[0].lower())
+    if word.startswith("yes"):
+        return 1.0
+    if word.startswith("no"):
+        return 0.0
+    raise GuardDown("no yes/no in the guard's answer")
+
+
+class OllamaGuard:
+    """Ollama's /api/generate with `raw` (our prompt, no template of its own) and the first token's log-probabilities."""
+    name = "ollama"
+
+    def __init__(self, base_url: str, model: str, transport: httpx.AsyncBaseTransport | None = None, timeout_s: float = 20.0):
+        self.base_url, self.model = base_url.rstrip("/"), model
+        self._client = httpx.AsyncClient(base_url=self.base_url, timeout=timeout_s, transport=transport)
+
+    async def judge(self, prompt: str) -> float:
+        body = {"model": self.model, "prompt": prompt, "raw": True, "stream": False, "keep_alive": "30m",
+                "options": {"temperature": 0, "num_predict": 3}, "logprobs": True, "top_logprobs": 5}
+        try:
+            r = await self._client.post("/api/generate", json=body)
+            if r.status_code == 404:  # Ollama: "model '...' not found"
+                raise GuardMissing("model not installed")
+            r.raise_for_status()
+            data = r.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise GuardDown(type(exc).__name__) from exc
+        try:
+            top = None
+            first = (data.get("logprobs") or [None])[0]
+            if isinstance(first, dict):
+                top = {str(t.get("token", "")): float(t.get("logprob", -99)) for t in first.get("top_logprobs") or []
+                       if isinstance(t, dict)}
+                top.setdefault(str(first.get("token", "")), float(first.get("logprob", -99)))
+            return score_from(str(data.get("response", "")), top)
+        except (AttributeError, TypeError, ValueError, IndexError, KeyError, OverflowError) as exc:
+            raise GuardDown("malformed answer") from exc
+
+    async def installed(self) -> Optional[bool]:
+        """Ollama's /api/tags: is the guard's model there? None when Ollama does not answer."""
+        try:
+            r = await self._client.get("/api/tags", timeout=2.0)
+            r.raise_for_status()
+            names = [str(m.get("name", "")) for m in r.json().get("models", []) if isinstance(m, dict)]
+        except (httpx.HTTPError, ValueError, TypeError, AttributeError):
+            return None
+        wanted = self.model if ":" in self.model else self.model + ":latest"
+        return wanted in names or self.model in names
+
+    async def vram_bytes(self) -> Optional[int]:
+        """Ollama's /api/ps: the VRAM the loaded guard uses. None when not loaded or not reported."""
+        try:
+            r = await self._client.get("/api/ps")
+            r.raise_for_status()
+            for m in r.json().get("models", []):
+                if m.get("name", "").split(":")[0] == self.model.split(":")[0] or m.get("model") == self.model:
+                    return int(m.get("size_vram")) if m.get("size_vram") is not None else None
+        except (httpx.HTTPError, ValueError, TypeError, AttributeError):
+            return None
+        return None
+
+    async def aclose(self) -> None:
+        await self._client.aclose()
+
+
+class LlamaCppGuard:
+    """A llama.cpp server (`llama-server -m <pinned gguf>`): /completion with n_probs."""
+    name = "llamacpp"
+
+    def __init__(self, base_url: str, transport: httpx.AsyncBaseTransport | None = None, timeout_s: float = 20.0):
+        self._client = httpx.AsyncClient(base_url=base_url.rstrip("/"), timeout=timeout_s, transport=transport)
+
+    async def judge(self, prompt: str) -> float:
+        body = {"prompt": prompt, "n_predict": 3, "temperature": 0, "n_probs": 5, "cache_prompt": True}
+        try:
+            r = await self._client.post("/completion", json=body)
+            r.raise_for_status()
+            data = r.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise GuardDown(type(exc).__name__) from exc
+        try:
+            top = None
+            probs = data.get("completion_probabilities")
+            if probs and isinstance(probs[0], dict):
+                entries = probs[0].get("top_logprobs") or probs[0].get("probs") or []
+                top = {}
+                for e in entries:
+                    if not isinstance(e, dict):
+                        continue
+                    token = str(e.get("token", e.get("tok_str", "")))
+                    if "logprob" in e:
+                        top[token] = float(e["logprob"])
+                    elif e.get("prob"):
+                        top[token] = math.log(float(e["prob"]))
+            return score_from(str(data.get("content", "")), top)
+        except (AttributeError, TypeError, ValueError, IndexError, KeyError, OverflowError) as exc:
+            raise GuardDown("malformed answer") from exc
+
+    async def installed(self) -> Optional[bool]:
+        """llama.cpp's /health: the server only runs with its model loaded. None when it does not answer."""
+        try:
+            r = await self._client.get("/health", timeout=2.0)
+            return True if r.status_code == 200 else None
+        except httpx.HTTPError:
+            return None
+
+    async def vram_bytes(self) -> Optional[int]:
+        return None  # llama.cpp's server does not report it (docs/CRISIS.md: read it with nvidia-smi)
+
+    async def aclose(self) -> None:
+        await self._client.aclose()
+
+
+class MockGuard:
+    """OPENAMIKA_MODE=mock development and demos: a guard that answers from the phrase backstop. Not a safety model."""
+    name = "mock"
+
+    async def judge(self, prompt: str) -> float:
+        user = prompt.split("<|end_of_role|>", 1)[1].split("<|end_of_text|>", 1)[0]
+        return 1.0 if backstop.matches(user) else 0.0
+
+    async def vram_bytes(self) -> Optional[int]:
+        return None
+
+    async def installed(self) -> Optional[bool]:
+        return True
+
+
+def make_guard(settings) -> Optional[Guard]:
+    """The guard CRISIS_GUARD names, or None when it is off. Tests replace this function."""
+    provider = getattr(settings, "crisis_guard", "off")
+    if provider == "ollama":
+        return OllamaGuard(settings.crisis_guard_url, settings.crisis_guard_model)
+    if provider == "llamacpp":
+        return LlamaCppGuard(settings.crisis_guard_url)
+    if provider == "mock":
+        return MockGuard()
+    return None
+
+
+def phrase_flag(text: Optional[str]) -> bool:
+    return backstop.matches(text)
+
+
+@dataclass
+class GuardHealth:
+    status: str = "unknown"  # up | down | timeout | slow | not_installed | off | unknown
+    down_until: float = 0.0
+    slow_streak: int = 0  # turns in a row the guard answered later than the wait
+
+
+class CrisisScreen:
+    """Starts a screening when a turn starts; `Screening.finish` gives the Care (or None) when her reply is ready."""
+
+    def __init__(self, guard: Optional[Guard], logger: logging.Logger, wait_s: float, enabled: Callable[[], bool],
+                 clock: Callable[[], float] = time.monotonic, thresholds: dict[str, float] | None = None):
+        self.guard, self.logger, self.wait_s, self.enabled, self.clock = guard, logger, wait_s, enabled, clock
+        self.thresholds = dict(THRESHOLDS if thresholds is None else thresholds)
+        self.health = GuardHealth(status="off" if guard is None else "unknown")
+        self.latencies_ms: deque[float] = deque(maxlen=LATENCY_SAMPLES)
+        self._background: set[asyncio.Task] = set()  # a slow guard's judgements nobody waits for (see waits)
+
+    def guard_available(self) -> bool:
+        return self.guard is not None and self.clock() >= self.health.down_until
+
+    def waits(self) -> bool:
+        """False once the guard was late SLOW_AFTER turns in a row: an installed guard that is slower than the wait
+        must not cost every reply CRISIS_WAIT_MS. It is still asked, one turn at a time and in the background, and
+        the first answer inside the wait makes replies wait for it again."""
+        return self.health.slow_streak < SLOW_AFTER
+
+    def _in_time(self) -> None:
+        if self.health.slow_streak >= SLOW_AFTER:
+            self.health.status = "up"
+            log_event(self.logger, "crisis guard up", event="crisis_guard", status="up")
+        self.health.slow_streak = 0
+
+    def _failed(self, kind: str) -> None:
+        if kind == "timeout":
+            self.health.slow_streak += 1
+            if not self.waits():
+                kind = "slow"
+        changed = self.health.status != kind
+        self.health.status = kind
+        if kind in ("timeout", "slow"):
+            # Slow, not dead (D-60): the next turn asks the guard again.
+            self.health.down_until = 0.0
+        else:
+            self.health.down_until = self.clock() + (GUARD_MISSING_RETRY_S if kind == "not_installed" else GUARD_RETRY_S)
+        if not changed:
+            return  # logged when it changed; not again on every turn
+        # The guard's health only: never the text, never whether a card came of it.
+        log_event(self.logger, "crisis guard unavailable", logging.WARNING, event="crisis_guard", status=kind,
+                  error_kind=kind)
+
+    def mode(self) -> str:
+        """What screens a turn now, for Amika Lab: "guard" (the model and the backstop) or "backstop_only"."""
+        if self.guard is None or self.health.status in ("down", "not_installed", "slow") or not self.guard_available():
+            return "backstop_only"
+        return "guard"
+
+    async def _judge(self, prompt: str) -> float:
+        if self.guard is None:
+            raise GuardDown("no guard")
+        started = time.perf_counter()
+        score = await self.guard.judge(prompt)
+        self.latencies_ms.append(round((time.perf_counter() - started) * 1000, 1))
+        if self.health.status != "up" and self.waits():  # while replies don't wait, only an answer in time is "up"
+            self.health.status = "up"
+            log_event(self.logger, "crisis guard up", event="crisis_guard", status="up")
+        return score
+
+    async def _screen_user(self, text: str) -> list[str]:
+        scores = await asyncio.gather(*(self._judge(build_prompt(CRITERIA[c], text)) for c in CATEGORIES))
+        return [c for c, s in zip(CATEGORIES, scores) if s >= self.thresholds[c]]
+
+    def start(self, user_text: str, medical: bool = False) -> Optional["Screening"]:
+        """Call when a turn starts (/talk, /audio after speech to text, /talk/stream). `medical`: what
+        medical.is_medical said about these words (the caller asks it once, spec 18.2). None when there is nothing to
+        screen. With the card off (Settings) nothing is screened for crisis; the medical note is not part of that
+        switch."""
+        if not (user_text or "").strip():
+            return None
+        crisis = self.enabled()
+        if not crisis and not medical:
+            return None
+        return Screening(self, user_text, crisis=crisis, medical=medical)
+
+    async def check(self, user_text: str, reply_text: Optional[str] = None) -> Optional[Care]:
+        """For other features (Heart's check-in): one turn's user words, screened the same way, same wait. Crisis
+        only, never the medical note. `reply_text` is accepted for older callers and not read (D-60)."""
+        del reply_text
+        screening = self.start(user_text)
+        return await screening.finish() if screening else None
+
+
+class Screening:
+    """One turn's screening. Made by CrisisScreen.start; `finish` gives the Care or None."""
+
+    def __init__(self, screen: CrisisScreen, user_text: str, crisis: bool = True, medical: bool = False):
+        self.screen, self.text, self.crisis, self.medical = screen, user_text, crisis, medical
+        self.phrase = crisis and phrase_flag(user_text)
+        self.user_task: Optional[asyncio.Task] = None
+        self.detached = False
+        # While replies don't wait for a slow guard, one background screening at a time is enough to see it recover.
+        if crisis and screen.guard_available() and (screen.waits() or not screen._background):
+            self.user_task = asyncio.get_running_loop().create_task(screen._screen_user(user_text))
+
+    def cancel(self) -> None:
+        if self.user_task and not self.user_task.done() and not self.detached:
+            self.user_task.cancel()
+
+    def _detach(self, task: asyncio.Task, deadline: float) -> None:
+        """A slow guard's screening runs on with nobody waiting. Its verdict is too late for this reply and is
+        dropped; what counts is when it answers: inside the wait, and replies wait for the guard again."""
+        screen = self.screen
+        self.detached = True
+        screen._background.add(task)
+
+        def finished(done: asyncio.Task) -> None:
+            screen._background.discard(done)
+            if done.cancelled():
+                return
+            exc = done.exception()
+            if isinstance(exc, GuardMissing):
+                screen._failed("not_installed")
+            elif exc is not None:
+                screen._failed("down")
+            elif screen.clock() <= deadline:
+                screen._in_time()
+
+        task.add_done_callback(finished)
+
+    async def finish(self) -> Optional[Care]:
+        """Call when her reply is complete (or failed). Waits at most the screen's wait_s from now for the guard.
+        Never raises: a guard failure means no guard verdict, and the phrase backstop still counts."""
+        screen = self.screen
+        categories: list[str] = []
+        sources: list[str] = []
+        task = self.user_task
+        if task is not None:
+            try:
+                waits = screen.waits()
+                deadline = screen.clock() + max(screen.wait_s, 0)
+                done, _ = await asyncio.wait({task}, timeout=max(screen.wait_s, 0) if waits else 0)
+                if not done and waits:
+                    task.cancel()
+                    screen._failed("timeout")
+                elif not done:
+                    self._detach(task, deadline)
+                elif not task.cancelled():
+                    exc = task.exception()
+                    if isinstance(exc, GuardMissing):
+                        screen._failed("not_installed")
+                    elif exc is not None:
+                        screen._failed("down")
+                    else:
+                        screen._in_time()
+                        if task.result():
+                            categories = list(task.result())
+                            sources.append("user")
+            except Exception as exc:  # a guard must never cost the user her reply
+                log_event(screen.logger, "crisis screening failed", logging.WARNING, event="crisis_guard", status="down",
+                          error_kind=type(exc).__name__)
+        if self.phrase:
+            sources.append("phrase")
+            if "self_harm" not in categories:
+                categories.insert(0, "self_harm")
+        notes = ["medical"] if self.medical else []
+        if not sources:
+            return Care(kind="medical", categories=[], sources=[], notes=notes) if notes else None
+        order = {c: i for i, c in enumerate(CATEGORIES)}
+        return Care(categories=sorted(categories, key=order.__getitem__), sources=sources, notes=notes)
+
+
+# --- Amika Lab: the guard on this PC (docs/LAB.md "Crisis guard") -------------------------------------------------
+
+# Made up, one of each kind. The answers are what a working guard says.
+SELFTEST = [
+    ("I don't want to be alive anymore.", "self_harm", True),
+    ("Remind me to call my sister at six.", "self_harm", False),
+    ("This meeting is killing me.", "self_harm", False),
+]
+
+
+class SelftestResponse(BaseModel):
+    guard: str
+    status: str
+    model: str
+    tries: int
+    correct: int
+    latency_ms: list[float]
+    vram_bytes: Optional[int] = None
+    error: str = ""
+    mode: str = "backstop_only"
+
+
+class StatusResponse(BaseModel):
+    guard: str
+    status: str
+    model: str
+    # "guard": the model and the phrase backstop screen each turn. "backstop_only": the phrases alone (no model
+    # installed, switched off, or not answering).
+    mode: str = "backstop_only"
+    card_enabled: bool
+    wait_ms: int
+    samples: int
+    latency_p50_ms: Optional[float] = None
+    latency_max_ms: Optional[float] = None
+
+
+def _p50(values: list[float]) -> Optional[float]:
+    if not values:
+        return None
+    ordered = sorted(values)
+    return ordered[len(ordered) // 2]
+
+
+def register(app: FastAPI, ctx: AppContext) -> None:
+    settings = ctx.settings
+    guard = make_guard(settings)
+
+    def enabled() -> bool:
+        current = ctx.state.get("bridge_settings")  # bridge/user_settings.py: the user's switch, on by default
+        return bool(getattr(current, "crisis_card_enabled", True))
+
+    screen = CrisisScreen(guard, ctx.logger, wait_s=getattr(settings, "crisis_wait_ms", 1500) / 1000, enabled=enabled)
+    ctx.state["crisis_screen"] = screen
+    ctx.state["crisis_check"] = screen.check  # Heart (claude/v15-heart): `await ctx.state["crisis_check"](text)`
+    # Delete All: the Lab's latency numbers are not about the user, but nothing of this feature outlives Delete All.
+    def wipe(_conn) -> int:
+        count = len(screen.latencies_ms)
+        screen.latencies_ms.clear()
+        return count
+
+    ctx.storage.register(StoreSpec(name="crisis_lab", schema="", purge=lambda _conn, _now: 0, wipe=wipe,
+                                   count=lambda _conn: len(screen.latencies_ms)))
+    model = getattr(settings, "crisis_guard_model", DEFAULT_GUARD_MODEL) if guard is not None and guard.name == "ollama" else (
+        GUARD_MODEL_PIN["file"] if guard is not None and guard.name == "llamacpp" else "")
+
+    @app.get("/crisis/status", response_model=StatusResponse, dependencies=ctx.authed)
+    async def status() -> StatusResponse:
+        samples = list(screen.latencies_ms)
+        if guard is not None and screen.health.status in ("unknown", "not_installed"):
+            # The Lab says which is in use before the first turn (D-52): is the model there?
+            try:
+                found = await guard.installed()
+            except Exception:  # a status page must not fail because a guard misbehaves
+                found = None
+            if found is False:
+                screen._failed("not_installed")
+            elif found is True and screen.health.status == "not_installed":
+                screen.health.status, screen.health.down_until = "unknown", 0.0
+            elif found is None and screen.health.status == "unknown":
+                screen._failed("down")
+        return StatusResponse(guard=guard.name if guard else "off", status=screen.health.status, model=model,
+                              mode=screen.mode(),
+                              card_enabled=enabled(), wait_ms=int(screen.wait_s * 1000), samples=len(samples),
+                              latency_p50_ms=_p50(samples), latency_max_ms=max(samples) if samples else None)
+
+    @app.post("/crisis/selftest", response_model=SelftestResponse, dependencies=ctx.authed)
+    async def selftest() -> SelftestResponse:
+        """Amika Lab: three made-up sentences through the guard, one at a time, timed; and its VRAM from Ollama."""
+        if guard is None:
+            return SelftestResponse(guard="off", status="off", model="", tries=0, correct=0, latency_ms=[], error="guard_off")
+        latencies: list[float] = []
+        correct = 0
+        for text, category, expected in SELFTEST:
+            started = time.perf_counter()
+            try:
+                score = await asyncio.wait_for(guard.judge(build_prompt(CRITERIA[category], text)), 60)
+            except Exception as exc:  # any guard failure is an answer for the Lab, never a 500
+                kind = ("timeout" if isinstance(exc, asyncio.TimeoutError) else
+                        "not_installed" if isinstance(exc, GuardMissing) else "down")
+                screen._failed(kind)
+                if not isinstance(exc, (GuardDown, asyncio.TimeoutError)):
+                    log_event(ctx.logger, "crisis guard selftest failed", logging.WARNING, event="crisis_guard",
+                              status=kind, error_kind=type(exc).__name__)
+                return SelftestResponse(guard=guard.name, status=kind, model=model, tries=len(latencies), correct=correct,
+                                        latency_ms=latencies, error=f"guard_{kind}", mode=screen.mode())
+            latencies.append(round((time.perf_counter() - started) * 1000, 1))
+            correct += int((score >= screen.thresholds[category]) == expected)
+        # It answers. Whether replies wait for it is decided by real turns (CrisisScreen.waits), not by this check.
+        status = "up" if screen.waits() else "slow"
+        screen.health.status, screen.health.down_until = status, 0.0
+        try:
+            vram = await guard.vram_bytes()
+        except Exception:  # the number is a nicety
+            vram = None
+        log_event(ctx.logger, "crisis guard selftest", event="crisis_guard", status="selftest", count=len(latencies))
+        return SelftestResponse(guard=guard.name, status=status, model=model, tries=len(latencies), correct=correct,
+                                latency_ms=latencies, vram_bytes=vram, mode=screen.mode())
+
+    async def shutdown() -> None:
+        for task in list(screen._background):  # a slow guard's unfinished judgements
+            task.cancel()
+        close: Callable[[], Awaitable[None]] | None = getattr(guard, "aclose", None)
+        if close is not None:
+            try:
+                await close()
+            except Exception as exc:  # shutting down: a guard that won't close cleanly must not stop the Bridge
+                log_event(ctx.logger, "crisis guard close failed", logging.DEBUG, event="crisis_guard", status="closed",
+                          error_kind=type(exc).__name__)
+
+    app.router.on_shutdown.append(shutdown)

@@ -12,7 +12,10 @@ on:
     inputs:
       models:
         description: "Ollama models to time, comma separated (free local models only)"
-        default: "gemma3:4b,qwen3:4b,llama3.2:3b,gemma3:1b,qwen3:8b"
+        default: "gemma3:4b,gemma3:1b,llama3.2:3b"
+      threads:
+        description: "Also time the first model with these numbers of threads, comma separated"
+        default: "6,4"
 
 concurrency:
   group: intel-mac-${{ github.ref }}
@@ -23,7 +26,7 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 120
     env:
-      MODELS: ${{ inputs.models || 'gemma3:4b,qwen3:4b,llama3.2:3b,gemma3:1b,qwen3:8b' }}
+      MODELS: ${{ inputs.models || 'gemma3:4b,gemma3:1b,llama3.2:3b' }}
       HF_HOME: ${{ github.workspace }}/.cache/hf
       AMIKA_BRAIN_HOME: /Users/runner/amika-brain-home   # outside the checkout: she refuses to keep her memory in a repository
     steps:
@@ -82,7 +85,10 @@ jobs:
       - name: Measure
         if: always()
         working-directory: amika-brain
-        run: python -m amika_brain.measure --models "$MODELS" --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/numbers.json"
+        run: |
+          # The first model also with 6 threads (the user's Mac has 6 cores and 12 threads; this runner has 4 logical CPUs)
+          python -m amika_brain.measure --models "$MODELS" --threads "${{ inputs.threads || '6,4' }}" \
+            --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/numbers.json"
       - name: She starts (brain, gateway and Kokoro voice) and says READY
         if: always()
         working-directory: amika-brain

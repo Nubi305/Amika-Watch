@@ -10,8 +10,10 @@ import os
 import pty
 import re
 import shutil
+import stat
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -26,10 +28,10 @@ FAKE_BRIDGE_INSTALL = """#!/bin/sh
 HERE=$(cd "$(dirname "$0")" && pwd)
 echo "bridge-install $*" >> "$FAKE_LOG"
 [ -z "${FAKE_BRIDGE_FAILS:-}" ] || { echo "PROBLEM  uv sync failed"; exit 1; }
-[ -f "$HERE/.env" ] || printf 'BRIDGE_PORT=8000\\nOPENAMIKA_MODE=mock\\nOLLAMA_MODEL=qwen2.5:7b\\nVISION_PROVIDER=mock\\nVISION_MODEL=qwen2.5vl:7b\\n' > "$HERE/.env"
+[ -f "$HERE/.env" ] || printf 'BRIDGE_API_KEY=fake-key-0123456789abcdef0123456789abcdef\\nART_PACK_DIR=\\nBRIDGE_PORT=8000\\nOPENAMIKA_MODE=mock\\nOLLAMA_MODEL=qwen2.5:7b\\nVISION_PROVIDER=mock\\nVISION_MODEL=qwen2.5vl:7b\\nTALK_TIMEOUT_S=10\\n' > "$HERE/.env"
 mkdir -p "$HERE/.venv/bin"
 if [ ! -e "$HERE/.venv/bin/python" ]; then
-    printf '#!/bin/sh\\n[ "$1" = - ] && exec "$FAKE_REAL_PYTHON" "$@"\\necho "bridge-python $*" >> "$FAKE_LOG"\\necho "[QR CODE]"\\n' > "$HERE/.venv/bin/python"
+    printf '#!/bin/sh\\ncase "$1" in -|-I) exec "$FAKE_REAL_PYTHON" "$@" ;; esac\\necho "bridge-python $*" >> "$FAKE_LOG"\\necho "[QR CODE]"\\n' > "$HERE/.venv/bin/python"
     chmod 755 "$HERE/.venv/bin/python"
 fi
 echo "$HERE" > "$FAKE_STATE/up/bridge"
@@ -65,6 +67,16 @@ case "$last" in
     *:5202/*) [ -e "$FAKE_STATE/up/brain" ] ;;
     *:8002/*) [ -e "$FAKE_STATE/up/voice" ] ;;
     */health) [ -e "$FAKE_STATE/up/bridge" ] ;;
+    # the Bridge's art index: one "method" per size that has its manifest in the folder its .env names; the key
+    # must arrive on curl's standard input (-K -), never as an argument
+    */art/manifest)
+        [ -e "$FAKE_STATE/up/bridge" ] || exit 7
+        echo "curl-art $*" >> "$FAKE_LOG"
+        grep -q "X-API-Key: fake-key-0123456789abcdef0123456789abcdef" || exit 22
+        dir=$(sed -n 's/^ART_PACK_DIR=//p' "$(cat "$FAKE_STATE/up/bridge")/.env")
+        n=$(ls "$dir"/layers/*/manifest.json 2>/dev/null | wc -l)
+        [ "$n" -gt 0 ] || exit 22
+        printf '{"targets": {'; i=0; while [ "$i" -lt "$n" ]; do printf '"t%s": {"method": "layers"},' "$i"; i=$((i + 1)); done; echo '}}' ;;
     *) exit 7 ;;
 esac""",
     "ollama": """echo "ollama $*" >> "$FAKE_LOG"
@@ -127,6 +139,7 @@ def mac(tmp_path):
     shutil.copy(SCRIPT, repo / "setup-mac.sh")
     (repo / "amika-watch-bridge" / "install.sh").write_text(FAKE_BRIDGE_INSTALL)
     (repo / "amika-watch-bridge" / "install_helper.py").write_text("")
+    shutil.copy(REPO / "amika-watch-bridge" / "art_unpack.py", repo / "amika-watch-bridge" / "art_unpack.py")
     bin_dir = tmp_path / "fakebin"
     bin_dir.mkdir()
     for name, body in FAKES.items():
@@ -430,7 +443,7 @@ def test_check_changes_nothing(mac):
     assert result.returncode == 0, result.stderr
     assert snapshot(mac["home"], mac["repo"]) == before
     new = calls(mac)[len(log_before):]
-    assert all(c == "ollama list" or c.startswith("xcrun devicectl list devices") for c in new), new
+    assert all(c == "ollama list" or c.startswith(("xcrun devicectl list devices", "curl-art")) for c in new), new
     assert "Pairing QR    ready" in result.stdout and "[QR CODE]" not in result.stdout
     fresh = run({**mac, "env": {**mac["env"], "HOME": str(mac["tmp"] / "nohome")}}, "--check")
     assert not (mac["tmp"] / "nohome").exists()
@@ -850,7 +863,8 @@ def test_the_bridge_key_never_stays_in_the_install_log(mac):
 def test_the_example_values_the_script_swaps_are_the_ones_in_the_bridges_env_example():
     example = (REPO / "amika-watch-bridge/.env.example").read_text()
     script = SCRIPT.read_text()
-    for name, key in (("BRIDGE_EXAMPLE_TRIAGE_MODEL", "OLLAMA_MODEL"), ("BRIDGE_EXAMPLE_VISION_MODEL", "VISION_MODEL")):
+    for name, key in (("BRIDGE_EXAMPLE_TRIAGE_MODEL", "OLLAMA_MODEL"), ("BRIDGE_EXAMPLE_VISION_MODEL", "VISION_MODEL"),
+                      ("BRIDGE_EXAMPLE_TALK_TIMEOUT", "TALK_TIMEOUT_S")):
         value = re.search(rf'^{name}="([^"]+)"', script, re.M).group(1)
         assert f"\n{key}={value}\n" in example, (name, value)
     assert "\nOPENAMIKA_MODE=mock\n" in example and "\nVISION_PROVIDER=mock\n" in example
@@ -931,9 +945,188 @@ def test_a_flag_without_its_value_says_what_is_missing(mac):
 def test_a_quoted_key_is_scrubbed_from_the_install_log_too(mac):
     installer = mac["repo"] / "amika-watch-bridge/install.sh"
     installer.write_text(installer.read_text() + """
-grep -q BRIDGE_API_KEY "$HERE/.env" || echo 'BRIDGE_API_KEY="s3cr3t-key-000"' >> "$HERE/.env"
+grep -q s3cr3t "$HERE/.env" || { grep -v BRIDGE_API_KEY "$HERE/.env" > "$HERE/.env.t"; mv "$HERE/.env.t" "$HERE/.env"; echo 'BRIDGE_API_KEY="s3cr3t-key-000"' >> "$HERE/.env"; }
 echo "key: s3cr3t-key-000"
 """)
     assert run(mac, "--yes").returncode == 0
     assert 'BRIDGE_API_KEY="s3cr3t-key-000"' in (mac["repo"] / "amika-watch-bridge/.env").read_text()
     assert "s3cr3t-key-000" not in (mac["home"] / "Library/Logs/Amika/bridge-install.log").read_text()
+
+
+def test_an_intel_mac_gives_her_20_seconds_to_answer_once_and_says_how_to_measure(mac):
+    add_brain(mac)
+    env_file = mac["repo"] / "amika-watch-bridge/.env"
+    result = run(mac, "--yes", **INTEL)
+    assert "TALK_TIMEOUT_S=20" in env_file.read_text() and "TALK_TIMEOUT_S=10" not in env_file.read_text()
+    assert "TALK_TIMEOUT_S=20 (it was 10)" in result.stdout and "python -m amika_brain.measure" in result.stdout
+    env_file.write_text(env_file.read_text().replace("TALK_TIMEOUT_S=20", "TALK_TIMEOUT_S=10"))
+    run(mac, "--yes", **INTEL)  # once only: a value set back by hand stays
+    assert "TALK_TIMEOUT_S=10" in env_file.read_text()
+
+
+def test_the_talk_wait_is_added_when_unset_kept_when_chosen_and_untouched_on_apple_silicon(mac):
+    add_brain(mac)
+    installer = mac["repo"] / "amika-watch-bridge/install.sh"
+    plain = installer.read_text()
+    env_file = mac["repo"] / "amika-watch-bridge/.env"
+    installer.write_text(plain.replace("TALK_TIMEOUT_S=10\\n", ""))
+    run(mac, "--yes", **INTEL)
+    assert env_file.read_text().count("TALK_TIMEOUT_S=20") == 1
+    for chosen, env in (("TALK_TIMEOUT_S=35", INTEL), ("TALK_TIMEOUT_S=10", {})):
+        env_file.unlink()
+        (mac["home"] / "Library/Application Support/Amika/bridge-live").unlink()
+        installer.write_text(plain.replace("TALK_TIMEOUT_S=10", chosen))
+        run(mac, "--yes", **env)
+        assert chosen in env_file.read_text() and "TALK_TIMEOUT_S=20" not in env_file.read_text()
+
+
+# ------------------------------------------------------------------ her look (the private art pack)
+PNG = b"\x89PNG\r\n\x1a\n" + b"made-up bytes, not a picture"
+SIZES = ("phone", "watch-40", "watch-41", "watch-42", "watch-44", "watch-45", "watch-46", "watch-49")
+
+
+def art_zip(path, sizes=SIZES, extra=()):
+    """A made-up pack: pack/layers/<size>/{manifest.json, base.png, eyes_open.png, mouth_a.png} and two loose files."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("README.md", "about the pack")
+        z.writestr("checksums.txt", "ignored")
+        for size in sizes:
+            z.writestr(f"pack/layers/{size}/manifest.json", json.dumps({"schema": "amika-alive/1", "target": size}))
+            for name in ("base.png", "eyes_open.png", "mouth_a.png"):
+                z.writestr(f"pack/layers/{size}/{name}", PNG)
+        for name, data in extra:
+            z.writestr(name, data)
+    return path
+
+
+def art_dir(mac):
+    return mac["home"] / "Library/Application Support/Amika/art"
+
+
+def bridge_env(mac):
+    return (mac["repo"] / "amika-watch-bridge" / ".env").read_text()
+
+
+def test_art_pack_lands_outside_the_checkout_owner_only_and_the_bridge_is_pointed_at_it(mac):
+    pack = art_zip(mac["tmp"] / "given" / "amika-art-pack.zip")
+    result = run(mac, "--yes", "--art-pack", pack)
+    assert result.returncode == 0, result.stderr
+    art = art_dir(mac)
+    assert sorted(p.name for p in (art / "layers").iterdir()) == sorted(SIZES)
+    assert (art / "layers" / "phone" / "base.png").read_bytes() == PNG
+    assert not list(art.rglob("README.md")) and not list(art.rglob("checksums.txt"))
+    for path in [art, *art.rglob("*")]:
+        assert stat.S_IMODE(path.stat().st_mode) == (0o700 if path.is_dir() else 0o600), path
+    assert f"ART_PACK_DIR={art}\n" in bridge_env(mac)
+    assert any(c.startswith("launchctl kickstart -k") and c.endswith("com.amika.bridge") for c in calls(mac))
+    assert "her art is on this Mac: 8 sizes (32 files)" in result.stdout
+    assert line(result, "Her look").split()[2:] == "ok her own art (8 sizes)".split()
+    # nothing of it in the checkout, and no file name of the art on the screen or in a log
+    assert not [p for p in mac["repo"].rglob("*") if p.suffix == ".png" or p.name == "manifest.json"]
+    logs = "".join(p.read_text() for p in (mac["home"] / "Library/Logs").rglob("*") if p.is_file())
+    for name in ("base.png", "eyes_open", "mouth_a", "manifest.json", "watch-41"):
+        assert name not in result.stdout + result.stderr + logs, name
+
+
+def test_the_bridge_key_reaches_curl_on_stdin_only(mac):
+    run(mac, "--yes", "--art-pack", art_zip(mac["tmp"] / "p.zip"))
+    asked = [c for c in calls(mac) if c.startswith("curl-art")]
+    assert asked and all("fake-key" not in c and "-K -" in c for c in asked)
+
+
+def test_a_second_run_with_the_same_pack_changes_nothing(mac):
+    pack = art_zip(mac["tmp"] / "p.zip")
+    run(mac, "--yes", "--art-pack", pack)
+    before, log_before = snapshot(mac["home"], mac["repo"]), calls(mac)
+    inode = (art_dir(mac) / "layers" / "phone" / "base.png").stat().st_ino
+    again = run(mac, "--yes", "--art-pack", pack)
+    assert "her art is on this Mac already" in again.stdout
+    assert snapshot(mac["home"], mac["repo"]) == before
+    assert (art_dir(mac) / "layers" / "phone" / "base.png").stat().st_ino == inode
+    assert not any("kickstart" in c for c in calls(mac)[len(log_before):])
+    plain = run(mac, "--yes")  # and without the flag: her art stays, the Bridge still serves it
+    assert "her art is on this Mac already" in plain.stdout and "her own art (8 sizes)" in plain.stdout
+    check = run(mac, "--check")
+    assert "her own art (8 sizes)" in check.stdout and snapshot(mac["home"], mac["repo"]) == before
+
+
+def test_a_pack_in_downloads_is_offered_and_a_no_leaves_it_alone(mac):
+    art_zip(mac["home"] / "Downloads" / "amika-art-pack.zip")
+    no = run(mac, typed="n\nn\nn\nn\n")
+    assert "Found amika-art-pack.zip in your Downloads folder" in no.stdout
+    assert not art_dir(mac).exists() and "ART_PACK_DIR=\n" in bridge_env(mac)
+    assert line(no, "Her look").split()[2] == "drawn" and "no art pack found" in line(no, "Her look")
+    yes = run(mac, typed="y\nn\nn\nn\n")
+    assert (art_dir(mac) / "layers" / "watch-49" / "manifest.json").exists()
+    assert "her own art (8 sizes)" in yes.stdout
+    later = run(mac, typed="n\nn\nn\n")  # the same file is not offered twice
+    assert "Found amika-art-pack.zip" not in later.stdout and "her art is on this Mac already" in later.stdout
+
+
+def test_without_a_pack_the_drawn_face_is_named_with_how_to_change_it(mac):
+    result = run(mac, "--yes")
+    assert "no art pack yet" in result.stdout and "--art-pack PATH_TO_ZIP" in result.stdout
+    assert line(result, "Her look").startswith("Her look      drawn     the drawn face (no art pack found:")
+    assert not art_dir(mac).exists()
+
+
+def test_a_pack_with_fewer_sizes_says_how_many(mac):
+    result = run(mac, "--yes", "--art-pack", art_zip(mac["tmp"] / "p.zip", sizes=("phone", "watch-45")))
+    assert "her own art (2 of 8 sizes" in line(result, "Her look")
+
+
+@pytest.mark.parametrize("entry, why", [
+    (("/etc/evil.png", PNG), "absolute"),
+    (("pack/layers/phone/../../../../evil.png", PNG), "'..'"),
+    (("pack\\layers\\phone\\evil.png", PNG), "odd path"),
+])
+def test_an_unsafe_pack_is_refused_whole_and_what_was_there_stays(mac, entry, why):
+    good = art_zip(mac["tmp"] / "good.zip", sizes=("phone",))
+    run(mac, "--yes", "--art-pack", good)
+    before = snapshot(mac["home"])
+    bad = art_zip(mac["tmp"] / "bad.zip", extra=[entry])
+    result = run(mac, "--yes", "--art-pack", bad)
+    assert result.returncode == 0
+    assert "PROBLEM  the art pack was not used" in result.stdout and why in result.stdout
+    assert "evil" not in result.stdout + result.stderr
+    after = snapshot(mac["home"])
+    assert {k: v for k, v in after.items() if "/Amika/art" in k} == {k: v for k, v in before.items() if "/Amika/art" in k}
+    assert not list(mac["tmp"].rglob("evil.png"))
+    assert "her own art (1 of 8 sizes" in result.stdout
+
+
+def test_a_missing_or_broken_zip_is_a_problem_line_not_a_crash(mac):
+    missing = run(mac, "--yes", "--art-pack", mac["tmp"] / "nothing.zip")
+    assert missing.returncode == 0 and "there is no file at the art pack path" in missing.stdout
+    broken = mac["tmp"] / "broken.zip"
+    broken.write_bytes(b"not a zip")
+    result = run(mac, "--yes", "--art-pack", broken)
+    assert result.returncode == 0 and "not a zip file that can be read" in result.stdout
+    assert not art_dir(mac).exists() and "Traceback" not in result.stdout + result.stderr
+
+
+def test_an_art_folder_you_chose_in_env_is_not_replaced(mac):
+    run(mac, "--yes")
+    env_file = mac["repo"] / "amika-watch-bridge" / ".env"
+    env_file.write_text(env_file.read_text().replace("ART_PACK_DIR=\n", "ART_PACK_DIR=/somewhere/else\n"))
+    result = run(mac, "--yes", "--art-pack", art_zip(mac["tmp"] / "p.zip"))
+    assert "ART_PACK_DIR=/somewhere/else\n" in bridge_env(mac) and "which you chose" in result.stdout
+    assert "names another folder" in line(result, "Her look")
+
+
+def test_uninstall_asks_before_removing_her_art_and_keeps_it_unless_you_say_yes(mac):
+    run(mac, "--yes", "--art-pack", art_zip(mac["tmp"] / "p.zip"))
+    kept = run(mac, "--uninstall")
+    assert art_dir(mac).is_dir() and "Kept: her art" in kept.stdout
+    kept = run(mac, "--uninstall", typed="n\n")
+    assert art_dir(mac).is_dir() and "Also remove her art" in kept.stdout
+    gone = run(mac, "--uninstall", typed="y\n")
+    assert not art_dir(mac).exists() and "removed  her art" in gone.stdout
+    assert "ART_PACK_DIR=\n" in bridge_env(mac)
+
+
+def test_check_refuses_an_art_pack_and_the_flag_needs_its_value(mac):
+    assert run(mac, "--check", "--art-pack", "x.zip").returncode == 1
+    result = run(mac, "--art-pack")
+    assert result.returncode == 1 and "--art-pack needs a value" in result.stderr

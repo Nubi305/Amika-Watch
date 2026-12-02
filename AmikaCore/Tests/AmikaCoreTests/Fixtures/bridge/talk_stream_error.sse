@@ -1,0 +1,6 @@
+event: status
+data: {"phase":"thinking","detail":""}
+
+event: error
+data: {"error":"openamika_down","fallback_text":"Amika is sleeping, Bridge is up but brain is down"}
+

@@ -78,9 +78,10 @@ class Ollama:
         caps = self._json("POST", "/api/show", {"model": model}).get("capabilities")
         return isinstance(caps, list) and "thinking" in caps
 
-    def load(self, model: str, keep_alive: str = KEEP_ALIVE) -> None:
+    def load(self, model: str, keep_alive: str = KEEP_ALIVE, options: Optional[dict] = None) -> None:
         """Ask Ollama to load the model now (a chat with no messages), so her first reply does not pay for it."""
-        self._json("POST", "/api/chat", {"model": model, "messages": [], "keep_alive": keep_alive}, timeout_s=self.timeout_s)
+        body = {"model": model, "messages": [], "keep_alive": keep_alive}
+        self._json("POST", "/api/chat", {**body, "options": options} if options else body, timeout_s=self.timeout_s)
 
     def chat(self, body: dict, stop: Optional[threading.Event] = None, stats: Optional[dict] = None) -> Iterator[str]:
         """POST /api/chat with stream=true; yields the content as it comes. Setting `stop` closes the connection, which
@@ -159,11 +160,14 @@ class OllamaMind:
         self.num_ctx, self.keep_alive, self.temperature, self.clock = num_ctx, keep_alive, temperature, clock
         self.name = f"ollama:{model}"
         self._think: Optional[bool] = None  # can this model think? asked once (then thinking is switched off)
+        self.num_thread: Optional[int] = None  # None: Ollama's own choice (the measuring tool tries others)
 
     def body(self, messages: list[dict], num_predict: int = ANSWER_TOKENS, json_format: bool = False) -> dict:
         body = {"model": self.model, "messages": messages, "stream": True, "keep_alive": self.keep_alive,
                 "options": {"num_ctx": int(self.num_ctx), "num_predict": int(num_predict),
                             "temperature": 0.0 if json_format else float(self.temperature)}}
+        if self.num_thread:
+            body["options"]["num_thread"] = int(self.num_thread)
         if self._think is None:
             try:
                 self._think = self.ollama.can_think(self.model)

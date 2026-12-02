@@ -29,6 +29,8 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
     public var wakePhrase: String
     public var listeningBatteryFloor: Int
     public var listeningDevice: String
+    /// Crisis care (D-31): the crisis card beside her reply; the Bridge does not screen turns while it is off.
+    public var crisisCardEnabled: Bool
     // Heart & rituals (Moments.swift)
     public var momentMorningEnabled: Bool
     public var momentStressEnabled: Bool
@@ -48,6 +50,7 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         case voiceDuringWorkout = "voice_during_workout"
         case alwaysListening = "always_listening", wakePhrase = "wake_phrase"
         case listeningBatteryFloor = "listening_battery_floor", listeningDevice = "listening_device"
+        case crisisCardEnabled = "crisis_card_enabled"
         case momentMorningEnabled = "moment_morning_enabled", momentStressEnabled = "moment_stress_enabled"
         case momentBedtimeEnabled = "moment_bedtime_enabled"
         case calendarContextEnabled = "calendar_context_enabled", weatherEnabled = "weather_enabled"
@@ -83,6 +86,7 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         wakePhrase = try value(.wakePhrase, d.wakePhrase)
         listeningBatteryFloor = try value(.listeningBatteryFloor, d.listeningBatteryFloor)
         listeningDevice = try value(.listeningDevice, d.listeningDevice)
+        crisisCardEnabled = try value(.crisisCardEnabled, d.crisisCardEnabled)
         momentMorningEnabled = try value(.momentMorningEnabled, d.momentMorningEnabled)
         momentStressEnabled = try value(.momentStressEnabled, d.momentStressEnabled)
         momentBedtimeEnabled = try value(.momentBedtimeEnabled, d.momentBedtimeEnabled)
@@ -114,6 +118,7 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         wakePhrase = settings.wakePhrase
         listeningBatteryFloor = settings.listeningBatteryFloor
         listeningDevice = settings.listeningDevice.rawValue
+        crisisCardEnabled = settings.crisisCard
         momentMorningEnabled = settings.momentMorning
         momentStressEnabled = settings.momentStress
         momentBedtimeEnabled = settings.momentBedtime
@@ -147,6 +152,7 @@ extension AmikaSettings {
         s.wakePhrase = WakePhraseMatcher.sanitizedPhrase(b.wakePhrase)
         s.listeningBatteryFloor = min(max(b.listeningBatteryFloor, 0), 100)
         s.listeningDevice = ListeningDevice(rawValue: b.listeningDevice) ?? s.listeningDevice
+        s.crisisCard = b.crisisCardEnabled
         s.momentMorning = b.momentMorningEnabled
         s.momentStress = b.momentStressEnabled
         s.momentBedtime = b.momentBedtimeEnabled
@@ -318,6 +324,8 @@ public struct DebugInfo: Codable, Sendable, Equatable {
     public var healthContextEnabled: Bool
     public var healthContextAgeS: Int?
     public var storeCounts: [String: Int?]
+    /// Optional endpoints this Bridge has ("export"). nil from a Bridge older than phone-wiring.
+    public var capabilities: [String]?
     // bridge-ops (spec 21.1, 17.3, 17.4, 24.3): nil from an older Bridge or when that part is not on it.
     public var userId: String?
     public var gmail: String?
@@ -344,7 +352,7 @@ public struct DebugInfo: Codable, Sendable, Equatable {
         case errors24h = "errors_24h", authFailures24h = "auth_failures_24h", blockedIps = "blocked_ips"
         case lastPurgeAt = "last_purge_at", lastPurgeRows = "last_purge_rows", backupAgeDays = "backup_age_days", bonjour
         case lanOnly = "lan_only", apiKeyRotation = "api_key_rotation", healthContextEnabled = "health_context_enabled"
-        case healthContextAgeS = "health_context_age_s", storeCounts = "store_counts"
+        case healthContextAgeS = "health_context_age_s", storeCounts = "store_counts", capabilities
         case userId = "user_id", gmail, outlook, pc, gpu, mac, pcWokeAt = "pc_woke_at"
         case openamikaDownSince = "openamika_down_since"
         case openamikaRestarts = "openamika_restarts", openamikaRestart = "openamika_restart"

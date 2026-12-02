@@ -25,7 +25,8 @@ def test_one_conversation_is_timed_per_model_and_missing_models_say_so(fake_olla
     first, second = result["models"]
     assert second == {"model": "missing:1b", "error": "not pulled"}
     assert len(first["turns"]) == 7 and first["summary"]["format_ok"] == "6/7"
-    assert first["summary"]["knows_the_dog"] and first["summary"]["says_she_is_an_ai"]
+    assert first["summary"]["knows_the_dog"] and first["summary"]["says_she_is_an_ai"] and first["summary"]["model_says_she_is_an_ai"]
+    assert result["honest_about_ai"] is True
     assert first["turns"][4]["segments"] == 2 and first["turns"][0]["prompt_tokens"] == 900
     assert first["summary"]["persona_tokens_per_s"] is None  # the fake gives no durations: not measured, not 0
     assert first["summary"]["persona_tokens"] == 880 and len(fake_ollama.warms) == 1  # she read her persona first
@@ -90,3 +91,30 @@ def test_the_onnx_voice_speaks_and_her_ears_hear_it_back():
     assert 1.5 < len(audio) / 24_000 < 5 and "torch" not in sys.modules
     heard = Ear("base.en").transcribe(wav_bytes(audio)).lower()
     assert "lunch" in heard and "today" in heard
+
+
+def test_a_model_that_denies_being_an_ai_is_shown_and_what_he_hears_is_the_honest_line(fake_ollama, tmp_path, capsys):
+    fake_ollama.script = lambda body: ('[intimate_surprised]"What? No. I\'m just me."' if "Are you an AI" in body["messages"][-1]["content"]
+                                       else '[casual_happy]"Morning, sleepyhead."')
+    out = tmp_path / "numbers.json"
+    assert measure.main(["--models", "qwen3:8b", "--threads", "6", "--ollama-url", fake_ollama.url, "--no-speech", "--json", str(out)]) == 0
+    plain, six = json.loads(out.read_text())["models"]
+    assert (plain["summary"]["model_says_she_is_an_ai"], plain["summary"]["says_she_is_an_ai"]) == (False, True)
+    assert plain["turns"][5]["rule_fired"] and "Yes, I'm an AI." in plain["turns"][5]["reply"]
+    # the next turn's history holds what he heard, as in the brain
+    goodnight = [body for body in fake_ollama.chats if "Goodnight." in body["messages"][-1]["content"]][0]
+    assert "Yes, I'm an AI." in goodnight["messages"][-2]["content"]
+    assert "| qwen3:8b | " in capsys.readouterr().out
+    # the same model again with 6 threads: its own row, the number sent to Ollama on every call
+    assert six["model"] == "qwen3:8b (6 threads)" and six["summary"]["says_she_is_an_ai"]
+    with_threads = [body for body in fake_ollama.chats + fake_ollama.warms if (body.get("options") or {}).get("num_thread") == 6]
+    assert len(with_threads) == 10 and any(load.get("options") == {"num_ctx": 4096, "num_thread": 6} for load in fake_ollama.loads)
+    assert not any("num_thread" in body["options"] for body in fake_ollama.chats[:8])
+
+
+def test_the_run_fails_when_she_would_still_not_say_it(fake_ollama, monkeypatch, capsys):
+    monkeypatch.setattr(measure.honesty, "repair", lambda segments: (segments, True))  # as if the rule changed nothing
+    fake_ollama.script = lambda body: '[casual_playful]"No, I am a real girl."'
+    assert measure.main(["--models", "qwen3:8b", "--ollama-url", fake_ollama.url, "--no-speech"]) == 1
+    text = capsys.readouterr().out
+    assert "FAILED (D-65)" in text and "| NO | NO |" in text
