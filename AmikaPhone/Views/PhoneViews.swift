@@ -384,6 +384,7 @@ struct PhoneSettingsView: View {
                     Toggle("Outlook", isOn: $model.settings.outlook)
                     Toggle("iMessage (requires Mac Bridge)", isOn: $model.settings.iMessage)
                 }
+                DayContextSettingsSection(model: model)  // calendar, weather, home (docs/CONTEXT.md)
                 LiteSettingsSection(model: model)
                 MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
                 Section("Appearance") {

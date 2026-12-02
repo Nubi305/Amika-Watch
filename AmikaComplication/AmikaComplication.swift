@@ -122,5 +122,6 @@ struct AmikaComplicationBundle: WidgetBundle {
     var body: some Widget {
         AmikaPetComplication()
         TalkControl()
+        AmikaNextEventComplication()  // docs/CONTEXT.md
     }
 }

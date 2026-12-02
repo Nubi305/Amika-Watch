@@ -358,6 +358,8 @@ final class WatchViewModel {
             UserDefaults.standard.set(timestamp, forKey: DeleteAll.handledAtKey)
         case .speechEnded(let id, _) where id == talkId:
             talkInput(.silenceDetected)  // the iPhone heard the end of speech; Hold-to-Talk ignores it (the finger decides)
+        case .calendarPush(let push):
+            DayStore.write(push)  // the next-event complication (docs/CONTEXT.md)
         default:
             ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
             MomentsWatch.shared.handle(message)  // v1.5 heart & rituals (docs/MOMENTS.md)

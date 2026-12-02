@@ -228,6 +228,10 @@ class BridgeSettings(BaseModel):
     moment_morning_enabled: bool = True
     moment_stress_enabled: bool = True
     moment_bedtime_enabled: bool = True
+    # Her knowledge of your day (docs/CONTEXT.md, D-36..D-38): each off until the user turns it on.
+    calendar_context_enabled: bool = False
+    weather_enabled: bool = False
+    home_context_enabled: bool = False
 
 
 class SettingsRequest(BaseModel):

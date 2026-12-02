@@ -93,6 +93,11 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     @DefaultOn public var momentMorning = true
     @DefaultOn public var momentStress = true
     @DefaultOn public var momentBedtime = true
+    /// Her knowledge of your day (docs/CONTEXT.md, D-36..D-38): each off until the user turns it on. Old saved
+    /// settings decode as off.
+    @ListeningSetting<ListeningOffByDefault> public var calendarContext = false
+    @ListeningSetting<ListeningOffByDefault> public var weatherContext = false
+    @ListeningSetting<ListeningOffByDefault> public var homeContext = false
 
     public init() {}
 
@@ -108,6 +113,8 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
             "always_listening": alwaysListening, "wake_phrase": wakePhrase, "listening_battery_floor": listeningBatteryFloor,
             "listening_device": listeningDevice.rawValue,
             "talk_mode": talkMode.rawValue,
+            "calendar_context_enabled": calendarContext, "weather_enabled": weatherContext,
+            "home_context_enabled": homeContext,
         ].merging(momentsDictionary()) { current, _ in current }
     }
 
@@ -138,6 +145,9 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
         s.listeningDevice = r.string("listening_device").flatMap(ListeningDevice.init(rawValue:)) ?? s.listeningDevice
         s.talkMode = r.string("talk_mode").flatMap(TalkMode.init(rawValue:)) ?? s.talkMode
         s.readMoments(r)
+        s.calendarContext = r.bool("calendar_context_enabled") ?? s.calendarContext
+        s.weatherContext = r.bool("weather_enabled") ?? s.weatherContext
+        s.homeContext = r.bool("home_context_enabled") ?? s.homeContext
         self = s
     }
 }
