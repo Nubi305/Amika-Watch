@@ -63,6 +63,7 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
         #expect(ChatCache.search(lines, query: "DESK").count == 1)
         #expect(ChatCache.search(lines, query: "  ").count == 2)
         #expect(ChatCache.search(lines, query: "zebra").isEmpty)
+        #expect(ChatCache.matches("On the desk", query: "") && !ChatCache.matches("On the desk", query: "key"))
     }
 }
 
@@ -354,31 +355,34 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
 }
 
 @Suite struct PhoneTalkTests {
-    @Test func tapToTalkTapToSendThenSheSpeaks() {
+    @Test func tapToTalkThenSheThinksAndSpeaks() {
         var talk = PhoneTalk()
-        #expect(talk.buttonTitle == "Talk" && talk.status == nil)
-        #expect(talk.tap(now: t0) == .startRecording)
-        #expect(talk.buttonTitle == "Send" && talk.status == "Listening...")
-        #expect(talk.tick(now: t0.addingTimeInterval(14.9)) == nil)
-        #expect(talk.tap(now: t0.addingTimeInterval(3)) == .stopAndSend)
-        #expect(talk.isBusy && talk.tap(now: t0) == nil)  // no second turn while she thinks
+        #expect(talk.buttonTitle == "Talk" && talk.problem == nil && talk.canTap)
+        #expect(talk.tap() == .startRecording)
+        #expect(talk.buttonTitle == "Listening... Tap to cancel")
+        talk.recorded(heard: true)
+        #expect(talk.state == .thinking && !talk.canTap && talk.tap() == nil)  // no second turn while she thinks
         talk.replyArrived(spoken: true)
-        #expect(talk.buttonTitle == "Stop" && talk.tap(now: t0) == .stopSpeaking && talk.state == .idle)
+        #expect(talk.state == .speaking && talk.tap() == nil)
+        talk.finishedSpeaking()
+        #expect(talk.state == .idle && talk.canTap)
     }
 
-    @Test func itSendsByItselfAtFifteenSecondsAndReportsFailuresInWords() {
+    @Test func aTapWhileListeningCancelsAndFailuresAreSaidInWords() {
         var talk = PhoneTalk()
-        _ = talk.tap(now: t0)
-        #expect(talk.tick(now: t0.addingTimeInterval(15)) == .stopAndSend)
-        #expect(talk.tick(now: t0.addingTimeInterval(16)) == nil)
-        talk.nothingHeard()
-        #expect(talk.status == "I didn't catch that - try again" && talk.buttonTitle == "Talk")
-        #expect(talk.tap(now: t0) == .startRecording)
-        talk.micFailed(denied: true)
-        #expect(talk.status == "Mic denied - allow it in iPhone Settings")
-        talk.replyArrived(spoken: false)  // voice off or quiet hours: text only
+        _ = talk.tap()
+        #expect(talk.tap() == .cancelRecording && talk.state == .idle)
+        talk.recorded(heard: true)  // a late callback after the cancel changes nothing
         #expect(talk.state == .idle)
-        talk.finishedSpeaking()
+        _ = talk.tap()
+        talk.recorded(heard: false)
+        #expect(talk.problem == "I didn't catch that - try again" && talk.buttonTitle == "Talk")
+        #expect(talk.tap() == .startRecording)
+        talk.micFailed(denied: true)
+        #expect(talk.problem == "Mic denied - allow it in iPhone Settings")
+        talk.micFailed(denied: false)
+        #expect(talk.problem == "The microphone is busy - try again")
+        talk.replyArrived(spoken: false)  // voice off or quiet hours: text only
         #expect(talk.state == .idle)
     }
 }
@@ -441,5 +445,16 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
         #expect(export.contentType == "application/json" && export.filename.hasSuffix(".json") && !export.data.isEmpty)
         #expect(ClockDrift.warning(serverTime: try await client.health().serverTime, now: t0)
             == "PC clock is off by 12 min - Fix PC clock for correct hourly")
+    }
+}
+
+@Suite struct PhoneWiringLineTests {
+    @Test func linesAroundTheRules() {
+        #expect(ReplyOutcome.sentLine(to: "Sarah Lee") == "Reply sent to Sarah Lee")
+        #expect(MailReconnect.checked(.gmail, connected: true) == "Gmail is connected again")
+        #expect(MailReconnect.checked(.outlook, connected: false).hasPrefix("Outlook is still disconnected"))
+        #expect(DebugReport.note.contains("No messages"))
+        #expect(HomeText.chatEmptyMessage.contains("Talk"))
+        #expect(MessageSource.gmail.id == "gmail")
     }
 }

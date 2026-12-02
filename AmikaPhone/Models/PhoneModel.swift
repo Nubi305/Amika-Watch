@@ -28,7 +28,9 @@ final class PhoneModel {
     private(set) var urlWarning: String?
     private(set) var digest: DigestResponse?
     private(set) var digestError: String?
-    private(set) var chat: [ChatLine] = []
+    private(set) var chat: [ChatLine] = [] { didSet { wiring.chatChanged(chat) } }
+    /// phone-wiring: what the screens added in docs/SPEC_STATUS.md 2.6 and 2.10 need (Models/PhoneWiring.swift).
+    let wiring = PhoneWiring()
     private(set) var lastLook: (text: String, at: Date)?
     private(set) var cameraLog: [String] = []
     private(set) var watchReachable = false
@@ -74,6 +76,7 @@ final class PhoneModel {
         }
         wireAlwaysListening()
         configureLab()
+        wiring.attach(self)
     }
 
     // MARK: - Bridge
@@ -81,7 +84,7 @@ final class PhoneModel {
     func client() throws -> BridgeClient {
         guard let url = URL(string: bridgeURL) else { throw BridgeError.insecureURL("Bridge URL must look like http://192.168.1.10:8000") }
         if case .lanHTTP(let warning) = BridgeURLPolicy.check(url) { urlWarning = warning } else { urlWarning = nil }
-        return try BridgeClient(baseURL: url, apiKey: apiKey, transport: URLSessionTransport())
+        return try BridgeClient(baseURL: url, apiKey: apiKey, transport: PhoneWiring.uiTestBridge ?? URLSessionTransport())
     }
 
     func saveConnection() {
@@ -103,12 +106,15 @@ final class PhoneModel {
             await refreshPersona()
             bridgeUp = true
             brainUp = health.openamika != "down"
+            wiring.connectionChecked(health, error: nil)
         } catch let error as BridgeError {
             bridgeStatus = error.userMessage
+            wiring.connectionChecked(nil, error: error)
             if case .unreachable = error { liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp) }
         } catch {
             bridgeStatus = "Bridge offline - Check PC is on"
             liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp)
+            wiring.connectionChecked(nil, error: .unreachable(""))
         }
         liteAvailability = lite.availability
         bridgeSettings.health(reachable: bridgeUp)
@@ -125,6 +131,7 @@ final class PhoneModel {
                 digest = fresh
                 digestETag = etag
                 digestError = nil
+                wiring.digestArrived(fresh)
                 petDigestAt = Date()
                 publishPet()
                 connectivity.pushDigest(DigestPush(id: UUID().uuidString, digest: fresh, timestamp: Date().timeIntervalSince1970))
@@ -191,7 +198,7 @@ final class PhoneModel {
         }
         do {
             let photo = try await camera.takePhoto(camera: side)
-            cameraLog.insert("Photo taken at \(Date().formatted(date: .omitted, time: .shortened)), deleted after analysis", at: 0)
+            cameraLog = wiring.photoTaken()
             let response = try await client().look(LookRequest(photoBase64: photo.base64EncodedString(), source: source))
             lastLook = (response.description, Date())
             return LookAnswer(id: id, description: response.description, timestamp: stamp, photoTaken: response.photoTaken, error: response.error)
@@ -673,6 +680,7 @@ extension PhoneModel {
             for key in DeleteAll.keysToRemove(from: domain.keys) { group.removeObject(forKey: key) }
         }
         chat = []
+        wiring.wipe()
         lastLook = nil
         cameraLog = []
         digest = nil
@@ -685,6 +693,13 @@ extension PhoneModel {
         chat.append(ChatLine(fromAmika: false, text: "Are you there?", at: Date(), mode: .lite))
         chat.append(ChatLine(fromAmika: true, text: "I'm here, the short version of me. Your PC is asleep.", at: Date(), mode: .lite))
     }
+}
+
+/// phone-wiring: what was kept from the last launch goes back on screen (PhoneWiring.attach, loadChatHistory).
+extension PhoneModel {
+    func setChat(_ lines: [ChatLine]) { chat = lines }
+    func setDigest(_ cached: DigestResponse) { if digest == nil { digest = cached } }
+    func setCameraLog(_ lines: [String]) { cameraLog = lines }
 }
 
 private enum LiteKeys {

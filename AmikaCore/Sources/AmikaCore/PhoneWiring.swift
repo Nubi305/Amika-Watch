@@ -57,7 +57,13 @@ public enum ChatCache {
     public static func search(_ lines: [CachedChatLine], query: String) -> [CachedChatLine] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return lines }
-        return lines.filter { $0.text.localizedCaseInsensitiveContains(q) }
+        return lines.filter { matches($0.text, query: q) }
+    }
+
+    /// One line against the search field (an empty query matches everything).
+    public static func matches(_ text: String, query: String) -> Bool {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return q.isEmpty || text.localizedCaseInsensitiveContains(q)
     }
 
     public static func encode(_ lines: [CachedChatLine], now: Date) -> Data? {
@@ -149,7 +155,8 @@ public enum DigestSourceFilter: String, CaseIterable, Sendable, Identifiable {
     }
 }
 
-extension MessageSource {
+extension MessageSource: Identifiable {
+    public var id: String { rawValue }
     public var displayName: String { self == .gmail ? "Gmail" : "Outlook" }
 }
 
@@ -719,17 +726,19 @@ public enum DeskMode {
 
 // MARK: - The iPhone's Talk button (spec 4.2 screen 1, 19.4 Chat Empty)
 
-/// Tap to talk, tap to send (at most 15 s). A tap, not a hold: VoiceOver and Switch Control cannot hold a button.
+/// Tap to talk: she listens until you stop speaking (UtteranceRecorder: 1.5 s of silence, 10 s at most, or nothing
+/// heard in 5 s), then answers. A tap, not a hold: VoiceOver and Switch Control cannot hold a button. A tap while
+/// she listens cancels the turn.
 public struct PhoneTalk: Sendable, Equatable {
     public enum State: Sendable, Equatable {
         case idle
-        case listening(since: Date)
+        case listening
         case thinking
         case speaking
         case failed(String)
     }
 
-    public enum Action: Sendable, Equatable { case startRecording, stopAndSend, stopSpeaking }
+    public enum Action: Sendable, Equatable { case startRecording, cancelRecording }
 
     public private(set) var state = State.idle
 
@@ -738,46 +747,38 @@ public struct PhoneTalk: Sendable, Equatable {
     public var buttonTitle: String {
         switch state {
         case .idle, .failed: "Talk"
-        case .listening: "Send"
+        case .listening: "Listening... Tap to cancel"
         case .thinking: "Amika is thinking..."
-        case .speaking: "Stop"
+        case .speaking: "Amika is speaking..."
         }
     }
 
-    public var status: String? {
-        switch state {
-        case .idle: nil
-        case .listening: "Listening..."
-        case .thinking: "Thinking..."
-        case .speaking: "Speaking..."
-        case .failed(let why): why
-        }
+    /// Under the button: only when something went wrong (the button itself names the other states).
+    public var problem: String? {
+        if case .failed(let why) = state { return why }
+        return nil
     }
 
-    public var isBusy: Bool { state == .thinking }
+    public var canTap: Bool { state != .thinking && state != .speaking }
 
     /// The button was tapped.
-    public mutating func tap(now: Date) -> Action? {
+    public mutating func tap() -> Action? {
         switch state {
         case .idle, .failed:
-            state = .listening(since: now)
+            state = .listening
             return .startRecording
         case .listening:
-            state = .thinking
-            return .stopAndSend
-        case .thinking:
-            return nil
-        case .speaking:
             state = .idle
-            return .stopSpeaking
+            return .cancelRecording
+        case .thinking, .speaking:
+            return nil
         }
     }
 
-    /// Called while listening: sends by itself at the 15 s limit (spec 2.6).
-    public mutating func tick(now: Date) -> Action? {
-        guard case .listening(let since) = state, now.timeIntervalSince(since) >= AudioFormat.maxRecordSeconds else { return nil }
-        state = .thinking
-        return .stopAndSend
+    /// The recorder finished: `heard` false when nobody spoke.
+    public mutating func recorded(heard: Bool) {
+        guard state == .listening else { return }
+        state = heard ? .thinking : .failed(ErrorMatrix.row(.speechToTextFailed).phoneText ?? "I didn't catch that - try again")
     }
 
     public mutating func micFailed(denied: Bool) {
@@ -785,10 +786,30 @@ public struct PhoneTalk: Sendable, Equatable {
             : "The microphone is busy - try again")
     }
 
-    public mutating func nothingHeard() {
-        state = .failed(ErrorMatrix.row(.speechToTextFailed).phoneText ?? "I didn't catch that - try again")
-    }
-
+    /// Her reply is here: `spoken` false with her voice off or in quiet hours (text in Chat only).
     public mutating func replyArrived(spoken: Bool) { state = spoken ? .speaking : .idle }
     public mutating func finishedSpeaking() { if state == .speaking { state = .idle } }
+}
+
+// MARK: - Lines the screens show around the rules above
+
+extension ReplyOutcome {
+    /// Shown on the Digest list after the thread screen closes.
+    public static func sentLine(to name: String) -> String { "Reply sent to \(name)" }
+}
+
+extension DebugReport {
+    public static let note = "Statuses, times, versions and counts only. No messages, photos, audio, health values, keys or addresses."
+    public static let copied = "Copied - paste it where you report the bug"
+}
+
+extension HomeText {
+    public static let chatEmptyMessage = "Talk to her on your Watch, or tap Talk on the Amika tab. Your conversation shows up here."
+}
+
+extension MailReconnect {
+    /// After "Check Again" on the Reconnect sheet.
+    public static func checked(_ source: MessageSource, connected: Bool) -> String {
+        connected ? "\(source.displayName) is connected again" : "\(source.displayName) is still disconnected - finish the sign-in on the PC, then check again"
+    }
 }

@@ -192,6 +192,7 @@ enum KeychainManager {
 private struct CaptureParts: @unchecked Sendable {
     let session: AVCaptureSession
     let output: AVCapturePhotoOutput
+    let device: AVCaptureDevice
 }
 
 enum CameraError: Error, Equatable {
@@ -225,18 +226,32 @@ final class CameraManager: NSObject, AVCapturePhotoCaptureDelegate, @unchecked S
         guard session.canAddInput(input), session.canAddOutput(output) else { throw CameraError.unavailable }
         session.addInput(input)
         session.addOutput(output)
-        let parts = CaptureParts(session: session, output: output)
+        let parts = CaptureParts(session: session, output: output, device: device)
+        // Spec 17.10: the session runs only for the shot. On every way out of here, a failed capture included.
+        defer { queue.async { parts.session.stopRunning() } }
         let jpeg: Data = try await withCheckedThrowingContinuation { continuation in
             queue.async {
                 self.continuation = continuation
+                // Spec 16.5: the smallest capture size that still covers 1024 px (AmikaCore PhotoBudget), only if
+                // the camera lists it for its format.
+                let supported = parts.device.activeFormat.supportedMaxPhotoDimensions
+                if let pick = PhotoBudget.captureSize(supported: supported.map { (width: Int($0.width), height: Int($0.height)) }),
+                   let size = supported.first(where: { Int($0.width) == pick.width && Int($0.height) == pick.height }) {
+                    parts.output.maxPhotoDimensions = size
+                }
                 parts.session.startRunning()
+                // Upright however the iPhone is held (iOS 17+ videoRotationAngle; no preview layer is shown).
+                let angle = AVCaptureDevice.RotationCoordinator(device: parts.device, previewLayer: nil).videoRotationAngleForHorizonLevelCapture
+                if let connection = parts.output.connection(with: .video), connection.isVideoRotationAngleSupported(angle) {
+                    connection.videoRotationAngle = angle
+                }
                 let settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])
                 settings.flashMode = .off  // spec 16.5: never flash
                 settings.photoQualityPrioritization = .balanced
+                settings.maxPhotoDimensions = parts.output.maxPhotoDimensions  // what the output holds now: always valid
                 parts.output.capturePhoto(with: settings, delegate: self)
             }
         }
-        queue.async { parts.session.stopRunning() }  // spec 17.10: the session runs only for the shot
         return try Self.shrink(jpeg)
     }
 
@@ -251,17 +266,21 @@ final class CameraManager: NSObject, AVCapturePhotoCaptureDelegate, @unchecked S
         }
     }
 
-    /// Upright, at most 1024 px, JPEG 70% (spec 16.5). Re-encoding through UIImage leaves the GPS metadata behind;
-    /// the Bridge strips metadata again regardless.
+    /// Upright, at most 1024 px, JPEG 70%, under 300 KB (spec 16.5): AmikaCore's PhotoBudget steps down only when
+    /// a busy scene does not fit, and refuses what the Bridge would (1 MB). Re-encoding through UIImage leaves the
+    /// GPS metadata behind; the Bridge strips metadata again regardless.
     static func shrink(_ jpeg: Data) throws -> Data {
         guard let image = UIImage(data: jpeg) else { throw CameraError.captureFailed }
-        let longest = max(image.size.width, image.size.height)
-        let scale = min(1, 1024 / max(longest, 1))
-        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let resized = UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
-        guard let out = resized.jpegData(compressionQuality: 0.7) else { throw CameraError.captureFailed }
+        let longest = max(image.size.width, image.size.height, 1)
+        let fitted = PhotoBudget.fit { step in
+            let scale = min(1, CGFloat(step.longestSide) / longest)
+            let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let resized = UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+            return resized.jpegData(compressionQuality: step.quality)
+        }
+        guard let out = fitted else { throw CameraError.captureFailed }
         return out
     }
 }
