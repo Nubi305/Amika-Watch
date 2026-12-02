@@ -10,7 +10,7 @@ newest: 2026-12-02
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Lead (local d/9d525d7, pushed under skip-ci heads): merged voice-b, perf-b, context-merge, talkloop-b, studio-b (18801b3), alive-b, story-b, heart-b D-62 (f00d57a), voice-b follow-ups (5beb685). D-61 (Xcode 26.3, iOS/watchOS 26.0, CI apple on macos-15), D-62 (bedtime on devices), D-59 amended (DMARC, strangers' priority, alert_count). Isolation session started for Swift 6 callback traps.
+- **Last step**: The first macOS run (`46977549688` on `9c33feb`) failed, but not on my code: the build stopped at a compile error in `Shared/AmikaFace.swift` line 279 ("ambiguous use of operator '-'"). That file is not part of this piece, and the lead had already fixed it. Because the build stopped there, the approval card fix and the rest of the Watch screens code still have not been compiled past that point, and no UI test ran. The lead has since merged my approval fix, so my branch fast-forwarded to the lead at `eb805cf` with no new commits of my own. On that tree AmikaCore has 1168 tests passing and Bridge pytest 2548 passed, 19 skipped. I pushed the fast-forward and dispatched a second macOS run on `eb805cf`. A background poll wakes me when it completes; then I read the approval test result and screenshots and report to the lead with the run id.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
