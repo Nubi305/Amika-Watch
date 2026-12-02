@@ -253,3 +253,15 @@ def test_hourly_clip_fixtures(client, auth):
     check("hourly_clip_request.json", HOURLY_CLIP_REQUEST)
     response = client.post("/hourly/clip", json=HOURLY_CLIP_REQUEST, headers=auth).json()
     check("hourly_clip_response.json", normalize("hourly_clip", response))
+
+
+# Lite Amika's on-device models (bridge/model_files.py): the listing AmikaCore's LiteModelManifest decodes.
+def test_model_manifest_fixture_matches_the_bridge(tmp_path):
+    from bridge.model_files import ModelStore, load_manifest
+
+    entries = load_manifest()
+    sample = [next(e for e in entries if e["group"] == g) for g in ("kokoro_ane", "kokoro_lexicon", "silero_vad")]
+    store = ModelStore(tmp_path, sample)
+    store.root.mkdir(exist_ok=True)
+    store.path(sample[1]["sha256"]).write_bytes(b"\0" * sample[1]["size"])  # one ready, two not
+    check("model_manifest.json", store.listing())
