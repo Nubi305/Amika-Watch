@@ -1,15 +1,61 @@
 # Install Amika Watch: from zero to Amika on your wrist
 
-Three machines take part: the **PC** that runs OpenAmika (Windows + NVIDIA, spec 17.4), which also runs the
-**Bridge**; a **Mac** with Xcode, which builds the apps (it can also run the Bridge instead of the PC); and your
-**iPhone** with its paired **Apple Watch**. The scripts here set up the Bridge and re-sideload the apps.
+What takes part: the **PC** that runs OpenAmika (Windows + NVIDIA, spec 17.4), which also runs the **Bridge**, and
+your **iPhone** with its paired **Apple Watch**. **No Mac is needed:** GitHub's macOS machines build the app (next
+section), and you sign and install it from Windows. With a Mac you can build and re-sideload it yourself instead
+("Re-signing every 7 days", Mac). The scripts here set up the Bridge.
 
 What was checked: the scripts' logic is tested on Linux (`tests/test_install_*.py`: install.sh and uninstall.sh run
 for real in a temp folder, resideload.sh against fake Xcode tools), and the CI jobs `install-windows` and
 `install-macos` run install.ps1 / install.sh for real on GitHub's clean Windows and macOS machines (start the Bridge,
 `/health` 200, 401 without the key, second run changes nothing, uninstall removes the autostart). Not measured: a
-run on your own PC or Mac, a real build and install on a real iPhone with a free Apple ID, the WinSW service under a
+run on your own PC or Mac, a real build and install on a real iPhone with a free Apple ID, the CI-built `.ipa`
+signed with WatchBridge, the WinSW service under a
 real Windows account with a Microsoft-account password, the resideload agent firing after 6 days, and WatchBridge.
+
+## No Mac (Windows): the app built by CI
+
+This is the main path when you have no Mac (D-019: CI is the Mac). It is **a candidate, not tested with Amika**:
+nobody has installed the CI-built app with WatchBridge on a real iPhone and Watch yet (**not measured**). Until the
+checklist below passes on your devices, treat it as an experiment.
+
+1. **Get the app.** On GitHub: the repo > Actions > **IPA** > the newest green run (it builds on every push to `main`;
+   none recent, or older than 7 days: **Run workflow**, optionally with your own bundle prefix, e.g. `com.yourname123`,
+   or set it once as the repository variable `AMIKA_BUNDLE_PREFIX` under Settings > Secrets and variables > Actions >
+   Variables). Under Artifacts, download **Amika-unsigned-ipa** (GitHub asks you to be signed in) and unzip it:
+   `Amika-unsigned.ipa`. It is unsigned: it holds the iPhone app with the Watch app, the widgets and the complication
+   inside, and the run's log lists every file in it and checks them (`.github/scripts/check_ipa.py`).
+   **It is public:** on a public repo anyone can download that artifact. It holds only this open-source app as built
+   from the repo: no API key, no Apple team ID, no signing identity, no private art (D-009).
+2. **Amika's look.** Amika's own art is private and never in the repo, so it cannot be in a CI-built app: until the
+   art pack from your PC through the Bridge lands (the alive work, D-27: the apps will download it from your Bridge at
+   runtime), **the CI-built app shows the drawn face**.
+3. **Sign and install with WatchBridge** (<https://github.com/AdminZachary/WatchBridge>, MIT, v0.1.8): it signs an
+   iPhone app *with* its Watch app from Windows with a free Apple ID and installs it over USB. Its README has the steps.
+   **Use a separate Apple ID made only for sideloading, not your main one.** WatchBridge asks for that Apple ID's
+   password, and it is a third-party tool, not signed (Windows SmartScreen warns about it): whatever you type there,
+   assume the tool could keep. A spare Apple ID costs nothing and holds nothing of yours. Its free signing lasts 7 days
+   and allows 3 sideloaded apps at once.
+4. **Re-sign every 7 days** from Windows the same way (a day early is safest): "Re-signing every 7 days" below.
+5. Then the Bridge and pairing: steps 1-6 and 9-10 of "The path, in steps".
+
+The one-hour test, on your own iPhone and Watch; until every box is ticked, WatchBridge stays "candidate":
+
+- [ ] Use an `.ipa` built with **your own** `AMIKA_BUNDLE_PREFIX` (step 1). Never re-publish a signed `.ipa` or
+      upload it anywhere.
+- [ ] Windows SmartScreen warns about WatchBridge (it is not signed): note it; continue only with the release you
+      checked on GitHub.
+- [ ] It signs with the separate free Apple ID (note whether it wants the password or an app-specific password).
+- [ ] The nested Watch app and widget extension are signed too: the Watch app appears in the iPhone's Watch app >
+      Available Apps > Amika, installs, and launches on the Watch.
+- [ ] The complication shows up on a watch face.
+- [ ] The App Group is shared: Amika's pet/mood on the complication matches the iPhone app after a sync.
+- [ ] The expiry is 7 days (Settings > General > VPN & Device Management), and a re-sign a day later keeps your
+      settings and the Bridge key (same bundle IDs).
+- [ ] One Watch only: it is tested with one paired Watch.
+
+If every box is ticked, the Windows path works; tell us so it can move out of "candidate". If one fails, the Mac
+path ("Re-signing every 7 days") is the fallback, with a borrowed or rented Mac.
 
 ## The path, in steps
 
@@ -36,8 +82,9 @@ real Windows account with a Microsoft-account password, the resideload agent fir
    must be a Private network in Windows. Mac: the installer prints the one manual step (System Settings > Network >
    Firewall > Options > add the Python it names > Allow incoming connections). Never forward the port on your router.
    Away from home: Tailscale (optional, next to "Upkeep" below), never a router port.
-7. **Build the apps once** on the Mac: `docs/BUILD_ON_MAC.md` (Xcode, `xcodegen`), or straight to step 8.
-8. **Put the apps on the iPhone and Watch** (free Apple ID, lasts 7 days): from the repo folder on the Mac, with the
+7. **No Mac:** skip steps 7 and 8; "No Mac (Windows)" above puts the apps on the iPhone and Watch. **With a Mac:**
+   build the apps once: `docs/BUILD_ON_MAC.md` (Xcode, `xcodegen`), or straight to step 8.
+8. **With a Mac: put the apps on the iPhone and Watch** (free Apple ID, lasts 7 days): from the repo folder, with the
    iPhone connected and unlocked:
 
    ```bash
@@ -54,7 +101,8 @@ real Windows account with a Microsoft-account password, the resideload agent fir
 10. **Amika for real:** in `.env`, `OPENAMIKA_MODE=live` once OpenAmika runs; mail: README "Messages"; vision:
     README "Vision for Look". The Bridge re-reads keys by itself; for other settings restart it (step "Stop").
 
-**Every 7 days:** run `./resideload.sh` again (a day early is safest). Settings and the Bridge key stay.
+**Every 7 days:** sign and install again (Windows: WatchBridge; Mac: `./resideload.sh`), a day early is safest.
+Settings and the Bridge key stay.
 
 ## Upkeep
 
@@ -124,7 +172,7 @@ prompt, and the iPhone reaching the Bridge over cellular. Only the installer's l
 A free Apple ID's install lasts 7 days. **AltStore and SideStore do not work for Amika:** they cannot install an
 Apple Watch app (altstoreio/AltStore#229), so the Watch half would be missing. Use one of these:
 
-**Mac (the supported path): `resideload.sh` every 6 days by itself.** Once, from the repo folder:
+**Mac: `resideload.sh` every 6 days by itself.** Once, from the repo folder:
 
 ```bash
 AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.yourname ./resideload.sh --install-agent
@@ -137,27 +185,11 @@ asleep runs it when it wakes. Its output goes to `~/Library/Logs/AmikaResideload
 date; look there after the first run (**not measured**: launchd firing after 6 days on a real Mac). Stop it:
 `./resideload.sh --remove-agent`.
 
-**Windows (a candidate, not tested yet): WatchBridge.** <https://github.com/AdminZachary/WatchBridge> (MIT, v0.1.8)
-signs and installs an iPhone app *with* its Watch app from Windows with a free Apple ID. Nobody has tried it with Amika:
-treat it as untested until it passes this one-hour test on your own iPhone and Watch, with the Mac path above as the
-fallback. Its own README has the install steps.
+**Windows:** WatchBridge, as in "No Mac (Windows)" at the top, every 7 days (a day early is safest): sign the same
+`.ipa` again (download a fresh one if the artifact has expired: Run workflow) and install it over the old one; your
+settings and the Bridge key stay because the bundle IDs stay the same.
 
-- [ ] Build the `.ipa` on the Mac with **your own** `AMIKA_BUNDLE_PREFIX` (commands below). Never publish that `.ipa`
-      or upload it anywhere.
-- [ ] Windows SmartScreen warns about WatchBridge (it is not signed): note it; continue only with the release you
-      checked on GitHub.
-- [ ] It signs with a free Apple ID (sign in with an app-specific password if it asks; note whether it does).
-- [ ] The nested Watch app and widget extension are signed too: the Watch app appears in the iPhone's Watch app >
-      Available Apps > Amika, installs, and launches on the Watch.
-- [ ] The complication shows up on a watch face.
-- [ ] The App Group is shared: Amika's pet/mood on the complication matches the iPhone app after a sync.
-- [ ] The expiry is 7 days (Settings > General > VPN & Device Management), and a re-sign a day later keeps your
-      settings and the Bridge key (same bundle IDs).
-- [ ] One Watch only: it is tested with one paired Watch.
-
-If every box is ticked, WatchBridge can re-sign from the PC; tell us so it can move out of "candidate".
-
-Make the `.ipa` once on the Mac (not run here: **not measured**):
+With a Mac, you can also make a signed `.ipa` yourself (not run here: **not measured**):
 
 ```bash
 xcodegen

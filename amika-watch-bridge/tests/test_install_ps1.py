@@ -159,14 +159,23 @@ def test_install_md_does_not_recommend_altstore_which_cannot_install_watch_apps(
     assert "altstore" not in (ROOT / "resideload.sh").read_text().lower()
 
 
-def test_install_md_documents_watchbridge_as_an_untested_candidate_with_its_checklist():
+def test_install_md_puts_no_mac_first_with_watchbridge_as_an_untested_candidate():
     doc = (ROOT / "docs/INSTALL.md").read_text(encoding="utf-8")
-    section = doc[doc.index("**Windows (a candidate, not tested yet): WatchBridge.**"):doc.index("## When something fails")]
+    headings = re.findall(r"^## (.+)$", doc, re.M)
+    assert headings[0] == "No Mac (Windows): the app built by CI"  # the user has no Mac (D-019)
+    section = doc[doc.index("## No Mac (Windows)"):doc.index("## The path, in steps")]
+    assert "Amika-unsigned-ipa" in section and "Run workflow" in section and "7 days" in section
     assert "https://github.com/AdminZachary/WatchBridge" in section and "MIT, v0.1.8" in section
+    assert "a candidate, not tested with Amika" in section and "**not measured**" in section
+    assert "separate Apple ID" in section and "asks for that Apple ID's" in section and "password" in section
+    assert "third-party" in section and "not signed" in section
+    assert "**It is public:**" in section and "no API key" in section and "no private art (D-009)" in section
+    assert "the CI-built app shows the drawn face" in section and "art pack" in section
     assert section.count("- [ ]") >= 7
-    for item in ("your own", "Never publish", "SmartScreen", "free Apple ID", "complication", "App Group", "One Watch"):
+    for item in ("your own", "SmartScreen", "free Apple ID", "complication", "App Group", "One Watch"):
         assert item in section, item
-    assert "--install-agent" in doc and "every 6 days" in doc  # the Mac path stays the supported one
+    resign = doc[doc.index("## Re-signing every 7 days"):doc.index("## When something fails")]
+    assert "**Windows:** WatchBridge" in resign and "--install-agent" in resign  # both ways, Mac kept as the alternative
 
 
 def test_tailscale_step_is_opt_in_and_restarts_a_running_bridge_when_env_changed():

@@ -1,0 +1,104 @@
+# An unsigned Amika .ipa for people with no Mac (D-019: CI is the Mac). docs/INSTALL.md, "No Mac (Windows)": download
+# the artifact, sign and install it from Windows. The repo is public, so the artifact is too: it holds only this
+# open-source app (built from the repo, no keys, no team ID, no private art: PrivateAssets is git-ignored, D-009).
+#
+# macOS runners are scarce, so it runs: by hand (Actions > IPA > Run workflow), on a push to main, and on a branch
+# push only when this workflow or its checker changes (so a change to the packaging is judged before it reaches main).
+name: IPA
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_prefix:
+        description: "Bundle ID prefix, e.g. com.yourname (empty: the repository variable AMIKA_BUNDLE_PREFIX, else Config/Base.xcconfig's)"
+        required: false
+        default: ""
+  push:
+    branches: [main, "claude/**"]
+
+concurrency:
+  group: ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # A paths filter on push would apply to main too, so a cheap Linux job decides instead: main and a run by hand
+  # always build; a branch push builds only when it changes this workflow or check_ipa.py.
+  gate:
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.decide.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          build=false
+          if [ "$EVENT" = workflow_dispatch ] || [ "$REF" = refs/heads/main ]; then
+            build=true
+          elif [ -n "$BEFORE" ] && ! printf '%s' "$BEFORE" | grep -Eq '^0+$' && git cat-file -e "$BEFORE" 2>/dev/null; then
+            if git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -Eqx '\.github/workflows/ipa\.yml|\.github/scripts/check_ipa\.py'; then
+              build=true
+            fi
+          fi
+          echo "build=$build" | tee -a "$GITHUB_OUTPUT"
+
+  ipa:
+    needs: gate
+    if: needs.gate.outputs.build == 'true'
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      PREFIX: ${{ inputs.bundle_prefix || vars.AMIKA_BUNDLE_PREFIX || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          brew install xcodegen
+      - name: Generate project
+        run: xcodegen
+      - name: Archive AmikaPhone (with the Watch app, widgets and complication), unsigned
+        run: |
+          set -euo pipefail
+          EXTRA=()
+          if [ -n "$PREFIX" ]; then
+            if ! printf '%s' "$PREFIX" | grep -Eq '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$'; then
+              echo "bundle_prefix must look like com.yourname, got: $PREFIX"; exit 1
+            fi
+            EXTRA+=("AMIKA_BUNDLE_PREFIX=$PREFIX")
+          fi
+          mkdir -p build
+          xcodebuild archive -project AmikaWatch.xcodeproj -scheme AmikaPhone -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/Amika.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" ${EXTRA[@]+"${EXTRA[@]}"} \
+            2>&1 | tee build/archive.log | grep -E "error:|\*\* ARCHIVE" || true
+          grep -q "\*\* ARCHIVE SUCCEEDED \*\*" build/archive.log
+      - name: Package Payload/*.app into Amika-unsigned.ipa
+        run: |
+          set -euo pipefail
+          rm -rf build/ipa && mkdir -p build/ipa/Payload
+          cp -R build/Amika.xcarchive/Products/Applications/*.app build/ipa/Payload/
+          (cd build/ipa && zip -qry ../../Amika-unsigned.ipa Payload)
+          unzip -l Amika-unsigned.ipa | grep -vE "\.(nib|car|strings|png|plist)$|/_CodeSignature/" || true
+          unzip -l Amika-unsigned.ipa | tail -1
+          shasum -a 256 Amika-unsigned.ipa
+      - name: Check the .ipa (iPhone app, Watch app, extensions, nothing private)
+        run: python3 .github/scripts/check_ipa.py Amika-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Amika-unsigned-ipa
+          path: Amika-unsigned.ipa
+          retention-days: 7
+          if-no-files-found: error
+      - name: Archive log on failure
+        if: failure()
+        run: grep -E "error:|warning: .*(sign|embed)|\*\* ARCHIVE" build/archive.log | head -80 || true
