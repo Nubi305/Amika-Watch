@@ -161,7 +161,12 @@ final class AmikaNotifications: NSObject {
             let result = await model.sendReply(item, text: text)
             if result != "Sent" { await notifyFailure("Reply not sent", result) }
         case .markDone(let threadId, let source):
-            _ = try? await model.client().markDone(DoneRequest(threadId: threadId, source: source))
+            do {  // review r2 N9: a failure is told, as Reply and Approve do
+                let done = try await model.client().markDone(DoneRequest(threadId: threadId, source: source))
+                if !done.success { await notifyFailure("Not marked done", "The Bridge didn't take it. Open Amika to try again.") }
+            } catch {
+                await notifyFailure("Not marked done", "The Bridge didn't take it. Open Amika to try again.")
+            }
             await model.refreshDigest(force: true)
         case .hearJobResult(let server, let job):
             SparksModel.shared.attach(model)

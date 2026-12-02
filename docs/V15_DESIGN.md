@@ -259,6 +259,12 @@ hours and Focus downgrade one step (`call`→`notify`→`passive`) and never dro
 sends its own prompt text titled "(Amika is offline)". The hourly belongs to the devices (`builtin-hourly`,
 `runs_on: devices`): it is listed, but the Bridge never fires it.
 
+A task's `last_status` (review r2; Swift reads it as a free string): `sent`, `sent_offline` (OpenAmika down: her
+reply replaced by the prompt), `capped` (the day's 2 proactive are spent), `held_quiet_hours` (proactive at night: not
+sent and, for a prompt task, not injected), `failed` (the task raised; logged with `error_kind`), `nothing_to_send` (a
+`run` returned None), `empty_reply`. `POST /scheduled-tasks/{id}/run` while the same task is running answers 409
+`already_running`.
+
 Added for heart (2026-12-02):
 
 - `scheduler.claim_proactive(now, kind, *, quiet_exempt=False) -> bool`: takes one of the day's 2 slots for something

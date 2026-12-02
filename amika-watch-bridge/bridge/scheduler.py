@@ -365,6 +365,8 @@ class Scheduler:
         if row is None:
             return "unknown_task", None
         local = local or self.ctx.now().astimezone(self.tz)
+        if task_id in self.running:  # review r2 N11: a manual run while the clock's run is mid-inject sends nothing twice
+            return "already_running", None
         builtin = self.builtins.get(task_id) if row["builtin"] else None
         self.running.add(task_id)
         delivery = None
@@ -401,6 +403,8 @@ class Scheduler:
                 return None, "nothing_to_send"
             made.proactive = made.proactive or proactive
             return made, "sent"
+        if proactive and self.hub.quiet_now():
+            return None, "held_quiet_hours"  # review r2 N3: do not wake her brain at night for an alert that is held
         prompt = builtin.prompt if builtin else row["prompt"]
         title = builtin.title if builtin else "Amika"
         try:
@@ -449,6 +453,7 @@ class WorkWatcher:
         self.ctx = ctx
         self.hub = hub
         self.approvals: Optional[set[str]] = None
+        self.brain_baseline = False  # the brain's pending ones at startup are known (it answered a poll)
         self.jobs: Optional[dict[str, str]] = None
 
     async def poll(self) -> list[str]:
@@ -464,14 +469,26 @@ class WorkWatcher:
         from .approvals import list_approvals
 
         response = await list_approvals(self.ctx)
-        if response.openamika == "down":
-            return []  # an empty list from a brain blip is not "all answered": keep what we knew (review of v15-alerts)
+        down = response.openamika == "down"
         now = {a.id: a for a in response.approvals}
+        brain_ids = {i for i, a in now.items() if a.source != "bridge"}
         known = self.approvals
-        if known is None:
-            self.approvals = set(now)
-            return []
-        rung = known & set(now)  # answered ones drop out
+        if known is None or (not down and not self.brain_baseline):
+            # The first poll only learns what is already pending (it rang before the Bridge started). The brain's
+            # half is learnt at the first poll it answers, so a brain down at startup does not ring its old ones
+            # later (review r2 N1).
+            self.approvals = (known or set()) | (set(now) if known is None else brain_ids)
+            self.brain_baseline = not down
+            if known is None:
+                return []
+            known = self.approvals
+        if down:
+            # The brain's list is missing, not answered: keep its ids, but still ring the Bridge's own (review r2 N1).
+            now = {i: a for i, a in now.items() if a.source == "bridge"}
+            keep = {i for i in known if not i.startswith("br-")}
+        else:
+            keep = set()
+        rung = (known & set(now)) | keep  # answered ones drop out
         made = []
         for approval_id in [i for i in now if i not in known]:
             a = now[approval_id]
@@ -626,6 +643,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         if builtin and builtin.runs_on == "devices":
             return _error(409, "owned_by_devices")
         status, delivery = await scheduler.run(task_id)
+        if status == "already_running":
+            return _error(409, "already_running")
         return RunResponse(ok=delivery is not None and delivery.delivered, status=status, delivery=delivery)
 
     @asynccontextmanager

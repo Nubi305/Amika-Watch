@@ -34,7 +34,6 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Literal, Optional
-from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -135,7 +134,7 @@ class AlertOut(BaseModel):
     data: Dict[str, str]
     proactive: bool
     created_at: str
-    expires_at: Optional[str] = None  # added for the lead's review: after this the iPhone does not post it
+    expires_at: Optional[str] = None  # added for the lead's review: after this the iPhone posts it passive, never drops it
 
 
 class AlertsResponse(BaseModel):
@@ -201,7 +200,15 @@ def new_iv(mode: str) -> str:
 
 
 def is_public_bark(server: str) -> bool:
-    return (urlparse(server).hostname or "").lower() == "api.day.app"
+    """True for the public Bark service however it is spelled (review r2 B2), judged by the host httpx will dial:
+    lower case, trailing dot stripped, and day.app or any subdomain of it. A host that cannot be read counts as
+    public (fail safe: the content is then sent encrypted or not at all)."""
+    try:
+        host = httpx.URL(server.strip()).host
+    except (httpx.InvalidURL, ValueError, UnicodeError):
+        return True
+    host = host.lower().rstrip(".")
+    return not host or "%" in host or host == "day.app" or host.endswith(".day.app")
 
 
 class BarkChannel:
@@ -442,7 +449,7 @@ def _expires_at(row: sqlite3.Row) -> str:
     expires = parse_time(row["created_at"]) + EXPIRES_AFTER[row["requested_kind"]]
     own = json.loads(row["data"]).get("expires_at")
     if own:
-        with suppress(ValueError, TypeError):
+        with suppress(ValueError, TypeError, OverflowError):  # review r2 N4: a year-9999 stamp plus 30 min
             expires = min(expires, parse_time(own))
     return received_stamp(expires)
 

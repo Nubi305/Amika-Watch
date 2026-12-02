@@ -371,3 +371,33 @@ def test_delete_all_keeps_every_builtin_at_its_default_and_they_still_run(tmp_pa
     assert rows["builtin-heart-bedtime"]["last_run_at"] is None and rows["builtin-heart-bedtime"]["last_status"] is None
     tick(ctx, datetime(2026, 12, 2, 23, 0, tzinfo=NY))  # no restart needed
     assert ran == ["12-01 23:00", "12-02 23:00"]
+
+
+def test_r2_n3_a_proactive_prompt_task_does_not_wake_her_brain_at_night(tmp_path):
+    """Review r2 N3: a proactive built-in with a prompt is held before the inject in quiet hours, not after it."""
+    client, ctx, _, _ = make(tmp_path)
+    calls = []
+
+    async def inject(note, context):
+        calls.append(note)
+        return "reply"
+
+    ctx.openamika.inject = inject
+    ctx.state["scheduler"].register_builtin(BuiltinTask(id="builtin-night", title="Night", cron="30 23 * * *",
+                                                        prompt="night", proactive=True))
+    tick(ctx, datetime(2026, 12, 1, 23, 30, tzinfo=NY))
+    row = [t for t in client.get("/scheduled-tasks", headers=AUTH).json()["tasks"] if t["id"] == "builtin-night"][0]
+    assert calls == [] and row["last_status"] == "held_quiet_hours" and alerts(client) == []
+
+
+def test_r2_n11_a_manual_run_while_the_same_task_runs_is_refused(tmp_path):
+    """Review r2 N11 (pre-existing): POST /run during the clock's run of the same task does not run it twice."""
+    client, ctx, _, _ = make(tmp_path)
+    task = client.post("/scheduled-tasks", json={"cron": "0 16 * * *", "prompt": "p", "deliver": "notify"},
+                       headers=AUTH).json()
+    scheduler = ctx.state["scheduler"]
+    scheduler.running.add(task["id"])
+    r = client.post(f"/scheduled-tasks/{task['id']}/run", headers=AUTH)
+    assert r.status_code == 409 and r.json() == {"error": "already_running"} and alerts(client) == []
+    scheduler.running.discard(task["id"])
+    assert client.post(f"/scheduled-tasks/{task['id']}/run", headers=AUTH).status_code == 200

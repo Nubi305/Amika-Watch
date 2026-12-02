@@ -436,8 +436,8 @@ public struct PendingLook: Codable, Sendable, Equatable {
 // MARK: - Posting a fetched alert late (lead review of heart, 2026-12-02)
 
 /// The iPhone may fetch an alert long after the Bridge made it (the app was closed, the hourly wake was skipped). An
-/// expired one is not posted; one later than `lateAfter` while the Bridge says quiet hours are on is posted passive
-/// (no sound, no banner): heart's 23:00 "quiet hours are starting" fetched at 01:40 must not sound. Bark already
+/// expired one, or one later than `lateAfter` while the Bridge says quiet hours are on, is posted passive
+/// (no sound, no banner), never dropped: heart's 23:00 "quiet hours are starting" fetched at 01:40 must not sound. Bark already
 /// delivered it on time where it is set up.
 public enum AlertPostingPolicy {
     /// The Bridge's windows (bridge/alerts.py EXPIRES_AFTER), used when `expires_at` is missing.
