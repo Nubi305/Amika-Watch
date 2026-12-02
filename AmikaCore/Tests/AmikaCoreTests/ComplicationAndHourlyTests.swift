@@ -72,6 +72,9 @@ struct ComplicationTimelineTests {
         // Outlook/Exchange "Last, First" and dotted addresses (M3 review): first names, never "Chen," or "sarah.lee".
         let outlook = ComplicationDigest(digestId: "y", needsReplyCount: 2, names: ["Chen, Mike", "sarah.lee@corp.com"], receivedAt: now)
         #expect(outlook.firstNames == ["Mike", "sarah"])
+        // A bare address in angle brackets, as some mail headers carry it (pet review): "bob", never "<bob".
+        #expect(ComplicationDigest(digestId: "v", needsReplyCount: 1, names: ["<bob@example.com>", "(Ana)"], receivedAt: now).firstNames
+                == ["bob", "Ana"])
         #expect(ComplicationDigest(digestId: "w", needsReplyCount: 1, names: ["Chen,", "\"Ana\" Ruiz"], receivedAt: now).firstNames
                 == ["Chen", "Ana"])
         #expect(ComplicationDigest(digestId: "x", needsReplyCount: -3, names: [], receivedAt: now).needsReplyCount == 0)

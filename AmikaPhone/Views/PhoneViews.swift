@@ -44,13 +44,14 @@ struct HomeView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
                 }
-                Stage(art: "amika_idle") {
+                Stage(art: nil) {
                     VStack(spacing: AmikaSpacing.s) {
-                        Image(systemName: "person.crop.circle.fill").resizable().scaledToFit().frame(maxWidth: 140)
-                            .foregroundStyle(pink).accessibilityHidden(true)
-                        Text("Live2D Amika arrives in M4").amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+                        AmikaAvatar(state: model.petState, size: 220)
+                        Text("Amika").amikaFont(AmikaType.phoneTitle).foregroundStyle(colors.text)
                     }
                 }
+                .onChange(of: model.petState, initial: true) { model.publishPet() }
+                PetCycleButton()
                 if let line = model.chat.last(where: \.fromAmika) {
                     ChatBubble(text: line.text, fromAmika: true, time: line.at)
                 } else {
@@ -77,6 +78,7 @@ struct HomeView: View {
                         Text(look.at, style: .time).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
                     }
                 }
+                HelpersRow(phone: model)  // v1.5 approvals and jobs (HelpersRow.swift)
             }
             .padding(.horizontal, AmikaSpacing.phonePadding)
             .padding(.vertical, AmikaSpacing.l)
@@ -109,6 +111,15 @@ struct ChatView: View {
                     }
                     ForEach(model.chat) { line in
                         ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
+                        if line.mode == .lite && line.fromAmika {
+                            LiteBadge().frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    if !model.liteDraft.isEmpty {
+                        HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft) }
+                    }
+                    if model.showsLite, let reason = model.liteSwitch.reason {
+                        Text(reason.banner).font(.footnote).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .padding(.horizontal, AmikaSpacing.l)
@@ -130,6 +141,13 @@ struct PhoneDigestView: View {
     var body: some View {
         NavigationStack {
             List {
+                HStack(alignment: .firstTextBaseline) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+                    TextField("Name, subject or text", text: $model.digestSearch, axis: .vertical)
+                        .lineLimit(1...3).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .accessibilityLabel("Search messages")
+                }
+                .listRowBackground(Color(palette.surface))
                 if let error = model.digestError {
                     Banner(.error, title: "Couldn't load messages", message: error, actionTitle: "Retry") {
                         Task { await model.refreshDigest(force: true) }
@@ -153,7 +171,7 @@ struct PhoneDigestView: View {
                         SkeletonRow().listRowSeparator(.hidden).listRowBackground(Color.clear)
                     }
                 case .empty:
-                    EmptyState(symbol: AmikaSymbol.done, title: DigestText.allCaughtUp,
+                    EmptyState(symbol: AmikaSymbol.done, title: model.digestSearch.isEmpty ? DigestText.allCaughtUp : "No matches",
                                message: model.digestSearch.isEmpty ? "Amika will tell you when someone needs you." : "No match for that search.")
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
@@ -166,7 +184,6 @@ struct PhoneDigestView: View {
                 }
             }
             .amikaScreenBackground()
-            .searchable(text: $model.digestSearch, prompt: "Name, subject or text")
             .refreshable { await model.refreshDigest(force: true) }
             .task { await model.refreshDigest() }
             .task {
@@ -294,8 +311,12 @@ struct PhoneSettingsView: View {
         NavigationStack {
             Form {
                 Section("Bridge") {
-                    TextField("http://192.168.1.10:8000", text: $model.bridgeURL)
-                        .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    TextField("http://192.168.1.10:8000", text: $model.bridgeURL, axis: .vertical)
+                        .lineLimit(1...3).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .onChange(of: model.bridgeURL) { _, url in
+                            let oneLine = url.filter { !$0.isNewline }
+                            if oneLine != url { model.bridgeURL = oneLine }
+                        }
                     SecureField("Bridge API key", text: $model.apiKey)
                     Button("Save & Test Connection") {
                         model.saveConnection()
@@ -304,7 +325,7 @@ struct PhoneSettingsView: View {
                     LabeledContent("Bridge", value: model.bridgeStatus)
                     LabeledContent("OpenAmika", value: model.openAmikaStatus)
                     if let warning = model.urlWarning {
-                        Label { Text(warning).font(.footnote).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                        Text("\(Image(systemName: "exclamationmark.triangle.fill")) \(warning)").font(.footnote)
                     }
                 }
                 Section("Hourly") {
@@ -330,6 +351,7 @@ struct PhoneSettingsView: View {
                     Toggle("Outlook", isOn: $model.settings.outlook)
                     Toggle("iMessage (requires Mac Bridge)", isOn: $model.settings.iMessage)
                 }
+                LiteSettingsSection(model: model)
                 Section("Appearance") {
                     // Steal list #38: Amika Pink (follows light/dark) / Dark / Light. Applied by .amikaTheme().
                     Picker("Theme", selection: $theme) {
@@ -339,6 +361,10 @@ struct PhoneSettingsView: View {
                 }
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
+                }
+                Section("Debug") {
+                    NavigationLink("Lab") { PhoneLabView(lab: model.lab) }
+                        .accessibilityIdentifier("labLink")
                 }
             }
             .onChange(of: model.settings) { model.pushSettings() }

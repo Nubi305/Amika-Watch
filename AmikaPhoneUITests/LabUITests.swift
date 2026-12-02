@@ -1,0 +1,63 @@
+// Runs on the macOS CI runner (.github/workflows/ci.yml); not compiled in the Linux container.
+import XCTest
+
+/// Amika Lab (docs/LAB.md): Settings > Debug > Lab lists every check of both devices, each "not measured" until run.
+final class PhoneLabUITests: XCTestCase {
+    /// LabCheck.allCases raw values (AmikaCore Lab.swift).
+    static let checks = [
+        "speaker", "mic_level", "haptics", "wc_round_trip",
+        "talk_watch_to_phone", "talk_phone_wait", "talk_bridge", "talk_stt", "talk_brain", "talk_tts", "talk_phone_to_watch", "talk_playback_start", "talk_total",
+        "digest_fetch", "look_end_to_end",
+        "battery_watch", "battery_phone", "battery_watch_extra_4h", "battery_phone_extra_4h", "battery_watch_8h",
+        "wake_word_test", "wake_false", "mcp_read",
+    ]
+
+    private func openLab() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        let link = app.buttons["labLink"]
+        for _ in 0..<8 where !link.isHittable { app.swipeUp() }
+        XCTAssertTrue(link.waitForExistence(timeout: 5), "no Debug > Lab entry in Settings")
+        link.tap()
+        XCTAssertTrue(app.staticTexts["labHeadline"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    private func screenshot(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "phone-\(name)"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testLabListsEveryCheckNotMeasured() {
+        let app = openLab()
+        XCTAssertTrue(app.staticTexts["labHeadline"].label.hasPrefix("0 of \(Self.checks.count) measured"))
+        screenshot(app, "lab-top")
+        var page = 0
+        for check in Self.checks {
+            // Each row is one Text (PhoneLabView.rowText); a typed query, not descendants(.any), which timed out on CI.
+            let row = app.staticTexts["lab.\(check)"].firstMatch
+            var swipes = 0
+            while !row.exists && swipes < 12 {
+                app.swipeUp()
+                swipes += 1
+                page += 1
+                if page % 3 == 0 { screenshot(app, "lab-\(page)") }
+            }
+            XCTAssertTrue(row.exists, "Lab does not list \(check)")
+            XCTAssertTrue(row.label.contains("not measured"), "\(check) shows a number before any run: \(row.label)")
+        }
+        screenshot(app, "lab-bottom")
+    }
+
+    func testLabPassesTheAccessibilityAudit() throws {
+        let app = openLab()
+        try app.performAccessibilityAudit { issue in
+            let element = issue.element
+            print("AUDIT [Lab] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' type=\(element?.elementType.rawValue ?? 0) frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)")
+            return false
+        }
+    }
+}

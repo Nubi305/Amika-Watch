@@ -40,8 +40,9 @@ struct ScreenStatesTests {
     }
 
     @Test func greetingByHour() {
+        // A local first: inside #expect this chain was too slow for the macOS compiler to type-check (CI).
         let greetings: [String] = (0..<24).map { HomeGreeting.text(hour: $0) }
-        let mornings: Int = greetings.filter { $0 == "Good morning" }.count
+        let mornings = greetings.filter { $0 == "Good morning" }.count
         #expect(mornings == 7)
         #expect(HomeGreeting.text(hour: 4) == "Hi, night owl" && HomeGreeting.text(hour: 5) == "Good morning")
         #expect(HomeGreeting.text(hour: 12) == "Good afternoon" && HomeGreeting.text(hour: 17) == "Good evening")

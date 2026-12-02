@@ -1,0 +1,198 @@
+# Amika Lab: the real-device test plan
+
+Amika Lab is a test kit inside the app. It turns every "not measured" in this project into a number taken on
+**your** Watch and iPhone. It never estimates anything: a check shows **not measured** until you run it.
+
+- Watch: **Settings > Debug > Lab** (scroll to the bottom of Settings).
+- iPhone: **Settings tab > Debug > Lab**. This screen holds **the report**: every check from both devices.
+- Bridge: `POST /diagnostics` stores a report, `GET /diagnostics` lists the last 20 (API key required).
+
+Budgets come from the spec: 8.2 (real device), 16.11 (performance and battery), 23.2 (benchmarks), 23.3
+(battery and memory). A check without a spec budget shows **Measured** (no pass/fail), never Pass.
+
+## Before you start
+
+1. Sideload both apps (docs/BUILD_ON_MAC.md). The Bridge runs on the PC, and the iPhone Settings say
+   **Connected**.
+2. Watch on your wrist, iPhone app **open** and unlocked next to you. Wi-Fi on for both. Bluetooth on.
+3. Make sure the Watch is not in Silent Mode or Theater Mode, and its volume is up.
+4. Close the Lab screens when you're done. The battery runs only sample while the Lab is open (see Battery).
+
+## The checks, in the order to run them
+
+### 1. Watch-iPhone round trip (Watch, about 30 s)
+
+Watch Lab > **Watch-iPhone round trip** > **Send 100 pings**. The Watch sends 100 small messages, one at a time.
+The iPhone answers each one. A ping with no answer after 2 s counts as **lost**.
+
+Result: p50, p95 and max round trip in ms, and the lost count. No spec budget (Measured). This also gives the
+Watch the **clock offset** between the two devices, which the Talk timing needs.
+
+### 2. Speaker test (Watch)
+
+**Speaker test** > **Play test**. The Watch plays a short tone through the same path as her voice (24 kHz PCM),
+then says a test line. Tap **I heard it** or **I didn't**. Each try adds to the count. Pass only if every try
+was heard. This is spec 8.2 "hear Amika reply ON WATCH SPEAKER": if AirPods are connected, the sound goes there;
+disconnect them for this check.
+
+### 3. Mic loopback level (Watch)
+
+**Mic loopback level** > **Start**, then say "Hello Amika" at normal volume with your wrist raised. The Watch
+records 3 seconds, shows the **peak level in dBFS**, and plays the recording back so you can hear what the mic
+got. Nothing is sent or kept.
+
+Pass: peak at or above −30 dBFS. This threshold is **ours, not the spec's**: normal speech at arm's length
+measures well above it, while a silent or blocked mic stays far below it. If it fails, try again closer. If it
+still fails, check Settings > Privacy > Microphone.
+
+### 4. Haptic patterns (Watch)
+
+**Haptic patterns** > **Start**. The Watch plays each pattern of spec 19.2 in turn:
+Hourly (notification), NEEDS REPLY (alert), Sent (success), Error (buzz), Talk start (click), Look success
+(success). For each one, tap **Felt it** or **Not felt** (**Play again** repeats it). Pass only if you felt all 6.
+Note: in Settings > Sounds & Haptics, Haptic Alerts must be on.
+
+### 5. Talk turn timing (Watch + iPhone, 10 turns)
+
+Any Talk timing row > turn on **Talk timing**. If there is no clock offset yet, it first sends 10 pings. Then
+go back and **talk to Amika 10 times** the normal way (Talk button). Each turn is split into legs:
+
+| Leg | From | To | Clock |
+|---|---|---|---|
+| Watch to iPhone | end of your recording (Watch) | last audio chunk reaches the iPhone | both (offset) |
+| iPhone assembling audio | last chunk on iPhone | request sent to the Bridge | iPhone |
+| Bridge reply | request sent | Bridge answered (speech-to-text + Amika + voice) | iPhone |
+| Bridge: speech to text | inside the Bridge | from the Bridge's `Server-Timing` header (`stt`) | PC |
+| Bridge: Amika thinking | inside the Bridge | `Server-Timing` `brain` | PC |
+| Bridge: her voice | inside the Bridge | `Server-Timing` `tts` | PC |
+| iPhone to Watch first audio | iPhone starts relaying | first reply chunk on the Watch | both (offset) |
+| First audio to playback | first chunk on the Watch | playback starts | Watch |
+| **Record end to her voice** | end of your recording | playback starts | Watch |
+
+The three Bridge stages are the Bridge's own numbers (bridge/timing.py, sent on every `/audio` reply); the Lab
+reads them, it does not time them again. "Bridge reply" is measured on the iPhone around the whole request, so it
+also holds the network both ways and the upload of your audio: Bridge reply minus the three stages is that part. A
+stage the Bridge did not report (for example voice off) stays **not measured**.
+
+The two legs that cross devices use the clock offset from the pings, measured again (10 pings) each time you turn
+Talk timing on; if no pong comes back, the old offset is dropped and those two legs stay not measured. Its error
+is at most half the best ping's round trip, as of that measurement (clocks drift a little afterwards). So a short
+leg can come out slightly **negative**: that is kept as measured, not clamped, and the Bridge accepts signed values
+for these two legs only. The total uses only the Watch's own clock, so it has no offset error.
+
+Budgets (spec 23.2, judged on the **mean**, as 23.2 says "10 trials, average"): total under 3 s on Wi-Fi,
+Bridge reply under 2 s. Note: 23.2 times "Tap Talk -> Amika starts speaking", which includes the time you spend
+speaking. The Lab times from the **end** of your recording, so the number measures Amika, not your sentence.
+
+Turn Talk timing off when done. When it is on, the iPhone sends its 4 timestamps after each turn (no content).
+
+### 6. Look end to end (Watch + iPhone, 5 tries)
+
+iPhone app open and unlocked. Watch Lab > **Look end to end** > **Look**, five times, waiting for each answer.
+Timed from the tap to the moment her answer arrives on the Watch. Spec 23.2's budget is "description spoken": the
+Watch starts speaking in the same handler, but the speech engine's start-up time is **not measured**, and with voice
+off she does not speak at all, so the number is slightly short of the spec's end point. A try with no answer after
+15 s, or an error, counts as lost; if every try is lost the check is **Fail** ("all 5 lost"), not "not measured".
+Budget: under 8 s (spec 23.2).
+
+### 7. Digest fetch (iPhone)
+
+iPhone Lab > **Run digest fetch (5 times)**. Each fetch is a forced refresh, timed from request to decoded digest.
+Budget: under 2 s on Wi-Fi (spec 23.2; 16.11 allows 3 s on LAN, 5 s on Tailscale). Failed fetches count as lost;
+all 5 lost is a Fail. Note: this times the iPhone's fetch from the Bridge only. On the Watch, "pull to refresh"
+also includes the Watch-iPhone legs (check 1 gives their size); that sum is **not measured** as one number.
+
+### 8. Battery (Watch and iPhone, hours)
+
+A battery run samples the battery every 10 minutes for the hours you choose, with a label you write
+(for example "Always Listening on"). Kinds:
+
+- **Baseline (no Amika)**: Amika off the face, app closed (open the Lab only to sample). The reference.
+- **Amika idle (on face, no Talk)**: the spec 23.2 case. Watch budget under 5% per hour; iPhone (Amika in the
+  background) under 3% per hour.
+- **Custom**: anything else you want to compare. Measured, not judged.
+
+What you get:
+
+- Drain in **% per hour**: the least-squares slope through all samples. It needs at least 2 samples spanning 30
+  minutes. A run where the battery went up (charger) is not measured.
+- **Extra drain over 4 h** (spec 8.2 / 16.11): (run's %/h − baseline's %/h) × 4, against the latest finished
+  baseline run on the same device. Watch under 15%, iPhone under 10%. So: do a baseline run first, then an Amika
+  run, the same length, at a similar time of day.
+- **Watch after 8 h** (spec 23.3, "Run Amika for 8h with hourly ON, no Talk"): an **Amika idle** Watch run that
+  covered 8 hours must still have at least 20%. **Start it at 100%** (the first reading must be 95% or more).
+  Baseline and Custom runs, fewer than 8 covered hours, or a lower start: not measured.
+- The order of runs does not matter: the drain line comes from the latest Amika idle run (else the latest run, as
+  Measured), and the extra drain compares the latest Amika run with the latest baseline, whichever came first.
+- Labels are cut to 60 characters.
+
+**Important: apps are suspended when you leave them.** The Lab samples only while its screen is open (Watch: a
+timer while the app is in front; iPhone: every 30 s check while the app is in front). Two ways to cover hours:
+
+1. Keep the Lab open. watchOS has a per-app "Return to Clock" setting (Watch Settings > General > Return to
+   Clock) that can keep an app in front for longer between wrist raises; its exact options were not checked
+   here. Keeping the screen in front costs battery itself: run the baseline the same way so the two runs compare
+   fairly.
+2. Or read the level yourself from **Settings > Battery** on each device and enter it
+   with **Add reading** at roughly 10-minute intervals (more is fine, the slope uses the real times).
+
+Watch and iPhone report the level in 1% steps (as far as we know; not measured), so a 1-hour run has a coarse
+slope. Prefer 4 hours or more.
+
+### 9. Wake word (Always Listening)
+
+- **Wake word: 20 tries**: only offered when the build has the Always Listening wake-word detector. The Lab asks
+  you to say the wake word 20 times; each try waits 5 s. Heard = hit, silence = miss. Pass only with 20 of 20; a
+  run stopped early is Measured, not Pass. Without the detector in the build, it stays **not measured**.
+- **Wake word: false wakes**: tap **She woke by mistake** each time she wakes without the wake word. Reported as
+  a count next to the number of wakes. Only offered when the build has the detector (otherwise she cannot wake).
+
+### 10. Ask her about your PC (iPhone, read-only tool)
+
+iPhone Lab > **Ask her about your PC** > **Ask "What's my PC doing?"**. This is a read-only question: to answer it
+truly she has to use one of her tools on the PC (spec 18.3). Read her answer and compare it with what the PC is
+really doing (open apps, what's playing, a download). Tap **Real** if it matches, **Invented** if she made it up
+or guessed. Each answer adds to the count; Pass only if every answer was real. Her words are shown here only:
+they are not stored on the iPhone, not added to Chat and not in the report (only the count is). They do go through
+the Bridge's `/talk` to OpenAmika (session `lab-<id>`); whether OpenAmika's own memory keeps them is **not checked**.
+Whether answering truly needs a tool is also not checked: that is what you are judging.
+
+## Checked automatically on CI
+
+The `wc-pair` job of `.github/workflows/ci.yml` pairs an iPhone and a Watch simulator, runs both apps, and has
+the Watch send 20 `lab_ping` messages (launch argument `-AmikaLabWCSelfTest`). It passes if at least one pong
+comes back and prints the counts and timings: a weak bar on purpose, because how reliably simulators deliver
+WatchConnectivity messages is not known. It proves the wiring, not the speed. Simulator timings are not your devices' timings: the real numbers
+come from check 1 on your own Watch and iPhone.
+
+## The report
+
+iPhone Lab, top section:
+
+- The headline: "N of 23 measured · P pass · F fail".
+- **Checks**: every check of both devices with its latest result, or **not measured**. Watch results come to the
+  iPhone with `transferUserInfo`, so they arrive even if the iPhone app was closed during the check (they show
+  when it next opens).
+- **Send report to Bridge**: `POST /diagnostics`. Sending the same results twice replaces the earlier copy.
+- **Export as markdown**: the same report as a markdown table, through the share sheet (Notes, Mail, Files).
+  Results that miss their budget by more than 50% are listed under **Known issues** (spec 23.2 asks for that).
+
+How to read a line: `p50 480 ms · p95 920 ms · max 1100 ms · n=10 · 1 lost`. p50 is the typical value, p95 the
+slow end (1 in 20 is slower), max the worst. `n` is how many succeeded; `lost` is how many never came back.
+
+## What the Bridge stores
+
+`bridge/diagnostics.py`, table `lab_runs`, kept 90 days, removed by Settings > Delete All. Per check: id, device,
+status, sample count, lost count, min/p50/p95/max/mean ms, one value with its unit, the budget and its spec
+section, and a battery run's label (sanitized, cut to 60 characters). The schema refuses any other field, so a
+report cannot carry audio, a transcript, a message or a photo. The Bridge log records only how many lines a
+report had.
+
+## What the Lab does not measure (yet)
+
+- Cold start times (spec 16.11 / 23.2: Watch < 1.5 s, iPhone < 1-2 s): Xcode Instruments, not the Lab.
+- Memory (spec 16.11 / 23.3): Xcode Memory Graph / Instruments.
+- Bridge CPU and RAM (spec 16.11): Task Manager on the PC.
+- Network sizes (digest < 50 KB, audio < 100 KB per turn, photo < 300 KB per Look): not measured.
+- Hourly notification delivery within 1 minute of :00 (spec 23.2): checked by hand, not timed by the Lab.
+- "Talk 10 min < 10% battery" (spec 23.2): use a Custom battery run while talking; it is not judged.

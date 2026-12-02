@@ -22,6 +22,8 @@ jobs:
       - run: pip install -r amika-watch-bridge/requirements-dev.txt
       - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main --cov-fail-under=80
       - run: python3 .github/scripts/lint_plists.py
+      - name: "Art tests (no models; torch and diffusers are stubbed)"
+        run: pip install pillow==13.0.0 pytest==9.1.1 && python -m pytest art -q
 
   apple:
     runs-on: macos-26
@@ -57,23 +59,39 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build
-          # One retry: the watchOS simulator sometimes fails to launch the app ("Failed to get launch progress").
-          xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult -retry-tests-on-failure -test-iterations 2 \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -600
+          # Boot first: the first launch on a cold watchOS simulator times out ("Failed to get launch progress").
+          xcrun simctl bootstatus "$WATCH" -b
+          xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -400
       - name: watchOS design screenshots on Ultra
         if: always()
         run: |
           set -o pipefail
           mkdir -p build
           [ -n "$WATCH_ULTRA" ] || { echo "no Ultra simulator on this runner"; exit 0; }
-          xcodebuild test -scheme AmikaWatch -destination "id=$WATCH_ULTRA" -only-testing:AmikaWatchUITests/DesignUITests -retry-tests-on-failure -test-iterations 2 \
+          xcrun simctl bootstatus "$WATCH_ULTRA" -b
+          xcodebuild test -scheme AmikaWatch -destination "id=$WATCH_ULTRA" -only-testing:AmikaWatchUITests/DesignUITests \
             -resultBundlePath build/watch-ultra.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-ultra.log \
             | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -300
+      - name: watchOS pet screenshots (smallest + Ultra)
+        if: always()
+        run: |
+          set -o pipefail
+          mkdir -p build
+          for udid in $(python3 .github/scripts/pick_watch_sizes.py); do
+            xcrun simctl bootstatus "$udid" -b
+            xcodebuild test -scheme AmikaWatch -destination "id=$udid" -only-testing:AmikaWatchUITests/PetUITests \
+              -resultBundlePath build/watch-pet-$udid.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build/watch-pet.log \
+              | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error" | head -100
+          done
       - name: Export screenshots
         if: always()
         run: |
           for r in ios watch watch-ultra; do
             [ -d build/$r.xcresult ] && xcrun xcresulttool export attachments --path build/$r.xcresult --output-path build/screens-$r || true
+          done
+          for r in build/watch-pet-*.xcresult; do
+            [ -d "$r" ] && xcrun xcresulttool export attachments --path "$r" --output-path "build/screens-$(basename "$r" .xcresult)" || true
           done
           python3 .github/scripts/name_screens.py build/screens-* || true
           ls -R build/screens-* 2>/dev/null | head -120 || true
@@ -94,3 +112,59 @@ jobs:
             build/*.log
             build/screens-*
           retention-days: 7
+
+  # Amika Lab (docs/LAB.md): a real WatchConnectivity round trip between a paired iPhone and Watch simulator.
+  # Both apps run (iPhone app in front on its simulator, Watch app launched with -AmikaLabWCSelfTest), the Watch
+  # sends 20 lab_ping messages and prints how many pongs came back. Its own job, so it runs beside `apple`.
+  wc-pair:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen
+      - name: Pair simulators
+        run: |
+          read IPHONE WATCH <<< "$(python3 .github/scripts/wc_pair.py)"
+          [ -n "$IPHONE" ] && [ -n "$WATCH" ] || { echo "no simulator pair"; exit 1; }
+          echo "IPHONE=$IPHONE" >> $GITHUB_ENV
+          echo "WATCH=$WATCH" >> $GITHUB_ENV
+          xcrun simctl list pairs
+      - name: Build both apps
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild build -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/wc \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/wc-build.log | grep -E "error:|BUILD" | head -50
+      - name: WatchConnectivity round trip
+        run: |
+          PHONE_APP=$(find build/wc/Build/Products -maxdepth 2 -path "*iphonesimulator/*.app" | head -1)
+          WATCH_APP=$(find build/wc/Build/Products -maxdepth 2 -path "*watchsimulator/*.app" | head -1)
+          echo "phone app: $PHONE_APP"; echo "watch app: $WATCH_APP"
+          PHONE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$PHONE_APP/Info.plist")
+          WATCH_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$WATCH_APP/Info.plist")
+          xcrun simctl boot "$IPHONE" || true
+          xcrun simctl boot "$WATCH" || true
+          xcrun simctl bootstatus "$IPHONE" -b
+          xcrun simctl bootstatus "$WATCH" -b
+          xcrun simctl install "$IPHONE" "$PHONE_APP"
+          xcrun simctl install "$WATCH" "$WATCH_APP"
+          xcrun simctl launch "$IPHONE" "$PHONE_ID"
+          sleep 10
+          xcrun simctl launch --console-pty "$WATCH" "$WATCH_ID" -AmikaLabWCSelfTest > build/wc.log 2>&1 &
+          CONSOLE=$!
+          for i in $(seq 1 60); do grep -q "AMIKA-LAB-WC" build/wc.log && break; sleep 5; done
+          kill $CONSOLE 2>/dev/null || true
+          LINE=$(grep "AMIKA-LAB-WC" build/wc.log || true)
+          echo "result: ${LINE:-no result line within 5 minutes}"
+          RECEIVED=$(echo "$LINE" | sed -n 's/.*received=\([0-9]*\).*/\1/p')
+          if [ -z "$RECEIVED" ] || [ "$RECEIVED" -lt 1 ]; then
+            echo "::error::No WatchConnectivity round trip between the paired simulators"
+            tail -40 build/wc.log
+            exit 1
+          fi

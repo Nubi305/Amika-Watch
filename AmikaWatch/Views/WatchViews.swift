@@ -4,35 +4,7 @@ import AmikaCore
 
 private let pink = Color(red: 1, green: 0x6F / 255, blue: 0xAE / 255)  // spec 19.1 #FF6FAE
 
-/// A drawn placeholder until the six avatar PNGs exist (spec 4.5). Breathes and flaps its mouth unless Reduce Motion is on.
-struct AvatarView: View {
-    let state: AvatarState
-    var size: CGFloat = 120
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 0.1, paused: reduceMotion)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            let mouthOpen = state.frame(elapsed: t, reduceMotion: reduceMotion) == "amika_talking" && state == .talking
-            let breath = reduceMotion ? 1 : 1 + 0.03 * (sin(t * .pi) + 1) / 2  // 1.0 -> 1.03 over 2 s (spec 19.1)
-            ZStack {
-                Circle().fill(pink.opacity(0.9))
-                HStack(spacing: size * 0.18) {
-                    Capsule().frame(width: size * 0.08, height: size * (state == .thinking ? 0.04 : 0.14))
-                    Capsule().frame(width: size * 0.08, height: size * (state == .thinking ? 0.04 : 0.14))
-                }
-                .offset(y: -size * 0.08)
-                Capsule()
-                    .frame(width: size * 0.22, height: mouthOpen ? size * 0.12 : size * 0.04)
-                    .offset(y: size * 0.2)
-            }
-            .foregroundStyle(.black)
-            .frame(width: size, height: size)
-            .scaleEffect(breath)
-        }
-        .accessibilityLabel("Amika, \(state.rawValue)")
-    }
-}
+// Amika herself: AmikaAvatar (Shared/AmikaFace.swift): the PNG set when the asset catalog has it, else the drawn face.
 
 /// Screen 1: Amika home (spec 4.1).
 struct AmikaHomeView: View {
@@ -55,14 +27,18 @@ struct AmikaHomeView: View {
                         Banner(Banner.Kind(BannerTone.of(banner)), title: banner)
                     }
                     NavigationLink { TalkView(model: model) } label: {
-                        // The private art for the current state (D-009), else the drawn placeholder.
-                        Stage(art: model.talk.state.avatar.assetName, label: "Amika, \(model.talk.state.avatar.rawValue)") {
-                            AvatarView(state: model.talk.state.avatar, size: 96)
+                        // Design's stage (glow); the pet's AmikaAvatar inside it plays the private art (D-009) for the
+                        // pet state when the catalog has it, else draws her.
+                        Stage(art: nil) {
+                            AmikaAvatar(state: model.petState, size: 96)
                         }
+                        .onChange(of: model.petState, initial: true) { model.publishPet() }
                     }
                     .buttonStyle(.plain)
+                    PetCycleButton()
                     Text(model.lastAmikaText).amikaFont(AmikaType.watchAmika).lineLimit(3)
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    if model.lastReplyMode == .lite { WatchLiteBadge() }
                     NavigationLink { TalkView(model: model) } label: {
                         Label("Tap to Talk", systemImage: AmikaSymbol.talk).frame(maxWidth: .infinity)
                     }
@@ -96,9 +72,11 @@ struct AmikaHomeView: View {
                         }
                         .buttonStyle(.glass)
                     }
+                    JobsHomeRow()  // v1.5 approvals and jobs (JobsView.swift)
                 }
                 .padding(.horizontal, AmikaSpacing.watchPadding)
             }
+            .overlay { ApprovalOverlay() }  // v1.5: the approval card is the primary Watch UI (ApprovalCard.swift)
         }
     }
 }
@@ -117,10 +95,12 @@ struct TalkView: View {
                 }
             }
             .defaultScrollAnchor(.bottom)
-            AvatarView(state: model.talk.state.avatar, size: 52)
+            AmikaAvatar(state: model.petState, size: 52)
+                .onChange(of: model.petState) { model.publishPet() }
             Text(model.talk.state.label).amikaFont(AmikaType.watchTitle).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("talkStateLabel")
+            if model.lastReplyMode == .lite { WatchLiteBadge() }
             HStack(spacing: AmikaSpacing.s) {
                 Button { model.tapTalk() } label: {
                     Image(systemName: AmikaSymbol.talk).frame(maxWidth: .infinity)
@@ -272,6 +252,10 @@ struct WatchSettingsView: View {
             LabeledContent("Auto Look", value: s.autoLook ? "On" : "Off")
             LabeledContent("iPhone", value: model.iPhoneReachable ? "Connected" : "Not connected")
             Text("Change settings in the Amika app on your iPhone.").font(.footnote).foregroundStyle(.secondary)
+            Section("Debug") {
+                NavigationLink("Lab") { WatchLabView(lab: model.lab) }
+                    .accessibilityIdentifier("labLink")
+            }
         }
     }
 }
