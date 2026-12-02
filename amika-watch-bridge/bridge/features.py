@@ -71,3 +71,4 @@ FEATURES.append("bridge.lite_history")  # POST /chat/history: lite turns join M4
 # Our Story (docs/STORY.md): the nightly journal, then its optional postcard (COMFYUI_URL, off by default).
 FEATURES.append("bridge.journal")
 FEATURES.append("bridge.postcard")
+FEATURES.append("bridge.hardening")  # red team (docs/SECURITY.md): body cap, no browser requests; outermost of the features
