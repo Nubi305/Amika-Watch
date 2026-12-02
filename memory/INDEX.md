@@ -61,8 +61,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
 - `findings/audio.md`: 1 finding
   - F-audio-01 D-47 upload rate travels in audio_format
-- `findings/ci.md`: 1 finding
+- `findings/ci.md`: 2 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
+  - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
 - `findings/crisis.md`: 1 finding
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
 - `findings/heart.md`: 1 finding
