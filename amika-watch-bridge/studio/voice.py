@@ -111,8 +111,9 @@ def check_pinned(files: SpeakerFiles, allow_unpinned: bool) -> dict[str, str]:
 
 
 # ------------------------------------------------------------------------------------------- the worker
-VENV_HELP = ("Make the voice venv (docs/STUDIO.md): python3 -m venv studio/.venv-voice && "
-             "studio/.venv-voice/bin/pip install -r studio/requirements-voice.txt, run from amika-watch-bridge/ "
+VENV_HELP = ("Make the voice venv (docs/STUDIO.md), from amika-watch-bridge/. Intel Mac: python3.12 -m venv "
+             "studio/.venv-voice && studio/.venv-voice/bin/pip install -r studio/requirements-voice-intel-mac.txt. "
+             "Apple Silicon Mac, Linux, Windows: the same with python3 and studio/requirements-voice.txt "
              "(Windows: studio\\.venv-voice\\Scripts\\pip). Or give --voice-python.")
 
 

@@ -160,7 +160,8 @@ measured. The connect flows were tested with the Google and Microsoft libraries 
 
 ## Her voice on the CPU when her voice server is down (Amika Studio)
 
-`amika-studio voice` (docs/STUDIO.md) converts her voice once; after that the Bridge speaks with it whenever her voice
+`amika-studio voice` (docs/STUDIO.md; on the user's Intel Mac it needs the venv from
+`studio/requirements-voice-intel-mac.txt`, never tried there) converts her voice once; after that the Bridge speaks with it whenever her voice
 server fails, and for the hourly clip. Two optional settings in `.env`:
 
 | Setting | Default | Meaning |
