@@ -29,6 +29,9 @@ final class WakeCapture: @unchecked Sendable {
     private var stats = SpeechGateStats()
     /// Bumped on start and stop: a snippet still in the gate from an earlier run is dropped, not sent.
     private var generation = 0
+    /// Her own voice plays from this Watch until then (seconds since 1970, tail included): what the mic hears is
+    /// dropped, not collected (review of voice, B1). Under `lock`.
+    private var deafUntil: TimeInterval = 0
 
     /// A snippet that passed the gate, as little-endian PCM16 at `sampleRate`, on the gate queue.
     var onSnippet: (@Sendable (Data) -> Void)?
@@ -42,6 +45,16 @@ final class WakeCapture: @unchecked Sendable {
     }
 
     var isRunning: Bool { engine.isRunning }
+
+    /// Her own voice starts, goes on or has ended: nothing heard before `until` becomes a snippet, and whatever was
+    /// being collected or is still in the gate is dropped.
+    func setDeaf(until: TimeInterval) {
+        lock.withLock {
+            deafUntil = until
+            collector.reset()
+            generation += 1
+        }
+    }
 
     /// Must first be called from a user tap in the foreground (watchOS rule, F-listening-01).
     func start() throws {
@@ -134,8 +147,13 @@ final class WakeCapture: @unchecked Sendable {
         let status = converter.convert(to: converted, error: &error) { _, inputStatus in input.take(inputStatus) }
         guard status != .error, error == nil, let channel = converted.int16ChannelData?[0], converted.frameLength > 0 else { return }
         let samples = Array(UnsafeBufferPointer(start: channel, count: Int(converted.frameLength)))
-        let (snippets, runId) = lock.withLock {
+        let heardAt = Date().timeIntervalSince1970
+        let (snippets, runId): ([[Int16]], Int) = lock.withLock {
             stats.addListening(seconds: Double(samples.count) / Double(sampleRate))
+            if heardAt < deafUntil {
+                collector.reset()  // her own line: never part of a snippet, nor of the pre-roll of the next one
+                return ([], generation)
+            }
             return (collector.feed(samples), generation)
         }
         for snippet in snippets {
@@ -276,12 +294,13 @@ final class AlwaysListeningEngine {
             Task { @MainActor in self?.snippetReady(data) }
         }
         let center = NotificationCenter.default
-        observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { note in
+        observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
+                                            queue: nil) { @Sendable note in
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             guard raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began else { return }
             Task { @MainActor in AlwaysListeningEngine.shared.interrupted() }
         })
-        observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { _ in
+        observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { @Sendable _ in
             Task { @MainActor in AlwaysListeningEngine.shared.configurationChanged() }
         })
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
@@ -424,6 +443,15 @@ final class AlwaysListeningEngine {
         }
     }
 
+    /// Her own voice plays from this Watch until `until` (nil: it just ended). The hourly line can hold anyone's
+    /// words (an email subject can be the wake phrase), so while it plays and for a tail after, nothing the mic
+    /// hears, no check result and no wake heard by the iPhone starts a turn (ListeningMachine `.ownVoice`).
+    func ownVoice(until: TimeInterval?, source: OwnVoiceSource) {
+        run(until.map { .ownVoice(until: $0, source: source) } ?? .ownVoiceEnded(source: source))
+        capture.setDeaf(until: core.deafUntil)
+        wipeSnippet()
+    }
+
     private func snippetReady(_ data: Data) {
         pendingSnippet = data
         run(.snippetReady(verifierReachable: verifierReachable))
@@ -446,7 +474,7 @@ final class AlwaysListeningEngine {
     }
 
     private func reportStatusIfChanged() {
-        let key = core.state.key + "\(core.counters.wakes)"  // not per snippet: less radio traffic (review N11)
+        let key = core.state.statusKey + "\(core.counters.wakes)"  // not per snippet: less radio traffic (review N11)
         guard key != lastStatusKey else { return }
         lastStatusKey = key
         let status = ListeningStatus(id: UUID().uuidString, device: "watch", state: core.state, counters: core.counters,
@@ -465,7 +493,7 @@ final class AlwaysListeningEngine {
     private func askForNotificationsOnce() {
         guard !notificationsAsked, !uiTestMode else { return }
         notificationsAsked = true
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { @Sendable _, _ in }
     }
 
     private func postResumeNotification(_ reason: ListeningPauseReason) {
@@ -476,7 +504,7 @@ final class AlwaysListeningEngine {
             ? reason.text : "Tap to resume listening"
         content.threadIdentifier = "amika-listening"
         let request = UNNotificationRequest(identifier: "amika-listening-paused", content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(request) { _ in }
+        UNUserNotificationCenter.current().add(request) { @Sendable _ in }
     }
 
     private enum Keys {

@@ -1,0 +1,25 @@
+{
+  "about": "Latency lab CI gate (docs/PERF.md). p50 ms from 'stop speaking' to 'first audio sample on the Watch', route /audio, iPhone relay policy 'current', 5 runs per length. Simulated, not measured on devices. Re-recorded 2026-12-02 after the spec-audit changes (talk_start, 3 gap requests, the end probe change the seeded loss pattern) on the build container; CI matched the earlier budget within 8 ms. A run fails when p50 > budget * (1 + tolerance_pct/100) + tolerance_ms, when a turn never plays or never finishes (max_hangs), or when one utterance reaches the Bridge twice. Re-recorded 2026-12-02 for D-47 (16 kHz upload in 6,400-byte chunks; was 24 kHz in 9,600): the LAN hop and the Watch->iPhone tail shrink, 15 s p50 4550 -> 4389 ms on ci.",
+  "tolerance_pct": 3,
+  "tolerance_ms": 50,
+  "profiles": {
+    "ci": {
+      "p50_ms": {
+        "1": 3580,
+        "3": 3694,
+        "10": 4099,
+        "15": 4389
+      },
+      "max_hangs": 0
+    },
+    "ci-lossy": {
+      "p50_ms": {
+        "1": 3581,
+        "3": 3873,
+        "10": 4219,
+        "15": 4389
+      },
+      "max_hangs": 0
+    }
+  }
+}

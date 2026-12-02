@@ -55,6 +55,11 @@ class SettingsStore:
         if forget_health and not self.current.health_context_enabled:
             for forget in self.ctx.state.get("health_opt_out_hooks", ()):  # bridge/health_context.py drops its value
                 forget()
+        # Other features act on their own switch (bridge/day_context.py forgets events and location when turned off).
+        # Not during Delete All: each of those stores wipes itself there, and counts what it held.
+        if forget_health:
+            for hook in self.ctx.state.get("settings_hooks", ()):
+                hook(self.current)
 
     def _wipe(self, conn: sqlite3.Connection) -> int:
         removed = conn.execute("DELETE FROM bridge_settings").rowcount

@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import API_KEY, read_log
+from conftest import API_KEY, read_log, read_log_content
 from bridge import moments
 from bridge.app import create_app
 from bridge.logging_setup import setup_logging
@@ -162,21 +162,19 @@ def test_the_watch_never_claims_bedtime(app_for, box):
 
 
 def test_bedtime_task(app_for):
+    """D-62: the wind-down is the devices' own local notification; the Bridge's task sends nothing (it sent a `notify`
+    Alert and claimed a quiet-exempt slot before). At the start minute or not, whatever the settings: None, and the
+    shared cap is never asked."""
     client = app_for()
     ctx = ctx_of(client)
     sched = FakeScheduler()
     ctx.state["scheduler"] = sched
-    alert = asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 1, 23, 0, tzinfo=NY)))
-    assert (alert.kind, alert.body, alert.deep_link) == ("notify", moments.BEDTIME_TEXT, moments.BEDTIME_DEEP_LINK)
+    assert asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 1, 23, 0, tzinfo=NY))) is None
     swift = (Path(__file__).resolve().parents[2] / "AmikaCore/Sources/AmikaCore/Moments.swift").read_text()
-    assert f'public static let bedtime = "{moments.BEDTIME_DEEP_LINK}"' in swift  # the Watch opens it (MomentLink)
-    # Counted by the claim (quiet-exempt), so the alert is not proactive (not counted twice) and quiet hours keep it.
-    assert (alert.proactive, alert.quiet_exempt) == (False, True)
-    assert sched.calls == [(datetime(2026, 12, 1, 23, 0, tzinfo=NY), "moment", True)]
-    # Not bedtime: no alert, and the cap is not asked.
+    assert f'public static let bedtime = "{moments.BEDTIME_DEEP_LINK}"' in swift  # the device's notice links here
+    assert f'public static let bedtime = "{moments.BEDTIME_TEXT}"' in swift  # and says these words (MomentText)
     for hour, minute in [(21, 0), (22, 59), (23, 1), (3, 0)]:
         assert asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 1, hour, minute, tzinfo=NY))) is None
-    assert len(sched.calls) == 1
     sched.answer = False
     assert asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 2, 23, 0, tzinfo=NY))) is None
     sched.answer = True
@@ -184,6 +182,7 @@ def test_bedtime_task(app_for):
     assert asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 3, 23, 0, tzinfo=NY))) is None
     set_settings(client, moment_bedtime_enabled=True, quiet_hours_enabled=False)
     assert asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 4, 23, 0, tzinfo=NY))) is None
+    assert sched.calls == []  # no slot is ever claimed for it
     del ctx.state["scheduler"]
     set_settings(client, quiet_hours_enabled=True)
     assert asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 5, 23, 0, tzinfo=NY))) is None
@@ -279,9 +278,10 @@ def test_the_scheduler_gets_the_bedtime_task(app_for, monkeypatch):
     assert (task.id, task.cron, task.deliver, task.proactive) == ("builtin-heart-bedtime", "0 23 * * *", "notify", False)
     set_settings(client, quiet_start="22:15")
     assert task.cron_from() == "15 22 * * *"
-    alert = asyncio.run(task.run(datetime(2026, 12, 1, 22, 15, tzinfo=NY)))
-    assert alert.body == moments.BEDTIME_TEXT
+    # D-62: still registered (the task list and "Run now" answer), but it sends nothing, at its minute or not.
+    assert asyncio.run(task.run(datetime(2026, 12, 1, 22, 15, tzinfo=NY))) is None
     assert asyncio.run(task.run(datetime(2026, 12, 1, 12, 0, tzinfo=NY))) is None
+    assert sched.calls == []
 
 
 # --- the morning brief ---
@@ -372,8 +372,11 @@ def test_the_log_holds_no_text_and_no_health(app_for, log_dir):
     claim(client, "stress", "S1")
     log = read_log(log_dir)
     assert "moment" not in log and "stress" not in log  # a claim leaves no line, not even the request (review r3)
+    # Without the clock, salt and timing fields: "433" matched a duration or timestamp by chance in CI run
+    # 46951518192 while the claim itself wrote nothing.
+    content = read_log_content(log_dir)
     for secret in ("433", "7h 13m", "Sarah", "dinner", "heart rate", "Good morning"):
-        assert secret not in log, secret
+        assert secret not in content, secret
 
 
 def test_delete_all_forgets_claims(app_for):
@@ -519,15 +522,18 @@ def test_bedtime_is_registered_whatever_the_load_order(settings, log_dir, clock,
     assert [t.id for t in sched.builtins] == [moments.BEDTIME_TASK_ID]
 
 
-def test_the_bedtime_alert_expires_with_its_window(app_for):
-    """Blocking 4: a late fetch must not post 'Quiet hours are starting' at 01:40. The alert carries
-    data["expires_at"] (UTC, quiet-hours start + 30 min); the alerts piece's poster drops it after that."""
+def test_the_bedtime_alert_expires_with_its_window(app_for, log_dir):
+    """Blocking 4 was: a late fetch must not post 'Quiet hours are starting' at 01:40. Since D-62 nothing is posted
+    by the Bridge at all, so nothing can come late: no alert at the start, 20 s in, or hours after (a PC that slept
+    over 23:00 and woke at 01:40), and no log line."""
     client = app_for()
     ctx_of(client).state["scheduler"] = FakeScheduler()
     start = datetime(2026, 12, 1, 23, 0, tzinfo=NY)
-    alert = asyncio.run(moments.bedtime_winddown(ctx_of(client), start + timedelta(seconds=20)))
-    assert alert.data == {"expires_at": (start + timedelta(minutes=30)).astimezone(UTC).isoformat(timespec="seconds")}
-    assert moments.BEDTIME_EXPIRY == timedelta(minutes=30)
+    before = len(read_log(log_dir).splitlines())
+    for late in (timedelta(0), timedelta(seconds=20), timedelta(hours=2, minutes=40)):
+        assert asyncio.run(moments.bedtime_winddown(ctx_of(client), start + late)) is None
+    assert len(read_log(log_dir).splitlines()) == before
+    assert not hasattr(moments, "BEDTIME_EXPIRY")
 
 
 # --- re-review of 7b73e91 (docs/reviews/v15-heart-r2.md) ---
@@ -590,3 +596,30 @@ def test_her_morning_note_only_in_the_morning_window(app_for, box):
     set_settings(client, quiet_hours_enabled=False)
     assert moments.in_morning_window(ctx, datetime(2026, 12, 2, 5, 0, tzinfo=NY))
     assert not moments.in_morning_window(ctx, datetime(2026, 12, 2, 9, 0, tzinfo=NY))
+
+
+# --- re-review 5 (docs/reviews/v15-heart-r5.md), NB3 ---
+
+def test_a_resent_morning_claim_says_the_time_now_and_is_not_counted_again(app_for, box, log_dir):
+    """The Watch lost the 7:05 answer and resends the same id at 8:30 (its morning window): the answer is the brief
+    for 8:30, not the stored "It's 7:05am", and the slot is not claimed a second time. A stress answer is unchanged."""
+    client = app_for()
+    sched = FakeScheduler()
+    ctx_of(client).state["scheduler"] = sched
+    box["now"] = datetime(2026, 12, 2, 7, 5, tzinfo=NY)
+    first = claim(client, kind="morning", claim_id="M1").json()
+    assert first["allowed"] is True and "It's 7:05am" in first["text"]
+    lines = len(read_log(log_dir).splitlines())
+    box["now"] = datetime(2026, 12, 2, 8, 30, tzinfo=NY)
+    again = claim(client, kind="morning", claim_id="M1").json()
+    assert again["allowed"] is True and again["id"] == "M1"
+    assert "It's 8:30am" in again["text"] and "7:05" not in again["text"]
+    assert len(sched.calls) == 1  # one slot
+    assert len(read_log(log_dir).splitlines()) == lines  # no log line: a resend leaves what a first claim leaves
+    # The memory keeps the first claim's time (purged 24 h after it), and a refused morning stays refused.
+    at, _ = ctx_of(client).state["moment_claims"].answers["M1"]
+    assert at == datetime(2026, 12, 2, 7, 5, tzinfo=NY)
+    sched.answer = False
+    refused = claim(client, kind="morning", claim_id="M2").json()
+    box["now"] = datetime(2026, 12, 2, 8, 45, tzinfo=NY)
+    assert claim(client, kind="morning", claim_id="M2").json() == refused and refused["text"] == ""

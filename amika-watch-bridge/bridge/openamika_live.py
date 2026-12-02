@@ -34,7 +34,7 @@ import socketio
 
 from . import request_scope, timing
 from .audio import load_dsp, trim_leading_silence, wav_to_pcm16_24k_mono, wav_wrap
-from .emotion import (Segment, avatar_state_for, clean_spoken, dominant_emotion, drop_repeated_opening, parse_tagged,
+from .emotion import (DEFAULT_EMOTION, Segment, avatar_state_for, clean_spoken, dominant_emotion, drop_repeated_opening, parse_tagged,
                       resolve_emotion, segments_from_brain, split_sentences, tts_language)
 from .logging_setup import log_event
 from .openamika import DID_NOT_HEAR, OpenAmikaDown
@@ -158,6 +158,8 @@ class _VoiceRequest:
 
 class LiveOpenAmika:
     mode = "live"
+    # Her own voice on the CPU (bridge/fallback_voice.py, D-32): used when her voice server fails. None: not set up.
+    fallback_voice: Any = None
 
     def __init__(self, base_url: str, brain_url: str, tts_url: str, tts_character: str, logger: logging.Logger,
                  talk_timeout_s: float = 10.0, connect_timeout_s: float = 2.0, stt_timeout_s: float = 8.0,
@@ -461,7 +463,37 @@ class LiveOpenAmika:
                     self._voice.pop(request.task_id, None)
             return [trim_leading_silence(wav_to_pcm16_24k_mono(clip)) for clip in clips]
         except Exception:  # unreachable, a voice-server error, audio it could not decode: no voice, text still goes out
+            return await self._speak_fallback(turn_id, sentences)
+
+    async def _speak_fallback(self, turn_id: str, sentences: list[tuple[str, str]]) -> Optional[list[bytes]]:
+        """Her voice server failed: the same sentences in her own voice on the CPU (Genie, bridge/fallback_voice.py),
+        when the studio set it up. All or nothing, like her voice server."""
+        if self.fallback_voice is None:
             return None
+        try:
+            parts = [trim_leading_silence(await self.fallback_voice.synthesize(sentence)) for sentence, _ in sentences]
+        except Exception:
+            log_event(self.logger, "fallback voice failed", logging.WARNING, event="tts", turn_id=turn_id,
+                      error_kind="fallback_voice_failed")
+            return None
+        log_event(self.logger, "fallback voice used", event="tts", turn_id=turn_id, mode="fallback_voice",
+                  count=len(parts))
+        return parts
+
+    async def synthesize(self, text: str) -> bytes:
+        """Her voice for a line she did not answer in a turn: the hourly (bridge/hourly_voice.py, docs/VOICE.md).
+        The same voice-server path as Talk, one request per sentence in her neutral voice, as one 24 kHz mono PCM16.
+        All or nothing: raises when any sentence fails or nothing could be said (the caller falls back to the tone)."""
+        sentences = [(sentence, DEFAULT_EMOTION) for sentence in _voiced(text)]
+        if not sentences:
+            raise ValueError("nothing to say")
+        parts = await self._speak(f"hourly-{uuid.uuid4().hex[:12]}", 0, sentences)
+        if parts is None:
+            raise RuntimeError("her voice failed")
+        pcm = b"".join(parts)
+        if len(pcm) < 2:
+            raise RuntimeError("her voice was empty")
+        return pcm
 
     def _on_voice(self, event: str, data: dict) -> None:
         request = self._voice.get(str(data.get("task_id") or ""))  # the server may broadcast: filter by task_id
@@ -511,9 +543,10 @@ class LiveOpenAmika:
         return self._voice_map[1:]
 
     # ------------------------------------------------------------------------------------------- speech to text
-    async def transcribe(self, pcm: bytearray) -> str:
-        """OpenAmika's SenseVoice: the Watch's 24 kHz mono 16-bit PCM as a WAV file, English."""
-        wav = wav_wrap(pcm)
+    async def transcribe(self, pcm: bytearray, sample_rate: int = 24_000) -> str:
+        """OpenAmika's SenseVoice: the Watch's mono 16-bit PCM as a WAV file at its own rate (16 kHz since D-47),
+        English. The gateway resamples to 16 kHz itself (docs/OPENAMIKA_API.md), so nothing is converted here."""
+        wav = wav_wrap(pcm, rate=sample_rate)
         upload = io.BytesIO(wav)
         try:
             with timing.measure("stt"):

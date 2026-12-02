@@ -1,5 +1,7 @@
 // Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI. Device behaviour is not measured.
 import SwiftUI
+import UserNotifications
+import WatchConnectivity
 import AmikaCore
 
 /// Heart & rituals on the iPhone (docs/MOMENTS.md): a relay, nothing more. moment_request from the Watch goes to the
@@ -50,7 +52,44 @@ struct MomentsSettingsSection: View {
         } header: {
             Text("Moments")
         } footer: {
-            Text("At most 2 a day in all, never in quiet hours (bedtime comes as they start), Focus or a workout. The heart check-in says what Amika noticed and offers a minute of breathing. It is not medical advice.")
+            Text(MomentText.limitFooter)
         }
+    }
+}
+
+/// D-62: the bedtime wind-down on the iPhone, only when no Watch app is installed (the Watch plans its own; one
+/// sender, never both). One repeating local notification at the start of quiet hours with the fixed text; no
+/// category (those are the alerts piece's). Planned again at launch, when settings change and when the Watch's state
+/// changes. Delete All removes every pending request (PhoneModel.wipeThisPhone).
+@MainActor
+enum BedtimePhone {
+    /// `settings` nil: the saved ones (PhoneModel's "amika.settings"), the defaults when none are saved yet.
+    static func plan(settings given: AmikaSettings? = nil) {
+        guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
+        let saved = UserDefaults.standard.data(forKey: "amika.settings").flatMap { try? JSONDecoder().decode(AmikaSettings.self, from: $0) }
+        let settings = given ?? saved ?? AmikaSettings()
+        var paired = false
+        var installed = false
+        if WCSession.isSupported(), WCSession.default.activationState == .activated {
+            paired = WCSession.default.isPaired
+            installed = WCSession.default.isWatchAppInstalled
+        }
+        let center = UNUserNotificationCenter.current()
+        guard let notice = BedtimeSchedule.notice(settings: settings, device: .phone(paired: paired, watchAppInstalled: installed)) else {
+            center.removePendingNotificationRequests(withIdentifiers: [BedtimeNotice.identifier])
+            return
+        }
+        let content = UNMutableNotificationContent()
+        content.title = notice.title
+        content.body = notice.body
+        content.sound = .default
+        content.threadIdentifier = "Amika"
+        content.interruptionLevel = .active
+        content.userInfo = notice.userInfo
+        var parts = DateComponents()
+        parts.hour = notice.hour
+        parts.minute = notice.minute
+        let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: true)
+        center.add(UNNotificationRequest(identifier: BedtimeNotice.identifier, content: content, trigger: trigger))
     }
 }
