@@ -148,8 +148,12 @@ public struct ApprovalHold: Sendable, Equatable {
     }
 
     public private(set) var phase: Phase = .hidden
+    /// How long an undecided card stays on screen (10 s; UI tests on slow simulators pass a longer one).
+    public let cardTimeout: TimeInterval
 
-    public init() {}
+    public init(cardTimeout: TimeInterval = ApprovalHold.cardTimeout) {
+        self.cardTimeout = cardTimeout
+    }
 
     /// 1 ms of slack for floating-point time (101.8 - 101 is 0.7999…).
     static func filled(since: TimeInterval, at: TimeInterval) -> Bool {
@@ -191,7 +195,7 @@ public struct ApprovalHold: Sendable, Equatable {
             if Self.filled(since: since, at: at) { phase = .approved; return .approve }
             return .none
         case (.shown(let shownAt), .tick(let at)):
-            if at - shownAt >= Self.cardTimeout { phase = .timedOut; return .leave }
+            if at - shownAt >= cardTimeout { phase = .timedOut; return .leave }
             return .none
         case (.shown, .tapDeny), (.holding, .tapDeny):
             phase = .denied

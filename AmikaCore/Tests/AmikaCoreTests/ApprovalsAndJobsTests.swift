@@ -82,6 +82,13 @@ struct ApprovalHoldTests {
         #expect(hold.isOnScreen)
     }
 
+    @Test func cardTimeoutCanBeLongerForSlowSimulators() {
+        var hold = ApprovalHold(cardTimeout: 600)
+        _ = hold.handle(.show(at: 0))
+        #expect(hold.handle(.tick(at: 30)) == .none && hold.isOnScreen)
+        #expect(hold.handle(.tick(at: 600)) == .leave)
+    }
+
     @Test func holdingPastTheTimeoutStillNeedsTheFullHold() {
         var hold = shown()
         _ = hold.handle(.pressDown(at: 109.5))

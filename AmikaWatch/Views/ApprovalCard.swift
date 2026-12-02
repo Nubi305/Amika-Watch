@@ -66,7 +66,7 @@ final class ApprovalsWatchModel {
     func showNextIfIdle() {
         guard card == nil || !hold.isOnScreen, let next = queue.nextCard else { return }
         card = next
-        hold = ApprovalHold()
+        hold = ApprovalHold(cardTimeout: uiTestMode ? 600 : ApprovalHold.cardTimeout)
         _ = hold.handle(.show(at: now))
         ringProgress = 0
         startTicker()

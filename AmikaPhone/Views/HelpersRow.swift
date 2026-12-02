@@ -14,15 +14,19 @@ struct HelpersRow: View {
             VStack(alignment: .leading, spacing: 8) {
                 Button { showApprovals = true } label: {
                     Label(sparks.summary.spoken, systemImage: "checkmark.seal")
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(minHeight: 44)
                 }
                 .buttonStyle(.bordered)
+                .tint(.primary)  // full-contrast text (the app tint is a light pink)
                 .accessibilityIdentifier("approvalsButton")
                 Button { showBoard = true } label: {
                     Label(sparks.jobsSummary.line, systemImage: "sparkles")
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(minHeight: 44)
                 }
                 .buttonStyle(.bordered)
+                .tint(.primary)
                 .accessibilityIdentifier("sparksButton")
                 .accessibilityHint("Opens the Sparks board")
             }
@@ -32,6 +36,7 @@ struct HelpersRow: View {
                         Label("\(helper.name): \(helper.status)",
                               systemImage: helper.connected && helper.enabled ? "circle.fill" : "circle")
                             .font(.footnote)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
