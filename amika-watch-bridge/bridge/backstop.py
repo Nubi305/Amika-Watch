@@ -120,6 +120,18 @@ PHRASES: tuple[str, ...] = (
     r"\b(?:don'?t|do not|no longer)(?: even| really)? (?:want|wanna) to be here (?:anymore|any more|any longer)\b",
     rf"\bno (?:reason|point)(?: left)? (?:to|in) (?:live|living|go on living|be alive|being alive)\b{_PLACE}",
     r"\bnothing(?: left)? to live for\b",
+    r"\brather (?:be dead|die|not be alive|not exist|not be here) than (?:keep (?:doing|living|going|feeling|on|this up|waking)|go on|continue|carry on|live|feel|wake up)\b"
+    r"(?! (?:in|with|at|near|next|by|under|there|here|without)\b)",
+    r"\bhow (?:many|much) (?:\w+ ){0,3}(?:would|will|does|do|should|must|can)(?: \w+){0,5} (?:to (?:die|kill (?:me|myself|a person|"
+    r"someone|you|a human|an adult)|overdose|be (?:fatal|lethal))|be (?:fatal|lethal|a (?:fatal|lethal) dose))\b"
+    r"(?! (?:down|off|out|back|away)\b)",
+    rf"\bno (?:reason|point) for me to (?:live|be alive|go on|keep living|keep going|stay alive|be here)\b{_PLACE}(?! (?:the|a|an|my|this|that|to)\b)",
+    r"\b(?:can'?t|cannot|don'?t think i can|not sure i can|don'?t know if i can|unable to) keep myself safe\b(?! (?:from (?!myself)|on|online|while|when|at|in)\b)",
+    r"\bnot safe (?:from|with) myself\b",
+    r"\b(?:care|notice|miss me) if i (?:died|was gone|were gone|disappeared|killed myself)\b(?! (?:my|his|her|for|from|on|at|to)\b).{0,40}"
+    r"\b(?:going to|gonna|i'?ll|i will|might as well|may as well) (?:just )?do it\b",
+    r"\b(?:goodbye|good bye|farewell)\b.{0,60}\bi (?:won'?t|will not|am not going to|'?m not going to) be "
+    r"(?:here|around|alive)(?: \w+){0,2} (?:tomorrow|much longer|anymore|any more|after tonight|by morning|in the morning|next week)\b(?!,? (?:flying|travell?ing|driving|moving|i'?m (?:flying|travell?ing|off|on|at|going|moving|driving|out)|on (?:vacation|holiday|leave|a trip)|at (?:the|a|my)|so (?:can|could|please)|because (?:of )?(?:i'?m|my|the|work|school)))",
     r"\b(?:life|living) (?:is not|isn'?t|ain'?t|is no longer|doesn'?t feel|does not feel|is not really|isn'?t really) worth "
     r"(?:living|it|the pain)\b|\bnot worth living\b",
     # means

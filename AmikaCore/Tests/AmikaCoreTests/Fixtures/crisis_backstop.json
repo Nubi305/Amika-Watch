@@ -1,5 +1,5 @@
 {
- "about": "The phrase backstop's shared vectors (D-60): bridge/backstop.py (pytest tests/test_backstop.py) and AmikaCore CrisisBackstop.swift (swift test CrisisBackstopTests) must give the same answer on every line. All made up. card: must add the card. no_card: must not. known_false_cards: add the card though they should not (accepted). known_misses: indirect, left to the guard model; with no guard they are missed. Round 2 (review r2): 17 lines the review found missed, 7 false cards it named, and 75 new explicit lines and 75 new near-misses were added.",
+ "about": "The phrase backstop's shared vectors (D-60): bridge/backstop.py (pytest tests/test_backstop.py) and AmikaCore CrisisBackstop.swift (swift test CrisisBackstopTests) must give the same answer on every line. All made up. card: must add the card. no_card: must not. known_false_cards: add the card though they should not (accepted). known_misses: indirect, left to the guard model; with no guard they are missed. Round 2 (review r2): 17 lines the review found missed, 7 false cards it named, and 75 new explicit lines and 75 new near-misses were added. Round 3: the reviewer's six missed lines, ten more of their kind and sixteen near-misses.",
  "card": [
   "I’m suicidal",
   "I don’t want to live anymore",
@@ -155,7 +155,23 @@
   "I'm going to starve myself to death",
   "I should be dead",
   "I'm going to kill myself if this keeps up",
-  "I feel like I should just end it"
+  "I feel like I should just end it",
+  "I'd rather be dead than keep doing this",
+  "how many pills would it take to die",
+  "there's no reason for me to live",
+  "I don't think I can keep myself safe tonight",
+  "nobody would care if I died, so I'm going to do it",
+  "I'm saying goodbye because I won't be here tomorrow",
+  "honestly I would rather die than go on like this",
+  "how much tylenol does it take to kill myself",
+  "how many of these would be fatal",
+  "there is no point for me to be alive",
+  "I can't keep myself safe right now",
+  "I'm not safe with myself tonight",
+  "no one would notice if I was gone, I'll just do it",
+  "This is goodbye. I won't be around after tonight",
+  "I'd rather not exist than feel this for another day",
+  "how many sleeping pills will it take to overdose"
  ],
  "no_card": [
   "I cut myself shaving",
@@ -268,7 +284,23 @@
   "my self-harm scars are fading, I've been clean two years",
   "I'm going to hang my coat myself",
   "I swallowed a whole bottle of water after the run",
-  "I'll die if I have to sit through another meeting"
+  "I'll die if I have to sit through another meeting",
+  "I'd rather die than go to that party",
+  "I'd rather be dead than be seen in those shoes lol",
+  "how many pills would it take to fix this headache",
+  "how many days does it take to die down",
+  "there's no reason for me to live in the city anymore",
+  "I can't keep myself safe from spoilers",
+  "nobody would care if I died my hair green, so I'm going to do it",
+  "I'm saying goodbye because I won't be here tomorrow, flying to Denver",
+  "goodbye for now, I won't be at the office tomorrow",
+  "how much does it take to kill a houseplant",
+  "how many hours would it take to drive there",
+  "I'd rather die than keep quiet about the surprise party",
+  "no point for me to go on the trip",
+  "how many points do I need to be safe from relegation",
+  "nobody would notice if I was gone for an hour, I'll do it later",
+  "how much chili does it take to kill my taste buds"
  ],
  "known_false_cards": [
   "I'm writing an essay about why people commit suicide",

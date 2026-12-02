@@ -8,13 +8,32 @@ GPU, no Windows PC, not Apple Silicon). What that means for each job:
 
 | Job | On the user's Intel Mac | On an Apple Silicon Mac | What it needs |
 | --- | --- | --- | --- |
-| `voice`: her voice as ONNX on the CPU (Genie-TTS) | **Should run, never tried.** Every package has an Intel macOS build, with older pins (below). The one open risk: Genie's one-time converter with the last PyTorch made for Intel Macs (2.2.2). | Yes, CPU only (never tried either). | Her voice files from an OpenAmika install (`--openamika`), 3 GB free disk, Apple's command line tools for one package. |
+| `voice`: her voice as ONNX on the CPU (Genie-TTS) | **Runs on an Intel Mac, slower than speech.** Measured on GitHub's Intel Mac runner with a stand-in voice model (numbers below): the conversion with the last PyTorch for Intel Macs (2.2.2) works; speaking takes 1.5 to 3.8 s per second of audio and about 5.4 GB. Not run on the user's own Mac. | Yes, CPU only (never tried). |
+| `lines`: fixed lines made ahead of time in her own voice (D-69) | **Yes, same voice, same speed**: made once, in the background, then played from files. Tested with a fake voice only; not run on any Mac. | Same. | The `voice` job's result, about 6 GB of free memory while it runs. | Her voice files from an OpenAmika install (`--openamika`), 3 GB free disk, Apple's command line tools for one package. |
 | `lipsync`: her vowel profile | **Yes in principle**: numpy only, seconds. Never run on a Mac. | Same. | Her vowels: from the CPU voice above (`--source fallback`), from her voice server if one is running, or from WAV files. |
 | `motion`: the motion library (Wan 2.2 TI2V-5B) | **No. It cannot run on this Mac**, and no switch changes that: the model needs a 24 GB NVIDIA card or an Apple Silicon Mac with about 64 GB; MLX does not exist for Intel Macs, PyTorch has no current Intel Mac build, and a CPU with 16 GB cannot hold a 34 GB model. The job says so and downloads nothing. | Only with a lot of memory: the job asks for 64 GB. | Hardware the user does not have. |
 
-Nothing here was run on any Mac by this project (its build environment is Linux without a GPU): every Mac figure
-below is someone else's published number, labelled so, or "not measured". The CI workflow "Studio on a Mac" installs
-the venvs on GitHub's Intel and Apple Silicon Mac runners; its last run is the only Mac evidence there is.
+Nothing here was run on the user's own Mac. The Mac evidence there is comes from GitHub's Intel Mac runner
+(macos-15-intel: Core i7-8700B, 4 cores given, 14 GB), with a stand-in voice model, never her voice: the install of
+the Intel voice venv (workflow "Studio on a Mac") and the voice measurement (workflow "Studio voice measured on an
+Intel Mac", run 46971494324). The user's Mac has 6 cores and 16 GB: not measured. Apple Silicon figures below are
+someone else's published numbers, labelled so, or "not measured".
+
+### Her CPU voice on an Intel Mac, measured (run 46971494324; stand-in model, 4-core runner)
+
+| | Genie (her kind of voice), Japanese | Genie, English | Kokoro ONNX, English |
+| --- | --- | --- | --- |
+| Load | 35.6 s | 80.6 s | 1.6 s |
+| First sound of a two-sentence reply (3 replies) | 8.0 / 6.9 / 1.9 s | 24.2 / 3.9 / 5.2 s | 1.3 to 1.5 s |
+| Seconds of computing per second of audio | 2.28 / 1.77 / 1.54 (mean 1.86) | 3.8 / 1.63 / 1.91 (mean 2.45) | 0.64 to 0.86 (mean 0.74) |
+| Peak memory | 5.29 GB | 5.49 GB | 0.54 GB |
+
+Converting the stand-in GPT-SoVITS v2ProPlus model to ONNX with torch 2.2.2: worked, 8.6 s, 0.56 GB. Kokoro's 8-bit
+model was slower (mean 1.76) at 0.25 GB and is not used. The first reply after a load is the slowest each time.
+What this decides (D-69): on an Intel Mac live Talk replies are spoken by Kokoro, and her own voice is for lines
+made ahead of time (`amika-studio lines`, section 1b), with a switch for live replies for who accepts the wait.
+Not measured: her real model (the stand-in is GPT-SoVITS's own base model with a synthetic reference clip), the
+user's 6-core Mac, and Genie's 5.4 GB running beside the brain's model (gemma3:4b) on 16 GB.
 
 Without the motion library Amika still moves: the apps use her layered stills (blink, mouth, breathing) and a clip is
 only played when its manifest is there. Getting the motion library would take someone else's computer (a 64 GB Apple
@@ -38,11 +57,10 @@ studio/.venv-voice/bin/pip install -r studio/requirements-voice-intel-mac.txt
 Python **3.12**, not 3.13: the last PyTorch for Intel Macs (2.2.2, January 2024) has no 3.13 build.
 `requirements-voice-intel-mac.txt` pins genie-tts 2.0.2, torch 2.2.2, numpy 1.26.4 (torch 2.2 needs numpy 1.x),
 soxr 1.2.0; genie-tts brings onnxruntime 1.22.1, whose macOS build is universal (Intel included). PyTorch is only
-used once, to convert her model; speaking afterwards is onnxruntime alone. Checked: each of those packages has an
-Intel macOS wheel for Python 3.12 on PyPI, and the set installs and imports together on Linux. Not checked: Genie's
-converter with torch 2.2.2 (it was written against newer PyTorch); if it fails, the job stops with "Genie could not
-convert her model" and nothing else is affected: Amika keeps her normal voice paths, only this CPU fallback is missing.
-Speed of Genie on this 2019 CPU: not measured (on a 4-core cloud CPU it spoke faster than real time, below).
+used once, to convert her model; speaking afterwards is onnxruntime alone. Checked on GitHub's Intel Mac runner: the set
+installs, Genie's converter works with torch 2.2.2 on a stand-in model, and Genie speaks (table at the top: slower
+than speech). Her own model's conversion is not tried; if it fails, the job stops with "Genie could not convert her
+model" and nothing else is affected: Amika keeps her other voice paths.
 
 There is no motion venv to make on this Mac.
 
@@ -58,6 +76,8 @@ python3.13 -m venv studio/.venv-motion && studio/.venv-motion/bin/pip install -r
 
 ```
 ./amika-studio voice   --openamika ~/OpenAmika             # her voice as ONNX on the CPU: the Bridge's fallback
+./amika-studio lines                                       # the hourly time lines in her own voice, made ahead of time
+./amika-studio lines --lines my-lines.txt                  # ... plus your own fixed lines, one per row
 ./amika-studio lipsync --source fallback                   # her vowel profile, spoken by that CPU voice
 ./amika-studio motion  --alive ../art/out/alive/layers     # the motion library: NOT on the user's Intel Mac
 ./amika-studio all     --openamika ... --source fallback --alive ...   # all three (stops at motion on an Intel Mac)
@@ -134,6 +154,35 @@ studio's voice venv), so onnxruntime and torch never enter the Bridge and a cras
 What the fallback does not cover: when OpenAmika is off altogether, Lite Amika answers on the iPhone or Watch in its
 own on-device voice (Kokoro, docs/LITE.md); nothing on the Bridge speaks Lite's replies, so this voice is not used
 then. (The brief's "Lite on the PC" has no Bridge-side reply path to attach it to.)
+
+### 1b. Lines made ahead of time (D-69)
+
+On an Intel Mac her CPU voice is too slow to talk with (table at the top), so `amika-studio lines` renders lines
+whose words are known beforehand, once, into `voice/lines/<SHA-256 of the text>.wav` (24 kHz mono) with
+`lines/index.json` (hashes and lengths only, no text). Built in: the hourly time line for every hour in the two
+forms the iPhone uses, "It's 3pm." and "It's 15:00." (48 lines). `--lines FILE` adds your own, one per row (a
+greeting, the wind-down); `--language` says what language the lines are in (default English; her reference clip
+keeps its own language).
+
+The Bridge plays a made line when the hourly clip asks for exactly that text (white space aside): no voice runs,
+the answer is immediate. Any other text, e.g. "It's 3pm. You have 2 that need you: ...", is spoken as before (her
+voice server, else the live fallback, which on an Intel Mac is Kokoro by D-69). So today the made lines cover the
+hours with nothing to report; greetings and the wind-down are worded on the devices and reach the Bridge only if
+an app asks `/hourly/clip` for them. `GET /voice/fallback` counts the lines made and how often one was played.
+
+What the job keeps to:
+
+- one line at a time, through the same worker process the Bridge uses;
+- never while a Talk turn runs: the Bridge keeps `voice/talk.busy` while it answers `/talk`, `/audio`, their
+  streamed forms, or while a `/live` conversation is open. The job then stops its worker at once (a line in the
+  making is dropped and made again later, the 5 GB go back to the conversation) and waits for a full minute without
+  Talk before loading the voice again. After 15 minutes of waiting it stops; run it again later;
+- memory: it does not start with less than 6 GiB available (`--force-memory` overrides) and stops between lines when
+  macOS reports memory pressure;
+- run it again any time: finished lines are kept; a changed voice makes them all again.
+
+Tested with a fake voice worker (every rule above) on Linux. Not measured: the job on any Mac, how English lines
+sound from her Japanese model, and its memory beside the brain's model on 16 GB.
 
 A Chinese-language voice: Genie's optional RoBERTa model (`GenieData(Optional)/RoBERTa` in High-Logic/Genie) is not
 pinned or fetched by this project; without it Genie feeds empty BERT features, which changes Chinese prosody. The job
@@ -335,10 +384,9 @@ Measured in this repository's cloud container (Linux, 4 CPU cores, no GPU), on s
 
 Not measured:
 
-- **anything on a Mac**: installing the venvs there (CI workflow "Studio on a Mac" tries the Intel voice venv on
-  GitHub's Intel Mac runner, and the voice venv, mlx-gen's install and the dry run on an Apple Silicon runner; see
-  its last run), Genie converting or speaking on an Intel Mac, Genie's converter with torch 2.2.2 on any computer,
-  mlx-gen generating a single frame;
+- **anything on the user's own Mac**, and anything on an Apple Silicon Mac (mlx-gen has not generated a single
+  frame for this project). On GitHub's Intel Mac runner, with a stand-in voice: measured (table at the top);
+- `amika-studio lines` on any Mac; Genie's memory beside the brain's model on a 16 GB Mac;
 - anything on her voice: conversion of her model, its speed on the user's Mac, similarity to her reference, quality
   compared with her GPU voice; lip-sync accuracy on her voice; mouth timing on a device;
 - Wan 2.2 TI2V-5B: never run here (no GPU, no Mac): its time and memory, motion quality, whether 704 x 704

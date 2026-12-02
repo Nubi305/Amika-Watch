@@ -1008,23 +1008,10 @@ extension PhoneModel {
     /// Chat lines and the Lite switch after a streamed turn that sent something.
     private func finishStreamedTurn(_ relay: StreamRelay, spoken: Bool) {
         if spoken, !relay.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: relay.transcript, at: Date())) }
-        var said = relay.text
         var answered = false
-        switch relay.outcome {
-        case .finished(let done):
-            answered = !done.fallback
-        case .interrupted(let done):
-            said = done.text  // what he had heard of it
-        case .running, .nothingSent, .brokeOff:
-            break
-        }
-        // Crisis care (D-31, D-60): the card beside her line. Stopped before she said anything: the card still shows.
-        let care = relay.careNotice
-        if !said.isEmpty {
-            chat.append(ChatLine(fromAmika: true, text: said, at: Date(), care: care))
-        } else if care != nil {
-            chat.append(ChatLine(fromAmika: true, text: StreamRelay.stoppedLine, at: Date(), care: care))
-        }
+        if case .finished(let done) = relay.outcome { answered = !done.fallback }
+        // Her line and the crisis card beside it (D-31, D-60): StreamRelay.chatLine decides, tested in AmikaCore.
+        if let line = relay.chatLine { chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care)) }
         if answered, case .useBridgeReply(true) = liteSwitch.record(.answered, now: nowStamp) { liteCameBack() }
     }
 

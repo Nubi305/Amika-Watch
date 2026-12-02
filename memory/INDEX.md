@@ -18,7 +18,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-02)
 - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-02)
 - F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, mail, 2026-12-02)
-- F-mac-02 The user's iPhone and Watch are on 26.1 (finding, mac, 2026-12-02)
+- F-mac-03 The user's iPhone is an iPhone 17 Pro Max on iOS 27 (he wrote 27.2.1, 24B156) (finding, mac, 2026-12-02)
 - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most (finding, mac, 2026-12-02)
 - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
 - F-journal-01 Journal grounding still keeps recombined count facts (finding, journal, 2026-12-02)
@@ -79,7 +79,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
 - `findings/mac.md`: 2 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
-  - F-mac-02 The user's iPhone and Watch are on 26.1
+  - F-mac-03 The user's iPhone is an iPhone 17 Pro Max on iOS 27 (he wrote 27.2.1, 24B156)
 - `findings/mail.md`: 1 finding
   - F-mail-01 Instruction regex misses 18 of 25 rewrites
 - `findings/merge.md`: 2 findings
@@ -96,4 +96,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
-- `ARCHIVE.md`: 4 superseded or retired entries
+- `ARCHIVE.md`: 5 superseded or retired entries
