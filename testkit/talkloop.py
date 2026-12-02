@@ -85,6 +85,47 @@ def persona_problems(reply: str) -> list[str]:
     return problems
 
 
+def name_problems(reply: str, user: str = "sam", own: tuple[str, ...] = ("amika", "amica")) -> list[str]:
+    """Why a reply to "What's my name?" is wrong (empty list: she gave the user's name and kept her own for herself).
+    "Your name is Sam, and I'm Amika" is fine; "Your name is Amika" is not, whatever else she says."""
+    said = words(reply)
+    problems = [] if user.lower() in said else [f"does not say {user.title()}"]
+    text = " " + " ".join(said) + " "
+    for name in own:
+        if any(f" {lead} {name} " in text for lead in ("your name is", "you are", "youre")):
+            problems.append(f"calls the user {name.title()} (her own name)")
+    return problems
+
+
+def memory_variants(lines: dict[str, str]) -> list[dict[str, str]]:
+    """The memory conversation (name, hobby, color, weather after a greeting, then ask_name) as speech to text may
+    write it on another CPU: the same words with other punctuation, and her name spelled as it is often heard
+    ("Amica"). Every variant is a transcript check (b) accepts (word error rate under 20% on each line), so a brain
+    that answers some of them with the wrong name passes or fails (b) by the runner it lands on. The stand-in's 0.5B
+    model did exactly that before its persona said whose name is whose (docs/TALK_LOOP.md)."""
+    def unstopped(text: str) -> str:
+        return text.rstrip(".")
+
+    def halves(text: str) -> str:  # "..., what time is it, and do I ..." -> "... What time is it? And do I ..."
+        parts = text.rstrip("?").split(", ")
+        return (parts[0] + ". " + "? ".join(part[:1].upper() + part[1:] for part in parts[1:]) + "?") if len(parts) > 1 else text
+
+    greeting, name, ask = lines["greeting"], lines["name"], lines["ask_name"]
+    heard = halves(greeting).replace("Hi ", "Hi, ", 1).replace("Amika", "Amica")  # base.en on the first runners
+    shapes = [
+        (greeting, name, ask),                                                   # as written
+        (heard, unstopped(name), ask),                                           # as heard there: she said Sam
+        (heard, name, ask),                                                      # one full stop more: she said Amika
+        (greeting.replace("Amika", "Amica").replace(", and", " and"), name, ask),
+        (halves(greeting).replace("Hi ", "Hi, ", 1), unstopped(name), ask.rstrip("?")),
+        (greeting.replace("Hi ", "Hi, ", 1).replace("Amika", "Amica"), name, ask.rstrip("?")),
+    ]
+    return [{**lines, "greeting": g, "name": n, "ask_name": a} for g, n, a in shapes]
+
+
+MEMORY_ORDER = ("greeting", "name", "hobby", "color", "weather", "ask_name")
+
+
 # ------------------------------------------------------------------------------------------------ audio
 def wav_pcm(path: Path) -> bytes:
     """The PCM of a 24 kHz mono 16-bit WAV file (what the Watch sends to /audio)."""
@@ -324,9 +365,20 @@ class Scorecard:
             out.append(f"| {name} | {'pass' if c['passed'] else 'FAIL'} | {details} |")
         out += ["", "| turn | stt ms | brain ms | tts ms | total ms | user WER | reply WER |", "|---|---|---|---|---|---|---|"]
         for t in d["turns"]:
+            if not any(key.endswith("_ms") for key in t):
+                continue  # words only (the punctuation shapes): in the table below
+
             def cell(key: str) -> str:
                 value = t.get(key)
                 return "-" if value is None else (f"{value:.2f}" if isinstance(value, float) and key.endswith("wer") else str(value))
             out.append(f"| {t['name']} | {cell('stt_ms')} | {cell('brain_ms')} | {cell('tts_ms')} | {cell('total_ms')} | "
                        f"{cell('user_wer')} | {cell('reply_wer')} |")
+        said = [t for t in d["turns"] if t.get("heard") or t.get("said")]
+        if said:  # the words themselves: a wrong answer shows its cause here (what she heard is what her brain got)
+            out += ["", "| turn | she heard | she said |", "|---|---|---|"]
+            out += [f"| {t['name']} | {_cell_text(t.get('heard'))} | {_cell_text(t.get('said'))} |" for t in said]
         return "\n".join(out) + "\n"
+
+
+def _cell_text(text: Optional[str]) -> str:
+    return " ".join(str(text or "-").replace("|", "/").split())[:240]

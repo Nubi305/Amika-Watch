@@ -11,14 +11,14 @@ import UIKit
 import UserNotifications
 import AmikaCore
 
-/// The iPhone's mic for the wake phrase and, after a wake, for the request. One AVAudioEngine tap at 24 kHz.
+/// The iPhone's mic for the wake phrase and, after a wake, for the request. One AVAudioEngine tap, converted to 16 kHz (D-47).
 final class PhoneWakeCapture: @unchecked Sendable {
     enum Mode {
         case wake
         case request
     }
 
-    static let sampleRate = AudioFormat.sampleRate
+    static let sampleRate = AudioFormat.uploadSampleRate  // what it records is posted to /audio (D-47)
     private let engine = AVAudioEngine()
     private let lock = NSLock()
     private var converter: AVAudioConverter?
@@ -167,7 +167,9 @@ final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
             if let audio, !audio.isEmpty, let p = try? AVAudioPlayer(data: WAV.wrap(pcm: audio)) {
                 player = p
                 p.delegate = self
+                Self.startMouth(audio, player: p)
                 if p.play() { return }
+                VoiceMouth.shared.stop()
             }
             guard !text.isEmpty else { finish(); return }
             let utterance = AVSpeechUtterance(string: text)
@@ -177,7 +179,22 @@ final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
         }
     }
 
+    /// Alive (D-27): her mouth follows this reply. The whole reply is known before it plays, so it is analysed at once
+    /// and read at the player's clock (AmikaCore LipSync; the same VoiceMouth the Watch's player feeds).
+    static func startMouth(_ pcm: Data, player: AVAudioPlayer) {
+        let mouth = VoiceMouth.shared
+        mouth.begin()
+        mouth.outputLatency = AVAudioSession.sharedInstance().outputLatency
+        mouth.append(pcm)
+        mouth.finish()
+        mouth.position = { [weak player] in
+            guard let player, player.isPlaying else { return nil }
+            return player.currentTime
+        }
+    }
+
     private func finish() {
+        VoiceMouth.shared.stop()
         player = nil
         done?.resume()
         done = nil

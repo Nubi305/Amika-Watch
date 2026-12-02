@@ -4,8 +4,8 @@ import Testing
 
 @Suite("Watch voice loop: stop tail, meter warm-up, iPhone speech end, interruptions")
 struct VoiceCaptureTests {
-    private func pcm(seconds: Double, peak: Int16) -> Data {
-        let frames = Int(seconds * Double(AudioFormat.sampleRate))
+    private func pcm(seconds: Double, peak: Int16, rate: Int = AudioFormat.uploadSampleRate) -> Data {
+        let frames = Int(seconds * Double(rate))
         var samples = [Int16](repeating: 0, count: frames)
         for i in stride(from: 0, to: frames, by: 2) { samples[i] = peak.littleEndian }
         return samples.withUnsafeBytes { Data($0) }
@@ -52,6 +52,18 @@ struct VoiceCaptureTests {
         index += 1
         for _ in 0..<5 { if end.add(index: index, data: quiet) { sent += 1 }; index += 1 }
         #expect(sent == 1 && end.announced)
+    }
+
+    /// D-47: the Watch uploads 16 kHz; timing those chunks as 24 kHz made 1.5 s of quiet look like 1.0 s.
+    @Test func sixteenKilohertzChunksAreTimedAtTheirOwnRate() {
+        var end = PhoneSpeechEnd()
+        let speech = pcm(seconds: 0.2, peak: 8_000, rate: 16_000)
+        let quiet = pcm(seconds: 0.2, peak: 50, rate: 16_000)
+        var announcedAt: Int?
+        for (index, data) in ([speech, speech, speech] + Array(repeating: quiet, count: 12)).enumerated() {
+            if end.add(index: index, data: data, sampleRate: 16_000) { announcedAt = index }
+        }
+        #expect(announcedAt == 10)  // chunks 3-10 are 1.6 s of quiet (1.5 s needed); at 24 kHz timing it took until 14
     }
 
     @Test func iPhoneWaitsForAMissingChunk() {
