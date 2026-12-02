@@ -278,3 +278,69 @@ struct BytesPerTurnTests {
         }
     }
 }
+
+/// Lead's upload-format question (2026-12-02): end of speech -> last byte of the utterance at the Bridge, for today's
+/// 24 kHz PCM16, 16 kHz PCM16 and a 32 kbit/s compressed stream, on the slow 40 KB/s link at 0/2/5% loss (both ways).
+/// Simulated, not measured on devices. 0.2 s of audio per message in every format; the compressed rows assume an
+/// encoder delay (AAC-LC ~150 ms: 2,112-sample priming + a 1,024-sample frame at 16 kHz; Opus ~30 ms: 20 ms frame +
+/// 6.5 ms lookahead), not measured. The iPhone->Bridge hop is the lab's LAN model (2 ms + body / 2.5 MB/s), body =
+/// base64 of the bytes + 166 B of JSON, as today's /audio.
+@Suite("Upload format study")
+struct UploadFormatTests {
+    struct Format { var name: String; var bytesPerSecond: Int; var encoderDelay: Double }
+    static let formats = [Format(name: "a 24 kHz PCM16", bytesPerSecond: 48_000, encoderDelay: 0),
+                          Format(name: "b 16 kHz PCM16", bytesPerSecond: 32_000, encoderDelay: 0),
+                          Format(name: "c 32 kbps AAC-LC", bytesPerSecond: 4_000, encoderDelay: 0.150),
+                          Format(name: "c 32 kbps Opus", bytesPerSecond: 4_000, encoderDelay: 0.030)]
+
+    static func profile(loss: Double) -> LinkProfile {
+        var p = LinkProfile.slow
+        p.up.loss = loss; p.down.loss = loss
+        return p
+    }
+
+    /// p50, p95 in ms of end-of-speech -> at the Bridge, and how many turns never reached it within 30 s.
+    /// 40 seeds by default (fast); `UPLOAD_SEEDS=500 swift test --filter UploadFormatTests` gives PERF.md's table.
+    static let seeds = Int(ProcessInfo.processInfo.environment["UPLOAD_SEEDS"] ?? "") ?? 40
+
+    static func run(_ f: Format, seconds: Double, loss: Double, seeds: Int = UploadFormatTests.seeds) -> (p50: Double, p95: Double, lost: Int) {
+        let profile = profile(loss: loss)
+        var ms: [Double] = [], lost = 0
+        for seed in 0..<seeds {
+            var rng = SeededRandom(seed: UInt64(seed) &* 7919 &+ 17)
+            let out = simulateUplink(seconds: seconds, profile: profile, policy: .current, rng: &rng,
+                                     bytesPerSecond: f.bytesPerSecond, chunkBytes: f.bytesPerSecond / 5, encoderDelay: f.encoderDelay)
+            guard let ready = out.phoneReadyAt else { lost += 1; continue }
+            let body = (out.pcm.count + 2) / 3 * 4 + 166
+            let lan = profile.lanRttMs / 2000 + Double(body) / profile.lanUpBytesPerSecond
+            ms.append((ready - seconds + lan) * 1000)
+        }
+        ms.sort()
+        func q(_ x: Double) -> Double { ms.isEmpty ? .nan : ms[min(ms.count - 1, Int(Double(ms.count) * x))] }
+        return (q(0.5), q(0.95), lost)
+    }
+
+    @Test func endOfSpeechToBridge() {
+        for seconds in [3.0, 15.0] {
+            for loss in [0.0, 0.02, 0.05] {
+                let rows = Self.formats.map { ($0, Self.run($0, seconds: seconds, loss: loss)) }
+                for (f, r) in rows {
+                    print(String(format: "UPLOAD %2.0f s | %-17@ | loss %.0f%% | p50 %6.0f ms | p95 %6.0f ms | lost %d",
+                                 seconds, f.name as NSString, loss * 100, r.p50, r.p95, r.lost))
+                    #expect(r.lost == 0)
+                }
+                let pcm24 = rows[0].1, pcm16 = rows[1].1, aac = rows[2].1, opus = rows[3].1
+                // Smaller streams reach the Bridge sooner; on 40 KB/s 24 kHz PCM (48 KB/s + per-message overhead)
+                // falls behind the speaker, so its tail grows with the utterance.
+                #expect(pcm16.p50 < pcm24.p50)
+                #expect(aac.p50 <= pcm16.p50)
+                #expect(opus.p50 <= aac.p50)
+                if seconds == 15 && loss == 0 {
+                    // 15 s x (48,000 + 5 x 250 B overhead) / 40,000 B/s = 18.5 s on the wire, so >= 3.5 s behind speech.
+                    #expect(pcm24.p50 > 3_400)
+                    #expect(aac.p50 < 600)
+                }
+            }
+        }
+    }
+}

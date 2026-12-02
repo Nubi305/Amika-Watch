@@ -362,3 +362,28 @@ Stop speaking -> first audio sample on the Watch, in ms:
 | 10 s | 20 | 0 | 7,044 | 7,084 | 7,091 | 2,615 | 262 | 551 | 1,602 | 1,262 | 14 | 156 | 582 |
 | 15 s | 20 | 0 | 8,532 | 8,570 | 8,579 | 3,767 | 392 | 751 | 1,602 | 1,262 | 18 | 156 | 579 |
 
+
+## Upload format study (for the lead's decision; no app change)
+
+**Simulated, not measured on devices.** The question is how long it takes from the end of speech until the last byte of the utterance reaches the Bridge. The upload runs over the `slow` link: 40 KB/s, 90 ± 30 ms one way, 250 B overhead per message. Loss is applied both ways. The iPhone→Bridge hop is then added: 2 ms + body / 2.5 MB/s, where the body is the base64 bytes + 166 B of JSON. The upload uses the shipped retry policy (`.current`), sends 0.2 s of audio per message, and was run with 500 seeds (`UPLOAD_SEEDS=500 swift test --filter UploadFormatTests`). Not a single turn failed to arrive.
+
+- **(a) Today's format:** 24 kHz mono PCM16, which is 48,000 B/s (384 kbit/s). 15 s is 720,000 B of PCM; as base64 JSON that is the 960,166 B `/audio` body, i.e. "960 KB per 15 s".
+- **(c) Compressed:** a 4,000 B/s source with an encoder delay that I assumed and did not measure:
+  - AAC-LC 150 ms (2,112-sample priming + one 1,024-sample frame at 16 kHz);
+  - Opus 30 ms (20 ms frame + 6.5 ms lookahead).
+
+| p50 / p95 ms | 3 s, 0% | 3 s, 2% | 3 s, 5% | 15 s, 0% | 15 s, 2% | 15 s, 5% |
+|---|---|---|---|---|---|---|
+| (a) 24 kHz PCM16 | 1,079 / 1,095 | 1,086 / 2,089 | 1,308 / 2,593 | 4,159 / 4,178 | 4,644 / 5,698 | 5,629 / 7,936 |
+| (b) 16 kHz PCM16 | 326 / 342 | 328 / 1,051 | 340 / 1,574 | 529 / 547 | 537 / 1,237 | 544 / 2,691 |
+| (c) 32 kbps, AAC-LC 150 ms | 291 / 307 | 291 / 861 | 297 / 1,832 | 315 / 333 | 320 / 869 | 323 / 2,343 |
+| (c) 32 kbps, Opus 30 ms | 171 / 187 | 171 / 846 | 177 / 1,754 | 195 / 213 | 200 / 864 | 203 / 1,859 |
+
+How to read it:
+
+- **24 kHz PCM can't keep up on this link.** It needs 49,250 B/s with the per-message overhead, against 40 KB/s, so its tail grows with the length of the utterance.
+- **16 kHz PCM fits** (33,250 B/s). Of its 15 s p50, 256 ms is the LAN hop for its 640 KB body.
+- **Under loss, p95 is set by the gap-request and end-probe waits** (0.3 s, 0.6 s, 2 s back-off), not by the format.
+- **On the Bridge side:** `transcribe()` sends WAV. The OpenAmika gateway takes files that `soundfile` can read and resamples to 16 kHz itself (docs/OPENAMIKA_API.md, lines 79 and 87). So 24 kHz gives the STT nothing more than 16 kHz does.
+- **A compressed upload would need decoding on the Bridge first.** As far as I know, `soundfile` does not decode AAC; I did not check that here.
+- **AAC encoding on watchOS is not verified.** AVAudioConverter is listed for watchOS 2.0+, but I found no Apple source saying it can *encode* AAC on watchOS 26. That needs a device test.

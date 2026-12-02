@@ -104,24 +104,28 @@ public struct UplinkOutcome: Sendable {
 /// final chunk at stop. The iPhone reassembles with AmikaCore's ChunkAssembler (PhoneModel). Virtual time.
 /// `dropAudio` (tests only): every voice chunk is lost on the way, `talk_start` is not.
 public func simulateUplink(seconds: Double, profile: LinkProfile, policy: RelayPolicy, rng: inout SeededRandom,
-                           horizon: Double = 30, dropAudio: Bool = false) -> UplinkOutcome {
+                           horizon: Double = 30, dropAudio: Bool = false,
+                           bytesPerSecond: Int = AudioFormat.bytesPerSecond, chunkBytes: Int = wcMaxChunkBytes,
+                           encoderDelay: Double = 0) -> UplinkOutcome {
     enum Event { case watchSends(TalkChunk), phoneGets(TalkChunk), watchGetsMissing(Int), phoneTick
         case watchSendsStart, phoneGetsStart, watchGetsTimeout }
-    let bytes = Int(seconds * Double(AudioFormat.bytesPerSecond)) / 2 * 2
+    let bytes = Int(seconds * Double(bytesPerSecond)) / 2 * 2
     let pcm = Data((0..<bytes).map { UInt8(truncatingIfNeeded: $0 &* 31) })
-    var parts = AudioChunker.split(pcm)
+    var parts = AudioChunker.split(pcm, size: chunkBytes)
     var rest = Data()
-    if let last = parts.last, last.count < wcMaxChunkBytes { rest = last; parts.removeLast() }
+    if let last = parts.last, last.count < chunkBytes { rest = last; parts.removeLast() }
     let id = "sim", session = "sim-session"
     var queue = EventQueue<Event>()
     if policy.watchAnnouncesTurn { queue.push(0, .watchSendsStart) }  // WatchViewModel.startListening
     for (index, data) in parts.enumerated() {
-        let produced = Double(index + 1) * Double(wcMaxChunkBytes) / Double(AudioFormat.bytesPerSecond)
-        queue.push(min(produced, seconds), .watchSends(TalkChunk(id: id, sessionId: session, audioData: data, chunkIndex: index,
+        let produced = Double(index + 1) * Double(chunkBytes) / Double(bytesPerSecond)
+        queue.push(min(produced, seconds) + encoderDelay, .watchSends(TalkChunk(id: id, sessionId: session, audioData: data, chunkIndex: index,
                                                                  totalChunks: -1, isFinal: false, timestamp: produced, context: WatchContext())))
     }
-    queue.push(seconds, .watchSends(TalkChunk(id: id, sessionId: session, audioData: rest, chunkIndex: parts.count,
+    queue.push(seconds + encoderDelay, .watchSends(TalkChunk(id: id, sessionId: session, audioData: rest, chunkIndex: parts.count,
                                               totalChunks: parts.count + 1, isFinal: true, timestamp: seconds, context: WatchContext())))
+    // Upload-format study (lead, 2026-12-02): a compressed source is modelled as `bytesPerSecond` of encoded bytes,
+    // each chunk leaving `encoderDelay` after its audio was spoken. Defaults are today's 24 kHz PCM16, no encoder.
     var sent: [Int: Data] = [:]
     var up = SerialLink(model: profile.up), down = SerialLink(model: profile.down)
     var assembler: ChunkAssembler?
