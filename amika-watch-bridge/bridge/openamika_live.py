@@ -158,6 +158,8 @@ class _VoiceRequest:
 
 class LiveOpenAmika:
     mode = "live"
+    # Her own voice on the CPU (bridge/fallback_voice.py, D-32): used when her voice server fails. None: not set up.
+    fallback_voice: Any = None
 
     def __init__(self, base_url: str, brain_url: str, tts_url: str, tts_character: str, logger: logging.Logger,
                  talk_timeout_s: float = 10.0, connect_timeout_s: float = 2.0, stt_timeout_s: float = 8.0,
@@ -461,7 +463,22 @@ class LiveOpenAmika:
                     self._voice.pop(request.task_id, None)
             return [trim_leading_silence(wav_to_pcm16_24k_mono(clip)) for clip in clips]
         except Exception:  # unreachable, a voice-server error, audio it could not decode: no voice, text still goes out
+            return await self._speak_fallback(turn_id, sentences)
+
+    async def _speak_fallback(self, turn_id: str, sentences: list[tuple[str, str]]) -> Optional[list[bytes]]:
+        """Her voice server failed: the same sentences in her own voice on the CPU (Genie, bridge/fallback_voice.py),
+        when the studio set it up. All or nothing, like her voice server."""
+        if self.fallback_voice is None:
             return None
+        try:
+            parts = [trim_leading_silence(await self.fallback_voice.synthesize(sentence)) for sentence, _ in sentences]
+        except Exception:
+            log_event(self.logger, "fallback voice failed", logging.WARNING, event="tts", turn_id=turn_id,
+                      error_kind="fallback_voice_failed")
+            return None
+        log_event(self.logger, "fallback voice used", event="tts", turn_id=turn_id, mode="fallback_voice",
+                  count=len(parts))
+        return parts
 
     async def synthesize(self, text: str) -> bytes:
         """Her voice for a line she did not answer in a turn: the hourly (bridge/hourly_voice.py, docs/VOICE.md).
