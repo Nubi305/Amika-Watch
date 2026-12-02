@@ -44,6 +44,7 @@ final class PhoneModel {
     private(set) var liteHistory: LiteHistory = PhoneModel.loadLiteHistory()
     private(set) var liteDraft = ""
     private let lite = LiteAmika()
+    private var healthTicker: Timer?
 
     init(connectivity: PhoneConnectivityManager = .shared) {
         self.connectivity = connectivity
@@ -54,6 +55,10 @@ final class PhoneModel {
         }
         liteAvailability = lite.availability
         if ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") { seedLiteForUITest() }
+        // Spec 17.3: poll the Bridge's health every 5 minutes and tell the Watch (spec 16.10 rows).
+        healthTicker = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
+            Task { @MainActor in await self?.testConnection() }
+        }
     }
 
     // MARK: - Bridge
@@ -71,12 +76,16 @@ final class PhoneModel {
     }
 
     func testConnection() async {
+        var bridgeUp = false
+        var brainUp = false
         do {
             let health = try await client().health()
             bridgeStatus = "Connected (Bridge \(health.version))"
             openAmikaStatus = health.openamika
             if liteSwitch.recordHealth(reachable: true, openamika: health.openamika, now: nowStamp) { liteCameBack() }
             await refreshPersona()
+            bridgeUp = true
+            brainUp = health.openamika != "down"
         } catch let error as BridgeError {
             bridgeStatus = error.userMessage
             if case .unreachable = error { liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp) }
@@ -86,6 +95,8 @@ final class PhoneModel {
         }
         liteAvailability = lite.availability
         pushSettings()
+        connectivity.sendOrQueue(.bridgeStatus(BridgeStatus(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970,
+                                                            bridgeConnected: bridgeUp, openAmikaConnected: brainUp)))
     }
 
     func refreshDigest(force: Bool = false) async {

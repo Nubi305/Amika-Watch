@@ -34,6 +34,10 @@
 	<string>Amika needs mic to hear you</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>When your PC is asleep, Lite Amika turns what you say on your Watch into text on this iPhone, on device only.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>So Amika knows your heart rate and whether you are in a workout. Amika's health comments are not medical advice.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Amika does not write health data; iOS asks for this text alongside reading.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Amika needs local network to find your PC Bridge</string>
 	<key>NSBonjourServices</key>
