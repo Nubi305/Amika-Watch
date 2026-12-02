@@ -1247,8 +1247,9 @@ extension WatchViewModel {
 
     /// The first Talk of a screens UI test finds the mic denied (to show the typed fallback); later ones do not.
     private func uiTestTakeMicDenied() -> Bool {
-        defer { uiTestMicDenied = false }
-        return uiTestMicDenied
+        // Denied for the whole screens test, like a real denial: every start is refused, not only the first (a
+        // press while swiping Home used up a one-time denial and the Talk tap then listened; CI run 46986745974).
+        uiTestMicDenied
     }
 
     /// The iPhone's part in a screens UI test: the first reply to a thread fails, the retry is sent; actions succeed.
