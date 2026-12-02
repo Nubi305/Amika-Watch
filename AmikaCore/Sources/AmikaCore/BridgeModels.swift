@@ -90,19 +90,24 @@ public struct TalkResponse: Codable, Sendable, Equatable {
     public var avatarState: String
     public var fallback: Bool
     public var error: String
+    /// One of OpenAmika's 69 emotion keys (e.g. "casual_happy"), "" when unknown (spec 4.6). `avatarState` is derived
+    /// from it for the Watch; the iPhone's Live2D can use the key itself.
+    public var emotion: String
 
     enum CodingKeys: String, CodingKey {
         case text, audioBase64 = "audio_base64", audioFormat = "audio_format", avatarState = "avatar_state", fallback, error
+        case emotion
     }
 
     public init(text: String, audioBase64: String? = nil, audioFormat: String = "pcm16_24k_mono",
-                avatarState: String = "talking", fallback: Bool = false, error: String = "") {
+                avatarState: String = "talking", fallback: Bool = false, error: String = "", emotion: String = "") {
         self.text = text
         self.audioBase64 = audioBase64
         self.audioFormat = audioFormat
         self.avatarState = avatarState
         self.fallback = fallback
         self.error = error
+        self.emotion = emotion
     }
 
     public init(from decoder: Decoder) throws {
@@ -113,6 +118,7 @@ public struct TalkResponse: Codable, Sendable, Equatable {
         avatarState = try c.decodeIfPresent(String.self, forKey: .avatarState) ?? "talking"
         fallback = try c.decodeIfPresent(Bool.self, forKey: .fallback) ?? false
         error = try c.decodeIfPresent(String.self, forKey: .error) ?? ""
+        emotion = try c.decodeIfPresent(String.self, forKey: .emotion) ?? ""
     }
 
     /// The PCM bytes of her voice, if the Bridge sent any.
@@ -341,6 +347,47 @@ public struct HealthResponse: Codable, Sendable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case status, openamika, gmail, outlook, serverTime = "server_time", version
+    }
+}
+
+/// Who said a line in the Chat view. Lines from a newer Bridge with another role read as hers.
+public enum ChatRole: String, Codable, Sendable {
+    case user, amika
+
+    public init(from decoder: Decoder) throws {
+        self = ChatRole(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .amika
+    }
+}
+
+/// One line of the Phone's Chat view (`GET /chat/history`, spec 18.2, 25.3).
+public struct ChatTurn: Codable, Sendable, Equatable, Identifiable {
+    public var id: Int
+    public var sessionId: String
+    public var role: ChatRole
+    public var text: String
+    public var at: String
+
+    enum CodingKeys: String, CodingKey {
+        case id, sessionId = "session_id", role, text, at
+    }
+
+    public init(id: Int, sessionId: String, role: ChatRole, text: String, at: String) {
+        self.id = id
+        self.sessionId = sessionId
+        self.role = role
+        self.text = text
+        self.at = at
+    }
+
+    public var date: Date? { ISO8601.parse(at) }
+}
+
+/// The newest lines, oldest first (the Bridge keeps at most 500).
+public struct ChatHistory: Codable, Sendable, Equatable {
+    public var turns: [ChatTurn]
+
+    public init(turns: [ChatTurn]) {
+        self.turns = turns
     }
 }
 

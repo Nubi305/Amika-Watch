@@ -42,6 +42,9 @@ class TalkResponse(BaseModel):
     avatar_state: str = "talking"
     fallback: bool = False
     error: str = ""
+    # Spec 4.6 lists `emotion` in the reply: one of OpenAmika's 69 keys (e.g. "casual_happy"), "" when unknown.
+    # avatar_state is derived from it for the Watch; the iPhone's Live2D can use the key itself.
+    emotion: str = ""
 
 
 MAX_AUDIO_B64 = 1_100_000  # 15 s = 720,000 bytes = 960,000 base64 chars; the app gives a clear 413 above 16 s
@@ -175,3 +178,16 @@ class MailSourcesResponse(BaseModel):
 
 class DisconnectRequest(BaseModel):
     source: MailSource
+
+
+class ChatTurn(BaseModel):
+    """One line of the Phone's Chat view (spec 18.2, 25.3). `role`: "user" (what he said or typed) or "amika"."""
+    id: int
+    session_id: str
+    role: Literal["user", "amika"]
+    text: str
+    at: str
+
+
+class ChatHistoryResponse(BaseModel):
+    turns: List[ChatTurn]  # oldest first, the newest `limit` lines

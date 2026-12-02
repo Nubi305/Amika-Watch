@@ -16,13 +16,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
-from . import __version__
+from . import __version__, request_scope
 from .auth import AuthFailure, AuthGuard
 from .config import Settings
 from .features import FEATURES, AppContext
 from .storage import Storage
 from .logging_setup import hash_ip, log_event, setup_logging
-from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, MockOpenAmika, OpenAmikaClient, OpenAmikaDown, build_context_line
+from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, OpenAmikaClient, OpenAmikaDown, build_context_line, make_openamika
 from .schemas import (AudioRequest, AudioResponse, DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
                       TalkRequest, TalkResponse)
 from .triage import MockInbox, build_digest
@@ -45,7 +45,7 @@ def create_app(
     logger = logger or setup_logging(settings.log_dir, [settings.api_key, settings.bridge_token_key, settings.gmail_client_secret])
     tz = ZoneInfo(settings.timezone)
     now = now or (lambda: datetime.now(tz))
-    openamika = openamika or MockOpenAmika()
+    openamika = openamika or make_openamika(settings, logger)  # OPENAMIKA_MODE: mock | live
     describer = describer or make_describer(settings.vision_provider, ollama_base_url=settings.ollama_base_url,
                                             vision_model=settings.vision_model, openamika_base_url=settings.openamika_base_url,
                                             openamika_vision_url=settings.openamika_vision_url)
@@ -102,7 +102,9 @@ def create_app(
         # Health Context is opt-in (spec 2.7); a feature module flips ctx.state["health_opt_in"].
         context_line = build_context_line(body.context, include_health=bool(ctx.state.get("health_opt_in")))
         try:
-            return await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id), settings.talk_timeout_s)
+            # What is left of TALK_TIMEOUT_S since the request arrived (on /audio, speech to text came out of it).
+            return await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id),
+                                          request_scope.remaining(settings.talk_timeout_s))
         except asyncio.TimeoutError:
             reply, kind = TalkResponse(text=THINKING_TEXT, avatar_state="thinking", fallback=True, error="openamika_timeout"), "timeout"
         except OpenAmikaDown:
@@ -123,7 +125,7 @@ def create_app(
             if len(pcm) > MAX_AUDIO_BYTES:
                 return JSONResponse({"error": "audio_too_long"}, status_code=413)
             try:
-                transcript = await asyncio.wait_for(openamika.transcribe(pcm), settings.talk_timeout_s)
+                transcript = await asyncio.wait_for(openamika.transcribe(pcm), request_scope.remaining(settings.talk_timeout_s))
             except (OpenAmikaDown, asyncio.TimeoutError):
                 reply = AudioResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down")
                 log_event(logger, "audio fallback", logging.WARNING, event="talk_fallback", session_id=body.session_id, error_kind="stt")
@@ -190,4 +192,8 @@ def create_app(
     for module_path in (FEATURES if features is None else features):
         importlib.import_module(module_path).register(app, ctx)
 
+    # When each request arrived (TALK_TIMEOUT_S counts from there) and what runs once its response has gone out.
+    # Added last, so it wraps every other middleware and sees the response leave (a BaseHTTPMiddleware around it,
+    # like log_requests, would hand it its own send).
+    app.add_middleware(request_scope.RequestScopeMiddleware, logger=logger)
     return app

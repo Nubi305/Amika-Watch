@@ -22,6 +22,7 @@ ALLOWED_FIELDS = frozenset({
     "event", "method", "path", "status", "duration_ms", "ip_hash", "thread_id", "digest_id", "session_id",
     "source", "photo_deleted", "openamika", "error_kind", "count", "items", "blocked_for_s", "mode",
     "retry_after_s", "llm_calls", "requests",  # M5 triage: numbers only
+    "turn_id", "stt_ms", "brain_ms", "tts_ms",
 })
 
 # A per-process salt: the same IP hashes the same within one run (to spot a brute force), not across runs.

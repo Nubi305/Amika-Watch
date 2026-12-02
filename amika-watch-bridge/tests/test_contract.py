@@ -124,3 +124,8 @@ def test_mail_triage_fixtures(client, auth, settings, log_dir):
     check("digest_live_disconnected.json", live.digest("watch", force_refresh="true"))
     check("disconnect_response.json", live.client.post("/digest/disconnect", json={"source": "outlook"}, headers=auth).json())
     live.storage.close()
+
+
+def test_chat_history_fixture(client, auth):
+    client.post("/talk", json=REQUESTS["talk_request.json"][1], headers=auth)
+    check("chat_history.json", client.get("/chat/history?limit=50", headers=auth).json())

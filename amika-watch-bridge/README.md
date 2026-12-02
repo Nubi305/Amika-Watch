@@ -3,8 +3,11 @@
 The PC side of Amika Watch: the iPhone talks to it over HTTP, and it talks to OpenAmika on the same PC.
 Spec: `../AMIKA_WATCH_SPEC.md` (sections 5.2 and 25). OpenAmika's real API: `../docs/OPENAMIKA_API.md`.
 
-**Status: M1, plus both vision routes and M5 message triage.** It serves mock data: canned replies with a short tone as her voice and a made-up digest.
-Vision can be mock or real (see below). Messages can be mock or your real Gmail/Outlook (`DIGEST_MODE`, see below). Auth, rate limiting, no-PII logs, the OpenAmika-down fallback and photo wiping are real.
+**Status: M1, plus both vision routes, M5 message triage and the live OpenAmika client (M4, tested against fakes
+only).** By default it serves mock data: canned replies with a short tone as her voice and a made-up digest;
+`OPENAMIKA_MODE=live` talks to the real OpenAmika (below).
+Vision can be mock or real (see below). Messages can be mock or your real Gmail/Outlook (`DIGEST_MODE`, see below).
+Auth, rate limiting, no-PII logs, the OpenAmika-down fallback and photo wiping are real.
 
 ## Run
 
@@ -43,8 +46,22 @@ from one IP within 60 s block that IP for 10 minutes (429).
 | POST | `/digest/done` | `{thread_id, source, done=true, updated_at?}` |
 | GET | `/digest/sources` | `{mode, sources: [{source, status, account_email, last_sync, error}], muted_senders}` |
 | POST | `/digest/disconnect` | `{source}`: deletes the Bridge's token (Google's is also revoked) |
+| GET | `/chat/history?limit=50` | `{turns: [{id, session_id, role, text, at}]}`, newest `limit` lines (1-500), oldest first. `role`: `user` or `amika`. Every `/talk` and `/audio` turn is kept in `bridge.db`, at most 500 lines; Delete All wipes them. |
 
-Every response carries `X-Server-Time` (spec 18.7).
+Every response carries `X-Server-Time` (spec 18.7). `/talk` and `/audio` also carry
+`Server-Timing: stt;dur=…, brain;dur=…, tts;dur=…` (milliseconds, numbers only).
+
+## OpenAmika live mode (`OPENAMIKA_MODE=live`, M4)
+
+The Bridge talks to OpenAmika on the same PC: her brain over Socket.IO (`OPENAMIKA_BRAIN_URL`), speech-to-text on
+the speech gateway (`OPENAMIKA_BASE_URL/api/v1/asr`) and her voice server (`OPENAMIKA_TTS_URL`, default :8002).
+Her reply comes back with an `emotion` (one of OpenAmika's 69 keys) and the matching `avatar_state`; her voice is
+resampled to 24 kHz mono. If her voice fails, the reply comes without audio and the Watch reads it in the system
+voice. `TALK_TIMEOUT_S` is one budget per request, counted from its arrival (speech to text included on `/audio`).
+She is told a reply was said (`speech_done`, which lets her remember the turn) only once it has gone out in time.
+How each step works, with references into OpenAmika's code: `../docs/OPENAMIKA_API.md` §5 and §11.
+
+Tested only against fakes of OpenAmika (`tests/fakes/`). Against a real OpenAmika it is **not measured**.
 
 ## Messages: Gmail + Outlook triage (M5, `DIGEST_MODE`)
 
