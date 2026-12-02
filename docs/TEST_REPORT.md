@@ -57,3 +57,17 @@ Where: the Linux build container, Swift 6.2.4 (swift.org release, signature chec
 - **swift test:** 71 passed. **pytest:** 70 passed.
 - **Not run:** `xcodebuild`, the UI tests, anything on a device. The steps are in `docs/BUILD_ON_MAC.md`.
   `main` is not fast-forwarded past this code until they pass (D-07).
+
+## First compile of the apps — macOS CI (2026-12-02)
+
+Judge: GitHub Actions `macos-26` runner, Xcode 26.6, iOS 26.5 / watchOS 26.5 simulator SDKs
+(`.github/workflows/ci.yml`). Run 46805843172 on commit `1385435`:
+
+- AmikaCore `swift test` on macOS (Apple's Foundation): **71 passed**. The Linux results hold on Apple's Foundation.
+- `xcodebuild test -scheme AmikaPhone` (iPhone simulator): build succeeded; UI tests
+  `testCameraTabShowsLookNow` and `testAllFiveScreensExist` **passed**.
+- `xcodebuild test -scheme AmikaWatch` (Watch simulator): build succeeded; UI test
+  `testTappingTalkShowsListening` **passed**.
+- Bridge pytest on Ubuntu: passed.
+- Not measured: anything on a real Watch or iPhone (speaker, haptics, mic, WatchConnectivity between real
+  devices, battery). Simulator UI tests do not exercise WatchConnectivity between the two apps.

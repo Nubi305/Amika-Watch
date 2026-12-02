@@ -8,3 +8,7 @@
 {"t":"task","task":"T-006","kind":"opened","list":"next","text":"M3: WidgetKit complication (4 families) + hourly local notifications + spoken time","actor":"agent","day":"2026-12-02","at":"2026-12-02T03:46:07.954Z"}
 {"t":"task","task":"T-002","kind":"moved","list":"held","text":"M2: Swift app code (Watch + Phone) on the mock Bridge; shared logic in a Swift package with XCTest (runs on the user's Mac only)","actor":"agent","day":"2026-12-02","at":"2026-12-02T03:46:07.954Z"}
 {"t":"task","task":"T-003","kind":"moved","list":"held","text":"Ask user: vision route V1 or V2 (D-06)","actor":"agent","day":"2026-12-02","at":"2026-12-02T03:46:07.954Z"}
+{"t":"lookup","session":"ca86516d-f3cf-5583-ae19-4a2f7e3c123e","at":"2026-12-02T04:12:55.855Z","tool":"brief","scope":"subagent","via":"cli","ids":["R-001","R-002","R-003","R-004","R-005","R-006"]}
+{"t":"lookup","session":"ca86516d-f3cf-5583-ae19-4a2f7e3c123e","at":"2026-12-02T04:12:59.131Z","tool":"show","scope":"id","via":"cli","query":"R-001","ids":["R-001"]}
+{"t":"lookup","session":"ca86516d-f3cf-5583-ae19-4a2f7e3c123e","at":"2026-12-02T04:12:59.321Z","tool":"show","scope":"id","via":"cli","query":"R-002","ids":["R-002"]}
+{"t":"lookup","session":"ca86516d-f3cf-5583-ae19-4a2f7e3c123e","at":"2026-12-02T04:12:59.525Z","tool":"search","scope":"notes","hits":1,"via":"cli","query":"wake word listening microphone","ids":["D-006"]}
