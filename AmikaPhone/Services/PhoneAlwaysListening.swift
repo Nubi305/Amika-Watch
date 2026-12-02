@@ -11,14 +11,14 @@ import UIKit
 import UserNotifications
 import AmikaCore
 
-/// The iPhone's mic for the wake phrase and, after a wake, for the request. One AVAudioEngine tap at 24 kHz.
+/// The iPhone's mic for the wake phrase and, after a wake, for the request. One AVAudioEngine tap, converted to 16 kHz (D-47).
 final class PhoneWakeCapture: @unchecked Sendable {
     enum Mode {
         case wake
         case request
     }
 
-    static let sampleRate = AudioFormat.sampleRate
+    static let sampleRate = AudioFormat.uploadSampleRate  // what it records is posted to /audio (D-47)
     private let engine = AVAudioEngine()
     private let lock = NSLock()
     private var converter: AVAudioConverter?
@@ -40,6 +40,17 @@ final class PhoneWakeCapture: @unchecked Sendable {
     }
 
     var isRunning: Bool { engine.isRunning }
+
+    /// Her own voice plays from this iPhone until then (seconds since 1970): wake snippets are not collected
+    /// (review of voice, B1). A request being recorded after a wake is the user's and is kept. Under `lock`.
+    private var deafUntil: TimeInterval = 0
+
+    func setDeaf(until: TimeInterval) {
+        lock.withLock {
+            deafUntil = until
+            if mode == .wake { collector.reset() }
+        }
+    }
 
     /// The session must first be activated in the foreground (Apple DTS, F-listening-01).
     func start(_ newMode: Mode) throws {
@@ -93,8 +104,10 @@ final class PhoneWakeCapture: @unchecked Sendable {
         let samples = Array(UnsafeBufferPointer(start: channel, count: Int(converted.frameLength)))
         var snippets: [[Int16]] = []
         var request: UtteranceRecorder.Outcome = .recording
+        let heardAt = Date().timeIntervalSince1970
         lock.withLock {
             switch mode {
+            case .wake where heardAt < deafUntil: collector.reset()  // her own line, never a snippet
             case .wake: snippets = collector.feed(samples)
             case .request: request = recorder.feed(samples)
             }
@@ -154,7 +167,9 @@ final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
             if let audio, !audio.isEmpty, let p = try? AVAudioPlayer(data: WAV.wrap(pcm: audio)) {
                 player = p
                 p.delegate = self
+                Self.startMouth(audio, player: p)
                 if p.play() { return }
+                VoiceMouth.shared.stop()
             }
             guard !text.isEmpty else { finish(); return }
             let utterance = AVSpeechUtterance(string: text)
@@ -164,10 +179,32 @@ final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
         }
     }
 
+    /// Alive (D-27): her mouth follows this reply. The whole reply is known before it plays, so it is analysed at once
+    /// and read at the player's clock (AmikaCore LipSync; the same VoiceMouth the Watch's player feeds).
+    static func startMouth(_ pcm: Data, player: AVAudioPlayer) {
+        let mouth = VoiceMouth.shared
+        mouth.begin()
+        mouth.outputLatency = AVAudioSession.sharedInstance().outputLatency
+        mouth.append(pcm)
+        mouth.finish()
+        mouth.position = { [weak player] in
+            guard let player, player.isPlaying else { return nil }
+            return player.currentTime
+        }
+    }
+
     private func finish() {
+        VoiceMouth.shared.stop()
         player = nil
         done?.resume()
         done = nil
+    }
+
+    /// Stop on the Watch: she falls silent here at once; `say` returns.
+    func stop() {
+        player?.stop()
+        if speech.isSpeaking || speech.isPaused { speech.stopSpeaking(at: .immediate) }
+        finish()
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
@@ -287,6 +324,15 @@ final class PhoneListening {
         switch message {
         case .wakeSnippet(let chunk):
             guard consentGiven, settingsProvider?().alwaysListening == true else { return }
+            // This iPhone is playing her clip for this hour: what the Watch's mic heard may be her own line, so it
+            // is not checked (D-56). The Watch hears "no match" once the snippet is whole.
+            if !OwnVoiceWindow.admitsWatchSnippet(now: Date().timeIntervalSince1970, clips: HourlyClipRenderer.shared.clips,
+                                                  phonePlaysClip: phonePlaysClip) {
+                if chunk.chunkIndex >= chunk.totalChunks - 1 {
+                    sendToWatch?(.listening(.wakeResult(WakeResult(id: chunk.id, matched: false, timestamp: Date().timeIntervalSince1970))))
+                }
+                return
+            }
             let phrase = self.phrase
             Task {
                 guard let result = await verifier.receive(chunk, phrase: phrase) else { return }
@@ -347,6 +393,13 @@ final class PhoneListening {
         let level = UIDevice.current.batteryLevel
         run(.conditions(batteryPercent: level < 0 ? nil : Int((level * 100).rounded()),
                         lowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled))
+        // The hourly notification plays her clip as its sound at :00 (the system plays it, not this app): the wake
+        // mic is deaf for its length. The line can hold an email subject, which can be the wake phrase. Only while
+        // this iPhone is the hourly's speaker with "Her voice on the iPhone" on: otherwise no clip plays here.
+        if phonePlaysClip,
+           let end = OwnVoiceWindow.hourlyClipEnd(now: Date().timeIntervalSince1970, clips: HourlyClipRenderer.shared.clips) {
+            ownVoice(until: end, source: .hourlyClip)
+        }
         run(.tick)
         // A turn handed to the Watch: listen again once the Watch is done with it (or after 30 s).
         if case .triggered = core.state, !answeringOnPhone, let at = triggeredOnWatchAt {
@@ -358,6 +411,20 @@ final class PhoneListening {
         }
         reportStatusIfChanged()
         saveCounters()
+    }
+
+    /// The hourly notification on this iPhone plays her clip (OwnVoiceWindow.phonePlaysClip).
+    private var phonePlaysClip: Bool {
+        OwnVoiceWindow.phonePlaysClip(speaker: PhoneTalkVoice.hourlySpeaker(),
+                                      phoneVoice: (settingsProvider?() ?? AmikaSettings()).phoneVoice)
+    }
+
+    /// Her own voice plays from this iPhone until `until` (nil: it just ended): nothing heard meanwhile, nor for a
+    /// tail after, starts a turn (ListeningMachine `.ownVoice`).
+    func ownVoice(until: TimeInterval?, source: OwnVoiceSource) {
+        _ = core.handle(until.map { .ownVoice(until: $0, source: source) } ?? .ownVoiceEnded(source: source),
+                        now: Date().timeIntervalSince1970)
+        capture.setDeaf(until: core.deafUntil)
     }
 
     private func run(_ event: ListeningEvent) {

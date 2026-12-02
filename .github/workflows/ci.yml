@@ -111,7 +111,7 @@ jobs:
           set -o pipefail
           mkdir -p build
           xcodebuild test -scheme AmikaPhone -destination "id=$IPHONE" -resultBundlePath build/ios.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -600
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE" | head -600
       - name: watchOS build + UI tests
         if: always()
         run: |
@@ -120,7 +120,7 @@ jobs:
           # Boot first: the first launch on a cold watchOS simulator times out ("Failed to get launch progress").
           xcrun simctl bootstatus "$WATCH" -b
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -400
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE" | head -400
       - name: watchOS design screenshots on Ultra
         if: always()
         run: |
@@ -470,3 +470,26 @@ jobs:
           ./resideload.sh --remove-agent
           test ! -e "$AGENT"
           if launchctl list | grep -q com.amika.resideload; then echo "resideload agent still loaded"; exit 1; fi
+
+  latency:
+    # Latency lab (docs/PERF.md): the real Bridge with a slow fake OpenAmika, driven by AmikaSim over a simulated
+    # Watch<->iPhone link with no jitter and seeded loss, so it is not flaky. Fails when time-to-first-voice p50
+    # passes perf/budget.json (+ its stated tolerance) or a turn never plays. Simulated, not measured on devices.
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bridge venv
+        run: |
+          apt-get update -qq && apt-get install -y -qq python3-venv curl > /dev/null
+          python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q -r amika-watch-bridge/requirements.txt
+      - name: Build AmikaSim
+        run: cd AmikaCore && swift build -c release --product AmikaSim
+      - name: Run the lab and check the budget
+        run: |
+          /tmp/venv/bin/python tools/sim_bridge.py --port 8765 > /tmp/lab-bridge.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8765/health > /dev/null && break; sleep 1; done
+          AmikaCore/.build/release/AmikaSim --profile ci --runs 5 --out ci.json
+          AmikaCore/.build/release/AmikaSim --profile ci-lossy --runs 5 --out ci-lossy.json
+          python3 tools/latency_report.py ci.json ci-lossy.json --check perf/budget.json

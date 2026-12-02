@@ -29,6 +29,9 @@ final class WakeCapture: @unchecked Sendable {
     private var stats = SpeechGateStats()
     /// Bumped on start and stop: a snippet still in the gate from an earlier run is dropped, not sent.
     private var generation = 0
+    /// Her own voice plays from this Watch until then (seconds since 1970, tail included): what the mic hears is
+    /// dropped, not collected (review of voice, B1). Under `lock`.
+    private var deafUntil: TimeInterval = 0
 
     /// A snippet that passed the gate, as little-endian PCM16 at `sampleRate`, on the gate queue.
     var onSnippet: (@Sendable (Data) -> Void)?
@@ -42,6 +45,16 @@ final class WakeCapture: @unchecked Sendable {
     }
 
     var isRunning: Bool { engine.isRunning }
+
+    /// Her own voice starts, goes on or has ended: nothing heard before `until` becomes a snippet, and whatever was
+    /// being collected or is still in the gate is dropped.
+    func setDeaf(until: TimeInterval) {
+        lock.withLock {
+            deafUntil = until
+            collector.reset()
+            generation += 1
+        }
+    }
 
     /// Must first be called from a user tap in the foreground (watchOS rule, F-listening-01).
     func start() throws {
@@ -134,8 +147,13 @@ final class WakeCapture: @unchecked Sendable {
         let status = converter.convert(to: converted, error: &error) { _, inputStatus in input.take(inputStatus) }
         guard status != .error, error == nil, let channel = converted.int16ChannelData?[0], converted.frameLength > 0 else { return }
         let samples = Array(UnsafeBufferPointer(start: channel, count: Int(converted.frameLength)))
-        let (snippets, runId) = lock.withLock {
+        let heardAt = Date().timeIntervalSince1970
+        let (snippets, runId): ([[Int16]], Int) = lock.withLock {
             stats.addListening(seconds: Double(samples.count) / Double(sampleRate))
+            if heardAt < deafUntil {
+                collector.reset()  // her own line: never part of a snippet, nor of the pre-roll of the next one
+                return ([], generation)
+            }
             return (collector.feed(samples), generation)
         }
         for snippet in snippets {
@@ -422,6 +440,15 @@ final class AlwaysListeningEngine {
         case .notifyResume(let reason):
             postResumeNotification(reason)
         }
+    }
+
+    /// Her own voice plays from this Watch until `until` (nil: it just ended). The hourly line can hold anyone's
+    /// words (an email subject can be the wake phrase), so while it plays and for a tail after, nothing the mic
+    /// hears, no check result and no wake heard by the iPhone starts a turn (ListeningMachine `.ownVoice`).
+    func ownVoice(until: TimeInterval?, source: OwnVoiceSource) {
+        run(until.map { .ownVoice(until: $0, source: source) } ?? .ownVoiceEnded(source: source))
+        capture.setDeaf(until: core.deafUntil)
+        wipeSnippet()
     }
 
     private func snippetReady(_ data: Data) {
