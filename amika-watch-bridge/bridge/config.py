@@ -106,6 +106,9 @@ class Settings:
     bonjour: bool = True  # advertise _amika._tcp on the LAN (spec 17.5)
     lan_only: bool = True  # refuse clients from public IP addresses (spec 20.1 threat 1)
     backup_dir: Path = field(default_factory=default_backup_dir)
+    # Lite Amika's on-device voice and VAD models, fetched pinned from Hugging Face and served to the iPhone
+    # (bridge/model_files.py). None: not served.
+    model_dir: Path | None = None
     # Pairing by QR (docs/V15_DESIGN.md section 4). Empty name: the PC's host name.
     bridge_name: str = ""
     pairing_ttl_s: int = 300
@@ -240,4 +243,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         bridge_name=(env.get("BRIDGE_NAME") or "").strip()[:64],
         pairing_ttl_s=pairing_ttl,
         tailscale_url=tailscale or None,
+        model_dir=Path(env["MODEL_DIR"].strip()).expanduser() if (env.get("MODEL_DIR") or "").strip()
+        else Path(__file__).resolve().parent.parent / "models",
     )
