@@ -110,6 +110,11 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     case wakeFalse = "wake_false"
     /// A read-only tool question ("What's my PC doing?"): the user marks her answer real or invented.
     case mcpRead = "mcp_read"
+    // Alive Amika (D-27, AliveLab.swift): 10 s of her talking with lip-sync on each device.
+    case aliveFrameWatch = "alive_frame_watch"
+    case aliveCPUWatch = "alive_cpu_watch"
+    case aliveFramePhone = "alive_frame_phone"
+    case aliveCPUPhone = "alive_cpu_phone"
 
     public var title: String {
         switch self {
@@ -136,13 +141,15 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .wakeWordTest: "Wake word: 20 tries"
         case .wakeFalse: "Wake word: false wakes"
         case .mcpRead: "Ask her: What's my PC doing?"
+        case .aliveFrameWatch, .aliveFramePhone: "Alive Amika: frame interval"
+        case .aliveCPUWatch, .aliveCPUPhone: "Alive Amika: CPU"
         }
     }
 
     /// Where the check is run (where its numbers are taken).
     public var device: LabDevice {
         switch self {
-        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead: .phone
+        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .aliveFramePhone, .aliveCPUPhone: .phone
         default: .watch
         }
     }
@@ -152,7 +159,7 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .speaker, .haptics, .wakeWordTest, .wakeFalse, .mcpRead: .count
         case .micLevel: .dbfs
         case .batteryWatch, .batteryPhone: .pctPerHour
-        case .batteryWatchExtra4h, .batteryPhoneExtra4h, .batteryWatch8h: .pct
+        case .batteryWatchExtra4h, .batteryPhoneExtra4h, .batteryWatch8h, .aliveCPUWatch, .aliveCPUPhone: .pct
         default: .ms
         }
     }
@@ -177,6 +184,8 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .wakeFalse: "Tap She woke by mistake whenever she wakes without the wake word."
         case .mcpRead:
             "Ask her \"What's my PC doing?\" (a read-only tool question). Read her answer, then mark it Real if it matches your PC, Invented if not."
+        case .aliveFrameWatch, .aliveCPUWatch, .aliveFramePhone, .aliveCPUPhone:
+            "Tap Run. Amika talks for 10 s with lip-sync on a test sound (muted). Timed: the gap between frames, and the app's CPU."
         }
     }
 

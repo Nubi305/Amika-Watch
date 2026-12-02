@@ -1,0 +1,544 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// D-27: Amika is fully alive. AliveDirector (blink, breath, sway, gaze, emotion, calm stills), LipSync (mouth from her
+// voice, measured on synthesized vowels), AliveManifest (the art manifest, art/MANIFEST.md).
+
+@Suite("AliveDirector")
+struct AliveDirectorTests {
+    @Test func blinksComeAtNaturalIntervalsSometimesDouble() {
+        var schedule = BlinkSchedule(seed: 42, start: 0)
+        let starts = schedule.blinks(from: 0, to: 3_600)
+        var gaps: [Double] = []
+        var doubles = 0
+        for (a, b) in zip(starts, starts.dropFirst()) {
+            let gap = b - a
+            if abs(gap - (BlinkSchedule.duration + BlinkSchedule.doubleGap)) < 1e-9 {
+                doubles += 1
+            } else {
+                gaps.append(gap)
+            }
+        }
+        #expect(gaps.allSatisfy { $0 >= 2 - 1e-9 && $0 <= 6 + 1e-9 })
+        let mean = gaps.reduce(0, +) / Double(gaps.count)
+        #expect(mean > 2.8 && mean < 4.2, "mean blink gap \(mean)")
+        let doubleShare = Double(doubles) / Double(starts.count - doubles)
+        #expect(doubleShare > 0.1 && doubleShare < 0.25, "double share \(doubleShare)")
+        // Not a metronome: the gaps spread across the range.
+        #expect(gaps.contains { $0 < 2.6 } && gaps.contains { $0 > 4.5 })
+    }
+
+    @Test func blinkTimingIsReproducibleFromTheSeed() {
+        var a = BlinkSchedule(seed: 7, start: 100)
+        var b = BlinkSchedule(seed: 7, start: 100)
+        var c = BlinkSchedule(seed: 8, start: 100)
+        let first = a.blinks(from: 100, to: 200)
+        #expect(first == b.blinks(from: 100, to: 200))
+        #expect(first != c.blinks(from: 100, to: 200))
+    }
+
+    @Test func oneBlinkClosesFullyAndReopens() {
+        var schedule = BlinkSchedule(seed: 3, start: 0)
+        let start = schedule.blinks(from: 0, to: 10)[0]
+        #expect(schedule.openness(at: start - 0.01) == 1)
+        #expect(schedule.openness(at: start + 0.03) > 0 && schedule.openness(at: start + 0.03) < 1)
+        #expect(schedule.openness(at: start + BlinkSchedule.closing + 0.02) == 0)
+        #expect(schedule.openness(at: start + BlinkSchedule.duration + 0.001) == 1)
+    }
+
+    @Test func idleFramesBlinkBreatheAndSway() {
+        var director = AliveDirector(seed: 1, start: 0)
+        var closed = 0, half = 0
+        var scales: [Double] = [], sways: [Double] = []
+        for i in 0..<(60 * 30) {
+            let f = director.frame(at: Double(i) / 30, state: .idle)
+            if f.eyes == .closed { closed += 1 }
+            if f.eyes == .half { half += 1 }
+            scales.append(f.scale)
+            sways.append(f.swayDegrees)
+            #expect(!f.still)
+        }
+        #expect(closed > 0 && half > 0, "she blinked")
+        #expect(scales.min()! >= 1 - 1e-9 && scales.max()! <= 1.03 + 1e-9)
+        #expect(scales.max()! > 1.029, "full breath reached")
+        #expect(sways.map(abs).max()! <= AliveDirector.swayAmplitude + 1e-9)
+        #expect(sways.max()! > 0.3 && sways.min()! < -0.3, "she sways both ways")
+    }
+
+    @Test func breathIsAFourSecondCycle() {
+        var director = AliveDirector(seed: 1, start: 0)
+        let a = director.frame(at: 10, state: .idle).scale
+        let b = director.frame(at: 14, state: .idle).scale
+        let mid = director.frame(at: 12, state: .idle).scale
+        #expect(abs(a - b) < 1e-9)
+        #expect(abs(mid - a) > 0.02)
+    }
+
+    @Test func neverBlinksWhileAnEmotionHoldsTheEyesClosed() {
+        for state in [PetState.happy, .sleeping] {
+            var director = AliveDirector(seed: 5, start: 0)
+            for i in 0..<(30 * 30) {
+                let f = director.frame(at: Double(i) / 30, state: state)
+                #expect(f.eyes == (state == .happy ? .happyClosed : .closed))
+                #expect(f.eyeOpenness == 0)
+            }
+        }
+        #expect(AliveDirector.eyesClosedFor(.happy) && AliveDirector.eyesClosedFor(.sleeping))
+        #expect(!AliveDirector.eyesClosedFor(.idle))
+    }
+
+    @Test func gazeUpWhileThinkingAtYouWhileListening() {
+        var director = AliveDirector(seed: 9, start: 0)
+        for i in 0..<300 {
+            let t = Double(i) / 30
+            let thinking = director.frame(at: t, state: .thinking)
+            #expect(thinking.gazeY <= -0.6)
+            #expect(thinking.eyes == .lookUp || thinking.eyes == .half || thinking.eyes == .closed)
+        }
+        for i in 300..<600 {
+            let listening = director.frame(at: Double(i) / 30, state: .listening)
+            #expect(listening.gazeX == 0 && listening.gazeY == 0)
+        }
+        var idleDirector = AliveDirector(seed: 9, start: 0)
+        var looks = Set<String>()
+        for i in 0..<(60 * 20) {
+            let f = idleDirector.frame(at: Double(i) / 20, state: .idle)
+            #expect(abs(f.gazeX) <= 0.45 + 1e-9 && f.gazeY >= -0.2 - 1e-9 && f.gazeY <= 0.25 + 1e-9)
+            looks.insert(String(format: "%.2f,%.2f", f.gazeX, f.gazeY))
+        }
+        #expect(looks.count > 5, "idle glances move")
+    }
+
+    @Test func emotionChangesCrossFade() {
+        var director = AliveDirector(seed: 2, start: 0)
+        _ = director.frame(at: 1, state: .idle)
+        let start = director.frame(at: 2, state: .happy)
+        #expect(start.fromState == .idle && start.transition == 0)
+        let mid = director.frame(at: 2.1, state: .happy)
+        #expect(mid.transition > 0.3 && mid.transition < 0.5 && mid.fromState == .idle)
+        let done = director.frame(at: 2.3, state: .happy)
+        #expect(done.transition == 1 && done.fromState == nil)
+        #expect(done.mouth == .smile && done.eyes == .happyClosed)
+        // Brows follow the emotion (sad: worried; working: focused).
+        #expect(director.frame(at: 5, state: .sad).brows == .worried)
+        #expect(director.frame(at: 6, state: .working).brows == .focused)
+    }
+
+    @Test func noBlinkInTheFirstHalfOfAnEmotionChange() {
+        // Find a blink, then change state exactly then: the eyes stay at rest.
+        var probe = BlinkSchedule(seed: 11, start: 0)
+        let blink = probe.blinks(from: 1, to: 20)[0]
+        var director = AliveDirector(seed: 11, start: 0)
+        _ = director.frame(at: blink - 0.5, state: .idle)
+        let f = director.frame(at: blink + 0.07, state: .listening)
+        #expect(f.eyeOpenness == 1 && f.eyes == .surprised)
+    }
+
+    @Test func calmConditionsGiveStills() {
+        for conditions in [AliveConditions(reduceMotion: true), AliveConditions(luminanceReduced: true), AliveConditions(lowPower: true)] {
+            var director = AliveDirector(seed: 4, start: 0)
+            let frames = (0..<200).map { director.frame(at: Double($0) / 20, state: .idle, conditions: conditions) }
+            #expect(Set(frames.map { "\($0)" }).count == 1, "\(conditions) is a still")
+            #expect(frames[0].still && frames[0].scale == 1 && frames[0].swayDegrees == 0 && frames[0].eyeOpenness == 1)
+        }
+        // Sleeping never moves (quiet hours), even with full motion allowed.
+        var director = AliveDirector(seed: 4, start: 0)
+        let sleeping = (0..<100).map { director.frame(at: Double($0) / 10, state: .sleeping) }
+        #expect(Set(sleeping.map { "\($0)" }).count == 1)
+    }
+
+    @Test func lowPowerStillLipSyncsButReduceMotionDoesNot() {
+        var director = AliveDirector(seed: 4, start: 0)
+        let speech = MouthShape(mouth: .o, open: 0.7)
+        let low = director.frame(at: 1, state: .talking, speech: speech, conditions: AliveConditions(lowPower: true))
+        #expect(low.mouth == .o && low.mouthOpen == 0.7 && low.scale == 1)
+        let reduce = director.frame(at: 1, state: .talking, speech: speech, conditions: AliveConditions(reduceMotion: true))
+        #expect(reduce.mouth == .a && reduce.mouthOpen == 0.4 && reduce.still)
+    }
+
+    @Test func talkingFollowsHerVoiceElseAGentleFlap() {
+        var director = AliveDirector(seed: 4, start: 0)
+        let voiced = director.frame(at: 3, state: .talking, speech: MouthShape(mouth: .i, open: 0.4))
+        #expect(voiced.mouth == .i && voiced.mouthOpen == 0.4)
+        let opens = (0..<30).map { director.frame(at: 3 + Double($0) / 30, state: .talking).mouthOpen }
+        #expect(opens.min()! < 0.3 && opens.max()! > 0.6)
+        let silent = director.frame(at: 3, state: .talking, speech: .closed)
+        #expect(silent.mouth == .closed && silent.mouthOpen == 0)
+    }
+
+    @Test func frameRatePlan() {
+        #expect(AliveDirector.frameInterval(state: .idle, speaking: false, conditions: AliveConditions()) == 1.0 / 20)
+        #expect(AliveDirector.frameInterval(state: .talking, speaking: true, conditions: AliveConditions()) == 1.0 / 30)
+        #expect(AliveDirector.frameInterval(state: .idle, speaking: false, conditions: AliveConditions(reduceMotion: true)) == nil)
+        #expect(AliveDirector.frameInterval(state: .idle, speaking: false, conditions: AliveConditions(luminanceReduced: true)) == nil)
+        #expect(AliveDirector.frameInterval(state: .idle, speaking: false, conditions: AliveConditions(lowPower: true)) == nil)
+        #expect(AliveDirector.frameInterval(state: .talking, speaking: true, conditions: AliveConditions(lowPower: true)) == 1.0 / 15)
+        #expect(AliveDirector.frameInterval(state: .sleeping, speaking: false, conditions: AliveConditions()) == nil)
+    }
+
+    @Test func everyStateHasAStillThatMatchesItsLook() {
+        for state in PetState.allCases {
+            let s = AliveDirector.still(state)
+            #expect(s.still && s.state == state)
+            #expect(s.blush == PetLook.of(state).blush)
+        }
+        #expect(AliveDirector.still(.thinking).eyes == .lookUp)
+        #expect(AliveDirector.still(.sad).mouth == .frown)
+        #expect(AliveDirector.still(.listening).mouth == .o)
+    }
+}
+
+// MARK: - lip-sync
+
+/// Source-filter vowel synthesis: a glottal pulse train through three formant resonators, 24 kHz PCM16.
+enum VowelSynth {
+    static let rate = 24_000.0
+
+    static func formants(_ vowel: AliveMouth) -> (Double, Double, Double) {
+        switch vowel {
+        case .a: (850, 1_400, 2_900)
+        case .i: (320, 2_800, 3_400)
+        case .u: (380, 1_550, 2_800)
+        case .e: (560, 2_350, 3_000)
+        case .o: (560, 950, 2_800)
+        default: (500, 1_500, 2_500)
+        }
+    }
+
+    static func vowel(_ vowel: AliveMouth, f0: Double, seconds: Double, rmsDB: Double = -20, formantScale: Double = 1) -> [Double] {
+        let n = Int(rate * seconds)
+        // Glottal source: a smoothed pulse once per period, with a little jitter-free vibrato.
+        var source = [Double](repeating: 0, count: n)
+        var phase = 0.0
+        for i in 0..<n {
+            let f = f0 * (1 + 0.01 * sin(2 * .pi * 5 * Double(i) / rate))
+            phase += f / rate
+            if phase >= 1 { phase -= 1 }
+            // Rosenberg-like pulse: open phase 60%.
+            source[i] = phase < 0.6 ? sin(.pi * phase / 0.6) * sin(.pi * phase / 0.6) : 0
+        }
+        // Differentiate (lip radiation) and filter through the formants.
+        var y = [Double](repeating: 0, count: n)
+        for i in 1..<n { y[i] = source[i] - source[i - 1] }
+        let (f1, f2, f3) = formants(vowel)
+        for (f, bw) in [(f1 * formantScale, 90.0), (f2 * formantScale, 110.0), (f3 * formantScale, 150.0)] {
+            y = resonate(y, f: f, bw: bw)
+        }
+        let rms = sqrt(y.map { $0 * $0 }.reduce(0, +) / Double(n))
+        let gain = pow(10, rmsDB / 20) / max(rms, 1e-12)
+        return y.map { $0 * gain }
+    }
+
+    static func resonate(_ x: [Double], f: Double, bw: Double) -> [Double] {
+        let r = exp(-.pi * bw / rate)
+        let c = 2 * r * cos(2 * .pi * f / rate)
+        let d = -r * r
+        let g = 1 - c - d
+        var y = [Double](repeating: 0, count: x.count)
+        for i in 0..<x.count {
+            y[i] = g * x[i] + c * (i > 0 ? y[i - 1] : 0) + d * (i > 1 ? y[i - 2] : 0)
+        }
+        return y
+    }
+
+    static func pcm(_ x: [Double]) -> [Int16] {
+        x.map { Int16(max(-32_767, min(32_767, ($0 * 32_767).rounded()))) }
+    }
+
+    static func silence(_ seconds: Double) -> [Double] { [Double](repeating: 0, count: Int(rate * seconds)) }
+}
+
+@Suite("LipSync")
+struct LipSyncTests {
+    func track(_ samples: [Int16], chunk: Int? = nil) -> MouthTrack {
+        var t = MouthTrack()
+        if let chunk {
+            var i = 0
+            while i < samples.count {
+                t.append(samples: Array(samples[i..<min(samples.count, i + chunk)]))
+                i += chunk
+            }
+        } else {
+            t.append(samples: samples)
+        }
+        t.finish()
+        return t
+    }
+
+    @Test(arguments: [180.0, 210.0, 240.0])
+    func everyVowelIsRecognised(f0: Double) {
+        for vowel in [AliveMouth.a, .i, .u, .e, .o] {
+            let t = track(VowelSynth.pcm(VowelSynth.vowel(vowel, f0: f0, seconds: 0.5)))
+            // Judge the steady middle, after the vowel hold.
+            let middle = t.keyframes.filter { $0.time > 0.1 && $0.time < 0.4 }
+            let hits = middle.filter { $0.shape.mouth == vowel }.count
+            #expect(Double(hits) / Double(middle.count) > 0.9, "\(vowel) at f0 \(f0): \(hits)/\(middle.count), heard \(Set(middle.map(\.shape.mouth)))")
+        }
+    }
+
+    /// Accuracy over a grid: 5 vowels x pitch 140...300 Hz x formants scaled 0.9 / 1.0 / 1.1 (other speakers), judged
+    /// by the majority shape of the steady part. Measured here: printed, and held at 85% or better.
+    @Test func vowelAccuracyOverPitchAndSpeaker() {
+        var right = 0, total = 0
+        var misses: [String] = []
+        for vowel in [AliveMouth.a, .i, .u, .e, .o] {
+            for f0 in stride(from: 140.0, through: 300, by: 20) {
+                for scale in [0.9, 1.0, 1.1] {
+                    let t = track(VowelSynth.pcm(VowelSynth.vowel(vowel, f0: f0, seconds: 0.4, formantScale: scale)))
+                    let middle = t.keyframes.filter { $0.time > 0.1 && $0.time < 0.3 }.map(\.shape.mouth)
+                    let counts = Dictionary(grouping: middle, by: { $0 }).mapValues(\.count)
+                    let heard = counts.max { $0.value < $1.value }?.key
+                    total += 1
+                    if heard == vowel { right += 1 } else { misses.append("\(vowel)@\(Int(f0))x\(scale)->\(heard?.rawValue ?? "-")") }
+                }
+            }
+        }
+        let accuracy = Double(right) / Double(total)
+        print("LipSync vowel accuracy: \(right)/\(total) (\(Int((accuracy * 100).rounded()))%); misses: \(misses.joined(separator: " "))")
+        #expect(accuracy >= 0.85)
+    }
+
+    @Test func silenceKeepsTheMouthClosed() {
+        let t = track(VowelSynth.pcm(VowelSynth.silence(0.5)))
+        #expect(t.keyframes.allSatisfy { $0.shape == .closed })
+        // Quiet noise below the gate too.
+        var noise = AliveRandom(seed: 1)
+        let quiet = (0..<12_000).map { _ in Int16((noise.unit() - 0.5) * 100) }
+        #expect(track(quiet).keyframes.allSatisfy { $0.shape == .closed })
+    }
+
+    @Test func louderOpensWider() {
+        func steadyOpen(_ db: Double) -> Double {
+            let t = track(VowelSynth.pcm(VowelSynth.vowel(.a, f0: 220, seconds: 0.4, rmsDB: db)))
+            return t.shape(at: 0.3).open
+        }
+        let soft = steadyOpen(-36), mid = steadyOpen(-26), loud = steadyOpen(-16)
+        #expect(soft < mid && mid < loud, "\(soft) \(mid) \(loud)")
+        #expect(loud > 0.85)
+        // Narrow vowels open less than "a" at the same level.
+        let i = track(VowelSynth.pcm(VowelSynth.vowel(.i, f0: 220, seconds: 0.4, rmsDB: -16))).shape(at: 0.3).open
+        #expect(i < loud * 0.6)
+    }
+
+    /// The judge: mouth within 50 ms of the audio. Measured on a vowel that starts and stops at known times.
+    @Test func mouthFollowsTheAudioWithin50ms() {
+        let onset = 0.5, offset = 1.0
+        var samples = VowelSynth.silence(onset)
+        samples += VowelSynth.vowel(.a, f0: 220, seconds: offset - onset)
+        samples += VowelSynth.silence(0.5)
+        let t = track(VowelSynth.pcm(samples))
+        let steady = t.shape(at: 0.8).open
+        // Opening: first time the mouth is at half its steady opening.
+        let opened = stride(from: 0.0, to: 1.5, by: 0.001).first { t.shape(at: $0).open >= steady / 2 }!
+        // Closing: first time after the offset that it is under half.
+        let closed = stride(from: offset - 0.1, to: 1.5, by: 0.001).first { t.shape(at: $0).open < steady / 2 }!
+        let openLag = opened - onset, closeLag = closed - offset
+        #expect(abs(openLag) <= 0.05, "open lag \(Int(openLag * 1000)) ms")
+        #expect(abs(closeLag) <= 0.05, "close lag \(Int(closeLag * 1000)) ms")
+        #expect(t.shape(at: onset - 0.05).open == 0, "no mouth before the sound")
+        #expect(t.shape(at: offset + 0.15) == .closed)
+        print("LipSync alignment: open \(Int((openLag * 1000).rounded())) ms, close \(Int((closeLag * 1000).rounded())) ms")
+    }
+
+    @Test func vowelChangesFollowSpeechWithinTheHold() {
+        var samples = VowelSynth.vowel(.a, f0: 200, seconds: 0.3)
+        samples += VowelSynth.vowel(.i, f0: 200, seconds: 0.3)
+        let t = track(VowelSynth.pcm(samples))
+        #expect(t.shape(at: 0.2).mouth == .a)
+        let switched = t.keyframes.first { $0.time > 0.3 && $0.shape.mouth == .i }!.time
+        #expect(switched - 0.3 <= 0.08, "vowel switch after \(Int((switched - 0.3) * 1000)) ms")
+    }
+
+    @Test func streamingChunksGiveTheSameTrackAsOneBuffer() {
+        let samples = VowelSynth.pcm(VowelSynth.vowel(.o, f0: 180, seconds: 0.4) + VowelSynth.vowel(.e, f0: 180, seconds: 0.4))
+        // 4,800 samples = the 9,600-byte WatchConnectivity chunk (D-16); 333 = an odd size that splits sample pairs.
+        let whole = track(samples)
+        #expect(track(samples, chunk: 4_800) == whole)
+        #expect(track(samples, chunk: 333) == whole)
+        // And through the PCM16 byte path.
+        var bytes = Data()
+        for s in samples { withUnsafeBytes(of: s.littleEndian) { bytes.append(contentsOf: $0) } }
+        var t = MouthTrack()
+        var i = 0
+        while i < bytes.count {
+            t.append(pcm16: bytes.subdata(in: i..<min(bytes.count, i + 9_600)))
+            i += 9_600
+        }
+        t.finish()
+        #expect(t == whole)
+    }
+
+    @Test func lookupIsSafeEverywhere() {
+        let empty = MouthTrack()
+        #expect(empty.shape(at: 0) == .closed && empty.shape(at: -1) == .closed && empty.duration == 0)
+        let t = track(VowelSynth.pcm(VowelSynth.vowel(.a, f0: 220, seconds: 0.3)))
+        #expect(t.shape(at: -5) == .closed)
+        #expect(t.shape(at: 1_000) == .closed)
+        #expect(t.duration > 0.3)
+        // Every shape is a valid value.
+        for ms in stride(from: 0, to: 600, by: 3) {
+            let s = t.shape(at: Double(ms) / 1000)
+            #expect(s.open >= 0 && s.open <= 1)
+            #expect(s.open == 0 ? s.mouth == .closed : s.mouth != .closed)
+        }
+    }
+
+    /// Cost of the analysis, for the report (the Lab measures it on the device). Generous bound: it must run much
+    /// faster than real time even on this container.
+    @Test func analysisIsFasterThanRealTime() {
+        let samples = VowelSynth.pcm(VowelSynth.vowel(.a, f0: 220, seconds: 5))
+        let clock = ContinuousClock()
+        let elapsed = clock.measure { _ = track(samples) }
+        let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+        print("LipSync analysis: \(String(format: "%.1f", seconds * 1000)) ms for 5 s of audio (\(String(format: "%.1f", seconds / 5 * 100))% of real time)")
+        #expect(seconds < 2.5)
+    }
+}
+
+// MARK: - manifest
+
+@Suite("AliveManifest (art/MANIFEST.md)")
+struct AliveManifestTests {
+    static let sample = """
+    {
+      "schema": "amika-alive/1",
+      "kind": "layered",
+      "canvas": {"w": 1024, "h": 1024},
+      "sizes": {"phone": 1024, "w41": 352, "w49": 410},
+      "base": "amika_base",
+      "emotions": {"happy": "amika_base_happy"},
+      "layers": {
+        "eyes": {"variants": {
+          "open": {"image": "amika_eyes_open", "rect": [300, 400, 420, 160]},
+          "closed": {"image": "amika_eyes_closed", "rect": [300, 400, 420, 160]},
+          "lookUp": {"image": "amika_eyes_lookup", "rect": [300, 390, 420, 170]}
+        }},
+        "mouth": {"variants": {
+          "closed": {"image": "amika_mouth_closed", "rect": [440, 640, 140, 90]},
+          "a": {"image": "amika_mouth_a", "rect": [440, 640, 140, 90]},
+          "o": {"image": "amika_mouth_o", "rect": [440, 640, 140, 90]},
+          "smile": {"image": "amika_mouth_smile", "rect": [440, 640, 140, 90]}
+        }},
+        "blush": {"variants": {"on": {"image": "amika_blush", "rect": [280, 560, 460, 80]}}}
+      },
+      "credits": "stand-in",
+      "future_key": {"ignored": true}
+    }
+    """
+
+    func manifest(_ json: String = sample) throws -> AliveManifest { try AliveManifest.decode(Data(json.utf8)) }
+
+    @Test func decodesTheAgreedSchema() throws {
+        let m = try manifest()
+        #expect(m.kind == .layered && m.canvas.w == 1024 && m.base == "amika_base" && m.credits == "stand-in")
+        #expect(m.baseImage(for: .happy) == "amika_base_happy")
+        #expect(m.baseImage(for: .sad) == "amika_base")
+    }
+
+    @Test func rejectsWhatItCannotDraw() {
+        #expect(throws: AliveManifest.Problem.notJSON) { try manifest("nope") }
+        #expect(throws: AliveManifest.Problem.unknownSchema("amika-alive/2")) {
+            try manifest(Self.sample.replacingOccurrences(of: "amika-alive/1", with: "amika-alive/2"))
+        }
+        #expect(throws: AliveManifest.Problem.missing("eyes.open/closed")) {
+            try manifest(Self.sample.replacingOccurrences(of: "\"closed\": {\"image\": \"amika_eyes_closed\"", with: "\"shut\": {\"image\": \"amika_eyes_closed\""))
+        }
+        #expect(throws: AliveManifest.Problem.missing("mouth.closed/a")) {
+            try manifest(Self.sample.replacingOccurrences(of: "\"a\": {", with: "\"aa\": {"))
+        }
+        #expect(throws: AliveManifest.Problem.badRect("blush.on")) {
+            try manifest(Self.sample.replacingOccurrences(of: "[280, 560, 460, 80]", with: "[900, 560, 460, 80]"))
+        }
+        #expect(throws: AliveManifest.Problem.missing("frames")) {
+            try manifest(Self.sample.replacingOccurrences(of: "\"kind\": \"layered\"", with: "\"kind\": \"frames\""))
+        }
+    }
+
+    @Test func variantsFallBackAsAgreed() throws {
+        let m = try manifest()
+        #expect(m.eyes(.half)?.image == "amika_eyes_closed")
+        #expect(m.eyes(.happyClosed)?.image == "amika_eyes_closed")
+        #expect(m.eyes(.surprised)?.image == "amika_eyes_open")
+        #expect(m.eyes(.lookUp)?.image == "amika_eyes_lookup")
+        #expect(m.mouth(.u)?.image == "amika_mouth_o")
+        #expect(m.mouth(.i)?.image == "amika_mouth_a")
+        #expect(m.mouth(.frown)?.image == "amika_mouth_closed")
+        #expect(m.brows(.worried) == nil && m.brows(.none) == nil)
+        #expect(m.blush(true)?.image == "amika_blush" && m.blush(false) == nil)
+    }
+
+    @Test func picksTheSizeSet() throws {
+        let m = try manifest()
+        #expect(m.sizeSuffix(forPixels: 300) == "w41")
+        #expect(m.sizeSuffix(forPixels: 400) == "w49")
+        #expect(m.sizeSuffix(forPixels: 900) == "phone")
+        #expect(m.sizeSuffix(forPixels: 3000) == "phone")
+        #expect(AliveManifest.asset("amika_base", suffix: "w41") == "amika_base_w41")
+        #expect(AliveManifest.asset("amika_base", suffix: nil) == "amika_base")
+    }
+
+    @Test func patchesFollowTheDirectorFrame() throws {
+        let m = try manifest()
+        var frame = AliveDirector.still(.idle)
+        #expect(m.patches(for: frame).map(\.image) == ["amika_eyes_open", "amika_mouth_smile", "amika_blush"])
+        frame.eyes = .closed
+        frame.mouth = .o
+        frame.blush = false
+        #expect(m.patches(for: frame).map(\.image) == ["amika_eyes_closed", "amika_mouth_o"])
+    }
+
+    @Test func framesRouteFindsTheNearestFrame() throws {
+        let json = """
+        {"schema": "amika-alive/1", "kind": "frames", "canvas": {"w": 512, "h": 512}, "base": "f0",
+         "frames": [
+           {"image": "f0", "eyes": "open", "mouth": "closed", "emotion": "idle"},
+           {"image": "f1", "eyes": "closed", "mouth": "closed", "emotion": "idle"},
+           {"image": "f2", "eyes": "open", "mouth": "a", "emotion": "talking"},
+           {"image": "f3", "eyes": "happyClosed", "mouth": "smile", "emotion": "happy"}
+         ]}
+        """
+        let m = try manifest(json)
+        var frame = AliveDirector.still(.idle)
+        frame.mouth = .closed
+        #expect(m.nearestFrame(to: frame)?.image == "f0")
+        frame.eyes = .closed
+        #expect(m.nearestFrame(to: frame)?.image == "f1")
+        #expect(m.nearestFrame(to: AliveDirector.still(.talking))?.image == "f2")
+        #expect(m.nearestFrame(to: AliveDirector.still(.happy))?.image == "f3")
+        #expect(m.patches(for: frame).isEmpty)
+    }
+}
+
+// MARK: - Lab
+
+@Suite("Alive Lab check")
+struct AliveLabTests {
+    @Test func framesBecomeIntervalsAndCPU() {
+        var run = AliveLabRun(device: .watch)
+        for t in [0.0, 0.0333, 0.0334, 0.0667, 0.1667] { run.frame(at: t) }  // 0.0334 is a duplicate of 0.0333
+        #expect(run.frameTimes.count == 4)
+        let ms = run.intervalsMs.map { Int($0.rounded()) }
+        #expect(ms == [33, 33, 100])
+        let results = run.results(cpuSeconds: 1.5, wallSeconds: 10, at: 99)
+        #expect(results.map(\.check) == [.aliveFrameWatch, .aliveCPUWatch])
+        #expect(results[0].status == .info && results[0].samples == 3 && results[0].maxMs.map { Int($0.rounded()) } == 100)
+        #expect(results[1].status == .info && results[1].value == 15 && results[1].unit == .pct)
+        let phone = AliveLabRun(device: .phone).results(cpuSeconds: nil, wallSeconds: 10, at: 1)
+        #expect(phone.map(\.check) == [.aliveFramePhone, .aliveCPUPhone])
+        #expect(phone.allSatisfy { $0.status == .notMeasured })
+        #expect(LabCheck.aliveCPUWatch.device == .watch && LabCheck.aliveFramePhone.device == .phone)
+        #expect(LabCheck.aliveFrameWatch.budget == nil && LabCheck.aliveFrameWatch.unit == .ms)
+    }
+
+    @Test func testVoiceMovesTheMouthThroughTheVowels() {
+        let voice = AliveLabRun.testVoice(seconds: 2.2)
+        #expect(voice.count == Int(2.2 * 24_000) * 2)
+        var track = MouthTrack()
+        track.append(pcm16: voice)
+        track.finish()
+        let shapes = Set(track.keyframes.map(\.shape.mouth))
+        #expect(shapes.isSuperset(of: [.closed, .a, .i, .e, .o]), "\(shapes)")
+        #expect(track.keyframes.contains { $0.shape.open > 0.5 })
+    }
+}

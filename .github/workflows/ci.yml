@@ -53,7 +53,7 @@ jobs:
           set -o pipefail
           mkdir -p build
           xcodebuild test -scheme AmikaPhone -destination "id=$IPHONE" -resultBundlePath build/ios.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -600
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE" | head -600
       - name: watchOS build + UI tests
         if: always()
         run: |
@@ -62,7 +62,7 @@ jobs:
           # Boot first: the first launch on a cold watchOS simulator times out ("Failed to get launch progress").
           xcrun simctl bootstatus "$WATCH" -b
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -400
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE" | head -400
       - name: watchOS design screenshots on Ultra
         if: always()
         run: |

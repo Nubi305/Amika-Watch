@@ -1,0 +1,104 @@
+# Alive Amika (D-27) and the Live2D switch (D-28)
+
+She blinks, breathes, sways, looks around and moves her mouth with her voice, on the Watch and the iPhone. What she
+does each instant is decided in AmikaCore (pure Swift, tested on Linux); the apps only draw it.
+
+| Piece | Where | Tested by |
+|---|---|---|
+| AliveDirector: blink, breath, sway, gaze, emotion crossfade, calm stills, frame rate | `AmikaCore/Sources/AmikaCore/AliveDirector.swift` | `AliveTests.swift` (injected clock and seed) |
+| LipSync: mouth shape from her voice | `AmikaCore/Sources/AmikaCore/LipSync.swift` | `AliveTests.swift` (synthesized vowels and tones) |
+| Art manifest (schema `amika-alive/1`) | `AmikaCore/Sources/AmikaCore/AliveManifest.swift`, `art/MANIFEST.md` | `AliveTests.swift` |
+| Players: drawn face, sprite compositor, voice mouth | `Shared/AliveAvatar.swift` | CI UI test `AliveBlinkUITests` (Watch and iPhone) |
+| Lab check (frame time, CPU) | `AmikaCore/.../AliveLab.swift`, `Shared/AliveLabRunner.swift` | `AliveTests.swift`; numbers come from your devices (docs/LAB.md check 11) |
+| Live2D switch | `AmikaPhone/Pet/Live2DStage.swift`, `AmikaCore/.../Live2DSwitch.swift`, `amika-watch-bridge/bridge/live2d.py` | `Live2DSwitchTests.swift`, `tests/test_live2d.py` |
+
+## What she does
+
+- **Blinks** every 2 to 6 s (more often short gaps), one in six a double blink. A blink takes 200 ms: 60 ms closing,
+  50 ms closed, 90 ms opening. Never while her state already holds the eyes closed (sleeping, happy arcs), and
+  not in the first half of an emotion change.
+- **Breathes**: scale 1.00 to 1.03 and back over 4 s (spec 19.1's "1.0 to 1.03 over 2 s, repeat", read as
+  autoreverse).
+- **Sways**: two slow sines, at most 1.2 degrees, around her chin.
+- **Gaze**: small saccades while idle; up while thinking; at you while listening.
+- **Emotion change**: a 0.25 s crossfade between the two looks.
+- **Mouth**: from her voice (below); without an analysed voice while she talks, a gentle flap.
+- **Calm**: Reduce Motion, Always On (wrist down) and Low Power hold her still. Under Low Power the mouth still
+  follows her voice (it tells you she is speaking); under Reduce Motion it is a still open mouth. Sleeping is
+  always still.
+- **Frame rate**: 20 fps idle, 30 fps while she speaks, 15 fps in Low Power while she speaks, otherwise paused.
+
+## Lip-sync
+
+Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which
+analyses it (`MouthTrack`): downsampled to 12 kHz, a 30 ms window every 10 ms.
+
+- **How open**: the loudness envelope (RMS), shut below -45 dBFS, fully open at -14 dBFS, 12 ms attack, 50 ms
+  release.
+- **Which vowel**: an order-10 LPC spectral envelope at 16 frequencies (250 to 3300 Hz), detrended and matched to
+  the nearest of five vowel templates (a, i, u, e, o); the shown vowel is the majority of the last 5 hops.
+- **When**: the face reads the track at the player node's play position minus the audio output latency, so the
+  mouth moves when the sound leaves the speaker, not when it was decoded.
+
+Measured (synthetic audio, Linux container, `swift test`):
+
+- The mouth opens 3 ms before the sound starts and closes 38 ms after it ends: within the 50 ms target.
+- A vowel change shows within 80 ms.
+- Vowels are right 93% of the time (125 of 135: five vowels, voice pitch 140 to 300 Hz, formants ±10%). Most misses
+  are "a" read as "o" at high pitch.
+- Analysis costs about 0.9% of real time on the container.
+
+**Not measured**: on a real Watch or iPhone; with her real voice; the real `outputLatency` of the Watch speaker or
+AirPods. The 50 ms target is met on synthetic audio only.
+
+## The players
+
+- **Drawn face** (`AliveFace`): what every install has, and what CI tests. AmikaFace with the director's numbers:
+  eye openness, gaze, vowel mouths, breath, sway.
+- **Private art** (`AliveSpritePlayer`): when the git-ignored private asset catalog holds the manifest
+  `amika_alive_manifest` (art/MANIFEST.md) and its base image, the player composites base + eye, brow, mouth and
+  blush patches, scaled to the face's size, and picks the size variant nearest to the screen's pixels (the iPhone
+  Home draws the 1024 px set). No image or description of her art is in this repository (D-008/D-009).
+- **Complications and widgets**: still frames (WidgetKit cannot animate them).
+
+## CI judge: she blinks
+
+`AliveBlinkUITests` (Watch and iPhone) launches with `-AmikaUITest -AmikaPetState idle -AmikaAliveBlinkTest`. In
+that debug mode everything is still except her eyes, which close for 0.6 s of every 1.2 s. Ten screenshots are
+taken 0.37 s apart. The test passes when at least two differ (a blink was seen) and every changed pixel lies in the
+eye region (`AliveBlinkCheck.eyes`). The log line `ALIVE-BLINK` gives the counts.
+
+## Live2D switch (D-28), off by default
+
+iPhone **Settings > Amika > OpenAmika Live2D model**. When on, Home shows OpenAmika's own Live2D model instead of
+the drawn Amika:
+
+1. The iPhone opens a web view (WKWebView) on our own page (`Live2DScheme.pageHTML`).
+2. The page loads OpenAmika's runtime scripts and model files from `amika-live2d://bridge/live2d/...`. A Swift
+   handler fetches them from the Bridge with the API key, so the key never enters web content, and web content can
+   reach only `/live2d/...` (`Live2DScheme.bridgePath`, tested).
+3. The Bridge (`bridge/live2d.py`) proxies them from the user's own OpenAmika install on the same PC
+   (`/api/avatar/models`, `/avatar_models/...`, `/ui/vendor/...`). Helper models are not listed.
+4. Her mouth follows our lip-sync through `amikaMouth(open, form)` (ParamMouthOpenY, ParamMouthForm).
+5. Until the page reports ready, or if OpenAmika is down or has no model, the drawn Amika shows.
+
+### Licenses, and how we comply
+
+- **Her Live2D model** (MekaHime_Amika): personal use only, no redistribution (OpenAmika's THIRD_PARTY_NOTICES.md).
+  We never bundle or commit it. The PC serves it only to the user's own iPhone, with the API key; every Bridge
+  response is `Cache-Control: no-store`; the web view uses a non-persistent data store, so the model is kept in
+  memory only and never written to the iPhone's disk.
+- **Live2D Cubism Core for Web** (`live2dcubismcore.min.js`): under the Live2D Proprietary Software License
+  Agreement; OpenAmika marks the file "Redistributable Code". We do not redistribute it: it is not in this
+  repository or in the app; the iPhone loads the copy the user's own OpenAmika install already has.
+- **pixi-live2d-display** and **PixiJS**: MIT, also loaded from the user's OpenAmika install, not bundled.
+- **Live2D's SDK release license** concerns publishing an app or content built with the Cubism SDK. This app is
+  sideloaded by one person for personal use (spec 1.1) and is not published.
+
+**Not checked**: Live2D's own license pages (live2d.com) could not be read from the build container (its network
+does not reach that host). The terms above are as OpenAmika's notices state them. Read
+https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html and
+https://www.live2d.com/en/sdk/license/ yourself before turning the switch on, and before ever publishing the app.
+
+**Not measured**: the Live2D view has not run on a device or simulator. Whether WebKit's custom scheme serves
+pixi-live2d-display's `fetch`/XHR loads as expected, its frame rate and its CPU cost are not measured.

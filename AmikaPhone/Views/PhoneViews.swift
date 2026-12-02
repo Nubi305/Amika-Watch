@@ -48,7 +48,7 @@ struct HomeView: View {
                 }
                 Stage(art: nil) {
                     VStack(spacing: AmikaSpacing.s) {
-                        AmikaAvatar(state: model.petState, size: 220)
+                        HomeAvatar(state: model.petState, size: 220, client: { try? model.client() })
                         Text("Amika").amikaFont(AmikaType.phoneTitle).foregroundStyle(colors.text)
                     }
                 }
@@ -341,6 +341,13 @@ struct PhoneSettingsView: View {
                     Toggle("Hourly Digest", isOn: $model.settings.hourlyDigest)
                     Toggle("Quiet Hours", isOn: $model.settings.quietHours.enabled)
                     Toggle("Haptics only", isOn: $model.settings.hapticsOnly)
+                }
+                Section {
+                    Live2DToggle()
+                } header: {
+                    Text("Amika")
+                } footer: {
+                    Text("Shows OpenAmika's own Live2D model on Home, loaded from your PC through the Bridge. Off: the drawn Amika.")
                 }
                 Section("Voice") {
                     Toggle("Amika voice", isOn: $model.settings.voice)

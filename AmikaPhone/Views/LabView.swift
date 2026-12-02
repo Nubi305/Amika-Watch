@@ -46,6 +46,11 @@ final class PhoneLab {
 
     func result(_ check: LabCheck) -> LabResult { results[check] ?? .notMeasured(check) }
 
+    /// Alive Amika (D-27): the frame interval and CPU results of a run (Shared/AliveLabRunner.swift).
+    func recordAlive(_ list: [LabResult]) {
+        for result in list { record(result) }
+    }
+
     private func record(_ result: LabResult) {
         guard result.status != .notMeasured else { return }
         if let old = results[result.check], old.measuredAt > result.measuredAt { return }
@@ -289,6 +294,10 @@ struct PhoneLabView: View {
                     Button(lab.mcpAsking ? "Asking..." : "Ask \"\(PhoneLab.mcpQuestion)\"") { Task { await lab.askPC() } }
                         .disabled(lab.mcpAsking)
                 }
+            }
+            Section("Alive Amika") {
+                Text(LabCheck.aliveFramePhone.instruction).font(.footnote)
+                AliveLabRunner(device: .phone, size: 200) { lab.recordAlive($0) }
             }
             Section("iPhone battery") {
                 Text(LabCheck.batteryPhone.instruction).font(.footnote)

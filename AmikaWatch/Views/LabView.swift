@@ -299,6 +299,11 @@ final class WatchLab {
         save()
     }
 
+    /// Alive Amika (D-27): the frame interval and CPU results of a run (Shared/AliveLabRunner.swift).
+    func recordAlive(_ list: [LabResult]) {
+        for result in list { record(result) }
+    }
+
     // MARK: - incoming
 
     func handle(_ wire: LabWire) {
@@ -477,6 +482,8 @@ struct WatchLabCheckView: View {
             } else {
                 Text("No wake-word detector in this build: she cannot wake, so there is nothing to count.").font(.caption2)
             }
+        case .aliveFrameWatch, .aliveCPUWatch:
+            AliveLabRunner(device: .watch, size: 90) { lab.recordAlive($0) }
         default:
             Text("Runs on iPhone").font(.caption2)
         }

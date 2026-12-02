@@ -40,6 +40,8 @@ struct AmikaDrawing: View {
     let state: PetState
     let frame: PetFrame
     var dimmed = false
+    /// Alive runtime (D-27, Shared/AliveAvatar.swift): eye openness, gaze, vowel mouths and sway. nil = PetFrame only.
+    var alive: AliveFrame? = nil
 
     var body: some View {
         GeometryReader { geo in
@@ -47,7 +49,7 @@ struct AmikaDrawing: View {
             let look = PetLook.of(state)
             ZStack {
                 head(look: look, s: s)
-                    .rotationEffect(.degrees(look.headTilt), anchor: UnitPoint(x: 0.5, y: 0.9))
+                    .rotationEffect(.degrees(look.headTilt + (alive?.swayDegrees ?? 0)), anchor: UnitPoint(x: 0.5, y: 0.9))
                     .scaleEffect(frame.scale, anchor: .bottom)
                     .offset(y: frame.bounce * s)
                 extra(look.extra, s: s)
@@ -182,8 +184,10 @@ struct AmikaDrawing: View {
                 }
                 .stroke(AmikaColor.eye, style: line)
             default:
-                let height = Self.eyeHeight(eyes)
-                let lookUp: CGFloat = eyes == .lookUp ? -3 : 0
+                // Alive: a half-closed blink squashes the eye; the gaze moves pupil and shines (thinking looks up).
+                let height = Self.eyeHeight(eyes) * CGFloat(max(0.25, min(1, alive?.eyeOpenness ?? 1)))
+                let lookUp: CGFloat = alive.map { CGFloat($0.gazeY) * 3.5 } ?? (eyes == .lookUp ? -3 : 0)
+                let gazeX: CGFloat = alive.map { CGFloat($0.gazeX) * 2.2 } ?? 0
                 ZStack {
                     // Blue iris, dark pupil, and a lash line on top (her portrait's eyes).
                     UnitShape { p in
@@ -194,7 +198,7 @@ struct AmikaDrawing: View {
                     .fill(AmikaColor.iris)
                     UnitShape { p in
                         for c in centers {
-                            p.addEllipse(in: CGRect(x: c.x - 3.2, y: c.y - height / 2 + 1 + lookUp, width: 6.4, height: height * 0.6))
+                            p.addEllipse(in: CGRect(x: c.x - 3.2 + gazeX, y: c.y - height / 2 + 1 + lookUp, width: 6.4, height: height * 0.6))
                         }
                     }
                     .fill(AmikaColor.eye)
@@ -208,8 +212,8 @@ struct AmikaDrawing: View {
                     // Shines: big upper, small lower. Moved up when she looks up.
                     UnitShape { p in
                         for c in centers {
-                            p.addEllipse(in: CGRect(x: c.x - 4, y: c.y - height / 2 + 2.5 + lookUp, width: 5, height: 5))
-                            p.addEllipse(in: CGRect(x: c.x + 1, y: c.y + height / 2 - 4.5 + lookUp, width: 2, height: 2))
+                            p.addEllipse(in: CGRect(x: c.x - 4 + gazeX, y: c.y - height / 2 + 2.5 + lookUp, width: 5, height: 5))
+                            p.addEllipse(in: CGRect(x: c.x + 1 + gazeX, y: c.y + height / 2 - 4.5 + lookUp, width: 2, height: 2))
                         }
                     }
                     .fill(AmikaColor.eyeShine)
@@ -257,7 +261,15 @@ struct AmikaDrawing: View {
             .fill(AmikaColor.mouth)
         case .open:
             let open = max(0.15, frame.mouthOpen)
-            UnitShape { p in p.addEllipse(in: CGRect(x: 45.5, y: 75 - 4 * open, width: 9, height: 8 * open)) }
+            // Alive lip-sync: the vowel sets the mouth's width, her voice's loudness its height.
+            let width: CGFloat = switch alive?.mouth {
+            case .i?: 12
+            case .e?: 11
+            case .u?: 5.5
+            case .o?: 7
+            default: 9
+            }
+            UnitShape { p in p.addEllipse(in: CGRect(x: 50 - width / 2, y: 75 - 4 * open, width: width, height: 8 * open)) }
                 .fill(AmikaColor.mouth)
         case .flat:
             UnitShape { p in
@@ -440,7 +452,7 @@ struct AmikaPetGallery: View {
     AmikaPetGallery().padding().background(.black)
 }
 
-/// The Watch home's Amika: the private PNG set (git-ignored AmikaWatch/PrivateAssets.xcassets, D-009: amika_idle,
+/// The Watch home's (and iPhone Home's) Amika: the alive layered art when its manifest is present (D-27), else the private PNG set (git-ignored AmikaWatch/PrivateAssets.xcassets, D-009: amika_idle,
 /// _listening, _thinking, _talking, _happy, _alert, _blink) when it has the art for this state, otherwise the
 /// code-drawn AmikaFace. CI has no catalog, so CI tests the fallback. Same accessibility either way.
 struct AmikaAvatar: View {
@@ -451,7 +463,10 @@ struct AmikaAvatar: View {
     @Environment(\.isLuminanceReduced) private var luminanceReduced
 
     var body: some View {
-        if let first = state.pngAsset, AmikaArt.has(first) {
+        if let manifest = AliveArt.manifest {
+            // Alive (D-27): the layered private art from its manifest, blinking, breathing and lip-syncing.
+            AliveSpritePlayer(state: state, size: size, manifest: manifest)
+        } else if let first = state.pngAsset, AmikaArt.has(first) {
             let still = reduceMotion || luminanceReduced
             // 20 fps so the 120 ms blink and 300 ms flap land on frames (AmikaCore PetState.pngFrame).
             TimelineView(.animation(minimumInterval: 0.05, paused: still)) { context in
@@ -470,7 +485,8 @@ struct AmikaAvatar: View {
             .accessibilityAddTraits(.isImage)
             .accessibilityIdentifier("amikaFace")
         } else {
-            AmikaFace(state: state, size: size)
+            // No private art (CI, a fresh checkout): the drawn face, alive.
+            AliveFace(state: state, size: size)
         }
     }
 }
