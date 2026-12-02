@@ -1,0 +1,156 @@
+# Changelog
+
+Versions follow semantic versioning. The apps and the Bridge are all at 0.1.0; nothing has been released yet.
+Everything below landed on 2026-12-02. Unless a line says so, nothing here has run on a real Watch, iPhone or
+OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_ISSUES.md).
+
+## Unreleased (v1.5)
+
+### Privacy and settings
+- The Bridge refuses to start when the Look route would use an Ollama cloud model or a remote Ollama, like mail
+  sorting already did (`VISION_MODEL`, `OLLAMA_BASE_URL`).
+- The Watch keeps at most 120 characters of each message snippet (spec 16.6); the iPhone keeps up to 200.
+- The iPhone sends your settings to the Bridge after each change and when the Bridge comes back, one request at a
+  time, so quiet hours and the Health Context switch reach it. Not measured on a device.
+
+### Approvals and helper jobs
+- When OpenAmika wants to run a tool, a card appears on the Watch: hold it 0.8 s to approve, tap × to deny.
+- Nothing runs without your decision; an approval with no decision stays pending.
+- A decision that did not reach the Bridge comes back on the Watch, so you can decide again.
+- The iPhone's Sparks board shows helper jobs as Running, Waiting for you, Done and Failed, with Stop and answers.
+- The complication counts the approvals that wait for you.
+
+### Pairing
+- Pair the iPhone by scanning a QR code from the PC (`/pair`, or `python main.py --pair`). The API key is never in it.
+- The iPhone finds the Bridge on your Wi-Fi with Bonjour; typing the address and key still works.
+- Picking a Bridge on another host no longer sends it your old key.
+- Optional Face ID lock for the iPhone app, with one prompt per lock.
+- A Demo Mode banner when no Bridge is set.
+
+### Watch interaction
+- Three ways to talk: Hold to Talk (the default), Tap to Talk and Voice Chat. Tap to interrupt her in Voice Chat.
+- Quick Idea: dictate an idea on the Watch. It waits while offline and is kept 30 days on the Bridge.
+- Send to Phone: her answer goes to iPhone Chat, the clipboard and a notification.
+- Long answers scroll with the Digital Crown. The Watch can show text as it streams in; today the whole reply
+  arrives at once (streaming is in progress).
+- Shortcuts actions: Talk to Amika and Save a Quick Idea. Whether Siri reaches them on a free Apple ID is not measured.
+- Say "Amika, look" to start a Look. A Look asked during Talk waits for Talk to end.
+- Talk does not start in Water Lock or below 5% battery, and the Watch says why.
+
+### Always Listening ("Hey Amika")
+- An opt-in switch, off by default, behind a consent screen.
+- The Watch notices speech and sends a short snippet to the iPhone, which checks the phrase on the device.
+- Nothing is stored or logged; only counters are kept.
+- Listening pauses below a battery floor and in Low Power Mode, and after an interruption it asks for a tap.
+
+### Lite Amika
+- When the PC is asleep or out of reach, a labelled "lite" Amika answers from Apple's on-device model.
+- It runs only on iPhones that support it; elsewhere you get the old offline message.
+- Lite turns join the chat history once the Bridge answers again.
+- Settings > Lite Amika > Delete Lite Data clears what lite keeps on the iPhone.
+
+### Hourly
+- At :00 the Watch taps and shows the time and your digest line; tap it to hear the line.
+- When the Watch is charging or away, the iPhone books the hours itself.
+- Snooze 1h and Mute Today on either device silence both.
+- The Bridge can render the hourly line as a sound (`/hourly/clip`). Until a voice is plugged in, it is a chime, which
+  the apps ignore.
+- An old digest is never read out as fresh.
+
+### Amika Pet
+- A code-drawn Amika with a look for each state: idle, listening, thinking, talking, working, waiting for you, happy,
+  sad, asleep in quiet hours, and listening for "Hey Amika".
+- She is on the Watch home, the complication (four families), iPhone widgets and the Live Activity.
+- She stays still under Reduce Motion.
+
+### Design
+- Colours checked for contrast in every theme; iPhone themes pink, dark and light.
+- Loading, empty and error states for the Digest and Home screens. An error never shows "All caught up".
+- Apple's accessibility audit runs on every Watch and iPhone screen in CI.
+
+### Amika Lab
+- Watch and iPhone screens that measure your own devices: latency per step, battery, speaker, mic, haptics, wake
+  word. A check reads "not measured" until you run it.
+- Send the report to the Bridge (kept 90 days) or export it as markdown.
+
+### Art tools
+- `art/generate.py` makes a portrait on your machine from a private reference, with pinned free models. No image is
+  committed.
+
+### Installer
+- One command sets up the Bridge: `install.ps1` on Windows, `install.sh` on Mac and Linux.
+- It makes a fresh API key, starts the Bridge at login, adds a Windows firewall rule for private networks only (if
+  you say yes), and prints the pairing code.
+- Uninstall scripts; `--upgrade` backs up first.
+- `resideload.sh` rebuilds and reinstalls the apps with a free Apple ID and prints when they expire.
+- The Bridge now starts on Windows (pinned time zone data).
+
+### Security
+- Oversized requests are refused before the key is even checked.
+- Requests from web pages are refused; the Bridge has no CORS (D-30).
+- Mail that reads like instructions to the AI is marked "Suspicious instructions in message - ignored" and never
+  shown to the model.
+- A forwarded request can no longer pass as a local one.
+- Packages with known vulnerabilities were updated. Bandit and pip-audit run in CI.
+
+### Decisions, docs and tools
+- Decisions D-26 to D-38: she speaks at :00, fully alive, our own Amika on the iPhone, Delete All includes backups,
+  no CORS, a crisis card, her voice on the PC, Tailscale away from home, calendars from the iPhone, weather from
+  Open-Meteo, Home Assistant only with your Yes.
+- `docs/REUSE.md`: which free open-source projects Amika can use, with their licences.
+- Independent reviews of each piece in `docs/reviews/`.
+- `amika-ci` reads a CI run in seconds. macOS jobs run only when a branch touches what they test.
+
+### In progress (on other branches, not in this one)
+- Alerts while the app is closed (Bark, encrypted), scheduled tasks, Amika speaking first.
+- Heart and rituals: breathing, morning greeting, bedtime; HealthKit on the Watch.
+- Our Story: a private nightly journal.
+- Voice at :00, streaming replies, a spoken talk loop in CI, and a latency lab.
+- Alive art and alive runtime: blinks, breathing, emotions and lip-sync.
+- Crisis care, context (calendar, weather, home) and Amika Studio on the PC.
+- Delete All of backups (D-29); the iPhone and Watch side of Delete All; installer and CI follow-ups.
+
+## v1 milestones (2026-12-02)
+
+### M6/M7: Bridge operations
+- Settings go from the iPhone to the Watch. The Bridge keeps its own copy (`/settings`); the iPhone does not send it
+  yet.
+- Health Context is opt-in. The Bridge keeps only the latest value, in memory, and never logs it.
+- Delete All on the Bridge (`DELETE /data`, confirmed with the word DELETE), including OpenAmika's memory in live mode.
+  It leaves no deleted text in `bridge.db` or its write-ahead log, unless a backup holds the file open.
+- A daily purge at 03:00 (and at start), and a reminder when the newest backup is over 7 days old.
+- `backup.sh` and `backup.bat` with a consistent copy of `bridge.db`.
+- Feedback ("she said X, should say Y"), kept 30 days.
+- A new API key applies within seconds, without a restart. Public IP addresses are refused.
+- Bonjour so the iPhone can find the Bridge. A `/debug` page with times, counts and statuses only.
+
+### M5: Mail triage
+- Gmail and Outlook, read on your PC with tokens encrypted in `bridge.db`. The iPhone never holds them.
+- Rules first (you replied last, newsletters, muted senders, invites), then a free local Ollama model.
+- Mute, snooze and done; replies go to the address you saw, only with your confirmation.
+- When an account can't be read, she says so instead of "All caught up".
+
+### M4: Live OpenAmika
+- The Bridge talks to OpenAmika's brain, speech to text and voice on the same PC (`OPENAMIKA_MODE=live`).
+- Her emotion drives the avatar. Her voice is converted for the Watch.
+- Chat history: every turn, at most 500 lines. Tested against fakes only.
+
+### M3: Complication and hourly logic
+- Complication entries for the next 24 hours, never showing an old digest as fresh.
+- The hourly plan with quiet hours, Snooze and Mute, correct across daylight-saving changes.
+- Onboarding steps, Demo Mode, sideload expiry warning, clock drift warning and the error message table (logic).
+- The iPhone checks the Bridge every 5 minutes and tells the Watch when it or OpenAmika is down.
+
+### M2: The apps on the mock Bridge
+- AmikaCore, the shared Swift logic, with its tests and shared contract files.
+- The Watch and iPhone apps: Talk, Digest, Look and Settings over WatchConnectivity.
+- Look with two vision routes: a local Ollama model or OpenAmika's camera service. The photo stays in memory.
+- `/audio` for spoken turns.
+- CI: Bridge tests on Ubuntu; Swift tests, app builds and UI tests on macOS. The first green macOS run came here.
+
+### M1: Bridge skeleton
+- API key check, a 10-minute block after 10 wrong keys in a minute, and logs without personal data.
+- Mock talk, digest, reply and Look. When OpenAmika is down, a fallback answer.
+
+### M0: OpenAmika discovery
+- OpenAmika's real interfaces, read from its source at a pinned commit: `docs/OPENAMIKA_API.md`.

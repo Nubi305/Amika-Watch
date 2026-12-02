@@ -3,9 +3,11 @@
 The PC side of Amika Watch: the iPhone talks to it over HTTP, and it talks to OpenAmika on the same PC.
 Spec: `../AMIKA_WATCH_SPEC.md` (sections 5.2 and 25). OpenAmika's real API: `../docs/OPENAMIKA_API.md`.
 
-**Status: M1, plus both vision routes, M5 message triage and the live OpenAmika client (M4, tested against fakes
-only).** By default it serves mock data: canned replies with a short tone as her voice and a made-up digest;
-`OPENAMIKA_MODE=live` talks to the real OpenAmika (below).
+**Status: M1-M7 routes are built and tested against fakes only (never against a real OpenAmika or a real mailbox
+in CI): talk, vision, message triage, settings, health context, avatar state, feedback, Delete All, pairing,
+approvals, helper jobs, Quick Ideas and the hourly; `../docs/KNOWN_ISSUES.md` lists what is missing.** By default it
+serves mock data: canned replies with a short tone as her voice and a made-up digest; `OPENAMIKA_MODE=live` talks to
+the real OpenAmika (below).
 Vision can be mock or real (see below). Messages can be mock or your real Gmail/Outlook (`DIGEST_MODE`, see below).
 Auth, rate limiting, no-PII logs, the OpenAmika-down fallback and photo wiping are real.
 

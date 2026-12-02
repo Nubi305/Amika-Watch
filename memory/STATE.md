@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T03:46:07.954Z"
+updated: "2026-12-02T16:12:30.219Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 760 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 1,160 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: M2 code complete. Tested here: AmikaCore 71 swift tests, Bridge 70 pytest (incl. /audio, both vision routes). App targets written, parse and view models type-check, NOT compiled (no Xcode). main = 753e18a (last fully tested); branch ahead with app code.
+- **Last step**: Lead at 87c65c9: talkloop merged (D-48). Spec audit in docs/SPEC_STATUS.md; lead fixes (vision cloud refusal, Watch snippet 120, BridgeSettingsSync, privacySensitive names, plist duplicates, clips out of backups) pushed. Decisions D-39..D-48 recorded (D-46 audit filter for the 'partially unsupported' false positive; D-47 16 kHz uploads). Round 2 reviews published in docs/reviews; fixes sent to perf, heart, alerts, redteam, voice, story, context. New sessions: bridge-ops, ci-guards. No-Mac path: CI .ipa works (installer), art pack from the Bridge (alive). macOS runners are the bottleneck; all…
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -23,15 +23,22 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - (none)
 
 ## Next
-- [ ] T-004 User: run docs/BUILD_ON_MAC.md (swift test, xcodegen, xcodebuild test for both schemes) and report; then fast-forward main
-- [ ] T-005 M2b: Look from Watch when the iPhone is locked (Time Sensitive notification), real-device check
-- [ ] T-006 M3: WidgetKit complication (4 families) + hourly local notifications + spoken time
+- [ ] T-007 Merge in order as fixes land and re-reviews pass: perf -> voice+heart (add companionActive wiring) -> alerts -> redteam -> story, context; design+pairing together once design's audit run is green
+- [ ] T-012 Round 3 reviews running (workflow wsthn5cwa): alive 9bc6189, artpack b2d6101 (base 9bc6189), alive-art 55e45d9, installer f0e1001, lite, listening, lab, watch-interaction, pairing; then crisis and studio when they report
+- [ ] T-013 After design/pairing/redteam/perf merge: create sessions for phone-wiring, onboarding, watch-screens, resilience (briefs committed in bffccd5); streaming after perf
+- [ ] T-009 Fast-forward main only on a fully green lead run (D-019)
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
 - [ ] T-001 Commit and push M1 Bridge; fast-forward main once tests pass
 - [ ] T-002 M2: Swift app code (Watch + Phone) on the mock Bridge; shared logic in a Swift package with XCTest (runs on the user's Mac only)
 - [ ] T-003 Ask user: vision route V1 or V2 (D-06)
+- [ ] T-004 User: run docs/BUILD_ON_MAC.md (swift test, xcodegen, xcodebuild test for both schemes) and report; then fast-forward main
+- [ ] T-005 M2b: Look from Watch when the iPhone is locked (Time Sensitive notification), real-device check
+- [ ] T-006 M3: WidgetKit complication (4 families) + hourly local notifications + spoken time
+- [ ] T-008 Start streaming once perf is merged (docs/briefs/streaming.md, includes Smart Turn)
+- [ ] T-010 Act on docs/SPEC_STATUS.md when the completeness-audit workflow finishes: route gaps to owners; lead owns M7 docs (README, PRIVACY, CHANGELOG, KNOWN_ISSUES)
+- [ ] T-011 Avatar: user saw v3 (lip-sync + body movement), wants a real full-body animated character: studio (PC GPU motion library), alive-art (See-through), alive runtime (uLipSync, rig) are on it; private preview scripts live in the lead's private scratch folder only (D-009)
 
 ## Files
 - (none)
