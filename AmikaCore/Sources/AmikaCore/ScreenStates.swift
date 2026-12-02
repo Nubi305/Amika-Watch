@@ -44,6 +44,8 @@ public enum BannerTone: String, Sendable, Equatable {
     public static func of(_ text: String) -> BannerTone {
         let t = text.lowercased()
         if t == "sent" || t.hasPrefix("sent ") || t.hasPrefix("connected") { return .success }
+        if t.hasPrefix("marked done") || t.hasPrefix("opened on") { return .success }  // thread actions (WatchScreens.swift)
+        if t.hasPrefix("not marked") || t.hasPrefix("not opened") { return .error }
         if t.hasPrefix("queued") { return .info }
         if t.hasPrefix("not sent") || t.hasPrefix("mic") || t.contains("not paired") || t.contains("error")
             || t.contains("failed")

@@ -1,0 +1,11 @@
+{
+  "gmail": "not_connected",
+  "openamika": "mock",
+  "openamika_down_since": null,
+  "openamika_pinned": true,
+  "openamika_version": "eaf2a6410000",
+  "outlook": "not_connected",
+  "server_time": "2026-12-01T15:00:00-05:00",
+  "status": "ok",
+  "version": "0.1.0"
+}

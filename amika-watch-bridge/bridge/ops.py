@@ -34,7 +34,9 @@ from .data_lifecycle import backup_age_days
 from .features import AppContext, add_lifespan
 from .keys import KeyReloader
 from .logging_setup import hash_ip, log_event
-from .schemas import DebugResponse
+from .openamika_watch import probe_status
+from .pc_stats import read_pc
+from .schemas import DebugResponse, GpuStatus, MacStatus, PcStatus
 
 TAILSCALE_V4 = ipaddress.ip_network("100.64.0.0/10")  # CGNAT range Tailscale hands out
 # IETF protocol assignments. Python's is_private counts all of it as private, but it holds Teredo (2001::/32) and AMT
@@ -175,6 +177,31 @@ def check_permissions(ctx: AppContext, env_path: Path = ENV_PATH) -> None:
                   error_kind="env_readable_by_others")
 
 
+async def ops_extras(ctx: AppContext) -> dict:
+    """bridge-ops additions to /debug (spec 21.1): mail status, PC load, the GPU guard, OpenAmika watch and version."""
+    extras: dict = {"user_id": ctx.settings.user_id}
+    feed = ctx.state.get("digest_feed")
+    if feed is not None:
+        mail = feed.health_status()
+        extras.update(gmail=mail.get("gmail", "not_connected"), outlook=mail.get("outlook", "not_connected"))
+    extras["pc"] = PcStatus(**await ctx.state.get("pc_reader", read_pc)())
+    gpu = ctx.state.get("gpu_guard")
+    if gpu is not None:
+        await gpu.read()
+        extras["gpu"] = GpuStatus(**gpu.summary())
+    mac = ctx.state.get("mac_guard")
+    if mac is not None:
+        await mac.read()
+        extras["mac"] = MacStatus(**mac.summary())
+    watch = ctx.state.get("openamika_watch")
+    if watch is not None:
+        extras.update({k: v for k, v in watch.summary().items() if k in DebugResponse.model_fields})
+    version = ctx.state.get("version_check")
+    if version is not None:
+        extras.update({k: v for k, v in version.summary().items() if k in DebugResponse.model_fields})
+    return extras
+
+
 def register(app: FastAPI, ctx: AppContext) -> None:
     settings = ctx.settings
     started = ctx.now()
@@ -189,10 +216,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     @app.get("/debug", response_model=DebugResponse, dependencies=ctx.authed)
     async def debug() -> DebugResponse:
         now = ctx.now()
-        try:
-            brain = await asyncio.wait_for(ctx.openamika.health(), 3)
-        except Exception:
-            brain = "down"
+        brain = await probe_status(ctx)  # bridge/openamika_watch.py records it (down since, restarts)
         guard = ctx.state.get("auth_guard")
         rotation = "none"
         if guard is not None and guard.rotating:
@@ -214,7 +238,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             bonjour=ctx.state.get("bonjour", "starting" if settings.bonjour else "off"), lan_only=settings.lan_only,
             api_key_rotation=rotation, health_context_enabled=bool(ctx.state.get("health_opt_in")),
             health_context_age_s=health.age_s(now) if health is not None else None,
-            store_counts=ctx.storage.count_all())
+            store_counts=ctx.storage.count_all(), **await ops_extras(ctx))
 
     @asynccontextmanager
     async def key_reloading(_app: FastAPI):

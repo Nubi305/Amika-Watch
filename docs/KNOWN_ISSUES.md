@@ -137,3 +137,5 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **No free tool proven to install the Watch app** other than Xcode. AltStore cannot; WatchBridge is untested
   (docs/REUSE.md).
 - **No App Store crash reports** for sideloaded apps (docs/REUSE.md, section 5).
+- **Public Wi-Fi is told by subnet**, not by network name: a network with your home's address range passes as home.
+  A crash while the app is in the background is not noticed (docs/RESILIENCE.md).

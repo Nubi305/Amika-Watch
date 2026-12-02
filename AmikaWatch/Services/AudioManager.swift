@@ -194,6 +194,7 @@ final class VoicePlayer: NSObject {
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
         utterance.rate = speed.speechRate
+        utterance.volume = volume  // Settings > Volume (watch-screens)
         speech.speak(utterance)
     }
 
