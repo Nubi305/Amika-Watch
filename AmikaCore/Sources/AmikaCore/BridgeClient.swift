@@ -507,6 +507,44 @@ extension BridgeClient {
     }
 }
 
+// MARK: - Our Story journal (docs/STORY.md), appended by the story piece
+
+extension BridgeClient {
+    /// The last `days` local dates' entries, newest first (GET /journal?days=).
+    public func journal(days: Int = 30) async throws -> JournalList {
+        let response = try await send("GET", "journal?days=\(days)")
+        try Self.check(response, allow: [200])
+        return try Self.decode(JournalList.self, response.body)
+    }
+
+    /// Writes today's entry now, or returns it when it exists (`created == false`).
+    public func runJournal() async throws -> JournalRunResponse {
+        let response = try await send("POST", "journal/run")
+        try Self.check(response, allow: [200, 202])
+        return try Self.decode(JournalRunResponse.self, response.body)
+    }
+
+    public func journalSettings() async throws -> JournalSettings {
+        let response = try await send("GET", "journal/settings")
+        try Self.check(response, allow: [200])
+        return try Self.decode(JournalSettings.self, response.body)
+    }
+
+    public func updateJournalSettings(_ settings: JournalSettings) async throws -> JournalSettings {
+        let response = try await send("POST", "journal/settings", body: try Self.encode(settings))
+        try Self.check(response, allow: [200])
+        return try Self.decode(JournalSettings.self, response.body)
+    }
+
+    /// The day's postcard PNG, or nil when there is none (yet). Kept in memory by the app, never in Photos.
+    public func journalPostcard(date: String) async throws -> Data? {
+        let response = try await send("GET", "journal/\(QueryValue.encode(date))/postcard")
+        if response.status == 404 { return nil }
+        try Self.check(response, allow: [200])
+        return response.body.starts(with: [0x89, 0x50, 0x4E, 0x47]) ? response.body : nil
+    }
+}
+
 // MARK: - heart & rituals (Moments.swift, bridge/moments.py), appended by the heart piece
 
 extension BridgeClient {

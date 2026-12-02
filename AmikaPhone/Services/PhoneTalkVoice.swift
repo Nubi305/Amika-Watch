@@ -53,15 +53,30 @@ final class PhoneTalkVoice {
                 let next = queue.removeFirst()
                 let activated = activate()
                 // Her reply from this speaker must not wake her through this iPhone's own wake mic (review B1).
-                PhoneListening.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax,
-                                               source: .reply)
+                // A reply can run longer than the cap (60 s): the window is renewed every half cap while she speaks.
+                let cap = AlwaysListeningPolicy().ownVoiceMax
+                PhoneListening.shared.ownVoice(until: Date().timeIntervalSince1970 + cap, source: .reply)
+                let renew = Task { @MainActor in
+                    while !Task.isCancelled {
+                        try? await Task.sleep(for: .seconds(cap / 2))
+                        guard !Task.isCancelled else { return }
+                        PhoneListening.shared.ownVoice(until: Date().timeIntervalSince1970 + cap, source: .reply)
+                    }
+                }
                 await voice.say(text: next.text, audio: next.audio, speed: speed)
+                renew.cancel()
                 // Another reply waiting: the next pass renews the window; the last one ends it.
                 if queue.isEmpty { PhoneListening.shared.ownVoice(until: nil, source: .reply) }
                 if activated { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
             }
             speaking = false
         }
+    }
+
+    /// Stop on the Watch (talk_interrupted): she stops here too, and replies still waiting are dropped.
+    func stop() {
+        queue.removeAll()
+        voice.stop()
     }
 
     /// Always Listening's playAndRecord session is left as it is (its mic keeps running); otherwise a spoken-audio

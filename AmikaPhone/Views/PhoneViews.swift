@@ -85,6 +85,7 @@ struct HomeView: View {
                 }
                 ListeningHomeLine(model: model)  // Always Listening status, only when it is on (D-007)
                 HelpersRow(phone: model)  // v1.5 approvals and jobs (HelpersRow.swift)
+                JournalHomeRow(model: model)  // Our Story (JournalView.swift, docs/STORY.md)
             }
             .padding(.horizontal, AmikaSpacing.phonePadding)
             .padding(.vertical, AmikaSpacing.l)
