@@ -401,13 +401,33 @@ def test_ollama_writer_reads_the_answer_and_refuses_a_cloud_model():
 
 # ---- the scheduler (owned by the alerts piece) ----
 
-def test_registers_with_the_scheduler_when_present(client):
-    calls = []
-    sched = SimpleNamespace(register_builtin=lambda **kw: calls.append(kw))
+def test_registers_with_the_scheduler_when_present(client, monkeypatch):
+    """The alerts piece's API (V15_DESIGN 6a): register_builtin(BuiltinTask(...)); run(now) -> None sends nothing."""
+    import sys
+    from dataclasses import dataclass
+    from types import ModuleType
+    from typing import Any
+
+    @dataclass
+    class BuiltinTask:
+        id: str
+        title: str
+        cron: str
+        deliver: str
+        run: Any
+
+    fake = ModuleType("bridge.scheduler")
+    fake.BuiltinTask = BuiltinTask
+    monkeypatch.setitem(sys.modules, "bridge.scheduler", fake)
+    tasks = []
     real = ctx_of(client)
     ctx = SimpleNamespace(**{k: getattr(real, k) for k in ("settings", "logger", "storage", "now", "authed", "openamika", "describer")},
-                          state={"scheduler": sched, "digest_feed": FakeFeed([])})
+                          state={"scheduler": SimpleNamespace(register_builtin=tasks.append), "digest_feed": FakeFeed([])})
     journal.register(FastAPI(), ctx)
-    assert [(c["id"], c["cron"], c["deliver"]) for c in calls] == [("daily_summary", "0 21 * * *", "digest")]
-    result = asyncio.run(calls[0]["run"](datetime(2026, 12, 3, 21, tzinfo=NY)))
-    assert result.created and result.entry.date == "2026-12-03" and result.alert_text is None
+    assert [(t.id, t.cron, t.deliver, t.title) for t in tasks] == [("builtin-story-journal", "5 21 * * *", "digest", "Journal")]
+    assert asyncio.run(tasks[0].run(datetime(2026, 12, 3, 21, 5, tzinfo=NY))) is None
+    assert ctx.storage.query("SELECT day FROM journal_entries")[0]["day"] == "2026-12-03"
+
+
+def test_no_scheduler_no_registration(client):
+    assert "scheduler" not in ctx_of(client).state  # until the alerts branch merges: tests and POST /journal/run only

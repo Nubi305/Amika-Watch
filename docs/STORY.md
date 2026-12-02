@@ -34,8 +34,8 @@ It never sends anything proactive and keeps no counter: delivery belongs to the 
 ## Scheduling
 
 No timer of its own. When the alerts piece's scheduler is in `ctx.state["scheduler"]`, the journal registers
-`register_builtin(id="daily_summary", cron="0 21 * * *", run=lambda now: run_nightly(ctx, now), deliver="digest")`
-(proposed to the alerts session; until its branch is merged this runs only in tests). `POST /journal/run` writes
+`register_builtin(BuiltinTask(id="builtin-story-journal", title="Journal", cron="5 21 * * *", deliver="digest", run=journal_task))`, where `journal_task(now)` runs `run_nightly` and returns None (no alert, the proactive cap untouched). Agreed with the alerts session (V15_DESIGN 6a); its own `builtin-daily-summary` at 21:00 is her spoken sum-up, so the journal runs at 21:05
+(until the alerts branch is merged this runs only in tests). `POST /journal/run` writes
 today's page on demand (the empty state's "Write today's page").
 
 ## API
@@ -90,4 +90,4 @@ line, and who wrote it. It is a Home button and a sheet, not a sixth tab: on iPh
 - A real Ollama model's sentences: how many survive the check, and how they read. Tested only with fakes.
 - A real ComfyUI: the committed workflow's node names follow ComfyUI's API format but were not run; render time and
   VRAM are not measured.
-- The scheduler call: agreed shape only, until the alerts branch merges.
+- The scheduler call: agreed with the alerts session and tested against a fake of its API only, until the alerts branch merges.

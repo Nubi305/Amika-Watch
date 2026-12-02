@@ -8,7 +8,7 @@ user's day with Amika.
     GET  /journal/{date}/postcard -> image/png (bridge/postcard.py; 404 when there is none)
 
 `run_nightly(ctx, now)` is the timed work. It has no timer of its own: the alerts piece's scheduler
-(bridge/scheduler.py) calls it at 21:00 local as the built-in "daily_summary" task when that scheduler is present
+(bridge/scheduler.py) calls it at 21:05 local as the built-in "builtin-story-journal" task when that scheduler is present
 (`ctx.state["scheduler"]`), and `POST /journal/run` calls it on demand. It never sends anything proactive.
 
 How an entry is made, so it cannot invent events (brief, must 4):
@@ -49,7 +49,9 @@ from .triage_llm import local_model_problem
 
 DEFAULT_RETENTION_DAYS = 365
 MIN_RETENTION_DAYS, MAX_RETENTION_DAYS = 30, 3650
-NIGHTLY_HOUR = 21  # the scheduler's built-in fires at 21:00 local (V15_DESIGN section 6)
+NIGHTLY_HOUR = 21
+TASK_ID = "builtin-story-journal"
+TASK_CRON = "5 21 * * *"  # after her 21:00 spoken summary (alerts piece)
 DAY_ROLLOVER_HOUR = 4  # a run before 04:00 (a late or caught-up run) writes the entry of the day that just ended
 MAX_QUOTED_TALK = 6
 MAX_QUOTED_IDEAS = 5
@@ -522,10 +524,17 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         return response
 
     # The alerts piece's scheduler, when present, runs the nightly entry as its built-in daily summary.
+    # Agreed with the alerts session (V15_DESIGN section 6a): its own "builtin-daily-summary" is her spoken sum-up;
+    # this one writes the journal at 21:05 and returns None, so nothing is sent and the proactive cap is untouched.
     scheduler = ctx.state.get("scheduler")
     if scheduler is not None and hasattr(scheduler, "register_builtin"):
-        scheduler.register_builtin(id="daily_summary", cron=f"0 {NIGHTLY_HOUR} * * *",
-                                   run=lambda now: run_nightly(ctx, now), deliver="digest")
+        from .scheduler import BuiltinTask  # only present once the alerts branch is merged
+
+        async def journal_task(now: datetime) -> None:
+            await run_nightly(ctx, now)
+            return None
+
+        scheduler.register_builtin(BuiltinTask(id=TASK_ID, title="Journal", cron=TASK_CRON, deliver="digest", run=journal_task))
 
     @app.get("/journal", response_model=JournalResponse, dependencies=ctx.authed)
     async def list_journal(days: int = Query(7, ge=1, le=MAX_RETENTION_DAYS)):
