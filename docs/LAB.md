@@ -161,8 +161,16 @@ Whether answering truly needs a tool is also not checked: that is what you are j
 
 The `wc-pair` job of `.github/workflows/ci.yml` pairs an iPhone and a Watch simulator, runs both apps, and has
 the Watch send 20 `lab_ping` messages (launch argument `-AmikaLabWCSelfTest`). It passes if at least one pong
-comes back and prints the counts and timings: a weak bar on purpose, because how reliably simulators deliver
-WatchConnectivity messages is not known. It proves the wiring, not the speed. Simulator timings are not your devices' timings: the real numbers
+comes back and prints the counts and timings. It proves the wiring, not the speed.
+
+**Status: experiment, not measured.** On GitHub's macos-26 runners the round trip has not worked. CI run
+46857964841 traced both apps: the iPhone app receives the Watch's `lab_ping` and answers it inside the same
+exchange, but the Watch never gets the answer (no reply and no error within 10 s), and the iPhone reports the Watch
+app as not installed (`isWatchAppInstalled` false: CI installs the Watch app on the Watch simulator directly, not
+through the iPhone as a real install does). Only 2 of 20 pings reached the iPhone. So the job prints
+`not measured: <reason>` and does not fail the CI run (`continue-on-error`). It still runs on every push and will
+report a real round trip the day one comes back. Until then the Watch-iPhone round trip is measured only by check 1
+on your own devices. Simulator timings are not your devices' timings: the real numbers
 come from check 1 on your own Watch and iPhone.
 
 ## The report

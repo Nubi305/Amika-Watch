@@ -80,6 +80,7 @@ struct HomeView: View {
                         Text(look.at, style: .time).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
                     }
                 }
+                ListeningHomeLine(model: model)  // Always Listening status, only when it is on (D-007)
                 HelpersRow(phone: model)  // v1.5 approvals and jobs (HelpersRow.swift)
             }
             .padding(.horizontal, AmikaSpacing.phonePadding)
@@ -352,6 +353,19 @@ struct PhoneSettingsView: View {
                     Toggle("Amika voice with VoiceOver", isOn: $model.settings.voiceWithVoiceOver)
                     Toggle("Haptics", isOn: $model.settings.haptics)
                 }
+                Section {
+                    Picker("Talk mode", selection: $model.settings.talkMode) {
+                        ForEach(TalkMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .accessibilityIdentifier("talkModePicker")
+                    Text(model.settings.talkMode.detail).font(.footnote)
+                    LabeledContent("Quick Ideas", value: model.ideaRelay.waitingLine ?? "All sent")
+                    if let problem = model.ideaRelay.lastError { Text(problem).font(.footnote) }  // refused, dropped or Bridge off
+                } header: {
+                    Text("Watch Talk")
+                } footer: {
+                    Text("Hands-free: Double Tap the Talk button, or run \"Talk to Amika\" from the Shortcuts app.")
+                }
                 Section("Privacy") {
                     Toggle("Health Context", isOn: $model.settings.healthContext)
                     FaceIDLockToggle()
@@ -377,6 +391,7 @@ struct PhoneSettingsView: View {
                     NavigationLink("Lab") { PhoneLabView(lab: model.lab) }
                         .accessibilityIdentifier("labLink")
                 }
+                AlwaysListeningSettingsSection(model: model)
             }
             .onChange(of: model.settings) { model.pushSettings() }
             .bisect("noProminence") { $0.headerProminence(.increased) }

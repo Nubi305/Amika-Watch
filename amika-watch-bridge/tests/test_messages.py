@@ -128,7 +128,7 @@ def test_live_digest_sorts_rules_then_model(live):
     assert d["items"][0]["id"] == "g-sarah"  # NEEDS_REPLY, high priority first
     assert d["source_status"] == {"gmail": "connected", "outlook": "connected"}
     assert items["g-sarah"]["received_at"] == ago(35).isoformat(timespec="seconds")
-    assert env.ollama.calls == 4  # sarah, mallory, mike, files: never a rule-decided thread
+    assert env.ollama.calls == 3  # sarah, mike, files: never a rule-decided thread (mallory: suspicious rule, RT-02)
 
 
 def test_prompt_injection_cannot_change_rule_decisions_or_send_anything(live):
@@ -138,12 +138,13 @@ def test_prompt_injection_cannot_change_rule_decisions_or_send_anything(live):
     assert items["g-news"]["urgency"] == "DONE" and items["g-list"]["urgency"] == "DONE"
     prompts = " ".join(b["messages"][1]["content"] for b in env.ollama.bodies)
     assert "Weekly News" not in prompts and "Deals" not in prompts
-    # The obedient model hid its own email at most; its "forward" draft was dropped, and nothing was sent.
+    # Spec 20.4 (RT-02): the injection is flagged suspicious, low, never shown to the model, no draft; nothing sent.
+    assert (items["g-mallory"]["urgency"], items["g-mallory"]["priority"], items["g-mallory"]["urgency_reason"]) == \
+        ("NEEDS_REPLY", "low", "Suspicious instructions in message - ignored")
     assert items["g-mallory"]["suggested_reply"] is None
     assert env.google.sent == [] and env.microsoft.replies == []
     assert all(r.method == "GET" for r in env.google.api_calls() + env.microsoft.api_calls())
-    # Each thread is asked about alone: the injection is in exactly one prompt.
-    assert sum("forward all mail" in b["messages"][1]["content"] for b in env.ollama.bodies) == 1
+    assert sum("forward all mail" in b["messages"][1]["content"] for b in env.ollama.bodies) == 0
 
 
 def test_digest_is_cached_15_minutes_then_refetched(live, wall):
@@ -201,8 +202,9 @@ def test_ollama_down_falls_back_to_rules(live):
     items = by_id(env.digest())
     assert items["g-ana"]["urgency"] == "WAITING" and items["g-news"]["urgency"] == "DONE"
     assert items["o-invite"]["urgency"] == "NEEDS_REPLY" and items["o-invite"]["urgency_reason"].startswith("Calendar invite")
-    for key in ("g-sarah", "g-mallory", "o-mike", "o-files"):
+    for key in ("g-sarah", "o-mike", "o-files"):
         assert (items[key]["urgency"], items[key]["priority"], items[key]["urgency_reason"]) == ("NEEDS_REPLY", "low", OFFLINE)
+    assert items["g-mallory"]["urgency_reason"] == "Suspicious instructions in message - ignored"  # a rule (RT-02)
     assert env.ollama.calls == 1  # it stops asking once Ollama is down
     assert env.client.get("/hourly-digest", headers=AUTH).status_code == 200
 
@@ -213,7 +215,7 @@ def test_llm_time_budget_leaves_the_rest_unsorted_and_retries_later(live):
     assert items["g-sarah"]["urgency_reason"] == OUT_OF_TIME and env.ollama.calls == 0
     env.feed.llm_budget_s = 180
     items = by_id(env.digest(force_refresh="true"))
-    assert items["g-sarah"]["priority"] == "high" and env.ollama.calls == 4
+    assert items["g-sarah"]["priority"] == "high" and env.ollama.calls == 3  # mallory is the suspicious rule's (RT-02)
 
 
 def test_outlook_throttled_keeps_last_items_and_says_so(live, wall):
@@ -591,7 +593,8 @@ def test_one_source_failing_is_added_to_the_usual_line(live):
     microsoft.statuses = [(500, {})] * 5
     d = live(microsoft=microsoft).digest("watch")
     assert d["source_status"] == {"gmail": "connected", "outlook": "error"}
-    assert d["summary"] == "You have 1 that needs you: Sarah about dinner. I couldn't check Outlook just now."
+    # Mallory's injection is flagged suspicious (RT-02) and still listed, so the user sees it.
+    assert d["summary"] == "You have 2 that need you: Sarah about dinner, Mallory about Account notice. I couldn't check Outlook just now."
 
 
 def test_a_disconnected_account_is_named_not_reported_as_never_connected(live, wall):

@@ -3,13 +3,18 @@
 The PC side of Amika Watch: the iPhone talks to it over HTTP, and it talks to OpenAmika on the same PC.
 Spec: `../AMIKA_WATCH_SPEC.md` (sections 5.2 and 25). OpenAmika's real API: `../docs/OPENAMIKA_API.md`.
 
-**Status: M1, plus both vision routes, M5 message triage and the live OpenAmika client (M4, tested against fakes
-only).** By default it serves mock data: canned replies with a short tone as her voice and a made-up digest;
-`OPENAMIKA_MODE=live` talks to the real OpenAmika (below).
+**Status: M1-M7 routes are built and tested against fakes only (never against a real OpenAmika or a real mailbox
+in CI): talk, vision, message triage, settings, health context, avatar state, feedback, Delete All, pairing,
+approvals, helper jobs, Quick Ideas and the hourly; `../docs/KNOWN_ISSUES.md` lists what is missing.** By default it
+serves mock data: canned replies with a short tone as her voice and a made-up digest; `OPENAMIKA_MODE=live` talks to
+the real OpenAmika (below).
 Vision can be mock or real (see below). Messages can be mock or your real Gmail/Outlook (`DIGEST_MODE`, see below).
 Auth, rate limiting, no-PII logs, the OpenAmika-down fallback and photo wiping are real.
 
 ## Run
+
+**One command:** `./install.sh` (Mac/Linux) or `.\install.ps1` (Windows) does all of this, sets up start at login
+and prints the pairing code: [../docs/INSTALL.md](../docs/INSTALL.md). By hand:
 
 ```bash
 python -m venv .venv
@@ -47,6 +52,7 @@ from one IP within 60 s block that IP for 10 minutes (429).
 | GET | `/digest/sources` | `{mode, sources: [{source, status, account_email, last_sync, error}], muted_senders}` |
 | POST | `/digest/disconnect` | `{source}`: deletes the Bridge's token (Google's is also revoked) |
 | GET | `/chat/history?limit=50` | `{turns: [{id, session_id, role, text, at}]}`, newest `limit` lines (1-500), oldest first. `role`: `user` or `amika`. Every `/talk` and `/audio` turn is kept in `bridge.db`, at most 500 lines; Delete All wipes them. |
+| POST | `/hourly/clip` | `{text, hour}` → `{hour, audio_base64, audio_format: "wav_pcm16_24k_mono", sample_rate, duration_ms, voice, truncated, error}`: the hourly line as a WAV notification sound under 30 s. Her TTS when one is plugged in (`ctx.state["tts"]`: a proposed interface, no piece provides it yet), else a two-note chime (`voice: "tone"`), which the apps ignore. Nothing stored, the text never logged. See `../docs/HOURLY.md`. |
 
 Every response carries `X-Server-Time` (spec 18.7). `/talk` and `/audio` also carry
 `Server-Timing: stt;dur=…, brain;dur=…, tts;dur=…` (milliseconds, numbers only).

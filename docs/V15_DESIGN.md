@@ -158,6 +158,12 @@ alerts, capped at 2 per day.
   forbids always-on listening. The hands-free ways in are: Siri via an App Intent ("Hey Siri, talk to Amika"), the
   Action Button on Ultra (the same App Intent), Double Tap on the Talk button (`.handGestureShortcut(.primaryAction)`),
   and `voiceChat` mode while the app is open.
+- **Exception, D-007 (the user's request, 2026-12-02):** an opt-in **Always Listening** switch ("Hey Amika"), off by
+  default, behind a one-time consent screen, started by a tap on the Watch. The Watch's energy VAD sends short
+  snippets to the iPhone, whose on-device recognizer checks the phrase; a match starts a turn through TalkModes'
+  `.wake` input. Contract, states and limits: `docs/ALWAYS_LISTENING.md`. WC messages: `wake_snippet`, `wake_result`,
+  `listening_status` (WCMessage `.listening`). Pet: `AlwaysListeningEngine.shared.isListening` drives
+  `listeningForWakeWord`.
 - Quick Idea (#17): `POST /ideas {text}`, `GET /ideas?since=` (feature store, purge after 30 days). A Watch
   button dictates and sends, queued offline.
 - Send to Phone (#35): WC `send_to_phone {id, text}`. The iPhone adds it to Chat and posts a local notification.

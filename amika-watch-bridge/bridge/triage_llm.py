@@ -25,7 +25,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from .mail_sources import MailThread
-from .sanitize import UNTRUSTED_RULE, clean_untrusted, untrusted
+from .sanitize import UNTRUSTED_RULE, clean_untrusted, looks_like_instructions, untrusted
 
 STATUSES = ("NEEDS_REPLY", "WAITING", "DONE")
 PRIORITIES = ("high", "medium", "low")
@@ -53,6 +53,7 @@ TRIAGE_SCHEMA: dict[str, Any] = {
 }
 
 OFFLINE = "Not sorted: the local model is offline"
+SUSPICIOUS = "Suspicious instructions in message - ignored"  # spec 20.4, word for word
 UNCLEAR = "Not sorted: the local model gave no clear answer"
 OUT_OF_TIME = "Not sorted yet: too many new messages this hour"
 _LINKISH = re.compile(r"(https?:|www\.|\S@\S|\.(com|net|org|io|ru|cn)\b)", re.IGNORECASE)
@@ -96,6 +97,9 @@ def rule_for(thread: MailThread, muted: set[str]) -> Classification | None:
         return Classification("DONE", reason)
     if thread.sender_email.lower() in muted:
         return Classification("DONE", "You muted this sender")
+    if looks_like_instructions(thread.subject, thread.snippet):
+        # Spec 20.4 / RT-02: shown, low, flagged; never given to the model, so it cannot hide itself or draft a reply.
+        return Classification("NEEDS_REPLY", SUSPICIOUS, "low")
     if thread.is_invite:
         return Classification("NEEDS_REPLY", "Calendar invite: not answered yet", "medium")
     return None
@@ -186,19 +190,21 @@ def _is_local_host(host: str) -> bool:
     return any(address in network for network in _LOCAL_NETWORKS)
 
 
-def local_model_problem(base_url: str, model: str) -> str | None:
-    """None when triage would stay on this PC or the home network. Ollama's cloud models carry a "-cloud" tag
-    (e.g. gpt-oss:120b-cloud; the naming was not re-checked from this container) and run off the PC."""
+def local_model_problem(base_url: str, model: str, *, var: str = "OLLAMA_MODEL", what: str = "your mail",
+                        example: str = "qwen2.5:7b") -> str | None:
+    """None when the model would stay on this PC or the home network. Ollama's cloud models carry a "-cloud" tag
+    (e.g. gpt-oss:120b-cloud; the naming was not re-checked from this container) and run off the PC.
+    `var`, `what` and `example` name the setting and the data in the message (mail triage, the Look route)."""
     name = (model or "").strip().lower()
     if name.endswith(("-cloud", ":cloud")):
-        return (f"OLLAMA_MODEL={model!r} is an Ollama cloud model, so your mail would leave this PC. "
-                "Use a local model, e.g. OLLAMA_MODEL=qwen2.5:7b (free, D-01).")
+        return (f"{var}={model!r} is an Ollama cloud model, so {what} would leave this PC. "
+                f"Use a local model, e.g. {var}={example} (free, D-01).")
     parts = urlsplit(base_url or "")
     host = (parts.hostname or "").lower()
     if parts.scheme not in ("http", "https") or not host:
         return f"OLLAMA_BASE_URL={base_url!r} is not an http:// or https:// address."
     if not _is_local_host(host):
-        return (f"OLLAMA_BASE_URL points at {host}, which is not this PC or your home network, so your mail would "
+        return (f"OLLAMA_BASE_URL points at {host}, which is not this PC or your home network, so {what} would "
                 "leave it. Use http://127.0.0.1:11434, or the LAN / Tailscale address of your own PC.")
     return None
 

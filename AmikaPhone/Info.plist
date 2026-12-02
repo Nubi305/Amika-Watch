@@ -30,10 +30,10 @@
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Amika uses your phone camera to see what you see when you ask her to look. Photos are analyzed and immediately deleted, never stored.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Speech is turned into text on this iPhone only: to check short clips for "Hey Amika" when Always Listening is on, and to understand what you say on your Watch when your PC is asleep (Lite Amika). Clips are never stored and never leave your devices.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Amika needs mic to hear you</string>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>When your PC is asleep, Lite Amika turns what you say on your Watch into text on this iPhone, on device only.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>So Amika knows your heart rate and whether you are in a workout. Amika's health comments are not medical advice.</string>
 	<key>NSHealthUpdateUsageDescription</key>
@@ -52,6 +52,11 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>amika-hourly-phone-refresh</string>
 	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>

@@ -49,6 +49,7 @@ final class PhoneModel {
     private let lite = LiteAmika()
     private var personaFetchedAt: TimeInterval = -.infinity  // one brain GET an hour at most (review note 11)
     private var healthTicker: Timer?
+    private var bridgeSettings = BridgeSettingsSync()  // the Bridge's copy of `settings` (spec 16.8)
 
     init(connectivity: PhoneConnectivityManager = .shared) {
         self.connectivity = connectivity
@@ -63,6 +64,7 @@ final class PhoneModel {
         healthTicker = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.testConnection() }
         }
+        wireAlwaysListening()
         configureLab()
     }
 
@@ -78,6 +80,7 @@ final class PhoneModel {
         bridgeURL = bridgeURL.trimmingCharacters(in: .whitespacesAndNewlines)
         UserDefaults.standard.set(bridgeURL, forKey: "amika.bridgeURL")
         _ = KeychainManager.save(apiKey)
+        bridgeSettings.forget()  // a new URL or key may be a Bridge that never had them
         pushSettings()
     }
 
@@ -100,9 +103,11 @@ final class PhoneModel {
             liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp)
         }
         liteAvailability = lite.availability
+        bridgeSettings.health(reachable: bridgeUp)
         pushSettings()
         connectivity.sendOrQueue(.bridgeStatus(BridgeStatus(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970,
                                                             bridgeConnected: bridgeUp, openAmikaConnected: brainUp)))
+        await flushIdeas()  // Quick Ideas that waited for the Bridge
     }
 
     func refreshDigest(force: Bool = false) async {
@@ -145,6 +150,21 @@ final class PhoneModel {
         if let data = try? JSONEncoder().encode(settings) { UserDefaults.standard.set(data, forKey: "amika.settings") }
         connectivity.pushSettings(SettingsSync(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, settings: settings,
                                                bridgeURL: bridgeURL, bridgeConnected: bridgeStatus.hasPrefix("Connected")))
+        Task { await syncBridgeSettings() }
+    }
+
+    /// POST /settings when the Bridge's copy is behind: one at a time, newest last; a failure waits for the next change
+    /// or the 5-minute health check (BridgeSettingsSync holds the rules and their tests).
+    private func syncBridgeSettings() async {
+        while let copy = bridgeSettings.next(for: settings) {
+            do {
+                _ = try await client().updateSettings(copy)
+                bridgeSettings.sent(copy)
+            } catch {
+                bridgeSettings.failed(copy)
+                return
+            }
+        }
     }
 
     private static func loadSettings() -> AmikaSettings {
@@ -190,7 +210,14 @@ final class PhoneModel {
             checkAssemblers()
         case .textRequest(let request):
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date()))
-            Task { await answerText(id: request.id, sessionId: request.sessionId, text: request.text) }
+            Task {
+                // v1.5: "Amika, look" / "What do you see?" / "Look at me" typed on the Watch is a Look, not a Talk.
+                if case .look(let side) = SpokenRequest.route(request.text) {
+                    await answerWithLook(id: request.id, sessionId: request.sessionId, camera: side)
+                } else {
+                    await answerText(id: request.id, sessionId: request.sessionId, text: request.text)
+                }
+            }
         case .talkInterrupted(let id, _):
             assemblers[id] = nil
             petCancelled()
@@ -216,6 +243,20 @@ final class PhoneModel {
                 answer.id = ask.id
                 connectivity.send(.lookReply(answer))
             }
+        case .listening(let m):
+            PhoneListening.shared.received(m)
+        case .sendToPhone(let handoff):
+            // v1.5 #35: an answer sent from the Watch lands in Chat, on the clipboard and as a notification.
+            // relay() already put her answer in Chat; add it only if it isn't the latest line (e.g. it was cut).
+            if chat.last(where: { $0.fromAmika })?.text != handoff.text {
+                chat.append(ChatLine(fromAmika: true, text: handoff.text, at: Date()))
+            }
+            Task { await PhoneHandoffNotifier.deliver(handoff) }
+        case .quickIdea(let idea):
+            // v1.5 #17: saved here first (then the Watch may forget it), then sent to the Bridge.
+            ideaRelay.receive(idea)
+            connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
+            Task { await flushIdeas() }
         default:
             SparksModel.shared.attach(self)  // v1.5 approvals and jobs (SparksView.swift)
             SparksModel.shared.handle(message)
@@ -266,8 +307,14 @@ final class PhoneModel {
             decision = liteSwitch.record(.of(response.reply), now: nowStamp)
             if case .useBridgeReply(let cameBack) = decision {
                 if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
-                relay(response.reply, id: id, sessionId: sessionId)
                 if cameBack { liteCameBack() }
+                // v1.5: a spoken Look request becomes a Look. The Bridge transcribes and answers in one call, so its Talk
+                // answer is dropped here (one wasted model call per spoken Look; the Bridge's /audio is not this piece's).
+                if case .look(let side) = SpokenRequest.route(response.transcript) {
+                    await answerWithLook(id: id, sessionId: sessionId, camera: side)
+                    return
+                }
+                relay(response.reply, id: id, sessionId: sessionId)
                 return
             }
         } catch let error as BridgeError {
@@ -338,6 +385,29 @@ final class PhoneModel {
         }
     }
 
+    // MARK: - v1.5 Look by voice (AmikaCore SpokenRequest)
+
+    /// Her Look answer goes back as the Talk turn's reply, so the Watch shows and speaks it like any answer.
+    private func answerWithLook(id: String, sessionId: String, camera side: CameraSide) async {
+        // Spec 2.3: the camera only works while this app is in front.
+        guard UIApplication.shared.applicationState == .active else {
+            relay(TalkResponse(text: "Tap notification on phone to let Amika look", avatarState: "sad", fallback: true, error: "phone_locked"),
+                  id: id, sessionId: sessionId)
+            return
+        }
+        let answer = await lookNow(camera: side, source: .watchButton)
+        relay(TalkResponse(text: answer.description, avatarState: answer.error.isEmpty ? "talking" : "sad",
+                           fallback: !answer.error.isEmpty, error: answer.error), id: id, sessionId: sessionId)
+    }
+
+    // MARK: - v1.5 Quick Idea relay (#17)
+
+    let ideaRelay = IdeaRelay()
+
+    func flushIdeas() async {
+        guard !ideaRelay.outbox.isEmpty, let bridge = try? client() else { return }
+        await ideaRelay.flush(using: bridge)
+    }
     // MARK: - Amika Lab (docs/LAB.md)
 
     private func configureLab() {
@@ -536,5 +606,45 @@ extension PhoneModel {
     var isDemoMode: Bool {
         let reachable: Bool? = bridgeStatus == "Not checked" ? nil : bridgeStatus.hasPrefix("Connected")
         return DemoMode.shouldUse(bridgeConfigured: !apiKey.isEmpty, bridgeReachable: reachable, hasRealDigest: digest != nil)
+    }
+}
+
+// MARK: - Always Listening (D-007)
+
+extension PhoneModel {
+    var listening: PhoneListening { .shared }
+
+    func wireAlwaysListening() {
+        let listening = PhoneListening.shared
+        listening.settingsProvider = { [weak self] in self?.settings ?? AmikaSettings() }
+        listening.watchReachable = { [weak self] in self?.connectivity.watchReachable ?? false }
+        listening.sendToWatch = { [weak self] message in self?.connectivity.send(message) }
+        listening.answer = { [weak self] pcm in await self?.answerWakeOnPhone(pcm: pcm) }
+        listening.start()
+    }
+
+    /// The consent screen's "Turn On". Returns false (and leaves the switch off) when a permission is missing.
+    func turnOnAlwaysListening() async -> Bool {
+        guard await PhoneListening.shared.grantConsent() else { return false }
+        settings.alwaysListening = true
+        pushSettings()
+        return true
+    }
+
+    /// No Watch nearby: the iPhone heard the wake phrase and the request after it. Same Bridge call as a Watch turn.
+    func answerWakeOnPhone(pcm: Data) async -> TalkResponse? {
+        do {
+            var context = context()
+            context.device = "phone"  // the user is talking to the iPhone, not the Watch (review N8)
+            let response = try await client().audio(AudioRequest(sessionId: UUID().uuidString, pcm: pcm, context: context))
+            if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
+            chat.append(ChatLine(fromAmika: true, text: response.reply.text, at: Date()))
+            return response.reply
+        } catch let error as BridgeError {
+            chat.append(ChatLine(fromAmika: true, text: error.userMessage, at: Date()))
+            return TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge")
+        } catch {
+            return TalkResponse(text: "Bridge offline - Check PC is on", avatarState: "sad", fallback: true, error: "bridge")
+        }
     }
 }
