@@ -134,6 +134,8 @@ public struct TalkReplyChunk: Sendable, Equatable {
     public var fallback: Bool
     public var error: String
     public var timestamp: TimeInterval
+    /// Lite Amika (docs/LITE.md): the optional `mode` key, "full" when absent. Written only for lite replies.
+    public var mode: ReplyMode = .full
 
     public init(id: String, sessionId: String, textChunk: String, textIsFinal: Bool, audioChunk: Data?, audioChunkIndex: Int,
                 audioTotalChunks: Int, audioIsFinal: Bool, avatarState: String, fallback: Bool, error: String, timestamp: TimeInterval) {
@@ -319,6 +321,7 @@ extension WCMessage {
                   "audio_is_final": m.audioIsFinal, "avatar_state": m.avatarState, "fallback": m.fallback, "error": m.error,
                   "timestamp": m.timestamp]
             if let chunk = m.audioChunk { d["audio_chunk"] = chunk }
+            if m.mode != .full { d["mode"] = m.mode.rawValue }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
         case .lookReply(let m):
@@ -381,6 +384,10 @@ extension WCMessage {
                 audioTotalChunks: r.int("audio_total_chunks") ?? -1, audioIsFinal: r.bool("audio_is_final") ?? false,
                 avatarState: r.string("avatar_state") ?? "idle", fallback: r.bool("fallback") ?? false,
                 error: r.string("error") ?? "", timestamp: ts))
+            if case .talkReply(var reply) = self, let mode = r.string("mode").flatMap(ReplyMode.init(rawValue:)) {
+                reply.mode = mode
+                self = .talkReply(reply)
+            }
         case "look_request":
             self = .lookRequest(LookAsk(id: id, timestamp: ts, source: LookSource(rawValue: r.string("source") ?? "") ?? .watchButton,
                                         camera: CameraSide(rawValue: r.string("camera") ?? "") ?? .back))

@@ -201,3 +201,14 @@ def test_approvals_and_jobs_fixtures_match_the_bridge(settings, log_dir, auth):
     check("job_action_request.json", JobAction(server="hermes", job="j-q", text="Rome").model_dump())
     check("action_result.json", client.post("/approvals/oc-mock01", json={"decision": "approve"}, headers=auth).json())
     check("action_result_unknown.json", client.post("/approvals/oc-mock01", json={"decision": "approve"}, headers=auth).json())
+
+
+# Lite Amika (docs/LITE.md): the persona summary the iPhone caches, decoded by AmikaCore's LiteModeTests.
+def test_persona_summary_fixture_matches_the_bridge(client, auth):
+    check("persona_summary.json", client.get("/persona/summary", headers=auth).json())
+
+
+# Lite Amika's history upload (docs/LITE.md): the body AmikaCore encodes, and what the Bridge answers.
+def test_lite_history_fixtures_match_the_bridge(client, auth):
+    body = json.loads((FIXTURES / "lite_history_request.json").read_text(encoding="utf-8"))
+    check("lite_history_response.json", client.post("/chat/history", json=body, headers=auth).json())

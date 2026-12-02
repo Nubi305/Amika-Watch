@@ -28,6 +28,8 @@ final class WatchViewModel {
     private(set) var talk = TalkMachine()
     private(set) var transcript: [String] = []
     private(set) var lastAmikaText = UserDefaults.standard.string(forKey: Keys.lastText) ?? "Hi, I'm Amika."
+    /// Lite Amika (docs/LITE.md): the last reply came from the iPhone's on-device model.
+    private(set) var lastReplyMode = ReplyMode(rawValue: UserDefaults.standard.string(forKey: "amika.lastReplyMode") ?? "") ?? .full
     // Digest (cached so wrist raise shows it at once, spec 16.1)
     private(set) var digest: DigestPush?
     private(set) var digestUpdatedAt: Date?
@@ -71,6 +73,10 @@ final class WatchViewModel {
         recorder.onChunk = { [weak self] chunk in Task { @MainActor in self?.sendChunk(chunk, isFinal: false) } }
         recorder.onSilence = { [weak self] in Task { @MainActor in self?.stopListening() } }
         if uiTestMode { iPhoneReachable = true }
+        if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") {
+            lastAmikaText = "I'm here, the short version of me. Your PC is asleep."
+            lastReplyMode = .lite
+        }
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
@@ -217,6 +223,8 @@ final class WatchViewModel {
                 if let gap = playback.gap { connectivity.send(.chunkMissing(id: talkId, missingIndex: gap, timestamp: now)) { _ in } }
             }
             if r.textIsFinal {
+                lastReplyMode = r.mode
+                UserDefaults.standard.set(r.mode.rawValue, forKey: "amika.lastReplyMode")  // the badge survives a relaunch
                 lastAmikaText = replyText
                 UserDefaults.standard.set(replyText, forKey: Keys.lastText)
                 transcript.append(replyText)
