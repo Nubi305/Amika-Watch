@@ -115,7 +115,7 @@ Under the assumptions above, simulated, not measured on devices:
 - **A resent voice chunk waits behind the whole reply.** The iPhone sends all of a reply's chunks at once; a resend
   queues behind them (≈ 2.4 s at 120 KB/s for a 6 s reply). Pacing the relay (a few chunks ahead of playback) would
   let resends through. Under 10% at p50; it is p95.
-- **The Watch never played past a gap that stays missing** (spec 22.3 says "plays with gap"). AmikaCore now has
+- **The Watch never played past a gap that stays missing** (spec 18.8 says "plays with gap"). AmikaCore now has
   `PlaybackBuffer.takePlayable(at:skipAfter:)`: a gap that has held playback for 1 s (`gapSkipAfter`) is skipped,
   including a lost first chunk. The lab's "current" policy uses it. **WatchViewModel still calls
   `takePlayable()`**: it needs to call `takePlayable(at:)` on each chunk and on its timer (not this piece's file).
@@ -125,6 +125,39 @@ Watch, untested on a device. WatchViewModel keeps its sent chunks in AmikaCore `
 the last chunk keeps `is_final` and `total_chunks` (tests: "Watch voice resends keep is_final"). It calls
 `takePlayable(at:)` on each reply chunk and on its 0.5 s tick. The lab's upload model has no Watch resends and
 was not re-run for this change; the 5 s case is not measured after the fix. The second item stays open.
+
+## Review fixes (docs/reviews/v15-perf.md, review of 8b52e1c)
+
+- **B1, one utterance reached the Bridge twice (fixed).** With the quick gap request, a resend that arrived after
+  the turn finished started a new `ChunkAssembler` for the same id, which asked for every chunk again and called
+  the Bridge a second time with part of the utterance (31 of 500 at 10 s, 56 of 500 at 15 s on a 40 KB/s, 2% loss
+  link; reproduced in the lab). Fix: AmikaCore `FinishedTalks`, a bounded set (64) of talk ids the iPhone has sent
+  on, given up or seen interrupted; `PhoneModel` drops chunks for them. The lab now runs the uplink on to its
+  horizon after the first Bridge call and records `bridgeCalls`; the gate fails above 1. Tests: "Review B1…"
+  (AmikaCore), `B1aLateResendNoLongerStartsASecondTurn` (lab: 200 seeds at 10 and 15 s, reviewed policy > 0,
+  current 0).
+- **B2, a reply that loses its end never finished (fixed).** `PlaybackBuffer` ignored `audio_total_chunks`, so a
+  lost final chunk was never asked for, `isFinished` never became true and "Speaking..." stayed until Stop. Fix:
+  `PlaybackBuffer.add(index:data:isFinal:total:at:)` learns the end from `audio_total_chunks`;
+  `missingChunks(at:)` asks once for every hole and, 0.5 s (`tailWait`) after the last chunk arrived, for every
+  chunk still missing at the end; `takePlayable(at:)` skips such a tail after 1 s and the reply is finished.
+  `TalkMachine` gets `audioProgress(playsUntil:)` and `audioStalled(at:)`: once the voice that came has played and
+  nothing more came for 3 s (`speakingGrace`), the Watch ends Speaking as finished (never for the system voice).
+  `VoicePlayer.enqueue([], isLast: true)` with nothing playing now reports finished. WatchViewModel uses all of
+  these on each chunk and on its 0.5 s timer. The lab's Watch runs on that timer too (`watchTickSeconds`) and
+  records whether each reply finished; the gate counts an unfinished reply as a hang. Lab, 500 replies of 6 s:
+  reviewed policy leaves some unfinished on `lossy` and `ci-lossy`; current: 0 never played, 0 never finished
+  (`B2everyReplyNowFinishes`).
+- **Not covered:** a streamed reply carries `audio_total_chunks: -1`, so a lost final chunk there is caught only by
+  `TalkMachine`'s 3 s stall rule. A reply whose chunk 0 (with her text) and its resend are both lost plays its
+  voice from chunk 1 but the text never comes, so Talk stays "Thinking..." until the 30 s give-up. Neither is
+  measured on a device.
+- **Decision for the lead (kept here, not numbered):** the iPhone asks for an upload gap once it is 0.3 s old
+  (`ChunkAssembler.quickGapRequest`), even while recording, instead of spec 22.3's 2 s; one retry, then on without
+  it. The merge 8a00d80/db54476 dropped it from docs/DECISIONS.md.
+- The report tables now say which Watch the lab simulated, and show "never finished" and "sent twice". Rows 2,
+  4, 5 and 6 of Results predate the Watch gap skip and these fixes; their "never" counts only voice that never
+  started.
 
 ## For the streaming piece
 
@@ -151,9 +184,19 @@ One run takes about as long as the fake's delays (≈ 3–4 s), so 50 × 4 lengt
 
 Job `latency` in `.github/workflows/ci.yml` (Ubuntu, `swift:6.2-noble` container): starts the lab Bridge, runs
 `ci` and `ci-lossy` (5 runs per length, no jitter, loss decided by seed 1), and checks `perf/budget.json`.
-**Tolerance: p50 may exceed the stored value by 10% + 150 ms**; any turn that never plays fails. The link part is
-virtual time and repeats exactly; only the real HTTP call and the fake's real sleeps vary (a few ms on this
-container), so the tolerance covers a slower runner. A change to the simulator or the fake's delays changes the
+**Tolerance: p50 may exceed the stored value by 3% + 50 ms** (about 160–190 ms; it was 10% + 150 ms until the
+review, which let a uniform +500 ms pass while CI matched the budget within 8 ms). A run also fails when a turn
+never plays, when a reply plays but never reaches its end ("never finished", review B2), or when one utterance
+reaches the Bridge twice (review B1). The link part is virtual time and repeats exactly; only the real HTTP call
+and the fake's real sleeps vary (a few ms on this container), so the tolerance covers a slower runner.
+`AmikaSim --policy reviewed` replays the code as reviewed at 8b52e1c: on `ci-lossy` it fails this gate (3 replies
+never finish, 10 s p50 past budget), so the gate sees B2.
+
+**What the gate runs:** the lab's model of PhoneModel and WatchViewModel (`AmikaSimKit/Relay.swift`) driving the
+real AmikaCore types (`ChunkAssembler`, `ReplyRelay`, `PlaybackBuffer`, `FinishedTalks`) and the real Bridge, not
+the app code itself (that needs Xcode and two simulators). The pytest
+`test_the_shipped_apps_call_what_the_lab_models` pins the app calls that the "current" policy assumes, so the two
+cannot drift apart silently. A change to the simulator or the fake's delays changes the
 numbers on purpose: update `perf/budget.json` in the same commit and say why.
 
 ## Appendix: full tables

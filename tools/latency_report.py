@@ -54,8 +54,23 @@ def summarize(result: dict) -> dict[float, dict]:
         out[length] = {"n": len(runs), "hangs": len(runs) - len(totals), "p50": percentile(totals, 50),
                        "p95": percentile(totals, 95), "max": max(totals) if totals else math.nan, "hops": hops,
                        "retransmits": sum(r.get("upRetransmits", 0) + r.get("downRetransmits", 0) for r in runs),
-                       "stalls": sum(r.get("stalls", 0) for r in runs)}
+                       "stalls": sum(r.get("stalls", 0) for r in runs),
+                       # Played but never reached her last chunk: "Speaking..." until Stop (review B2).
+                       "unfinished": sum(1 for r in runs if r.get("totalMs") is not None and r.get("replyFinished") is False),
+                       # One utterance sent to the Bridge more than once (review B1).
+                       "doubled": sum(1 for r in runs if (r.get("bridgeCalls") or 0) > 1)}
     return out
+
+
+def watch_line(policy: dict) -> str:
+    """Which Watch the lab simulated (review non-blocking 5)."""
+    skip = policy.get("watchGapSkip")
+    tick = policy.get("watchTickSeconds")
+    parts = [f"skips a voice gap after {skip} s" if skip else "never skips a voice gap",
+             f"runs on a {tick} s timer" if tick else "acts only when a chunk arrives",
+             "reads audio_total_chunks and asks for every missing chunk, a lost final too" if policy.get("watchKnowsTotal")
+             else "asks only for the lowest hole"]
+    return ", ".join(parts)
 
 
 def report(result: dict, title: str) -> str:
@@ -68,13 +83,17 @@ def report(result: dict, title: str) -> str:
              f"- iPhone relay: re-check every {policy.get('phoneTickSeconds') or 'chunk arrival only'}"
              f"{' s' if policy.get('phoneTickSeconds') else ''}, resends her voice on `chunk_missing`: "
              f"{'yes' if policy['phoneRetransmitsReply'] else 'no'}, asks for an upload gap "
-             + (f"once it is {policy['gapRequestAfter']} s old" if policy.get("gapRequestAfter") else "after 2 s with no chunk (spec 22.3)"),
+             + (f"once it is {policy['gapRequestAfter']} s old" if policy.get("gapRequestAfter") else "after 2 s with no chunk (spec 22.3)")
+             + (", drops chunks for a finished turn" if policy.get("phoneRemembersFinished") else ""),
+             f"- Watch: {watch_line(policy)}",
              "",
              "Stop speaking -> first audio sample on the Watch, in ms:", "",
-             "| utterance | runs | never played | p50 | p95 | max | " + " | ".join(name + " p50" for _, name in HOPS) + " |",
-             "|---" * (6 + len(HOPS)) + "|"]
+             "| utterance | runs | never played | never finished | sent twice | p50 | p95 | max | "
+             + " | ".join(name + " p50" for _, name in HOPS) + " |",
+             "|---" * (8 + len(HOPS)) + "|"]
     for length, s in summarize(result).items():
-        lines.append(f"| {length:g} s | {s['n']} | {s['hangs']} | {fmt(s['p50'])} | {fmt(s['p95'])} | {fmt(s['max'])} | "
+        lines.append(f"| {length:g} s | {s['n']} | {s['hangs']} | {s['unfinished']} | {s['doubled']} | "
+                     f"{fmt(s['p50'])} | {fmt(s['p95'])} | {fmt(s['max'])} | "
                      + " | ".join(fmt(s["hops"][key]) for key, _ in HOPS) + " |")
     return "\n".join(lines) + "\n"
 
@@ -97,9 +116,15 @@ def check(result: dict, budget: dict) -> list[str]:
         if math.isnan(s["p50"]) or s["p50"] > allowed:
             problems.append(f"{name} {length_key} s: p50 {fmt(s['p50'])} ms > {allowed:,.0f} ms "
                             f"(budget {limit:,.0f} + {pct}% + {extra} ms)")
-    hangs = sum(s["hangs"] for s in summary.values())
+    never = sum(s["hangs"] for s in summary.values())
+    unfinished = sum(s["unfinished"] for s in summary.values())
+    hangs = never + unfinished  # a reply that never finishes is a hang too (review B2)
     if hangs > entry.get("max_hangs", 0):
-        problems.append(f"{name}: {hangs} turns never played (allowed {entry.get('max_hangs', 0)})")
+        problems.append(f"{name}: {hangs} hangs: {never} never played, {unfinished} never finished "
+                        f"(allowed {entry.get('max_hangs', 0)})")
+    doubled = sum(s["doubled"] for s in summary.values())
+    if doubled:
+        problems.append(f"{name}: {doubled} utterances sent to the Bridge twice (review B1)")
     return problems
 
 

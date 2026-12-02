@@ -342,3 +342,125 @@ struct ReplyRelayModeTests {
         #expect(ReplyRelay(reply: TalkResponse(text: "hi"), id: "t", sessionId: "s", timestamp: 0).messages[0].mode == .full)
     }
 }
+
+@Suite("Review B1: a finished turn is never started again by a late resend")
+struct FinishedTalksTests {
+    @Test func aFinishedIdIsRemembered() {
+        var done = FinishedTalks()
+        #expect(!done.contains("a"))
+        done.insert("a")
+        #expect(done.contains("a"))
+    }
+
+    @Test func itIsBounded() {
+        var done = FinishedTalks(capacity: 3)
+        for id in ["a", "b", "c", "d"] { done.insert(id) }
+        #expect(!done.contains("a") && done.contains("b") && done.contains("d") && done.count == 3)
+        done.insert("d")  // again: no growth, no eviction
+        #expect(done.count == 3 && done.contains("b"))
+    }
+}
+
+@Suite("Review B2: a lost final voice chunk is asked for and the reply always finishes")
+struct PlaybackEndTests {
+    static func chunk(_ i: Int) -> Data { Data([UInt8(i), UInt8(i)]) }
+
+    @Test func aLostFinalOfThreeIsAskedForAfterTheTailWait() {
+        var b = PlaybackBuffer()
+        b.add(index: 0, data: Self.chunk(0), isFinal: false, total: 3, at: 0)
+        b.add(index: 1, data: Self.chunk(1), isFinal: false, total: 3, at: 0.1)
+        #expect(b.takePlayable(at: 0.1).count == 2)
+        #expect(b.missingChunks(at: 0.2).isEmpty)  // chunk 2 may still be on its way
+        #expect(b.missingChunks(at: 0.1 + PlaybackBuffer.tailWait) == [2])
+        #expect(b.missingChunks(at: 1.0).isEmpty)  // asked once
+    }
+
+    @Test func aLostFinalOfThreeEndsTheReply() {
+        var b = PlaybackBuffer()
+        b.add(index: 0, data: Self.chunk(0), isFinal: false, total: 3, at: 0)
+        b.add(index: 1, data: Self.chunk(1), isFinal: false, total: 3, at: 0)
+        _ = b.takePlayable(at: 0)
+        _ = b.takePlayable(at: 0.5)  // the end is missing from here (tailWait)
+        #expect(!b.isFinished)
+        _ = b.takePlayable(at: 0.5 + PlaybackBuffer.gapSkipAfter)  // held that long: skipped, the reply is over
+        #expect(b.isFinished)
+    }
+
+    @Test func aLostFinalOfTwoStillPlaysTheFirstAndEnds() {
+        var c = PlaybackBuffer()
+        c.add(index: 0, data: Self.chunk(0), isFinal: false, total: 2, at: 0)
+        #expect(c.takePlayable(at: 0).isEmpty)  // spec 22.3: wait for 2 chunks
+        let out = c.takePlayable(at: 0.5) + c.takePlayable(at: 100)
+        #expect(out == [Self.chunk(0)] && c.isFinished)
+    }
+
+    @Test func aResentFinalInTimeIsPlayed() {
+        var b = PlaybackBuffer()
+        b.add(index: 0, data: Self.chunk(0), isFinal: false, total: 3, at: 0)
+        b.add(index: 1, data: Self.chunk(1), isFinal: false, total: 3, at: 0)
+        _ = b.takePlayable(at: 0)
+        #expect(b.missingChunks(at: 0.5) == [2])
+        b.add(index: 2, data: Self.chunk(2), isFinal: true, total: 3, at: 0.8)
+        #expect(b.takePlayable(at: 0.8) == [Self.chunk(2)] && b.isFinished)
+    }
+
+    @Test func holesBelowTheHighestAreAskedForAtOnceEachOnce() {
+        var b = PlaybackBuffer()
+        b.add(index: 0, data: Self.chunk(0), isFinal: false, total: 6, at: 0)
+        b.add(index: 2, data: Self.chunk(2), isFinal: false, total: 6, at: 0)
+        b.add(index: 4, data: Self.chunk(4), isFinal: false, total: 6, at: 0)
+        #expect(b.missingChunks(at: 0) == [1, 3])  // every hole, not only the lowest
+        #expect(b.missingChunks(at: 0.1).isEmpty)
+    }
+
+    @Test func withoutATotalTheOldRulesHold() {
+        var b = PlaybackBuffer()
+        b.add(index: 0, data: Self.chunk(0), isFinal: false, total: -1, at: 0)
+        b.add(index: 1, data: Self.chunk(1), isFinal: false, total: -1, at: 0)
+        _ = b.takePlayable(at: 0)
+        #expect(b.missingChunks(at: 100).isEmpty && !b.isFinished)
+    }
+}
+
+@Suite("Review B2: Talk leaves Speaking when her voice stops coming")
+struct SpeakingStallTests {
+    @Test func speakingEndsOnceThePlayedAudioRanOutAndNothingCame() {
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.audioProgress(playsUntil: 2.6), now: 2)
+        m.handle(.reply(text: "Hi", hasAudio: true, fallback: false), now: 2)
+        #expect(!m.audioStalled(at: 4))
+        m.handle(.audioProgress(playsUntil: 5), now: 4)
+        #expect(!m.audioStalled(at: 5 + TalkMachine.speakingGrace - 0.1))
+        #expect(m.audioStalled(at: 5 + TalkMachine.speakingGrace))
+        m.handle(.audioFinished, now: 9)
+        #expect(m.state == .idle && !m.audioStalled(at: 100))
+    }
+
+    @Test func theSystemVoiceIsNeverCutByTheStallRule() {
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.reply(text: "Hi", hasAudio: false, fallback: true), now: 2)
+        #expect(!m.audioStalled(at: 100))
+    }
+
+    @Test func aStaleClockNeverCutsTheSystemVoice() {
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.audioProgress(playsUntil: 1.5), now: 1.5)
+        m.handle(.reply(text: "Hi", hasAudio: false, fallback: true), now: 2)
+        #expect(!m.audioStalled(at: 100))
+    }
+
+    @Test func aNewTurnForgetsTheLastOnesAudio() {
+        var m = TalkMachine()
+        m.handle(.audioProgress(playsUntil: 1), now: 0)
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 50)
+        m.handle(.recordingEnded(hadAudio: true), now: 51)
+        m.handle(.reply(text: "Hi", hasAudio: false, fallback: true), now: 52)
+        #expect(!m.audioStalled(at: 100))
+    }
+}

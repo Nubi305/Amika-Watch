@@ -17,7 +17,11 @@ guard let profile = LinkProfile.all.first(where: { $0.name == profileName }) els
     FileHandle.standardError.write(Data("unknown profile \(profileName); one of \(LinkProfile.all.map(\.name))\n".utf8))
     exit(2)
 }
-let policy: RelayPolicy = argument("--policy", "current") == "v1" ? .v1 : .current
+let policy: RelayPolicy = switch argument("--policy", "current") {
+case "v1": .v1
+case "reviewed": .reviewed  // as reviewed at 8b52e1c (docs/reviews/v15-perf.md), to show the gate catches B1/B2
+default: .current
+}
 let lengths = argument("--lengths", "1,3,10,15").split(separator: ",").compactMap { Double($0) }
 let runs = Int(argument("--runs", "50")) ?? 50
 let seed = UInt64(argument("--seed", "1")) ?? 1

@@ -147,7 +147,7 @@ def test_percentile_is_nearest_rank():
 def test_report_states_it_is_simulated_with_the_assumptions():
     text = latency_report.report(lab_result([1000, 2000, None]), "t")
     assert "simulated, not measured on devices" in text and "LINK" in text and "DELAYS" in text
-    assert "| 3 s | 3 | 1 | 1,000 | 2,000 | 2,000 |" in text
+    assert "| 3 s | 3 | 1 | 0 | 0 | 1,000 | 2,000 | 2,000 |" in text
 
 
 BUDGET = {"tolerance_pct": 10, "tolerance_ms": 100, "profiles": {"ci": {"p50_ms": {"3": 1000}, "max_hangs": 0}}}
@@ -180,3 +180,52 @@ def test_stored_budget_covers_the_ci_profiles():
     assert {"ci", "ci-lossy"} <= set(budget["profiles"])
     for entry in budget["profiles"].values():
         assert set(entry["p50_ms"]) == {"1", "3", "10", "15"} and entry["max_hangs"] == 0
+
+
+def test_gate_counts_a_reply_that_never_finished_as_a_hang():
+    """Review B2: a reply that played but never reached its end passed the gate before."""
+    result = lab_result([900, 900, 900])
+    result["runs"][1]["replyFinished"] = False
+    problems = latency_report.check(result, BUDGET)
+    assert len(problems) == 1 and "1 hangs: 0 never played, 1 never finished" in problems[0]
+    result["runs"][1]["replyFinished"] = True
+    assert latency_report.check(result, BUDGET) == []
+
+
+def test_gate_fails_when_one_utterance_reaches_the_bridge_twice():
+    """Review B1."""
+    result = lab_result([900, 900])
+    result["runs"][0]["bridgeCalls"] = 2
+    assert any("sent to the Bridge twice" in p for p in latency_report.check(result, BUDGET))
+
+
+def test_report_says_which_watch_was_simulated():
+    """Review non-blocking 5."""
+    result = lab_result([900])
+    result["meta"]["policy"].update(watchGapSkip=1.0, watchTickSeconds=0.5, watchKnowsTotal=True)
+    text = latency_report.report(result, "t")
+    assert "skips a voice gap after 1.0 s" in text and "0.5 s timer" in text and "a lost final too" in text
+    assert "never skips a voice gap" in latency_report.report(lab_result([900]), "t")
+
+
+def test_stored_budget_tolerance_catches_a_500_ms_regression():
+    """Review non-blocking 3: CI matched the budget within about 8 ms, so +500 ms everywhere must fail."""
+    budget = json.loads((ROOT / "perf" / "budget.json").read_text())
+    for name, entry in budget["profiles"].items():
+        for length, limit in entry["p50_ms"].items():
+            slower = lab_result([limit + 500] * 3, length=float(length), profile=name)
+            assert any("p50" in p for p in latency_report.check(slower, budget)), (name, length)
+
+
+def test_the_shipped_apps_call_what_the_lab_models():
+    """Review non-blocking 4: the gate runs the lab's model of PhoneModel and WatchViewModel, not the app code.
+    This pins the calls the lab's "current" policy assumes, so the two cannot drift apart silently."""
+    watch = (ROOT / "AmikaWatch" / "ViewModels" / "WatchViewModel.swift").read_text()
+    phone = (ROOT / "AmikaPhone" / "Models" / "PhoneModel.swift").read_text()
+    relay = (ROOT / "AmikaCore" / "Sources" / "AmikaSimKit" / "Relay.swift").read_text()
+    assert "playback.takePlayable(at: now)" in watch and "playback.takePlayable()" not in watch  # watchGapSkip
+    assert "total: r.audioTotalChunks, at: now)" in watch and "playback.missingChunks(at: now)" in watch  # watchKnowsTotal
+    assert "Timer.scheduledTimer(withTimeInterval: 0.5" in watch and "watchTickSeconds: 0.5" in relay  # the Watch's timer
+    assert "SentVoiceChunks()" in watch and "talk.audioStalled(at: now)" in watch
+    assert "finishedTalks.contains(chunk.id)" in phone  # phoneRemembersFinished
+    assert "gapRequestAfter: ChunkAssembler.quickGapRequest" in phone and "relay.retransmit(index: index)" in phone

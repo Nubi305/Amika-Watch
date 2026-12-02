@@ -123,6 +123,10 @@ public struct PlaybackBuffer: Sendable {
     private var nextIndex = 0
     private var finalIndex: Int?
     private var started = false
+    /// The last index, known from `audio_total_chunks` before the final chunk arrives (review B2).
+    private var expectedLast: Int?
+    private var lastArrivalAt: TimeInterval?
+    private var asked: Set<Int> = []
 
     public init() {}
 
@@ -130,6 +134,46 @@ public struct PlaybackBuffer: Sendable {
         guard index >= nextIndex else { return }  // already played: a duplicate
         chunks[index] = data
         if isFinal { finalIndex = index }
+    }
+
+    /// Like `add(index:data:isFinal:)`, also taking the message's `audio_total_chunks` (-1 or 0 when unknown) and the
+    /// arrival time, so a lost final chunk is a gap that is asked for and skipped (docs/PERF.md, review B2).
+    public mutating func add(index: Int, data: Data, isFinal: Bool, total: Int, at now: TimeInterval) {
+        if total > 0 { expectedLast = total - 1 }
+        if isFinal { expectedLast = index }
+        lastArrivalAt = now
+        add(index: index, data: data, isFinal: isFinal)
+    }
+
+    /// How long after the last chunk arrived a chunk still missing at the end counts as lost (chunks of one reply
+    /// arrive about 0.1 s apart on the assumed link; docs/PERF.md).
+    public static let tailWait: TimeInterval = 0.5
+
+    /// The end of her reply: the final chunk that arrived, else the one `audio_total_chunks` announced.
+    private var lastIndex: Int? { finalIndex ?? expectedLast }
+
+    /// The first missing chunk holding playback at `now`: a hole below a chunk that arrived (`gap`), or, with the end
+    /// known, a chunk at the end that has not come within `tailWait` of the last arrival.
+    private func holdingGap(at now: TimeInterval) -> Int? {
+        if let gap { return gap }
+        guard let end = lastIndex, nextIndex <= end, let last = lastArrivalAt, now - last >= Self.tailWait else { return nil }
+        return (nextIndex...end).first { chunks[$0] == nil }
+    }
+
+    /// Chunks to ask the iPhone for at `now` (`chunk_missing`, spec 22.3 TTS step 4), each index once: every hole
+    /// below a chunk that arrived, and with the end known, every chunk at the end not come within `tailWait`.
+    public mutating func missingChunks(at now: TimeInterval) -> [Int] {
+        var out: [Int] = []
+        if let highest = chunks.keys.max(), highest > nextIndex {
+            out += (nextIndex..<highest).filter { chunks[$0] == nil }
+        }
+        if let end = lastIndex, let last = lastArrivalAt, now - last >= Self.tailWait {
+            let from = max(nextIndex, (chunks.keys.max() ?? (nextIndex - 1)) + 1)
+            if from <= end { out += Array(from...end) }
+        }
+        let due = out.filter { !asked.contains($0) }
+        asked.formUnion(due)
+        return due
     }
 
     /// Chunks ready to play now, in order. Empty while buffering or waiting for the next index.
@@ -148,8 +192,8 @@ public struct PlaybackBuffer: Sendable {
     }
 
     public var isFinished: Bool {
-        guard let finalIndex else { return false }
-        return nextIndex > finalIndex
+        guard let end = lastIndex else { return false }
+        return nextIndex > end
     }
 
     /// Spec 22.3: "if chunk missing ... else plays with gap". How long a gap may hold playback before it is skipped.
@@ -160,12 +204,14 @@ public struct PlaybackBuffer: Sendable {
     /// can never stall forever on a chunk that is not coming (docs/PERF.md). Call it on every chunk and on a timer.
     public mutating func takePlayable(at now: TimeInterval, skipAfter: TimeInterval = PlaybackBuffer.gapSkipAfter) -> [Data] {
         var out = takePlayable()
-        guard let missing = gap else {
+        guard let missing = holdingGap(at: now) else {
             gapSeenAt = nil
             return out
         }
         if gapSeenAt?.index != missing { gapSeenAt = (missing, now) }
-        guard let seen = gapSeenAt, now - seen.at >= skipAfter, let resume = chunks.keys.filter({ $0 > missing }).min() else {
+        // Resume at the next chunk that came; with none after a missing end, the reply is over (review B2).
+        guard let seen = gapSeenAt, now - seen.at >= skipAfter,
+              let resume = chunks.keys.filter({ $0 > missing }).min() ?? lastIndex.map({ $0 + 1 }) else {
             return out
         }
         while let before = chunks.removeValue(forKey: nextIndex) {  // not started yet: play what came before the gap
@@ -239,5 +285,23 @@ public struct SentVoiceChunks: Sendable {
         let isFinal = index == finalIndex
         return TalkChunk(id: id, sessionId: sessionId, audioData: data, chunkIndex: index, totalChunks: isFinal ? index + 1 : -1,
                          isFinal: isFinal, timestamp: timestamp, context: context)
+    }
+}
+
+/// The talk ids the iPhone has finished (sent to the Bridge, or timed out), so a resend that arrives late never
+/// starts the same utterance again (review B1). Bounded: the oldest is forgotten first.
+public struct FinishedTalks: Sendable {
+    public let capacity: Int
+    private var ids: [String] = []
+
+    public init(capacity: Int = 64) { self.capacity = max(1, capacity) }
+
+    public var count: Int { ids.count }
+    public func contains(_ id: String) -> Bool { ids.contains(id) }
+
+    public mutating func insert(_ id: String) {
+        guard !ids.contains(id) else { return }
+        ids.append(id)
+        if ids.count > capacity { ids.removeFirst(ids.count - capacity) }
     }
 }

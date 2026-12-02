@@ -38,6 +38,8 @@ final class PhoneModel {
     private let connectivity: PhoneConnectivityManager
     private let camera = CameraManager()
     private var assemblers: [String: (assembler: ChunkAssembler, sessionId: String)] = [:]
+    /// Turns already sent to the Bridge or given up: a late resend for one is dropped, never a second turn (review B1).
+    private var finishedTalks = FinishedTalks()
     /// Her last replies to the Watch, kept so a `chunk_missing` is answered (docs/PERF.md). Oldest dropped after 4.
     private var replyRelays: [(id: String, relay: ReplyRelay)] = []
     private var digestETag: String?
@@ -185,6 +187,7 @@ final class PhoneModel {
     private func handle(_ message: WCMessage) {
         switch message {
         case .talkRequest(let chunk):
+            guard !finishedTalks.contains(chunk.id) else { break }  // a late resend after the turn finished (review B1)
             var entry = assemblers[chunk.id] ?? (ChunkAssembler(startedAt: Date().timeIntervalSince1970,
                                                                 gapRequestAfter: ChunkAssembler.quickGapRequest), chunk.sessionId)
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
@@ -205,6 +208,7 @@ final class PhoneModel {
             }
         case .talkInterrupted(let id, _):
             assemblers[id] = nil
+            finishedTalks.insert(id)
             replyRelays.removeAll { $0.id == id }
             petCancelled()
         case .chunkMissing(let id, let index, _):
@@ -267,9 +271,11 @@ final class PhoneModel {
                 for index in indices { connectivity.send(.chunkMissing(id: id, missingIndex: index, timestamp: now)) }
             case .complete(let pcm), .proceedWithGaps(let pcm, _):
                 assemblers[id] = nil
+                finishedTalks.insert(id)
                 Task { await answerAudio(id: id, sessionId: entry.sessionId, pcm: pcm) }
             case .timedOut:
                 assemblers[id] = nil
+                finishedTalks.insert(id)
                 connectivity.send(.talkTimeout(id: id, timestamp: now))
                 petCancelled()
             }

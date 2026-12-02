@@ -56,6 +56,7 @@ final class WatchViewModel {
     private var sentChunks = SentVoiceChunks()  // AmikaCore: a resend of the last chunk keeps is_final (docs/PERF.md)
     private var chunkIndex = 0
     private var playback = PlaybackBuffer()
+    private var voicePlaysUntil: TimeInterval = 0  // when the voice queued so far runs out (TalkMachine's stall rule)
     private var replyText = ""
     private var replyFallback = false
     private var replyHasAudio = false
@@ -135,6 +136,7 @@ final class WatchViewModel {
         sentChunks = SentVoiceChunks()
         replyText = ""
         playback = PlaybackBuffer()
+        voicePlaysUntil = 0
         player.reset()
         do {
             try VoicePlayer.activateSession()
@@ -190,17 +192,46 @@ final class WatchViewModel {
     /// Plays what is ready; a gap that has held her voice for PlaybackBuffer.gapSkipAfter is skipped (docs/PERF.md).
     /// Called on every reply chunk and on the 0.5 s tick, so a chunk that never comes cannot stall playback.
     private func drainPlayback() {
+        let wasFinished = playback.isFinished
+        let taken = playback.takePlayable(at: now)
+        voicePlaysUntil = max(voicePlaysUntil, now) + taken.reduce(0) { $0 + WAV.duration(ofPCMBytes: $1.count) }
         // A quiet-hours wake turn is text + haptic only: its audio is dropped (D-007; review B3).
-        let ready = replyVoice.playable(playback.takePlayable(at: now))
+        let ready = replyVoice.playable(taken)
         if !ready.isEmpty {
             player.enqueue(ready, isLast: playback.isFinished)
             lab.talkPlaybackStarted(talkId)
+            noteVoice(until: voicePlaysUntil)
+        } else if !wasFinished && playback.isFinished && replyVoice.speaks {
+            player.enqueue([], isLast: true)  // a skipped lost end: nothing more to play, so her reply is over
+        }
+    }
+
+    /// TalkMachine's stall clock; only while a turn waits for or plays her voice (an idle event would end the session).
+    private func noteVoice(until: TimeInterval) {
+        switch talk.state {
+        case .thinking, .speaking: event(.audioProgress(playsUntil: until))
+        default: break
+        }
+    }
+
+    /// Every missing chunk of her voice, each once: holes, and a lost final once the end is known (review B2).
+    private func askForMissingVoice() {
+        for gap in playback.missingChunks(at: now) {
+            connectivity.send(.chunkMissing(id: talkId, missingIndex: gap, timestamp: now)) { _ in }
         }
     }
 
     private func tick() {
         event(.tick)
-        if replyHasAudio && !playback.isFinished { drainPlayback() }
+        if replyHasAudio && !playback.isFinished {
+            drainPlayback()
+            askForMissingVoice()
+        }
+        // Her voice stopped coming and what came has played: end Speaking as finished, never "Speaking..." forever.
+        if talk.audioStalled(at: now) {
+            player.reset()
+            event(.audioFinished)
+        }
         if case .asking = look, Date().timeIntervalSince1970 - lookStartedAt > 10 {
             look = .failed("Phone didn't respond - is it locked?")  // spec 16.5
             lab.lookAnswered(ok: false)
@@ -253,9 +284,11 @@ final class WatchViewModel {
             lab.talkAudioArrived(talkId)
             if let chunk = r.audioChunk {
                 replyHasAudio = true
-                playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal)
+                // audio_total_chunks makes a lost final chunk a gap that is asked for and skipped (review B2).
+                playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal, total: r.audioTotalChunks, at: now)
+                noteVoice(until: max(voicePlaysUntil, now))
                 drainPlayback()
-                if let gap = playback.gap { connectivity.send(.chunkMissing(id: talkId, missingIndex: gap, timestamp: now)) { _ in } }
+                askForMissingVoice()
             }
             if r.textIsFinal {
                 lastReplyMode = r.mode

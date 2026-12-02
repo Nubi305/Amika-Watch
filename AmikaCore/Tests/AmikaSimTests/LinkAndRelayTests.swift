@@ -127,3 +127,65 @@ struct SSEParserTests {
         #expect(p.feed(Data("tial\ndata: 1\n\n".utf8)).map(\.name) == ["partial"])
     }
 }
+
+/// The review's blocking findings, in the lab (docs/reviews/v15-perf.md). Each pairs the reviewed policy, which shows
+/// the bug, with the current one, which ships.
+@Suite("Review B1/B2 in the lab")
+struct ReviewFindingsInTheLab {
+    static let slowLossy = LinkProfile(name: "slow-lossy", up: LinkModel(latencyMs: 90, jitterMs: 30, bytesPerSecond: 40_000, loss: 0.02),
+                                       down: LinkModel(latencyMs: 90, jitterMs: 30, bytesPerSecond: 40_000, loss: 0.02),
+                                       lanRttMs: 4, lanUpBytesPerSecond: 2.5e6, lanDownBytesPerSecond: 2.5e6)
+    static let sixSeconds = TalkResponse(text: "Hi", audioBase64: Data(count: 48_000 * 6).base64EncodedString())
+
+    func doubled(_ policy: RelayPolicy, seconds: Double) -> Int {
+        (UInt64(1)...200).filter { seed in
+            var rng = SeededRandom(seed: seed)
+            return simulateUplink(seconds: seconds, profile: Self.slowLossy, policy: policy, rng: &rng).bridgeCalls > 1
+        }.count
+    }
+
+    @Test func B1aLateResendNoLongerStartsASecondTurn() {
+        #expect(doubled(.reviewed, seconds: 10) > 0)  // the bug, reproduced
+        #expect(doubled(.current, seconds: 10) == 0)
+        #expect(doubled(.current, seconds: 15) == 0)
+    }
+
+    @Test func B1theRngAfterTheFirstCallIsUnchanged() {
+        // Looking for a second call must not shift the downlink's draws (the budget stays comparable).
+        var a = SeededRandom(seed: 9), b = SeededRandom(seed: 9)
+        _ = simulateUplink(seconds: 10, profile: .ciLossy, policy: .current, rng: &a)
+        _ = simulateUplink(seconds: 10, profile: .ciLossy, policy: .current, rng: &b, horizon: 12)
+        #expect(a.next() == b.next())
+    }
+
+    func unfinished(_ policy: RelayPolicy, profile: LinkProfile) -> (neverPlayed: Int, neverFinished: Int) {
+        var never = 0, unfinished = 0
+        for seed in UInt64(1)...500 {
+            var rng = SeededRandom(seed: seed)
+            let d = simulateDownlink(reply: Self.sixSeconds, start: 0, profile: profile, policy: policy, rng: &rng)
+            if d.firstVoiceAt == nil { never += 1 }
+            if !d.finished { unfinished += 1 }
+        }
+        return (never, unfinished)
+    }
+
+    @Test func B2everyReplyNowFinishes() {
+        for profile in [LinkProfile.lossy, .ciLossy] {
+            #expect(unfinished(.reviewed, profile: profile).neverFinished > 0, "the bug, reproduced on \(profile.name)")
+            let now = unfinished(.current, profile: profile)
+            #expect(now.neverPlayed == 0 && now.neverFinished == 0, "\(profile.name)")
+        }
+    }
+
+    @Test func B2aLostFinalChunkIsAskedForAndResent() {
+        // 2-chunk reply whose final is lost on the way: the Watch asks for it after tailWait and gets it.
+        var found = false
+        for seed in UInt64(1)...2_000 where !found {
+            var rng = SeededRandom(seed: seed)
+            let reply = TalkResponse(text: "Hi", audioBase64: Data(count: wcMaxChunkBytes * 2).base64EncodedString())
+            let d = simulateDownlink(reply: reply, start: 0, profile: .ciLossy, policy: .current, rng: &rng)
+            if d.retransmits > 0 { found = true; #expect(d.finished && d.firstVoiceAt != nil) }
+        }
+        #expect(found)
+    }
+}

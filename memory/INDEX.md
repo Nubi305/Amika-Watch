@@ -23,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - D-009 Amika's look follows a private reference photo; the likeness never enters the public repo (decision, 2026-12-02)
 - D-008 Amika art: generated with free local open models, one image first; vector Amika stays for complications (decision, 2026-12-02)
 - D-007 Always Listening: an opt-in switch the user can keep on (decision, 2026-12-02)
-- D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off (decision, 2026-12-02)
 
 ## Every entry
 

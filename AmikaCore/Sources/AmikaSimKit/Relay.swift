@@ -13,18 +13,36 @@ public struct RelayPolicy: Codable, Sendable, Equatable {
     /// The Watch skips a voice gap after this long (PlaybackBuffer.takePlayable(at:)); nil = waits forever (v1).
     public var watchGapSkip: Double?
 
-    public init(phoneTickSeconds: Double?, phoneRetransmitsReply: Bool, gapRequestAfter: Double? = nil, watchGapSkip: Double? = nil) {
+    /// The Watch's own timer (WatchViewModel's 0.5 s ticker): plays, skips and asks for gaps on it, not only when a
+    /// chunk arrives; nil = only on arrival (review B2).
+    public var watchTickSeconds: Double?
+    /// The Watch reads `audio_total_chunks`, asks for every missing chunk (a lost final too) and ends a reply whose
+    /// end is lost (PlaybackBuffer.add(total:at:), missingChunks(at:); review B2). false = only the lowest hole.
+    public var watchKnowsTotal: Bool
+    /// The iPhone drops chunks for a talk id it already finished (FinishedTalks; review B1); the Watch's resend of
+    /// its last chunk keeps `is_final` (SentVoiceChunks).
+    public var phoneRemembersFinished: Bool
+
+    public init(phoneTickSeconds: Double?, phoneRetransmitsReply: Bool, gapRequestAfter: Double? = nil, watchGapSkip: Double? = nil,
+                watchTickSeconds: Double? = nil, watchKnowsTotal: Bool = false, phoneRemembersFinished: Bool = false) {
         self.phoneTickSeconds = phoneTickSeconds
         self.phoneRetransmitsReply = phoneRetransmitsReply
         self.gapRequestAfter = gapRequestAfter
         self.watchGapSkip = watchGapSkip
+        self.watchTickSeconds = watchTickSeconds
+        self.watchKnowsTotal = watchKnowsTotal
+        self.phoneRemembersFinished = phoneRemembersFinished
     }
 
     /// PhoneModel as of base commit 3084d24: a 0.5 s timer re-checks, `chunk_missing` from the Watch is ignored.
     public static let v1 = RelayPolicy(phoneTickSeconds: 0.5, phoneRetransmitsReply: false)
-    /// After this piece's changes (docs/PERF.md).
+    /// After this piece's changes (docs/PERF.md), as PhoneModel and WatchViewModel now ship.
     public static let current = RelayPolicy(phoneTickSeconds: 0.5, phoneRetransmitsReply: true,
-                                            gapRequestAfter: ChunkAssembler.quickGapRequest, watchGapSkip: PlaybackBuffer.gapSkipAfter)
+                                            gapRequestAfter: ChunkAssembler.quickGapRequest, watchGapSkip: PlaybackBuffer.gapSkipAfter,
+                                            watchTickSeconds: 0.5, watchKnowsTotal: true, phoneRemembersFinished: true)
+    /// The policy the review found at 8b52e1c (quick gap request, resend, skip on arrival only), to show B1 and B2.
+    public static let reviewed = RelayPolicy(phoneTickSeconds: 0.5, phoneRetransmitsReply: true,
+                                             gapRequestAfter: ChunkAssembler.quickGapRequest, watchGapSkip: PlaybackBuffer.gapSkipAfter)
     /// Only for tests: re-check on chunk arrival only.
     public static let arrivalOnly = RelayPolicy(phoneTickSeconds: nil, phoneRetransmitsReply: false)
 }
@@ -58,6 +76,8 @@ public struct UplinkOutcome: Sendable {
     public var phoneReadyAt: Double?
     public var pcm: Data
     public var retransmits: Int
+    /// How many times the iPhone called the Bridge for this one utterance up to the horizon; above 1 is review B1.
+    public var bridgeCalls: Int = 0
 }
 
 /// The Watch records `seconds` of speech, sending each 9,600-byte chunk as it fills (WatchViewModel), the rest as the
@@ -84,6 +104,23 @@ public func simulateUplink(seconds: Double, profile: LinkProfile, policy: RelayP
     var assembler: ChunkAssembler?
     var retransmits = 0
     var tickScheduled = false
+    var finished = FinishedTalks()
+    var sentFinal: Int?
+    var outcome: UplinkOutcome?
+    var rngAtReady: SeededRandom?
+    /// The iPhone calls the Bridge (or gives up): PhoneModel sets assemblers[id] = nil. The run goes on to the
+    /// horizon so a late resend that starts the turn again is counted (review B1).
+    func finish(_ t: Double, _ rng: SeededRandom) {
+        let pcm = assembler?.assemble() ?? Data()
+        assembler = nil
+        finished.insert(id)
+        if outcome == nil {
+            rngAtReady = rng
+            outcome = UplinkOutcome(phoneReadyAt: t, pcm: pcm, retransmits: retransmits, bridgeCalls: 1)
+        } else {
+            outcome?.bridgeCalls += 1
+        }
+    }
 
     func evaluate(_ t: Double, _ queue: inout EventQueue<Event>, _ rng: inout SeededRandom) -> Bool {
         guard var a = assembler else { return false }
@@ -106,32 +143,36 @@ public func simulateUplink(seconds: Double, profile: LinkProfile, policy: RelayP
         switch event {
         case .watchSends(let chunk):
             sent[chunk.chunkIndex] = chunk.audioData
+            if chunk.isFinal { sentFinal = chunk.chunkIndex }
             // Through the real dictionary encoding both ways, as WatchConnectivity would carry it.
             guard let carried = WCMessage(dictionary: WCMessage.talkRequest(chunk).dictionary()),
                   case .talkRequest(let decoded) = carried else { continue }
             if let arrival = up.send(at: t, bytes: payloadBytes(carried), rng: &rng) { queue.push(arrival, .phoneGets(decoded)) }
         case .phoneGets(let chunk):
+            // PhoneModel: a chunk for a turn it already finished is dropped (review B1); before, it started a new one.
+            if policy.phoneRemembersFinished, finished.contains(chunk.id) { continue }
             if assembler == nil { assembler = ChunkAssembler(startedAt: t, gapRequestAfter: policy.gapRequestAfter) }
             assembler?.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks, at: t)
             if let tick = policy.phoneTickSeconds, !tickScheduled { tickScheduled = true; queue.push(t + tick, .phoneTick) }
-            if evaluate(t, &queue, &rng) {
-                return UplinkOutcome(phoneReadyAt: t, pcm: assembler?.assemble() ?? Data(), retransmits: retransmits)
-            }
+            if evaluate(t, &queue, &rng) { finish(t, rng) }
         case .phoneTick:
-            if evaluate(t, &queue, &rng) {
-                return UplinkOutcome(phoneReadyAt: t, pcm: assembler?.assemble() ?? Data(), retransmits: retransmits)
-            }
+            if evaluate(t, &queue, &rng) { finish(t, rng) }
             if let tick = policy.phoneTickSeconds { queue.push(t + tick, .phoneTick) }
         case .watchGetsMissing(let index):
-            // WatchViewModel resends the stored chunk once, as not-final.
+            // WatchViewModel resends the stored chunk; as shipped now its last chunk keeps is_final (SentVoiceChunks).
             guard let data = sent[index] else { continue }
             retransmits += 1
-            let again = TalkChunk(id: id, sessionId: session, audioData: data, chunkIndex: index, totalChunks: -1, isFinal: false,
-                                  timestamp: t, context: WatchContext())
+            let keepsFinal = policy.phoneRemembersFinished && index == sentFinal
+            let again = TalkChunk(id: id, sessionId: session, audioData: data, chunkIndex: index,
+                                  totalChunks: keepsFinal ? index + 1 : -1, isFinal: keepsFinal, timestamp: t, context: WatchContext())
             if let arrival = up.send(at: t, bytes: data.count, rng: &rng) { queue.push(arrival, .phoneGets(again)) }
         }
     }
-    return UplinkOutcome(phoneReadyAt: nil, pcm: Data(), retransmits: retransmits)
+    guard var result = outcome else { return UplinkOutcome(phoneReadyAt: nil, pcm: Data(), retransmits: retransmits) }
+    // The draws after the first call only look for a second one: the downlink gets the same draws as before.
+    if let saved = rngAtReady { rng = saved }
+    return result
+
 }
 
 public struct DownlinkOutcome: Sendable {
@@ -140,6 +181,9 @@ public struct DownlinkOutcome: Sendable {
     /// Times playback ran dry after starting (a chunk arrived after its turn to play).
     public var stalls: Int
     public var retransmits: Int
+    /// Whether the Watch reached the end of her reply (PlaybackBuffer.isFinished -> the player's isLast ->
+    /// audioFinished) within the horizon. false = "Speaking..." until Stop (review B2).
+    public var finished: Bool = false
 }
 
 /// The iPhone relays her reply (AmikaCore ReplyRelay, as PhoneModel) at `start`; the Watch plays with AmikaCore's
@@ -191,6 +235,15 @@ func runDownlink(batches: [(Double, [TalkReplyChunk])], profile: LinkProfile, po
     var playheadFree = 0.0  // when the queued audio runs out
     var stalls = 0
     var retransmits = 0
+    var ticking = false
+    func ask(_ t: Double, _ queue: inout EventQueue<Event>, _ rng: inout SeededRandom) {
+        // As shipped (watchKnowsTotal): every missing chunk once, a lost final too. Before: the lowest hole only.
+        let indices = policy.watchKnowsTotal ? playback.missingChunks(at: t) : playback.gap.map { [$0] } ?? []
+        for index in indices {
+            let message = WCMessage.chunkMissing(id: "sim", missingIndex: index, timestamp: t)
+            if let arrival = up.send(at: t, bytes: payloadBytes(message), rng: &rng) { queue.push(arrival, .phoneGetsMissing(index)) }
+        }
+    }
     func play(_ t: Double) {
         let ready = policy.watchGapSkip.map { playback.takePlayable(at: t, skipAfter: $0) } ?? playback.takePlayable()
         guard !ready.isEmpty else { return }
@@ -207,12 +260,19 @@ func runDownlink(batches: [(Double, [TalkReplyChunk])], profile: LinkProfile, po
             if let arrival = down.send(at: t, bytes: payloadBytes(carried), rng: &rng) { queue.push(arrival, .watchGets(decoded)) }
         case .watchGets(let r):
             guard let chunk = r.audioChunk else { continue }  // text only: the system voice, not modelled
-            playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal)
+            if policy.watchKnowsTotal {
+                playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal, total: r.audioTotalChunks, at: t)
+            } else {
+                playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal)
+            }
             play(t)
-            if let gap = playback.gap {
+            if let tick = policy.watchTickSeconds {
+                // WatchViewModel's ticker runs the whole turn; the lab starts it at the first chunk, on the same grid.
+                if !ticking { ticking = true; queue.push(t + tick, .watchTick) }
+                ask(t, &queue, &rng)
+            } else if playback.gap != nil {
                 if let skip = policy.watchGapSkip { queue.push(t + skip + 0.001, .watchTick) }
-                let ask = WCMessage.chunkMissing(id: "sim", missingIndex: gap, timestamp: t)
-                if let arrival = up.send(at: t, bytes: payloadBytes(ask), rng: &rng) { queue.push(arrival, .phoneGetsMissing(gap)) }
+                ask(t, &queue, &rng)
             }
         case .phoneGetsMissing(let index):
             guard policy.phoneRetransmitsReply, let again = retransmit(index) else { continue }
@@ -220,7 +280,11 @@ func runDownlink(batches: [(Double, [TalkReplyChunk])], profile: LinkProfile, po
             if let arrival = down.send(at: t, bytes: payloadBytes(.talkReply(again)), rng: &rng) { queue.push(arrival, .watchGets(again)) }
         case .watchTick:
             play(t)
+            if let tick = policy.watchTickSeconds, !playback.isFinished {
+                ask(t, &queue, &rng)
+                queue.push(t + tick, .watchTick)
+            }
         }
     }
-    return DownlinkOutcome(firstVoiceAt: first, stalls: stalls, retransmits: retransmits)
+    return DownlinkOutcome(firstVoiceAt: first, stalls: stalls, retransmits: retransmits, finished: playback.isFinished)
 }

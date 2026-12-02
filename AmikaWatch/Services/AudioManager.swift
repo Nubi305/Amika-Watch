@@ -159,6 +159,8 @@ final class VoicePlayer: NSObject {
             }
             if isLast { finishedScheduling = true }
             if !node.isPlaying { node.play() }
+            // The end with nothing left playing (a lost last chunk was skipped): finished now, not never (review B2).
+            if isLast, scheduled <= 0 { onFinished?() }
         } catch {
             onFailed?()
         }

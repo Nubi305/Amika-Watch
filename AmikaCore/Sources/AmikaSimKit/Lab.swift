@@ -52,6 +52,10 @@ public struct RunRecord: Codable, Sendable {
     public var downRetransmits: Int
     public var stalls: Int
     public var error: String?
+    /// Whether the Watch reached the end of her reply; false counts as a hang in the gate (review B2).
+    public var replyFinished: Bool?
+    /// How many times the iPhone called the Bridge for this utterance; above 1 fails the gate (review B1).
+    public var bridgeCalls: Int?
 }
 
 public struct LabMeta: Codable, Sendable {
@@ -130,6 +134,7 @@ public struct Lab {
         var record = RunRecord(utteranceS: length, run: index, upRetransmits: 0, downRetransmits: 0, stalls: 0)
         let up = simulateUplink(seconds: length, profile: profile, policy: policy, rng: &rng)
         record.upRetransmits = up.retransmits
+        record.bridgeCalls = up.bridgeCalls
         guard let ready = up.phoneReadyAt else { record.error = "uplink_hang"; return record }
         record.uplinkTailMs = (ready - length) * 1000
         let context = TalkContext(time: "2026-12-02T12:00:00-05:00", timezone: "America/New_York", device: "watch")
@@ -156,6 +161,7 @@ public struct Lab {
         let down = simulateDownlink(reply: reply, start: ready + bridge, profile: profile, policy: policy, rng: &rng)
         record.downRetransmits = down.retransmits
         record.stalls = down.stalls
+        record.replyFinished = down.finished
         guard let first = down.firstVoiceAt else { record.error = "downlink_hang"; return record }
         record.downlinkMs = (first - ready - bridge) * 1000
         record.totalMs = (first - length) * 1000
@@ -167,6 +173,7 @@ public struct Lab {
         var record = RunRecord(utteranceS: length, run: index, upRetransmits: 0, downRetransmits: 0, stalls: 0)
         let up = simulateUplink(seconds: length, profile: profile, policy: policy, rng: &rng)
         record.upRetransmits = up.retransmits
+        record.bridgeCalls = up.bridgeCalls
         guard let ready = up.phoneReadyAt else { record.error = "uplink_hang"; return record }
         record.uplinkTailMs = (ready - length) * 1000
         let context = TalkContext(time: "2026-12-02T12:00:00-05:00", timezone: "America/New_York", device: "watch")
@@ -215,6 +222,7 @@ public struct Lab {
         let down = simulateStreamDownlink(sentences: sentences, profile: profile, policy: policy, rng: &rng)
         record.downRetransmits = down.retransmits
         record.stalls = down.stalls
+        record.replyFinished = down.finished
         guard let first = down.firstVoiceAt else { record.error = "downlink_hang"; return record }
         record.downlinkMs = (first - firstArrival) * 1000
         record.totalMs = (first - length) * 1000
