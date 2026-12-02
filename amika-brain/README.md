@@ -112,17 +112,33 @@ What amika-brain does about it:
   has macOS x86_64 builds) and Kokoro-82M through ONNX Runtime 1.23.2, the last ONNX Runtime with a macOS x86_64
   build (`amika_brain/onnx_voice.py`; the same model and voice as the PyTorch one, exported by onnx-community,
   Apache-2.0, pinned by commit and SHA-256).
-- **Not her own voice.** OpenAmika's voice server (GPT-SoVITS) pins a PyTorch that has no Intel-Mac build. Running
-  her GPT-SoVITS voice through ONNX on an Intel Mac was not tried: not measured. Kokoro is the stock voice `af_heart`.
+- **Her own voice needs Genie.** OpenAmika's voice server (GPT-SoVITS) pins a PyTorch that has no Intel-Mac build.
+  Her model converted to ONNX and spoken by Genie-TTS on the CPU is the route to her own voice here (`voice: auto`
+  picks it once the studio has converted it, see "Her voice"); its speed on an Intel Mac is measured by the studio's
+  own job, not here. Until then she speaks with Kokoro's stock voice `af_heart`.
 
 `python -m amika_brain.measure --models gemma3:4b,qwen3:4b` times her on the machine it runs on (first word, tokens
 per second, her voice and ears) and prints the table; run it on your own Mac to know your own Mac.
 
 ## Her voice
 
-- `voice: auto` (default): at start, if something answers on port 8002, that is OpenAmika's voice server and she
-  uses it (the gateway then serves OpenAmika's voice map: voice `MekaHime_Amika`, 69 emotions to 67 tags). Otherwise
-  amika-brain serves Kokoro on 8002 itself; with neither installed, the Watch and iPhone use the system voice.
+- `voice: auto` (default) takes the best voice there is, in this order:
+  1. **OpenAmika's voice server**: if something answers on port 8002 at start, that is it and she uses it (the
+     gateway then serves OpenAmika's voice map: voice `MekaHime_Amika`, 69 emotions to 67 tags). Her exact voice.
+  2. **Genie**: her own voice on the CPU, when `amika-studio voice` (docs/STUDIO.md) has converted her GPT-SoVITS
+     model to ONNX (a `voice.json` in `~/AmikaStudio/voice`) and the studio's voice venv is there. amika-brain serves
+     port 8002 itself and speaks through the studio's own worker (`studio/genie_worker.py`, in its own process). Her
+     voice in one tone (one reference clip), at 32 kHz. This is the way to her own voice on an Intel Mac.
+  3. **Kokoro**: a pleasant stock voice, not hers.
+  4. Nothing installed: the Watch and iPhone use the system voice.
+  `python -m amika_brain --check` says which voice it is and why (for example "nothing answers at
+  http://127.0.0.1:8002; no converted voice in ~/AmikaStudio/voice").
+- `voice: genie`: Genie when it is ready, else Kokoro. The folder and the python are the Bridge's own settings
+  `FALLBACK_VOICE_DIR` (`off` switches it off) and `FALLBACK_VOICE_PYTHON`, or `AMIKA_BRAIN_GENIE_DIR` and
+  `AMIKA_BRAIN_GENIE_PYTHON` to name others for amika-brain. If the worker does not start, she takes the next voice;
+  a worker that dies or hangs is replaced once, and a sentence it cannot speak goes out as text.
+  Not measured here: Genie itself (speed, quality, the conversion on an Intel Mac); the tests use the studio's fake
+  worker.
 - `voice: openamika`: never take port 8002. Use this once OpenAmika's voice server is installed, so the order the
   two start in does not matter.
 - `voice: kokoro`, `voice: none`.

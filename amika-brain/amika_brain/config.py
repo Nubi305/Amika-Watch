@@ -129,8 +129,8 @@ def load(env: Mapping[str, str] = os.environ, overrides: Optional[Mapping[str, A
     except ValueError:
         problems.append("voice_url is not this Mac (like http://127.0.0.1:8002); using http://127.0.0.1:8002")
         settings.voice_url = "http://127.0.0.1:8002"
-    if settings.voice not in ("auto", "openamika", "kokoro", "none"):
-        problems.append(f"voice {settings.voice!r} is not auto, openamika, kokoro or none; using auto")
+    if settings.voice not in ("auto", "openamika", "genie", "kokoro", "none"):
+        problems.append(f"voice {settings.voice!r} is not auto, openamika, genie, kokoro or none; using auto")
         settings.voice = "auto"
     if settings.ear not in ("small.en", "base.en", "none"):
         problems.append(f"ear {settings.ear!r} is not small.en, base.en or none; using small.en")

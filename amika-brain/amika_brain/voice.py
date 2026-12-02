@@ -26,6 +26,7 @@ from aiohttp import web
 
 from openamika_protocol.gateway import EarLike, Gateway
 
+from . import genie_voice
 from .brain import guard
 from .emotion import OPENAMIKA_VOICE, V1_IDS, VOICE_MAP, merged_voice_map
 
@@ -74,12 +75,31 @@ def load_kokoro():
 
 
 def choose_voice(wanted: str, voice_url: str) -> str:
-    """"openamika", "kokoro" or "none" for the setting `wanted` (auto | openamika | kokoro | none)."""
+    """"openamika", "genie", "kokoro" or "none" for the setting `wanted` (auto | openamika | genie | kokoro | none).
+    `auto` takes the best voice there is, in this order (decision D-63): OpenAmika's own voice server if it answers;
+    her own voice through Genie if a converted voice is here; Kokoro; no voice (text, and the device's own voice)."""
     if wanted in ("openamika", "none"):
         return wanted
     if wanted == "auto" and voice_server_answers(voice_url) is not None:
         return "openamika"
+    if wanted in ("auto", "genie") and genie_voice.ready()[0]:
+        return "genie"
     return "kokoro" if kokoro_installed() else "none"
+
+
+def why_this_voice(wanted: str, chosen: str, voice_url: str) -> str:
+    """One sentence for --check: why `chosen` came out of the setting `wanted`."""
+    genie_ok, genie_why = genie_voice.ready()
+    if wanted == chosen:
+        return f"voice is set to {wanted}"
+    if chosen == "openamika":
+        return f"OpenAmika's voice server answers at {voice_url}"
+    server = f"nothing answers at {voice_url}" if wanted == "auto" else f"voice is set to {wanted}"
+    if chosen == "genie":
+        return f"{server}; {genie_why}"
+    if chosen == "kokoro":
+        return f"{server}; her Genie voice: {genie_why}"
+    return f"{server}; her Genie voice: {genie_why}; Kokoro is not installed"
 
 
 def openamika_voice_state(character: str, openamika_dir: str = "") -> dict:
@@ -116,9 +136,15 @@ class MacGateway(Gateway):
         raise web.HTTPNotFound()
 
 
+def genie_state() -> dict:
+    """Her own voice from one reference clip: one tone, so no map."""
+    return {"ok": True, "enabled": True, "voice": OPENAMIKA_VOICE, "map": {}, "defaults": {}, "v1_ids": [],
+            "native_character": OPENAMIKA_VOICE, "engine": "genie"}
+
+
 def kokoro_state() -> dict:
     return {"ok": True, "enabled": True, "voice": KOKORO_VOICE, "map": {}, "defaults": {}, "v1_ids": [],
-            "native_character": KOKORO_VOICE}
+            "native_character": KOKORO_VOICE, "engine": "kokoro"}
 
 
 def no_voice_state() -> dict:

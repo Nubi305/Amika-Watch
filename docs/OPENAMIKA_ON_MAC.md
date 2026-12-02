@@ -79,8 +79,11 @@ Checked 2026-12-02 (PyPI's file lists, Ollama's and GitHub's own pages); details
   macOS x86_64 builds, so faster-whisper installs.
 - So amika-brain on an Intel Mac: `gemma3:4b` with a 4096-token window; a prompt ordered so that Ollama reads her
   persona once and then only what is new each turn; no idle fact-finding by the model; faster-whisper for her ears;
-  Kokoro-82M through ONNX Runtime for her voice (`requirements-voice-intel.txt`, no PyTorch). A stock voice, not hers:
-  her GPT-SoVITS voice through ONNX on an Intel Mac was not tried (not measured).
+  Kokoro-82M through ONNX Runtime for her voice (`requirements-voice-intel.txt`, no PyTorch): a stock voice, not hers.
+- Her own voice on an Intel Mac (D-63): Genie, her GPT-SoVITS model as ONNX on the CPU. amika-brain's `voice: auto`
+  takes OpenAmika's voice server if it answers, else Genie if the studio has converted her voice
+  (`FALLBACK_VOICE_DIR`, the studio's voice venv), else Kokoro, else text; it speaks through the studio's worker.
+  Tested against the studio's fake worker; Genie's speed on x86 is the studio's measurement.
 - The judge: workflow "Intel Mac" on GitHub's `macos-15-intel` runner installs that set, runs amika-brain's tests and
   times the candidate models, her voice and her ears. It is the nearest machine to his there is, and not his.
 

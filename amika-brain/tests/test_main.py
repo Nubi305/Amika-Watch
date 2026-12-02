@@ -217,11 +217,11 @@ def test_check_does_not_take_its_own_kokoro_for_openamikas_voice(env, fake_ollam
     import amika_brain.__main__ as cli
 
     monkeypatch.setattr("amika_brain.voice.voice_server_answers", lambda url, timeout_s=1.5: "ok")
-    monkeypatch.setattr(cli, "_own_kokoro_runs", lambda args: True)
+    monkeypatch.setattr(cli, "_own_voice_runs", lambda args: "kokoro")
     assert main(["--check", "--json", *ports()]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["voice"] == "kokoro" and "not her own voice" in report["items"]["voice"]["detail"]
-    monkeypatch.setattr(cli, "_own_kokoro_runs", lambda args: False)
+    monkeypatch.setattr(cli, "_own_voice_runs", lambda args: "")
     main(["--check", "--json", *ports()])
     report = json.loads(capsys.readouterr().out)
     assert report["voice"] == "openamika" and "her own voice" in report["items"]["voice"]["detail"]
