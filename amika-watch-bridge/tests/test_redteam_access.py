@@ -320,3 +320,26 @@ def test_no_cors_middleware_is_installed(client):
     from starlette.middleware.cors import CORSMiddleware
 
     assert all(m.cls is not CORSMiddleware for m in client.app.user_middleware)
+
+
+# --- the tailnet (D-34): Tailscale hands out 100.64.0.0/10 and fd7a:115c:a1e0::/48 --------------------------------
+
+@pytest.mark.parametrize("xff, expected", [
+    ("100.64.0.1", 200), ("100.101.102.103", 200), ("100.127.255.254", 200),  # inside 100.64.0.0/10
+    ("100.63.255.255", 403), ("100.128.0.1", 403),                           # just outside: public internet
+    ("fd7a:115c:a1e0::5", 200),
+])
+def test_tailscale_serve_passes_the_tailnet_caller_and_the_guard_judges_it(lan_app, xff, expected):
+    # tailscale serve connects from 127.0.0.1 and sets X-Forwarded-For to the caller's tailnet address (its source:
+    # ipn/ipnlocal/serve.go, addProxyForwardedHeaders); a Funnel caller from the internet arrives with a public one.
+    assert call(lan_app, "127.0.0.1", "/health", {"X-Forwarded-For": xff}) == expected
+
+
+@pytest.mark.parametrize("peer, expected", [("100.64.0.0", 200), ("100.127.255.255", 200), ("100.63.255.254", 403),
+                                            ("100.128.0.0", 403)])
+def test_a_direct_tailnet_peer_is_allowed_and_the_range_edges_are_exact(lan_app, peer, expected):
+    assert call(lan_app, peer, "/health") == expected
+
+
+def test_the_pair_page_is_not_reachable_through_tailscale_serve(lan_app):
+    assert call(lan_app, "127.0.0.1", "/pair", {"X-Forwarded-For": "100.101.102.103"}) == 403

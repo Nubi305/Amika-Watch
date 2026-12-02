@@ -1,10 +1,11 @@
-"""install_helper.py: the steps install.sh and install.ps1 share (.env, port, checks, stamp, pairing). No network:
+"""install_helper.py: the steps install.sh and install.ps1 share (.env, port, checks, pairing). No network:
 every service it would knock on is faked, except the port tests, which bind real sockets on 127.0.0.1."""
 import io
 import json
 import os
 import socket
 import stat
+import subprocess
 import sys
 from pathlib import Path
 
@@ -242,23 +243,7 @@ def test_tcp_open_against_a_real_listener_and_a_closed_port():
     assert h.tcp_open("http://:99999") is None
 
 
-# ---------------------------------------------------------------- stamp, wait, pair
-
-def test_stamp_matches_only_the_same_requirements(bridge):
-    (bridge / ".venv").mkdir()
-    assert h.stamp(bridge, "check") == 1
-    h.stamp(bridge, "write")
-    assert h.stamp(bridge, "check") == 0
-    (bridge / "requirements.txt").write_text("fastapi==2\n")
-    assert h.stamp(bridge, "check") == 1
-
-
-def test_stamp_ignores_windows_line_ends(bridge):
-    (bridge / ".venv").mkdir()
-    h.stamp(bridge, "write")
-    (bridge / "requirements.txt").write_bytes(b"fastapi==1\r\n")
-    assert h.stamp(bridge, "check") == 0
-
+# ---------------------------------------------------------------- wait, pair
 
 def test_wait_for_health_polls_until_the_bridge_answers(bridge):
     answers = iter([(0, b""), (0, b""), (200, b'{"version": "1", "openamika": "mock"}')])
@@ -300,9 +285,7 @@ def test_main_dispatch(bridge, capsys):
     assert h.main([]) == 1
     assert h.main(["nope", str(bridge)]) == 1
     assert h.main(["env", str(bridge)]) == 0
-    (bridge / ".venv").mkdir()
-    assert h.main(["stamp", str(bridge), "write"]) == 0
-    assert h.main(["stamp", str(bridge), "check"]) == 0
+    assert h.main(["stamp", str(bridge), "check"]) == 1  # gone: uv sync --locked decides what is installed
     assert h.main(["checks", str(bridge), "--skip-checks"]) == 0
     assert "not checked" in capsys.readouterr().out
 
@@ -312,3 +295,109 @@ def test_requirements_pin_tzdata_for_windows():
     pins = [line.split("==")[0].strip().lower() for line in (BRIDGE / "requirements.txt").read_text().splitlines()
             if "==" in line and not line.startswith("#")]
     assert "tzdata" in pins
+
+
+# ---------------------------------------------------------------- Tailscale (D-34)
+
+class FakeTailscale:
+    """Answers `tailscale status --json` and logs `tailscale serve ...`."""
+
+    def __init__(self, state=None, serve_code=0):
+        self.state = state if state is not None else {
+            "BackendState": "Running", "Self": {"DNSName": "my-pc.tail1234.ts.net."}, "CertDomains": ["my-pc.tail1234.ts.net"]}
+        self.serve_code = serve_code
+        self.calls = []
+
+    def __call__(self, args, **kwargs):
+        self.calls.append(args[1:])
+        if args[1] == "status":
+            return subprocess.CompletedProcess(args, 0, stdout=json.dumps(self.state), stderr="")
+        return subprocess.CompletedProcess(args, self.serve_code)
+
+
+def ts_env(bridge):
+    h.ensure_env(bridge, out=out())
+    return bridge / ".env"
+
+
+def found(name):
+    return "/usr/bin/tailscale" if name == "tailscale" else None
+
+
+def test_amika_tailscale_pointing_nowhere_means_not_installed_and_never_the_real_one(tmp_path, monkeypatch):
+    monkeypatch.setenv("AMIKA_TAILSCALE", str(tmp_path / "missing"))
+    assert h.find_tailscale(which=lambda _: "/usr/bin/tailscale", exists=os.path.exists) is None
+    fake = tmp_path / "tailscale"
+    fake.write_text("")
+    monkeypatch.setenv("AMIKA_TAILSCALE", str(fake))
+    assert h.find_tailscale(which=lambda _: None) == str(fake)
+
+
+def test_tailscale_absent_explains_the_free_account_and_installs_nothing(bridge, monkeypatch):
+    monkeypatch.delenv("AMIKA_TAILSCALE", raising=False)
+    env = ts_env(bridge)
+    before = env.read_bytes()
+    text = out()
+    assert h.tailscale_step(bridge, setup=True, out=text, run=FakeTailscale(), which=lambda _: None,
+                            exists=lambda _: False) == 0
+    assert "not installed" in text.getvalue() and "free" in text.getvalue() and "https://tailscale.com" in text.getvalue()
+    assert env.read_bytes() == before
+
+
+def test_tailscale_without_setup_only_reports_and_runs_no_serve(bridge, monkeypatch):
+    monkeypatch.delenv("AMIKA_TAILSCALE", raising=False)
+    env, fake, text = ts_env(bridge), FakeTailscale(), out()
+    before = env.read_bytes()
+    assert h.tailscale_step(bridge, setup=False, out=text, run=fake, which=found) == 0
+    assert fake.calls == [["status", "--json"]] and env.read_bytes() == before
+    assert "--tailscale" in text.getvalue() and "tailscale serve --bg 8000" in text.getvalue()
+
+
+def test_tailscale_setup_serves_https_and_sets_the_url_owner_only(bridge, monkeypatch):
+    monkeypatch.delenv("AMIKA_TAILSCALE", raising=False)
+    env, fake, text = ts_env(bridge), FakeTailscale(), out()
+    key_before = h.read_env(env)["BRIDGE_API_KEY"]
+    assert h.tailscale_step(bridge, setup=True, out=text, run=fake, which=found) == 0
+    assert ["serve", "--bg", "8000"] in fake.calls
+    values = h.read_env(env)
+    assert values["TAILSCALE_URL"] == "https://my-pc.tail1234.ts.net" and values["BRIDGE_API_KEY"] == key_before
+    assert env.read_text().count("TAILSCALE_URL=") == 1
+    if os.name != "nt":
+        assert stat.S_IMODE(env.stat().st_mode) == 0o600
+    again = out()
+    assert h.tailscale_step(bridge, setup=False, out=again, run=FakeTailscale(), which=found) == 0
+    assert "ok       TAILSCALE_URL=https://my-pc.tail1234.ts.net" in again.getvalue()
+
+
+def test_tailscale_setup_keeps_a_url_the_user_set(bridge, monkeypatch):
+    monkeypatch.delenv("AMIKA_TAILSCALE", raising=False)
+    env = ts_env(bridge)
+    env.write_text(env.read_text().replace("TAILSCALE_URL=", "TAILSCALE_URL=https://other.ts.net"))
+    text = out()
+    assert h.tailscale_step(bridge, setup=True, out=text, run=FakeTailscale(), which=found) == 0
+    assert h.read_env(env)["TAILSCALE_URL"] == "https://other.ts.net" and "kept it" in text.getvalue()
+
+
+def test_tailscale_not_signed_in_or_serve_failing_is_a_clear_failure(bridge, monkeypatch):
+    monkeypatch.delenv("AMIKA_TAILSCALE", raising=False)
+    env = ts_env(bridge)
+    text = out()
+    assert h.tailscale_step(bridge, setup=True, out=text, run=FakeTailscale({"BackendState": "NeedsLogin"}), which=found) == 1
+    assert "not connected (NeedsLogin)" in text.getvalue()
+    text = out()
+    assert h.tailscale_step(bridge, setup=True, out=text, run=FakeTailscale(serve_code=1), which=found) == 1
+    assert "tailscale serve failed" in text.getvalue()
+    assert h.read_env(env).get("TAILSCALE_URL", "") == ""  # nothing set when serve failed
+
+
+def test_tailscale_https_certificates_off_and_a_bridge_bound_elsewhere(bridge, monkeypatch):
+    monkeypatch.delenv("AMIKA_TAILSCALE", raising=False)
+    env = ts_env(bridge)
+    state = {"BackendState": "Running", "Self": {"DNSName": "pc.tail1.ts.net."}, "CertDomains": None}
+    text = out()
+    h.tailscale_step(bridge, setup=False, out=text, run=FakeTailscale(state), which=found)
+    assert "HTTPS certificates are not on" in text.getvalue() and "login.tailscale.com/admin/dns" in text.getvalue()
+    env.write_text(env.read_text().replace("BRIDGE_HOST=0.0.0.0", "BRIDGE_HOST=192.168.1.20"))
+    fake, text = FakeTailscale(), out()
+    assert h.tailscale_step(bridge, setup=True, out=text, run=fake, which=found) == 1
+    assert "BRIDGE_HOST is 192.168.1.20" in text.getvalue() and ["serve", "--bg", "8000"] not in fake.calls

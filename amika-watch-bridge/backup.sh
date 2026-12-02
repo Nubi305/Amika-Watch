@@ -8,7 +8,8 @@
 # ~/AmikaBackups. The Bridge warns in its log when the newest backup there is older than 7 days.
 #
 # The backup holds the API key and recent message snippets: folders are 700 and files 600 (owner only, spec 20.1
-# threat 6). Settings -> Delete All does not reach this folder: delete it yourself if you need everything gone.
+# threat 6). Settings -> Delete All deletes these backup folders too (D-29: "This deletes everything Amika keeps,
+# including backups. It cannot be undone."): only the stamped folders this script makes; anything else in DEST stays.
 #
 # Options (environment):
 #   KEEP=8                 keep the newest 8 backup folders, remove older ones (they hold old snippets). 0 = keep all.
