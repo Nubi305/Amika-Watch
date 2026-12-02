@@ -375,3 +375,14 @@ def test_mock_brain_unknown_ids():
         asyncio.run(mock.dismiss_call("nope"))
     with pytest.raises(BrainRejected):
         asyncio.run(mock.job_action("hermes", "nope", "stop"))
+
+
+def test_delete_all_clears_bridge_approvals(client, auth):
+    """Settings -> Delete All (DELETE /data, M6) reaches the approvals store through its wipe hook."""
+    service = client.app.state.ctx.state["approvals"]
+    made = service.create("reply", "Send reply?", "Yes, 7 works.", {"thread_id": "mock-g-1", "source": "gmail"})
+    assert any(a["id"] == made.id for a in client.get("/approvals", headers=auth).json()["approvals"])
+    response = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth)
+    assert response.status_code == 200
+    assert client.app.state.ctx.storage.query("SELECT COUNT(*) AS n FROM approvals")[0]["n"] == 0
+    assert all(a["id"] != made.id for a in client.get("/approvals", headers=auth).json()["approvals"])

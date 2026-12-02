@@ -90,19 +90,24 @@ public struct TalkResponse: Codable, Sendable, Equatable {
     public var avatarState: String
     public var fallback: Bool
     public var error: String
+    /// One of OpenAmika's 69 emotion keys (e.g. "casual_happy"), "" when unknown (spec 4.6). `avatarState` is derived
+    /// from it for the Watch; the iPhone's Live2D can use the key itself.
+    public var emotion: String
 
     enum CodingKeys: String, CodingKey {
         case text, audioBase64 = "audio_base64", audioFormat = "audio_format", avatarState = "avatar_state", fallback, error
+        case emotion
     }
 
     public init(text: String, audioBase64: String? = nil, audioFormat: String = "pcm16_24k_mono",
-                avatarState: String = "talking", fallback: Bool = false, error: String = "") {
+                avatarState: String = "talking", fallback: Bool = false, error: String = "", emotion: String = "") {
         self.text = text
         self.audioBase64 = audioBase64
         self.audioFormat = audioFormat
         self.avatarState = avatarState
         self.fallback = fallback
         self.error = error
+        self.emotion = emotion
     }
 
     public init(from decoder: Decoder) throws {
@@ -113,6 +118,7 @@ public struct TalkResponse: Codable, Sendable, Equatable {
         avatarState = try c.decodeIfPresent(String.self, forKey: .avatarState) ?? "talking"
         fallback = try c.decodeIfPresent(Bool.self, forKey: .fallback) ?? false
         error = try c.decodeIfPresent(String.self, forKey: .error) ?? ""
+        emotion = try c.decodeIfPresent(String.self, forKey: .emotion) ?? ""
     }
 
     /// The PCM bytes of her voice, if the Bridge sent any.
@@ -167,14 +173,22 @@ public struct DigestItem: Codable, Sendable, Equatable, Identifiable {
     public var suggestedReply: String?
     public var receivedAt: String
     public var source: MessageSource
+    /// M5: spec 4.9's high/medium/low (25.4's `urgency` already holds the status). Missing -> low.
+    public var priority: Priority
+    /// Spec 16.6: paperclip badge. The Bridge never downloads the attachment.
+    public var hasAttachment: Bool
+    /// Spec 16.6: Outlook calendar invite badge. Never auto-accepted.
+    public var isInvite: Bool
 
     enum CodingKeys: String, CodingKey {
         case id, senderName = "sender_name", senderEmail = "sender_email", subject, snippet, urgency
         case urgencyReason = "urgency_reason", suggestedReply = "suggested_reply", receivedAt = "received_at", source
+        case priority, hasAttachment = "has_attachment", isInvite = "is_invite"
     }
 
     public init(id: String, senderName: String, senderEmail: String, subject: String, snippet: String, urgency: Urgency,
-                urgencyReason: String, suggestedReply: String? = nil, receivedAt: String, source: MessageSource) {
+                urgencyReason: String, suggestedReply: String? = nil, receivedAt: String, source: MessageSource,
+                priority: Priority = .low, hasAttachment: Bool = false, isInvite: Bool = false) {
         self.id = id
         self.senderName = senderName
         self.senderEmail = senderEmail
@@ -185,6 +199,27 @@ public struct DigestItem: Codable, Sendable, Equatable, Identifiable {
         self.suggestedReply = suggestedReply
         self.receivedAt = receivedAt
         self.source = source
+        self.priority = priority
+        self.hasAttachment = hasAttachment
+        self.isInvite = isInvite
+    }
+
+    /// An older Bridge (before M5) sends no priority / badges: they read as low / false.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        senderName = try c.decode(String.self, forKey: .senderName)
+        senderEmail = try c.decode(String.self, forKey: .senderEmail)
+        subject = try c.decode(String.self, forKey: .subject)
+        snippet = try c.decode(String.self, forKey: .snippet)
+        urgency = try c.decode(Urgency.self, forKey: .urgency)
+        urgencyReason = try c.decode(String.self, forKey: .urgencyReason)
+        suggestedReply = try c.decodeIfPresent(String.self, forKey: .suggestedReply)
+        receivedAt = try c.decode(String.self, forKey: .receivedAt)
+        source = try c.decode(MessageSource.self, forKey: .source)
+        priority = try c.decodeIfPresent(Priority.self, forKey: .priority) ?? .low
+        hasAttachment = try c.decodeIfPresent(Bool.self, forKey: .hasAttachment) ?? false
+        isInvite = try c.decodeIfPresent(Bool.self, forKey: .isInvite) ?? false
     }
 
     /// `received_at` as a Date (ISO 8601 with offset, as the Bridge sends it).
@@ -199,14 +234,17 @@ public struct DigestResponse: Codable, Sendable, Equatable {
     public var items: [DigestItem]
     public var summary: String
     public var moreCount: Int
+    /// M5: per source "connected", "disconnected", "not_connected", "throttled", "error" or "syncing".
+    /// Empty from a mock Bridge. See `badges` for what to show.
+    public var sourceStatus: [String: String]
 
     enum CodingKeys: String, CodingKey {
         case digestId = "digest_id", timestamp, needsReplyCount = "needs_reply_count", waitingCount = "waiting_count"
-        case items, summary, moreCount = "more_count"
+        case items, summary, moreCount = "more_count", sourceStatus = "source_status"
     }
 
     public init(digestId: String, timestamp: String, needsReplyCount: Int, waitingCount: Int, items: [DigestItem],
-                summary: String, moreCount: Int = 0) {
+                summary: String, moreCount: Int = 0, sourceStatus: [String: String] = [:]) {
         self.digestId = digestId
         self.timestamp = timestamp
         self.needsReplyCount = needsReplyCount
@@ -214,6 +252,7 @@ public struct DigestResponse: Codable, Sendable, Equatable {
         self.items = items
         self.summary = summary
         self.moreCount = moreCount
+        self.sourceStatus = sourceStatus
     }
 
     public init(from decoder: Decoder) throws {
@@ -225,6 +264,7 @@ public struct DigestResponse: Codable, Sendable, Equatable {
         items = try c.decode([DigestItem].self, forKey: .items)
         summary = try c.decode(String.self, forKey: .summary)
         moreCount = try c.decodeIfPresent(Int.self, forKey: .moreCount) ?? 0
+        sourceStatus = try c.decodeIfPresent([String: String].self, forKey: .sourceStatus) ?? [:]
     }
 }
 
@@ -307,6 +347,47 @@ public struct HealthResponse: Codable, Sendable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case status, openamika, gmail, outlook, serverTime = "server_time", version
+    }
+}
+
+/// Who said a line in the Chat view. Lines from a newer Bridge with another role read as hers.
+public enum ChatRole: String, Codable, Sendable {
+    case user, amika
+
+    public init(from decoder: Decoder) throws {
+        self = ChatRole(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .amika
+    }
+}
+
+/// One line of the Phone's Chat view (`GET /chat/history`, spec 18.2, 25.3).
+public struct ChatTurn: Codable, Sendable, Equatable, Identifiable {
+    public var id: Int
+    public var sessionId: String
+    public var role: ChatRole
+    public var text: String
+    public var at: String
+
+    enum CodingKeys: String, CodingKey {
+        case id, sessionId = "session_id", role, text, at
+    }
+
+    public init(id: Int, sessionId: String, role: ChatRole, text: String, at: String) {
+        self.id = id
+        self.sessionId = sessionId
+        self.role = role
+        self.text = text
+        self.at = at
+    }
+
+    public var date: Date? { ISO8601.parse(at) }
+}
+
+/// The newest lines, oldest first (the Bridge keeps at most 500).
+public struct ChatHistory: Codable, Sendable, Equatable {
+    public var turns: [ChatTurn]
+
+    public init(turns: [ChatTurn]) {
+        self.turns = turns
     }
 }
 
