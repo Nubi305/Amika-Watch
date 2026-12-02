@@ -597,7 +597,8 @@ public enum LabWire: Sendable, Equatable {
     /// iPhone -> Watch: the iPhone's marks for one Talk turn (iPhone clock).
     case talkMarks(LabTalkPhoneMarks)
     /// Watch -> iPhone: a finished Watch check, for the report on the iPhone. JSON of `LabResult`.
-    case result(id: String, json: Data)
+    /// `watchOS` ("watchOS 26.1"): the Watch says what it runs, so the report is not "Watch: unknown".
+    case result(id: String, json: Data, watchOS: String? = nil)
 
     public var type: String {
         switch self {
@@ -622,8 +623,9 @@ public enum LabWire: Sendable, Equatable {
             d += ["id": m.talkId, "received": m.received, "bridge_sent": m.bridgeSent, "bridge_replied": m.bridgeReplied,
                   "reply_sent": m.replySent]
             for (stage, ms) in m.serverTiming { d["server_\(stage)_ms"] = ms }
-        case .result(let id, let json):
+        case .result(let id, let json, let watchOS):
             d += ["id": id, "result": json]
+            if let watchOS { d["watch_os"] = watchOS }
         }
         return d
     }
@@ -650,7 +652,7 @@ public enum LabWire: Sendable, Equatable {
                                                 serverTiming: timing))
         case "lab_result":
             guard let json = d["result"] as? Data else { return nil }
-            self = .result(id: id, json: json)
+            self = .result(id: id, json: json, watchOS: r.string("watch_os"))
         default:
             return nil
         }

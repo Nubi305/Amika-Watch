@@ -616,7 +616,12 @@ extension WatchViewModel {
             case .idle, .replayOffered, .failed, .paused: true
             }
         }
-        engine.onWake = { [weak self] quiet in self?.startTurnFromWakePhrase(quiet: quiet) }
+        // The Lab counts every wake (20-try test, false wakes): Lab re-review B3.
+        lab.wakeDetectorAvailable = true
+        engine.onWake = { [weak self] quiet in
+            self?.lab.wakeDetected()
+            self?.startTurnFromWakePhrase(quiet: quiet)
+        }
         engine.onTurnFinished = { [weak self] in self?.endQuietWakeTurn() }
         engine.start(uiTestMode: uiTestMode)
     }
