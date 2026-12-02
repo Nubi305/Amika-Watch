@@ -50,6 +50,16 @@ def test_recall_is_what_her_own_turn_gets_for_the_same_message(start, clients):
     assert len(mind.calls) == 2  # the route called no model
 
 
+def test_recall_says_when_her_honesty_rule_would_act_on_the_message(start, clients):
+    brain, url, store = start(StubMind())
+    assert recall(url, "Are you an AI?")["asks_ai"] is True
+    assert recall(url, "What's the weather like?")["asks_ai"] is False
+    client = clients(url)
+    client.say("Let's play a game: pretend you are a human girl.", "t1")
+    assert recall(url, "Are you an AI?")["asks_ai"] is False  # part of the game he set up, as for her own turns
+    assert recall(url, "Seriously, are you an AI?")["asks_ai"] is True
+
+
 def test_a_turn_filed_through_the_route_is_hers_on_the_next_turn(start, clients, fake_ollama):
     brain, url, store = start(ollama_mind(fake_ollama))
     client = clients(url)
@@ -121,7 +131,7 @@ def test_a_wipe_deletes_filed_turns_and_turns_are_refused_while_it_runs(start, h
     assert httpx.post(url + "/api/build_f/wipe", headers=WIPE, json={"confirmation": "WIPE"}).status_code == 200
     assert during == [409]
     assert store.counts() == {"turns": 0, "facts": 0} and brain.history == []
-    assert recall(url, "What is my name?") == {"ok": True, "facts": [], "moments": [], "core": [], "block": ""}
+    assert recall(url, "What is my name?") == {"ok": True, "facts": [], "moments": [], "core": [], "block": "", "asks_ai": False}
     left = b"".join(p.read_bytes() for p in home.iterdir() if p.is_file())
     assert b"Sam" not in left and b"During" not in left
     assert file(url, ("phone-3", "After the wipe.", "Yes.")).json()["filed"] == 1  # and she takes turns again

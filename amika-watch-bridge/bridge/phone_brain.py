@@ -3,10 +3,11 @@
 The iPhone's on-device model may answer a live turn when the Mac is slow. She must still be herself there, so the
 iPhone asks this Bridge for three things, each on its own route (X-API-Key):
 
-- `POST /brain/recall` {text} -> {facts, moments, core, block, source}: what her brain's recall would put in her
+- `POST /brain/recall` {text} -> {facts, moments, core, block, source, asks_ai}: what her brain's recall would put in her
   context for this message (amika-brain `POST /api/build_f/recall`, no model call). The iPhone waits 300 ms in all, so
   her brain gets RECALL_TIMEOUT_S; late, down, or a brain without the route (OpenAmika itself, mock mode): `source`
-  "none" and nothing else, and the iPhone uses the core facts it kept from the last good answer.
+  "none" and nothing else, and the iPhone uses the core facts it kept from the last good answer. `asks_ai`: her
+  brain's honesty rule (D-65) calls the message a sincere "are you an AI?"; the iPhone then leaves the turn to her.
 - `POST /brain/turns` {turns: [{turn_id, session_id, user, amika, at}]} -> {filed, skipped, stored, brain}: after such
   a turn, his words and her reply. They join M4's chat history (as bridge/lite_history.py does, same table, a retried
   upload skipped line by line) and are filed in her brain as its own turns are (`POST /api/build_f/turns`, a known
@@ -56,6 +57,7 @@ class RecallOut(BaseModel):
     core: List[str] = []
     block: str = ""
     source: str = "none"  # "brain" | "none"
+    asks_ai: bool = False
 
 
 class PhoneTurnIn(BaseModel):
@@ -124,7 +126,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 status, data = await poster(RECALL_PATH, {"message": body.text}, RECALL_TIMEOUT_S)
                 if status == 200 and isinstance(data, dict) and data.get("ok", True):
                     out = RecallOut(facts=_lines(data.get("facts"), MAX_FACTS), moments=_lines(data.get("moments"), MAX_MOMENTS),
-                                    core=_lines(data.get("core"), MAX_FACTS), source="brain")
+                                    core=_lines(data.get("core"), MAX_FACTS), source="brain",
+                                    asks_ai=data.get("asks_ai") is True)
                     # Her brain's own block when nothing was cut from it, so the iPhone reads what her model would.
                     block = data.get("block")
                     whole = out.facts == data.get("facts") and out.moments == data.get("moments")

@@ -4,9 +4,10 @@ When the iPhone's on-device model answers a live turn, she must still be herself
 have put in her context for his message, and her brain must remember the turn afterwards. Two routes, both for the
 Bridge only (brain.py's `guard` already refuses a web page and another host), neither calls a model:
 
-- `POST /api/build_f/recall` {message} -> {ok, facts, moments, core, block}: exactly `MemoryStore.recall(message,
-  max_turns)`, the call a turn of her own makes (brain.py `_run`). `core` is the part worth keeping on the iPhone for
-  when this Mac is away (his name, home, birthday, work).
+- `POST /api/build_f/recall` {message} -> {ok, facts, moments, core, block, asks_ai}: exactly `MemoryStore.recall(
+  message, max_turns)`, the call a turn of her own makes (brain.py `_run`). `core` is the part worth keeping on the
+  iPhone for when this Mac is away (his name, home, birthday, work). `asks_ai`: her honesty rule (honesty.py `asks`,
+  D-65) calls the message a sincere "are you an AI?", as her own turn would: the iPhone then leaves the turn to her.
 - `POST /api/build_f/turns` {turns: [{turn_id, user, reply}]} -> {ok, filed, skipped}: each turn is filed as her own
   turns are (brain.py `_archive`: the transcript, the facts his words plainly state, the quiet-moment learning) and
   joins the conversation she gives her model. A `turn_id` she already has is skipped (a retried upload). 409 while a
@@ -24,6 +25,7 @@ from aiohttp import web
 
 from openamika_protocol.brain import Turn
 
+from . import honesty
 from .memory import CORE_KEYS, one_line
 from .persona import Segment, tagged
 
@@ -61,8 +63,9 @@ def register(brain) -> None:
         found = await asyncio.to_thread(brain.store.recall, message, brain.max_turns)
         facts = await asyncio.to_thread(brain.store.facts)
         core = [f.text for f in facts if f.kind == "core" or f.key in CORE_KEYS]
+        asks_ai = honesty.asks(message, [t.text for t in brain.history])
         return web.json_response({"ok": True, "facts": list(found.facts), "moments": list(found.moments), "core": core,
-                                  "block": found.block()})
+                                  "block": found.block(), "asks_ai": asks_ai})
 
     def known(turn_id: str) -> bool:
         if any(t.turn_id == turn_id for t in brain.history):

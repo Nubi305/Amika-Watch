@@ -65,7 +65,11 @@ def test_recall_hands_on_what_her_brain_recalls(make_client, auth):
     got = client.post("/brain/recall", json={"text": "What's my dog's name?"}, headers=auth)
     assert got.status_code == 200
     assert got.json() == {"facts": RECALLED["facts"], "moments": RECALLED["moments"], "core": RECALLED["core"],
-                          "block": RECALLED["block"], "source": "brain"}
+                          "block": RECALLED["block"], "source": "brain", "asks_ai": False}
+    asked = make(make_client, FakeBrain(recall={**RECALLED, "asks_ai": True}))
+    assert asked.post("/brain/recall", json={"text": "Are you an AI?"}, headers=auth).json()["asks_ai"] is True
+    odd = make(make_client, FakeBrain(recall={**RECALLED, "asks_ai": "yes"}))
+    assert odd.post("/brain/recall", json={"text": "Are you an AI?"}, headers=auth).json()["asks_ai"] is False
     assert brain.calls == [(phone_brain.RECALL_PATH, {"message": "What's my dog's name?"}, phone_brain.RECALL_TIMEOUT_S)]
     assert phone_brain.RECALL_TIMEOUT_S < 0.3  # the iPhone waits 300 ms in all
 
@@ -77,7 +81,7 @@ def test_recall_hands_on_what_her_brain_recalls(make_client, auth):
 def test_recall_is_empty_and_says_so_when_her_brain_cannot_answer(make_client, auth, brain):
     got = make(make_client, brain).post("/brain/recall", json={"text": "Hello"}, headers=auth)
     assert got.status_code == 200
-    assert got.json() == {"facts": [], "moments": [], "core": [], "block": "", "source": "none"}
+    assert got.json() == {"facts": [], "moments": [], "core": [], "block": "", "source": "none", "asks_ai": False}
 
 
 def test_in_mock_mode_there_is_no_brain_to_ask(client, auth):

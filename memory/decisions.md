@@ -127,3 +127,15 @@ On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU 
 bridge/journal.py grounded(): a kept sentence is only (1) count facts restated: the fact's words in the fact's order from its first word, whole, or stopped at the fact's own 'and N ...', or without a last 'in 1 conversation'; allowed differences are singular/plural, number words, 'her' for Amika, 'no' for 0, and the added words a/an/the/today/also/too/your; clauses need and/but/punctuation between them; after a you-clause the next may drop 'you'; (2) the user's quotes whole, in quotation marks, after 'you said|mentioned|told amika' / 'idea' / '... ideas:'; before the introduction only restated facts, after the quote only a separator and a clause that itself starts with 'you'. Rejected: in-order subsequence with skips (lets 'You asked Amika 2 times' through); be-forms as free words (passive flips roles). Limits: joining true clauses with 'but' or by order can suggest a link; a true quote can mislead. Price: nearly every free retelling is dropped; on the r3 review's listed true sentences 9 of 25 are kept. Real Ollama: not measured.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["person"]} -->
+
+## D-027 Phone-brain: the iPhone's answers reach her memory through the Bridge and brain routes
+Decision: when the iPhone's on-device model answers a live turn, the Bridge serves /brain/recall (what her brain would put in her context), /brain/turns (files the turn in her brain) and /brain/screen (crisis care on the user's words), each with X-API-Key. The brain side is amika-brain/amika_brain/phone_turns.py (/api/build_f/recall and /api/build_f/turns, one line registered in brain.py). memory.py is not changed.
+Why: the phone-brain brief (docs/briefs/phone-brain.md, read at L26) needs her to stay herself on the iPhone and to remember the turn afterwards.
+
+<!-- librarian {"since":"2026-12-02","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L148 agent","e544daad:L149 tool","e544daad:L151 tool","e544daad:L191 agent","e544daad:L193 agent"],"by":["claude-code"]} -->
+
+## D-028 Phone-brain: which brain answers a live turn is a setting: auto, mac or iPhone
+Decision (written, not yet compiled or tested): AmikaCore BrainChoice.swift sets the brain with the setting auto (default), mac or iPhone, and returns the brain with a reason line for the Lab. A Look, mail, messages, approvals and anything her tools do always go to the Mac, whatever the setting. Auto picks from BrainSpeed, the last 10 turns per brain (firstWordMs, firstSoundMs, at), in one UserDefaults key that presence is asked to share. The iPhone's prompt gets only digest.summary (D-59), as Lite does.
+Why: his Intel Mac starts a reply after about 8 s (docs/KNOWN_ISSUES.md "Your Mac", quoted in docs/briefs/phone-brain.md), and the iPhone has Apple's on-device model (D-70).
+
+<!-- librarian {"since":"2026-12-02","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L126 agent","e544daad:L257 agent"],"by":["claude-code"]} -->
