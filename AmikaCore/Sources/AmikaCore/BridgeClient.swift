@@ -1,0 +1,226 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+// The iPhone's client to the Bridge (spec 5.2, 25.3). Only the iPhone uses it: the Watch never talks to the
+// Bridge (spec 2.2). The transport is a protocol so tests run without a network.
+
+public struct HTTPRequest: Sendable, Equatable {
+    public var method: String
+    public var url: URL
+    public var headers: [String: String]
+    public var body: Data?
+    public var timeout: TimeInterval
+}
+
+public struct HTTPResponse: Sendable, Equatable {
+    public var status: Int
+    public var headers: [String: String]
+    public var body: Data
+
+    public init(status: Int, headers: [String: String] = [:], body: Data = Data()) {
+        self.status = status
+        self.headers = headers
+        self.body = body
+    }
+
+    /// Header lookup ignoring case, as HTTP requires.
+    public func header(_ name: String) -> String? {
+        headers.first { $0.key.caseInsensitiveCompare(name) == .orderedSame }?.value
+    }
+}
+
+public protocol HTTPTransport: Sendable {
+    func send(_ request: HTTPRequest) async throws -> HTTPResponse
+}
+
+public enum BridgeError: Error, Equatable, Sendable {
+    /// 401: wrong API key. Spec 16.10: "Bridge auth failed - Check API key".
+    case unauthorized
+    /// 429: too many wrong keys from this IP; blocked for 10 minutes.
+    case rateLimited
+    /// The Bridge could not be reached (PC asleep, wrong IP, no Wi-Fi).
+    case unreachable(String)
+    /// Any other non-success status.
+    case badStatus(Int)
+    /// The body was not what the contract says.
+    case invalidResponse
+    /// The request was refused before sending (e.g. plain HTTP to a non-LAN host).
+    case insecureURL(String)
+
+    /// What the user sees (spec 16.10).
+    public var userMessage: String {
+        switch self {
+        case .unauthorized: "Bridge auth failed - Check API key"
+        case .rateLimited: "Too many wrong keys - Bridge blocked this phone for 10 minutes"
+        case .unreachable: "Bridge offline - Check PC is on"
+        case .badStatus(let status): "Bridge error \(status)"
+        case .invalidResponse: "Bridge sent something unexpected - Update the Bridge"
+        case .insecureURL(let reason): reason
+        }
+    }
+}
+
+public enum DigestFetch: Sendable, Equatable {
+    case fresh(DigestResponse, etag: String?)
+    case notModified
+}
+
+public enum BridgeDevice: String, Sendable {
+    case watch, phone
+}
+
+public final class BridgeClient: Sendable {
+    public let baseURL: URL
+    private let apiKey: String
+    private let transport: HTTPTransport
+    private let timeout: TimeInterval
+
+    public init(baseURL: URL, apiKey: String, transport: HTTPTransport, timeout: TimeInterval = 10) throws {
+        if case .rejected(let reason) = BridgeURLPolicy.check(baseURL) {
+            throw BridgeError.insecureURL(reason)
+        }
+        self.baseURL = baseURL
+        self.apiKey = apiKey
+        self.transport = transport
+        self.timeout = timeout
+    }
+
+    public func health() async throws -> HealthResponse {
+        let response = try await send("GET", "health", authenticated: false)
+        try Self.check(response, allow: [200])
+        return try Self.decode(HealthResponse.self, response.body)
+    }
+
+    /// Her reply. A 503 still carries a reply (`fallback == true`, "Amika is sleeping…"), so it is returned, not thrown:
+    /// the Watch must say something (spec 4.6, "Never silent-fail").
+    public func talk(_ request: TalkRequest) async throws -> TalkResponse {
+        let response = try await send("POST", "talk", body: try Self.encode(request))
+        try Self.check(response, allow: [200, 503])
+        return try Self.decode(TalkResponse.self, response.body)
+    }
+
+    public func digest(device: BridgeDevice, etag: String? = nil, forceRefresh: Bool = false) async throws -> DigestFetch {
+        var path = "hourly-digest?device=\(device.rawValue)"
+        if forceRefresh { path += "&force_refresh=true" }
+        var headers: [String: String] = [:]
+        if let etag, !forceRefresh { headers["If-None-Match"] = etag }
+        let response = try await send("GET", path, headers: headers)
+        if response.status == 304 { return .notModified }
+        try Self.check(response, allow: [200])
+        return .fresh(try Self.decode(DigestResponse.self, response.body), etag: response.header("ETag"))
+    }
+
+    /// Sends a reply. `confirmed` must be the user's own Yes; the Bridge refuses it otherwise.
+    public func reply(_ request: ReplyRequest) async throws -> ReplyResponse {
+        let response = try await send("POST", "reply", body: try Self.encode(request))
+        try Self.check(response, allow: [200, 400, 404])
+        return try Self.decode(ReplyResponse.self, response.body)
+    }
+
+    public func look(_ request: LookRequest) async throws -> LookResponse {
+        let response = try await send("POST", "look", body: try Self.encode(request))
+        try Self.check(response, allow: [200, 400, 413])
+        return try Self.decode(LookResponse.self, response.body)
+    }
+
+    // MARK: - plumbing
+
+    private func send(_ method: String, _ path: String, headers: [String: String] = [:], body: Data? = nil,
+                      authenticated: Bool = true) async throws -> HTTPResponse {
+        guard let url = URL(string: path, relativeTo: baseURL.appendingSlash()) else { throw BridgeError.invalidResponse }
+        var all = headers
+        if authenticated { all["X-API-Key"] = apiKey }
+        if body != nil { all["Content-Type"] = "application/json" }
+        let request = HTTPRequest(method: method, url: url.absoluteURL, headers: all, body: body, timeout: timeout)
+        do {
+            return try await transport.send(request)
+        } catch let error as BridgeError {
+            throw error
+        } catch {
+            throw BridgeError.unreachable(String(describing: error))
+        }
+    }
+
+    private static func check(_ response: HTTPResponse, allow: Set<Int>) throws {
+        switch response.status {
+        case 401: throw BridgeError.unauthorized
+        case 429: throw BridgeError.rateLimited
+        case let status where !allow.contains(status): throw BridgeError.badStatus(status)
+        default: return
+        }
+    }
+
+    private static func encode<T: Encodable>(_ value: T) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(value)
+    }
+
+    private static func decode<T: Decodable>(_ type: T.Type, _ data: Data) throws -> T {
+        do {
+            return try JSONDecoder().decode(type, from: data)
+        } catch {
+            throw BridgeError.invalidResponse
+        }
+    }
+}
+
+extension URL {
+    fileprivate func appendingSlash() -> URL {
+        absoluteString.hasSuffix("/") ? self : URL(string: absoluteString + "/") ?? self
+    }
+}
+
+/// URLSession over the system's networking. The app uses this; tests use a fake.
+public struct URLSessionTransport: HTTPTransport {
+    public init() {}
+
+    public func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+        var urlRequest = URLRequest(url: request.url, timeoutInterval: request.timeout)
+        urlRequest.httpMethod = request.method
+        urlRequest.httpBody = request.body
+        for (name, value) in request.headers { urlRequest.setValue(value, forHTTPHeaderField: name) }
+        let (data, response) = try await URLSession.shared.data(for: urlRequest)
+        guard let http = response as? HTTPURLResponse else { throw BridgeError.invalidResponse }
+        var headers: [String: String] = [:]
+        for (key, value) in http.allHeaderFields {
+            if let key = key as? String, let value = value as? String { headers[key] = value }
+        }
+        return HTTPResponse(status: http.statusCode, headers: headers, body: data)
+    }
+}
+
+/// Spec 16.13 / 20.1 threat 7: plain HTTP only to a LAN address (with a warning); anything else must be HTTPS.
+public enum BridgeURLPolicy {
+    public enum Verdict: Equatable, Sendable {
+        case ok
+        case lanHTTP(warning: String)
+        case rejected(String)
+    }
+
+    public static let lanWarning = "Plain HTTP: only use this on your home Wi-Fi. On public Wi-Fi, use Tailscale (HTTPS)."
+
+    public static func check(_ url: URL) -> Verdict {
+        guard let scheme = url.scheme?.lowercased(), let host = url.host?.lowercased(), !host.isEmpty else {
+            return .rejected("Bridge URL must look like http://192.168.1.10:8000")
+        }
+        if scheme == "https" { return .ok }
+        guard scheme == "http" else { return .rejected("Bridge URL must start with http:// or https://") }
+        return isLAN(host) ? .lanHTTP(warning: lanWarning)
+            : .rejected("Plain HTTP is only allowed to a LAN address. Use https:// (e.g. Tailscale) for \(host).")
+    }
+
+    static func isLAN(_ host: String) -> Bool {
+        if host == "localhost" || host.hasSuffix(".local") { return true }
+        let parts = host.split(separator: ".").compactMap { Int($0) }
+        guard parts.count == 4, parts.allSatisfy({ (0...255).contains($0) }) else { return false }
+        switch (parts[0], parts[1]) {
+        case (10, _), (127, _), (192, 168): return true
+        case (172, let second): return (16...31).contains(second)
+        case (169, 254): return true
+        default: return false
+        }
+    }
+}

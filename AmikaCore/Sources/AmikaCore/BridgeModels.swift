@@ -1,0 +1,293 @@
+import Foundation
+
+// Mirrors of the Bridge's schemas (amika-watch-bridge/bridge/schemas.py, spec 25.4).
+// JSON keys are spelled out so a rename on either side fails the contract tests (Tests/.../Fixtures).
+
+public enum Urgency: String, Codable, Sendable, CaseIterable {
+    case needsReply = "NEEDS_REPLY"
+    case waiting = "WAITING"
+    case done = "DONE"
+
+    /// An unknown value is shown as NEEDS_REPLY: spec 4.9, "If unsure, status=NEEDS_REPLY".
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = Urgency(rawValue: raw) ?? .needsReply
+    }
+
+    /// Sort rank: NEEDS_REPLY first, then WAITING, then DONE.
+    public var rank: Int {
+        switch self {
+        case .needsReply: 0
+        case .waiting: 1
+        case .done: 2
+        }
+    }
+}
+
+public enum MessageSource: String, Codable, Sendable, CaseIterable {
+    case gmail, outlook
+}
+
+public struct TalkContext: Codable, Sendable, Equatable {
+    public var time: String
+    public var timezone: String
+    public var device: String
+    public var heartRate: Int?
+    public var workoutActive: Bool
+    public var workoutType: String?
+    public var stepsToday: Int?
+    public var locationCity: String?
+    public var lastLookDescription: String?
+    public var digestSummary: String?
+    public var quietHours: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case time, timezone, device
+        case heartRate = "heart_rate", workoutActive = "workout_active", workoutType = "workout_type"
+        case stepsToday = "steps_today", locationCity = "location_city"
+        case lastLookDescription = "last_look_description", digestSummary = "digest_summary", quietHours = "quiet_hours"
+    }
+
+    public init(time: String, timezone: String = "America/New_York", device: String = "watch", heartRate: Int? = nil,
+                workoutActive: Bool = false, workoutType: String? = nil, stepsToday: Int? = nil, locationCity: String? = nil,
+                lastLookDescription: String? = nil, digestSummary: String? = nil, quietHours: Bool = false) {
+        self.time = time
+        self.timezone = timezone
+        self.device = device
+        self.heartRate = heartRate
+        self.workoutActive = workoutActive
+        self.workoutType = workoutType
+        self.stepsToday = stepsToday
+        self.locationCity = locationCity
+        self.lastLookDescription = lastLookDescription
+        self.digestSummary = digestSummary
+        self.quietHours = quietHours
+    }
+}
+
+public struct TalkRequest: Codable, Sendable, Equatable {
+    public var userId: String
+    public var sessionId: String
+    public var text: String
+    public var context: TalkContext
+
+    enum CodingKeys: String, CodingKey {
+        case userId = "user_id", sessionId = "session_id", text, context
+    }
+
+    public init(userId: String = "main", sessionId: String, text: String, context: TalkContext) {
+        self.userId = userId
+        self.sessionId = sessionId
+        self.text = text
+        self.context = context
+    }
+}
+
+public struct TalkResponse: Codable, Sendable, Equatable {
+    public var text: String
+    public var audioBase64: String?
+    public var audioFormat: String
+    public var avatarState: String
+    public var fallback: Bool
+    public var error: String
+
+    enum CodingKeys: String, CodingKey {
+        case text, audioBase64 = "audio_base64", audioFormat = "audio_format", avatarState = "avatar_state", fallback, error
+    }
+
+    public init(text: String, audioBase64: String? = nil, audioFormat: String = "pcm16_24k_mono",
+                avatarState: String = "talking", fallback: Bool = false, error: String = "") {
+        self.text = text
+        self.audioBase64 = audioBase64
+        self.audioFormat = audioFormat
+        self.avatarState = avatarState
+        self.fallback = fallback
+        self.error = error
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        text = try c.decode(String.self, forKey: .text)
+        audioBase64 = try c.decodeIfPresent(String.self, forKey: .audioBase64)
+        audioFormat = try c.decodeIfPresent(String.self, forKey: .audioFormat) ?? "pcm16_24k_mono"
+        avatarState = try c.decodeIfPresent(String.self, forKey: .avatarState) ?? "talking"
+        fallback = try c.decodeIfPresent(Bool.self, forKey: .fallback) ?? false
+        error = try c.decodeIfPresent(String.self, forKey: .error) ?? ""
+    }
+
+    /// The PCM bytes of her voice, if the Bridge sent any.
+    public var audio: Data? { audioBase64.flatMap { Data(base64Encoded: $0) } }
+}
+
+public struct DigestItem: Codable, Sendable, Equatable, Identifiable {
+    public var id: String
+    public var senderName: String
+    public var senderEmail: String
+    public var subject: String
+    public var snippet: String
+    public var urgency: Urgency
+    public var urgencyReason: String
+    public var suggestedReply: String?
+    public var receivedAt: String
+    public var source: MessageSource
+
+    enum CodingKeys: String, CodingKey {
+        case id, senderName = "sender_name", senderEmail = "sender_email", subject, snippet, urgency
+        case urgencyReason = "urgency_reason", suggestedReply = "suggested_reply", receivedAt = "received_at", source
+    }
+
+    public init(id: String, senderName: String, senderEmail: String, subject: String, snippet: String, urgency: Urgency,
+                urgencyReason: String, suggestedReply: String? = nil, receivedAt: String, source: MessageSource) {
+        self.id = id
+        self.senderName = senderName
+        self.senderEmail = senderEmail
+        self.subject = subject
+        self.snippet = snippet
+        self.urgency = urgency
+        self.urgencyReason = urgencyReason
+        self.suggestedReply = suggestedReply
+        self.receivedAt = receivedAt
+        self.source = source
+    }
+
+    /// `received_at` as a Date (ISO 8601 with offset, as the Bridge sends it).
+    public var receivedDate: Date? { ISO8601.parse(receivedAt) }
+}
+
+public struct DigestResponse: Codable, Sendable, Equatable {
+    public var digestId: String
+    public var timestamp: String
+    public var needsReplyCount: Int
+    public var waitingCount: Int
+    public var items: [DigestItem]
+    public var summary: String
+    public var moreCount: Int
+
+    enum CodingKeys: String, CodingKey {
+        case digestId = "digest_id", timestamp, needsReplyCount = "needs_reply_count", waitingCount = "waiting_count"
+        case items, summary, moreCount = "more_count"
+    }
+
+    public init(digestId: String, timestamp: String, needsReplyCount: Int, waitingCount: Int, items: [DigestItem],
+                summary: String, moreCount: Int = 0) {
+        self.digestId = digestId
+        self.timestamp = timestamp
+        self.needsReplyCount = needsReplyCount
+        self.waitingCount = waitingCount
+        self.items = items
+        self.summary = summary
+        self.moreCount = moreCount
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        digestId = try c.decode(String.self, forKey: .digestId)
+        timestamp = try c.decode(String.self, forKey: .timestamp)
+        needsReplyCount = try c.decode(Int.self, forKey: .needsReplyCount)
+        waitingCount = try c.decode(Int.self, forKey: .waitingCount)
+        items = try c.decode([DigestItem].self, forKey: .items)
+        summary = try c.decode(String.self, forKey: .summary)
+        moreCount = try c.decodeIfPresent(Int.self, forKey: .moreCount) ?? 0
+    }
+}
+
+public enum LookSource: String, Codable, Sendable {
+    case watchButton = "watch_button", phoneButton = "phone_button", autoLook = "auto_look"
+}
+
+public struct LookRequest: Codable, Sendable, Equatable {
+    public var userId: String
+    public var photoBase64: String?
+    public var source: LookSource
+
+    enum CodingKeys: String, CodingKey {
+        case userId = "user_id", photoBase64 = "photo_base64", source
+    }
+
+    public init(userId: String = "main", photoBase64: String?, source: LookSource) {
+        self.userId = userId
+        self.photoBase64 = photoBase64
+        self.source = source
+    }
+}
+
+public struct LookResponse: Codable, Sendable, Equatable {
+    public var description: String
+    public var timestamp: String
+    public var photoTaken: Bool
+    public var photoDeleted: Bool
+    public var error: String
+
+    enum CodingKeys: String, CodingKey {
+        case description, timestamp, photoTaken = "photo_taken", photoDeleted = "photo_deleted", error
+    }
+
+    public init(description: String, timestamp: String, photoTaken: Bool = true, photoDeleted: Bool = true, error: String = "") {
+        self.description = description
+        self.timestamp = timestamp
+        self.photoTaken = photoTaken
+        self.photoDeleted = photoDeleted
+        self.error = error
+    }
+}
+
+public struct ReplyRequest: Codable, Sendable, Equatable {
+    public var threadId: String
+    public var source: MessageSource
+    public var text: String
+    /// The user's Yes on the Watch (spec 18.3). The Bridge refuses a reply without it.
+    public var confirmed: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case threadId = "thread_id", source, text, confirmed
+    }
+
+    public init(threadId: String, source: MessageSource, text: String, confirmed: Bool) {
+        self.threadId = threadId
+        self.source = source
+        self.text = text
+        self.confirmed = confirmed
+    }
+}
+
+public struct ReplyResponse: Codable, Sendable, Equatable {
+    public var success: Bool
+    public var error: String
+
+    public init(success: Bool, error: String = "") {
+        self.success = success
+        self.error = error
+    }
+}
+
+public struct HealthResponse: Codable, Sendable, Equatable {
+    public var status: String
+    public var openamika: String
+    public var gmail: String
+    public var outlook: String
+    public var serverTime: String
+    public var version: String
+
+    enum CodingKeys: String, CodingKey {
+        case status, openamika, gmail, outlook, serverTime = "server_time", version
+    }
+}
+
+/// ISO 8601 with a UTC offset and optional fractional seconds, as Python's `isoformat()` writes it.
+public enum ISO8601 {
+    public static func parse(_ text: String) -> Date? {
+        let plain = ISO8601DateFormatter()
+        plain.formatOptions = [.withInternetDateTime]
+        if let date = plain.date(from: text) { return date }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return fractional.date(from: text)
+    }
+
+    public static func string(_ date: Date, timeZone: TimeZone) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        formatter.timeZone = timeZone
+        return formatter.string(from: date)
+    }
+}

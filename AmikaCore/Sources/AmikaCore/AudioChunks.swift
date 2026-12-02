@@ -1,0 +1,170 @@
+import Foundation
+
+// Audio chunking and reassembly (spec 22.3), plus a WAV wrapper so AVAudioPlayer can play raw PCM.
+// Format: 24 kHz, mono, signed 16-bit little-endian PCM (spec 4.6, 18.8).
+
+public enum AudioFormat {
+    public static let sampleRate = 24_000
+    public static let bytesPerSecond = sampleRate * 2
+    /// Spec 4.6 / 2.6: at most 15 seconds of mic per turn.
+    public static let maxRecordSeconds: TimeInterval = 15
+}
+
+public enum AudioChunker {
+    /// Splits PCM into chunks of at most `size` bytes (default 9,600 = 0.2 s), in order.
+    public static func split(_ data: Data, size: Int = wcMaxChunkBytes) -> [Data] {
+        precondition(size > 0)
+        guard !data.isEmpty else { return [] }
+        return stride(from: 0, to: data.count, by: size).map { start in
+            data.subdata(in: (data.startIndex + start)..<(data.startIndex + min(start + size, data.count)))
+        }
+    }
+}
+
+/// Collects chunks of one utterance and decides when to ask for a missing one (spec 22.3 steps 4-5).
+public struct ChunkAssembler: Sendable {
+    public enum Next: Equatable, Sendable {
+        /// Keep waiting for chunks.
+        case wait
+        /// Ask the sender for these indices again (once each).
+        case requestRetransmit([Int])
+        /// All here: send the whole thing on.
+        case complete(Data)
+        /// Gaps remain after the one retry: go on without them (log it, do not hang).
+        case proceedWithGaps(Data, missing: [Int])
+        /// Nothing arrived at all within the start timeout: "Couldn't hear you".
+        case timedOut
+    }
+
+    public static let gapWait: TimeInterval = 2
+    public static let startTimeout: TimeInterval = 5
+
+    private var chunks: [Int: Data] = [:]
+    private var total: Int?
+    private var finalIndex: Int?
+    private var requested: [Int: TimeInterval] = [:]
+    private let startedAt: TimeInterval
+    private var lastChunkAt: TimeInterval?
+
+    public init(startedAt: TimeInterval) {
+        self.startedAt = startedAt
+    }
+
+    public mutating func add(index: Int, data: Data, isFinal: Bool, total: Int, at now: TimeInterval) {
+        guard index >= 0 else { return }
+        chunks[index] = data
+        if total > 0 { self.total = total }
+        if isFinal { finalIndex = index }
+        lastChunkAt = now
+    }
+
+    /// How many chunks there should be, once known (from `total_chunks` or the final chunk's index).
+    public var expectedCount: Int? {
+        total ?? finalIndex.map { $0 + 1 }
+    }
+
+    public var missing: [Int] {
+        let upper = expectedCount ?? ((chunks.keys.max() ?? -1) + 1)
+        return (0..<upper).filter { chunks[$0] == nil }
+    }
+
+    public var receivedCount: Int { chunks.count }
+
+    public mutating func next(at now: TimeInterval) -> Next {
+        guard let last = lastChunkAt else {
+            return now - startedAt >= Self.startTimeout ? .timedOut : .wait
+        }
+        let gaps = missing
+        if expectedCount != nil, gaps.isEmpty { return .complete(assemble()) }
+        guard now - last >= Self.gapWait else { return .wait }
+        if expectedCount == nil && gaps.isEmpty {
+            // No gap, but the final chunk never came (lost, or the Watch stopped). Don't hang: go on with what arrived.
+            return now - last >= Self.startTimeout ? .proceedWithGaps(assemble(), missing: []) : .wait
+        }
+        let fresh = gaps.filter { requested[$0] == nil }
+        if !fresh.isEmpty {
+            for index in fresh { requested[index] = now }
+            return .requestRetransmit(fresh)
+        }
+        let waitedEnough = gaps.allSatisfy { now - (requested[$0] ?? now) >= Self.gapWait }
+        return waitedEnough ? .proceedWithGaps(assemble(), missing: gaps) : .wait
+    }
+
+    /// The chunks received, in index order; gaps are skipped.
+    public func assemble() -> Data {
+        chunks.keys.sorted().reduce(into: Data()) { $0.append(chunks[$1]!) }
+    }
+}
+
+/// Watch playback queue: start after 2 chunks are buffered (or the final one arrived), then play in order.
+public struct PlaybackBuffer: Sendable {
+    private var chunks: [Int: Data] = [:]
+    private var nextIndex = 0
+    private var finalIndex: Int?
+    private var started = false
+
+    public init() {}
+
+    public mutating func add(index: Int, data: Data, isFinal: Bool) {
+        guard index >= nextIndex else { return }  // already played: a duplicate
+        chunks[index] = data
+        if isFinal { finalIndex = index }
+    }
+
+    /// Chunks ready to play now, in order. Empty while buffering or waiting for the next index.
+    public mutating func takePlayable() -> [Data] {
+        if !started {
+            let buffered = (nextIndex..<(nextIndex + 2)).allSatisfy { chunks[$0] != nil }
+            guard buffered || (finalIndex != nil && chunks[nextIndex] != nil) else { return [] }
+            started = true
+        }
+        var out: [Data] = []
+        while let chunk = chunks.removeValue(forKey: nextIndex) {
+            out.append(chunk)
+            nextIndex += 1
+        }
+        return out
+    }
+
+    public var isFinished: Bool {
+        guard let finalIndex else { return false }
+        return nextIndex > finalIndex
+    }
+
+    /// The first index not yet received while later ones are, i.e. a gap to ask for (spec 22.3 TTS step 4).
+    public var gap: Int? {
+        guard let highest = chunks.keys.max(), highest > nextIndex, chunks[nextIndex] == nil else { return nil }
+        return nextIndex
+    }
+}
+
+public enum WAV {
+    /// A 44-byte RIFF header in front of 16-bit PCM, so AVAudioPlayer can play it from memory (never from disk).
+    public static func wrap(pcm: Data, sampleRate: Int = AudioFormat.sampleRate, channels: Int = 1) -> Data {
+        let bitsPerSample = 16
+        let byteRate = sampleRate * channels * bitsPerSample / 8
+        let blockAlign = channels * bitsPerSample / 8
+        var header = Data()
+        header.append(contentsOf: Array("RIFF".utf8))
+        header.append(le32(UInt32(36 + pcm.count)))
+        header.append(contentsOf: Array("WAVEfmt ".utf8))
+        header.append(le32(16))
+        header.append(le16(1))  // PCM
+        header.append(le16(UInt16(channels)))
+        header.append(le32(UInt32(sampleRate)))
+        header.append(le32(UInt32(byteRate)))
+        header.append(le16(UInt16(blockAlign)))
+        header.append(le16(UInt16(bitsPerSample)))
+        header.append(contentsOf: Array("data".utf8))
+        header.append(le32(UInt32(pcm.count)))
+        return header + pcm
+    }
+
+    /// Seconds of audio in a PCM buffer of this format.
+    public static func duration(ofPCMBytes count: Int, sampleRate: Int = AudioFormat.sampleRate) -> TimeInterval {
+        TimeInterval(count) / TimeInterval(sampleRate * 2)
+    }
+
+    private static func le32(_ v: UInt32) -> Data { withUnsafeBytes(of: v.littleEndian) { Data($0) } }
+    private static func le16(_ v: UInt16) -> Data { withUnsafeBytes(of: v.littleEndian) { Data($0) } }
+}

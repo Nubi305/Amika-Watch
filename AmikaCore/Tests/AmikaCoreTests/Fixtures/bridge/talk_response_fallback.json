@@ -1,0 +1,9 @@
+{
+  "audio_base64": null,
+  "audio_format": "pcm16_24k_mono",
+  "avatar_state": "sad",
+  "error": "openamika_down",
+  "fallback": true,
+  "fallbackText": "Amika is sleeping, Bridge is up but brain is down",
+  "text": "Amika is sleeping, Bridge is up but brain is down"
+}

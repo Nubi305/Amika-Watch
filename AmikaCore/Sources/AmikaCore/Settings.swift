@@ -1,0 +1,146 @@
+import Foundation
+
+// User settings (spec 4.1 screen 5, 16.8). The iPhone is the source of truth; the Watch gets them via
+// updateApplicationContext (latest value wins, docs/DECISIONS.md D-14).
+
+public enum VoiceSpeed: String, Codable, Sendable, CaseIterable {
+    case slow, normal, fast
+
+    /// AVSpeechUtterance rate for the system-voice fallback.
+    public var speechRate: Float {
+        switch self {
+        case .slow: 0.42
+        case .normal: 0.5
+        case .fast: 0.58
+        }
+    }
+}
+
+public struct ClockTime: Codable, Sendable, Equatable, Comparable {
+    public var hour: Int
+    public var minute: Int
+
+    public init(hour: Int, minute: Int) {
+        self.hour = min(max(hour, 0), 23)
+        self.minute = min(max(minute, 0), 59)
+    }
+
+    /// "23:00" -> 23:00. nil for anything else.
+    public init?(_ text: String) {
+        let parts = text.split(separator: ":")
+        guard parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]), (0...23).contains(h), (0...59).contains(m) else { return nil }
+        self.init(hour: h, minute: m)
+    }
+
+    public var text: String { String(format: "%02d:%02d", hour, minute) }
+    var minutes: Int { hour * 60 + minute }
+
+    public static func < (lhs: ClockTime, rhs: ClockTime) -> Bool { lhs.minutes < rhs.minutes }
+}
+
+public struct QuietHours: Codable, Sendable, Equatable {
+    public var enabled: Bool
+    public var start: ClockTime
+    public var end: ClockTime
+
+    public init(enabled: Bool = true, start: ClockTime = ClockTime(hour: 23, minute: 0), end: ClockTime = ClockTime(hour: 7, minute: 0)) {
+        self.enabled = enabled
+        self.start = start
+        self.end = end
+    }
+
+    /// True inside [start, end). Wraps past midnight (23:00-07:00). start == end means no quiet hours.
+    public func contains(_ date: Date, calendar: Calendar) -> Bool {
+        guard enabled, start != end else { return false }
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        let now = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        return start < end ? (start.minutes <= now && now < end.minutes) : (now >= start.minutes || now < end.minutes)
+    }
+}
+
+public struct AmikaSettings: Codable, Sendable, Equatable {
+    // Defaults are spec 4.1 / 16.2 step 5.
+    public var hourlyTimeVoice = true
+    public var hourlyDigest = true
+    public var haptics = true
+    public var healthContext = false  // opt-in (spec 2.7)
+    public var voice = true
+    public var manualLook = true
+    public var autoLook = false
+    public var quietHours = QuietHours()
+    public var gmail = true
+    public var outlook = true
+    public var iMessage = false  // needs a Mac Bridge (spec 6.3)
+    public var voiceSpeed = VoiceSpeed.normal
+    /// Spec 18.9: hourly as haptic patterns only, no voice.
+    public var hapticsOnly = false
+    /// Spec 18.9: with VoiceOver on, Amika's voice stays off unless the user turns this on.
+    public var voiceWithVoiceOver = false
+    /// Spec 4.4: in a workout, haptic only unless the user overrides.
+    public var voiceDuringWorkout = false
+
+    public init() {}
+
+    /// Keys as in spec 22.2 "Settings Sync", plus the rest of 4.1's toggles in the same style.
+    public func wcDictionary() -> [String: Any] {
+        [
+            "quiet_hours_enabled": quietHours.enabled, "quiet_start": quietHours.start.text, "quiet_end": quietHours.end.text,
+            "hourly_enabled": hourlyTimeVoice, "hourly_digest_enabled": hourlyDigest, "auto_look_enabled": autoLook,
+            "manual_look_enabled": manualLook, "voice_enabled": voice, "haptics_enabled": haptics, "haptics_only": hapticsOnly,
+            "health_context_enabled": healthContext, "voice_speed": voiceSpeed.rawValue, "gmail_enabled": gmail,
+            "outlook_enabled": outlook, "imessage_enabled": iMessage, "voice_with_voiceover": voiceWithVoiceOver,
+            "voice_during_workout": voiceDuringWorkout,
+        ]
+    }
+
+    /// Reads a settings dictionary; a missing or malformed key keeps its default.
+    public init(wc d: [String: Any]) {
+        let r = Reader(d)
+        var s = AmikaSettings()
+        s.quietHours.enabled = r.bool("quiet_hours_enabled") ?? s.quietHours.enabled
+        s.quietHours.start = r.string("quiet_start").flatMap(ClockTime.init) ?? s.quietHours.start
+        s.quietHours.end = r.string("quiet_end").flatMap(ClockTime.init) ?? s.quietHours.end
+        s.hourlyTimeVoice = r.bool("hourly_enabled") ?? s.hourlyTimeVoice
+        s.hourlyDigest = r.bool("hourly_digest_enabled") ?? s.hourlyDigest
+        s.autoLook = r.bool("auto_look_enabled") ?? s.autoLook
+        s.manualLook = r.bool("manual_look_enabled") ?? s.manualLook
+        s.voice = r.bool("voice_enabled") ?? s.voice
+        s.haptics = r.bool("haptics_enabled") ?? s.haptics
+        s.hapticsOnly = r.bool("haptics_only") ?? s.hapticsOnly
+        s.healthContext = r.bool("health_context_enabled") ?? s.healthContext
+        s.voiceSpeed = r.string("voice_speed").flatMap(VoiceSpeed.init) ?? s.voiceSpeed
+        s.gmail = r.bool("gmail_enabled") ?? s.gmail
+        s.outlook = r.bool("outlook_enabled") ?? s.outlook
+        s.iMessage = r.bool("imessage_enabled") ?? s.iMessage
+        s.voiceWithVoiceOver = r.bool("voice_with_voiceover") ?? s.voiceWithVoiceOver
+        s.voiceDuringWorkout = r.bool("voice_during_workout") ?? s.voiceDuringWorkout
+        self = s
+    }
+}
+
+/// Snooze / mute state (spec 16.3, 16.8): last write wins by timestamp.
+public struct HourlyMute: Codable, Sendable, Equatable {
+    public var snoozedUntil: Date?
+    public var mutedDay: String?  // "2026-12-01" in the user's calendar
+    public var updatedAt: Date
+
+    public init(snoozedUntil: Date? = nil, mutedDay: String? = nil, updatedAt: Date) {
+        self.snoozedUntil = snoozedUntil
+        self.mutedDay = mutedDay
+        self.updatedAt = updatedAt
+    }
+
+    public static func latest(_ a: HourlyMute, _ b: HourlyMute) -> HourlyMute {
+        b.updatedAt > a.updatedAt ? b : a
+    }
+
+    public func isSilenced(at date: Date, calendar: Calendar) -> Bool {
+        if let snoozedUntil, date < snoozedUntil { return true }
+        return mutedDay == Self.dayKey(date, calendar: calendar)
+    }
+
+    public static func dayKey(_ date: Date, calendar: Calendar) -> String {
+        let p = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", p.year ?? 0, p.month ?? 0, p.day ?? 0)
+    }
+}

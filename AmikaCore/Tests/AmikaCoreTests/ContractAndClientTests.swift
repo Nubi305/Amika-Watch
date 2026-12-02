@@ -1,0 +1,173 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+func fixture(_ name: String) throws -> Data {
+    let url = try #require(Bundle.module.url(forResource: "Fixtures/bridge/\(name)", withExtension: nil))
+    return try Data(contentsOf: url)
+}
+
+func jsonObject(_ data: Data) throws -> NSDictionary {
+    try #require(try JSONSerialization.jsonObject(with: data) as? NSDictionary)
+}
+
+@Suite("Contract with the Bridge (shared fixtures)")
+struct ContractTests {
+    @Test func decodesHealth() throws {
+        let health = try JSONDecoder().decode(HealthResponse.self, from: try fixture("health.json"))
+        #expect(health.status == "ok" && health.openamika == "mock" && health.serverTime == "2026-12-01T15:00:00-05:00")
+    }
+
+    @Test func decodesTalkReplyWithAudio() throws {
+        let reply = try JSONDecoder().decode(TalkResponse.self, from: try fixture("talk_response.json"))
+        #expect(reply.text.contains("Hi Amika") && !reply.fallback && reply.audioFormat == "pcm16_24k_mono")
+        #expect((reply.audio?.count ?? 0) > 0)
+    }
+
+    @Test func decodesFallbackReply() throws {
+        let reply = try JSONDecoder().decode(TalkResponse.self, from: try fixture("talk_response_fallback.json"))
+        #expect(reply.fallback && reply.audio == nil && reply.text == "Amika is sleeping, Bridge is up but brain is down")
+        #expect(AvatarState(bridge: reply.avatarState) == .sad)
+    }
+
+    @Test func decodesDigest() throws {
+        let digest = try JSONDecoder().decode(DigestResponse.self, from: try fixture("digest_watch.json"))
+        #expect(digest.needsReplyCount == 2 && digest.waitingCount == 1 && digest.moreCount == 0)
+        #expect(digest.items.map(\.urgency) == [.needsReply, .needsReply, .waiting, .done])
+        #expect(digest.items[0].source == .gmail && digest.items[1].source == .outlook)
+        #expect(digest.items.allSatisfy { $0.receivedDate != nil })
+    }
+
+    @Test func decodesLookAndReply() throws {
+        let look = try JSONDecoder().decode(LookResponse.self, from: try fixture("look_response.json"))
+        #expect(look.photoTaken && look.photoDeleted && look.error.isEmpty)
+        let reply = try JSONDecoder().decode(ReplyResponse.self, from: try fixture("reply_response.json"))
+        #expect(reply.success && reply.error.isEmpty)
+    }
+
+    @Test(arguments: ["talk_request.json", "reply_request.json", "look_request.json"])
+    func requestsEncodeExactlyAsTheBridgeExpects(name: String) throws {
+        let data = try fixture(name)
+        let reencoded: Data
+        switch name {
+        case "talk_request.json": reencoded = try JSONEncoder().encode(try JSONDecoder().decode(TalkRequest.self, from: data))
+        case "reply_request.json": reencoded = try JSONEncoder().encode(try JSONDecoder().decode(ReplyRequest.self, from: data))
+        default: reencoded = try JSONEncoder().encode(try JSONDecoder().decode(LookRequest.self, from: data))
+        }
+        #expect(try jsonObject(reencoded) == jsonObject(data))
+    }
+
+    @Test func unknownUrgencyReadsAsNeedsReply() throws {
+        let json = Data(#"{"id":"x","sender_name":"A","sender_email":"a@b.c","subject":"s","snippet":"p","urgency":"URGENT","urgency_reason":"r","received_at":"2026-12-01T15:00:00-05:00","source":"gmail"}"#.utf8)
+        #expect(try JSONDecoder().decode(DigestItem.self, from: json).urgency == .needsReply)
+    }
+}
+
+final class FakeTransport: HTTPTransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var responses: [HTTPResponse]
+    private var error: Error?
+    private(set) var sent: [HTTPRequest] = []
+
+    init(_ responses: [HTTPResponse] = [], error: Error? = nil) {
+        self.responses = responses
+        self.error = error
+    }
+
+    func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+        try lock.withLock {
+            sent.append(request)
+            if let error { throw error }
+            return responses.isEmpty ? HTTPResponse(status: 500) : responses.removeFirst()
+        }
+    }
+}
+
+@Suite("BridgeClient")
+struct BridgeClientTests {
+    let base = URL(string: "http://192.168.1.10:8000")!
+    let context = TalkContext(time: "2026-12-01T15:00:00-05:00")
+
+    @Test func sendsKeyAndJSONAndDecodesReply() async throws {
+        let transport = FakeTransport([HTTPResponse(status: 200, body: try fixture("talk_response.json"))])
+        let client = try BridgeClient(baseURL: base, apiKey: "KEY", transport: transport)
+        let reply = try await client.talk(TalkRequest(sessionId: "s", text: "Hi Amika", context: context))
+        #expect(reply.text.contains("Hi Amika"))
+        let request = try #require(transport.sent.first)
+        #expect(request.url.absoluteString == "http://192.168.1.10:8000/talk" && request.method == "POST")
+        #expect(request.headers["X-API-Key"] == "KEY" && request.headers["Content-Type"] == "application/json")
+        #expect(request.timeout == 10)
+    }
+
+    @Test func healthIsSentWithoutTheKey() async throws {
+        let transport = FakeTransport([HTTPResponse(status: 200, body: try fixture("health.json"))])
+        let client = try BridgeClient(baseURL: base, apiKey: "KEY", transport: transport)
+        _ = try await client.health()
+        #expect(transport.sent.first?.headers["X-API-Key"] == nil)
+    }
+
+    @Test func a503StillGivesHerFallbackLine() async throws {
+        let transport = FakeTransport([HTTPResponse(status: 503, body: try fixture("talk_response_fallback.json"))])
+        let client = try BridgeClient(baseURL: base, apiKey: "KEY", transport: transport)
+        let reply = try await client.talk(TalkRequest(sessionId: "s", text: "hi", context: context))
+        #expect(reply.fallback)
+    }
+
+    @Test func authAndRateLimitAreTypedErrors() async throws {
+        for (status, expected) in [(401, BridgeError.unauthorized), (429, .rateLimited), (500, .badStatus(500))] {
+            let client = try BridgeClient(baseURL: base, apiKey: "K", transport: FakeTransport([HTTPResponse(status: status)]))
+            await #expect(throws: expected) { _ = try await client.digest(device: .watch) }
+        }
+    }
+
+    @Test func networkFailureIsUnreachable() async throws {
+        let client = try BridgeClient(baseURL: base, apiKey: "K", transport: FakeTransport(error: URLError(.cannotConnectToHost)))
+        do {
+            _ = try await client.digest(device: .watch)
+            Issue.record("expected an error")
+        } catch let error as BridgeError {
+            guard case .unreachable = error else { Issue.record("got \(error)"); return }
+            #expect(error.userMessage == "Bridge offline - Check PC is on")
+        }
+    }
+
+    @Test func digestUsesETagAndHandles304() async throws {
+        let transport = FakeTransport([
+            HTTPResponse(status: 200, headers: ["etag": "\"abc\""], body: try fixture("digest_watch.json")),
+            HTTPResponse(status: 304),
+        ])
+        let client = try BridgeClient(baseURL: base, apiKey: "K", transport: transport)
+        guard case .fresh(let digest, let etag) = try await client.digest(device: .watch) else { Issue.record("not fresh"); return }
+        #expect(digest.needsReplyCount == 2 && etag == "\"abc\"")
+        #expect(try await client.digest(device: .phone, etag: etag) == .notModified)
+        #expect(transport.sent[1].headers["If-None-Match"] == "\"abc\"")
+        #expect(transport.sent[1].url.absoluteString.hasSuffix("/hourly-digest?device=phone"))
+    }
+
+    @Test func forcedRefreshSkipsTheETag() async throws {
+        let transport = FakeTransport([HTTPResponse(status: 200, body: try fixture("digest_watch.json"))])
+        let client = try BridgeClient(baseURL: base, apiKey: "K", transport: transport)
+        _ = try await client.digest(device: .watch, etag: "\"abc\"", forceRefresh: true)
+        #expect(transport.sent[0].headers["If-None-Match"] == nil)
+        #expect(transport.sent[0].url.absoluteString.hasSuffix("force_refresh=true"))
+    }
+
+    @Test func garbageBodyIsInvalidResponse() async throws {
+        let client = try BridgeClient(baseURL: base, apiKey: "K", transport: FakeTransport([HTTPResponse(status: 200, body: Data("nope".utf8))]))
+        await #expect(throws: BridgeError.invalidResponse) { _ = try await client.health() }
+    }
+
+    @Test func urlPolicyAllowsHTTPOnlyOnTheLAN() throws {
+        #expect(BridgeURLPolicy.check(URL(string: "https://pc.tail1234.ts.net:8000")!) == .ok)
+        for lan in ["http://192.168.1.10:8000", "http://10.0.0.5:8000", "http://172.20.1.1:8000", "http://my-pc.local:8000"] {
+            #expect(BridgeURLPolicy.check(URL(string: lan)!) == .lanHTTP(warning: BridgeURLPolicy.lanWarning), "\(lan)")
+        }
+        for bad in ["http://203.0.113.7:8000", "http://pc.tail1234.ts.net:8000", "http://172.32.0.1:8000", "ftp://192.168.1.10"] {
+            guard case .rejected = BridgeURLPolicy.check(URL(string: bad)!) else { Issue.record("allowed \(bad)"); continue }
+        }
+        #expect(throws: BridgeError.self) { try BridgeClient(baseURL: URL(string: "http://203.0.113.7:8000")!, apiKey: "K", transport: FakeTransport()) }
+    }
+}

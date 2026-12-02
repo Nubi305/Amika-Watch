@@ -1,0 +1,499 @@
+import Foundation
+
+// Watch <-> iPhone messages over WatchConnectivity (spec 22.2). `[String: Any]` dictionaries with the exact keys
+// of 22.2; every message has `type`, `id`, `timestamp` and `protocol_version`. Message kinds 22.2 leaves out
+// (digest_request, reply_request, ...) follow the same style (docs/DECISIONS.md D-13).
+// A newer protocol_version or an unknown type decodes to `.unknown` and is ignored, never a crash.
+
+public let wcProtocolVersion = 1
+public let wcMaxChunkBytes = 9_600  // spec 22.3: 9,600-byte chunks, under the 10 KB sendMessage limit
+
+public enum WCMessage: Sendable, Equatable {
+    case talkRequest(TalkChunk)
+    case textRequest(TextRequest)
+    case talkReply(TalkReplyChunk)
+    case lookRequest(LookAsk)
+    case lookReply(LookAnswer)
+    case digestRequest(id: String, timestamp: TimeInterval)
+    case digestPush(DigestPush)
+    case settings(SettingsSync)
+    case replyRequest(ReplyAsk)
+    case replyResult(ReplyResult)
+    case chunkMissing(id: String, missingIndex: Int, timestamp: TimeInterval)
+    case talkTimeout(id: String, timestamp: TimeInterval)
+    case talkInterrupted(id: String, timestamp: TimeInterval)
+    case healthUpdate(HealthUpdate)
+    case bridgeStatus(BridgeStatus)
+    case unknown(type: String)
+
+    public var type: String {
+        switch self {
+        case .talkRequest: "talk_request"
+        case .textRequest: "text_request"
+        case .talkReply: "talk_reply"
+        case .lookRequest: "look_request"
+        case .lookReply: "look_reply"
+        case .digestRequest: "digest_request"
+        case .digestPush: "digest_push"
+        case .settings: "settings"
+        case .replyRequest: "reply_request"
+        case .replyResult: "reply_result"
+        case .chunkMissing: "chunk_missing"
+        case .talkTimeout: "talk_timeout"
+        case .talkInterrupted: "talk_interrupted"
+        case .healthUpdate: "health_update"
+        case .bridgeStatus: "bridge_status"
+        case .unknown(let type): type
+        }
+    }
+}
+
+// MARK: - payloads
+
+public struct TalkChunk: Sendable, Equatable {
+    public var id: String
+    public var sessionId: String
+    public var audioData: Data
+    public var chunkIndex: Int
+    public var totalChunks: Int  // -1 while streaming
+    public var isFinal: Bool
+    public var timestamp: TimeInterval
+    public var context: WatchContext
+
+    public init(id: String, sessionId: String, audioData: Data, chunkIndex: Int, totalChunks: Int, isFinal: Bool,
+                timestamp: TimeInterval, context: WatchContext) {
+        self.id = id
+        self.sessionId = sessionId
+        self.audioData = audioData
+        self.chunkIndex = chunkIndex
+        self.totalChunks = totalChunks
+        self.isFinal = isFinal
+        self.timestamp = timestamp
+        self.context = context
+    }
+}
+
+/// Typed instead of spoken: the mic-denied fallback (spec 16.10, "text input fallback").
+public struct TextRequest: Sendable, Equatable {
+    public var id: String
+    public var sessionId: String
+    public var text: String
+    public var timestamp: TimeInterval
+    public var context: WatchContext
+
+    public init(id: String, sessionId: String, text: String, timestamp: TimeInterval, context: WatchContext) {
+        self.id = id
+        self.sessionId = sessionId
+        self.text = text
+        self.timestamp = timestamp
+        self.context = context
+    }
+}
+
+/// The Watch-side context of 22.2's talk_request.
+public struct WatchContext: Sendable, Equatable {
+    public var heartRate: Int?
+    public var workoutActive: Bool
+    public var workoutType: String?
+    public var stepsToday: Int?
+    public var locationCity: String?
+    public var device: String
+
+    public init(heartRate: Int? = nil, workoutActive: Bool = false, workoutType: String? = nil, stepsToday: Int? = nil,
+                locationCity: String? = nil, device: String = "watch") {
+        self.heartRate = heartRate
+        self.workoutActive = workoutActive
+        self.workoutType = workoutType
+        self.stepsToday = stepsToday
+        self.locationCity = locationCity
+        self.device = device
+    }
+}
+
+public struct TalkReplyChunk: Sendable, Equatable {
+    public var id: String
+    public var sessionId: String
+    public var textChunk: String
+    public var textIsFinal: Bool
+    public var audioChunk: Data?
+    public var audioChunkIndex: Int
+    public var audioTotalChunks: Int
+    public var audioIsFinal: Bool
+    public var avatarState: String
+    public var fallback: Bool
+    public var error: String
+    public var timestamp: TimeInterval
+
+    public init(id: String, sessionId: String, textChunk: String, textIsFinal: Bool, audioChunk: Data?, audioChunkIndex: Int,
+                audioTotalChunks: Int, audioIsFinal: Bool, avatarState: String, fallback: Bool, error: String, timestamp: TimeInterval) {
+        self.id = id
+        self.sessionId = sessionId
+        self.textChunk = textChunk
+        self.textIsFinal = textIsFinal
+        self.audioChunk = audioChunk
+        self.audioChunkIndex = audioChunkIndex
+        self.audioTotalChunks = audioTotalChunks
+        self.audioIsFinal = audioIsFinal
+        self.avatarState = avatarState
+        self.fallback = fallback
+        self.error = error
+        self.timestamp = timestamp
+    }
+}
+
+public enum CameraSide: String, Sendable, Equatable {
+    case back, front
+}
+
+public struct LookAsk: Sendable, Equatable {
+    public var id: String
+    public var timestamp: TimeInterval
+    public var source: LookSource
+    /// Not in 22.2; from 5.1's LOOK_REQUEST. Front only when the user said "Look at me" (spec 16.5).
+    public var camera: CameraSide
+
+    public init(id: String, timestamp: TimeInterval, source: LookSource, camera: CameraSide = .back) {
+        self.id = id
+        self.timestamp = timestamp
+        self.source = source
+        self.camera = camera
+    }
+}
+
+public struct LookAnswer: Sendable, Equatable {
+    public var id: String
+    public var description: String
+    public var timestamp: TimeInterval
+    public var photoTaken: Bool
+    public var error: String
+
+    public init(id: String, description: String, timestamp: TimeInterval, photoTaken: Bool, error: String) {
+        self.id = id
+        self.description = description
+        self.timestamp = timestamp
+        self.photoTaken = photoTaken
+        self.error = error
+    }
+}
+
+public struct DigestPush: Sendable, Equatable {
+    public var id: String
+    public var digestId: String
+    public var timestamp: TimeInterval
+    public var needsReplyCount: Int
+    public var waitingCount: Int
+    public var items: [DigestItem]
+    public var summary: String
+    public var moreCount: Int
+
+    public init(id: String, digestId: String, timestamp: TimeInterval, needsReplyCount: Int, waitingCount: Int,
+                items: [DigestItem], summary: String, moreCount: Int) {
+        self.id = id
+        self.digestId = digestId
+        self.timestamp = timestamp
+        self.needsReplyCount = needsReplyCount
+        self.waitingCount = waitingCount
+        self.items = items
+        self.summary = summary
+        self.moreCount = moreCount
+    }
+
+    /// The Watch's copy: at most 10 items, snippets only (spec 2.7, 4.9).
+    public init(id: String, digest: DigestResponse, timestamp: TimeInterval) {
+        self.init(id: id, digestId: digest.digestId, timestamp: timestamp, needsReplyCount: digest.needsReplyCount,
+                  waitingCount: digest.waitingCount, items: Array(digest.items.prefix(10)), summary: digest.summary,
+                  moreCount: digest.moreCount + max(0, digest.items.count - 10))
+    }
+}
+
+public struct SettingsSync: Sendable, Equatable {
+    public var id: String
+    public var timestamp: TimeInterval
+    public var settings: AmikaSettings
+    public var bridgeURL: String
+    public var bridgeConnected: Bool
+
+    public init(id: String, timestamp: TimeInterval, settings: AmikaSettings, bridgeURL: String, bridgeConnected: Bool) {
+        self.id = id
+        self.timestamp = timestamp
+        self.settings = settings
+        self.bridgeURL = bridgeURL
+        self.bridgeConnected = bridgeConnected
+    }
+}
+
+public struct ReplyAsk: Sendable, Equatable {
+    public var id: String
+    public var timestamp: TimeInterval
+    public var threadId: String
+    public var source: MessageSource
+    public var text: String
+    public var confirmed: Bool
+
+    public init(id: String, timestamp: TimeInterval, threadId: String, source: MessageSource, text: String, confirmed: Bool) {
+        self.id = id
+        self.timestamp = timestamp
+        self.threadId = threadId
+        self.source = source
+        self.text = text
+        self.confirmed = confirmed
+    }
+}
+
+public struct ReplyResult: Sendable, Equatable {
+    public var id: String
+    public var timestamp: TimeInterval
+    public var threadId: String
+    public var success: Bool
+    public var error: String
+
+    public init(id: String, timestamp: TimeInterval, threadId: String, success: Bool, error: String) {
+        self.id = id
+        self.timestamp = timestamp
+        self.threadId = threadId
+        self.success = success
+        self.error = error
+    }
+}
+
+public struct HealthUpdate: Sendable, Equatable {
+    public var id: String
+    public var timestamp: TimeInterval
+    public var heartRate: Int?
+    public var stepsToday: Int?
+    public var workoutActive: Bool
+    public var workoutType: String?
+
+    public init(id: String, timestamp: TimeInterval, heartRate: Int?, stepsToday: Int?, workoutActive: Bool, workoutType: String?) {
+        self.id = id
+        self.timestamp = timestamp
+        self.heartRate = heartRate
+        self.stepsToday = stepsToday
+        self.workoutActive = workoutActive
+        self.workoutType = workoutType
+    }
+}
+
+public struct BridgeStatus: Sendable, Equatable {
+    public var id: String
+    public var timestamp: TimeInterval
+    public var bridgeConnected: Bool
+    public var openAmikaConnected: Bool
+
+    public init(id: String, timestamp: TimeInterval, bridgeConnected: Bool, openAmikaConnected: Bool) {
+        self.id = id
+        self.timestamp = timestamp
+        self.bridgeConnected = bridgeConnected
+        self.openAmikaConnected = openAmikaConnected
+    }
+}
+
+// MARK: - dictionary encoding
+
+extension WCMessage {
+    /// The dictionary handed to `sendMessage` / `transferUserInfo` / `updateApplicationContext`.
+    /// Only property-list types (String, numbers, Bool, Data, arrays, dictionaries), as WatchConnectivity requires.
+    public func dictionary() -> [String: Any] {
+        var d: [String: Any] = ["type": type, "protocol_version": wcProtocolVersion]
+        switch self {
+        case .talkRequest(let m):
+            d += ["id": m.id, "session_id": m.sessionId, "audio_format": "pcm16_24k_mono", "audio_data": m.audioData,
+                  "chunk_index": m.chunkIndex, "total_chunks": m.totalChunks, "is_final": m.isFinal, "timestamp": m.timestamp,
+                  "context": m.context.dictionary()]
+        case .textRequest(let m):
+            d += ["id": m.id, "session_id": m.sessionId, "text": m.text, "timestamp": m.timestamp, "context": m.context.dictionary()]
+        case .talkReply(let m):
+            d += ["id": m.id, "session_id": m.sessionId, "text_chunk": m.textChunk, "text_is_final": m.textIsFinal,
+                  "audio_chunk_index": m.audioChunkIndex, "audio_total_chunks": m.audioTotalChunks,
+                  "audio_is_final": m.audioIsFinal, "avatar_state": m.avatarState, "fallback": m.fallback, "error": m.error,
+                  "timestamp": m.timestamp]
+            if let chunk = m.audioChunk { d["audio_chunk"] = chunk }
+        case .lookRequest(let m):
+            d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
+        case .lookReply(let m):
+            d += ["id": m.id, "description": m.description, "timestamp": m.timestamp, "photo_taken": m.photoTaken, "error": m.error]
+        case .digestRequest(let id, let timestamp):
+            d += ["id": id, "timestamp": timestamp]
+        case .digestPush(let m):
+            d += ["id": m.id, "digest_id": m.digestId, "timestamp": m.timestamp, "needs_reply_count": m.needsReplyCount,
+                  "waiting_count": m.waitingCount, "items": m.items.map(\.wcDictionary), "summary": m.summary,
+                  "more_count": m.moreCount]
+        case .settings(let m):
+            d += m.settings.wcDictionary()
+            d += ["id": m.id, "timestamp": m.timestamp, "bridge_url": m.bridgeURL, "bridge_connected": m.bridgeConnected]
+        case .replyRequest(let m):
+            d += ["id": m.id, "timestamp": m.timestamp, "thread_id": m.threadId, "source": m.source.rawValue, "text": m.text,
+                  "confirmed": m.confirmed]
+        case .replyResult(let m):
+            d += ["id": m.id, "timestamp": m.timestamp, "thread_id": m.threadId, "success": m.success, "error": m.error]
+        case .chunkMissing(let id, let missingIndex, let timestamp):
+            d += ["id": id, "missing_index": missingIndex, "timestamp": timestamp]
+        case .talkTimeout(let id, let timestamp), .talkInterrupted(let id, let timestamp):
+            d += ["id": id, "timestamp": timestamp]
+        case .healthUpdate(let m):
+            d += ["id": m.id, "timestamp": m.timestamp, "workout_active": m.workoutActive]
+            if let v = m.heartRate { d["heart_rate"] = v }
+            if let v = m.stepsToday { d["steps_today"] = v }
+            if let v = m.workoutType { d["workout_type"] = v }
+        case .bridgeStatus(let m):
+            d += ["id": m.id, "timestamp": m.timestamp, "bridge_connected": m.bridgeConnected,
+                  "openamika_connected": m.openAmikaConnected]
+        case .unknown:
+            break
+        }
+        return d
+    }
+
+    /// Decodes a received dictionary. Missing required keys give nil; an unknown type gives `.unknown`.
+    public init?(dictionary d: [String: Any]) {
+        guard let type = d["type"] as? String else { return nil }
+        let r = Reader(d)
+        let id = r.string("id") ?? ""
+        let ts = r.double("timestamp") ?? 0
+        switch type {
+        case "talk_request":
+            guard let session = r.string("session_id"), let audio = d["audio_data"] as? Data, let index = r.int("chunk_index"),
+                  let total = r.int("total_chunks"), let final = r.bool("is_final") else { return nil }
+            self = .talkRequest(TalkChunk(id: id, sessionId: session, audioData: audio, chunkIndex: index, totalChunks: total,
+                                          isFinal: final, timestamp: ts, context: WatchContext(d["context"] as? [String: Any] ?? [:])))
+        case "text_request":
+            guard let session = r.string("session_id"), let text = r.string("text") else { return nil }
+            self = .textRequest(TextRequest(id: id, sessionId: session, text: text, timestamp: ts,
+                                            context: WatchContext(d["context"] as? [String: Any] ?? [:])))
+        case "talk_reply":
+            guard let session = r.string("session_id") else { return nil }
+            self = .talkReply(TalkReplyChunk(
+                id: id, sessionId: session, textChunk: r.string("text_chunk") ?? "", textIsFinal: r.bool("text_is_final") ?? false,
+                audioChunk: d["audio_chunk"] as? Data, audioChunkIndex: r.int("audio_chunk_index") ?? 0,
+                audioTotalChunks: r.int("audio_total_chunks") ?? -1, audioIsFinal: r.bool("audio_is_final") ?? false,
+                avatarState: r.string("avatar_state") ?? "idle", fallback: r.bool("fallback") ?? false,
+                error: r.string("error") ?? "", timestamp: ts))
+        case "look_request":
+            self = .lookRequest(LookAsk(id: id, timestamp: ts, source: LookSource(rawValue: r.string("source") ?? "") ?? .watchButton,
+                                        camera: CameraSide(rawValue: r.string("camera") ?? "") ?? .back))
+        case "look_reply":
+            self = .lookReply(LookAnswer(id: id, description: r.string("description") ?? "", timestamp: ts,
+                                         photoTaken: r.bool("photo_taken") ?? false, error: r.string("error") ?? ""))
+        case "digest_request":
+            self = .digestRequest(id: id, timestamp: ts)
+        case "digest_push":
+            guard let digestId = r.string("digest_id"), let items = d["items"] as? [[String: Any]] else { return nil }
+            self = .digestPush(DigestPush(id: id, digestId: digestId, timestamp: ts, needsReplyCount: r.int("needs_reply_count") ?? 0,
+                                          waitingCount: r.int("waiting_count") ?? 0, items: items.compactMap(DigestItem.init(wc:)),
+                                          summary: r.string("summary") ?? "", moreCount: r.int("more_count") ?? 0))
+        case "settings":
+            self = .settings(SettingsSync(id: id, timestamp: ts, settings: AmikaSettings(wc: d),
+                                          bridgeURL: r.string("bridge_url") ?? "", bridgeConnected: r.bool("bridge_connected") ?? false))
+        case "reply_request":
+            guard let thread = r.string("thread_id"), let source = MessageSource(rawValue: r.string("source") ?? ""),
+                  let text = r.string("text") else { return nil }
+            self = .replyRequest(ReplyAsk(id: id, timestamp: ts, threadId: thread, source: source, text: text,
+                                          confirmed: r.bool("confirmed") ?? false))
+        case "reply_result":
+            self = .replyResult(ReplyResult(id: id, timestamp: ts, threadId: r.string("thread_id") ?? "",
+                                            success: r.bool("success") ?? false, error: r.string("error") ?? ""))
+        case "chunk_missing":
+            guard let missing = r.int("missing_index") else { return nil }
+            self = .chunkMissing(id: id, missingIndex: missing, timestamp: ts)
+        case "talk_timeout":
+            self = .talkTimeout(id: id, timestamp: ts)
+        case "talk_interrupted":
+            self = .talkInterrupted(id: id, timestamp: ts)
+        case "health_update":
+            self = .healthUpdate(HealthUpdate(id: id, timestamp: ts, heartRate: r.int("heart_rate"), stepsToday: r.int("steps_today"),
+                                              workoutActive: r.bool("workout_active") ?? false, workoutType: r.string("workout_type")))
+        case "bridge_status":
+            self = .bridgeStatus(BridgeStatus(id: id, timestamp: ts, bridgeConnected: r.bool("bridge_connected") ?? false,
+                                              openAmikaConnected: r.bool("openamika_connected") ?? false))
+        default:
+            self = .unknown(type: type)
+        }
+    }
+
+    /// The protocol version a received dictionary declares (1 if absent). A newer one is read, its new fields ignored.
+    public static func protocolVersion(of d: [String: Any]) -> Int {
+        Reader(d).int("protocol_version") ?? 1
+    }
+
+    /// Size check for `sendMessage` (spec 22.2: keep each message under 10 KB).
+    public func fitsInSendMessage() -> Bool {
+        let plist = try? PropertyListSerialization.data(fromPropertyList: dictionary(), format: .binary, options: 0)
+        return (plist?.count ?? .max) < 10_240
+    }
+}
+
+extension WatchContext {
+    func dictionary() -> [String: Any] {
+        var d: [String: Any] = ["workout_active": workoutActive, "device": device]
+        if let v = heartRate { d["heart_rate"] = v }
+        if let v = workoutType { d["workout_type"] = v }
+        if let v = stepsToday { d["steps_today"] = v }
+        if let v = locationCity { d["location_city"] = v }
+        return d
+    }
+
+    init(_ d: [String: Any]) {
+        let r = Reader(d)
+        self.init(heartRate: r.int("heart_rate"), workoutActive: r.bool("workout_active") ?? false,
+                  workoutType: r.string("workout_type"), stepsToday: r.int("steps_today"),
+                  locationCity: r.string("location_city"), device: r.string("device") ?? "watch")
+    }
+}
+
+extension DigestItem {
+    var wcDictionary: [String: Any] {
+        var d: [String: Any] = ["id": id, "sender_name": senderName, "sender_email": senderEmail, "subject": subject,
+                                "snippet": snippet, "urgency": urgency.rawValue, "urgency_reason": urgencyReason,
+                                "received_at": receivedAt, "source": source.rawValue]
+        if let suggestedReply { d["suggested_reply"] = suggestedReply }
+        return d
+    }
+
+    init?(wc d: [String: Any]) {
+        let r = Reader(d)
+        guard let id = r.string("id"), let source = MessageSource(rawValue: r.string("source") ?? "") else { return nil }
+        self.init(id: id, senderName: r.string("sender_name") ?? "", senderEmail: r.string("sender_email") ?? "",
+                  subject: r.string("subject") ?? "", snippet: r.string("snippet") ?? "",
+                  urgency: Urgency(rawValue: r.string("urgency") ?? "") ?? .needsReply,
+                  urgencyReason: r.string("urgency_reason") ?? "", suggestedReply: r.string("suggested_reply"),
+                  receivedAt: r.string("received_at") ?? "", source: source)
+    }
+}
+
+/// Reads plist values whatever numeric type they arrived as (Int, Double, NSNumber).
+struct Reader {
+    let d: [String: Any]
+    init(_ d: [String: Any]) { self.d = d }
+
+    func string(_ key: String) -> String? { d[key] as? String }
+
+    func int(_ key: String) -> Int? {
+        switch d[key] {
+        case let v as Int: v
+        case let v as Double: v.isFinite ? Int(v) : nil
+        case let v as NSNumber: v.intValue
+        default: nil
+        }
+    }
+
+    func double(_ key: String) -> Double? {
+        switch d[key] {
+        case let v as Double: v
+        case let v as Int: Double(v)
+        case let v as NSNumber: v.doubleValue
+        default: nil
+        }
+    }
+
+    func bool(_ key: String) -> Bool? {
+        switch d[key] {
+        case let v as Bool: v
+        case let v as NSNumber: v.boolValue
+        default: nil
+        }
+    }
+}
+
+func += (lhs: inout [String: Any], rhs: [String: Any]) {
+    lhs.merge(rhs) { _, new in new }
+}

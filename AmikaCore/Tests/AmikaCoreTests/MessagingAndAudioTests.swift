@@ -1,0 +1,175 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+@Suite("WatchConnectivity messages (spec 22.2)")
+struct WCMessageTests {
+    static let item = DigestItem(id: "t1", senderName: "Sarah Lee", senderEmail: "s@example.com", subject: "dinner",
+                                 snippet: "Still on?", urgency: .needsReply, urgencyReason: "question",
+                                 suggestedReply: "Yes", receivedAt: "2026-12-01T14:25:00-05:00", source: .gmail)
+
+    static let all: [WCMessage] = [
+        .talkRequest(TalkChunk(id: "a", sessionId: "s", audioData: Data(repeating: 7, count: 9_600), chunkIndex: 2,
+                               totalChunks: -1, isFinal: false, timestamp: 1_733_078_400,
+                               context: WatchContext(heartRate: 92, workoutActive: true, workoutType: "Running", stepsToday: 6500))),
+        .textRequest(TextRequest(id: "b", sessionId: "s", text: "hello", timestamp: 1, context: WatchContext())),
+        .talkReply(TalkReplyChunk(id: "a", sessionId: "s", textChunk: "Hi, I'm Amika", textIsFinal: true, audioChunk: Data([1, 2]),
+                                  audioChunkIndex: 0, audioTotalChunks: 12, audioIsFinal: false, avatarState: "talking",
+                                  fallback: false, error: "", timestamp: 2)),
+        .lookRequest(LookAsk(id: "c", timestamp: 3, source: .watchButton, camera: .front)),
+        .lookReply(LookAnswer(id: "c", description: "Kitchen, coffee mug", timestamp: 4, photoTaken: true, error: "")),
+        .digestRequest(id: "d", timestamp: 5),
+        .digestPush(DigestPush(id: "e", digestId: "abc", timestamp: 6, needsReplyCount: 1, waitingCount: 0, items: [item],
+                               summary: "1 needs you", moreCount: 3)),
+        .settings(SettingsSync(id: "f", timestamp: 7, settings: { var s = AmikaSettings(); s.voiceSpeed = .fast; s.autoLook = true; return s }(),
+                               bridgeURL: "http://192.168.1.10:8000", bridgeConnected: true)),
+        .replyRequest(ReplyAsk(id: "g", timestamp: 8, threadId: "t1", source: .outlook, text: "On it", confirmed: true)),
+        .replyResult(ReplyResult(id: "g", timestamp: 9, threadId: "t1", success: false, error: "confirmation_required")),
+        .chunkMissing(id: "a", missingIndex: 3, timestamp: 10),
+        .talkTimeout(id: "a", timestamp: 11),
+        .talkInterrupted(id: "a", timestamp: 12),
+        .healthUpdate(HealthUpdate(id: "h", timestamp: 13, heartRate: 80, stepsToday: nil, workoutActive: false, workoutType: nil)),
+        .bridgeStatus(BridgeStatus(id: "i", timestamp: 14, bridgeConnected: true, openAmikaConnected: false)),
+    ]
+
+    @Test(arguments: all)
+    func roundTripsThroughADictionary(message: WCMessage) {
+        let d = message.dictionary()
+        #expect(d["type"] as? String == message.type && d["protocol_version"] as? Int == 1)
+        #expect(d["id"] is String && d["timestamp"] is TimeInterval, "22.2: every message has type + id + timestamp")
+        #expect(WCMessage(dictionary: d) == message)
+    }
+
+    @Test func talkRequestUsesSpecKeys() {
+        let d = Self.all[0].dictionary()
+        for key in ["session_id", "audio_format", "audio_data", "chunk_index", "total_chunks", "is_final", "context"] {
+            #expect(d[key] != nil, "missing \(key)")
+        }
+        #expect(d["audio_format"] as? String == "pcm16_24k_mono")
+        #expect((d["context"] as? [String: Any])?["heart_rate"] as? Int == 92)
+    }
+
+    @Test func aFullAudioChunkStillFitsInSendMessage() {
+        #expect(Self.all[0].fitsInSendMessage())
+        let tooBig = WCMessage.talkRequest(TalkChunk(id: "a", sessionId: "s", audioData: Data(count: 20_000), chunkIndex: 0,
+                                                     totalChunks: 1, isFinal: true, timestamp: 0, context: WatchContext()))
+        #expect(!tooBig.fitsInSendMessage())
+    }
+
+    @Test func unknownTypeAndNewerVersionDoNotCrash() {
+        #expect(WCMessage(dictionary: ["type": "hologram", "id": "x", "protocol_version": 2]) == .unknown(type: "hologram"))
+        let newer: [String: Any] = ["type": "talk_timeout", "id": "x", "timestamp": 1.0, "protocol_version": 2, "new_field": [1, 2]]
+        #expect(WCMessage(dictionary: newer) == .talkTimeout(id: "x", timestamp: 1))
+        #expect(WCMessage.protocolVersion(of: newer) == 2)
+        #expect(WCMessage(dictionary: ["no": "type"]) == nil)
+        #expect(WCMessage(dictionary: ["type": "talk_request", "id": "x"]) == nil)
+    }
+
+    @Test func numbersArriveAsAnyNumericType() {
+        let d: [String: Any] = ["type": "chunk_missing", "id": "x", "missing_index": NSNumber(value: 3), "timestamp": 5]
+        #expect(WCMessage(dictionary: d) == .chunkMissing(id: "x", missingIndex: 3, timestamp: 5))
+    }
+
+    @Test func watchDigestKeepsTenItems() {
+        let many = (0..<14).map { i in
+            var it = Self.item
+            it.id = "t\(i)"
+            return it
+        }
+        let digest = DigestResponse(digestId: "d", timestamp: "t", needsReplyCount: 14, waitingCount: 0, items: many, summary: "s", moreCount: 2)
+        let push = DigestPush(id: "p", digest: digest, timestamp: 0)
+        #expect(push.items.count == 10 && push.moreCount == 6)
+    }
+
+    @Test func malformedSettingsKeepDefaults() {
+        let s = AmikaSettings(wc: ["quiet_start": "25:99", "voice_speed": "warp", "voice_enabled": false])
+        #expect(s.quietHours.start == ClockTime(hour: 23, minute: 0) && s.voiceSpeed == .normal && !s.voice)
+    }
+}
+
+@Suite("Audio chunking (spec 22.3)")
+struct AudioTests {
+    func pcm(seconds: Double) -> Data {
+        Data((0..<Int(seconds * Double(AudioFormat.bytesPerSecond))).map { UInt8($0 % 251) })
+    }
+
+    @Test func threeSecondsIsFifteenChunksUnderTenKB() {
+        let chunks = AudioChunker.split(pcm(seconds: 3))
+        #expect(chunks.count == 15 && chunks.allSatisfy { $0.count <= 9_600 })
+        #expect(chunks.reduce(Data(), +) == pcm(seconds: 3))
+        #expect(AudioChunker.split(Data()).isEmpty)
+        #expect(AudioChunker.split(pcm(seconds: 10)).count == 50)
+    }
+
+    @Test func allChunksInAnyOrderComplete() {
+        let audio = pcm(seconds: 1)
+        let chunks = AudioChunker.split(audio)
+        var assembler = ChunkAssembler(startedAt: 0)
+        for (i, chunk) in chunks.enumerated().reversed() {
+            assembler.add(index: i, data: chunk, isFinal: i == chunks.count - 1, total: -1, at: 1)
+        }
+        #expect(assembler.next(at: 1) == .complete(audio))
+    }
+
+    @Test func missingChunkIsAskedForOnceThenRecovered() {
+        let chunks = AudioChunker.split(pcm(seconds: 1))
+        var a = ChunkAssembler(startedAt: 0)
+        for (i, c) in chunks.enumerated() where i != 3 { a.add(index: i, data: c, isFinal: i == chunks.count - 1, total: -1, at: 1) }
+        #expect(a.next(at: 2) == .wait)
+        #expect(a.next(at: 3.1) == .requestRetransmit([3]))
+        #expect(a.next(at: 3.5) == .wait)
+        a.add(index: 3, data: chunks[3], isFinal: false, total: -1, at: 3.6)
+        #expect(a.next(at: 3.6) == .complete(pcm(seconds: 1)))
+    }
+
+    @Test func stillMissingAfterOneRetryProceedsWithAGap() {
+        let chunks = AudioChunker.split(pcm(seconds: 1))
+        var a = ChunkAssembler(startedAt: 0)
+        for (i, c) in chunks.enumerated() where i != 3 { a.add(index: i, data: c, isFinal: i == chunks.count - 1, total: chunks.count, at: 1) }
+        #expect(a.next(at: 3) == .requestRetransmit([3]))
+        guard case .proceedWithGaps(let data, let missing) = a.next(at: 5.1) else { Issue.record("expected gaps"); return }
+        #expect(missing == [3] && data.count == pcm(seconds: 1).count - chunks[3].count)
+    }
+
+    @Test func nothingWithinFiveSecondsTimesOut() {
+        var a = ChunkAssembler(startedAt: 10)
+        #expect(a.next(at: 14.9) == .wait)
+        #expect(a.next(at: 15) == .timedOut)
+    }
+
+    @Test func lostFinalChunkDoesNotHangForever() {
+        var a = ChunkAssembler(startedAt: 0)
+        a.add(index: 0, data: Data([1]), isFinal: false, total: -1, at: 1)
+        #expect(a.next(at: 3) == .wait)
+        #expect(a.next(at: 6) == .proceedWithGaps(Data([1]), missing: []))
+    }
+
+    @Test func playbackWaitsForTwoChunksThenPlaysInOrder() {
+        var p = PlaybackBuffer()
+        p.add(index: 1, data: Data([1]), isFinal: false)
+        #expect(p.takePlayable().isEmpty && p.gap == 0)
+        p.add(index: 0, data: Data([0]), isFinal: false)
+        #expect(p.takePlayable() == [Data([0]), Data([1])])
+        p.add(index: 0, data: Data([9]), isFinal: false)  // duplicate of a played chunk
+        p.add(index: 3, data: Data([3]), isFinal: true)
+        #expect(p.takePlayable().isEmpty && p.gap == 2)
+        p.add(index: 2, data: Data([2]), isFinal: false)
+        #expect(p.takePlayable() == [Data([2]), Data([3])] && p.isFinished)
+    }
+
+    @Test func aSingleFinalChunkPlaysWithoutWaitingForASecond() {
+        var p = PlaybackBuffer()
+        p.add(index: 0, data: Data([5]), isFinal: true)
+        #expect(p.takePlayable() == [Data([5])] && p.isFinished)
+    }
+
+    @Test func wavHeaderDescribes24kMono16bit() {
+        let wav = WAV.wrap(pcm: Data(count: 48_000))
+        #expect(wav.count == 48_044)
+        #expect(String(decoding: wav[0..<4], as: UTF8.self) == "RIFF" && String(decoding: wav[8..<16], as: UTF8.self) == "WAVEfmt ")
+        let rate = wav[24..<28].enumerated().reduce(0) { $0 | Int($1.element) << (8 * $1.offset) }
+        let size = wav[40..<44].enumerated().reduce(0) { $0 | Int($1.element) << (8 * $1.offset) }
+        #expect(rate == 24_000 && size == 48_000 && wav[22] == 1 && wav[34] == 16)
+        #expect(WAV.duration(ofPCMBytes: 48_000) == 1.0)
+    }
+}
