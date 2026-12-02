@@ -242,6 +242,10 @@ class BridgeSettings(BaseModel):
     listening_device: Literal["watch", "phone", "both"] = "watch"
     # Crisis care (D-31, docs/CRISIS.md): the crisis card beside her reply, on by default. Off: turns are not screened.
     crisis_card_enabled: bool = True
+    # Heart & rituals (bridge/moments.py): one toggle per moment, default on.
+    moment_morning_enabled: bool = True
+    moment_stress_enabled: bool = True
+    moment_bedtime_enabled: bool = True
 
 
 class SettingsRequest(BaseModel):

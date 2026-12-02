@@ -81,6 +81,8 @@ public enum LabUnit: String, Codable, Sendable {
     case pct
     case dbfs
     case count
+    /// Events per hour of use (the speech gate's snippets per hour).
+    case perHour = "per_hour"
 }
 
 /// Every number the Lab can produce. Raw values are the Bridge's `check` field (bridge/diagnostics.py CHECKS).
@@ -113,6 +115,11 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     /// Crisis care (D-31, docs/CRISIS.md): the Bridge's guard screens 3 made-up lines; each judgement is timed
     /// and the guard's VRAM is read from Ollama. Measured on the user's PC; no spec budget.
     case crisisGuard = "crisis_guard"
+    // Speech gate (Silero VAD before a wake snippet leaves the Watch, docs/ALWAYS_LISTENING.md)
+    case snippetsPerHourUngated = "snippets_per_hour_ungated"
+    case snippetsPerHourGated = "snippets_per_hour_gated"
+    case speechGateChunkMs = "speech_gate_chunk_ms"
+    case speechGateCpuMs = "speech_gate_cpu_ms"
 
     public var title: String {
         switch self {
@@ -140,6 +147,10 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .wakeFalse: "Wake word: false wakes"
         case .mcpRead: "Ask her: What's my PC doing?"
         case .crisisGuard: "Crisis guard: screening time"
+        case .snippetsPerHourUngated: "Wake snippets per hour, no gate"
+        case .snippetsPerHourGated: "Wake snippets per hour, speech gate"
+        case .speechGateChunkMs: "Speech gate: ms per 32 ms chunk"
+        case .speechGateCpuMs: "Speech gate: CPU ms per chunk"
         }
     }
 
@@ -155,6 +166,7 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         switch self {
         case .speaker, .haptics, .wakeWordTest, .wakeFalse, .mcpRead: .count
         case .micLevel: .dbfs
+        case .snippetsPerHourUngated, .snippetsPerHourGated: .perHour
         case .batteryWatch, .batteryPhone: .pctPerHour
         case .batteryWatchExtra4h, .batteryPhoneExtra4h, .batteryWatch8h: .pct
         default: .ms
@@ -183,6 +195,10 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
             "Ask her \"What's my PC doing?\" (a read-only tool question). Read her answer, then mark it Real if it matches your PC, Invented if not."
         case .crisisGuard:
             "With the guard model running on your PC, tap Run. The Bridge screens 3 made-up lines, times each and reads the guard's VRAM."
+        case .snippetsPerHourUngated, .snippetsPerHourGated:
+            "Turn on Always Listening on the Watch and leave it in a normal room (fan, music, TV) for an hour or more. Both rates come from the same listening: every snippet the energy VAD cut, and those the speech gate let through. Tap Save."
+        case .speechGateChunkMs, .speechGateCpuMs:
+            "Timed on the Watch while Always Listening runs: each 32 ms chunk the speech gate checks, wall clock and the app's CPU time. Tap Save."
         }
     }
 
@@ -362,6 +378,7 @@ public struct LabResult: Codable, Sendable, Equatable, Identifiable {
         case .pctPerHour: return "\(Self.fixed(value, 2)) %/h over \(samples) samples"
         case .pct: return "\(Self.fixed(value, 1)) %"
         case .dbfs: return "\(Self.fixed(value, 1)) dBFS peak"
+        case .perHour: return "\(Self.fixed(value, 1)) per hour · n=\(samples)" + (label.map { " · \($0)" } ?? "")
         case .count:
             if check == .wakeFalse { return "\(Int(value ?? 0)) false wakes" }
             return "\(Int(value ?? 0)) of \(samples)"
@@ -668,10 +685,34 @@ public struct BatteryRun: Codable, Sendable, Equatable, Identifiable {
         self.id = id
         self.device = device
         self.kind = kind
-        self.label = String(label.prefix(Self.labelMax))
+        self.label = Self.cut(label)
         self.hours = hours
         self.startedAt = startedAt
         self.samples = samples
+    }
+
+    /// A label of at most `labelMax` Unicode scalars, cut on whole characters: the Bridge counts code points, so a
+    /// character built from many combining marks counts for all of them.
+    public static func cut(_ label: String) -> String {
+        var out = ""
+        var scalars = 0
+        for character in label {
+            scalars += character.unicodeScalars.count
+            if scalars > labelMax { break }
+            out.append(character)
+        }
+        return out
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, device, kind, label, hours, startedAt, samples }
+
+    /// Runs saved before the cut existed are cut when read back.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try c.decode(String.self, forKey: .id), device: try c.decode(LabDevice.self, forKey: .device),
+                  kind: try c.decode(BatteryRunKind.self, forKey: .kind), label: try c.decode(String.self, forKey: .label),
+                  hours: try c.decode(Double.self, forKey: .hours), startedAt: try c.decode(TimeInterval.self, forKey: .startedAt),
+                  samples: try c.decode([BatterySample].self, forKey: .samples))
     }
 
     public var endsAt: TimeInterval { startedAt + hours * 3_600 }
@@ -683,6 +724,25 @@ public struct BatteryRun: Codable, Sendable, Equatable, Identifiable {
         guard !isFinished(now: now) else { return false }
         guard let last = samples.last else { return true }
         return now - last.at >= Self.sampleInterval
+    }
+
+    /// What one step of the sampling loop did.
+    public enum Step: Equatable, Sendable { case waiting, sampled, finished }
+
+    /// One step of the app's sampling loop (the Watch Lab calls it every second). It samples when a sample is due, and
+    /// at the first step at or after `endsAt` it takes one final sample before reporting `.finished`, so an 8-hour run
+    /// covers 8 hours: with samples 600 s apart, the last scheduled one would land near 7 h 50 min.
+    /// `reading` is asked only when a sample is taken; nil (no reading available) skips that sample.
+    public mutating func step(now: TimeInterval, reading: () -> (level: Double, charging: Bool)?) -> Step {
+        if isFinished(now: now) {
+            if let last = samples.last, last.at < endsAt, let r = reading() {
+                add(BatterySample(at: now, level: r.level, charging: r.charging))
+            }
+            return .finished
+        }
+        guard sampleDue(now: now), let r = reading() else { return .waiting }
+        add(BatterySample(at: now, level: r.level, charging: r.charging))
+        return .sampled
     }
 
     public mutating func add(_ sample: BatterySample) {

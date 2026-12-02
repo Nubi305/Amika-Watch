@@ -212,7 +212,19 @@ extension HourlyScheduler: UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler completionHandler: @escaping () -> Void) {
         let content = response.notification.request.content
-        guard content.categoryIdentifier == HourlyNotification.categoryIdentifier else { completionHandler(); return }
+        guard content.categoryIdentifier == HourlyNotification.categoryIdentifier else {
+            // Heart: a tapped notification with a moment link (amika://moment/bedtime, the wind-down mirrored from the
+            // iPhone) opens the moment (AmikaCore MomentLink). Anything else: nothing to do here.
+            guard let url = MomentLink.url(fromUserInfo: content.userInfo), MomentLink.kind(for: url) != nil else {
+                completionHandler(); return
+            }
+            let done = UncheckedCompletion(completionHandler)
+            Task { @MainActor in
+                MomentsWatch.shared.open(url)
+                done.call()
+            }
+            return
+        }
         let hour = Date(timeIntervalSince1970: content.userInfo["hour_start"] as? Double ?? Date().timeIntervalSince1970)
         let action = response.actionIdentifier
         let text = content.body

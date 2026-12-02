@@ -10,6 +10,7 @@ final class PhoneLabUITests: XCTestCase {
         "digest_fetch", "look_end_to_end",
         "battery_watch", "battery_phone", "battery_watch_extra_4h", "battery_phone_extra_4h", "battery_watch_8h",
         "wake_word_test", "wake_false", "mcp_read", "crisis_guard",
+        "snippets_per_hour_ungated", "snippets_per_hour_gated", "speech_gate_chunk_ms", "speech_gate_cpu_ms",
     ]
 
     private func openLab() -> XCUIApplication {
@@ -54,10 +55,11 @@ final class PhoneLabUITests: XCTestCase {
 
     func testLabPassesTheAccessibilityAudit() throws {
         let app = openLab()
+        AuditRules.settle(app)
+        // Lab is pushed inside Settings, so the tab bar is still on screen (AuditRules.swift).
+        let tabBar = app.tabBars.firstMatch.frame
         try app.performAccessibilityAudit { issue in
-            let element = issue.element
-            print("AUDIT [Lab] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' type=\(element?.elementType.rawValue ?? 0) frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)")
-            return false
+            AuditRules.handle(issue, prefix: "AUDIT", screen: "Lab", tabBar: tabBar)
         }
     }
 }

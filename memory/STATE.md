@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T15:18:48.147Z"
+updated: "2026-12-02T18:08:20.272Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 1,110 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 1,180 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Lead at 212f467+ (pushed): merged art, approvals, lite, lab, design, pet, pairing, interaction, hourly, listening, installer, red team. Running sessions: perf, alerts, heart (fixing reviews), story, voice, talkloop, alive-art, alive, crisis, context, studio, red team follow-ups (iPhone Delete All), design (audit), lab (builder kit), lite/listening/interaction/installer (REUSE follow-ups). User decisions today: D-26..D-38 (speaks at :00, fully alive, our own model, Delete All includes backups, no CORS, crisis card, her voice on PC, no look training, Tailscale, no Prompt Guard, EventKit,…
+- **Last step**: Account hit its weekly usage limit at ~17:40 UTC Dec 2 (resets Dec 5 01:00 UTC): six sessions failed mid-work and three reviewers died. Lead alone merged heart (D-49 verified; B5 follow-up), design f248378 + pairing 22904fb (lead review; Pair audit on AuditRules), installer c8870e9 (lead review), lab 698eb8f. Lead at 419bea4 holds talkloop, alerts, redteam, listening, lab, heart, design, pairing, installer. Runner probe: macos-15 has only the 26.2 SDK (apps target 26.5), so the apple job stays on macos-26 (F-ci-01).
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -23,11 +23,9 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - (none)
 
 ## Next
-- [ ] T-007 Merge in order as each fixes its review: perf (B1 duplicate turns, B2 stuck Speaking), alerts (cap race, error isolation, approval re-ring, DST), heart (after alerts; add HealthKitManager.shared.companionActive = { CompanionMode.shared.isActive } when the second of heart/voice lands), then story; review each new branch first (docs/reviews/)
-- [ ] T-008 Start streaming once perf is merged (docs/briefs/streaming.md, includes Smart Turn)
-- [ ] T-009 main fast-forwards only to a fully green lead run (D-019); blocker: iPhone accessibility audits (design session's plain-List experiment run)
-- [ ] T-010 Act on docs/SPEC_STATUS.md when the completeness-audit workflow finishes: route gaps to owners; lead owns M7 docs (README, PRIVACY, CHANGELOG, KNOWN_ISSUES)
-- [ ] T-011 Avatar: user saw v3 (lip-sync + body movement), wants a real full-body animated character: studio (PC GPU motion library), alive-art (See-through), alive runtime (uLipSync, rig) are on it; private preview scripts live in the lead's private scratch folder only (D-009)
+- [ ] T-009 Read the lead CI run on 419bea4 (first full Apple build of the merged pieces); if fully green, fast-forward main (D-019); main then builds the unsigned .ipa (ipa.yml)
+- [ ] T-007 After the usage reset (Dec 5 01:00 UTC): re-review story (3144dae) and lite (3133679) whose reviewers died; alive pushes 96c9aa5+26e582f; perf (skip clock + D-47), voice (3 blocking), context, alive-art, watch-interaction, crisis, studio, bridge-ops, ci-guards report; heart B5 follow-up; talkloop name-memory failure on the lead
+- [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -37,6 +35,10 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-004 User: run docs/BUILD_ON_MAC.md (swift test, xcodegen, xcodebuild test for both schemes) and report; then fast-forward main
 - [ ] T-005 M2b: Look from Watch when the iPhone is locked (Time Sensitive notification), real-device check
 - [ ] T-006 M3: WidgetKit complication (4 families) + hourly local notifications + spoken time
+- [ ] T-008 Start streaming once perf is merged (docs/briefs/streaming.md, includes Smart Turn)
+- [ ] T-010 Act on docs/SPEC_STATUS.md when the completeness-audit workflow finishes: route gaps to owners; lead owns M7 docs (README, PRIVACY, CHANGELOG, KNOWN_ISSUES)
+- [ ] T-011 Avatar: user saw v3 (lip-sync + body movement), wants a real full-body animated character: studio (PC GPU motion library), alive-art (See-through), alive runtime (uLipSync, rig) are on it; private preview scripts live in the lead's private scratch folder only (D-009)
+- [ ] T-012 Round 3 reviews running (workflow wsthn5cwa): alive 9bc6189, artpack b2d6101 (base 9bc6189), alive-art 55e45d9, installer f0e1001, lite, listening, lab, watch-interaction, pairing; then crisis and studio when they report
 
 ## Files
 - (none)

@@ -1,0 +1,793 @@
+import Foundation
+
+// Heart & rituals (docs/MOMENTS.md): she notices and cares. Three proactive moments:
+// - stress check-in: heart rate high for a while while you were still. She says what she noticed and offers a
+//   1-minute breathing session. Never a diagnosis (spec 18.2), the health disclaimer once (spec 16.15).
+// - morning: the first wrist raise after the night's quiet hours. A short morning brief from the Bridge.
+// - bedtime: at the start of quiet hours, a wind-down offer. The only moment allowed inside quiet hours.
+// Each has its own toggle (default on). The proactive cap (2 a day, every proactive thing together) is counted by the
+// Bridge's scheduler only (docs/V15_DESIGN.md section 6): the Watch never keeps a second count. Locally it checks
+// only what it can see (toggle, quiet hours, Focus, workout, per-moment cooldown), then asks the Bridge, which
+// answers allowed or not. No answer (iPhone or Bridge away) means no moment: missing one is better than spamming.
+
+public enum MomentKind: String, Sendable, Codable, CaseIterable, Equatable {
+    case morning, stress, bedtime
+}
+
+/// Why a moment did not happen. Raw values travel in moment_push `reason` and the Bridge's /moments/claim answer.
+public enum MomentBlock: String, Sendable, Equatable, Codable {
+    case off               // its toggle is off
+    case quietHours = "quiet_hours"
+    case focus
+    case workout           // no stress check-in during a workout
+    case notNow = "not_now"  // outside its time window (morning after quiet hours, bedtime at their start)
+    case cooldown          // the same moment happened too recently
+    case capReached = "cap_reached"  // the Bridge's scheduler said no (2 a day)
+    case unreachable       // iPhone or Bridge away: no answer, no moment
+    case noScheduler = "no_scheduler"  // the Bridge has no scheduler yet (the alerts piece): no answer, no moment
+}
+
+// MARK: - stress check-in rule
+
+/// One heart-rate reading (beats per minute) as HealthKit gives it.
+public struct HeartSample: Sendable, Equatable, Codable {
+    public var at: Date
+    public var bpm: Double
+
+    public init(at: Date, bpm: Double) {
+        self.at = at
+        self.bpm = bpm
+    }
+}
+
+/// "Sustained high heart rate while still for N minutes". Not a medical rule: a simple pattern that makes her ask.
+/// Every reading in the last `minutes` is at least `thresholdBPM`, the readings cover the window (the first within
+/// `coverSlack` of its start, the last within `coverSlack` of now), there are at least `minSamples` of them, the
+/// steps over the window are at most `maxSteps` and the active energy at most `maxActiveKcal` (still: cycling has no
+/// steps but burns energy), and no workout is running. Unknown steps = not still; unknown energy = not used.
+public struct StressRule: Sendable, Equatable, Codable {
+    public var thresholdBPM: Double
+    public var minutes: Double
+    public var maxSteps: Double
+    public var minSamples: Int
+    public var coverSlack: TimeInterval
+    public var maxActiveKcal: Double
+
+    public init(thresholdBPM: Double = 100, minutes: Double = 10, maxSteps: Double = 60, minSamples: Int = 3,
+                coverSlack: TimeInterval = 180, maxActiveKcal: Double = 25) {
+        self.thresholdBPM = thresholdBPM
+        self.minutes = minutes
+        self.maxSteps = maxSteps
+        self.minSamples = minSamples
+        self.coverSlack = coverSlack
+        self.maxActiveKcal = maxActiveKcal
+    }
+
+    public static let standard = StressRule()
+
+    public var window: TimeInterval { minutes * 60 }
+
+    public func matches(samples: [HeartSample], stepsInWindow: Double?, workoutActive: Bool, now: Date,
+                        activeKcalInWindow: Double? = nil) -> Bool {
+        guard !workoutActive, let steps = stepsInWindow, steps.isFinite, steps >= 0, steps <= maxSteps else { return false }
+        if let kcal = activeKcalInWindow, !kcal.isFinite || kcal > maxActiveKcal { return false }
+        let start = now.addingTimeInterval(-window)
+        let inWindow = samples.filter { $0.at >= start && $0.at <= now && $0.bpm.isFinite }.sorted { $0.at < $1.at }
+        guard inWindow.count >= minSamples, let first = inWindow.first, let last = inWindow.last else { return false }
+        guard first.at.timeIntervalSince(start) <= coverSlack, now.timeIntervalSince(last.at) <= coverSlack else { return false }
+        return inWindow.allSatisfy { $0.bpm >= thresholdBPM }
+    }
+}
+
+// MARK: - when each moment may happen
+
+/// What the Watch knows right now. `focus` is false where watchOS gives no Focus API (DeviceState.swift).
+public struct MomentConditions: Sendable, Equatable {
+    public var now: Date
+    public var calendar: Calendar
+    public var settings: AmikaSettings
+    public var focus: Bool
+    public var workoutActive: Bool
+    /// When the last workout ended: heart rate stays up for a while after one, which is not a reason to ask.
+    public var lastWorkoutEnded: Date?
+
+    public init(now: Date, calendar: Calendar, settings: AmikaSettings, focus: Bool = false, workoutActive: Bool = false,
+                lastWorkoutEnded: Date? = nil) {
+        self.now = now
+        self.calendar = calendar
+        self.settings = settings
+        self.focus = focus
+        self.workoutActive = workoutActive
+        self.lastWorkoutEnded = lastWorkoutEnded
+    }
+}
+
+/// When each moment last happened (a time per kind, for cooldowns). Not a count: the daily cap is the Bridge's.
+public struct MomentLedger: Sendable, Equatable, Codable {
+    public private(set) var last: [String: Date] = [:]
+
+    public init() {}
+
+    public func lastShown(_ kind: MomentKind) -> Date? { last[kind.rawValue] }
+
+    public mutating func record(_ kind: MomentKind, at date: Date) {
+        last[kind.rawValue] = date
+    }
+
+    /// The Bridge refused this moment (the cap, quiet hours, Focus): not asked again that local day (stress).
+    public mutating func refuse(_ kind: MomentKind, at date: Date) {
+        last["\(kind.rawValue)_refused"] = date
+    }
+
+    public func refused(_ kind: MomentKind, sameDayAs now: Date, calendar: Calendar) -> Bool {
+        guard let at = last["\(kind.rawValue)_refused"] else { return false }
+        return at <= now && calendar.isDate(at, inSameDayAs: now)
+    }
+}
+
+public enum MomentPolicy {
+    /// How long the Watch waits for a moment_push before it gives up (MomentsWatch).
+    public static let watchWait: TimeInterval = 30
+    /// No second stress check-in within 3 hours of the last.
+    public static let stressCooldown: TimeInterval = 3 * 3600
+    /// No stress check-in in the 30 minutes after a workout ends (recovery heart rate).
+    public static let afterWorkout: TimeInterval = 30 * 60
+    /// The bedtime wind-down may start in the first 15 minutes of quiet hours, no later.
+    public static let bedtimeWindow: TimeInterval = 15 * 60
+    /// The morning moment: the first wrist raise in the 4 hours after quiet hours end.
+    public static let morningWindow: TimeInterval = 4 * 3600
+    /// With quiet hours off, the morning window starts at 05:00 (so 05:00-09:00).
+    public static let morningFallbackStart = ClockTime(hour: 5, minute: 0)
+
+    public static func isEnabled(_ kind: MomentKind, _ settings: AmikaSettings) -> Bool {
+        switch kind {
+        case .morning: settings.momentMorning
+        case .stress: settings.momentStress
+        case .bedtime: settings.momentBedtime
+        }
+    }
+
+    /// How long an unanswered ask keeps its id (MomentAskIds): the morning window; half an hour for a stress check-in
+    /// (the next pattern after that is a new moment); the bedtime window.
+    public static func resendWindow(_ kind: MomentKind) -> TimeInterval {
+        switch kind {
+        case .morning: morningWindow
+        case .stress: 30 * 60
+        case .bedtime: bedtimeWindow
+        }
+    }
+
+    /// D-49: with Health Context off, a stress check-in never reaches the Bridge. The Watch shows the fixed message
+    /// itself, at most once a local day (its own limit), and it takes none of the Bridge's 2 shared slots. With Health
+    /// Context on it is claimed like any moment.
+    public static func stressStaysOnWatch(_ settings: AmikaSettings) -> Bool { !settings.healthContext }
+
+    /// Whether this kind is decided on the Watch alone (nothing is asked): only a stress check-in with Health Context off.
+    public static func watchOnly(_ kind: MomentKind, _ settings: AmikaSettings) -> Bool {
+        kind == .stress && stressStaysOnWatch(settings)
+    }
+
+    /// The push the Watch makes for itself for a Watch-only moment (D-49): the fixed text, never generated.
+    public static func watchOnlyPush(_ kind: MomentKind, at now: Date) -> MomentPush? {
+        guard kind == .stress else { return nil }
+        let id = "watch-\(kind.rawValue)-\(Int(now.timeIntervalSince1970))"
+        return MomentPush(id: id, kind: .stress, allowed: true, reason: "", text: MomentText.stressCheckIn,
+                          timestamp: now.timeIntervalSince1970)
+    }
+
+    /// How late a proactive push may arrive (after its ask) and still be shown. The morning greeting says the time it
+    /// was claimed ("It's 7:05am"): 10 minutes at most (heart review r4, note 3). A stress check-in has no time in it:
+    /// its resend window. Bedtime is never asked by the Watch.
+    public static let morningPresentLate: TimeInterval = 10 * 60
+    public static func presentWindow(_ kind: MomentKind) -> TimeInterval {
+        kind == .morning ? morningPresentLate : resendWindow(kind)
+    }
+
+    /// What the Watch does with a moment_push for a proactive ask it made at `askedAt` (nil: not an ask of this Watch's,
+    /// so nothing). `waiting`: the push came within the Watch's 30 s wait. However late, an answer or a refusal is
+    /// recorded (heart review r4, note 1: else the Watch asks again under a new id); it is shown only if allowed and
+    /// within `presentWindow`.
+    public static func handling(_ push: MomentPush, askedAt: Date?, waiting: Bool, now: Date)
+        -> (record: Bool, refuse: Bool, present: Bool)? {
+        guard let askedAt else { return nil }
+        let inTime = waiting || (now >= askedAt && now.timeIntervalSince(askedAt) <= presentWindow(push.kind))
+        return (recordsAnswer(push), recordsRefusal(push), push.allowed && inTime)
+    }
+
+    /// A refused stress check-in (not "unreachable": the Bridge never answered) is held until the end of the local
+    /// day: asking every 5 minutes would tell by its cadence when the heart rate was high (heart review r3, B1).
+    public static func recordsRefusal(_ push: MomentPush) -> Bool {
+        !push.allowed && push.kind == .stress && push.reason != MomentBlock.unreachable.rawValue
+    }
+
+    /// In the 4 hours after quiet hours end (05:00 with quiet hours off): the morning greeting's window.
+    public static func inMorningWindow(_ c: MomentConditions) -> Bool {
+        guard let start = morningStart(before: c.now, c) else { return false }
+        return c.now.timeIntervalSince(start) < morningWindow
+    }
+
+    /// Whether the Watch's ledger records this answer (so the moment is not asked again in its window). Allowed: yes.
+    /// A refused morning: yes, the Bridge answered for today (else every foreground would ask again). "unreachable"
+    /// (the Bridge was never asked) and a refused stress check-in (the next pattern may be let through): no.
+    public static func recordsAnswer(_ push: MomentPush) -> Bool {
+        if push.allowed { return true }
+        return push.kind == .morning && push.reason != MomentBlock.unreachable.rawValue
+    }
+
+    /// The local check, before asking the Bridge's cap. nil = ask the cap; a block = no moment, nothing asked.
+    public static func localBlock(_ kind: MomentKind, _ c: MomentConditions, ledger: MomentLedger) -> MomentBlock? {
+        guard isEnabled(kind, c.settings) else { return .off }
+        if c.focus { return .focus }
+        switch kind {
+        case .stress:
+            if ledger.refused(.stress, sameDayAs: c.now, calendar: c.calendar) { return .capReached }
+            // D-49: Watch-only (Health Context off): one a local day, the Watch's own limit.
+            if stressStaysOnWatch(c.settings), let last = ledger.lastShown(.stress), last <= c.now,
+               c.calendar.isDate(last, inSameDayAs: c.now) { return .capReached }
+            if c.workoutActive { return .workout }
+            if let ended = c.lastWorkoutEnded, c.now >= ended, c.now.timeIntervalSince(ended) < afterWorkout { return .workout }
+            if c.settings.quietHours.contains(c.now, calendar: c.calendar) { return .quietHours }
+            if let last = ledger.lastShown(.stress), c.now.timeIntervalSince(last) < stressCooldown, c.now >= last { return .cooldown }
+        case .morning:
+            if c.settings.quietHours.contains(c.now, calendar: c.calendar) { return .quietHours }
+            guard let start = morningStart(before: c.now, c), c.now.timeIntervalSince(start) < morningWindow else { return .notNow }
+            if let last = ledger.lastShown(.morning), last >= start, last <= c.now { return .cooldown }
+        case .bedtime:
+            guard let start = bedtimeStart(atOrBefore: c.now, c), c.now.timeIntervalSince(start) < bedtimeWindow else { return .notNow }
+            if let last = ledger.lastShown(.bedtime), last >= start, last <= c.now { return .cooldown }
+        }
+        return nil
+    }
+
+    /// The final answer: the local check first; then the Bridge's (nil = no answer came back).
+    public static func decide(local: MomentBlock?, capAllowed: Bool?) -> MomentBlock? {
+        if let local { return local }
+        guard let capAllowed else { return .unreachable }
+        return capAllowed ? nil : .capReached
+    }
+
+    /// The latest quiet-hours start at or before `now` (today's or yesterday's), in the user's calendar. nil when quiet
+    /// hours are off or empty. On a spring-forward night a start inside the missing hour moves to the next valid time.
+    public static func bedtimeStart(atOrBefore now: Date, _ c: MomentConditions) -> Date? {
+        let q = c.settings.quietHours
+        guard q.enabled, q.start != q.end else { return nil }
+        return latest(q.start, atOrBefore: now, calendar: c.calendar)
+    }
+
+    /// The next quiet-hours start after `now` (the Bridge schedules the wind-down; the Watch shows it).
+    public static func nextBedtime(after now: Date, settings: AmikaSettings, calendar: Calendar) -> Date? {
+        let q = settings.quietHours
+        guard settings.momentBedtime, q.enabled, q.start != q.end else { return nil }
+        let day = calendar.startOfDay(for: now)
+        for offset in 0...2 {
+            guard let d = calendar.date(byAdding: .day, value: offset, to: day),
+                  let t = at(q.start, on: d, calendar: calendar), t > now else { continue }
+            return t
+        }
+        return nil
+    }
+
+    /// When the morning began: the latest quiet-hours end at or before now (or 05:00 with quiet hours off).
+    static func morningStart(before now: Date, _ c: MomentConditions) -> Date? {
+        let q = c.settings.quietHours
+        let edge = (q.enabled && q.start != q.end) ? q.end : morningFallbackStart
+        return latest(edge, atOrBefore: now, calendar: c.calendar)
+    }
+
+    static func at(_ time: ClockTime, on day: Date, calendar: Calendar) -> Date? {
+        calendar.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: day, matchingPolicy: .nextTime,
+                      repeatedTimePolicy: .first, direction: .forward)
+    }
+
+    static func latest(_ time: ClockTime, atOrBefore now: Date, calendar: Calendar) -> Date? {
+        let today = calendar.startOfDay(for: now)
+        for offset in [0, -1, -2] {
+            guard let d = calendar.date(byAdding: .day, value: offset, to: today),
+                  let t = at(time, on: d, calendar: calendar), t <= now else { continue }
+            return t
+        }
+        return nil
+    }
+}
+
+// MARK: - what she says (never a diagnosis)
+
+public enum MomentText {
+    /// The stress check-in: what she noticed, and an offer. No diagnosis, no "you are stressed" (spec 18.2).
+    public static let stressCheckIn = "Your heart rate has been high for a while and you've been still. Want to breathe with me for a minute?"
+    /// Spec 16.15, shown once, before the first stress check-in.
+    public static let healthDisclaimer = "Amika is an AI companion, not a medical professional. Her health comments are not medical advice. If you're worried about your health, please talk to a doctor."
+    public static let bedtime = "Quiet hours are starting. Want to breathe with me for a minute before bed?"
+    public static let breathingDone = "Nice. That was one minute."
+
+    /// The morning line when the Bridge can't be reached: the time only, from the Watch.
+    public static func morningFallback(at date: Date, calendar: Calendar, clock: HourClock) -> String {
+        "Good morning. It's \(TimeText.spoken(date, calendar: calendar, clock: clock))."
+    }
+
+    /// The Watch's own brief with no Bridge: good morning only in the morning window, else "Hi." (as the Bridge's).
+    public static func briefFallback(at date: Date, calendar: Calendar, clock: HourClock, settings: AmikaSettings) -> String {
+        let morning = MomentPolicy.inMorningWindow(MomentConditions(now: date, calendar: calendar, settings: settings))
+        return morning ? morningFallback(at: date, calendar: calendar, clock: clock)
+            : "Hi. It's \(TimeText.spoken(date, calendar: calendar, clock: clock))."
+    }
+
+    /// Words a stress check-in must never use (tested): she notices, she does not diagnose.
+    public static let diagnosisWords = ["stress", "anxiety", "anxious", "panic", "attack", "arrhythmia", "condition",
+                                        "disease", "symptom", "diagnos", "abnormal", "dangerous"]
+}
+
+/// Spec 16.15: the health disclaimer, shown once (the Watch remembers it was shown).
+public enum HealthDisclaimer {
+    public static func shouldShow(alreadyShown: Bool, kind: MomentKind) -> Bool {
+        kind == .stress && !alreadyShown
+    }
+}
+
+// MARK: - breathing (data, so it is tested here and the Watch only plays it)
+
+public enum BreathPhase: String, Sendable, Equatable, Codable {
+    case inhale, hold, exhale
+
+    public var label: String {
+        switch self {
+        case .inhale: "Breathe in"
+        case .hold: "Hold"
+        case .exhale: "Breathe out"
+        }
+    }
+
+    /// The watchOS haptic at the start of the phase (WKHapticType by name; the Watch maps it).
+    public var haptic: BreathHaptic {
+        switch self {
+        case .inhale: .directionUp
+        case .hold: .click
+        case .exhale: .directionDown
+        }
+    }
+}
+
+public enum BreathHaptic: String, Sendable, Equatable, Codable {
+    case directionUp, directionDown, click, success
+}
+
+public struct BreathStep: Sendable, Equatable, Codable {
+    public var phase: BreathPhase
+    public var seconds: Double
+
+    public init(_ phase: BreathPhase, _ seconds: Double) {
+        self.phase = phase
+        self.seconds = seconds
+    }
+}
+
+/// One haptic at a time offset from the start.
+public struct BreathCue: Sendable, Equatable {
+    public var at: TimeInterval
+    public var phase: BreathPhase?  // nil for the closing cue
+    public var haptic: BreathHaptic
+}
+
+/// Where the session is at `elapsed` seconds.
+public struct BreathMoment: Sendable, Equatable {
+    public var phase: BreathPhase
+    /// 0...1 through the current phase.
+    public var progress: Double
+    public var cycle: Int
+    /// The ring's size, 0.5 (empty lungs) ... 1.0 (full). Under Reduce Motion the Watch keeps it still.
+    public var ringScale: Double
+}
+
+/// The 1-minute guided breathing session: in 4 s, out 6 s (6 breaths a minute), repeated to fill `total`.
+public struct BreathingPattern: Sendable, Equatable, Codable {
+    public var steps: [BreathStep]
+    public var total: TimeInterval
+
+    public init(steps: [BreathStep], total: TimeInterval) {
+        self.steps = steps.filter { $0.seconds > 0 }
+        self.total = max(0, total)
+    }
+
+    public static let standard = BreathingPattern(steps: [BreathStep(.inhale, 4), BreathStep(.exhale, 6)], total: 60)
+    /// UI tests (-AmikaUITest): the same shape, 6 s in all.
+    public static let uiTest = BreathingPattern(steps: [BreathStep(.inhale, 1), BreathStep(.exhale, 2)], total: 6)
+
+    public var cycleLength: TimeInterval { steps.reduce(0) { $0 + $1.seconds } }
+    public var cycles: Int { cycleLength > 0 ? Int((total / cycleLength).rounded(.up)) : 0 }
+
+    /// Every haptic of the session in order: one at each phase start, then `success` at the end.
+    public var cues: [BreathCue] {
+        guard cycleLength > 0 else { return [] }
+        var out: [BreathCue] = []
+        var t: TimeInterval = 0
+        while t < total - 0.0001 {
+            for step in steps where t < total - 0.0001 {
+                out.append(BreathCue(at: t, phase: step.phase, haptic: step.phase.haptic))
+                t += step.seconds
+            }
+        }
+        out.append(BreathCue(at: total, phase: nil, haptic: .success))
+        return out
+    }
+
+    /// nil once the session is over (elapsed >= total) or before it starts.
+    public func moment(at elapsed: TimeInterval) -> BreathMoment? {
+        guard elapsed >= 0, elapsed < total, cycleLength > 0 else { return nil }
+        let cycle = Int(elapsed / cycleLength)
+        var t = elapsed - Double(cycle) * cycleLength
+        var scale = 0.5
+        for step in steps {
+            if t < step.seconds {
+                let p = t / step.seconds
+                switch step.phase {
+                case .inhale: scale = 0.5 + 0.5 * p
+                case .hold: break
+                case .exhale: scale = 1.0 - 0.5 * p
+                }
+                return BreathMoment(phase: step.phase, progress: p, cycle: cycle, ringScale: scale)
+            }
+            if step.phase == .inhale { scale = 1.0 } else if step.phase == .exhale { scale = 0.5 }
+            t -= step.seconds
+        }
+        return nil
+    }
+}
+
+/// How the session is presented. Voice is never used (works with Voice off); Reduce Motion keeps the ring still and
+/// the haptics on; the global haptics switch is respected, and then the text alone guides.
+public struct BreathingPresentation: Sendable, Equatable {
+    public var animate: Bool
+    public var haptics: Bool
+    public var speaks: Bool
+
+    public init(reduceMotion: Bool, settings: AmikaSettings) {
+        animate = !reduceMotion
+        haptics = settings.haptics
+        speaks = false
+    }
+}
+
+// MARK: - WatchConnectivity payloads (moment_request Watch -> iPhone, moment_push iPhone -> Watch)
+
+public struct MomentAsk: Sendable, Equatable {
+    public var id: String
+    public var kind: MomentKind
+    public var timestamp: TimeInterval
+    /// Last night's sleep, minutes, only for the morning moment and only with Health Context on.
+    public var sleepMinutes: Int?
+    /// The user opened it (the morning brief on demand): not proactive, the cap is not asked.
+    public var onDemand: Bool
+
+    public init(id: String, kind: MomentKind, timestamp: TimeInterval, sleepMinutes: Int? = nil, onDemand: Bool = false) {
+        self.id = id
+        self.kind = kind
+        self.timestamp = timestamp
+        self.sleepMinutes = sleepMinutes
+        self.onDemand = onDemand
+    }
+}
+
+public struct MomentPush: Sendable, Equatable {
+    public var id: String
+    public var kind: MomentKind
+    public var allowed: Bool
+    /// A MomentBlock raw value when not allowed ("" when allowed).
+    public var reason: String
+    public var text: String
+    public var timestamp: TimeInterval
+
+    public init(id: String, kind: MomentKind, allowed: Bool, reason: String, text: String, timestamp: TimeInterval) {
+        self.id = id
+        self.kind = kind
+        self.allowed = allowed
+        self.reason = reason
+        self.text = text
+        self.timestamp = timestamp
+    }
+
+    public var block: MomentBlock? { allowed ? nil : (MomentBlock(rawValue: reason) ?? .capReached) }
+}
+
+extension WCMessage {
+    func momentsDictionary() -> [String: Any]? {
+        switch self {
+        case .momentRequest(let m):
+            var d: [String: Any] = ["id": m.id, "kind": m.kind.rawValue, "timestamp": m.timestamp, "on_demand": m.onDemand]
+            if let s = m.sleepMinutes { d["sleep_minutes"] = s }
+            return d
+        case .momentPush(let m):
+            return ["id": m.id, "kind": m.kind.rawValue, "allowed": m.allowed, "reason": m.reason, "text": m.text,
+                    "timestamp": m.timestamp]
+        default:
+            return nil
+        }
+    }
+
+    /// nil: not a moments type. .some(nil): a moments type with a required key missing.
+    static func momentsMessage(type: String, _ d: [String: Any]) -> WCMessage?? {
+        let r = Reader(d)
+        let id = r.string("id") ?? ""
+        let ts = r.double("timestamp") ?? 0
+        switch type {
+        case "moment_request":
+            guard !id.isEmpty, let kind = r.string("kind").flatMap(MomentKind.init(rawValue:)) else { return .some(nil) }
+            let sleep = r.int("sleep_minutes").flatMap { (0...1440).contains($0) ? $0 : nil }
+            return .some(.momentRequest(MomentAsk(id: id, kind: kind, timestamp: ts, sleepMinutes: sleep,
+                                                  onDemand: r.bool("on_demand") ?? false)))
+        case "moment_push":
+            guard !id.isEmpty, let kind = r.string("kind").flatMap(MomentKind.init(rawValue:)) else { return .some(nil) }
+            return .some(.momentPush(MomentPush(id: id, kind: kind, allowed: r.bool("allowed") ?? false,
+                                                reason: r.string("reason") ?? "", text: r.string("text") ?? "", timestamp: ts)))
+        default:
+            return nil
+        }
+    }
+}
+
+// MARK: - Bridge (bridge/moments.py): POST /moments/claim, GET /moments/morning
+
+public struct MomentClaimRequest: Codable, Sendable, Equatable {
+    public var id: String
+    public var kind: String
+    public var sleepMinutes: Int?
+
+    enum CodingKeys: String, CodingKey { case id, kind, sleepMinutes = "sleep_minutes" }
+
+    public init(_ ask: MomentAsk) {
+        id = ask.id
+        kind = ask.kind.rawValue
+        sleepMinutes = ask.kind == .morning ? ask.sleepMinutes : nil
+    }
+}
+
+/// The Bridge's answer. `text` is what she says (the morning brief, or the fixed stress / bedtime line).
+public struct MomentClaimResponse: Codable, Sendable, Equatable {
+    public var id: String
+    public var kind: String
+    public var allowed: Bool
+    public var reason: String
+    public var text: String
+
+    public init(id: String, kind: String, allowed: Bool, reason: String, text: String) {
+        self.id = id
+        self.kind = kind
+        self.allowed = allowed
+        self.reason = reason
+        self.text = text
+    }
+
+    public func push(at timestamp: TimeInterval) -> MomentPush? {
+        guard let kind = MomentKind(rawValue: kind) else { return nil }
+        return MomentPush(id: id, kind: kind, allowed: allowed, reason: reason, text: text, timestamp: timestamp)
+    }
+}
+
+/// GET /moments/morning: the morning brief on demand (the user opened it: not proactive, not counted).
+public struct MorningBrief: Codable, Sendable, Equatable {
+    public var text: String
+    public var time: String
+    public var sleepMinutes: Int?
+    public var needsReplyCount: Int
+    public var firstItem: String?
+    public var firstApproval: String?
+    /// true when OpenAmika wrote it in her own words; false for the Bridge's template.
+    public var voiced: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case text, time, voiced
+        case sleepMinutes = "sleep_minutes", needsReplyCount = "needs_reply_count", firstItem = "first_item"
+        case firstApproval = "first_approval"
+    }
+}
+
+// MARK: - settings toggles (appended to AmikaSettings; default on)
+
+/// A Bool that decodes as true when its key is missing (settings saved before the moments existed).
+@propertyWrapper
+public struct DefaultOn: Codable, Sendable, Equatable {
+    public var wrappedValue: Bool
+
+    public init(wrappedValue: Bool = true) {
+        self.wrappedValue = wrappedValue
+    }
+
+    public init(from decoder: Decoder) throws {
+        wrappedValue = (try? decoder.singleValueContainer().decode(Bool.self)) ?? true
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(wrappedValue)
+    }
+}
+
+extension KeyedDecodingContainer {
+    public func decode(_ type: DefaultOn.Type, forKey key: Key) throws -> DefaultOn {
+        (try? decodeIfPresent(type, forKey: key)) ?? DefaultOn()
+    }
+}
+
+extension AmikaSettings {
+    /// Settings Sync keys for the moment toggles (Phone -> Watch and Phone -> Bridge).
+    public static let momentKeys = ["moment_morning_enabled", "moment_stress_enabled", "moment_bedtime_enabled"]
+
+    func momentsDictionary() -> [String: Any] {
+        ["moment_morning_enabled": momentMorning, "moment_stress_enabled": momentStress,
+         "moment_bedtime_enabled": momentBedtime]
+    }
+
+    mutating func readMoments(_ r: Reader) {
+        momentMorning = r.bool("moment_morning_enabled") ?? momentMorning
+        momentStress = r.bool("moment_stress_enabled") ?? momentStress
+        momentBedtime = r.bool("moment_bedtime_enabled") ?? momentBedtime
+    }
+}
+
+// MARK: - sleep (the morning brief's "you slept 7h 12m")
+
+public enum SleepTotal {
+    /// Minutes asleep from HealthKit's asleep intervals, overlaps counted once (several sources can record the same
+    /// night). Intervals that are empty or reversed are ignored. nil when there are none.
+    public static func minutes(_ intervals: [(start: Date, end: Date)]) -> Int? {
+        let valid = intervals.filter { $0.end > $0.start }.sorted { $0.start < $1.start }
+        guard !valid.isEmpty else { return nil }
+        var total: TimeInterval = 0
+        var current = valid[0]
+        for next in valid.dropFirst() {
+            if next.start <= current.end {
+                current.end = max(current.end, next.end)
+            } else {
+                total += current.end.timeIntervalSince(current.start)
+                current = next
+            }
+        }
+        total += current.end.timeIntervalSince(current.start)
+        return min(1440, Int((total / 60).rounded()))
+    }
+}
+
+
+// MARK: - the iPhone relay (moment_request -> Bridge -> moment_push; health_update -> /health-context)
+
+public enum MomentRelay {
+    /// One moment_request, one moment_push. On demand: the morning brief (GET /moments/morning, not counted).
+    /// Otherwise the claim (POST /moments/claim: the Bridge's scheduler decides). Any failure answers "not allowed,
+    /// unreachable": the Watch shows nothing (it fails closed), except the on-demand brief, which falls back to the time.
+    /// Runs on the caller's actor (#isolation), so the iPhone's main-actor closures need not be Sendable.
+    public static func answer(_ ask: MomentAsk, now: Date, settings: AmikaSettings,
+                              claim: (MomentClaimRequest) async throws -> MomentClaimResponse,
+                              morning: () async throws -> MorningBrief,
+                              isolation: isolated (any Actor)? = #isolation) async -> MomentPush {
+        let stamp = now.timeIntervalSince1970
+        let refused = MomentPush(id: ask.id, kind: ask.kind, allowed: false, reason: MomentBlock.unreachable.rawValue, text: "",
+                                 timestamp: stamp)
+        // D-49: with Health Context off a stress check-in never reaches the Bridge (the Watch does not ask; an old
+        // Watch that does gets "off", and nothing is sent on).
+        if MomentPolicy.watchOnly(ask.kind, settings) {
+            return MomentPush(id: ask.id, kind: ask.kind, allowed: false, reason: MomentBlock.off.rawValue, text: "",
+                              timestamp: stamp)
+        }
+        if ask.onDemand {
+            guard ask.kind == .morning, let brief = try? await morning() else { return refused }
+            return MomentPush(id: ask.id, kind: .morning, allowed: true, reason: "", text: brief.text, timestamp: stamp)
+        }
+        guard let response = try? await claim(MomentClaimRequest(ask)), response.id == ask.id,
+              var push = response.push(at: stamp), push.kind == ask.kind else { return refused }
+        if !push.allowed { push.text = "" }
+        return push
+    }
+
+    /// health_update from the Watch goes on to the Bridge's /health-context only with Health Context on (spec 2.7).
+    public static func healthContext(_ update: HealthUpdate, settings: AmikaSettings) -> HealthContextRequest? {
+        guard settings.healthContext else { return nil }
+        return HealthContextRequest(heartRate: update.heartRate, stepsToday: update.stepsToday, workoutActive: update.workoutActive,
+                                    workoutType: update.workoutType)
+    }
+}
+
+// MARK: - exercise vs Companion Mode
+
+/// Amika's own Companion Mode (voice at :00, docs/VOICE.md) runs an HKWorkoutSession only to keep the Watch awake.
+/// The user is not exercising: it must not block the heart check-in, nor count as a workout anywhere in Moments.
+public enum ExerciseSignal {
+    /// A workout session counts as exercise unless it is Companion Mode's.
+    public static func exercising(workoutSessionActive: Bool, companionModeActive: Bool) -> Bool {
+        workoutSessionActive && !companionModeActive
+    }
+
+    /// The end of the latest saved workout, for the 30-minute block after one. A workout Amika saved herself is not
+    /// exercise (Companion Mode saves none today; this guards a later change).
+    public static func workoutEnd(_ end: Date?, savedByAmika: Bool) -> Date? {
+        savedByAmika ? nil : end
+    }
+
+    /// A saved workout was seen (background delivery is hourly, so maybe long after it ended). `lastEnded` always
+    /// moves forward to it, so the 30-minute block holds however late it was seen; `tellPhone` only for a fresh one
+    /// (ended in the last 15 minutes: the spec 4.8 health update).
+    public static func saved(_ ended: Date, previous: Date?, now: Date) -> (lastEnded: Date, tellPhone: Bool) {
+        (max(ended, previous ?? ended), now.timeIntervalSince(ended) < 15 * 60)
+    }
+}
+
+/// The id each proactive ask goes under. While an ask is unanswered (its moment_push lost: the wrist went down), the
+/// next ask of the same kind within `MomentPolicy.resendWindow` reuses its id, so the Bridge answers from its memory
+/// (ClaimMemory) and does not count it again. A push that comes late for a pending id is still taken.
+public struct MomentAskIds: Sendable, Equatable {
+    private var open: [MomentKind: (id: String, at: Date)] = [:]
+    /// Every proactive id asked and not yet answered, however old (the last `askedLimit`): a refusal that comes back
+    /// hours late is still recorded (heart review r4, note 1).
+    private var asked: [(id: String, kind: MomentKind, at: Date)] = []
+    public static let askedLimit = 16
+
+    public init() {}
+
+    public mutating func id(for kind: MomentKind, now: Date, make: () -> String) -> String {
+        if let pending = open[kind], now >= pending.at, now.timeIntervalSince(pending.at) <= MomentPolicy.resendWindow(kind) {
+            return pending.id
+        }
+        let fresh = make()
+        open[kind] = (fresh, now)
+        asked.append((fresh, kind, now))
+        if asked.count > Self.askedLimit { asked.removeFirst(asked.count - Self.askedLimit) }
+        return fresh
+    }
+
+    /// The kind and ask time of an id this Watch asked and has no answer for yet, at any age.
+    public func asked(_ id: String) -> (kind: MomentKind, at: Date)? {
+        asked.last(where: { $0.id == id }).map { ($0.kind, $0.at) }
+    }
+
+    /// The kind of a pending (unanswered) id still within its resend window at `now`, or nil: a push that comes back
+    /// hours later is not shown (heart review r3, B2).
+    public func pending(_ id: String, now: Date) -> MomentKind? {
+        guard let (kind, ask) = open.first(where: { $0.value.id == id }).map({ ($0.key, $0.value) }) else { return nil }
+        return now >= ask.at && now.timeIntervalSince(ask.at) <= MomentPolicy.resendWindow(kind) ? kind : nil
+    }
+
+    public mutating func answered(_ id: String) {
+        open = open.filter { $0.value.id != id }
+        asked.removeAll { $0.id == id }
+    }
+
+    public static func == (a: MomentAskIds, b: MomentAskIds) -> Bool {
+        a.open.mapValues(\.id) == b.open.mapValues(\.id) && a.open.mapValues(\.at) == b.open.mapValues(\.at)
+            && a.asked.map(\.id) == b.asked.map(\.id) && a.asked.map(\.at) == b.asked.map(\.at)
+    }
+}
+
+/// `amika://moment/<kind>`: the bedtime wind-down's link (bridge/moments.py BEDTIME_DEEP_LINK). On the Watch it opens
+/// the moment (her line and Breathe); on the iPhone the alerts piece's DeepLink opens Amika's tab.
+public enum MomentLink {
+    public static let bedtime = "amika://moment/bedtime"
+
+    public static func kind(for url: URL) -> MomentKind? {
+        guard url.scheme?.lowercased() == "amika", url.host?.lowercased() == "moment" else { return nil }
+        return MomentKind(rawValue: url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased())
+    }
+
+    /// The deep link of a tapped notification (`userInfo["deep_link"]`, as the alerts piece posts it), if any.
+    public static func url(fromUserInfo info: [AnyHashable: Any]) -> URL? {
+        (info["deep_link"] as? String).flatMap(URL.init(string:))
+    }
+
+    /// What the Watch shows for an opened link: bedtime or morning, never a stress check-in (only the Watch's own rule
+    /// starts one). The user opened it, so it is allowed and not counted.
+    public static func push(for kind: MomentKind, at timestamp: TimeInterval) -> MomentPush? {
+        switch kind {
+        case .bedtime:
+            MomentPush(id: "link-bedtime", kind: .bedtime, allowed: true, reason: "", text: MomentText.bedtime, timestamp: timestamp)
+        case .morning, .stress:
+            nil
+        }
+    }
+}
+
+/// The Watch's own moment notifications (posted when a moment comes with the app in the background).
+public enum MomentNotifications {
+    public static let prefix = "amika-moment-"
+
+    public static func identifier(for id: String) -> String { prefix + id }
+
+    /// Forget moments removes these, delivered or pending: they carry the moment's text.
+    public static func ours(_ identifiers: [String]) -> [String] { identifiers.filter { $0.hasPrefix(prefix) } }
+}

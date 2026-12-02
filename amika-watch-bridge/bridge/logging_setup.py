@@ -27,6 +27,8 @@ ALLOWED_FIELDS = frozenset({
     "store_counts", "stores", "changed", "age_days", "port", "file", "file_mode", "keys",
     # v1.5 approvals and jobs (ids are random tokens, never content)
     "decision", "action", "approval_id",
+    # v1.5 alerts and scheduled tasks: ids, kinds and per-channel statuses ("sent", "unreachable"), never text
+    "alert_id", "task_id", "channel_status",
 })
 # Crisis care (bridge/crisis.py) logs the guard's health only ("status", "error_kind"): no new field, on purpose.
 

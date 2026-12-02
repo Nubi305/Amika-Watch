@@ -203,3 +203,96 @@ widgets. During quiet hours she sleeps, with no motion.
 | pet-everywhere | AmikaCore `Pet.swift`; `AmikaFace.swift` (shared by Watch, complication, iPhone); `AmikaComplication/`; `AmikaWidgets/`; `AmikaLiveActivity/` | `project.yml` (new targets), the Watch home |
 | watch-interaction | AmikaCore `TalkModes.swift`, Watch `HoldToTalk.swift`, `AppIntents.swift`, `QuickIdea.swift`, HealthKit and background refresh; `bridge/ideas.py` | `WatchViews`, `Settings.swift` (new fields at the end) |
 | crisis (D-31, docs/CRISIS.md) | `bridge/crisis.py`, `tools/get_guard_model.py`, `tools/crisis_eval.py`, AmikaCore `Crisis.swift`, `Shared/CrisisCardView.swift` | `app.py` `/talk` (optional `care`), `PhoneModel`/`PhoneViews` (Chat, Home, Settings), `WatchViewModel`/`WatchViews`, `Settings.swift`, `WCMessage.swift` (`care_categories`), Lab |
+
+## 5a. Alerts as built (alerts piece, additive)
+
+Routes (all with the Bridge token):
+
+- `GET /alerts?since=<ISO time>&limit=50` → `{alerts: [{id, kind, requested_kind, title, body, deep_link, category,
+  data, proactive, created_at}], quiet_hours, focus}`. Kept 7 days; Delete All wipes them.
+- `POST /alerts/focus {focus, until?}`: the iPhone's Focus (no `until` = 2 h).
+- `GET /alerts/channels`, `POST /alerts/test {kind}`.
+
+Categories the Bridge accepts: `amika-digest-item`, `amika-approval`, `amika-job`, `amika-idea`, `amika-look`. Today
+only the work watcher sets any (`amika-approval`, `amika-job`); nothing produces `amika-digest-item` or `amika-idea`
+alerts yet, and `amika-look` is posted by the iPhone itself. Setup and
+encryption: docs/BARK.md. The iPhone registers every category in one place, AmikaPhone `Notifications.swift`
+(AmikaCore `NotificationCatalog`), including the hourly's `amika.hourly`.
+
+## 6a. Scheduler API (alerts piece, additive; for heart, story and other features)
+
+HTTP: `GET /scheduled-tasks`, `POST /scheduled-tasks {title, cron, prompt, enabled, deliver}` (201),
+`PATCH /scheduled-tasks/{id}`, `DELETE /scheduled-tasks/{id}`, `POST /scheduled-tasks/{id}/run`. `cron` is 5 fields
+in the Bridge's `TIMEZONE` (`*`, `*/n`, `a-b`, `a-b/n`, lists; 7 = Sunday). `deliver`: `call`, `notify`, or `digest`
+(a `passive` alert). On a DST night a repeated time runs once, a missing time is skipped (D-15); a missed minute is
+caught up for 5 minutes only.
+
+In Python, from another feature's `register(app, ctx)` (listed after `bridge.scheduler` in FEATURES):
+
+```python
+from bridge.alerts import Alert
+from bridge.scheduler import BuiltinTask
+
+scheduler = ctx.state["scheduler"]          # bridge.scheduler.Scheduler
+hub = ctx.state["alerts"]                   # bridge.alerts.AlertHub
+
+# A task the user sees in /scheduled-tasks and can turn off or retime, but not delete or re-prompt.
+scheduler.register_builtin(BuiltinTask(
+    id="builtin-heart-checkin",            # must start with "builtin-"
+    title="Heart check-in",
+    cron="30 14 * * *",
+    deliver="notify",                       # call | notify | digest
+    proactive=True,                         # counts against the cap of 2 a day; skipped ("capped") when spent
+    prompt="...",                           # sent to her as an inject; her reply becomes the alert
+    # or: run=async_fn(now) -> Optional[Alert] to build the alert yourself (None = nothing to send)
+    # context=async_fn() -> str            # extra context line for the inject (marked untrusted)
+))
+
+# Or deliver directly:
+result = await hub.deliver(Alert(kind="notify", title="Amika", body="...", proactive=True))
+# result.delivered / .capped / .kind (after any downgrade) / .downgraded_by ("quiet_hours" | "focus") / .channels
+hub.proactive_left()                        # 0..2, counted by local day in TIMEZONE
+```
+
+Rules: anything she starts herself is `proactive=True` (cap 2 per local day, across midnight and DST as tested);
+answers to something the user is waiting for (an approval, a job, a reminder they set) are not proactive. Quiet
+hours and Focus downgrade one step (`call`→`notify`→`passive`) and never drop. With OpenAmika down, an inject task
+sends its own prompt text titled "(Amika is offline)". The hourly belongs to the devices (`builtin-hourly`,
+`runs_on: devices`): it is listed, but the Bridge never fires it.
+
+A task's `last_status` (review r2; Swift reads it as a free string): `sent`, `sent_offline` (OpenAmika down: her
+reply replaced by the prompt), `capped` (the day's 2 proactive are spent), `held_quiet_hours` (proactive at night: not
+sent and, for a prompt task, not injected), `failed` (the task raised; logged with `error_kind`), `nothing_to_send` (a
+`run` returned None), `empty_reply`. `POST /scheduled-tasks/{id}/run` while the same task is running answers 409
+`already_running`.
+
+Added for heart (2026-12-02):
+
+- `scheduler.claim_proactive(now, kind, *, quiet_exempt=False) -> bool`: takes one of the day's 2 slots for something
+  that is not sent as `Alert(proactive=True)` (a Watch moment). False when the cap is spent, in quiet hours (unless
+  `quiet_exempt`) or in Focus. Claims and proactive alerts share the one counter; Delete All wipes both. An alert sent
+  after a successful claim goes with `proactive=False` (already counted).
+- `Alert(..., quiet_exempt=True)`: quiet hours do not lower it (bedtime fires at quiet-hours start); Focus still does.
+- `BuiltinTask(cron_from=lambda: "<cron>")`: a schedule that follows settings, asked on every tick and listing; it
+  wins over `cron` and the user's cron edit; a bad answer falls back to the stored cron.
+
+Added after the heart review (2026-12-02):
+
+- Each alert in `GET /alerts` carries `expires_at` (`call` 30 min, `notify` 6 h, `passive` 24 h after `created_at`). The
+  iPhone (AmikaCore `AlertPostingPolicy`) does not post an expired alert, and posts one fetched more than 10 min late
+  while the Bridge reports quiet hours as `passive`.
+- Delete All deletes the user's scheduled tasks; every built-in returns to its default (cron, enabled) with no run
+  history, at once, without a restart. The store's count is the user's tasks only.
+- A sender may set its own earlier expiry with `data["expires_at"]` (ISO-8601 with offset); the earlier of it and the
+  kind's window wins, an unreadable one is ignored. Heart's bedtime uses quiet start + 30 min.
+
+After the review of v15-alerts (docs/reviews/v15-alerts.md):
+
+- Corrections to section 5: the iPhone never reports Focus (the Focus status API needs a paid account); quiet hours
+  do the downgrading. Proactive alerts in quiet hours are held: not sent, no slot used (`DeliveryResult.held`).
+- `deliver` stores the app copy and takes the proactive slot before any await; each channel's failure is its own
+  (`"error"`). `BARK_SERVER` must be a URL httpx can post to, checked at startup. Bark gets `isArchive=0`.
+- Expiry is from the requested kind; late or expired alerts are posted passive, never dropped.
+- The tick isolates each task; a fall-back hour's second pass runs nothing; a brain blip keeps the known approvals.
+- The iPhone registers `amika://` and links select a tab (AmikaCore `DeepLink`); Reply needs authentication;
+  Approve / Deny failures are reported; only a tap on the Look notification takes the photo.
