@@ -187,22 +187,24 @@ with `torch.load(weights_only=True)` (tensors only, no code), through a replacem
 `regions.json` may also hold `keep_out: [{cx, cy, r}]` (image px): circles cut out of every mask, hard-edged and
 after feathering, so a facial mark such as a mole is never repainted (both tools; tested).
 
-### Results on the stand-in (2026-12-02)
+### Results on the stand-in (2026-12-02, re-run after the `_scale_patch` fix)
 
 One run each, CPU only (bfloat16, AMX), on `standin.py`'s seed-7 girl, 1024 px; face box (264, 155, 498, 498) from
 the cascade. Numbers are from `report.json` and `alive.py compare`; "looks" is one person-free look at the previews.
 
 **A, layers** (`--work-size 768`, 24 steps, strength 0.85, all 15 states): every state `changed_outside_mask` 0;
-seam ratio 0.32-1.19 (mouth.e highest); closed-eye openness 0.31 / 0.22 at full size. 505 CPU s (139 s wall) per
-state, about 35 min for all 15; peak RSS about 11 GB (not re-measured on this run).
+seam ratio 0.32-1.19 (mouth.e highest); closed-eye openness 0.31 / 0.22 at full size. 451 CPU s (118 s wall) per
+state, about 30 min for all 15 (the earlier run: 505 / 139 s, same settings; CPU time varies run to run); peak RSS
+about 11 GB (not re-measured on this run).
 Looks: closed eyes closed; mouth a, i, o, frown and smile read; surprised reads. Weak: `half` came out fully closed
 (a retry at strength 0.6 gave an open eye with a recoloured iris instead) and `happy_closed` the same as `closed` (no ^_^ arc); `e` is a pale smear and `u` hardly differs from `closed`;
 the brows are under the bangs, so `raised`/`sad` hardly show; `blush` is blotchy; `surprised` and `look_up`
 repainted the iris plain pink (the stand-in prompt names no eye colour: name it in the private prompt).
 
 **B, pose** (THA3 `standard_float`, 42 frames: 14 states + 16 sway + 12 breathing): every state
-`changed_outside_mask` 0; seam ratio 0.77-1.34; closed-eye openness 0.27 / 0.16. 6.9 CPU s per frame, 81 s wall
-for all. The base is THA3's neutral re-render, not the portrait: mean drift 12.9 outside the face (of 255).
+`changed_outside_mask` 0; seam ratio 0.77-1.34; closed-eye openness 0.27 / 0.16. 4.6 CPU s per frame, 53 s wall
+for all, without the `--preview` extras (the earlier 6.9 s / 81 s counted 19 preview renders as well).
+The base is THA3's neutral re-render, not the portrait: mean drift 12.9 outside the face (of 255).
 Looks: the expression geometry is right (a real half blink, a ^_^ arc, brows that move, open vowels), but the face
 is soft (THA3 works at 512 px with the face 128 px wide) and closed lids are a grey-beige patch on the pale skin.
 
@@ -242,15 +244,17 @@ glue against a fake of See-through's module (`test_seethrough.py`), never the mo
 | Face sharpness (Laplacian variance), watch-41 | 17,907 | 11,992 |
 | Face sharpness, phone 1024 | 6,802 | 1,782 |
 | Drift outside the face vs the portrait | 0 (base is the portrait) | 12.9 (re-rendered) |
-| Drift outside the face, sequences (phone) | none (runtime sways) | 6.8 max |
-| Watch bytes, PNG | 124-185 KB, all 7 under 200 KB | 150-221 KB: 45/46/49 mm over |
+| Drift outside the face, sequences (phone) | none (runtime sways) | 7.7 max (`report.json`) |
+| Watch bytes, PNG | 124,418-185,648 bytes, all 7 under 200,000 | 150,208-221,356: 45/46/49 mm over |
 | Watch bytes, `--quantize-watch` | not measured | 44-57 KB |
-| iPhone bytes | 1.39 MB | 19.6 MB (with sway and breathing frames) |
-| CPU to make a set | about 2 h CPU (35 min wall) | about 5 min CPU (81 s wall) |
-| Closed-eye openness at Watch sizes | 0.42-0.45 / 0.27-0.29 | 0.25-0.28 / 0.14-0.18 |
+| iPhone bytes | 1.40 MB | 23.6 MB (with sway and breathing frames; 19.6 MB before sway frames kept their whole changed box) |
+| CPU to make a set | about 1.9 h CPU (30 min wall) | about 3 min CPU (53 s wall) |
+| Closed-eye openness at Watch sizes | 0.35-0.38 / 0.24-0.26 | 0.25-0.28 / 0.14-0.17 |
 
-At Watch sizes A's left closed eye measures above the 0.4 judge (it passes at full size, and looks closed);
-hair strands over that eye surviving the downscale is the likely reason, not verified.
+Before the fix, A's left closed eye measured 0.42-0.45 at Watch sizes (0.39 on the iPhone) against 0.31 at full
+size: the export cut each patch with its feathered mask a second time, so the open eye showed through the lid's
+soft edge (visible side by side at watch-41). The fixed export passes the 0.4 judge at every size, and the lids
+look clean. Same generated states; only the export changed.
 
 **Recommendation: A for both the Watch and the iPhone**, with the runtime's breathing and sway transforms (the
 runtime session draws sway as a rotation and never plays sequences). It keeps the portrait itself, twice to four
