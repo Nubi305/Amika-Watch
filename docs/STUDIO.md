@@ -103,7 +103,8 @@ runtime's choice, its commit 7fc20d0).
 | listening_lean | loop | listening, listeningForWakeWord | 3 | yes |
 
 Input: the alive art's iPhone target (`--alive art/out/alive/<method>`: `phone/manifest.json`, `base.png`,
-`regions.face`, `layers.mouth`). Its base IS the rest pose, so the runtime can cut between the alive stills and a clip
+`regions.face`, `layers.mouth`; a manifest from before `regions.face` falls back to the eye and mouth patch boxes'
+union, padded). Its base IS the rest pose, so the runtime can cut between the alive stills and a clip
 without a jump. Or `--look IMAGE --face-box x,y,w,h` (without a box the upper middle is assumed, and the manifest's
 report says so).
 
@@ -118,9 +119,10 @@ frames exactly the rest image; `rest_seam` = the largest step between neighbouri
 | watch-40 ... watch-49 | 240-308 px square (the alive canvases) | HEVC (libx265, `hvc1`), 15 fps, opaque over black | the Watch face is black: alpha would cost bytes and show nothing; HEVC with alpha needs Apple's VideoToolbox encoder, not available to ffmpeg's x265 here |
 | phone | 1024 px | H.264, 24 fps, packed alpha (colour left half, alpha right half) | plays everywhere; the player recombines colour and alpha |
 
-Watch budget: all clips of one Watch target together within **1 MB** (`budget_bytes` 1048576, proposed; the alive art
-keeps spec 4.5's 200 KB for its stills). Over it, the target is encoded again at CRF 34, then 38, and `within_budget`
-says whether it fits. Measured on the stand-in: two clips at 260 px came to 23 KB (fake backend, not Wan output).
+Watch budget: all clips of one Watch target together within `budget_bytes`, by default spec 4.5's **200 KB**
+(204800; the user's figure; `--watch-budget` changes it, and raising it is the user's decision). Over it, the target is
+encoded again at CRF 34, then 38, and `within_budget` says whether it fits. Measured on the stand-in only: two clips at
+260 px came to 23 KB (fake backend, not Wan output); real clips' bytes are not measured.
 
 ### The model
 
@@ -147,7 +149,8 @@ Checked and not chosen:
 ### Lip-sync over the clips
 
 The runtime draws the alive mouth patches (amika-alive/1 `layers.mouth`, chosen by the lip-sync profile) on top of the
-clip, moved each frame by `mouth_track` [dx, dy, scale] in the target's canvas pixels; clips whose own mouth is the
+clip, moved each frame by `mouth_track` [dx, dy, scale]: dx, dy in the target's canvas pixels, scale about the mouth
+patch's centre (agreed with the runtime); clips whose own mouth is the
 point (`laugh`) set `mouth_overlay: false`. Not chosen: a lip-sync video model per spoken line (it would need the GPU
 at speaking time and a new clip per line that the Watch cannot wait for; candidates' licences were not checked).
 `scale` is always 1.0 for now (face scale is not tracked).
@@ -169,7 +172,7 @@ maps time to frame (loops wrap, skipping the duplicated rest frame; gestures hol
             "sha256": "...", "starts_on_rest": true, "ends_on_rest": true, "rest_seam": 0.01,
             "face_similarity": {"min": 0.8, "mean": 0.9}, "mouth_overlay": true,
             "mouth_track": [[0.0, 0.0, 1.0], ...]}],
- "bytes_total": 9000, "budget_bytes": 1048576, "within_budget": true,
+ "bytes_total": 9000, "budget_bytes": 204800, "within_budget": true,
  "credits": ["Motion: Wan-AI/Wan2.2-TI2V-5B-Diffusers (Apache-2.0)"]}
 ```
 
@@ -211,6 +214,6 @@ Not measured:
   compared with her GPU voice; lip-sync accuracy on her voice; mouth timing on a device;
 - Wan 2.2 TI2V-5B: never run here (no GPU): its time and VRAM on the user's card, motion quality, whether 704 x 704
   works as well as its 1280 x 704 training size, how well clips return to the rest pose, face similarity on real
-  output, Watch bytes of real clips against the 1 MB budget;
+  output, Watch bytes of real clips against the 200 KB budget;
 - packed-alpha playback and HEVC playback on a real iPhone and Watch (the player is the runtime piece's);
 - the Windows wrapper `amika-studio.cmd` (not run).

@@ -5,7 +5,8 @@ import Foundation
 // same targets and square canvases as the alive art (amika-alive/1). Each clip starts and ends on the rest pose (the
 // alive base image), so a player can cut between the alive stills and a clip without a jump. Watch clips are HEVC
 // drawn over black (no alpha); iPhone clips are H.264 with packed alpha (colour in the left half, alpha in the right).
-// Lip-sync over a clip: the alive mouth patches, moved each frame by `mouthTrack` (canvas px), when `mouthOverlay`.
+// Lip-sync over a clip: the alive mouth patches, moved each frame by `mouthTrack` (dx, dy in canvas px; scale about the
+// mouth patch's centre), when `mouthOverlay`. Watch budget: spec 4.5's 200 KB per target unless the user changes it.
 // The private, git-ignored set (D-009) is bundled like the alive art; without it the apps keep the alive stills.
 
 public struct MotionManifest: Codable, Sendable, Equatable {

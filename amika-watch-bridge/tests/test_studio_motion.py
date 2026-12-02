@@ -238,3 +238,25 @@ def test_manifest_fixture_for_amikacore_is_current(tmp_path):
     assert set(got) == set(m) and [c["id"] for c in got["clips"]] == [c["id"] for c in m["clips"]]
     assert all(set(a) == set(b) for a, b in zip(got["clips"], m["clips"]))
     assert motion.validate_manifest(got) == []
+
+
+def test_alive_manifest_without_regions_face_uses_the_padded_patch_union(tmp_path):
+    folder = alive_dir(tmp_path) / "phone"
+    m = json.loads((folder / "manifest.json").read_text())
+    del m["regions"]
+    m["layers"] = {"eyes": {"states": {"open": {"file": None}, "closed": {"file": "e.png", "x": 400, "y": 250, "width": 220, "height": 60}}},
+                   "mouth": {"states": {"a": {"file": "m.png", "x": 460, "y": 400, "width": 100, "height": 40}}}}
+    (folder / "manifest.json").write_text(json.dumps(m))
+    look = motion.load_look(alive_dir=tmp_path / "alive")
+    assert look.source == "alive+patch-union-face-box"
+    x, y, w, h = look.face
+    assert x < 400 and y < 250 and x + w > 620 and y + h > 440  # covers both, with padding
+
+
+def test_watch_budget_defaults_to_spec_4_5_and_the_cli_can_change_it(tmp_path):
+    assert motion.WATCH_BUDGET == 204_800
+    s = io.StringIO()
+    rc = cli.main(["--out", str(tmp_path), "--dry-run", "motion", "--clips", "nod_yes", "--targets", "watch-40",
+                   "--watch-budget", "500000"], out=Out(s), run_cmd=lambda a: "", free_of=lambda p: 100 * GIB, encoder=ENCODER)
+    assert rc == 0
+    assert json.loads((tmp_path / "dry-run" / "motion" / "watch-40" / "motion_manifest.json").read_text())["budget_bytes"] == 500000

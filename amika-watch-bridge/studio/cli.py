@@ -55,6 +55,8 @@ def _parser() -> argparse.ArgumentParser:
         s.add_argument("--seed", type=int, default=1234)
         s.add_argument("--steps", type=int, default=40, help="sampling steps")
         s.add_argument("--size", type=int, default=704, help="generation size (square, a multiple of 32)")
+        s.add_argument("--watch-budget", type=int, default=motion.WATCH_BUDGET,
+                       help=f"bytes for all clips of one Watch target (default {motion.WATCH_BUDGET}, spec 4.5)")
         s.add_argument("--no-offload", action="store_true", help="keep the whole model on the GPU (faster, more VRAM)")
 
     voice_args(sub.add_parser("voice", help="her voice as ONNX on the CPU (Genie-TTS), the Bridge's fallback"))
@@ -171,7 +173,7 @@ def job_motion(args, out: Out, *, encoder=None, **pf) -> dict:
         backend = motion.Wan22Backend(model_dir, width=args.size, height=args.size, steps=args.steps,
                                       offload=not args.no_offload)
     res = motion.run(out_dir, out, look, backend=backend, clips=clips, targets=targets, seed=args.seed,
-                     encoder=encoder, reference=None if args.dry_run else WAN_REFERENCE)
+                     encoder=encoder, watch_budget=args.watch_budget, reference=None if args.dry_run else WAN_REFERENCE)
     return res.report
 
 

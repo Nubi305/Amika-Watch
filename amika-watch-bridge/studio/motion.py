@@ -44,7 +44,7 @@ TARGETS = {"watch-40": 240, "watch-41": 260, "watch-42": 276, "watch-44": 272, "
 WATCH_FPS = 15
 PHONE_FPS = 24
 GEN_FPS = 24  # Wan 2.2 TI2V-5B renders 24 fps
-WATCH_BUDGET = 1_048_576  # proposed: all clips of one Watch target together (docs/STUDIO.md)
+WATCH_BUDGET = 204_800  # spec 4.5 (the user's figure): all clips of one Watch target together; --watch-budget to change
 NEGATIVE = ("blurry, distorted face, deformed hands, extra fingers, extra limbs, morphing, flicker, text, watermark, "
             "camera movement, zoom, scene change, background change")
 
@@ -111,11 +111,22 @@ def load_look(*, alive_dir: Optional[Path] = None, look: Optional[Path] = None,
         cw = float(m["canvas"]["width"])
         rest = _square_rgba(base, size)
         k = size / cw
+        source = "alive"
         f = (m.get("regions") or {}).get("face")
         if face_box is None and f:
             face_box = [f["x"] * k, f["y"] * k, f["width"] * k, f["height"] * k]
+        if face_box is None:  # manifests before regions.face: the union of the eye and mouth patches, padded
+            boxes = [st for name in ("eyes", "mouth") for st in ((m.get("layers") or {}).get(name) or {}).get("states", {}).values()
+                     if isinstance(st, dict) and st.get("file")]
+            if boxes:
+                x0 = min(b["x"] for b in boxes); y0 = min(b["y"] for b in boxes)
+                x1 = max(b["x"] + b["width"] for b in boxes); y1 = max(b["y"] + b["height"] for b in boxes)
+                px, py = (x1 - x0) * 0.25, (y1 - y0) * 0.35
+                x0, y0 = max(0.0, x0 - px), max(0.0, y0 - py)
+                x1, y1 = min(cw, x1 + px), min(cw, y1 + py)
+                face_box = [x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k]
+                source = "alive+patch-union-face-box"
         has_mouth = "mouth" in (m.get("layers") or {})
-        source = "alive"
     elif look is not None:
         rest = _square_rgba(Image.open(look), size)
         has_mouth = False
