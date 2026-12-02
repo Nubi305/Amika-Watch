@@ -29,6 +29,7 @@ CHECKS = (
     "digest_fetch", "look_end_to_end",
     "battery_watch", "battery_phone", "battery_watch_extra_4h", "battery_phone_extra_4h", "battery_watch_8h",
     "wake_word_test", "wake_false", "mcp_read",
+    "voice_at_hour", "battery_companion",
     "snippets_per_hour_ungated", "snippets_per_hour_gated", "speech_gate_chunk_ms", "speech_gate_cpu_ms",
     "wake_false_analyzer", "wake_false_sfspeech",
     "kokoro_synthesis_ms",
@@ -41,7 +42,8 @@ LABEL_MAX = 60
 MAX_MS = 3_600_000.0  # an hour: no Lab timing is longer
 # Talk legs that subtract the Watch's and the iPhone's clocks (AmikaCore LabCheck.crossesClocks). Within the clock
 # offset's error a short leg can be negative; it is a real measurement, so these accept signed values.
-SIGNED_CHECKS = frozenset({"talk_watch_to_phone", "talk_phone_to_watch"})
+# voice_at_hour (docs/VOICE.md): her audio start minus the top of the hour; a start just before :00 is real too.
+SIGNED_CHECKS = frozenset({"talk_watch_to_phone", "talk_phone_to_watch", "voice_at_hour"})
 _MS_FIELDS = ("min_ms", "p50_ms", "p95_ms", "max_ms", "mean_ms")
 _ID = r"^[A-Za-z0-9._:-]{1,64}$"
 
