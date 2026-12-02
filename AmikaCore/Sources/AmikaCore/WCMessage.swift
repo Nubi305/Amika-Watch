@@ -223,11 +223,25 @@ public struct DigestPush: Sendable, Equatable {
         self.moreCount = moreCount
     }
 
-    /// The Watch's copy: at most 10 items, snippets only (spec 2.7, 4.9).
+    /// The Watch's copy: at most 10 items, snippets only, each at most 120 characters (spec 2.7, 4.9, 16.6).
     public init(id: String, digest: DigestResponse, timestamp: TimeInterval) {
+        let items = digest.items.prefix(10).map { item -> DigestItem in
+            var cut = item
+            cut.snippet = Self.watchSnippet(item.snippet)
+            return cut
+        }
         self.init(id: id, digestId: digest.digestId, timestamp: timestamp, needsReplyCount: digest.needsReplyCount,
-                  waitingCount: digest.waitingCount, items: Array(digest.items.prefix(10)), summary: digest.summary,
+                  waitingCount: digest.waitingCount, items: items, summary: digest.summary,
                   moreCount: digest.moreCount + max(0, digest.items.count - 10))
+    }
+
+    /// Spec 16.6: "Do NOT include full body on Watch, only snippet 120 chars." The Bridge sends up to 200 (25.4).
+    public static let watchSnippetMax = 120
+
+    /// At most `watchSnippetMax` characters (grapheme clusters, so an emoji is never split), ending in "…" when cut.
+    public static func watchSnippet(_ text: String) -> String {
+        guard text.count > watchSnippetMax else { return text }
+        return String(text.prefix(watchSnippetMax - 1)).trimmingCharacters(in: .whitespaces) + "…"
     }
 }
 

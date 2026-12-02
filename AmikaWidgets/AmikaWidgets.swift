@@ -73,6 +73,7 @@ struct PhonePetWidgetView: View {
                     Text(needsLine).font(.system(.title3, design: .rounded).bold()).foregroundStyle(.white)
                     if snap.hasData && !snap.names.isEmpty {
                         Text(snap.names.joined(separator: ", ")).font(.footnote).foregroundStyle(Color(amikaHex: "#8E8E93")).lineLimit(1)
+                            .privacySensitive()  // spec 20.1 T4: no names on a locked iPhone
                     }
                     Text(snap.state.shortLine).font(.caption).foregroundStyle(Color(amikaHex: "#8E8E93"))
                 }
@@ -94,6 +95,7 @@ struct PhonePetWidgetView: View {
                     Text(needsLine).font(.body)
                     if snap.hasData && !snap.names.isEmpty {
                         Text(snap.names.prefix(2).joined(separator: ", ")).font(.caption).lineLimit(1)
+                            .privacySensitive()  // spec 20.1 T4: no names on a locked iPhone
                     }
                 }
                 Spacer(minLength: 0)

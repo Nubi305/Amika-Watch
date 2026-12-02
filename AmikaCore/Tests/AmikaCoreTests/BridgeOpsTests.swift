@@ -202,3 +202,51 @@ struct ClockDriftWarningTests {
         #expect(ClockDrift.warning(serverTime: "yesterday", now: now) == nil)
     }
 }
+
+@Suite("Bridge settings sync (spec 16.8)")
+struct BridgeSettingsSyncTests {
+    @Test func sendsOncePerChangeAndNotAgainOnceAcknowledged() {
+        var sync = BridgeSettingsSync()
+        var settings = AmikaSettings()
+        let first = sync.next(for: settings)
+        #expect(first == BridgeSettings(settings))
+        #expect(sync.next(for: settings) == nil)  // in flight: no second POST
+        sync.sent(first!)
+        #expect(sync.next(for: settings) == nil)  // the Bridge has it: health checks cost nothing
+        settings.quietHours.enabled.toggle()
+        #expect(sync.next(for: settings)?.quietHoursEnabled == settings.quietHours.enabled)
+    }
+
+    @Test func aChangeDuringAPostGoesOutAfterItSoTheNewestWins() {
+        var sync = BridgeSettingsSync()
+        var settings = AmikaSettings()
+        let old = sync.next(for: settings)!
+        settings.healthContext.toggle()
+        #expect(sync.next(for: settings) == nil)  // never two POSTs racing
+        sync.sent(old)
+        #expect(sync.next(for: settings)?.healthContextEnabled == settings.healthContext)
+    }
+
+    @Test func aFailedPostIsTriedAgain() {
+        var sync = BridgeSettingsSync()
+        let settings = AmikaSettings()
+        let copy = sync.next(for: settings)!
+        sync.failed(copy)
+        #expect(sync.next(for: settings) == copy)
+    }
+
+    @Test func aBridgeThatMayHaveForgottenGetsThemAgain() {
+        var sync = BridgeSettingsSync()
+        let settings = AmikaSettings()
+        sync.sent(sync.next(for: settings)!)
+        sync.health(reachable: true)
+        #expect(sync.next(for: settings) == nil)  // first check after launch: nothing to forget
+        sync.health(reachable: false)
+        sync.health(reachable: true)  // it came back: it may have restarted on a fresh database
+        let again = sync.next(for: settings)
+        #expect(again != nil)
+        sync.sent(again!)
+        sync.forget()  // new URL or key, or a 409 health_context_off
+        #expect(sync.next(for: settings) != nil)
+    }
+}

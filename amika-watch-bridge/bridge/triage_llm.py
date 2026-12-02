@@ -190,19 +190,21 @@ def _is_local_host(host: str) -> bool:
     return any(address in network for network in _LOCAL_NETWORKS)
 
 
-def local_model_problem(base_url: str, model: str) -> str | None:
-    """None when triage would stay on this PC or the home network. Ollama's cloud models carry a "-cloud" tag
-    (e.g. gpt-oss:120b-cloud; the naming was not re-checked from this container) and run off the PC."""
+def local_model_problem(base_url: str, model: str, *, var: str = "OLLAMA_MODEL", what: str = "your mail",
+                        example: str = "qwen2.5:7b") -> str | None:
+    """None when the model would stay on this PC or the home network. Ollama's cloud models carry a "-cloud" tag
+    (e.g. gpt-oss:120b-cloud; the naming was not re-checked from this container) and run off the PC.
+    `var`, `what` and `example` name the setting and the data in the message (mail triage, the Look route)."""
     name = (model or "").strip().lower()
     if name.endswith(("-cloud", ":cloud")):
-        return (f"OLLAMA_MODEL={model!r} is an Ollama cloud model, so your mail would leave this PC. "
-                "Use a local model, e.g. OLLAMA_MODEL=qwen2.5:7b (free, D-01).")
+        return (f"{var}={model!r} is an Ollama cloud model, so {what} would leave this PC. "
+                f"Use a local model, e.g. {var}={example} (free, D-01).")
     parts = urlsplit(base_url or "")
     host = (parts.hostname or "").lower()
     if parts.scheme not in ("http", "https") or not host:
         return f"OLLAMA_BASE_URL={base_url!r} is not an http:// or https:// address."
     if not _is_local_host(host):
-        return (f"OLLAMA_BASE_URL points at {host}, which is not this PC or your home network, so your mail would "
+        return (f"OLLAMA_BASE_URL points at {host}, which is not this PC or your home network, so {what} would "
                 "leave it. Use http://127.0.0.1:11434, or the LAN / Tailscale address of your own PC.")
     return None
 
