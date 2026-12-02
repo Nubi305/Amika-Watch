@@ -62,7 +62,12 @@ def server_name(hostname: str) -> str:
 def service_info(port: int, addresses: list[str], hostname: str | None = None) -> Any:
     from zeroconf import ServiceInfo
 
-    return ServiceInfo(SERVICE_TYPE, f"{INSTANCE}.{SERVICE_TYPE}", port=port, properties={"version": __version__, "api": "1"},
+    properties = {"version": __version__, "api": "1"}
+    if addresses:
+        # Pairing (iPhone "On this Wi-Fi", AmikaCore BonjourBridge): the URL to use, built only from the address and
+        # port this record already advertises, so it reveals nothing new.
+        properties["u"] = f"http://{addresses[0]}:{port}"
+    return ServiceInfo(SERVICE_TYPE, f"{INSTANCE}.{SERVICE_TYPE}", port=port, properties=properties,
                        server=server_name(hostname or socket.gethostname()), parsed_addresses=addresses)
 
 

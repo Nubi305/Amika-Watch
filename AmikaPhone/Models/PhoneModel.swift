@@ -519,3 +519,22 @@ private enum LiteKeys {
     static let persona = "amika.lite.persona"
     static let history = "amika.lite.history"
 }
+
+// MARK: - Pair by QR and Demo Mode (docs/V15_DESIGN.md section 4, spec 16.2)
+
+extension PhoneModel {
+    /// Saves what pairing gave: the URL that answered, the key in the Keychain; pushes settings to the Watch
+    /// (saveConnection does), then checks the connection.
+    func applyPairing(_ result: PairingResult) async {
+        bridgeURL = result.bridgeURL.absoluteString
+        apiKey = result.apiKey
+        saveConnection()
+        await testConnection()
+    }
+
+    /// Spec 16.2, AmikaCore DemoMode: no key yet, or the Bridge can't be reached and there is no real digest.
+    var isDemoMode: Bool {
+        let reachable: Bool? = bridgeStatus == "Not checked" ? nil : bridgeStatus.hasPrefix("Connected")
+        return DemoMode.shouldUse(bridgeConfigured: !apiKey.isEmpty, bridgeReachable: reachable, hasRealDigest: digest != nil)
+    }
+}
