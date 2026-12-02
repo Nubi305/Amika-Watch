@@ -1,0 +1,260 @@
+"""The talk loop (docs/TALK_LOOP.md): a real spoken conversation through the real Bridge (main.py under uvicorn,
+OPENAMIKA_MODE=live), against testkit's OpenAmika stand-in built from free local models (TALK_LOOP=standin) or the
+user's own OpenAmika (TALK_LOOP=openamika). The user's lines are real speech (a second Kokoro voice), sent as the
+Watch sends them. Skipped unless TALK_LOOP is set. Writes a scorecard (WER, latencies, checks).
+
+CPU speed is not judged beyond a generous ceiling (TURN_CEILING_S); the numbers are printed in the scorecard.
+"""
+from __future__ import annotations
+
+import base64
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+import httpx
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "testkit"))
+import talkloop  # noqa: E402
+from bridge.openamika import FALLBACK_TEXT  # noqa: E402
+
+pytestmark = pytest.mark.skipif(talkloop.mode() not in ("standin", "openamika"),
+                                reason="talk loop: set TALK_LOOP=standin or TALK_LOOP=openamika (docs/TALK_LOOP.md)")
+
+TALK_TIMEOUT_S = int(os.environ.get("TALK_TIMEOUT_S") or 60)
+TURN_CEILING_S = float(os.environ.get("TALK_LOOP_CEILING_S") or 45)  # one whole spoken turn, CPU models
+USER_WER_MAX, REPLY_WER_MAX = 0.20, 0.30
+CONTEXT = {"time": "2026-12-01T15:00:00-05:00", "timezone": "America/New_York", "device": "watch"}
+
+
+@pytest.fixture(scope="module")
+def card():
+    card = talkloop.Scorecard()
+    yield card
+    path = card.write()
+    print("\n" + card.markdown() + f"(written to {path})")
+
+
+@pytest.fixture(scope="module")
+def loop(card, tmp_path_factory):
+    """Her services (stand-in or real), a plug-pullable cable to her brain, the real Bridge, the user's lines."""
+    standin = None
+    if talkloop.mode() == "standin":
+        standin = talkloop.StandIn().start()
+        urls = standin.urls
+        card.data["models"] = standin.info.get("models", {})
+        card.data["standin_load_s"] = standin.info.get("load_s")
+    else:
+        urls = {"gateway": os.environ.get("OPENAMIKA_BASE_URL", "http://127.0.0.1:53000"),
+                "brain": os.environ.get("OPENAMIKA_BRAIN_URL", "http://127.0.0.1:5202"),
+                "voice": os.environ.get("OPENAMIKA_TTS_URL", "http://127.0.0.1:8002"),
+                "vision": os.environ.get("OPENAMIKA_VISION_URL", "http://127.0.0.1:8014")}
+    cable = talkloop.Cable(urls["brain"])
+    cable.plug_in()
+    bridge = None
+    try:
+        lines = talkloop.ensure_lines()
+        bridge = talkloop.Bridge(urls["gateway"], cable.url, urls["voice"], urls["vision"],
+                                 tmp_path_factory.mktemp("bridge"), TALK_TIMEOUT_S).start()
+        http = httpx.Client(base_url=bridge.url, headers={"X-API-Key": bridge.api_key}, timeout=TALK_TIMEOUT_S + 30)
+        yield type("Loop", (), {"bridge": bridge, "http": http, "cable": cable, "urls": urls, "lines": lines,
+                                "standin": standin})
+        http.close()
+    finally:
+        if bridge is not None:
+            bridge.stop()
+        cable.close()
+        if standin is not None:
+            standin.stop()
+
+
+def say(loop, name: str, session: str = "talkloop"):
+    """The Watch's spoken turn: the line's 24 kHz PCM -> POST /audio. Returns (response, seconds)."""
+    pcm = talkloop.wav_pcm(talkloop.lines_dir() / f"{name}.wav")
+    started = time.perf_counter()
+    r = loop.http.post("/audio", json={"session_id": session, "audio_base64": base64.b64encode(pcm).decode(),
+                                       "audio_format": "pcm16_24k_mono", "context": CONTEXT})
+    return r, time.perf_counter() - started
+
+
+def stages(response: httpx.Response) -> dict[str, float]:
+    header = response.headers.get("server-timing", "")
+    return {part.split(";dur=")[0].strip(): float(part.split(";dur=")[1]) for part in header.split(",") if ";dur=" in part}
+
+
+def hear(loop, pcm: bytes) -> str:
+    """Her reply audio, run back through the speech gateway's own speech to text."""
+    r = httpx.post(f"{loop.urls['gateway']}/api/v1/asr", files={"files": ("reply.wav", talkloop.wav_of(pcm), "audio/wav")},
+                   data={"keys": "reply", "lang": "en", "use_itn": "true"}, timeout=120)
+    r.raise_for_status()
+    result = (r.json().get("result") or [{}])[0]
+    return str(result.get("clean_text") or result.get("text") or "")
+
+
+def spoken_turn(loop, card, name: str, check_reply_audio: bool = True) -> dict:
+    """One spoken turn with every check of a normal turn; records it in the scorecard. Returns the reply JSON."""
+    r, seconds = say(loop, name)
+    assert r.status_code == 200, r.text[:500]
+    reply = r.json()
+    timing = stages(r)
+    row = {"stt_ms": timing.get("stt"), "brain_ms": timing.get("brain"), "tts_ms": timing.get("tts"),
+           "total_ms": round(seconds * 1000), "user_wer": talkloop.wer(loop.lines[name], reply["transcript"]),
+           "reply_chars": len(reply["text"])}
+    pcm = base64.b64decode(reply.get("audio_base64") or "")
+    if check_reply_audio and pcm:
+        row["reply_wer"] = talkloop.wer(reply["text"], hear(loop, pcm))
+        row["reply_audio_s"] = round(len(pcm) / 2 / 24_000, 2)
+    card.turn(name, **row)
+    assert not reply["fallback"], reply
+    assert row["user_wer"] < USER_WER_MAX, (loop.lines[name], reply["transcript"])
+    assert seconds < TURN_CEILING_S, f"turn took {seconds:.1f} s"
+    return reply
+
+
+# ------------------------------------------------------------------------------------------------ (a) one spoken turn
+def test_a_spoken_turn_is_heard_answered_in_persona_and_voiced(loop, card):
+    reply = spoken_turn(loop, card, "greeting")
+    turn = card.data["turns"][-1]
+    pcm = base64.b64decode(reply.get("audio_base64") or "")
+    problems = talkloop.persona_problems(reply["text"]) + talkloop.audio_problems(pcm)
+    card.check("a_spoken_turn", not problems and turn.get("reply_wer", 1.0) < REPLY_WER_MAX,
+               user_wer=round(turn["user_wer"], 2), reply_wer=round(turn.get("reply_wer", 1.0), 2), problems=problems)
+    assert reply["audio_format"] == "pcm16_24k_mono" and reply["avatar_state"] and reply["emotion"]
+    assert not problems, (reply["text"], problems)
+    assert turn["reply_wer"] < REPLY_WER_MAX, reply["text"]
+
+
+# ------------------------------------------------------------------------------------------------ (b) memory
+def test_b_five_turns_and_she_remembers_the_name(loop, card):
+    replies = [spoken_turn(loop, card, name, check_reply_audio=False) for name in ("name", "hobby", "color", "weather")]
+    final = spoken_turn(loop, card, "ask_name", check_reply_audio=False)
+    remembered = "sam" in talkloop.words(final["text"])
+    card.check("b_memory_5_turns", remembered, answer_has_sam=remembered)
+    assert all(r["text"] for r in replies)
+    assert remembered, final["text"]
+
+
+# ------------------------------------------------------------------------------------------------ (c) timing
+def test_c_server_timing_has_every_stage_and_the_turn_is_measured(loop, card):
+    timed = [t for t in card.data["turns"] if t.get("stt_ms") is not None]
+    assert timed, "run with (a) and (b): they make the turns measured here"
+    complete = [t for t in timed if None not in (t["stt_ms"], t["brain_ms"], t["tts_ms"])]
+    mean = {key: round(sum(t[key] for t in timed) / len(timed)) for key in ("stt_ms", "brain_ms", "total_ms")}
+    tts = [t["tts_ms"] for t in timed if t["tts_ms"] is not None]
+    mean["tts_ms"] = round(sum(tts) / len(tts)) if tts else None
+    worst = max(t["total_ms"] for t in timed)
+    card.check("c_timing", len(complete) == len(timed) and worst < TURN_CEILING_S * 1000, turns=len(timed),
+               **{f"mean_{k}": v for k, v in mean.items()}, worst_total_ms=worst)
+    assert len(complete) == len(timed), timed
+    assert worst < TURN_CEILING_S * 1000
+
+
+# ------------------------------------------------------------------------------------------------ (d) barge-in
+def test_d_a_second_turn_while_the_first_is_in_flight_is_answered_cleanly(loop, card):
+    """The user talks again while her first reply is still being made (the Watch abandons the first request).
+    Today the Bridge runs one turn at a time: the second waits for the first, then gets its own answer."""
+    first: dict = {}
+
+    def abandoned_first() -> None:
+        pcm = talkloop.wav_pcm(talkloop.lines_dir() / "barge_first.wav")
+        try:  # the iPhone gives up on it after 1.5 s, as the Watch's barge-in drops the first reply
+            httpx.post(f"{loop.bridge.url}/audio", headers={"X-API-Key": loop.bridge.api_key}, timeout=1.5,
+                       json={"session_id": "talkloop", "audio_base64": base64.b64encode(pcm).decode(), "context": CONTEXT})
+            first["finished"] = True
+        except httpx.TimeoutException:
+            first["abandoned"] = True
+
+    thread = threading.Thread(target=abandoned_first)
+    thread.start()
+    time.sleep(0.8)  # the first is in speech to text / her brain by now
+    r, seconds = say(loop, "barge_second")
+    thread.join()
+    reply = r.json()
+    heard = talkloop.wer(loop.lines["barge_second"], reply.get("transcript", ""))
+    pcm = base64.b64decode(reply.get("audio_base64") or "")
+    ok = (r.status_code == 200 and not reply["fallback"] and heard < USER_WER_MAX and not talkloop.audio_problems(pcm))
+    card.turn("barge_second", total_ms=round(seconds * 1000), user_wer=heard, **{f"{k}_ms": v for k, v in stages(r).items()})
+    health = loop.http.get("/health").json()
+    card.check("d_barge_in", ok and health["openamika"] == "up", second_total_ms=round(seconds * 1000),
+               first_abandoned=bool(first.get("abandoned")), user_wer=round(heard, 2))
+    assert ok, reply
+    assert health["openamika"] == "up"
+    spoken_turn(loop, card, "ask_name", check_reply_audio=False)  # and the conversation goes on
+
+
+# ------------------------------------------------------------------------------------------------ (e) brain down
+def test_e_brain_down_mid_conversation_gives_the_fallback_then_recovers(loop, card):
+    loop.cable.pull()
+    try:
+        started = time.perf_counter()
+        down = loop.http.post("/talk", json={"session_id": "talkloop", "text": "Are you there?", "context": CONTEXT})
+        down_s = time.perf_counter() - started
+        spoken, _ = say(loop, "greeting")
+        health_down = loop.http.get("/health").json()["openamika"]
+    finally:
+        loop.cable.plug_in()
+    started = time.perf_counter()
+    back = loop.http.post("/talk", json={"session_id": "talkloop", "text": "Are you back?", "context": CONTEXT})
+    back_s = time.perf_counter() - started
+    after = spoken_turn(loop, card, "ask_name", check_reply_audio=False)
+    remembers = "sam" in talkloop.words(after["text"])
+    ok = (down.status_code == 503 and down.json()["fallbackText"] == FALLBACK_TEXT and down.json()["avatar_state"] == "sad"
+          and spoken.status_code == 503 and spoken.json()["fallback"] and health_down == "down"
+          and back.status_code == 200 and not back.json()["fallback"] and back.json()["text"])
+    card.check("e_brain_down_and_back", ok, fallback_ms=round(down_s * 1000), recovered_ms=round(back_s * 1000),
+               still_remembers_name=remembers)
+    assert down.status_code == 503 and down.json()["fallbackText"] == FALLBACK_TEXT, down.text
+    assert down_s < 10, "the fallback has to come well before the app gives up"
+    assert spoken.status_code == 503 and spoken.json()["fallback"] is True
+    assert health_down == "down"
+    assert back.status_code == 200 and not back.json()["fallback"] and back.json()["text"], back.text
+
+
+# ------------------------------------------------------------------------------------------------ Look (vision route V1)
+def test_look_through_her_camera_route(loop, card):
+    from io import BytesIO
+
+    from PIL import Image
+
+    photo = BytesIO()
+    Image.new("RGB", (64, 48), (180, 150, 120)).save(photo, "JPEG")
+    r = loop.http.post("/look", json={"photo_base64": base64.b64encode(photo.getvalue()).decode(), "source": "phone_button"})
+    body = r.json()
+    card.check("look_v1", r.status_code == 200 and bool(body["description"]) and not body.get("error"),
+               chars=len(body.get("description", "")))
+    assert r.status_code == 200 and body["description"] and not body.get("error"), body
+
+
+# ------------------------------------------------------------------------------------------------ (3) Swift client
+def swift_runner() -> list[str] | None:
+    """The Swift talk-loop driver: TALK_LOOP_SWIFT (a built binary), or `swift run` in testkit/TalkLoopSwift."""
+    if os.environ.get("TALK_LOOP_SWIFT"):
+        return [os.environ["TALK_LOOP_SWIFT"]]
+    swift = shutil.which("swift") or ("/opt/swift/usr/bin/swift" if Path("/opt/swift/usr/bin/swift").exists() else None)
+    if swift is None:
+        return None
+    return [swift, "run", "--package-path", str(talkloop.TESTKIT / "TalkLoopSwift"), "TalkLoopSwift"]
+
+
+def test_swift_bridge_client_talks_to_the_live_bridge(loop, card):
+    command = swift_runner()
+    if command is None:
+        card.check("swift_client", False, skipped="no swift toolchain")
+        pytest.skip("no Swift toolchain (set TALK_LOOP_SWIFT to a built TalkLoopSwift binary)")
+    env = {**os.environ, "BRIDGE_URL": loop.bridge.url, "BRIDGE_API_KEY": loop.bridge.api_key,
+           "LINE_WAV": str(talkloop.lines_dir() / "greeting.wav"), "TALK_TIMEOUT_S": str(TALK_TIMEOUT_S)}
+    run = subprocess.run(command, env=env, capture_output=True, text=True, timeout=900)
+    import json
+
+    steps = [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")]
+    by_step = {s.get("step"): s for s in steps if "step" in s}
+    card.check("swift_client", run.returncode == 0, steps={k: v.get("ok") for k, v in by_step.items()},
+               audio_ms=by_step.get("audio", {}).get("ms"), audio_timing=by_step.get("audio", {}).get("timing"),
+               talk_ms=by_step.get("talk", {}).get("ms"))
+    assert run.returncode == 0, run.stdout[-2000:] + run.stderr[-2000:]
+    assert {"health", "talk", "audio"} <= set(by_step) and all(s["ok"] for s in by_step.values())

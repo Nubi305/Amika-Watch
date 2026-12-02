@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -172,3 +173,11 @@ def log_leaks(paths, needles) -> list[str]:
             if any(n in content for n in needles):
                 leaks.append(line)
     return leaks
+
+
+@pytest.fixture(autouse=True)
+def no_real_home(tmp_path_factory, monkeypatch):
+    """Delete All deletes BACKUP_DIR's backups (D-29), and its default is ~/AmikaBackups: no test may reach the real
+    one, whatever settings it builds."""
+    monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
+    monkeypatch.setenv("USERPROFILE", os.environ["HOME"])

@@ -81,6 +81,7 @@ struct AmikaHomeView: View {
                     }
                     ListeningStatusLine(engine: model.alwaysListening)  // Always Listening status, only when it is on (D-007)
                     JobsHomeRow()  // v1.5 approvals and jobs (JobsView.swift)
+                    MomentsHomeRow()  // v1.5 heart & rituals: Breathe, Morning, moments (MorningView.swift)
                 }
                 .padding(.horizontal, AmikaSpacing.watchPadding)
             }

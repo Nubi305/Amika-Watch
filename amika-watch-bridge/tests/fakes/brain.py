@@ -98,6 +98,28 @@ class FakeBrain:
                     self._archive(turn)
             return {"ok": True}
 
+        @sio.on("inject")
+        async def inject(sid, data=None):
+            """v1.5 scheduled tasks: like webui.py ws_inject, a note that makes her speak first (deep layer only, a
+            `begin` marked proactive), answered with {ok, turn_id}. Empty note: {ok: False}."""
+            data = data or {}
+            self.events.append(("inject", dict(data)))
+            note = str(data.get("text") or "").strip()
+            if not note:
+                return {"ok": False}
+            turn_id = str(data.get("turn_id") or "inject-1")
+            self.history.append(BrainTurn(turn_id, note))
+
+            async def run() -> None:
+                await asyncio.sleep(self.step_s)
+                await sio.emit("begin", {"turn_id": turn_id, "proactive": True}, to=sid)
+                said = f"About your note: {note}"
+                await sio.emit("deep_done", {"turn_id": turn_id, "speech": said, "segments": [{"text": said, "tone": "casual_smile"}]}, to=sid)
+                await sio.emit("end", {"turn_id": turn_id}, to=sid)
+
+            self.tasks[turn_id] = asyncio.get_running_loop().create_task(run())
+            return {"ok": True, "turn_id": turn_id}
+
     # --------------------------------------------------------------------------------------- her side
     def _prune_unprotected(self) -> None:
         """A new message drops every unprotected turn and cancels its generation, with no `end` (PROTOCOL 1.3)."""

@@ -96,5 +96,10 @@ def test_a_duplicate_key_in_entitlements_fails(repo):
 
 @pytest.mark.parametrize("target", ["AmikaPhone", "AmikaWatch"])
 def test_a_health_string_without_the_disclaimer_fails(repo, target):
-    edit(repo, f"{target}/Info.plist", " Amika's health comments are not medical advice.", "")
+    import re
+    f = repo / target / "Info.plist"
+    text, n = re.subn(r"(<key>NSHealthShareUsageDescription</key>\s*<string>)[^<]*(</string>)",
+                      r"\1So Amika knows your heart rate and whether you are in a workout.\2", f.read_text())
+    assert n == 1, "NSHealthShareUsageDescription not found: update this test"
+    f.write_text(text)
     assert any(f"{target}/Info.plist: NSHealthShareUsageDescription must say" in p for p in lint_plists.lint(repo))

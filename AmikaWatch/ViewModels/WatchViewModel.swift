@@ -2,12 +2,15 @@
 import AVFoundation
 import Foundation
 import Observation
+import UserNotifications
 import WatchKit
 import AmikaCore
 
 enum LookPhase: Equatable {
     case idle
     case asking
+    /// v1.5: the iPhone is locked and posted "Amika wants to look"; the user has to tap it (spec 4.7).
+    case waitingForTap
     case sees(String, Date)
     case failed(String)
 
@@ -15,6 +18,7 @@ enum LookPhase: Equatable {
         switch self {
         case .idle: "Look Now"
         case .asking: "Asking phone to look..."
+        case .waitingForTap: PendingLook.watchHint
         case .sees(let text, _): "She sees: \(text)"
         case .failed(let text): text
         }
@@ -189,7 +193,7 @@ final class WatchViewModel {
 
     private func tick() {
         event(.tick)
-        if case .asking = look, Date().timeIntervalSince1970 - lookStartedAt > 10 {
+        if look == .asking || look == .waitingForTap, Date().timeIntervalSince1970 - lookStartedAt > 10 {
             look = .failed("Phone didn't respond - is it locked?")  // spec 16.5
             lab.lookAnswered(ok: false)
             Haptics.play(.failure, enabled: settings.haptics)
@@ -272,6 +276,11 @@ final class WatchViewModel {
         case .talkTimeout(let id, _) where id == talkId:
             event(.timeoutFromPhone)
             Haptics.play(.failure, enabled: settings.haptics)
+        case .lookReply(let r) where r.id == lookId && PendingLook.isWaitingForTap(r):
+            // Not an answer yet: the iPhone asks the user to tap its notification; the 10 s timeout keeps running,
+            // and a later answer with the same id still shows here.
+            if look == .asking { look = .waitingForTap }
+            Haptics.play(.notification, enabled: settings.haptics)
         case .lookReply(let r) where r.id == lookId:
             lab.lookAnswered(ok: r.error.isEmpty)
             if r.error.isEmpty {
@@ -304,6 +313,7 @@ final class WatchViewModel {
             settings = sync.settings
             UserDefaults.standard.set(message.dictionary(), forKey: Keys.settings)
             Task { await HourlyScheduler.shared.replan() }  // hourly: quiet hours and toggles may have changed
+            HealthKitManager.shared.start()  // heart: a Health toggle may have just come on (no-op once started)
         case .replyResult(let r):
             Haptics.play(r.success ? .success : .failure, enabled: settings.haptics)
             banner = r.success ? "Sent" : "Not sent - \(r.error)"
@@ -311,8 +321,15 @@ final class WatchViewModel {
             AlwaysListeningEngine.shared.received(m)
         case .quickIdeaAck(let id, _):
             IdeaStore.shared.acknowledge(id)
+        case .deleteAll(let id, let timestamp):
+            // The iPhone sends each Delete All twice (now and queued: review N6); a late copy must not wipe again.
+            guard UserDefaults.standard.string(forKey: DeleteAll.handledKey) != id else { break }
+            wipeThisWatch()
+            UserDefaults.standard.set(id, forKey: DeleteAll.handledKey)
+            UserDefaults.standard.set(timestamp, forKey: DeleteAll.handledAtKey)
         default:
             ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
+            MomentsWatch.shared.handle(message)  // v1.5 heart & rituals (docs/MOMENTS.md)
         }
     }
 
@@ -339,6 +356,35 @@ final class WatchViewModel {
         }
         if let s = defaults.dictionary(forKey: Keys.settings), case .settings(let sync)? = WCMessage(dictionary: s) {
             settings = sync.settings
+        }
+    }
+
+    /// Delete All My Amika Data from the iPhone (spec 20.2, RT-13): the cached digest, the last line, what she saw,
+    /// approval cards, waiting ideas and messages, hourly clips and notifications, the pet snapshot and every key of
+    /// this app's UserDefaults but DeleteAll.keptKeys (DeleteAll.swift).
+    private func wipeThisWatch() {
+        if case .idle = talk.state {} else { stop() }  // a Talk turn under way ends (re-review note 5)
+        talk = TalkMachine()  // no answer or replay left on screen
+        replyText = ""
+        playback = PlaybackBuffer()
+        digest = nil
+        digestUpdatedAt = nil
+        lastAmikaText = "Hi, I'm Amika."
+        lastReplyMode = .full
+        transcript = []
+        look = .idle  // the last thing she saw (review N8)
+        lookId = ""
+        pendingLook = nil
+        streaming = StreamingText()
+        ApprovalsWatchModel.shared.wipe()  // the approval cards on screen and their queue
+        connectivity.wipeOutgoing()  // nothing queued for the iPhone arrives there after its own wipe
+        IdeaStore.shared.wipe()
+        Task { await HourlyScheduler.shared.wipe() }
+        MomentsWatch.shared.wipe()  // the moments ledger, disclaimer flag, asks still out and amika-moment-* notifications
+        PetStore.clear()
+        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        if let id = Bundle.main.bundleIdentifier, let domain = UserDefaults.standard.persistentDomain(forName: id) {
+            for key in DeleteAll.keysToRemove(from: domain.keys) { UserDefaults.standard.removeObject(forKey: key) }
         }
     }
 
@@ -374,6 +420,8 @@ final class WatchViewModel {
         ports.record = { [weak self] seconds in await self?.labRecord(seconds: seconds) ?? Data() }
         ports.look = { [weak self] in self?.lookNow() }
         ports.reachable = { [weak self] in self?.connectivity.isReachable ?? false }
+        ports.gateStats = { AlwaysListeningEngine.shared.gateStats }
+        ports.resetGate = { AlwaysListeningEngine.shared.resetGateStats() }
         ports.battery = {
             let device = WKInterfaceDevice.current()
             guard device.batteryLevel >= 0 else { return nil }
@@ -563,7 +611,12 @@ extension WatchViewModel {
             case .idle, .replayOffered, .failed, .paused: true
             }
         }
-        engine.onWake = { [weak self] quiet in self?.startTurnFromWakePhrase(quiet: quiet) }
+        // The Lab counts every wake (20-try test, false wakes): Lab re-review B3.
+        lab.wakeDetectorAvailable = true
+        engine.onWake = { [weak self] quiet in
+            self?.lab.wakeDetected()
+            self?.startTurnFromWakePhrase(quiet: quiet)
+        }
         engine.onTurnFinished = { [weak self] in self?.endQuietWakeTurn() }
         engine.start(uiTestMode: uiTestMode)
     }
@@ -583,5 +636,26 @@ extension WatchViewModel {
 
     private func endQuietWakeTurn() {
         alwaysListening.mutedVoiceForQuietTurn = false
+    }
+}
+
+// MARK: - heart & rituals (docs/MOMENTS.md), appended by the heart piece
+
+extension WatchViewModel {
+    /// Hands MomentsWatch and HealthKitManager the current settings, then starts HealthKit (asks once).
+    /// At launch (AmikaWatchApp.init), before any view: the closures, then HealthKit's observers if Health was asked
+    /// on an earlier run (no prompt).
+    func wireMoments() {
+        MomentsWatch.shared.settings = { [weak self] in self?.settings ?? AmikaSettings() }
+        let health = HealthKitManager.shared
+        health.settings = { [weak self] in self?.settings ?? AmikaSettings() }
+        health.settingsKnown = { UserDefaults.standard.dictionary(forKey: Keys.settings) != nil }
+        health.onStressPattern = { MomentsWatch.shared.stressPatternSeen() }
+        health.launch()
+    }
+
+    /// From the home view's task: may ask for Health (once the user's settings are known).
+    func startMoments() {
+        HealthKitManager.shared.start()
     }
 }
