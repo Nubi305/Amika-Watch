@@ -9,8 +9,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, openamika, 2026-12-02)
+- F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
+- D-009 Amika's look follows a private reference photo; the likeness never enters the public repo (decision, 2026-12-02)
+- D-008 Amika art: generated with free local open models, one image first; vector Amika stays for complications (decision, 2026-12-02)
 - D-007 Always Listening: an opt-in switch the user can keep on (decision, 2026-12-02)
-- D-006 Amika art: code-drawn vector Amika with all pet states for now (decision, 2026-12-02)
 - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off (decision, 2026-12-02)
 - D-004 Look vision: build both routes, the user tries both (decision, 2026-12-02)
 - D-003 Swift: logic in AmikaCore tested here; app code pushed to branch, main waits for Mac xcodebuild (decision, 2026-12-02)
@@ -26,13 +28,16 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-004 Branch work; fast-forward main after tests; never force-push
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
-- `decisions.md`: 6 decisions
+- `decisions.md`: 7 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-003 Swift: logic in AmikaCore tested here; app code pushed to branch, main waits for Mac xcodebuild
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
-  - D-006 Amika art: code-drawn vector Amika with all pet states for now
   - D-007 Always Listening: an opt-in switch the user can keep on
+  - D-008 Amika art: generated with free local open models, one image first; vector Amika stays for complications
+  - D-009 Amika's look follows a private reference photo; the likeness never enters the public repo
+- `findings/listening.md`: 1 finding
+  - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
 - `findings/openamika.md`: 1 finding
   - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 1 superseded or retired entry
+- `ARCHIVE.md`: 2 superseded or retired entries
