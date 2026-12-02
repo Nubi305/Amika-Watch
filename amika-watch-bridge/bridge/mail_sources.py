@@ -158,31 +158,73 @@ def group_flags(account: str, to: list[tuple[str, str]], cc: list[tuple[str, str
 
 
 _AUTH_COMMENT = re.compile(r"\([^()]*\)")
+# Suffixes under which anyone can register a name, beyond the last label: a short bundled list, not the whole Public
+# Suffix List. A domain under a suffix that is missing here is cut one label too short, which can only matter for the
+# dmarc=none case and only when the provider reports a DKIM pass for that suffix itself.
+_TWO_LABEL_SUFFIXES = frozenset(
+    f"{second}.{top}" for top, seconds in {
+        "uk": "co org ac gov ltd plc me net sch", "au": "com net org edu gov id", "nz": "co net org govt ac school",
+        "jp": "co ne or ac go ad ed gr lg", "br": "com net org gov edu", "in": "co net org gen firm ind ac edu gov res",
+        "za": "co org net gov ac web", "mx": "com org net gob edu", "ar": "com org net gob edu", "cn": "com net org gov edu ac",
+        "tr": "com org net gov edu", "kr": "co or ne go ac re", "il": "co org net ac gov muni", "sg": "com net org edu gov per",
+        "hk": "com net org edu gov idv", "tw": "com net org edu gov idv", "es": "com org nom gob edu", "pl": "com net org edu gov",
+        "ru": "com net org", "ua": "com net org edu gov", "co": "com net org edu gov nom", "pe": "com net org edu gob",
+        "ve": "com net org co", "cl": "gob", "ph": "com net org edu gov", "my": "com net org edu gov", "th": "co or ac go in net",
+        "id": "co or ac go web net", "vn": "com net org edu gov", "eg": "com net org edu gov", "ng": "com net org edu gov",
+        "ke": "co or ne go ac", "pk": "com net org edu gov", "bd": "com net org edu gov", "sa": "com net org edu gov",
+    }.items() for second in seconds.split())
+GRAPH_AUTHSERV_SUFFIXES = (".protection.outlook.com", ".outlook.com", ".prod.outlook.com")
+_DOMAIN = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}")
 
 
-def _same_or_parent(a: str, b: str) -> bool:
-    return a == b or a.endswith("." + b) or b.endswith("." + a)
+def organisational_domain(domain: str) -> str:
+    """example.com for mail.example.com, example.co.uk for a.example.co.uk; "" for a bare suffix (com, co.uk) or
+    anything that is not a domain name."""
+    domain = domain.strip().lower().rstrip(".")
+    if not _DOMAIN.fullmatch(domain):
+        return ""
+    labels = domain.split(".")
+    size = 3 if ".".join(labels[-2:]) in _TWO_LABEL_SUFFIXES else 2
+    return ".".join(labels[-size:]) if len(labels) >= size else ""
 
 
-def from_is_authenticated(results: str | None, from_address: str, authserv: str | None = None) -> bool:
+def _dkim_aligned(signer: str, domain: str) -> bool:
+    """The signing domain is the From domain itself, or the From domain's organisational domain (example.com signing
+    for mail.example.com). Never a child of it (user.example.com is someone else's on a hosting domain), never a
+    public suffix."""
+    return bool(organisational_domain(signer)) and (signer == domain or signer == organisational_domain(domain))
+
+
+def from_is_authenticated(results: str | None, from_address: str, authserv: str | tuple[str, ...] | None = None) -> bool:
     """D-59: does the receiving provider's Authentication-Results header (RFC 8601) say the From address is real?
 
     True when DMARC passed for the From domain (`dmarc=pass ... header.from=<that domain>`). Where the domain
-    publishes no DMARC policy (`dmarc=none`, or Microsoft's `bestguesspass`), a passing DKIM signature of the From
-    domain (the same domain, or its parent or child) counts instead. Anything else is False: no header, no single
-    dmarc answer, fail, or a pass for another domain. `results` must be the provider's own header: the FIRST one
-    of the message (a sender can put a forged one below it), and for Gmail one that names `authserv`.
-    The header formats are Gmail's and Exchange Online's as documented; real messages: not measured."""
-    domain = from_address.rsplit("@", 1)[-1].strip().lower() if "@" in (from_address or "") else ""
-    if not results or not domain:
+    publishes no DMARC policy (`dmarc=none ... header.from=<that domain>`, or Microsoft's `bestguesspass`), a passing
+    DKIM signature whose `header.d` is the From domain or its organisational domain counts instead. Anything else
+    is False: no header, no single dmarc answer, fail, a pass for another domain, a property given twice, an address
+    with two @. `results` must be the provider's own header: the FIRST one of the message (a sender can put a
+    forged one below it). `authserv`: a string = the header must start with exactly that name (Gmail); a tuple of
+    suffixes = a header that starts with a name must end in one of them, and one that starts with no name at all is
+    accepted (Exchange Online, as remembered from its documentation). The header formats, the order of headers and
+    the names: real messages **not measured**."""
+    address = (from_address or "").strip().lower()
+    if address.count("@") != 1:
+        return False
+    domain = address.rsplit("@", 1)[-1]
+    if not results or not organisational_domain(domain):
         return False
     text = results
     for _ in range(3):  # comments, nested a little
         text = _AUTH_COMMENT.sub(" ", text)
     parts = [p.strip() for p in text.split(";")]
-    if authserv is not None:
-        if not parts[0].split() or parts[0].split()[0].lower() != authserv:
+    first = parts[0].split()
+    named = bool(first) and "=" not in first[0]
+    if isinstance(authserv, str):
+        if not named or first[0].lower() != authserv:
             return False
+    elif authserv is not None and named and not first[0].lower().endswith(authserv):
+        return False
+    if named:
         parts = parts[1:]
     methods: dict[str, list[tuple[str, dict[str, str]]]] = {}
     for part in parts:
@@ -190,19 +232,23 @@ def from_is_authenticated(results: str | None, from_address: str, authserv: str 
         if not tokens or "=" not in tokens[0]:
             continue
         method, result = tokens[0].lower().split("=", 1)
-        props = dict((k.lower(), v.lower()) for k, _, v in (t.partition("=") for t in tokens[1:]) if v)
+        props: dict[str, str] = {}
+        for key, _, value in (t.partition("=") for t in tokens[1:]):
+            if key.lower() in props:  # a property given twice: which one did the provider mean? Neither.
+                result = "invalid"
+            props[key.lower()] = value.lower()
         methods.setdefault(method, []).append((result, props))
     dmarc = methods.get("dmarc", [])
     if len(dmarc) != 1:
         return False
     result, props = dmarc[0]
+    if props.get("header.from", "") != domain:
+        return False
     if result == "pass":
-        return props.get("header.from", "") == domain
+        return True
     if result in ("none", "bestguesspass"):
-        for dkim_result, dkim in methods.get("dkim", []):
-            signer = dkim.get("header.d") or dkim.get("header.i", "").rpartition("@")[2]
-            if dkim_result == "pass" and signer and _same_or_parent(signer, domain):
-                return True
+        return any(dkim_result == "pass" and _dkim_aligned(dkim.get("header.d", ""), domain)
+                   for dkim_result, dkim in methods.get("dkim", []))
     return False
 
 
@@ -736,7 +782,8 @@ def parse_outlook_conversation(conversation_id: str, messages: list[dict[str, An
                         str(answered.get("bodyPreview") or ""))
     group["unread"] = any(m.get("isRead") is False for m in others)
     authenticated = counterpart is not None and from_is_authenticated(
-        _first_header(counterpart.get("internetMessageHeaders"), "authentication-results"), address)
+        _first_header(counterpart.get("internetMessageHeaders"), "authentication-results"), address,
+        GRAPH_AUTHSERV_SUFFIXES)
     return MailThread(
         sender_authenticated=authenticated,
         last_sent_by_user=bool(sent_folder) and latest.get("parentFolderId") == sent_folder,
