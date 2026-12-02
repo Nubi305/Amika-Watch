@@ -58,8 +58,10 @@ final class MacModel {
     @ObservationIgnored var onDeskChanged: ((Bool) -> Void)?
     @ObservationIgnored var onClickThroughChanged: ((Bool) -> Void)?
     @ObservationIgnored var showMain: ((MacSection?) -> Void)?
-    /// True while any Amika window can be seen (then the windows show what a notification would say).
+    /// True while a window that shows her line can be seen (the desk window or the full window).
     @ObservationIgnored var anyWindowVisible: () -> Bool = { true }
+    /// True while the full window can be seen: only it lists approvals and messages.
+    @ObservationIgnored var fullWindowVisible: () -> Bool = { true }
 
     let isUITest: Bool
     @ObservationIgnored private let defaults: UserDefaults
@@ -68,6 +70,7 @@ final class MacModel {
     @ObservationIgnored private var digestETag: String?
     @ObservationIgnored private var planner = MacNoticePlanner()
     @ObservationIgnored private var failedTries = 0
+    @ObservationIgnored private var waking = false
     @ObservationIgnored private var spokenHourKey: String?
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private let recorder = MacRecorder()
@@ -152,6 +155,7 @@ final class MacModel {
 
     func unpair() {
         if !isUITest { MacKeychain.delete() }
+        stopListening()
         client = nil
         digest = nil
         approvals = []
@@ -175,6 +179,8 @@ final class MacModel {
     func woke() async {
         guard client != nil else { return }
         failedTries = 0
+        waking = true
+        defer { waking = false }
         for delay in MacConnect.wakeRetryDelays {
             if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
             await refresh()
@@ -202,7 +208,7 @@ final class MacModel {
             failedTries += 1
             let next = MacConnect.state(for: error)
             // A Bridge that was there a moment ago gets a few quiet tries before the window says "offline".
-            if next == .bridgeDown, case .connected = connection, MacConnect.staysQuiet(failedTries: failedTries) { return }
+            if next == .bridgeDown, case .connected = connection, MacConnect.staysQuiet(failedTries: failedTries, waking: waking) { return }
             connection = next
         } catch {
             connection = .problem("The Bridge sent something this app cannot read. Update Amika and the Bridge to the same version.")
@@ -240,16 +246,15 @@ final class MacModel {
                 if action.speak, phase == .idle { await sayHour(line, at: now) }
             }
         }
-        let visible = anyWindowVisible()
-        let notices = planner.plan(MacNoticePlanner.Snapshot(now: now, calendar: calendar, windowVisible: visible,
-                                                             quietUntil: quietUntil, settings: shared, approvals: approvals,
+        let notices = planner.plan(MacNoticePlanner.Snapshot(now: now, calendar: calendar, windowVisible: anyWindowVisible(),
+                                                             fullWindowVisible: fullWindowVisible(), quietUntil: quietUntil, settings: shared, approvals: approvals,
                                                              digest: digest, hourlyLine: hourlyLine))
         if !isUITest { await MacNotifier.shared.post(notices) }
     }
 
     private func sayHour(_ line: String, at date: Date) async {
         guard let client, let clip = try? await client.hourlyClip(HourlyClipRequest(text: line, hour: date, timeZone: .current)),
-              let wav = clip.wav else { return }
+              MacHourly.playsClip(voice: clip.voice), let wav = clip.wav else { return }
         phase = .talking
         await player.play(wav: wav) { [weak self] level in self?.mouth = level }
         if phase == .talking { phase = .idle }
@@ -312,12 +317,15 @@ final class MacModel {
         holding = false
         guard phase == .listening else { return }
         let take = isUITest ? MacRecorder.Take(pcm: Data(count: 24_000), seconds: 1, peak: 0.5) : recorder.stop()
+        guard let client else {
+            phase = .idle
+            return
+        }
         guard MacTalk.worthSending(seconds: take.seconds, peak: take.peak) else {
             phase = .idle
             notice = take.seconds < MacTalk.minimumSeconds ? MacTalk.tooShort : MacTalk.heardNothing
             return
         }
-        guard let client else { return }
         phase = .thinking
         do {
             let answer = try await client.audio(AudioRequest(sessionId: sessionId, pcm: take.pcm, context: context()))
@@ -334,6 +342,8 @@ final class MacModel {
         let text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, phase != .thinking, let client else { return }
         typed = ""
+        // Typing instead of speaking ends the listening: the microphone closes and what it heard is dropped.
+        stopListening()
         player.stop()
         append(text, fromAmika: false)
         phase = .thinking
@@ -342,6 +352,15 @@ final class MacModel {
         } catch {
             fail(error)
         }
+    }
+
+    /// Leaves `.listening` without sending: the microphone closes and its samples are dropped. Every way out of
+    /// listening that is not a release goes through here (typed send, unpair, Delete All), review B3.
+    private func stopListening() {
+        holding = false
+        guard phase == .listening else { return }
+        if !isUITest { _ = recorder.stop() }
+        phase = .idle
     }
 
     func stopTalking() {
@@ -480,7 +499,7 @@ final class MacModel {
         guard !deleting else { return }
         deleting = true
         defer { deleting = false }
-        var line = "This Mac is wiped, but the Bridge could not be reached. Delete again when the Bridge is running."
+        var line = client == nil ? MacDeleteAll.notPairedLine : MacDeleteAll.bridgeUnreachableLine
         var offerForce = false
         if let client, let response = try? await client.deleteAllData(force: force) {
             let outcome = DeleteAll.outcome(of: response)
@@ -493,6 +512,7 @@ final class MacModel {
     }
 
     private func wipeLocal() {
+        stopListening()
         player.stop()
         chat = []
         digest = nil

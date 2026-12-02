@@ -28,6 +28,8 @@ final class MacRecorder: @unchecked Sendable {
     func start() throws {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
+        // No input device: installing a tap with a 0 Hz format raises an Objective-C exception.
+        guard format.sampleRate > 0, format.channelCount > 0 else { throw MacRecorderError.noInput }
         lock.withLock {
             samples = []
             sampleRate = format.sampleRate > 0 ? format.sampleRate : 48_000
@@ -114,4 +116,8 @@ final class MacPlayer {
         watcher?.cancel()
         watcher = nil
     }
+}
+
+enum MacRecorderError: Error {
+    case noInput
 }

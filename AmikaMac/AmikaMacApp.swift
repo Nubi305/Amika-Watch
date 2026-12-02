@@ -62,6 +62,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         model.onDeskChanged = { [weak desk] on in desk?.show(on) }
         model.onClickThroughChanged = { [weak desk] on in desk?.setClickThrough(on) }
         model.anyWindowVisible = { [weak self] in self?.anyWindowVisible ?? false }
+        model.fullWindowVisible = { [weak self] in self?.mainWindowVisible ?? false }
 
         if !model.isUITest {
             MacNotifier.shared.start()
@@ -88,10 +89,11 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    private var anyWindowVisible: Bool {
-        let main = mainWindow.map { $0.isVisible && !$0.isMiniaturized && $0.occlusionState.contains(.visible) } ?? false
-        return main || (desk?.isVisible ?? false)
+    private var mainWindowVisible: Bool {
+        mainWindow.map { $0.isVisible && !$0.isMiniaturized && $0.occlusionState.contains(.visible) } ?? false
     }
+
+    private var anyWindowVisible: Bool { mainWindowVisible || (desk?.isVisible ?? false) }
 
     private func showMain(_ section: MacSection?) {
         if let section { Self.model.section = section }

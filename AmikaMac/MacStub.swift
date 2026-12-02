@@ -43,7 +43,7 @@ final class MacStubTransport: HTTPTransport, @unchecked Sendable {
         case ("POST", _) where path.hasPrefix("/approvals/"):
             approved = true
             return json(#"{"ok":true,"result":"done","error":""}"#)
-        case ("GET", "/digest"):
+        case ("GET", "/hourly-digest"):
             if wiped { return json(#"{"digest_id":"d0","timestamp":"2026-12-02T10:00:00+00:00","needs_reply_count":0,"waiting_count":0,"items":[],"summary":"All caught up."}"#) }
             let first = replied ? "" : #"{"id":"m-1","sender_name":"Sam Rivera","sender_email":"sam@example.com","subject":"Lunch on Friday?","snippet":"Are you free around noon? I can book the place by the park.","urgency":"NEEDS_REPLY","urgency_reason":"asks a question","suggested_reply":"Friday at noon works. See you there!","received_at":"2026-12-02T09:30:00+00:00","source":"gmail"},"#
             return json(#"{"digest_id":"d1","timestamp":"2026-12-02T10:00:00+00:00","needs_reply_count":\#(replied ? 0 : 1),"waiting_count":1,"items":[\#(first){"id":"m-2","sender_name":"Robin Lee","sender_email":"robin@example.com","subject":"Invoice 42","snippet":"Thanks, I will send the corrected invoice tomorrow.","urgency":"WAITING","urgency_reason":"they owe the next step","received_at":"2026-12-01T16:00:00+00:00","source":"gmail"}],"summary":"You have 1 that needs you."}"#)

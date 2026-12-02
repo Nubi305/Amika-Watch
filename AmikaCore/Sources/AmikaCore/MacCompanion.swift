@@ -265,6 +265,10 @@ public enum MacHourly {
         return MacHourlyAction(show: true, speak: true, reason: "")
     }
 
+    /// Her hourly clip is played only when it is in her voice. The Bridge's chime (voice "tone") is not her line: the
+    /// Mac then only shows the words, as the Watch and iPhone never play the chime for it.
+    public static func playsClip(voice: String) -> Bool { voice == HourlyRuntime.spokenVoice }
+
     /// True when, by the shared settings alone, the Watch (or the iPhone standing in for it) may speak the hour.
     /// HourlyPolicy can still silence the Watch for its own reasons (Focus, Theater Mode, a workout): then nobody
     /// speaks, which is the safe side of "never both".
@@ -349,7 +353,11 @@ public struct MacNoticePlanner: Sendable, Equatable {
     public struct Snapshot: Sendable {
         public var now: Date
         public var calendar: Calendar
+        /// A window that shows her line can be seen (the desk window or the full window).
         public var windowVisible: Bool
+        /// The full window can be seen: only it lists approvals and messages, so only it marks them as seen. The desk
+        /// window shows her face and her line, nothing of what waits (review B4).
+        public var fullWindowVisible: Bool
         public var quietUntil: Date?
         public var settings: AmikaSettings
         public var approvals: [Approval]
@@ -357,11 +365,13 @@ public struct MacNoticePlanner: Sendable, Equatable {
         /// Her line for this hour (MacHourly.line) when MacHourly.decide says to show it; nil otherwise.
         public var hourlyLine: String?
 
-        public init(now: Date, calendar: Calendar, windowVisible: Bool, quietUntil: Date? = nil, settings: AmikaSettings,
-                    approvals: [Approval] = [], digest: DigestResponse? = nil, hourlyLine: String? = nil) {
+        public init(now: Date, calendar: Calendar, windowVisible: Bool, fullWindowVisible: Bool, quietUntil: Date? = nil,
+                    settings: AmikaSettings, approvals: [Approval] = [], digest: DigestResponse? = nil,
+                    hourlyLine: String? = nil) {
             self.now = now
             self.calendar = calendar
-            self.windowVisible = windowVisible
+            self.windowVisible = windowVisible || fullWindowVisible
+            self.fullWindowVisible = fullWindowVisible
             self.quietUntil = quietUntil
             self.settings = settings
             self.approvals = approvals
@@ -379,7 +389,7 @@ public struct MacNoticePlanner: Sendable, Equatable {
         // they may be why the user is up); "Quiet until tomorrow" does, and they are announced when it ends.
         let pending = Set(snap.approvals.map(\.id))
         seenApprovals.formIntersection(pending)
-        if snap.windowVisible {
+        if snap.fullWindowVisible {
             seenApprovals.formUnion(pending)
         } else if !hushed {
             for approval in snap.approvals where seenApprovals.insert(approval.id).inserted {
@@ -395,11 +405,11 @@ public struct MacNoticePlanner: Sendable, Equatable {
             let needing = Set(digest.items.filter { $0.urgency == .needsReply }.map(\.id))
             let fresh = needing.subtracting(seenNeedsReply)
             let silenced = hushed || quietHours
-            if snap.windowVisible || !silenced {
+            if snap.fullWindowVisible || !silenced {
                 // During quiet hours nothing is marked seen, so the morning's first check announces the night's mail.
                 seenNeedsReply = needing
             }
-            if !snap.windowVisible, !silenced, !fresh.isEmpty {
+            if !snap.fullWindowVisible, !silenced, !fresh.isEmpty {
                 let count = needing.count
                 out.append(MacNotice(kind: .needsReply,
                                      title: count == 1 ? "1 message needs your reply" : "\(count) messages need your reply",
@@ -408,7 +418,7 @@ public struct MacNoticePlanner: Sendable, Equatable {
             }
         }
 
-        // Her hourly line, once per hour, when the desk window is not there to show it.
+        // Her hourly line, once per hour, when no window (desk or full) is there to show it.
         if let key = MacHourly.hourKey(at: snap.now, calendar: snap.calendar), key != lastHourKey {
             lastHourKey = key
             if let line = snap.hourlyLine.map({ Self.clean($0, max: Self.bodyMax) }), !line.isEmpty, !snap.windowVisible, !hushed {
@@ -575,8 +585,14 @@ public enum MacConnect {
     public static let wakeRetryDelays: [TimeInterval] = [0, 2, 5, 10, 20]
     public static let steadyInterval: TimeInterval = 30
 
-    /// True while a failure should stay unsaid (the Mac just woke; the Bridge may need a moment).
-    public static func staysQuiet(failedTries: Int) -> Bool { failedTries < wakeRetryDelays.count }
+    /// In the steady 30 s checks one missed answer stays unsaid; the second in a row says "offline" (about a minute).
+    public static let steadyQuietFailures = 2
+
+    /// True while a failure should stay unsaid: after a wake the Bridge may need a moment (every quick try);
+    /// otherwise only one missed steady check.
+    public static func staysQuiet(failedTries: Int, waking: Bool) -> Bool {
+        failedTries < (waking ? wakeRetryDelays.count : steadyQuietFailures)
+    }
 }
 
 // MARK: Talking
@@ -768,6 +784,10 @@ public enum MacDeleteAll {
     }
 
     public static let doneLine = "Deleted. Amika keeps nothing on this Mac."
+    public static let bridgeUnreachableLine =
+        "This Mac is wiped, but the Bridge could not be reached. Delete again when the Bridge is running."
+    public static let notPairedLine =
+        "This Mac is wiped. It is not paired with a Bridge, so nothing was deleted there: pair, then delete again."
 }
 
 /// The Mac app's UserDefaults keys, in one place.

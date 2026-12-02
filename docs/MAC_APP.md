@@ -1,13 +1,15 @@
 # Amika on the Mac
 
 Decision D-52: the user has a Mac laptop and no Windows PC, so the desktop companion is a native macOS app. It is the
-`AmikaMac` target in `project.yml` (SwiftUI and AppKit; runs on macOS Sequoia 15.0 and later, built with Xcode 26.3, D-61; App Sandbox on). It talks to the Bridge on the same
-Mac directly through AmikaCore's `BridgeClient`; there is no web page inside it.
+`AmikaMac` target in `project.yml` (SwiftUI and AppKit; for macOS Sequoia 15.0 and later with Xcode 26.3, D-61; App
+Sandbox on). It talks to the Bridge on the same Mac directly through AmikaCore's `BridgeClient`; there is no web page inside it.
 
 How to build and run it, for someone who has never used Xcode: [BUILD_ON_MAC.md](BUILD_ON_MAC.md), section 4.
 
-**State (2026-12-02): built and UI-tested on GitHub's macOS runners only, with a pretend Bridge. Nothing here has
-run on the user's Mac yet.** See "Not measured" at the end.
+**State (2026-12-02): not compiled yet. No Xcode build or UI test of the Mac app has finished (the macOS CI runs
+were cancelled or are still queued). The rules in AmikaCore are tested on Linux; `MacModel.swift` type-checks on Linux
+against stand-ins for the AppKit pieces; the windows, audio, hotkey and Keychain code is checked by reading only.
+Nothing here has run on the user's Mac.** See "Not measured" at the end.
 
 ## What it is
 
@@ -30,7 +32,8 @@ audio conversion, what Delete All removes.
   Control+Space, Control+Option+Space, Control+Shift+Space, F9 is used and Settings says which.
 - **Button:** press Talk once to start, once more to send (so it works with VoiceOver and Switch Control).
 - **Typing:** the text field in the full window.
-- The microphone is on only between press and release. The samples stay in memory, are sent to the Bridge on this
+- The microphone is on only between press and release. Typing a message, unpairing or Delete All while she listens
+  closes it and drops what it heard. The samples stay in memory, are sent to the Bridge on this
   Mac (`POST /audio`, 24 kHz 16-bit mono like the Watch on the lead branch) and dropped. A slip shorter than 0.3 s or
   silence is not sent. A held key is cut at 60 s.
 - Her answer plays from memory; her mouth follows the loudness of her voice (Reduce Motion keeps it still). Talking
@@ -47,12 +50,17 @@ The Watch stays the device that speaks the hour.
 - The Mac **says** it aloud only when both are true: the shared settings say the Watch will not speak (Voice off,
   or Haptics only), and this Mac's own switch "Say the hour aloud on this Mac" is on (off by default).
 - The shared settings have one owner, the iPhone (spec 16.8). It sends every change to the Watch and to the Bridge.
-  The Mac reads the Bridge's copy and **cannot edit it**. So the Watch and the Mac decide from the same values, and
-  there is no combination in which both speak. `MacHourlyTests.neverBothDevicesSpeakTheSameHour` checks every
-  combination against the Watch's own `HourlyPolicy`.
+  The Mac reads the Bridge's copy and **cannot edit it**. So when the Bridge's copy is current, the Watch and the
+  Mac decide from the same values and no combination lets both speak:
+  `MacHourlyTests.neverBothDevicesSpeakTheSameHour` checks every combination against the Watch's own `HourlyPolicy`.
+  The gap: if the iPhone changed Voice or Haptics only while the Bridge was unreachable, the Bridge's copy is old
+  until the iPhone reaches it again, and in that time both could speak (only with this Mac's switch on).
 - When the Watch is silenced for a reason only it knows (Focus, Theater Mode, a workout, off the wrist), nobody
   speaks that hour. That is the safe side of the rule.
-- Quiet hours, a snooze and "Quiet until tomorrow" silence the Mac entirely. "Quiet until tomorrow" lasts until the
+- Quiet hours and "Quiet until tomorrow" silence the Mac entirely. A snooze or "mute today" chosen on the Watch
+  does not reach the Mac (it travels only between Watch and iPhone, not through the Bridge): the Mac still shows the
+  line that hour. Her hourly clip is played only when it is in her voice; the Bridge's chime is never played as
+  her line (then the Mac only shows the words). "Quiet until tomorrow" lasts until the
   end of quiet hours the next morning (07:00 unless set otherwise); chosen between midnight and 04:00 it means the
   morning about to come.
 - The line is announced only in the first 5 minutes of an hour: a Mac that wakes at :20 does not announce 3 o'clock.
@@ -62,7 +70,8 @@ turn on "Say the hour aloud on this Mac".
 
 ## Notifications
 
-Only while no Amika window is visible, and once per thing:
+Once per thing. Approvals and messages are announced unless the full window is visible (the desk window shows her
+face and her line, not what waits). Her hourly line is announced only when no Amika window, desk or full, is visible.
 
 | What | Text | Through quiet hours? | Through "Quiet until tomorrow"? |
 |---|---|---|---|
@@ -75,7 +84,7 @@ Clicking one opens the full window on the right section. Nothing is ever approve
 ## Replies and approvals
 
 A reply is sent only from the "Yes, send" button of the confirmation that names the recipient and shows the text.
-"Not yet" sends nothing. An approval is decided only by its own Approve or Deny button. Both are UI-tested.
+"Not yet" sends nothing. An approval is decided only by its own Approve or Deny button. UI tests for both are written; they have not run yet.
 
 ## Connecting
 
@@ -116,13 +125,13 @@ Messages in dark) and on the desk window, and attach screenshots.
 
 | What | Why | Rejected |
 |---|---|---|
-| The hourly rule above: the Mac shows, and speaks only when the shared settings silence the Watch and its own switch is on. | "Never both" holds by construction, with no new Bridge state and no clock race. | A Bridge "who speaks this hour" claim (new route, and a race at :00); the Mac speaking whenever its window is in front (both speak when the Watch is on the wrist). |
+| The hourly rule above: the Mac shows, and speaks only when the shared settings silence the Watch and its own switch is on. | "Never both" holds whenever the Bridge's copy of the settings is current, with no new Bridge state and no clock race. | A Bridge "who speaks this hour" claim (new route, and a race at :00); the Mac speaking whenever its window is in front (both speak when the Watch is on the wrist). |
 | Shared settings are read-only on the Mac. | The iPhone is their source of truth and never reads them back from the Bridge (spec 16.8); the Watch gets them from the iPhone. An edit from the Mac would split the devices and break the hourly rule. | Editing them on the Mac through `BridgeSettingsSync`. |
 | New Bridge route `GET /pair/local`. | `/pair` and `/pair.txt` only show the QR drawing; the Mac app needs the link itself to pair without typing. | Reading the key from `.env` (the sandbox forbids it, and it would be typing by another name); scanning the QR from the screen. |
 | The main and desk windows are AppKit windows hosting SwiftUI; the only SwiftUI scene is the menu bar extra. | They must be opened from places with no SwiftUI environment: the hotkey, a notification click, a double-click on the desk. | SwiftUI `Window` scenes with `openWindow`. |
 | The Talk button is press-to-start, press-to-send; only the hotkey is hold-to-talk. | Hold gestures are hard with VoiceOver and Switch Control. | Hold-to-talk everywhere. |
 | Resampling to 24 kHz is done in AmikaCore (average when going down). | Tested on Linux; no `AVAudioConverter` state on the audio thread. | `AVAudioConverter`. |
-| From `Shared/` the target takes only `AmikaFace.swift`, `AmikaDesign.swift`, `AmikaComponents.swift`, unchanged. | The rest is WidgetKit, the App Group and the Live Activity. | Compiling all of `Shared/`. |
+| From `Shared/` the target takes only `AmikaFace.swift`, `AmikaDesign.swift`, `AmikaComponents.swift`. Two edits there for macOS Sequoia (D-61): the glass button style falls back to bordered below macOS 26, and the scroll edge effect is skipped on macOS. iOS and watchOS get the same code as before. | The rest is WidgetKit, the App Group and the Live Activity. | Compiling all of `Shared/`. |
 
 ## Not built yet
 
@@ -135,7 +144,10 @@ Messages in dark) and on the desk window, and attach screenshots.
 
 ## Not measured
 
-Nothing below has been tried; each needs the user's Mac.
+Nothing below has been tried; each needs the user's Mac, except the first, which needs a finished macOS CI run.
+
+- That the app compiles with Xcode 26.3 for macOS 15.0, and that its UI tests and accessibility audit pass.
+- How the windows look on macOS Sequoia (no Liquid Glass there), and how heavy the drawn face is on an Intel Mac.
 
 - The real microphone, the recording quality and the 24 kHz conversion by ear.
 - The global hotkey: that Control+Space registers, that hold and release arrive, and what happens when macOS's own

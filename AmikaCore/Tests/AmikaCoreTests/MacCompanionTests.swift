@@ -254,10 +254,26 @@ private func digest(needing ids: [String], waiting: [String] = []) -> DigestResp
 }
 
 @Suite struct MacNoticePlannerTests {
-    private func snap(_ now: Date, visible: Bool = false, quietUntil: Date? = nil, approvals: [Approval] = [],
-                      digest: DigestResponse? = nil, hourly: String? = nil) -> MacNoticePlanner.Snapshot {
-        MacNoticePlanner.Snapshot(now: now, calendar: utc, windowVisible: visible, quietUntil: quietUntil,
-                                  settings: AmikaSettings(), approvals: approvals, digest: digest, hourlyLine: hourly)
+    /// `visible`: the full window shows. `desk`: only the desk window shows (her face and line, no lists).
+    private func snap(_ now: Date, visible: Bool = false, desk: Bool = false, quietUntil: Date? = nil,
+                      approvals: [Approval] = [], digest: DigestResponse? = nil, hourly: String? = nil) -> MacNoticePlanner.Snapshot {
+        MacNoticePlanner.Snapshot(now: now, calendar: utc, windowVisible: visible || desk, fullWindowVisible: visible,
+                                  quietUntil: quietUntil, settings: AmikaSettings(), approvals: approvals, digest: digest,
+                                  hourlyLine: hourly)
+    }
+
+    /// Review B4: on the desk (the default) with the full window closed, approvals and mail are still announced,
+    /// because the desk window shows neither. Her hourly line is on the desk, so that one is not repeated.
+    @Test func theDeskWindowAloneDoesNotHideApprovalsOrMail() {
+        var planner = MacNoticePlanner()
+        let notices = planner.plan(snap(at(2, 15, 0), desk: true, approvals: [approval("a1")], digest: digest(needing: ["m1"]),
+                                        hourly: "It's 3 PM."))
+        #expect(notices.map(\.kind) == [.approval, .needsReply])
+        #expect(planner.plan(snap(at(2, 15, 1), desk: true, approvals: [approval("a1")], digest: digest(needing: ["m1"]))).isEmpty)
+        // The full window marks them seen without a notification.
+        var full = MacNoticePlanner()
+        #expect(full.plan(snap(at(2, 10, 10), visible: true, approvals: [approval("a1")], digest: digest(needing: ["m1"]))).isEmpty)
+        #expect(full.plan(snap(at(2, 10, 11), desk: true, approvals: [approval("a1")], digest: digest(needing: ["m1"]))).isEmpty)
     }
 
     @Test func anApprovalIsAnnouncedOnceWhileNoWindowShows() {
@@ -479,8 +495,25 @@ private func digest(needing ids: [String], waiting: [String] = []) -> DigestResp
     @Test func afterWakeTheFirstFailuresStayUnsaid() {
         #expect(MacConnect.wakeRetryDelays.first == 0)
         #expect(MacConnect.wakeRetryDelays == MacConnect.wakeRetryDelays.sorted())
-        #expect(MacConnect.staysQuiet(failedTries: 0) && MacConnect.staysQuiet(failedTries: 4))
-        #expect(!MacConnect.staysQuiet(failedTries: 5))
+        #expect(MacConnect.staysQuiet(failedTries: 0, waking: true) && MacConnect.staysQuiet(failedTries: 4, waking: true))
+        #expect(!MacConnect.staysQuiet(failedTries: 5, waking: true))
+    }
+
+    /// A Bridge that vanishes while connected is called offline at the second missed 30 s check, not after 2.5 minutes.
+    @Test func aBridgeThatVanishesIsOfflineAfterTwoMissedChecks() {
+        #expect(MacConnect.staysQuiet(failedTries: 1, waking: false))
+        #expect(!MacConnect.staysQuiet(failedTries: 2, waking: false))
+    }
+
+    @Test func theChimeIsNeverPlayedAsHerHourlyLine() {
+        #expect(MacHourly.playsClip(voice: "amika"))
+        #expect(!MacHourly.playsClip(voice: "tone") && !MacHourly.playsClip(voice: ""))
+    }
+
+    @Test func deleteAllSaysWhyTheBridgeWasNotWiped() {
+        #expect(MacDeleteAll.notPairedLine.contains("not paired"))
+        #expect(MacDeleteAll.bridgeUnreachableLine.contains("could not be reached"))
+        #expect(MacDeleteAll.notPairedLine != MacDeleteAll.bridgeUnreachableLine)
     }
 
     @Test func theMicrophoneIsAskedForInPlainWords() {
