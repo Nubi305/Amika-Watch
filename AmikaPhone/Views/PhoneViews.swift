@@ -36,6 +36,7 @@ struct HomeView: View {
                 VStack {
                     AmikaFace(state: model.petState, size: 220)
                         .onChange(of: model.petState, initial: true) { model.publishPet() }
+                    PetCycleButton()
                     Text("Live2D Amika arrives in M4").font(.footnote).foregroundStyle(.primary)
                 }
             }

@@ -17,24 +17,25 @@ final class PetUITests: XCTestCase {
     }
 
     func testEveryPetStateIsDrawnAndScreenshotted() {
-        for (state, label) in Self.states {
-            let app = XCUIApplication()
-            app.launchArguments = ["-AmikaUITest", "-AmikaPetState", state]
-            app.launch()
-            var face = app.descendants(matching: .any)["amikaFace"].firstMatch
-            if !face.waitForExistence(timeout: 15) {
-                // Slow simulators (Ultra on CI) sometimes lose a fresh launch: relaunch once before failing.
-                app.terminate()
-                app.launch()
-                face = app.descendants(matching: .any)["amikaFace"].firstMatch
-            }
-            XCTAssertTrue(face.waitForExistence(timeout: 20), "no face for \(state)")
-            XCTAssertEqual(face.label, label, "wrong state drawn for \(state)")
+        // One launch, then step through the states: relaunching per state flaked on slow simulators (Ultra on CI).
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaPetCycle"]
+        app.launch()
+        let face = app.descendants(matching: .any)["amikaFace"].firstMatch
+        let next = app.buttons["petNext"].firstMatch
+        XCTAssertTrue(face.waitForExistence(timeout: 30), "no face")
+        for (index, (state, label)) in Self.states.enumerated() {
+            let shown = NSPredicate(format: "label == %@", label)
+            expectation(for: shown, evaluatedWith: face)
+            waitForExpectations(timeout: 10)
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "watch-pet-\(state)-\(deviceName)"
             shot.lifetime = .keepAlways
             add(shot)
-            app.terminate()
+            if index < Self.states.count - 1 {
+                XCTAssertTrue(next.waitForExistence(timeout: 5), "no Next button")
+                next.tap()
+            }
         }
     }
 }

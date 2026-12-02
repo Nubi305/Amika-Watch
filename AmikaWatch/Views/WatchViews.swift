@@ -56,6 +56,7 @@ struct AmikaHomeView: View {
                         AmikaAvatar(state: model.petState, size: 110)
                             .onChange(of: model.petState, initial: true) { model.publishPet() }
                     }
+                    PetCycleButton()
                         .buttonStyle(.plain)
                     Text(model.lastAmikaText).font(.system(size: 14, design: .rounded)).lineLimit(2)
                     NavigationLink { TalkView(model: model) } label: {

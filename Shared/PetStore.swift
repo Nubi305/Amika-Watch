@@ -6,6 +6,8 @@
 // If the group container is not there (entitlement missing or not provisioned), the app falls back to its own
 // UserDefaults: the app still works, and the complication shows Amika without counts instead of wrong counts.
 import Foundation
+import Observation
+import SwiftUI
 import AmikaCore
 
 enum PetStore {
@@ -34,11 +36,33 @@ enum PetStore {
     }
 }
 
-/// UI tests and screenshots: `-AmikaPetState sleeping` pins the pet to one state.
+/// UI tests and screenshots: `-AmikaPetState sleeping` pins the pet to one state; `-AmikaPetCycle` starts at the first
+/// state and shows a "Next pet state" button (identifier `petNext`), so one launch screenshots every state.
+@MainActor
 enum PetDebug {
     static var forcedState: PetState? {
+        if cycling { return PetState.allCases[PetCycle.shared.index % PetState.allCases.count] }
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-AmikaPetState"), i + 1 < args.count else { return nil }
         return PetState(rawValue: args[i + 1])
+    }
+
+    static let cycling = ProcessInfo.processInfo.arguments.contains("-AmikaPetCycle")
+}
+
+@MainActor
+@Observable
+final class PetCycle {
+    static let shared = PetCycle()
+    var index = 0
+}
+
+/// Shown only with `-AmikaPetCycle`: steps the pinned pet state for the screenshot tests.
+struct PetCycleButton: View {
+    var body: some View {
+        if PetDebug.cycling {
+            Button("Next pet state") { PetCycle.shared.index += 1 }
+                .accessibilityIdentifier("petNext")
+        }
     }
 }

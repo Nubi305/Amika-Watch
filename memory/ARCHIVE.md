@@ -28,4 +28,4 @@ Why: the user chose this over attaching their Mac or keeping code unpushed; it k
 
 **Superseded 2026-12-02:** replaced by D-010
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
