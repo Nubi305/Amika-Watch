@@ -3,6 +3,9 @@
 #
 #   AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.yourname ./resideload.sh
 #   ./resideload.sh --dry-run      check and print every command without building or installing anything
+#   AMIKA_TEAM_ID=... AMIKA_BUNDLE_PREFIX=... ./resideload.sh --install-agent
+#                                  run it by itself every 6 days (a launchd agent; your values go in its plist in
+#                                  ~/Library/LaunchAgents, never in git). ./resideload.sh --remove-agent stops that.
 #
 # Needs: a Mac with Xcode (signed in to your Apple ID: Xcode > Settings > Accounts), xcodegen (brew install xcodegen),
 # the iPhone connected by cable (or on the same Wi-Fi after "Connect via network" in Xcode), unlocked, trusted.
@@ -16,11 +19,13 @@
 set -eu
 
 ROOT=$(cd "$(dirname "$0")" && pwd)
-DRY=0
+DRY=0 AGENT=""
 for arg in "$@"; do
     case "$arg" in
         --dry-run|-n) DRY=1 ;;
-        -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --install-agent) AGENT=install ;;
+        --remove-agent) AGENT=remove ;;
+        -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $arg (see ./resideload.sh --help)" >&2; exit 1 ;;
     esac
 done
@@ -35,17 +40,22 @@ run() {
     say "+ $*"
     [ "$DRY" = 1 ] || "$@"
 }
-altstore() {
-    cat <<'EOF'
 
-Not using Xcode every week? AltStore (or SideStore) re-signs the app for you:
-  1. Install AltServer on this Mac (altstore.io) and AltStore on the iPhone from it.
-  2. Build an .ipa once: docs/INSTALL.md, "AltStore", has the xcodebuild archive / -exportArchive commands.
-  3. Open the .ipa in AltStore on the iPhone. AltServer refreshes it every 7 days while the Mac and iPhone are on
-     the same Wi-Fi and AltServer is running. It still uses your free Apple ID (same 7-day limit, same 3-app limit).
-A paid Apple Developer account ($99/year) makes a sideload last 1 year instead of 7 days.
-EOF
-}
+# ------------------------------------------------------------------ the every-6-days launchd agent
+AGENT_LABEL=com.amika.resideload
+AGENT_PLIST="$HOME/Library/LaunchAgents/$AGENT_LABEL.plist"
+AGENT_LOG="$HOME/Library/Logs/AmikaResideload/resideload.log"
+xml() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+if [ "$AGENT" = remove ]; then
+    if [ -f "$AGENT_PLIST" ]; then
+        launchctl unload -w "$AGENT_PLIST" >/dev/null 2>&1 || true
+        rm -f "$AGENT_PLIST"
+        say "removed  $AGENT_PLIST: resideload.sh no longer runs by itself"
+    else
+        say "ok       no resideload agent installed"
+    fi
+    exit 0
+fi
 
 # ------------------------------------------------------------------ checks (all of them, then stop if any failed)
 if [ "$OS" != Darwin ]; then
@@ -73,6 +83,44 @@ if [ -z "$PREFIX" ] || [ "$PREFIX" = com.yourname ]; then
     problem "Set AMIKA_BUNDLE_PREFIX to a prefix of your own, e.g. AMIKA_BUNDLE_PREFIX=com.$(id -un 2>/dev/null | tr -cd 'a-z0-9' || echo me). A free Apple ID cannot use the placeholder com.yourname."
 elif ! printf '%s' "$PREFIX" | grep -Eq '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$'; then
     problem "AMIKA_BUNDLE_PREFIX must look like com.yourname (letters, digits, dashes, dots)."
+fi
+
+if [ "$AGENT" = install ]; then
+    [ "$PROBLEMS" -eq 0 ] || exit 1
+    mkdir -p "$(dirname "$AGENT_PLIST")" "$(dirname "$AGENT_LOG")"
+    device_env=""
+    if [ -n "${AMIKA_DEVICE_ID:-}" ]; then
+        device_env="<key>AMIKA_DEVICE_ID</key><string>$(xml "$AMIKA_DEVICE_ID")</string>"
+    fi
+    old_umask=$(umask)
+    umask 077  # the plist holds your team ID: only you read it
+    cat > "$AGENT_PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$AGENT_LABEL</string>
+  <key>ProgramArguments</key><array><string>/bin/sh</string><string>$(xml "$ROOT/resideload.sh")</string></array>
+  <key>EnvironmentVariables</key><dict>
+    <key>AMIKA_TEAM_ID</key><string>$(xml "$TEAM")</string>
+    <key>AMIKA_BUNDLE_PREFIX</key><string>$(xml "$PREFIX")</string>
+    $device_env
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>StartInterval</key><integer>518400</integer>
+  <key>RunAtLoad</key><false/>
+  <key>StandardOutPath</key><string>$(xml "$AGENT_LOG")</string>
+  <key>StandardErrorPath</key><string>$(xml "$AGENT_LOG")</string>
+</dict>
+</plist>
+EOF
+    umask "$old_umask"
+    launchctl unload -w "$AGENT_PLIST" >/dev/null 2>&1 || true
+    launchctl load -w "$AGENT_PLIST" || { problem "launchctl could not load $AGENT_PLIST"; exit 1; }
+    say "ok       resideload.sh now runs by itself every 6 days while you are logged in on this Mac"
+    say "         (the iPhone must be reachable then: same Wi-Fi, \"Connect via network\" on in Xcode, unlocked)."
+    say "         Its log: $AGENT_LOG. Check the expiry date there after the first run. Stop: ./resideload.sh --remove-agent"
+    exit 0
 fi
 
 # The iPhone: AMIKA_DEVICE_ID, else the one connected iPhone devicectl lists.
@@ -121,7 +169,6 @@ if [ "$PROBLEMS" -gt 0 ]; then
         DEVICE=${DEVICE:-<iPhone udid>}
         if [ -z "$PREFIX" ] || [ "$PREFIX" = com.yourname ]; then PREFIX="<AMIKA_BUNDLE_PREFIX>"; fi
     else
-        altstore >&2
         exit 1
     fi
 fi
@@ -142,7 +189,6 @@ run xcrun devicectl device install app --device "$DEVICE" "$APP"
 
 if [ "$DRY" = 1 ]; then
     say "Dry run: nothing was built or installed."
-    altstore
     exit 0
 fi
 
@@ -169,4 +215,6 @@ for watch_app in "$APP"/Watch/*.app; do
 done
 say "Run ./resideload.sh again before then (a day early is safest). Your settings and Bridge key stay."
 say "The Watch app installs from the iPhone: if it does not appear, open the Watch app on the iPhone > Available Apps > Amika > Install."
-altstore
+if [ ! -f "$AGENT_PLIST" ]; then
+    say "To do this by itself every 6 days: ./resideload.sh --install-agent (with the same AMIKA_TEAM_ID and AMIKA_BUNDLE_PREFIX)."
+fi

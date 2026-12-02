@@ -22,7 +22,7 @@ import pytest
 BRIDGE = Path(__file__).resolve().parent.parent
 pytestmark = pytest.mark.skipif(sys.platform == "win32" or shutil.which("sh") is None, reason="needs a POSIX shell")
 COPY = ["install.sh", "uninstall.sh", "install_helper.py", ".env.example", "requirements.txt", "com.amika.bridge.plist",
-        "backup.sh", "main.py", "start-bridge.bat"]
+        "backup.sh", "main.py", "start-bridge.bat", "pyproject.toml", "uv.lock", ".python-version"]
 
 
 def free_port():
@@ -33,8 +33,8 @@ def free_port():
 
 @pytest.fixture
 def setup(tmp_path):
-    """A Bridge folder copy whose .venv points at this test run's interpreter (so no pip download), a temp HOME and
-    a bin folder of fakes that log their arguments."""
+    """A Bridge folder copy whose .venv points at this test run's interpreter, a fake uv (AMIKA_UV) that logs its
+    arguments and downloads nothing, a temp HOME and a bin folder of fakes that log their arguments."""
     home = tmp_path / "home"
     home.mkdir()
     bridge = tmp_path / "Amika Bridge"  # a space in the path, as in many real home folders
@@ -55,10 +55,14 @@ def setup(tmp_path):
     log = tmp_path / "calls.log"
     for name in ("launchctl", "git"):
         fake(bin_dir, name, f'echo "{name} $*" >> "{log}"')
+    # uv sync, faked: log the call (and the Python preference), make .venv/bin/python if it is missing.
+    fake(bin_dir, "fake-uv", f'echo "uv $* pref=$UV_PYTHON_PREFERENCE" >> "{log}"\n'
+                             f'mkdir -p .venv/bin; [ -e .venv/bin/python ] || ln -s "{os.path.realpath(sys.executable)}" .venv/bin/python')
     site = os.pathsep.join(p for p in {sysconfig.get_paths()["purelib"], sysconfig.get_paths()["platlib"], *sys.path}
                            if p and "site-packages" in p)
     env = {**os.environ, "HOME": str(home), "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "PYTHONPATH": site,
-           "AMIKA_INSTALL_WAIT": "30", "BACKUP_DIR": str(tmp_path / "backups"), "XDG_CONFIG_HOME": str(home / ".config")}
+           "AMIKA_INSTALL_WAIT": "30", "BACKUP_DIR": str(tmp_path / "backups"), "XDG_CONFIG_HOME": str(home / ".config"),
+           "AMIKA_UV": str(bin_dir / "fake-uv")}
     env.pop("BRIDGE_API_KEY", None)
     return {"bridge": bridge, "home": home, "bin": bin_dir, "log": log, "env": env, "port": port, "tmp": tmp_path}
 
@@ -69,10 +73,7 @@ def fake(bin_dir, name, body):
     path.chmod(0o755)
 
 
-def run(setup, script, *args, os_name="Darwin", stamp=True, **extra_env):
-    if stamp:  # pretend requirements.txt is installed (this interpreter already has them): no pip
-        subprocess.run([str(setup["bridge"] / ".venv/bin/python"), str(setup["bridge"] / "install_helper.py"), "stamp",
-                        str(setup["bridge"]), "write"], check=True, env=setup["env"])
+def run(setup, script, *args, os_name="Darwin", **extra_env):
     env = {**setup["env"], "AMIKA_INSTALL_OS": os_name, **extra_env}
     return subprocess.run(["sh", str(setup["bridge"] / script), *args], env=env, capture_output=True, text=True,
                           timeout=180)
@@ -107,7 +108,8 @@ def test_mac_install_writes_env_and_plist_then_a_second_run_changes_nothing(setu
     assert "__BRIDGE_DIR__" not in text and "__HOME__" not in text
     assert f"<string>{bridge}/.venv/bin/python</string>" in text and f"<string>{home}/Library/Logs/AmikaBridge/launchd.log" in text
     assert (home / "Library/Logs/AmikaBridge").is_dir()
-    assert "requirements.txt already installed" in result.stdout
+    assert ".venv matches uv.lock" in result.stdout
+    assert "uv sync --locked --no-dev --quiet pref=only-managed" in calls(setup)  # uv's own Python, never python3
     assert "System Settings > Network > Firewall" in result.stdout  # the Mac's one manual firewall step
     assert "./uninstall.sh" in result.stdout
 
@@ -117,7 +119,7 @@ def test_mac_install_writes_env_and_plist_then_a_second_run_changes_nothing(setu
     assert again.returncode == 0, again.stdout + again.stderr
     assert (env_file.read_bytes(), plist.read_bytes(), plist.stat().st_mtime_ns, env_file.stat().st_mtime_ns) == before
     assert "its key is kept" in again.stdout and "login item already in place" in again.stdout
-    assert calls(setup) == log_before  # launchctl was not touched the second time
+    assert [c for c in calls(setup) if not c.startswith("uv ")] == [c for c in log_before if not c.startswith("uv ")]  # launchctl untouched
 
 
 def test_mac_start_loads_the_agent_and_reports_a_bridge_that_never_answers(setup):
@@ -146,7 +148,7 @@ def test_uninstall_purge_deletes_env_db_and_venv(setup):
     assert run(setup, "install.sh", "--no-start", "--skip-checks").returncode == 0
     for name in ("bridge.db", "bridge.db-wal"):
         (setup["bridge"] / name).write_bytes(b"x")
-    result = run(setup, "uninstall.sh", "--purge", stamp=False)
+    result = run(setup, "uninstall.sh", "--purge")
     assert result.returncode == 0, result.stderr
     for name in (".env", "bridge.db", "bridge.db-wal", ".venv"):
         assert not (setup["bridge"] / name).exists(), name
@@ -171,24 +173,54 @@ def test_port_taken_stops_with_the_spec_message(setup):
     assert not (setup["home"] / "Library/LaunchAgents/com.amika.bridge.plist").exists()  # stopped before autostart
 
 
-def test_upgrade_backs_up_first_then_pulls_then_reinstalls(setup):
+def test_upgrade_backs_up_first_then_pulls_then_syncs(setup):
     assert run(setup, "install.sh", "--no-start", "--skip-checks").returncode == 0
-    fake(setup["bin"], "git", f'echo "git $*" >> "{setup["log"]}"')
-    # The venv's python logs a pip call instead of downloading; anything else runs the real interpreter.
-    venv_py = setup["bridge"] / ".venv/bin/python"
-    venv_py.unlink()
-    fake(venv_py.parent, "python", f'if [ "$1" = -m ] && [ "$2" = pip ]; then echo "pip $*" >> "{setup["log"]}"; exit 0; fi\n'
-                                   f'exec "{os.path.realpath(sys.executable)}" "$@"')
+    setup["log"].write_text("")
     result = run(setup, "install.sh", "--upgrade", "--no-start", "--skip-checks")
     assert result.returncode == 0, result.stdout + result.stderr
     backups = list((setup["tmp"] / "backups").iterdir())
     assert len(backups) == 1 and (backups[0] / ".env").exists()
     log = calls(setup)
-    assert f"git -C {setup['bridge']} pull --ff-only" in log
-    pulled, pipped = log.index(f"git -C {setup['bridge']} pull --ff-only"), next(i for i, c in enumerate(log) if c.startswith("pip "))
-    assert pulled < pipped and "-r" in log[pipped]  # --upgrade reinstalls even though the stamp matches
-    assert result.stdout.index("Backed up to") < result.stdout.index("== Requirements")
-    assert "requirements.txt installed" in result.stdout
+    pulled = log.index(f"git -C {setup['bridge']} pull --ff-only")
+    synced = log.index("uv sync --locked --no-dev --quiet pref=only-managed")
+    assert pulled < synced
+    assert result.stdout.index("Backed up to") < result.stdout.index("== Python and packages")
+
+
+def test_uv_sync_failure_is_a_clear_message(setup):
+    fake(setup["bin"], "fake-uv", "exit 2")
+    result = run(setup, "install.sh", "--no-start", "--skip-checks")
+    assert result.returncode == 1 and "uv sync failed" in result.stderr
+    assert not (setup["bridge"] / ".env").exists()  # stopped before anything else
+
+
+def test_a_uv_download_with_the_wrong_hash_is_refused_and_nothing_is_unpacked(setup):
+    # Without AMIKA_UV, install.sh downloads the pinned uv. A fake curl serves a tampered archive.
+    fake(setup["bin"], "curl", 'while [ $# -gt 0 ]; do if [ "$1" = -o ]; then echo tampered > "$2"; fi; shift; done')
+    env = {k: v for k, v in setup["env"].items() if k != "AMIKA_UV"}
+    result = subprocess.run(["sh", str(setup["bridge"] / "install.sh"), "--no-start", "--skip-checks"],
+                            env={**env, "AMIKA_INSTALL_OS": "Linux"}, capture_output=True, text=True, timeout=60)
+    assert result.returncode == 1
+    assert "does not match its pinned SHA-256" in result.stderr
+    assert not (setup["bridge"] / ".tools/uv-0.13.10/uv").exists()
+    assert not (setup["bridge"] / ".env").exists()
+
+
+def test_a_failed_uv_download_is_a_clear_message(setup):
+    fake(setup["bin"], "curl", "exit 6")
+    env = {k: v for k, v in setup["env"].items() if k != "AMIKA_UV"}
+    result = subprocess.run(["sh", str(setup["bridge"] / "install.sh"), "--no-start", "--skip-checks"],
+                            env={**env, "AMIKA_INSTALL_OS": "Linux"}, capture_output=True, text=True, timeout=60)
+    assert result.returncode == 1 and "Could not download uv" in result.stderr
+
+
+def test_uv_pins_are_a_release_at_least_0_13_10_with_a_hash_per_platform():
+    text = (BRIDGE / "install.sh").read_text()
+    import re
+    code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    assert "UV_VERSION=0.13.10" in code and not re.search(r"\|\s*(ba)?sh\b", code)  # never curl | sh
+    hashes = re.findall(r'echo "uv-[\w.-]+\.tar\.gz ([0-9a-f]{64})"', text)
+    assert len(hashes) == 4 and len(set(hashes)) == 4
 
 
 def test_upgrade_stops_when_git_pull_fails(setup):
@@ -202,15 +234,6 @@ def test_unknown_option_and_help(setup):
     assert run(setup, "install.sh", "--bogus").returncode == 1
     helped = run(setup, "install.sh", "--help")
     assert helped.returncode == 0 and "--upgrade" in helped.stdout
-
-
-def test_missing_python_is_a_clear_message(setup):
-    shutil.rmtree(setup["bridge"] / ".venv")
-    fake_py = setup["bin"]
-    for name in ("python3.13", "python3.12", "python3.11", "python3"):
-        fake(fake_py, name, "exit 1")  # all too old
-    result = run(setup, "install.sh", stamp=False, AMIKA_PYTHON="python3")
-    assert result.returncode == 1 and "Python 3.11 or newer is needed" in result.stderr
 
 
 def test_linux_without_systemd_starts_the_real_bridge_answers_health_and_refuses_no_key(setup):

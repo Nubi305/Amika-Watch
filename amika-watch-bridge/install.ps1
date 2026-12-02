@@ -4,14 +4,16 @@
 
 .DESCRIPTION
   .\install.ps1                 install, or check an existing install (a second run changes nothing)
-  .\install.ps1 -Upgrade        backup first (backup.bat), git pull, reinstall the requirements, restart
+  .\install.ps1 -Upgrade        backup first (backup.bat), git pull, uv sync --locked, restart
   .\install.ps1 -Yes            no questions (CI); the firewall is then left alone unless -Firewall yes
   .\install.ps1 -Firewall yes   add the inbound rule for Private networks only (needs an Administrator prompt)
-  .\install.ps1 -UseNssm        run the Bridge as a Windows service with NSSM (only if nssm is already installed;
-                                Administrator prompt). Default: a shortcut to start-bridge.bat in the Startup folder.
+  .\install.ps1 -Service        run the Bridge as a Windows service (WinSW 2.14.2, pinned and SHA-256 checked) under
+                                your own Windows account, not LocalSystem: it asks for your Windows password once
+                                (Administrator prompt). Default: a shortcut to start-bridge.bat in the Startup folder.
   .\install.ps1 -NoAutostart -NoStart -SkipChecks
 
-  It checks Python 3.11+, makes .venv, installs the pinned requirements.txt, writes .env from .env.example with a
+  It downloads uv (one pinned release, SHA-256 checked, into .tools\), lets uv install Python and build .venv exactly
+  as uv.lock says (every package hash-checked), writes .env from .env.example with a
   fresh random BRIDGE_API_KEY (only your Windows user can read it; an existing .env or key is never overwritten),
   checks BRIDGE_PORT is free, registers autostart, starts the Bridge, reports OpenAmika and Ollama as
   ok / missing / not checked, and prints the pairing code. It never downloads a model.
@@ -23,7 +25,8 @@ param(
     [switch]$Upgrade,
     [switch]$Yes,
     [ValidateSet('ask', 'yes', 'no')][string]$Firewall = 'ask',
-    [switch]$UseNssm,
+    [switch]$Service,
+    [string]$ServiceUser = "$env:USERDOMAIN\$env:USERNAME",
     [switch]$NoAutostart,
     [switch]$NoStart,
     [switch]$SkipChecks
@@ -40,6 +43,18 @@ $ShortcutName = 'Amika Bridge.lnk'
 $ServiceName = 'AmikaBridge'
 $RuleName = 'Amika Bridge'
 $MdnsRuleName = 'Amika Bridge mDNS'
+$Tools = Join-Path $Here '.tools'
+$ServiceExe = Join-Path $Tools 'AmikaBridgeService.exe'
+$ServiceXml = Join-Path $Tools 'AmikaBridgeService.xml'
+
+# uv (docs/REUSE.md section 1 item 9) and WinSW: one pinned release each, SHA-256 checked before use. No "irm | iex".
+$UvVersion = '0.13.10'
+$UvAssets = @{
+    'AMD64' = @('uv-x86_64-pc-windows-msvc.zip', '297b3881fe1adfb922becc2c1613202abb41dc83ea5ff43d472aa087ca1f8683')
+    'ARM64' = @('uv-aarch64-pc-windows-msvc.zip', 'f223bcd3fa010174ffeeb885cc1d5334bb81388640c65baa5b8b42b47017337e')
+}
+$WinSwUrl = 'https://github.com/winsw/winsw/releases/download/v2.14.2/WinSW.NET462.exe'
+$WinSwSha256 = '362b15af2f8914e56f79b47f464b3ed3b51e11c7aba13a3d33cb536e7e0cdb69'
 
 function Say([string]$Text) { Write-Host $Text }
 function Step([string]$Text) { Write-Host ''; Write-Host "== $Text" }
@@ -64,27 +79,83 @@ function Invoke-Helper([string[]]$HelperArgs) {
     & $VenvPy $Helper @HelperArgs | Out-Host
     return $LASTEXITCODE
 }
-function Test-PythonOk([string]$Exe, [string[]]$Pre) {
+function Get-Pinned([string]$Url, [string]$Sha256, [string]$OutFile, [string]$What) {
+    # Downloads to a temp file, checks the SHA-256, and only then moves it into place.
+    $tmp = "$OutFile.download"
     try {
-        & $Exe @Pre -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' 2>$null | Out-Null
-        return ($LASTEXITCODE -eq 0)
-    } catch { return $false }
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $ProgressPreference = 'SilentlyContinue'
+        Invoke-WebRequest -Uri $Url -OutFile $tmp -UseBasicParsing
+    } catch {
+        Remove-Item -Force $tmp -ErrorAction SilentlyContinue
+        Fail "Could not download $What from github.com (network?). Run .\install.ps1 again when online."
+    }
+    $got = (Get-FileHash -Algorithm SHA256 $tmp).Hash.ToLowerInvariant()
+    if ($got -ne $Sha256) {
+        Remove-Item -Force $tmp
+        Fail "The downloaded $What does not match its pinned SHA-256 (got $got). Nothing was installed. Try again later; if it repeats, report it."
+    }
+    Move-Item -Force $tmp $OutFile
 }
-function Find-Python {
-    # The py launcher first (python.org installs it), then python on PATH (not the Microsoft Store stub: it fails the test).
-    $candidates = @()
-    if ($env:AMIKA_PYTHON) { $candidates += , @($env:AMIKA_PYTHON, @()) }
-    if (Get-Command py -ErrorAction SilentlyContinue) {
-        foreach ($v in '-3.13', '-3.12', '-3.11', '-3') { $candidates += , @('py', @($v)) }
+function Get-Uv {
+    if ($env:AMIKA_UV) { return $env:AMIKA_UV }  # tests and CI may bring their own
+    $dir = Join-Path $Tools "uv-$UvVersion"
+    $exe = Join-Path $dir 'uv.exe'
+    if (Test-Path $exe) { Say "ok       uv $UvVersion already in .tools\"; return $exe }
+    $arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+    if (-not $UvAssets.ContainsKey($arch)) { Fail "No uv build for this system (Windows $arch). Install uv $UvVersion yourself and set AMIKA_UV to its uv.exe." }
+    $asset = $UvAssets[$arch]
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $zip = Join-Path $dir $asset[0]
+    Get-Pinned "https://github.com/astral-sh/uv/releases/download/$UvVersion/$($asset[0])" $asset[1] $zip 'uv'
+    Expand-Archive -Force -Path $zip -DestinationPath $dir
+    Remove-Item -Force $zip
+    $found = Get-ChildItem -Recurse -Path $dir -Filter 'uv.exe' | Select-Object -First 1
+    if (-not $found) { Fail 'The uv archive had no uv.exe in it.' }
+    if ($found.FullName -ne $exe) { Move-Item -Force $found.FullName $exe }
+    Say "ok       uv $UvVersion downloaded to .tools\ (SHA-256 checked)"
+    return $exe
+}
+function Get-PythonVersion { & $VenvPy -c 'import sys; print(''Python %d.%d.%d'' % sys.version_info[:3])' }
+
+# The WinSW service definition. With -Password it holds the password for `install` only; it is rewritten without the
+# <serviceaccount> part right after, so the password never stays on disk (Windows keeps it, as for any service).
+function Write-ServiceXml([string]$Account, [string]$Password) {
+    $x = { param($v) [Security.SecurityElement]::Escape($v) }
+    $lines = @(
+        '<service>',
+        "  <id>$ServiceName</id>",
+        '  <name>Amika Bridge</name>',
+        '  <description>Amika Watch Bridge (amika-watch-bridge, docs/INSTALL.md)</description>',
+        "  <executable>$(& $x $VenvPy)</executable>",
+        '  <arguments>main.py</arguments>',
+        "  <workingdirectory>$(& $x $Here)</workingdirectory>",
+        '  <startmode>Automatic</startmode>',
+        '  <delayedAutoStart>true</delayedAutoStart>',
+        '  <onfailure action="restart" delay="10 sec"/>',
+        '  <onfailure action="restart" delay="30 sec"/>',
+        '  <onfailure action="restart" delay="60 sec"/>',
+        '  <resetfailure>1 hour</resetfailure>',
+        "  <logpath>$(& $x (Join-Path $Here 'logs'))</logpath>",
+        '  <log mode="roll-by-size"><sizeThreshold>10240</sizeThreshold><keepFiles>3</keepFiles></log>',
+        '  <env name="PYTHONIOENCODING" value="utf-8"/>',
+        "  <env name=`"APPDATA`" value=`"$(& $x $env:APPDATA)`"/>"
+    )
+    if ($Password) {
+        $parts = $Account -split '\\', 2
+        $domain = if ($parts.Count -eq 2) { $parts[0] } else { '.' }
+        $user = $parts[-1]
+        $lines += @(
+            '  <serviceaccount>',
+            "    <domain>$(& $x $domain)</domain>",
+            "    <user>$(& $x $user)</user>",
+            "    <password>$(& $x $Password)</password>",
+            '    <allowservicelogon>true</allowservicelogon>',
+            '  </serviceaccount>'
+        )
     }
-    foreach ($name in 'python', 'python3') {
-        $cmd = Get-Command $name -ErrorAction SilentlyContinue
-        if ($cmd) { $candidates += , @($cmd.Source, @()) }
-    }
-    foreach ($c in $candidates) {
-        if (Test-PythonOk $c[0] $c[1]) { return , $c }
-    }
-    return $null
+    $lines += '</service>'
+    [IO.File]::WriteAllLines($ServiceXml, $lines)
 }
 
 # Stops a Bridge this folder started: the start-bridge.bat window (with its whole process tree, so it cannot restart
@@ -107,25 +178,7 @@ function Start-Bridge {
     Start-Process -FilePath (Join-Path $Here 'start-bridge.bat') -WorkingDirectory $Here -WindowStyle Minimized
 }
 
-# ------------------------------------------------------------------ 1. Python
-Step 'Python'
-if ((Test-Path $VenvPy) -and (Test-PythonOk $VenvPy @())) {
-    Say ("ok       .venv already has " + (& $VenvPy -c 'import sys; print(''Python %d.%d.%d'' % sys.version_info[:3])'))
-} else {
-    $py = Find-Python
-    if (-not $py) {
-        Fail 'Python 3.11 or newer is needed. Install it from https://www.python.org/downloads/ (tick "Add python.exe to PATH"), then run .\install.ps1 again.'
-    }
-    if (Test-Path (Join-Path $Here '.venv')) {
-        Fail "$Here\.venv exists but is not a working Python 3.11+ venv. Delete the .venv folder and run .\install.ps1 again."
-    }
-    $pyExe = $py[0]; $pyPre = $py[1]
-    & $pyExe @pyPre -m venv (Join-Path $Here '.venv')
-    if ($LASTEXITCODE -ne 0) { Fail 'Could not create .venv (see above).' }
-    Say ("ok       .venv created with " + (& $VenvPy -c 'import sys; print(''Python %d.%d.%d'' % sys.version_info[:3])'))
-}
-
-# ------------------------------------------------------------------ upgrade: backup + pull
+# ------------------------------------------------------------------ 1. upgrade: backup + pull
 if ($Upgrade) {
     Step 'Upgrade: backup, then git pull'
     if ((Test-Path (Join-Path $Here '.env')) -or (Test-Path (Join-Path $Here 'bridge.db'))) {
@@ -136,21 +189,20 @@ if ($Upgrade) {
     }
     & git -C $Here pull --ff-only
     if ($LASTEXITCODE -ne 0) { Fail 'git pull failed (local changes or no network). Nothing else was changed; your backup is above.' }
-    Stop-Bridge
+    Stop-Bridge  # Windows locks files in .venv while python runs
 }
 
-# ------------------------------------------------------------------ 2. requirements
-Step 'Requirements'
-$stampOk = $false
-if (-not $Upgrade) { $stampOk = ((Invoke-Helper @('stamp', $Here, 'check')) -eq 0) }
-if ($stampOk) {
-    Say 'ok       requirements.txt already installed in .venv'
-} else {
-    & $VenvPy -m pip install --disable-pip-version-check -q -r (Join-Path $Here 'requirements.txt')
-    if ($LASTEXITCODE -ne 0) { Fail 'pip could not install requirements.txt (network? see the lines above). Run .\install.ps1 again when fixed.' }
-    Invoke-Helper @('stamp', $Here, 'write') | Out-Null
-    Say 'ok       requirements.txt installed'
-}
+# ------------------------------------------------------------------ 2. uv, Python and packages
+Step 'uv'
+$Uv = Get-Uv
+Step 'Python and packages (uv sync --locked)'
+# only-managed: uv's own Python (the version in .python-version), never whatever python is on this PC.
+$env:UV_PYTHON_PREFERENCE = 'only-managed'
+Push-Location $Here
+try { & $Uv sync --locked --no-dev --quiet; $code = $LASTEXITCODE } finally { Pop-Location }
+if ($code -ne 0) { Fail 'uv sync failed (network, or uv.lock does not match pyproject.toml: see the lines above). Run .\install.ps1 again when fixed.' }
+if (-not (Test-Path $VenvPy)) { Fail 'uv sync finished but there is no .venv\Scripts\python.exe. Delete the .venv folder and run .\install.ps1 again.' }
+Say ("ok       .venv matches uv.lock (" + (Get-PythonVersion) + ")")
 
 # ------------------------------------------------------------------ 3. .env
 Step '.env'
@@ -162,28 +214,44 @@ if ((Invoke-Helper @('port', $Here)) -ne 0) { exit 2 }
 
 # ------------------------------------------------------------------ 5. autostart
 Step 'Start at login'
-$nssm = Get-Command nssm -ErrorAction SilentlyContinue
 if ($NoAutostart) {
     Say 'skipped  (-NoAutostart)'
-} elseif ($UseNssm) {
-    if (-not $nssm) { Fail 'NSSM is not installed (nssm.cc). Install it first, or run without -UseNssm for the Startup-folder shortcut.' }
-    if (-not (Test-Admin)) { Fail 'A Windows service needs an Administrator prompt: right-click PowerShell > Run as administrator, then run .\install.ps1 -UseNssm again.' }
-    if (Get-Service $ServiceName -ErrorAction SilentlyContinue) {
-        Say "ok       service $ServiceName already installed"
-    } else {
-        $logDir = Join-Path $Here 'logs'
-        New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-        & nssm install $ServiceName $VenvPy main.py | Out-Null
-        & nssm set $ServiceName AppDirectory $Here | Out-Null
-        & nssm set $ServiceName AppExit Default Restart | Out-Null
-        & nssm set $ServiceName AppExit 2 Exit | Out-Null
-        & nssm set $ServiceName AppRestartDelay 5000 | Out-Null
-        & nssm set $ServiceName AppStdout (Join-Path $logDir 'service.log') | Out-Null
-        & nssm set $ServiceName AppStderr (Join-Path $logDir 'service.log') | Out-Null
-        & nssm set $ServiceName Start SERVICE_AUTO_START | Out-Null
-        Say "ok       service $ServiceName installed (starts at boot, restarted after a crash)"
-        Say '         It runs as LocalSystem: set BRIDGE_LOG_DIR in .env to find bridge.log (README.md, "Start at login").'
+} elseif ($Service) {
+    if (-not (Test-Admin)) { Fail 'A Windows service needs an Administrator prompt: right-click PowerShell > Run as administrator, then run .\install.ps1 -Service again.' }
+    $existing = Get-CimInstance Win32_Service -Filter "Name = '$ServiceName'" -ErrorAction SilentlyContinue
+    if ($existing -and ($existing.PathName -notlike "*AmikaBridgeService.exe*")) {
+        Fail "An older $ServiceName service (NSSM) is installed. Run .\uninstall.ps1 in this Administrator prompt first, then .\install.ps1 -Service."
     }
+    if ($existing) {
+        Say "ok       service $ServiceName already installed (runs as $($existing.StartName))"
+    } else {
+        New-Item -ItemType Directory -Force -Path $Tools, (Join-Path $Here 'logs') | Out-Null
+        if (-not (Test-Path $ServiceExe)) {
+            Get-Pinned $WinSwUrl $WinSwSha256 $ServiceExe 'WinSW'
+            Say 'ok       WinSW 2.14.2 downloaded to .tools\ (SHA-256 checked)'
+        }
+        # Your own account, so the service reads the same .env, uv's Python and %APPDATA% as you do.
+        $password = $env:AMIKA_SERVICE_PASSWORD
+        if (-not $password) {
+            if ($Yes) { Fail 'The service runs as your Windows account and needs its password: run without -Yes to be asked, or set AMIKA_SERVICE_PASSWORD.' }
+            $cred = Get-Credential -UserName $ServiceUser -Message 'Your Windows password, so the Amika Bridge service can run as you (Windows stores it; Amika does not).'
+            if (-not $cred) { Fail 'No password given, so no service was installed. The Startup shortcut (run without -Service) needs none.' }
+            $ServiceUser = $cred.UserName
+            $password = $cred.GetNetworkCredential().Password
+        }
+        Write-ServiceXml $ServiceUser $password
+        try {
+            & $ServiceExe install | Out-Host
+            $code = $LASTEXITCODE
+        } finally {
+            Write-ServiceXml $ServiceUser ''  # the password leaves the file at once, success or not
+            $password = $null
+        }
+        if ($code -ne 0) { Fail "WinSW could not install the service (exit $code; wrong password, or the account may not log on as a service). Nothing else was changed." }
+        Say "ok       service $ServiceName installed as $ServiceUser (starts at boot, restarted after a crash or a stall)"
+    }
+    $lnk = Get-StartupShortcut
+    if (Test-Path $lnk) { Remove-Item -Force $lnk; Say "removed  Startup shortcut $lnk (the service starts the Bridge now)" }
 } else {
     $lnk = Get-StartupShortcut
     $target = Join-Path $Here 'start-bridge.bat'
@@ -201,7 +269,7 @@ if ($NoAutostart) {
         $s.Save()
         Say "ok       Startup shortcut written: $lnk"
     }
-    if ($nssm) { Say '         NSSM is installed: .\install.ps1 -UseNssm (as Administrator) runs the Bridge as a service instead.' }
+    Say '         Or, to start before login and restart by itself: .\install.ps1 -Service (as Administrator).'
 }
 
 # ------------------------------------------------------------------ 6. start
@@ -211,7 +279,8 @@ if (-not $NoStart) {
         Say 'ok       the Bridge is already running'
     } else {
         Start-Bridge
-        Say 'ok       Bridge started (a minimized "Amika Bridge" window)'
+        if (Get-Service $ServiceName -ErrorAction SilentlyContinue) { Say "ok       service $ServiceName started" }
+        else { Say 'ok       Bridge started (a minimized "Amika Bridge" window)' }
     }
     $wait = if ($env:AMIKA_INSTALL_WAIT) { $env:AMIKA_INSTALL_WAIT } else { '90' }  # first start compiles numpy/scipy
     if ((Invoke-Helper @('wait', $Here, $wait)) -ne 0) {

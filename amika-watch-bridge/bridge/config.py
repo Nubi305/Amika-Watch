@@ -110,6 +110,10 @@ class Settings:
     bridge_name: str = ""
     pairing_ttl_s: int = 300
     tailscale_url: str | None = None
+    # Watchdog (bridge/watchdog.py): exit when the event loop has not run for this many seconds, so start-bridge.bat,
+    # launchd, systemd or the WinSW service starts a fresh Bridge. 0 = off (the default here, for tests);
+    # load_settings defaults it to 60.
+    watchdog_stall_s: int = 0
 
     def __repr__(self) -> str:  # never print the key, even in a traceback
         return f"Settings(host={self.host!r}, port={self.port}, openamika_mode={self.openamika_mode!r}, api_key=<hidden>)"
@@ -180,6 +184,9 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         problems.append(f"TIMEZONE={tz!r} is not a known IANA time zone (e.g. America/New_York).")
 
     timeout = _int(env, "TALK_TIMEOUT_S", 10, problems)
+    watchdog_stall = _int(env, "WATCHDOG_STALL_S", 60, problems)
+    if watchdog_stall != 0 and not 10 <= watchdog_stall <= 3600:
+        problems.append("WATCHDOG_STALL_S must be 0 (off) or 10 to 3600 seconds.")
 
     digest_mode = (env.get("DIGEST_MODE") or "mock").strip().lower()
     token_key = (env.get("BRIDGE_TOKEN_KEY") or "").strip()
@@ -240,4 +247,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         bridge_name=(env.get("BRIDGE_NAME") or "").strip()[:64],
         pairing_ttl_s=pairing_ttl,
         tailscale_url=tailscale or None,
+        watchdog_stall_s=watchdog_stall,
     )

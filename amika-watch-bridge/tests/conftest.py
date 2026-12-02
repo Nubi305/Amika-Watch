@@ -35,6 +35,7 @@ def log_dir(tmp_path: Path) -> Path:
 def settings(log_dir: Path):
     # BONJOUR off: a test that runs the app's lifespan must not multicast on the build machine's network.
     return load_settings({"BRIDGE_API_KEY": API_KEY, "BRIDGE_LOG_DIR": str(log_dir), "TALK_TIMEOUT_S": "1", "BONJOUR": "off",
+                          "WATCHDOG_STALL_S": "0",  # off: a slow test must never os._exit the test run
                           "BACKUP_DIR": str(log_dir.parent / "backups")})
 
 

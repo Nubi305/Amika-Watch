@@ -2,11 +2,12 @@
 # Amika Bridge installer for a Mac (and Linux). docs/INSTALL.md walks through it.
 #
 #   ./install.sh                 install, or check an existing install (a second run changes nothing)
-#   ./install.sh --upgrade       backup first (backup.sh), git pull, reinstall the requirements, restart
+#   ./install.sh --upgrade       backup first (backup.sh), git pull, uv sync --locked, restart
 #   ./install.sh --yes           no questions (CI); --no-autostart  skip the login item; --no-start  do not start it
 #   ./install.sh --skip-checks   do not knock on OpenAmika's and Ollama's ports
 #
-# What it does: checks Python 3.11+, makes .venv, installs the pinned requirements.txt, writes .env from .env.example
+# What it does: downloads uv (a pinned release, SHA-256 checked, into .tools/), lets uv install Python and build .venv
+# exactly as uv.lock says (every package hash-checked), writes .env from .env.example
 # with a fresh random BRIDGE_API_KEY (owner-only; an existing .env or key is never overwritten), checks BRIDGE_PORT
 # is free, registers the launchd agent ~/Library/LaunchAgents/com.amika.bridge.plist (Linux: a systemd user unit),
 # starts the Bridge, reports OpenAmika and Ollama as ok / missing / not checked, and prints the pairing code.
@@ -37,16 +38,51 @@ say() { printf '%s\n' "$*"; }
 step() { printf '\n== %s\n' "$*"; }
 fail() { printf 'PROBLEM  %s\n' "$*" >&2; exit 1; }
 
-# ------------------------------------------------------------------ Python 3.11+
-find_python() {
-    for candidate in ${AMIKA_PYTHON:-} python3.13 python3.12 python3.11 python3; do
-        command -v "$candidate" >/dev/null 2>&1 || continue
-        if "$candidate" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then
-            command -v "$candidate"
-            return 0
-        fi
-    done
-    return 1
+# ------------------------------------------------------------------ uv (docs/REUSE.md section 1 item 9)
+# uv installs Python itself and builds .venv from uv.lock. Pinned to one release; each archive's SHA-256 below was
+# taken from that release and is checked before anything is unpacked. No "curl | sh".
+UV_VERSION=0.13.10
+UV_DIR="$HERE/.tools/uv-$UV_VERSION"
+UV_BASE_URL="https://github.com/astral-sh/uv/releases/download/$UV_VERSION"
+
+uv_asset() {
+    arch=$(uname -m)
+    case "$OS-$arch" in
+        Darwin-arm64|Darwin-aarch64) echo "uv-aarch64-apple-darwin.tar.gz e419bf07533bdbf48795fc793601c834dd79db57a8c49ce8e25cfe3a8639958d" ;;
+        Darwin-x86_64) echo "uv-x86_64-apple-darwin.tar.gz 153e03197588204c04fc4c81cc4bafbfa4280222a385e4ee36a87aeec0ae63b4" ;;
+        Linux-x86_64) echo "uv-x86_64-unknown-linux-gnu.tar.gz bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c" ;;
+        Linux-aarch64|Linux-arm64) echo "uv-aarch64-unknown-linux-gnu.tar.gz 14590f644805a6234ffe071154340669e38137f38e60aa9629690119704107d2" ;;
+        *) return 1 ;;
+    esac
+}
+
+sha256_of() {
+    if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -d' ' -f1
+    else sha256sum "$1" | cut -d' ' -f1; fi
+}
+
+ensure_uv() {
+    if [ -n "${AMIKA_UV:-}" ]; then UV=$AMIKA_UV; return 0; fi  # tests and CI may bring their own
+    UV="$UV_DIR/uv"
+    if [ -x "$UV" ]; then say "ok       uv $UV_VERSION already in .tools/"; return 0; fi
+    pick=$(uv_asset) || fail "No uv build for this system ($OS $(uname -m)). Install uv $UV_VERSION yourself and run: AMIKA_UV=/path/to/uv ./install.sh"
+    asset=${pick%% *} want=${pick#* }
+    tmp=$(mktemp -d)
+    curl -fsSL --proto '=https' --tlsv1.2 -o "$tmp/$asset" "$UV_BASE_URL/$asset" \
+        || { rm -rf "$tmp"; fail "Could not download uv from github.com (network?). Run ./install.sh again when online."; }
+    got=$(sha256_of "$tmp/$asset")
+    if [ "$got" != "$want" ]; then
+        rm -rf "$tmp"
+        fail "The downloaded uv does not match its pinned SHA-256 (got $got). Nothing was installed. Try again later; if it repeats, report it."
+    fi
+    tar -xzf "$tmp/$asset" -C "$tmp"
+    mkdir -p "$UV_DIR"
+    found=$(find "$tmp" -type f -name uv | head -n 1)
+    [ -n "$found" ] || { rm -rf "$tmp"; fail "The uv archive had no uv program in it."; }
+    mv "$found" "$UV"
+    chmod 755 "$UV"
+    rm -rf "$tmp"
+    say "ok       uv $UV_VERSION downloaded to .tools/ (SHA-256 checked)"
 }
 
 VENV_PY="$HERE/.venv/bin/python"
@@ -156,19 +192,7 @@ start_bridge() {
     (cd "$HERE" && nohup "$VENV_PY" main.py >> "$HERE/logs/bridge-console.log" 2>&1 &)
 }
 
-# ------------------------------------------------------------------ 1. Python
-step "Python"
-if [ -x "$VENV_PY" ] && "$VENV_PY" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then
-    say "ok       .venv already has $("$VENV_PY" -c 'import sys; print("Python %d.%d.%d" % sys.version_info[:3])')"
-else
-    PY=$(find_python) || fail "Python 3.11 or newer is needed. Mac: install it from https://www.python.org/downloads/ (or: brew install python@3.13), then run ./install.sh again."
-    say "ok       $("$PY" -c 'import sys; print("Python %d.%d.%d" % sys.version_info[:3])') at $PY"
-    [ -e "$HERE/.venv" ] && fail "$HERE/.venv exists but is not a working Python 3.11+ venv. Remove it (rm -rf .venv) and run ./install.sh again."
-    "$PY" -m venv "$HERE/.venv" || fail "Could not create .venv. Linux: install the venv package (e.g. sudo apt install python3-venv)."
-    say "ok       .venv created"
-fi
-
-# ------------------------------------------------------------------ upgrade: backup + pull
+# ------------------------------------------------------------------ 1. upgrade: backup + pull
 if [ "$UPGRADE" = 1 ]; then
     step "Upgrade: backup, then git pull"
     if [ -f "$HERE/.env" ] || [ -f "$HERE/bridge.db" ]; then
@@ -179,16 +203,16 @@ if [ "$UPGRADE" = 1 ]; then
     git -C "$HERE" pull --ff-only || fail "git pull failed (local changes or no network). Nothing else was changed; your backup is above."
 fi
 
-# ------------------------------------------------------------------ 2. requirements
-step "Requirements"
-if [ "$UPGRADE" = 0 ] && "$VENV_PY" "$HELPER" stamp "$HERE" check; then
-    say "ok       requirements.txt already installed in .venv"
-else
-    "$VENV_PY" -m pip install --disable-pip-version-check -q -r "$HERE/requirements.txt" \
-        || fail "pip could not install requirements.txt (network? see the lines above). Run ./install.sh again when fixed."
-    "$VENV_PY" "$HELPER" stamp "$HERE" write
-    say "ok       requirements.txt installed"
+# ------------------------------------------------------------------ 2. uv, Python and packages
+step "uv"
+ensure_uv
+step "Python and packages (uv sync --locked)"
+# only-managed: uv's own Python (the version in .python-version), never whatever python3 is on this machine.
+if ! (cd "$HERE" && UV_PYTHON_PREFERENCE=only-managed "$UV" sync --locked --no-dev --quiet); then
+    fail "uv sync failed (network, or uv.lock does not match pyproject.toml: see the lines above). Run ./install.sh again when fixed."
 fi
+[ -x "$VENV_PY" ] || fail "uv sync finished but there is no .venv/bin/python. Delete the .venv folder and run ./install.sh again."
+say "ok       .venv matches uv.lock ($("$VENV_PY" -c 'import sys; print("Python %d.%d.%d" % sys.version_info[:3])'))"
 
 # ------------------------------------------------------------------ 3. .env
 step ".env"

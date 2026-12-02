@@ -4,7 +4,6 @@ is tested once with pytest. Standard library only: it runs with the venv's Pytho
     python install_helper.py env      <bridge_dir>   write .env from .env.example with a fresh key (never overwrite)
     python install_helper.py port     <bridge_dir>   is BRIDGE_PORT free? (spec 17.3 wording when it is not)
     python install_helper.py checks   <bridge_dir>   OpenAmika's four services and Ollama: ok / missing / not checked
-    python install_helper.py stamp    <bridge_dir> check|write   were these exact requirements installed already?
     python install_helper.py wait     <bridge_dir> [seconds]     wait until /health answers 200
     python install_helper.py pair     <bridge_dir>   print the pairing QR (/pair.txt), else the address and the key
 
@@ -13,7 +12,6 @@ It never downloads a model and never calls anything off this PC (R-001): the che
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -29,7 +27,6 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 PLACEHOLDER_MARKERS = ("CHANGE_ME", "PASTE", "YOUR_KEY")  # same list as bridge/config.py
-STAMP_NAME = ".amika-requirements.sha256"
 DEFAULT_PORT = 8000
 EXIT_PORT_TAKEN = 3
 # A small free model to suggest when none is pulled (R-001: local Ollama only, never a paid or cloud model).
@@ -316,26 +313,6 @@ def run_checks(bridge_dir: Path, out=None, probe=tcp_open, get=http_get, which=s
     return results
 
 
-# ---------------------------------------------------------------- requirements stamp
-
-def requirements_hash(bridge_dir: Path) -> str:
-    digest = hashlib.sha256()
-    for name in ("requirements.txt",):
-        digest.update((bridge_dir / name).read_bytes().replace(b"\r\n", b"\n"))
-    return digest.hexdigest()
-
-
-def stamp(bridge_dir: Path, action: str) -> int:
-    path = bridge_dir / ".venv" / STAMP_NAME
-    if action == "write":
-        path.write_text(requirements_hash(bridge_dir) + "\n", encoding="ascii")
-        return 0
-    try:
-        return 0 if path.read_text(encoding="ascii").strip() == requirements_hash(bridge_dir) else 1
-    except OSError:
-        return 1
-
-
 # ---------------------------------------------------------------- start, pair
 
 def wait_for_health(bridge_dir: Path, seconds: float, get=http_get, sleep=time.sleep, clock=time.monotonic) -> bool:
@@ -404,8 +381,6 @@ def main(argv: list[str]) -> int:
     if command == "checks":
         run_checks(bridge_dir, skip="--skip-checks" in rest)
         return 0
-    if command == "stamp" and rest and rest[0] in ("check", "write"):
-        return stamp(bridge_dir, rest[0])
     if command == "wait":
         return 0 if wait_for_health(bridge_dir, float(rest[0]) if rest else 30.0) else 1
     if command == "pair":

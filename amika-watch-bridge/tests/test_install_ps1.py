@@ -31,39 +31,54 @@ def test_firewall_rule_is_private_only_and_needs_consent():
     assert body.index("Test-Admin") < body.index("Invoke-Expression $addCmd")
 
 
-def test_autostart_is_a_startup_shortcut_by_default_and_nssm_only_when_installed():
+def test_autostart_is_a_startup_shortcut_by_default_and_a_winsw_service_only_when_asked():
     body = code(INSTALL)
     assert "[Environment]::GetFolderPath('Startup')" in body and "'Amika Bridge.lnk'" in body
     assert "start-bridge.bat" in body
-    nssm_block = body[body.index("} elseif ($UseNssm) {"):body.index("$lnk = Get-StartupShortcut")]
-    assert "if (-not $nssm) { Fail" in nssm_block and "Test-Admin" in nssm_block
-    assert "AppExit 2 Exit" in nssm_block  # same as README: a bad .env is not restarted forever
+    service = body[body.index("} elseif ($Service) {"):body.index("$lnk = Get-StartupShortcut\n    $target")]
+    assert "if (-not (Test-Admin)) { Fail" in service
+    assert "Get-Pinned $WinSwUrl $WinSwSha256 $ServiceExe 'WinSW'" in service
+    assert "Remove-Item -Force $lnk" in service  # one autostart, not two
+    assert "nssm" not in service.lower().replace("(nssm)", "")  # NSSM is gone; only an old install is detected
 
 
-def test_install_uses_the_shared_helper_for_env_port_checks_and_pairing():
+def test_winsw_is_pinned_by_hash_and_the_service_runs_as_the_user_not_localsystem():
     body = code(INSTALL)
-    for step in ("@('env', $Here)", "@('port', $Here)", "'checks', $Here", "@('pair', $Here)", "@('stamp', $Here, 'check')"):
-        assert step in body
-    assert "if ((Invoke-Helper @('port', $Here)) -ne 0) { exit 2 }" in body
-    assert "& $VenvPy $Helper @HelperArgs | Out-Host" in body  # helper output never pollutes the return value
-    assert "3, 11" in body  # Python 3.11+
+    assert "$WinSwUrl = 'https://github.com/winsw/winsw/releases/download/v2.14.2/WinSW.NET462.exe'" in body
+    assert "$WinSwSha256 = '362b15af2f8914e56f79b47f464b3ed3b51e11c7aba13a3d33cb536e7e0cdb69'" in body
+    assert "LocalSystem" not in body and "LocalService" not in body
+    assert '[string]$ServiceUser = "$env:USERDOMAIN\\$env:USERNAME"' in body
+    assert "<allowservicelogon>true</allowservicelogon>" in body
+    # the password is in the XML only for `install`, and removed in a finally block whatever happens
+    install = body[body.index("Write-ServiceXml $ServiceUser $password"):]
+    assert install.index("& $ServiceExe install") < install.index("} finally {") < install.index("Write-ServiceXml $ServiceUser ''")
+    assert "if ($Password) {" in body  # <serviceaccount> only when a password is given
+    assert "if ($Yes) { Fail 'The service runs as your Windows account" in body  # never a silent LocalSystem fallback
+    for line in ('<onfailure action="restart" delay="10 sec"/>', "<resetfailure>1 hour</resetfailure>",
+                 '<log mode="roll-by-size">', "<startmode>Automatic</startmode>", "<arguments>main.py</arguments>"):
+        assert line in body
 
 
-def test_upgrade_backs_up_before_pulling_and_stops_on_failure():
+def test_downloads_are_hash_checked_before_use_and_never_piped_into_iex():
     body = code(INSTALL)
-    up = body[body.index("if ($Upgrade) {"):body.index("Step 'Requirements'")]
-    assert up.index("backup.bat") < up.index("pull --ff-only")
-    assert "The backup failed, so nothing was updated" in up and "git pull failed" in up
-    assert "Stop-Bridge" in up  # Windows locks files in .venv while python runs
+    pinned = body[body.index("function Get-Pinned"):body.index("function Get-Uv")]
+    assert pinned.index("Invoke-WebRequest") < pinned.index("Get-FileHash -Algorithm SHA256") < pinned.index("Move-Item")
+    assert "does not match its pinned SHA-256" in pinned
+    assert not re.search(r"\b(iex|Invoke-Expression)\b[^\n]*(irm|Invoke-RestMethod|Invoke-WebRequest|DownloadString)", body)
+    assert not re.search(r"(irm|Invoke-RestMethod|DownloadString)[^\n]*\|\s*(iex|Invoke-Expression)", body)
+    assert "$UvVersion = '0.13.10'" in body
+    assert len(re.findall(r"'uv-[\w-]+\.zip', '[0-9a-f]{64}'", body)) == 2
+    assert "$env:UV_PYTHON_PREFERENCE = 'only-managed'" in body and "& $Uv sync --locked --no-dev --quiet" in body
 
 
 def test_uninstall_removes_autostart_rules_and_keeps_data_unless_purge():
     body = code(UNINSTALL)
-    assert "Remove-Item -Force $lnk" in body and "nssm remove $ServiceName confirm" in body
+    assert "Remove-Item -Force $lnk" in body
+    assert "& $ServiceExe uninstall" in body and "nssm remove $ServiceName confirm" in body  # WinSW, or an old NSSM
     assert "Remove-NetFirewallRule -DisplayName $rule" in body
     assert "@('Amika Bridge', 'Amika Bridge mDNS')" in body
     purge = body[body.index("if ($Purge) {"):]
-    assert "'.env', 'bridge.db', 'bridge.db-wal', 'bridge.db-shm'" in purge and "'.venv', 'logs'" in purge
+    assert "'.env', 'bridge.db', 'bridge.db-wal', 'bridge.db-shm'" in purge and "'.venv', '.tools', 'logs'" in purge
     assert body.index("if ($Purge) {") > body.index("Remove-NetFirewallRule")
 
 
@@ -100,9 +115,14 @@ def test_ci_has_jobs_that_really_run_the_installers():
     for job in ("install-windows:", "install-macos:", "install-lint:"):
         assert f"\n  {job}" in ci
     windows = ci[ci.index("\n  install-windows:"):]
+    windows = windows[:windows.index("\n  install-macos:")]
     assert "runs-on: windows-latest" in windows and "install.ps1" in windows and "uninstall.ps1" in windows
+    assert "-Service -ServiceUser" in windows and "StartName" in windows and "Stop-Process -Id $before -Force" in windows
     mac = ci[ci.index("\n  install-macos:"):]
     assert "runs-on: macos-latest" in mac and "install.sh" in mac and "launchctl" in mac and "resideload.sh --dry-run" in mac
+    assert "resideload.sh --install-agent" in mac
+    for job in (windows, mac):
+        assert "uses: actions/setup-python" not in job and "AMIKA_PYTHON" not in job  # uv installs Python itself
 
 
 def test_every_failure_message_is_explained_in_install_md():
@@ -117,7 +137,33 @@ def test_every_failure_message_is_explained_in_install_md():
     for message in messages:
         head = re.sub(r"^\$\S+ ", "", message)  # "$HERE/.venv exists ..." -> ".venv exists ..."
         head = re.split(r"[.:(;,]", head.replace("./install.sh", "install.sh"))[0].strip()
-        head = re.sub(r"\$\{?\w+\}?", "", head).strip()
-        if head and head not in doc:
+        # a $Variable inside a message matches any one word in the doc ("Could not download $What" ~ "... uv ...")
+        head = re.sub(r"\s*\$\{?\w+\}?\s*$", "", head)  # a trailing variable (a path) is left out
+        parts = re.split(r"\$\{?\w+\}?", head)
+        pattern = r"\S+".join(re.escape(part) for part in parts).strip()
+        if head.strip() and not re.search(pattern.strip(), doc):
             missing.append(head)
     assert not missing, missing
+
+
+def test_install_md_does_not_recommend_altstore_which_cannot_install_watch_apps():
+    # altstoreio/AltStore#229: AltStore and SideStore cannot install an Apple Watch app. Every paragraph that names
+    # them must say so; none may tell the user to use them.
+    doc = (ROOT / "docs/INSTALL.md").read_text(encoding="utf-8")
+    paragraphs = [p for p in re.split(r"\n\s*\n", doc) if re.search(r"altstore|sidestore", p, re.I)]
+    assert paragraphs, "INSTALL.md should warn that AltStore does not work"
+    for paragraph in paragraphs:
+        assert "cannot install" in paragraph and "Watch app" in paragraph, paragraph
+        assert not re.search(r"(install|open|use)\s+(AltServer|AltStore|SideStore)\b", paragraph), paragraph
+    assert not re.search(r"^#+ .*AltStore", doc, re.M | re.I)  # no section offering it
+    assert "altstore" not in (ROOT / "resideload.sh").read_text().lower()
+
+
+def test_install_md_documents_watchbridge_as_an_untested_candidate_with_its_checklist():
+    doc = (ROOT / "docs/INSTALL.md").read_text(encoding="utf-8")
+    section = doc[doc.index("**Windows (a candidate, not tested yet): WatchBridge.**"):doc.index("## When something fails")]
+    assert "https://github.com/AdminZachary/WatchBridge" in section and "MIT, v0.1.8" in section
+    assert section.count("- [ ]") >= 7
+    for item in ("your own", "Never publish", "SmartScreen", "free Apple ID", "complication", "App Group", "One Watch"):
+        assert item in section, item
+    assert "--install-agent" in doc and "every 6 days" in doc  # the Mac path stays the supported one

@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-  Removes what install.ps1 set up on Windows: stops the Bridge, removes the Startup shortcut (or the NSSM service)
-  and the firewall rules.
+  Removes what install.ps1 set up on Windows: stops the Bridge, removes the Startup shortcut (or the WinSW service,
+  or an older NSSM one) and the firewall rules.
 
 .DESCRIPTION
   .\uninstall.ps1          keeps .env (your key), bridge.db (settings, chat history, mail tokens) and .venv
-  .\uninstall.ps1 -Purge   also deletes .env, bridge.db (and its -wal/-shm files), .venv and logs\
+  .\uninstall.ps1 -Purge   also deletes .env, bridge.db (and its -wal/-shm files), .venv, .tools and logs\
 
-  The NSSM service and the firewall rules need an Administrator prompt to remove; without one it prints the commands.
+  The service and the firewall rules need an Administrator prompt to remove; without one it prints the commands.
   Backups in BACKUP_DIR (%USERPROFILE%\AmikaBackups by default) are never touched.
 #>
 [CmdletBinding()]
@@ -19,6 +19,7 @@ $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ShortcutName = 'Amika Bridge.lnk'
 $ServiceName = 'AmikaBridge'
 $RuleNames = @('Amika Bridge', 'Amika Bridge mDNS')
+$ServiceExe = Join-Path $Here '.tools\AmikaBridgeService.exe'
 
 function Say([string]$Text) { Write-Host $Text }
 function Test-Admin {
@@ -41,14 +42,24 @@ $admin = Test-Admin
 $lnk = Join-Path ([Environment]::GetFolderPath('Startup')) $ShortcutName
 if (Test-Path $lnk) { Remove-Item -Force $lnk; Say "removed  Startup shortcut $lnk" } else { Say 'ok       no Startup shortcut' }
 
-# NSSM service
-if (Get-Service $ServiceName -ErrorAction SilentlyContinue) {
-    if ($admin -and (Get-Command nssm -ErrorAction SilentlyContinue)) {
+# The service: WinSW (install.ps1 -Service), or NSSM from an older install
+$svc = Get-CimInstance Win32_Service -Filter "Name = '$ServiceName'" -ErrorAction SilentlyContinue
+if ($svc) {
+    $winsw = ($svc.PathName -like '*AmikaBridgeService.exe*') -and (Test-Path $ServiceExe)
+    if (-not $admin) {
+        Say "not done service ${ServiceName}: run .\uninstall.ps1 again in an Administrator prompt"
+    } elseif ($winsw) {
+        & $ServiceExe stop | Out-Null
+        & $ServiceExe uninstall | Out-Null
+        Say "removed  service $ServiceName"
+    } elseif (Get-Command nssm -ErrorAction SilentlyContinue) {
         & nssm stop $ServiceName | Out-Null
         & nssm remove $ServiceName confirm | Out-Null
-        Say "removed  service $ServiceName"
+        Say "removed  service $ServiceName (NSSM)"
     } else {
-        Say "not done service ${ServiceName}: in an Administrator prompt run  nssm stop $ServiceName  then  nssm remove $ServiceName confirm"
+        Stop-Service $ServiceName -ErrorAction SilentlyContinue
+        & sc.exe delete $ServiceName | Out-Null
+        Say "removed  service $ServiceName (sc.exe delete)"
     }
 }
 
@@ -78,7 +89,7 @@ if ($Purge) {
         $path = Join-Path $Here $item
         if (Test-Path $path) { Remove-Item -Force $path; Say "deleted  $item" }
     }
-    foreach ($dir in '.venv', 'logs') {
+    foreach ($dir in '.venv', '.tools', 'logs') {
         $path = Join-Path $Here $dir
         if (Test-Path $path) { Remove-Item -Recurse -Force $path; Say "deleted  $dir\" }
     }

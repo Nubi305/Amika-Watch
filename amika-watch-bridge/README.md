@@ -251,23 +251,10 @@ crash they can hold an old write-ahead log, which SQLite would replay onto the r
 `main.py` (port check, `BRIDGE_PORT`), restarts it after a crash at most 5 times, and does not retry a configuration
 or port error (exit code 2).
 
-**Windows, before login and restarted by Windows (NSSM):** install NSSM (nssm.cc), then in an Administrator prompt:
-
-```bat
-nssm install AmikaBridge "C:\path\to\amika-watch-bridge\.venv\Scripts\python.exe" main.py
-nssm set AmikaBridge AppDirectory "C:\path\to\amika-watch-bridge"
-nssm set AmikaBridge AppExit Default Restart
-nssm set AmikaBridge AppExit 2 Exit
-nssm set AmikaBridge AppRestartDelay 5000
-nssm set AmikaBridge AppStdout "C:\path\to\amika-watch-bridge\logs\service.log"
-nssm set AmikaBridge AppStderr "C:\path\to\amika-watch-bridge\logs\service.log"
-nssm set AmikaBridge Start SERVICE_AUTO_START
-nssm start AmikaBridge
-```
-
-A service runs as LocalSystem unless you set `nssm set AmikaBridge ObjectName .\YourUser YourPassword`; as LocalSystem,
-`%APPDATA%` is the system profile's, so set `BRIDGE_LOG_DIR` in `.env` to find `bridge.log`. `AppExit 2 Exit` stops it
-from restarting on a bad `.env` or a taken port. Remove: `nssm stop AmikaBridge`, then `nssm remove AmikaBridge confirm`.
+**Windows, before login and restarted by Windows (a service):** `.\install.ps1 -Service` in an Administrator
+PowerShell (docs/INSTALL.md, "Upkeep"). It installs WinSW 2.14.2 (pinned by SHA-256) as the service `AmikaBridge`
+under your own Windows account, not LocalSystem, restarts it after a crash or a stall (10 s, 30 s, then 60 s), and
+`.\uninstall.ps1` removes it (and an older NSSM service).
 
 **Mac (launchd):** from `amika-watch-bridge/`:
 
@@ -277,8 +264,9 @@ sed -e "s|__BRIDGE_DIR__|$PWD|g" -e "s|__HOME__|$HOME|g" com.amika.bridge.plist 
 launchctl load -w ~/Library/LaunchAgents/com.amika.bridge.plist     # stop: launchctl unload -w <same path>
 ```
 
-`RunAtLoad` and `KeepAlive` are on; a crash loop is retried at most every 30 s. The Startup-folder, NSSM and launchd
-setups were written from their documentation and not run here: **not measured**.
+`RunAtLoad` and `KeepAlive` are on; a crash loop is retried at most every 30 s. The CI jobs install-windows and
+install-macos run the Startup shortcut, the WinSW service and the launchd agent on GitHub's runners; on your own
+machine: **not measured**.
 
 ## Finding the Bridge: Bonjour, port, firewall (spec 17.5, 17.3)
 

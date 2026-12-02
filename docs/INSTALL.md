@@ -8,7 +8,8 @@ What was checked: the scripts' logic is tested on Linux (`tests/test_install_*.p
 for real in a temp folder, resideload.sh against fake Xcode tools), and the CI jobs `install-windows` and
 `install-macos` run install.ps1 / install.sh for real on GitHub's clean Windows and macOS machines (start the Bridge,
 `/health` 200, 401 without the key, second run changes nothing, uninstall removes the autostart). Not measured: a
-run on your own PC or Mac, a real build and install on a real iPhone with a free Apple ID, and AltStore.
+run on your own PC or Mac, a real build and install on a real iPhone with a free Apple ID, the WinSW service under a
+real Windows account with a Microsoft-account password, the resideload agent firing after 6 days, and WatchBridge.
 
 ## The path, in steps
 
@@ -16,14 +17,17 @@ run on your own PC or Mac, a real build and install on a real iPhone with a free
    replies, `OPENAMIKA_MODE=mock`), so you can do the rest first.
 2. **Ollama** (free, optional, <https://ollama.com>) for sorting your mail. The installer only checks it and prints
    the `ollama pull` command; it never downloads a model by itself. Only free local models (no cloud models).
-3. **Python 3.11 or newer** on the machine that runs the Bridge: <https://www.python.org/downloads/> (Windows: tick
-   "Add python.exe to PATH").
+3. **Nothing to install for Python.** The installer downloads uv (<https://github.com/astral-sh/uv>, one pinned
+   release, its SHA-256 checked, into `amika-watch-bridge/.tools/`), and uv installs its own Python (the version in
+   `.python-version`, 3.12 or newer) without touching any Python you already have. You need `git` and an internet
+   connection for the first run.
 4. **Get the code:** `git clone https://github.com/Nubi305/Amika-Watch.git`, then open the `amika-watch-bridge` folder.
 5. **Install the Bridge:**
    - Windows (PowerShell in that folder): `powershell -ExecutionPolicy Bypass -File .\install.ps1`
    - Mac: `./install.sh`
 
-   It checks Python, makes `.venv`, installs the pinned requirements, writes `.env` with a fresh random key (only you
+   It gets uv, lets uv build `.venv` exactly as `uv.lock` says (every package checked against its hash), writes
+   `.env` with a fresh random key (only you
    can read it), checks the port, sets the Bridge to start when you log in, starts it, and reports what it found:
    each of OpenAmika's services (brain :5202, speech :53000, voice :8002, vision :8014) and Ollama as
    `ok`, `missing` or `not checked`.
@@ -55,25 +59,73 @@ run on your own PC or Mac, a real build and install on a real iPhone with a free
 
 | What | Windows | Mac |
 |---|---|---|
-| Update the Bridge (backup first, `git pull`, reinstall requirements, restart) | `.\install.ps1 -Upgrade` | `./install.sh --upgrade` |
+| Update the Bridge (backup first, `git pull`, `uv sync --locked`, restart) | `.\install.ps1 -Upgrade` | `./install.sh --upgrade` |
 | Check the install (a second run changes nothing) | `.\install.ps1` | `./install.sh` |
 | Back up `.env` + `bridge.db` | `backup.bat` | `./backup.sh` |
 | Stop until next login | close the minimized "Amika Bridge" window | `launchctl unload ~/Library/LaunchAgents/com.amika.bridge.plist` |
 | Remove autostart and firewall rule, keep data | `.\uninstall.ps1` | `./uninstall.sh` |
-| Remove that and `.env`, `bridge.db`, `.venv`, `logs` | `.\uninstall.ps1 -Purge` | `./uninstall.sh --purge` |
+| Remove that and `.env`, `bridge.db`, `.venv`, `.tools`, `logs` | `.\uninstall.ps1 -Purge` | `./uninstall.sh --purge` |
 
 Backups (`~/AmikaBackups`) are never deleted by the uninstallers. Options: `-Yes` / `--yes` (no questions; on Windows
 the firewall is then left alone unless `-Firewall yes`), `-NoAutostart` / `--no-autostart`, `-NoStart` /
-`--no-start`, `-SkipChecks` / `--skip-checks`. Windows service instead of the Startup shortcut (starts before login):
-install NSSM (nssm.cc) yourself, then `.\install.ps1 -UseNssm` in an Administrator PowerShell. On Linux, install.sh
-writes a systemd user unit (`amika-bridge.service`) instead of the launchd agent.
+`--no-start`, `-SkipChecks` / `--skip-checks`. On Linux, install.sh writes a systemd user unit
+(`amika-bridge.service`) instead of the launchd agent.
 
-## AltStore instead of Xcode every week
+**Windows service instead of the Startup shortcut** (starts at boot, before login, and restarts by itself):
+`.\install.ps1 -Service` in an Administrator PowerShell. It downloads WinSW 2.14.2 (`WinSW.NET462.exe`, MIT, pinned by
+its SHA-256) to `.tools\AmikaBridgeService.exe` and installs the service `AmikaBridge` **under your own Windows
+account, not LocalSystem**, so it reads the same `.env`, uv's Python and `%APPDATA%` as you. It asks for your Windows
+password once (for a Microsoft account: that account's password, not the PIN); Windows keeps it, and it is removed from
+`AmikaBridgeService.xml` right after the install. Without a prompt (scripts): `$env:AMIKA_SERVICE_PASSWORD` and
+`-ServiceUser PC\name`. The Startup shortcut is removed, so only one Bridge starts. After a crash or a stall WinSW
+restarts it after 10 s, 30 s, then every 60 s (the count resets after an hour); its own log is
+`amika-watch-bridge\logs\AmikaBridgeService.*.log`. `.\uninstall.ps1` (Administrator) removes it, and also an
+older NSSM service from before.
 
-AltStore (or SideStore) re-signs the app for you: install AltServer on the PC or Mac and AltStore on the iPhone
-(altstore.io), then open an `.ipa` of Amika in AltStore. AltServer refreshes it every 7 days while both are on the
-same Wi-Fi. It uses your free Apple ID too (same 7-day and 3-app limits). Make the `.ipa` once on the Mac (not run
-here: **not measured**):
+**Stall watchdog.** Every supervisor above restarts a Bridge that exits, but not one that hangs. The Bridge watches its
+own event loop: when it has not run for `WATCHDOG_STALL_S` seconds (default 60, `0` turns it off) it logs
+`watchdog_stall` and exits with code 3, and start-bridge.bat (retries every code but 2, five times), launchd
+(`KeepAlive`), systemd (`Restart=on-failure`) or WinSW (`onfailure`) starts a fresh one.
+
+## Re-signing every 7 days
+
+A free Apple ID's install lasts 7 days. **AltStore and SideStore do not work for Amika:** they cannot install an
+Apple Watch app (altstoreio/AltStore#229), so the Watch half would be missing. Use one of these:
+
+**Mac (the supported path): `resideload.sh` every 6 days by itself.** Once, from the repo folder:
+
+```bash
+AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.yourname ./resideload.sh --install-agent
+```
+
+It writes `~/Library/LaunchAgents/com.amika.resideload.plist` (only you can read it: your team ID and prefix live
+there, never in git) and launchd runs `./resideload.sh` every 6 days while you are logged in on the Mac. The iPhone
+must be reachable then: same Wi-Fi, "Connect via network" ticked in Xcode > Window > Devices, unlocked. A Mac that is
+asleep runs it when it wakes. Its output goes to `~/Library/Logs/AmikaResideload/resideload.log`, with the new expiry
+date; look there after the first run (**not measured**: launchd firing after 6 days on a real Mac). Stop it:
+`./resideload.sh --remove-agent`.
+
+**Windows (a candidate, not tested yet): WatchBridge.** <https://github.com/AdminZachary/WatchBridge> (MIT, v0.1.8)
+signs and installs an iPhone app *with* its Watch app from Windows with a free Apple ID. Nobody has tried it with Amika:
+treat it as untested until it passes this one-hour test on your own iPhone and Watch, with the Mac path above as the
+fallback. Its own README has the install steps.
+
+- [ ] Build the `.ipa` on the Mac with **your own** `AMIKA_BUNDLE_PREFIX` (commands below). Never publish that `.ipa`
+      or upload it anywhere.
+- [ ] Windows SmartScreen warns about WatchBridge (it is not signed): note it; continue only with the release you
+      checked on GitHub.
+- [ ] It signs with a free Apple ID (sign in with an app-specific password if it asks; note whether it does).
+- [ ] The nested Watch app and widget extension are signed too: the Watch app appears in the iPhone's Watch app >
+      Available Apps > Amika, installs, and launches on the Watch.
+- [ ] The complication shows up on a watch face.
+- [ ] The App Group is shared: Amika's pet/mood on the complication matches the iPhone app after a sync.
+- [ ] The expiry is 7 days (Settings > General > VPN & Device Management), and a re-sign a day later keeps your
+      settings and the Bridge key (same bundle IDs).
+- [ ] One Watch only: it is tested with one paired Watch.
+
+If every box is ticked, WatchBridge can re-sign from the PC; tell us so it can move out of "candidate".
+
+Make the `.ipa` once on the Mac (not run here: **not measured**):
 
 ```bash
 xcodegen
@@ -89,7 +141,7 @@ xcodebuild -exportArchive -archivePath build/Amika.xcarchive -exportPath build/i
 ```
 
 (`debugging` is Xcode 15.3+'s name for the old `development` method.) A paid Apple Developer account ($99/year)
-makes a sideload last a year instead.
+makes an install last a year instead.
 
 ## When something fails
 
@@ -99,17 +151,23 @@ Every message the scripts print starts with `PROBLEM` and says what to do; here 
 
 | Message | Fix |
 |---|---|
-| `Python 3.11 or newer is needed.` | Install Python from python.org (Windows: tick "Add python.exe to PATH"; Mac: or `brew install python@3.13`), open a new terminal, run the installer again. To pick one: `AMIKA_PYTHON=/path/to/python3.13 ./install.sh` (Windows: `$env:AMIKA_PYTHON='C:\...\python.exe'`). |
-| `.venv exists but is not a working Python 3.11+ venv.` | Delete the `.venv` folder and run the installer again (it was made by an older Python or is broken). |
-| `Could not create .venv.` | Linux: `sudo apt install python3-venv`. Otherwise read the lines above it. |
-| `pip could not install requirements.txt` | Usually no internet or a proxy. Run the installer again once online; it picks up where it stopped. |
+| `Could not download uv from github.com` / `Could not download WinSW from github.com` | No internet, or a proxy blocks github.com. Run the installer again once online. |
+| `The downloaded uv does not match its pinned SHA-256` / `The downloaded WinSW does not match its pinned SHA-256` | The file is not the release the installer was written for (a broken download, a proxy rewriting it, or tampering). Nothing was installed or run. Try again later; if it repeats, report it with the hash it printed. |
+| `The uv archive had no uv program in it` | Same as a hash mismatch that slipped by: delete `.tools` and run the installer again. |
+| `No uv build for this system` | uv publishes builds for Windows (x64, ARM64), macOS (Apple silicon, Intel) and Linux (x64, ARM64). Elsewhere, install uv 0.13.10 yourself and point the installer at it: `AMIKA_UV=/path/to/uv ./install.sh` (Windows: `$env:AMIKA_UV='C:\...\uv.exe'`). |
+| `uv sync failed` | Usually no internet (uv downloads Python and the packages the first time). If it says the lockfile needs updating, `pyproject.toml` and `uv.lock` disagree in your clone: `git status`, `git checkout -- pyproject.toml uv.lock`, run again. |
+| `uv sync finished but there is no .venv` | Delete the `.venv` folder (an old one made by `python -m venv`) and run the installer again. |
 | `Could not write .env` / `No .env.example in ...` | Run the script from inside `amika-watch-bridge` of a full clone; check you can write to that folder. |
 | `Port 8000 in use by X, change BRIDGE_PORT in .env` | Stop X, or put another port in `.env` (`BRIDGE_PORT=8010`) and the same port in the iPhone's Settings, then run the installer again. |
 | `The Bridge did not answer on /health.` | Its own message says why: Windows, the minimized "Amika Bridge" window (or `%APPDATA%\AmikaBridge\logs\bridge.log`); Mac, `~/Library/Logs/AmikaBridge/launchd.log`; Linux, `journalctl --user -u amika-bridge`. A bad `.env` lists every problem at once. |
 | `The backup failed, so nothing was updated.` | `--upgrade` / `-Upgrade` backs up before `git pull`. Fix what backup.sh / backup.bat said (disk full, `BACKUP_DIR` not writable), then upgrade again. |
 | `git pull failed` | Local changes in the clone (`git status`; keep `.env`, it is not tracked) or no network. Nothing else was changed. |
 | `The folder path contains a pipe or an ampersand character` | Mac/Linux only: move the clone to a folder whose path has neither. |
-| `NSSM is not installed` / `A Windows service needs an Administrator prompt` | Only with `-UseNssm`. Install NSSM, open PowerShell with "Run as administrator", or drop `-UseNssm` for the Startup shortcut. |
+| `A Windows service needs an Administrator prompt` | Only with `-Service`: open PowerShell with "Run as administrator", or drop `-Service` for the Startup shortcut. |
+| `An older AmikaBridge service (NSSM) is installed` | Run `.\uninstall.ps1` in the Administrator prompt (it removes the NSSM service), then `.\install.ps1 -Service`. |
+| `The service runs as your Windows account and needs its password` | `-Service -Yes` cannot ask: drop `-Yes`, or set `$env:AMIKA_SERVICE_PASSWORD` for that one run. |
+| `No password given, so no service was installed` | You closed the password box. Run again and type your Windows password, or use the Startup shortcut (no `-Service`). |
+| `WinSW could not install the service` | Usually a wrong password (a Microsoft account wants its account password, not the PIN). Nothing else changed; run again. |
 | `not set  adding a firewall rule needs an Administrator prompt` | Run the two `New-NetFirewallRule` lines it printed in an Administrator PowerShell. |
 | `not set  no systemd user session here` | Linux without systemd: start it yourself (`.venv/bin/python main.py`); the installer started it this time. |
 | Windows: "running scripts is disabled on this system" | Use `powershell -ExecutionPolicy Bypass -File .\install.ps1` (applies to that one run only). |
@@ -132,4 +190,5 @@ Every message the scripts print starts with `PROBLEM` and says what to do; here 
 | xcodebuild: "No Account for Team" / "No profiles for ..." | Sign in to your Apple ID in Xcode > Settings > Accounts, then run again (`-allowProvisioningUpdates` makes the profile). |
 | xcodebuild: "maximum App ID limit" or "3 apps" | A free Apple ID may register 10 App IDs per 7 days and have 3 sideloaded apps at once. Keep the same prefix; remove other sideloaded apps; or wait. |
 | devicectl install fails, or the app will not open: "Untrusted Developer" | iPhone: Settings > General > VPN & Device Management > your Apple ID > Trust. |
+| `launchctl could not load` | `--install-agent` only: `launchctl list | grep amika` and `plutil -lint ~/Library/LaunchAgents/com.amika.resideload.plist`; remove it with `--remove-agent` and install again. |
 | `iPhone app expiry: could not read the profile` | The app is installed; only the date could not be read. Xcode > Window > Devices and Simulators shows it. |

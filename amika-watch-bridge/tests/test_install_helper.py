@@ -1,4 +1,4 @@
-"""install_helper.py: the steps install.sh and install.ps1 share (.env, port, checks, stamp, pairing). No network:
+"""install_helper.py: the steps install.sh and install.ps1 share (.env, port, checks, pairing). No network:
 every service it would knock on is faked, except the port tests, which bind real sockets on 127.0.0.1."""
 import io
 import json
@@ -242,23 +242,7 @@ def test_tcp_open_against_a_real_listener_and_a_closed_port():
     assert h.tcp_open("http://:99999") is None
 
 
-# ---------------------------------------------------------------- stamp, wait, pair
-
-def test_stamp_matches_only_the_same_requirements(bridge):
-    (bridge / ".venv").mkdir()
-    assert h.stamp(bridge, "check") == 1
-    h.stamp(bridge, "write")
-    assert h.stamp(bridge, "check") == 0
-    (bridge / "requirements.txt").write_text("fastapi==2\n")
-    assert h.stamp(bridge, "check") == 1
-
-
-def test_stamp_ignores_windows_line_ends(bridge):
-    (bridge / ".venv").mkdir()
-    h.stamp(bridge, "write")
-    (bridge / "requirements.txt").write_bytes(b"fastapi==1\r\n")
-    assert h.stamp(bridge, "check") == 0
-
+# ---------------------------------------------------------------- wait, pair
 
 def test_wait_for_health_polls_until_the_bridge_answers(bridge):
     answers = iter([(0, b""), (0, b""), (200, b'{"version": "1", "openamika": "mock"}')])
@@ -300,9 +284,7 @@ def test_main_dispatch(bridge, capsys):
     assert h.main([]) == 1
     assert h.main(["nope", str(bridge)]) == 1
     assert h.main(["env", str(bridge)]) == 0
-    (bridge / ".venv").mkdir()
-    assert h.main(["stamp", str(bridge), "write"]) == 0
-    assert h.main(["stamp", str(bridge), "check"]) == 0
+    assert h.main(["stamp", str(bridge), "check"]) == 1  # gone: uv sync --locked decides what is installed
     assert h.main(["checks", str(bridge), "--skip-checks"]) == 0
     assert "not checked" in capsys.readouterr().out
 
