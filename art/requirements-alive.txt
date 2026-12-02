@@ -1,0 +1,20 @@
+# Pinned for art/pose.py, art/layers.py and their stand-in test (D-016).
+# torch/torchvision: CPU wheels from https://download.pytorch.org/whl/cpu in CI; on a GPU PC
+# install the CUDA build of the same versions first (https://pytorch.org/get-started/locally/).
+torch==2.15.0
+torchvision==0.29.2
+numpy==2.5.5
+pillow==13.0.0
+opencv-python-headless==5.1.0.95
+huggingface-hub==2.5.0
+safetensors==0.8.0
+matplotlib==3.11.2   # imported by tha3's editor module
+pytest==9.1.1
+# layers.py only (SDXL inpainting + IP-Adapter):
+diffusers==0.43.0
+transformers==5.25.0
+accelerate==1.16.0
+tokenizers==0.23.3
+# Install these two with --no-deps: tha3 declares wxpython (its GUI demo, not used here),
+# and anime-face-detector's own deps are listed above.
+#   pip install --no-deps tha3==0.1.9 anime-face-detector==0.1.0

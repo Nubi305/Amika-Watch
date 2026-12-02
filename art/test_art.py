@@ -34,6 +34,7 @@ def test_reference_is_required(capsys):
 
 
 def test_dry_run_prints_defaults_and_loads_nothing(ref, capsys):
+    before = {m for m in ("torch", "diffusers") if m in sys.modules}
     assert generate.main(["--reference", str(ref), "--dry-run"]) == 0
     s = json.loads(capsys.readouterr().out)
     assert s["base_model"] == "cagliostrolab/animagine-xl-4.0"
@@ -42,7 +43,7 @@ def test_dry_run_prints_defaults_and_loads_nothing(ref, capsys):
     assert s["seed"] == generate.DEFAULT_SEED
     assert (s["width"], s["height"]) == (832, 832)
     assert "masterpiece" in s["prompt"] and "nsfw" in s["negative"]
-    assert "torch" not in sys.modules and "diffusers" not in sys.modules
+    assert {m for m in ("torch", "diffusers") if m in sys.modules} == before
 
 
 def test_prompt_and_negative_override(ref, capsys):

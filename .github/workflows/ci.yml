@@ -23,7 +23,26 @@ jobs:
       - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main --cov-fail-under=80
       - run: python3 .github/scripts/lint_plists.py
       - name: "Art tests (no models; torch and diffusers are stubbed)"
-        run: pip install pillow==13.0.0 pytest==9.1.1 && python -m pytest art -q
+        run: pip install pillow==13.0.0 numpy==2.5.5 pytest==9.1.1 && python -m pytest art -q
+
+  art-alive:
+    # D-016: pose the CC BY-NC stand-in (tha3's lambda_00.png) with the real THA3 weights on CPU.
+    # No image is written to the repository; outputs go to pytest's tmp dir.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-alive-${{ hashFiles('art/pose.py', 'art/alive.py') }}
+      - run: pip install torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
+      - run: grep -vE '^(torch|torchvision|diffusers|transformers|accelerate|tokenizers)==' art/requirements-alive.txt | pip install -r /dev/stdin
+      - run: pip install --no-deps tha3==0.1.9 anime-face-detector==0.1.0
+      - run: ALIVE_MODELS=1 python -m pytest art -q
 
   apple:
     runs-on: macos-26
