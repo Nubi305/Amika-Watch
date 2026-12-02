@@ -285,8 +285,9 @@ class Scheduler:
                 text = builtin.cron_from()
                 Cron.parse(text)
                 return text
-            except Exception:
-                pass
+            except Exception as exc:  # a feature's bad schedule: the stored cron is used, and the log says why
+                log_event(self.ctx.logger, "built-in cron_from failed", logging.WARNING, event="scheduled_task",
+                          task_id=builtin.id, error_kind=type(exc).__name__)
         return row["cron"]
 
     def cron_for(self, row: sqlite3.Row, builtin: Optional[BuiltinTask]) -> Cron:
