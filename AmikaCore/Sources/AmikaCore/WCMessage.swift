@@ -497,3 +497,79 @@ struct Reader {
 func += (lhs: inout [String: Any], rhs: [String: Any]) {
     lhs.merge(rhs) { _, new in new }
 }
+
+// MARK: - hourly (docs/HOURLY.md), appended by the hourly piece
+// Not WCMessage cases, so the switches above stay as they are while other pieces add cases: these travel as
+// `transferFile` metadata (hourly_clip) and as `sendMessage` / `transferUserInfo` dictionaries (watch_state), and the
+// receiving delegate tries `HourlyClipMeta(dictionary:)` / `WatchStateReport(dictionary:)` when WCMessage says `.unknown`.
+
+/// Metadata of an hourly voice clip sent iPhone -> Watch with `transferFile`.
+public struct HourlyClipMeta: Sendable, Equatable {
+    public static let type = "hourly_clip"
+    public var id: String
+    public var timestamp: TimeInterval
+    /// The top of the hour the clip is for (seconds since 1970): an instant, so a zone change never mismatches it.
+    public var hourStart: TimeInterval
+    public var fileName: String
+    /// The spoken line (the summary only, never message bodies). Also the notification body.
+    public var text: String
+    public var durationMs: Int
+    public var voice: String  // "amika" | "tone"
+    public var digestId: String
+
+    public init(id: String, timestamp: TimeInterval, hourStart: TimeInterval, fileName: String, text: String, durationMs: Int,
+                voice: String, digestId: String) {
+        self.id = id
+        self.timestamp = timestamp
+        self.hourStart = hourStart
+        self.fileName = fileName
+        self.text = text
+        self.durationMs = durationMs
+        self.voice = voice
+        self.digestId = digestId
+    }
+
+    public func dictionary() -> [String: Any] {
+        ["type": Self.type, "protocol_version": wcProtocolVersion, "id": id, "timestamp": timestamp, "hour_start": hourStart,
+         "file_name": fileName, "text": text, "duration_ms": durationMs, "voice": voice, "digest_id": digestId]
+    }
+
+    public init?(dictionary d: [String: Any]) {
+        let r = Reader(d)
+        guard r.string("type") == Self.type, let hour = r.double("hour_start"), let name = r.string("file_name"),
+              HourlyRuntime.fireDate(fromName: name) != nil, !name.contains("/") else { return nil }
+        self.init(id: r.string("id") ?? "", timestamp: r.double("timestamp") ?? 0, hourStart: hour, fileName: name,
+                  text: r.string("text") ?? "", durationMs: r.int("duration_ms") ?? 0, voice: r.string("voice") ?? "tone",
+                  digestId: r.string("digest_id") ?? "")
+    }
+}
+
+/// Watch -> iPhone: charging is the only public sign the Watch is off the wrist (docs/HOURLY.md 1d).
+public struct WatchStateReport: Sendable, Equatable {
+    public static let type = "watch_state"
+    public var id: String
+    public var timestamp: TimeInterval
+    public var charging: Bool
+    public var batteryLevel: Double?  // 0...1, nil when unknown
+
+    public init(id: String, timestamp: TimeInterval, charging: Bool, batteryLevel: Double?) {
+        self.id = id
+        self.timestamp = timestamp
+        self.charging = charging
+        self.batteryLevel = batteryLevel
+    }
+
+    public func dictionary() -> [String: Any] {
+        var d: [String: Any] = ["type": Self.type, "protocol_version": wcProtocolVersion, "id": id, "timestamp": timestamp,
+                                "charging": charging]
+        if let batteryLevel { d["battery_level"] = batteryLevel }
+        return d
+    }
+
+    public init?(dictionary d: [String: Any]) {
+        let r = Reader(d)
+        guard r.string("type") == Self.type, let charging = r.bool("charging") else { return nil }
+        self.init(id: r.string("id") ?? "", timestamp: r.double("timestamp") ?? 0, charging: charging,
+                  batteryLevel: r.double("battery_level"))
+    }
+}

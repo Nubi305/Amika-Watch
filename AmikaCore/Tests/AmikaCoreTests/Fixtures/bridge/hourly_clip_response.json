@@ -1,0 +1,10 @@
+{
+  "audio_base64": "UklGRqRwAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YYBwAAAAAAUA",
+  "audio_format": "wav_pcm16_24k_mono",
+  "duration_ms": 600,
+  "error": "tts_unavailable",
+  "hour": "2026-12-01T15:00:00-05:00",
+  "sample_rate": 24000,
+  "truncated": false,
+  "voice": "tone"
+}

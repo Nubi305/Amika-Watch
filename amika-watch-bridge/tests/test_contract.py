@@ -95,3 +95,17 @@ def test_request_fixtures_are_what_the_bridge_accepts(name):
     model, example = REQUESTS[name]
     assert model.model_validate(example).model_dump() == example
     check(name, example)
+
+
+# --- hourly clip (docs/HOURLY.md), appended by the hourly piece ---
+HOURLY_CLIP_REQUEST = {"text": "It's 3pm. You have 2 that need you: Sarah about dinner, Mike about code.",
+                       "hour": "2026-12-01T15:00:00-05:00"}
+
+
+def test_hourly_clip_fixtures(client, auth):
+    from bridge.hourly_voice import HourlyClipRequest
+
+    assert HourlyClipRequest.model_validate(HOURLY_CLIP_REQUEST).model_dump() == HOURLY_CLIP_REQUEST
+    check("hourly_clip_request.json", HOURLY_CLIP_REQUEST)
+    response = client.post("/hourly/clip", json=HOURLY_CLIP_REQUEST, headers=auth).json()
+    check("hourly_clip_response.json", normalize("hourly_clip", response))
