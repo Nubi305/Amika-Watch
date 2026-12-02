@@ -13,3 +13,8 @@ User, 2026-12-02: 'I have a Mac laptop' and, asked which computer runs OpenAmika
 Study 2026-12-02 (docs/OPENAMIKA_ON_MAC.md): OpenAmika eaf2a641 has Apple Silicon paths, 205/209 pins have macOS 14 arm64 wheels, no CUDA-only code; macOS untested by its authors. Persona needs a 26B+ model (~30 GB total), so real OpenAmika needs 32 GB+. Default Mac route B-hybrid: OpenAmika's voice server (her exact voice) + amika-brain on Ollama (session mac-brain), installed by setup-mac.sh (session mac-setup). OpenAmika's default LLM route is OpenRouter (paid): never use it (R-001). Mac setup bug: setup_core.py leaves speech/embedder on cuda for device mac.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## F-setup-03 Sandbox cannot reach the Ollama registry
+From the Linux sandbox, `registry.ollama.ai` returned 403 Forbidden (agent proxy: no rule or network setting allows this host), and api.github.com for the Ollama release returned 403. Ollama model tags (gemma3:4b, qwen3:8b, gemma3:12b) and sizes are therefore unverified. Hugging Face and PyPI are reachable from the sandbox.
+
+<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L159 tool","984b05f9:L656 tool"],"by":["claude-code"]} -->

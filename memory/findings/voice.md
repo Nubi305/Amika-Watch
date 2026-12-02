@@ -18,3 +18,18 @@ voice-b commit 243cb9f replaced PhoneVoice (AmikaPhone/Services/PhoneAlwaysListe
 Run 46971494324 (macos-15-intel, i7-8700B 4 cores, 14 GB, stand-in voice model). Genie on CPU: RTF mean 1.86 Japanese, 2.45 English (1.5 to 3.8), first sound 2 to 24 s, load 36 to 81 s, peak 5.3 to 5.5 GB. Kokoro fp32: RTF 0.74, first sound 1.4 s, 0.5 GB. Kokoro int8: RTF 1.76 (slower than fp32). Decision D-69: live replies on Intel use Kokoro fp32; her own voice for lines made ahead. The user's 6-core Mac: not measured.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
+On the Linux build machine (4 cores), Kokoro-82M through ONNX Runtime 1.23.2 with no PyTorch made speech in 0.21-0.24 of its length, and whisper heard it back word for word. The voice is the stock af_heart, not her own. Not measured on the user's Mac.
+
+<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L754 tool","984b05f9:L863 agent"],"by":["claude-code"]} -->
+
+## F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
+Stand-in talk loop after the move: 7 of 7 (its own models, L500). Against amika-brain with the stand-in's small test model: the first small.en run failed the barge-in check; with base.en it passed 6 of 6. small.en writes "goodnight" as one word, which the spelling score marks as a miss (5 of 6). Models: hexgrad/Kokoro-82M for the voice, Qwen2.5-0.5B-Instruct for the mind.
+
+<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L452 agent","984b05f9:L457 tool","984b05f9:L469 agent","984b05f9:L500 tool"],"by":["claude-code"]} -->
+
+## F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
+docs/PERF.md. Simulated with assumed delays (fake OpenAmika: brain 700 ms first sentence +450/sentence, TTS 120 ms + RTF 0.15, 3x2 s reply; WatchConnectivity 60 ms, 120 KB/s). /audio p50 3.6-4.6 s for 1-15 s utterances, 63-79% = waiting for whole reply + all TTS: misses spec 16.4's 2.5 s. Sentence-first lab prototype: 1.78/1.90/2.37/2.70 s (meets 2.5 s up to 10 s). Raw 48 KB/s mic PCM needs WatchConnectivity faster than that (not measured). Relay fixes D-20. CI job 'latency' gates p50 vs perf/budget.json (+10% +150 ms).
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
