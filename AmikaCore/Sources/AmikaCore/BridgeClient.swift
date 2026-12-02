@@ -259,6 +259,41 @@ public final class BridgeClient: Sendable {
         return try Self.decode(DiagnosticsList.self, response.body)
     }
 
+    /// The Live2D switch (D-28): which of OpenAmika's models the Bridge can serve (GET /live2d/models).
+    public func live2dModels() async throws -> Live2DModelsResponse {
+        let response = try await send("GET", "live2d/models")
+        try Self.check(response, allow: [200])
+        return try Self.decode(Live2DModelsResponse.self, response.body)
+    }
+
+    /// One Live2D file for the web view, by a path `Live2DScheme.bridgePath(for:)` accepted. Any status comes back
+    /// as is (the web runtime handles a 404); only paths under /live2d/ are sent.
+    public func live2dFile(_ bridgePath: String) async throws -> HTTPResponse {
+        guard bridgePath.hasPrefix("/live2d/") else { throw BridgeError.invalidResponse }
+        return try await send("GET", String(bridgePath.dropFirst()), timeout: 30)
+    }
+
+    /// Amika's art from the PC (docs/ALIVE.md): the pack's index, or nil when the PC has none (404 `no_art_pack`:
+    /// the apps keep what they have, else the drawn face). Checked whole by ArtPackIndex.decode.
+    public func artIndex() async throws -> ArtPackIndex? {
+        let response = try await send("GET", "art/manifest")
+        if response.status == 404 { return nil }
+        try Self.check(response, allow: [200])
+        do {
+            return try ArtPackIndex.decode(response.body)
+        } catch {
+            throw BridgeError.invalidResponse
+        }
+    }
+
+    /// One file of the pack. Only names the index allows are asked for; the caller checks the hash (ArtPackStore.stage).
+    public func artFile(target: String, name: String) async throws -> Data {
+        guard ArtPackIndex.knownTargets.contains(target), ArtPackIndex.isSafeName(name) else { throw BridgeError.invalidResponse }
+        let response = try await send("GET", "art/file/\(target)/\(name)", timeout: 60)
+        try Self.check(response, allow: [200])
+        return response.body
+    }
+
     // MARK: - plumbing
 
     private func send(_ method: String, _ path: String, headers: [String: String] = [:], body: Data? = nil,
@@ -469,6 +504,44 @@ extension BridgeClient {
         let response = try await send("POST", "hourly/clip", body: try Self.encode(request))
         try Self.check(response, allow: [200])
         return try Self.decode(HourlyClipResponse.self, response.body)
+    }
+}
+
+// MARK: - Our Story journal (docs/STORY.md), appended by the story piece
+
+extension BridgeClient {
+    /// The last `days` local dates' entries, newest first (GET /journal?days=).
+    public func journal(days: Int = 30) async throws -> JournalList {
+        let response = try await send("GET", "journal?days=\(days)")
+        try Self.check(response, allow: [200])
+        return try Self.decode(JournalList.self, response.body)
+    }
+
+    /// Writes today's entry now, or returns it when it exists (`created == false`).
+    public func runJournal() async throws -> JournalRunResponse {
+        let response = try await send("POST", "journal/run")
+        try Self.check(response, allow: [200, 202])
+        return try Self.decode(JournalRunResponse.self, response.body)
+    }
+
+    public func journalSettings() async throws -> JournalSettings {
+        let response = try await send("GET", "journal/settings")
+        try Self.check(response, allow: [200])
+        return try Self.decode(JournalSettings.self, response.body)
+    }
+
+    public func updateJournalSettings(_ settings: JournalSettings) async throws -> JournalSettings {
+        let response = try await send("POST", "journal/settings", body: try Self.encode(settings))
+        try Self.check(response, allow: [200])
+        return try Self.decode(JournalSettings.self, response.body)
+    }
+
+    /// The day's postcard PNG, or nil when there is none (yet). Kept in memory by the app, never in Photos.
+    public func journalPostcard(date: String) async throws -> Data? {
+        let response = try await send("GET", "journal/\(QueryValue.encode(date))/postcard")
+        if response.status == 404 { return nil }
+        try Self.check(response, allow: [200])
+        return response.body.starts(with: [0x89, 0x50, 0x4E, 0x47]) ? response.body : nil
     }
 }
 
@@ -720,5 +793,35 @@ final class StreamReceiver: NSObject, URLSessionDataDelegate, @unchecked Sendabl
         takeHead()?.resume(throwing: error ?? BridgeError.invalidResponse)
         lock.withLock { body }?.finish(throwing: error)
         session.finishTasksAndInvalidate()
+    }
+}
+
+// MARK: - her knowledge of your day (docs/CONTEXT.md)
+
+extension BridgeClient {
+    /// The next 1-3 events. A 409 (`bridgeHasCalendarOff`) is returned, not thrown: POST /settings again.
+    public func sendCalendarContext(_ request: CalendarContextRequest) async throws -> CalendarContextResponse {
+        let response = try await send("POST", "calendar-context", body: try Self.encode(request))
+        try Self.check(response, allow: [200, 409])
+        return try Self.decode(CalendarContextResponse.self, response.body)
+    }
+
+    /// The location, already rounded by `WeatherLocationRequest`. A 409 (`bridgeHasWeatherOff`) is returned, not thrown.
+    public func sendWeatherLocation(_ request: WeatherLocationRequest) async throws -> WeatherLocationResponse {
+        let response = try await send("POST", "weather-location", body: try Self.encode(request))
+        try Self.check(response, allow: [200, 409])
+        return try Self.decode(WeatherLocationResponse.self, response.body)
+    }
+
+    public func weather() async throws -> WeatherResponse {
+        let response = try await send("GET", "weather")
+        try Self.check(response, allow: [200])
+        return try Self.decode(WeatherResponse.self, response.body)
+    }
+
+    public func homeStatus() async throws -> HomeStatus {
+        let response = try await send("GET", "home")
+        try Self.check(response, allow: [200])
+        return try Self.decode(HomeStatus.self, response.body)
     }
 }

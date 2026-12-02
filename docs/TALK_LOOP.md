@@ -39,7 +39,11 @@ packages are pinned in `testkit/requirements.txt`. Everything runs on CPU.
   line (word error rate under 20%), the reply must be non-empty and in persona (no "as an AI", no model names, no
   emoji, short enough to say), the audio must be real speech (not silence, not clipped) and, run back through speech
   to text, match the reply text (WER under 30%).
-- **(b) memory:** five spoken turns: "My name is Sam." ... "What's my name?" must contain "Sam".
+- **(b) memory:** five spoken turns: "My name is Sam." ... "What's my name?" must contain "Sam", and she must not
+  give her own name as his ("Your name is Amika").
+- **(b) on any runner** (stand-in only, last in the file): the same memory conversation goes straight to her brain,
+  with the context line the Bridge sends, in six shapes of the transcripts (other punctuation, "Amica" for "Amika":
+  each one a transcript (b) accepts) and she has to give the name in every one. See "Her name and yours" below.
 - **(c) timing:** every turn's Server-Timing has stt, brain and tts; the mean of each and the whole turn are in the
   scorecard. Speed is judged only against a generous ceiling (`TALK_LOOP_CEILING_S`, default 45 s per turn).
 - **(d) barge-in:** the user speaks again while the first reply is still being made, and the app gives up on the first
@@ -193,6 +197,28 @@ gh api -X POST repos/nubi305/amika-watch/actions/workflows/talkloop.yml/dispatch
 The nightly schedule runs the workflow as it is on the default branch. The model caches fall back (`restore-keys`)
 to an older cache of the same kind, or to the base branch's, so a branch run does not download everything again.
 `.github/scripts/test_talkloop_workflow.py` checks these triggers.
+
+## Her name and yours (why (b) failed one run in three)
+
+On the lead branch (b) failed in 3 of 8 runs of the same code with "Your name is Amika. How can I help you today?"
+(first: run 46923076146). What was found (2026-12-02):
+
+- The Bridge sends her brain the same thing on the talk-loop branch and on the lead: every prompt of a whole loop was
+  dumped on both and they are identical (the context is only time, timezone and "he is talking to you through his
+  Apple Watch"; nothing from moments, alerts or the scheduler reached her brain). Without the context line the
+  stand-in confused the names more often, not less.
+- The three failing runs were the three on a slower kind of runner (speech to text 690-785 ms a turn; 350-550 ms in
+  every passing run). The runner's CPU is not in the logs: not measured which.
+- The stand-in's 0.5B brain was on a coin-flip: after "Your name is" its scores for "Sam" and "Am(ika)" were 17.33
+  and 16.93. One full stop in a transcript ("My name is Sam." for "My name is Sam", the same words to the word error
+  rate) was enough to get "Your name is Amika." here. What the failing runners heard was not in their logs, so that
+  their transcripts differed in this way is inferred, not measured.
+
+So it was the stand-in, not the Bridge. Its persona now says whose name is whose ("Amika is your name, not the
+user's: the user's name is the one they told you."; scores 17.91 and 16.72 on the same prompt), (b) also refuses
+"Your name is Amika", the punctuation shapes are checked on every run so a coin-flip brain fails everywhere instead
+of on some runners, and the scorecard lists what she heard and what she said for each turn, so a wrong answer shows
+what her brain was given.
 
 ## Limits of the stand-in
 

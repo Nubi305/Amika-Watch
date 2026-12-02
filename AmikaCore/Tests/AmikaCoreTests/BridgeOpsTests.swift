@@ -125,7 +125,7 @@ struct BridgeOpsClientTests {
         let request = try #require(transport.sent.first)
         #expect(request.method == "POST" && request.url.path == "/settings" && request.headers["X-API-Key"] == "KEY")
         let body = try jsonObject(try #require(request.body))
-        #expect(body["health_context_enabled"] as? Bool == true && body.count == 21 + AmikaSettings.momentKeys.count)  // 17 + the 4 Always Listening keys (D-007) + Moments
+        #expect(body["health_context_enabled"] as? Bool == true && body.count == 21 + AmikaSettings.momentKeys.count + 3)  // 17 + the 4 Always Listening keys (D-007) + Moments + 3 day-context switches (docs/CONTEXT.md)
     }
 
     @Test func readsSettingsBack() async throws {

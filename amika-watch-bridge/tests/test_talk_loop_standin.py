@@ -353,6 +353,51 @@ def test_scorecard_writes_json_and_markdown(tmp_path, monkeypatch):
     assert "| barge | - | - | - | 9000 | - | - |" in md and "| b | FAIL |" in md
 
 
+def test_scorecard_shows_what_she_heard_and_said(tmp_path, monkeypatch):
+    monkeypatch.setenv("TALK_LOOP_SCORECARD", str(tmp_path / "card.json"))
+    card = talkloop.Scorecard()
+    card.turn("ask_name", total_ms=3000, heard="What's my name?", said="Your name is Sam.")
+    card.turn("shape_1", heard="My name is Sam. / What's my | name?", said="Your name\nis Sam.")
+    md = card.write().with_suffix(".md").read_text()
+    assert "| ask_name | What's my name? | Your name is Sam. |" in md
+    assert "| shape_1 | My name is Sam. / What's my / name? | Your name is Sam. |" in md  # one table row each
+    assert "| shape_1 | - |" not in md  # no timing row for a turn that was not timed
+
+
+def test_the_name_check_wants_his_name_and_never_hers_for_him():
+    assert talkloop.name_problems("Your name is Sam. How can I help you today?") == []
+    assert talkloop.name_problems("You're Sam, and I'm Amika!") == []
+    assert talkloop.name_problems("My name is Amika, and yours is Sam.") == []
+    assert talkloop.name_problems("Your name is Amika. How can I help you today?") == [
+        "does not say Sam", "calls the user Amika (her own name)"]  # the lead's failing answer (run 46923076146)
+    assert talkloop.name_problems("Sam? No, you are Amica.") == ["calls the user Amica (her own name)"]
+    assert talkloop.name_problems("I don't know your name yet.") == ["does not say Sam"]
+    assert talkloop.name_problems("Samantha, right?") == ["does not say Sam"]
+
+
+def test_memory_shapes_are_transcripts_the_loop_accepts_and_differ_only_in_punctuation_and_her_spelling():
+    from openamika_standin.__main__ import LINES
+    from test_talk_loop_live import USER_WER_MAX
+
+    shapes = talkloop.memory_variants(LINES)
+    assert shapes[0] == LINES and len({tuple(s.items()) for s in shapes}) == len(shapes) >= 6
+    assert shapes[1]["greeting"] == "Hi, Amica. What time is it? And do I have any messages?"  # as base.en wrote it
+    assert (shapes[1]["name"], shapes[2]["name"]) == ("My name is Sam", "My name is Sam.")  # the full stop that flipped it
+    for shape in shapes:
+        assert set(shape) == set(LINES)
+        for name in talkloop.MEMORY_ORDER:
+            assert talkloop.wer(LINES[name], shape[name]) < USER_WER_MAX, shape[name]  # (b) would take this transcript
+            # the same words: only punctuation and "Amica" for "Amika"
+            assert [w.replace("amica", "amika") for w in talkloop.words(shape[name])] == talkloop.words(LINES[name])
+        assert all(shape[name] == LINES[name] for name in ("hobby", "color", "weather"))
+
+
+def test_the_stand_in_persona_says_whose_name_is_whose():
+    from openamika_standin.models import PERSONA
+
+    assert "Amika is your name, not the user's" in PERSONA and "the one they told you" in PERSONA
+
+
 def test_lines_must_exist_outside_stand_in_mode(tmp_path, monkeypatch):
     monkeypatch.setenv("TALK_LOOP", "openamika")
     monkeypatch.setenv("TALK_LOOP_LINES", str(tmp_path))

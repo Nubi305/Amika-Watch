@@ -30,6 +30,7 @@ CHECKS = (
     "battery_watch", "battery_phone", "battery_watch_extra_4h", "battery_phone_extra_4h", "battery_watch_8h",
     "wake_word_test", "wake_false", "mcp_read",
     "voice_at_hour", "battery_companion",
+    "alive_frame_watch", "alive_cpu_watch", "alive_frame_phone", "alive_cpu_phone",  # alive Amika (D-27)
     "snippets_per_hour_ungated", "snippets_per_hour_gated", "speech_gate_chunk_ms", "speech_gate_cpu_ms",
     "wake_false_analyzer", "wake_false_sfspeech",
     "kokoro_synthesis_ms",
