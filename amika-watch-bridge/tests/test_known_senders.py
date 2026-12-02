@@ -9,7 +9,7 @@ import pytest
 from conftest import API_KEY, NOW
 from mail_fakes import FakeGoogle, FakeMicrosoft, FakeOllama, gmsg, gthread, omsg
 from test_bridge_ops import events
-from test_messages import AUTH, Live, ago, by_id, close_storages, wall  # noqa: F401  (fixtures)
+from test_messages import AUTH, Live, ago, by_id, close_storages, mock_client, wall  # noqa: F401  (fixtures)
 from test_moments import app_for, box, ctx_of  # noqa: F401  (fixtures)
 from bridge.known_senders import KnownSenders
 from bridge.mail_sources import GMAIL_SENT_PER_SECOND, SENT_MAX
@@ -50,12 +50,29 @@ def test_a_strangers_subject_is_never_spoken_and_gets_no_written_reply(settings,
     assert wire["sender_known"] is False and wire["suggested_reply"] is None
     assert wire["priority"] == "medium" and sarah["priority"] == "high"  # the obedient model said high for both
     assert d["items"][0]["id"] == "g-sarah"  # the stranger is never first, though its mail is newer
+    assert (d["needs_reply_count"], d["alert_count"]) == (2, 1)  # counted and listed; only Sarah's gives the alert
     assert wire["subject"] == NOVEL  # shown on the screen, where the user reads it as mail
     assert sarah["sender_known"] is True and sarah["suggested_reply"] == "YES"
     assert d["summary"] == "You have 2 that need you: Sarah about dinner, a message from Account."
     assert "priority" not in d["summary"] and "YES" not in d["summary"] and "wire" not in d["summary"]
     watch = env.digest(device="watch")
     assert watch["summary"] == d["summary"] and by_id(watch)["g-wire"]["suggested_reply"] is None
+
+
+def test_a_strangers_needs_reply_alone_gives_no_alert_count(settings, log_dir, wall):
+    env = env_for(settings, log_dir, wall, sent_to=[])
+    d = env.digest("watch")
+    assert (d["needs_reply_count"], d["alert_count"]) == (2, 0)
+    known = env.app.state.ctx.state["known_senders"]
+    known.add("gmail", "sarah@example.com")
+    assert env.digest("watch")["alert_count"] == 1
+    assert build_digest([item(False), item(True, urgency="SUSPICIOUS"), item(True, urgency="WAITING")], NOW, "phone").alert_count == 0
+    assert build_digest([item(True, name="Sarah Lee")], NOW, "phone").alert_count == 1
+
+
+def test_the_mock_digest_alerts_for_all_it_counts(mock_client):  # noqa: F811
+    d = mock_client.get("/hourly-digest?device=watch", headers=AUTH).json()
+    assert d["alert_count"] == d["needs_reply_count"] == 2
 
 
 def test_until_the_sent_folder_was_read_everyone_is_a_stranger_then_retried_hourly_and_read_daily(settings, log_dir, wall):

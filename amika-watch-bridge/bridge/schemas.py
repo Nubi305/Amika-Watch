@@ -106,6 +106,10 @@ class DigestResponse(BaseModel):
     source_status: Dict[str, str] = Field(default_factory=dict)
     # bridge-ops, additive (spec 18.4, 24.1): the same items, grouped. Older apps ignore it.
     sections: List[DigestSection] = Field(default_factory=list)
+    # D-59 (b), additive: how many of the NEEDS_REPLY messages are from senders the user has written to. The hourly
+    # alert haptic follows this, not needs_reply_count (which stays the list's and the spoken count), so a stranger's
+    # mail alone never gives the alert. SUSPICIOUS is in neither. An app that gets none uses needs_reply_count.
+    alert_count: Optional[int] = None
 
 
 class LookRequest(BaseModel):

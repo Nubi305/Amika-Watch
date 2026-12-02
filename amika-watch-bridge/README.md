@@ -333,7 +333,9 @@ never seen passes it.
 **Senders you have never written to (D-59 b).** That is why a second rule does not depend on the list. For mail from
 an address that is not among the recipients of your own sent mail, `sender_known` is `false`, the subject is never in
 `summary` (she says "a message from Sarah", first word of the name only), the morning brief leaves it out the same
-way, there is no model-written `suggested_reply`, and `priority` is never `high` (it is cut to `medium`). The message is still listed, sorted and counted, and you can
+way, there is no model-written `suggested_reply`, `priority` is never `high` (it is cut to `medium`), and it is left out of
+the digest's `alert_count` (NEEDS REPLY from known senders), which is what the Watch's alert haptic follows:
+`needs_reply_count` still counts it for the list and the spoken count, but a stranger's mail alone never taps the wrist. The message is still listed, sorted and counted, and you can
 still dictate your own reply; once you do, the sender is known. The Bridge reads the recipients (To, Cc, Bcc headers,
 never a body) of the newest 200 messages in each account's Sent folder, at most once a day (a failed read is tried
 again after an hour), and keeps one salted hash per address in `known_senders`, never an address. Someone you last

@@ -86,6 +86,7 @@ def build_digest(items: Iterable[DigestItem], now: datetime, device: str, source
         more_count=max(0, len(ordered) - limit),
         source_status=dict(source_status or {}),
         sections=sections_for(shown),
+        alert_count=sum(1 for i in ordered if i.urgency == "NEEDS_REPLY" and i.sender_known),
     )
 
 

@@ -65,6 +65,15 @@ public enum DigestWarningText {
     }
 }
 
+/// D-59: when a digest that just arrived on the Watch plays the alert haptic.
+public enum DigestAlert {
+    /// True when more messages from known senders need a reply than in the digest before. A stranger's mail alone
+    /// (its NEEDS REPLY is counted, its alert is not) never does.
+    public static func shouldAlert(previous: DigestPush?, new: DigestPush) -> Bool {
+        new.alertingCount > (previous?.alertingCount ?? 0)
+    }
+}
+
 extension Array where Element == DigestItem {
     /// The list as the digest screens show it: SUSPICIOUS messages apart (under their warning), the rest in order.
     public var suspiciousApart: (regular: [DigestItem], suspicious: [DigestItem]) {

@@ -136,6 +136,51 @@ struct UnknownSenderTests {
         #expect(DigestWarningText.note(for: sarah) == nil)
     }
 
+    /// D-59: the alert haptic follows alert_count (known senders), not needs_reply_count.
+    @Test func aStrangersNeedsReplyAloneGivesNoAlertHaptic() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC")!
+        let now = try #require(cal.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 14, minute: 37)))
+        func firstHaptic(needs: Int, alerts: Int?) -> HapticKind? {
+            let info = HourlyDigestInfo(summary: "You have \(needs) that need you.", needsReplyCount: needs, receivedAt: now, alertCount: alerts)
+            return HourlyNotificationPlan.plan(after: now, hours: 1, calendar: cal, clock: .twelve, settings: AmikaSettings(),
+                                               mute: nil, digest: info).first?.notification?.haptic
+        }
+        #expect(firstHaptic(needs: 1, alerts: 0) == .notification)  // only a stranger's mail: the plain hourly tap
+        #expect(firstHaptic(needs: 2, alerts: 1) == .alert)         // with a known sender's: the alert
+        #expect(firstHaptic(needs: 1, alerts: nil) == .alert)       // an older Bridge: as before
+        #expect(firstHaptic(needs: 0, alerts: nil) == .notification)
+
+        let digest = try JSONDecoder().decode(DigestResponse.self, from: try fixture("digest_unknown_sender.json"))
+        #expect(digest.needsReplyCount == 2 && digest.alertCount == 1 && digest.alertingCount == 1)
+        #expect(HourlyDigestInfo(digest: digest, receivedAt: now).alertCount == 1)
+        let old = try JSONDecoder().decode(DigestResponse.self, from: Data(#"{"digest_id":"d","timestamp":"t","needs_reply_count":3,"waiting_count":0,"items":[],"summary":"s"}"#.utf8))
+        #expect(old.alertCount == nil && old.alertingCount == 3)
+    }
+
+    @Test func theWatchAlertsOnlyWhenMoreKnownSendersNeedAReply() throws {
+        func push(needs: Int, alerts: Int?) -> DigestPush {
+            DigestPush(id: "p", digestId: "d", timestamp: 1, needsReplyCount: needs, waitingCount: 0, items: [], summary: "s",
+                       moreCount: 0, alertCount: alerts)
+        }
+        #expect(!DigestAlert.shouldAlert(previous: nil, new: push(needs: 1, alerts: 0)))  // a stranger's mail arrived
+        #expect(!DigestAlert.shouldAlert(previous: push(needs: 1, alerts: 1), new: push(needs: 2, alerts: 1)))
+        #expect(DigestAlert.shouldAlert(previous: push(needs: 1, alerts: 0), new: push(needs: 2, alerts: 1)))
+        #expect(DigestAlert.shouldAlert(previous: nil, new: push(needs: 1, alerts: nil)))  // an older iPhone app or Bridge
+        #expect(!DigestAlert.shouldAlert(previous: push(needs: 2, alerts: nil), new: push(needs: 2, alerts: nil)))
+        // The count crosses the Watch link, and a digest without one stays without.
+        let sent = WCMessage.digestPush(push(needs: 2, alerts: 1)).dictionary()
+        guard case .digestPush(let got)? = WCMessage(dictionary: sent) else { Issue.record("not a digest push"); return }
+        #expect(got.alertCount == 1 && got.alertingCount == 1)
+        guard case .digestPush(let bare)? = WCMessage(dictionary: WCMessage.digestPush(push(needs: 2, alerts: nil)).dictionary()) else {
+            Issue.record("not a digest push"); return
+        }
+        #expect(bare.alertCount == nil && bare.alertingCount == 2)
+        let digest = try JSONDecoder().decode(DigestResponse.self, from: try fixture("digest_unknown_sender.json"))
+        #expect(DigestPush(id: "p", digest: digest, timestamp: 1).alertCount == 1)
+        #expect(HourlyDigestInfo(push: push(needs: 2, alerts: 1), receivedAt: Date()).alertingCount == 1)
+    }
+
     @Test func senderKnownDefaultsToTrueAndCrossesToTheWatch() throws {
         let old = #"{"id":"t","sender_name":"S","sender_email":"s@example.com","subject":"x","snippet":"y","urgency":"NEEDS_REPLY","urgency_reason":"r","received_at":"2026-12-01T10:00:00+00:00","source":"gmail"}"#
         #expect(try JSONDecoder().decode(DigestItem.self, from: Data(old.utf8)).senderKnown)

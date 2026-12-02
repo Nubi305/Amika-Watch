@@ -321,11 +321,11 @@ final class WatchViewModel {
                 if settings.voice, !r.description.isEmpty { player.speak(r.description, speed: settings.voiceSpeed) }
             }
         case .digestPush(let push):
-            let hadNeeds = needsReplyCount
+            let alerts = DigestAlert.shouldAlert(previous: digest, new: push)  // D-59: known senders only
             digest = push
             digestUpdatedAt = Date()
             saveCache()
-            if push.needsReplyCount > hadNeeds { Haptics.play(.alert, enabled: settings.haptics) }
+            if alerts { Haptics.play(.alert, enabled: settings.haptics) }
             publishPet()
             Task { await HourlyScheduler.shared.replan() }  // hourly: the next lines say the new digest
         case .bridgeStatus(let status):
@@ -614,8 +614,7 @@ extension WatchViewModel {
         scheduler.inputs = { [weak self] in
             guard let self else { return (AmikaSettings(), nil) }
             let snapshot = self.digest.map {
-                HourlyDigestInfo(summary: $0.summary, needsReplyCount: $0.needsReplyCount,
-                                 receivedAt: self.digestUpdatedAt ?? .distantPast)
+                HourlyDigestInfo(push: $0, receivedAt: self.digestUpdatedAt ?? .distantPast)
             }
             return (self.settings, snapshot)
         }

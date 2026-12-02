@@ -255,14 +255,22 @@ public struct DigestResponse: Codable, Sendable, Equatable {
     /// bridge-ops (spec 18.4, 24.1): the items grouped in order (needs_reply, waiting, done; calendar later).
     /// Empty from an older Bridge. See `groupedSections` for the items themselves.
     public var sections: [DigestSection]
+    /// D-59: NEEDS REPLY messages from senders the user has written to. The alert haptic follows this, so a
+    /// stranger's mail alone never taps the wrist. nil from an older Bridge: use `alertingCount`.
+    public var alertCount: Int?
+
+    /// What the alert haptic counts: `alertCount`, or `needsReplyCount` when the Bridge sent none.
+    public var alertingCount: Int { alertCount ?? needsReplyCount }
 
     enum CodingKeys: String, CodingKey {
         case digestId = "digest_id", timestamp, needsReplyCount = "needs_reply_count", waitingCount = "waiting_count"
-        case items, summary, moreCount = "more_count", sourceStatus = "source_status", sections
+        case items, summary, moreCount = "more_count", sourceStatus = "source_status", sections, alertCount = "alert_count"
     }
 
     public init(digestId: String, timestamp: String, needsReplyCount: Int, waitingCount: Int, items: [DigestItem],
-                summary: String, moreCount: Int = 0, sourceStatus: [String: String] = [:], sections: [DigestSection] = []) {
+                summary: String, moreCount: Int = 0, sourceStatus: [String: String] = [:], sections: [DigestSection] = [],
+                alertCount: Int? = nil) {
+        self.alertCount = alertCount
         self.digestId = digestId
         self.timestamp = timestamp
         self.needsReplyCount = needsReplyCount
@@ -285,6 +293,7 @@ public struct DigestResponse: Codable, Sendable, Equatable {
         moreCount = try c.decodeIfPresent(Int.self, forKey: .moreCount) ?? 0
         sourceStatus = try c.decodeIfPresent([String: String].self, forKey: .sourceStatus) ?? [:]
         sections = try c.decodeIfPresent([DigestSection].self, forKey: .sections) ?? []
+        alertCount = try c.decodeIfPresent(Int.self, forKey: .alertCount)
     }
 }
 
