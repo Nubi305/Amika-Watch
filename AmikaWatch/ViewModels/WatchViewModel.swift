@@ -77,7 +77,10 @@ final class WatchViewModel {
         }
         connectivity.onActivationFailed = { [weak self] _ in self?.banner = "Watch not paired - Check iPhone" }
         player.onFinished = { [weak self] in self?.event(.audioFinished) }
-        player.onFailed = { [weak self] in self?.event(.audioFailed) }
+        player.onFailed = { [weak self] in
+            self?.replay.dropAudio()  // the kept audio would fail again: a replay uses the system voice
+            self?.event(.audioFailed)
+        }
         recorder.onChunk = { [weak self] chunk in Task { @MainActor in self?.sendChunk(chunk, isFinal: false) } }
         // Silence ends the turn in Tap-to-Talk and Voice Chat; in Hold-to-Talk the finger decides (TalkModes.swift).
         recorder.onSilence = { [weak self] in Task { @MainActor in self?.talkInput(.silenceDetected) } }
@@ -91,6 +94,7 @@ final class WatchViewModel {
             Task { @MainActor in self?.tick() }
         }
         wireAlwaysListening()
+        startScreens()  // watch-screens: last Look, volume, storage check
     }
 
     var needsReplyCount: Int { digest?.needsReplyCount ?? 0 }
@@ -100,6 +104,8 @@ final class WatchViewModel {
     // MARK: - Talk (spec 4.6)
 
     func tapTalk() {
+        // "Tap to replay audio" replays; it does not start a new listen (watch-screens).
+        if TalkTap.route(talk: talk.state, replayAvailable: canReplay) == .replay { return replayLast() }
         talkInput(.tap)  // v1.5: one entry for taps, holds and Voice Chat (TalkModes.swift)
     }
 
@@ -107,11 +113,14 @@ final class WatchViewModel {
     private func beginListening(fromPress: Bool) {
         streaming.reset()
         if uiTestMode {
-            event(.tapTalk(reachable: true, micAllowed: true))
+            event(.tapTalk(reachable: true, micAllowed: !uiTestTakeMicDenied()))
             return
         }
+        // Spec 23.5: a second tap while the permission answer is out must not start the recorder twice.
+        guard micGate.begin() else { return }
         Task {
             let allowed = await AVAudioApplication.requestRecordPermission()
+            micGate.end()
             event(.tapTalk(reachable: connectivity.isReachable, micAllowed: allowed))
             guard case .listening = talk.state else {
                 Haptics.play(.failure, enabled: settings.haptics)
@@ -140,6 +149,7 @@ final class WatchViewModel {
         replyText = ""
         playback = PlaybackBuffer()
         player.reset()
+        replay.clear()  // the last reply is kept only until the next turn starts
         do {
             try VoicePlayer.activateSession()
             try recorder.start()
@@ -193,6 +203,7 @@ final class WatchViewModel {
 
     private func tick() {
         event(.tick)
+        screensTick()
         if look == .asking || look == .waitingForTap, Date().timeIntervalSince1970 - lookStartedAt > 10 {
             look = .failed("Phone didn't respond - is it locked?")  // spec 16.5
             lab.lookAnswered(ok: false)
@@ -210,6 +221,8 @@ final class WatchViewModel {
         guard connectivity.isReachable || uiTestMode else { look = .failed("Need your phone nearby for Amika to see."); return }
         lookId = UUID().uuidString
         lookStartedAt = Date().timeIntervalSince1970
+        lastLookCamera = camera
+        lookIsLooking = false
         look = .asking
         connectivity.send(.lookRequest(LookAsk(id: lookId, timestamp: now, source: .watchButton, camera: camera))) { [weak self] _ in
             Task { @MainActor in self?.look = .failed("Need your phone nearby for Amika to see.") }
@@ -219,13 +232,16 @@ final class WatchViewModel {
     // MARK: - Digest (spec 4.1 screen 2, 4.4)
 
     func refreshDigest() {
+        digestAsked()
         let queued = !connectivity.sendOrQueue(.digestRequest(id: UUID().uuidString, timestamp: now))
         if queued { banner = "Queued - will send when iPhone connects" }
     }
 
     func reply(to item: DigestItem, text: String) {
         let ask = ReplyAsk(id: UUID().uuidString, timestamp: now, threadId: item.id, source: item.source, text: text, confirmed: true)
-        if !connectivity.sendOrQueue(.replyRequest(ask)) { banner = "Queued - will send when iPhone connects" }
+        let sent = sendOrQueueToPhone(.replyRequest(ask))
+        replies.start(id: ask.id, threadId: item.id, source: item.source, text: text, queued: !sent, now: now)
+        if !sent { banner = "Queued - will send when iPhone connects" }
     }
 
     var digestFreshness: String? {
@@ -248,6 +264,7 @@ final class WatchViewModel {
                 playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal)
                 // A quiet-hours wake turn is text + haptic only: its audio is dropped (D-007; review B3).
                 let ready = replyVoice.playable(playback.takePlayable())
+                replay.add(audio: ready, isLast: playback.isFinished)
                 if !ready.isEmpty {
                     player.enqueue(ready, isLast: playback.isFinished)
                     lab.talkPlaybackStarted(talkId)
@@ -260,6 +277,8 @@ final class WatchViewModel {
                 lastAmikaText = replyText
                 UserDefaults.standard.set(replyText, forKey: Keys.lastText)
                 transcript.append(replyText)
+                replay.finish(text: replyText, now: now)
+                notifyReplyIfInBackground(replyText)  // spec 22.5: haptic + notification
                 event(.reply(text: replyText, hasAudio: replyHasAudio, fallback: replyFallback))
                 if !replyHasAudio && replyVoice.speaks {
                     player.speak(replyText, speed: settings.voiceSpeed)
@@ -285,8 +304,14 @@ final class WatchViewModel {
             lab.lookAnswered(ok: r.error.isEmpty)
             if r.error.isEmpty {
                 look = .sees(r.description, Date())
+                rememberLook(r.description)
                 Haptics.play(.success, enabled: settings.haptics)
-                if settings.voice { player.speak(r.description, speed: settings.voiceSpeed) }
+                // Spec 23.5: at 5% battery her voice is off; the description stays on screen.
+                if LowBattery.speaksLook(voiceSetting: settings.voice, batteryLevel: DeviceState.batteryLevel) {
+                    player.speak(r.description, speed: settings.voiceSpeed)
+                } else if settings.voice {
+                    banner = LowBattery.textOnlyMessage
+                }
             } else {
                 look = .failed(r.description.isEmpty ? r.error : r.description)
                 if settings.voice, !r.description.isEmpty { player.speak(r.description, speed: settings.voiceSpeed) }
@@ -296,6 +321,7 @@ final class WatchViewModel {
             digest = push
             digestUpdatedAt = Date()
             saveCache()
+            digestArrived()
             if push.needsReplyCount > hadNeeds { Haptics.play(.alert, enabled: settings.haptics) }
             publishPet()
             Task { await HourlyScheduler.shared.replan() }  // hourly: the next lines say the new digest
@@ -317,6 +343,9 @@ final class WatchViewModel {
         case .replyResult(let r):
             Haptics.play(r.success ? .success : .failure, enabled: settings.haptics)
             banner = r.success ? "Sent" : "Not sent - \(r.error)"
+            replies.result(id: r.id, success: r.success, error: r.error)
+        case .threadActionResult(let r):
+            threadActionAnswered(r)
         case .listening(let m):
             AlwaysListeningEngine.shared.received(m)
         case .quickIdeaAck(let id, _):
@@ -357,6 +386,7 @@ final class WatchViewModel {
         if let s = defaults.dictionary(forKey: Keys.settings), case .settings(let sync)? = WCMessage(dictionary: s) {
             settings = sync.settings
         }
+        lastLook = LastLook.load(defaults.data(forKey: LastLook.key), now: Date())  // 7 days, text only (spec 16.8)
     }
 
     /// Delete All My Amika Data from the iPhone (spec 20.2, RT-13): the cached digest, the last line, what she saw,
@@ -373,6 +403,10 @@ final class WatchViewModel {
         lastReplyMode = .full
         transcript = []
         look = .idle  // the last thing she saw (review N8)
+        lastLook = nil
+        replay.clear()
+        replies.clear()
+        route = nil
         lookId = ""
         pendingLook = nil
         streaming = StreamingText()
@@ -399,6 +433,28 @@ final class WatchViewModel {
     private(set) var uiTestHoldTrace = ""
     /// A Look asked for during a Talk turn (spec 23.5); started when the turn ends.
     private(set) var pendingLook: CameraSide?
+
+    // MARK: - watch-screens state (logic in AmikaCore WatchScreens.swift; the methods are in the extension below)
+
+    /// Her last reply, in memory only, for "Tap to replay audio".
+    private var replay = ReplyReplay()
+    private var micGate = MicPermissionGate()
+    /// Replies sent from the thread screen: Sending / Sent / Not sent + Retry.
+    private(set) var replies = ReplyTracker()
+    /// The last thing she saw (text only), kept 7 days.
+    private(set) var lastLook: LastLook?
+    private var lastLookCamera = CameraSide.back
+    /// The Look request has been out long enough to be at the iPhone: "Amika is looking...".
+    private(set) var lookIsLooking = false
+    /// A screen to open from Home: a swipe, or "Open Digest" on the hourly.
+    var route: WatchRoute?
+    private var digestAskedAt: TimeInterval?
+    /// The first digest did not come within 10 s: the skeleton becomes the error state.
+    private(set) var digestTimedOut = false
+    /// Her voice's level on the Watch (Settings > Volume).
+    private(set) var voiceVolume = VoiceVolume.stored(UserDefaults.standard.object(forKey: VoiceVolume.key))
+    private var uiTestMicDenied = false
+    private var uiTestFailedReplies: Set<String> = []
     // MARK: - Amika Lab (docs/LAB.md): wires the Lab to the real audio, haptics, link and battery
 
     private func configureLab() {
@@ -520,6 +576,7 @@ extension WatchViewModel {
     /// The Stop button: ends the turn and Voice Chat.
     func stopTalking() {
         talkInput(.stop)
+        sessionId = UUID().uuidString  // spec 18.2: the session lasts "until user taps Stop or 5 min idle"
     }
 
     /// #35: the answer goes to the iPhone's Chat, clipboard and a notification. Queued if the iPhone is away.
@@ -576,7 +633,10 @@ extension WatchViewModel {
             }
             return (self.settings, snapshot)
         }
-        scheduler.onOpenDigest = { [weak self] in self?.refreshDigest() }
+        scheduler.onOpenDigest = { [weak self] in
+            self?.refreshDigest()
+            self?.route = .digest  // spec 4.4 step 7: "Open Digest" opens it
+        }
         scheduler.isTalking = { [weak self] in self.map { $0.talk.state != .idle } ?? false }
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
         scheduler.scheduleNextRefresh()
@@ -657,5 +717,316 @@ extension WatchViewModel {
     /// From the home view's task: may ask for Health (once the user's settings are known).
     func startMoments() {
         HealthKitManager.shared.start()
+    }
+}
+
+// MARK: - watch-screens (docs/SPEC_STATUS.md 2.8): replay, typed fallback, Retry, thread actions, Look, storage.
+// The decisions and texts are AmikaCore's (WatchScreens.swift, tested on Linux); this wires them to the system.
+
+extension WatchViewModel {
+    private var screensUITest: Bool { uiTestMode && ProcessInfo.processInfo.arguments.contains("-AmikaUITestScreens") }
+
+    /// At the end of init.
+    private func startScreens() {
+        player.volume = Float(voiceVolume)
+        if screensUITest { seedScreensUITest() }
+        checkStorage()
+    }
+
+    private func screensTick() {
+        replay.expire(now: now)
+        replies.tick(now: now)
+        if let asked = digestAskedAt, digest == nil, !digestTimedOut, now - asked >= ErrorMatrix.spinnerTimeout {
+            digestTimedOut = true
+        }
+        if look == .asking, !lookIsLooking, LookStage.isLooking(elapsed: now - lookStartedAt) {
+            lookIsLooking = true
+            Haptics.play(.click, enabled: settings.haptics)  // spec 19.4: each Look stage has text + haptic
+        }
+    }
+
+    // MARK: replay (spec 4.1 screen 3)
+
+    private var talkIsBusy: Bool {
+        switch talk.state {
+        case .listening, .thinking, .speaking: true
+        case .idle, .replayOffered, .failed, .paused: false
+        }
+    }
+
+    /// Her last reply can be heard again: Voice on, said within 5 minutes, no turn in progress.
+    var canReplay: Bool { settings.voice && !talkIsBusy && replay.isAvailable(now: now) }
+
+    func replayLast() {
+        guard canReplay, let playback = replay.playback(now: now) else { return }
+        Haptics.play(.click, enabled: settings.haptics)
+        if !uiTestMode {
+            try? VoicePlayer.activateSession()
+            player.reset()
+        }
+        switch playback {
+        case .audio(let chunks):
+            event(.replay(text: replay.text, fallback: false))
+            if !uiTestMode { player.enqueue(chunks, isLast: true) }
+        case .systemVoice(let text):
+            event(.replay(text: text, fallback: true))
+            if !uiTestMode { player.speak(text, speed: settings.voiceSpeed) }
+        }
+    }
+
+    // MARK: typed fallback when the mic is denied (spec 16.10)
+
+    func sendTyped(_ draft: String) {
+        guard let text = TypedTalk.cleaned(draft), TypedTalk.canSend(during: talk.state) else { return }
+        guard connectivity.isReachable || uiTestMode else {
+            event(.tapTalk(reachable: false, micAllowed: true))  // "iPhone not connected - check Bluetooth" + Retry
+            Haptics.play(.failure, enabled: settings.haptics)
+            return
+        }
+        streaming.reset()
+        if Date().timeIntervalSince(lastTurnAt) > 300 { sessionId = UUID().uuidString }
+        talkId = UUID().uuidString
+        chunkIndex = 0
+        sentChunks = [:]
+        replyText = ""
+        replyHasAudio = false
+        replyFallback = false
+        playback = PlaybackBuffer()
+        replay.clear()
+        event(.typedSent)
+        Haptics.play(.success, enabled: settings.haptics)
+        guard !uiTestMode else { return }
+        player.reset()
+        try? VoicePlayer.activateSession()  // her answer is heard
+        let request = TextRequest(id: talkId, sessionId: sessionId, text: text, timestamp: now, context: WatchContext())
+        connectivity.send(.textRequest(request)) { [weak self] _ in
+            Task { @MainActor in
+                self?.event(.tapTalk(reachable: false, micAllowed: true))
+                self?.banner = "iPhone not reachable - Open iPhone app"
+            }
+        }
+    }
+
+    // MARK: Retry on the banner (spec 19.4, 16.10)
+
+    var bannerRetry: BannerRetry? { BannerRetry.action(for: banner, hasFailedReply: replies.lastFailed != nil) }
+
+    func retryBanner() {
+        guard let action = bannerRetry else { return }
+        Haptics.play(.click, enabled: settings.haptics)
+        switch action {
+        case .resendReply:
+            if let failed = replies.lastFailed { retryReply(threadId: failed.threadId) }
+        case .reconnect:
+            if connectivity.recheck() {
+                banner = nil
+                refreshDigest()
+            } else {
+                banner = BannerRetry.stillAway
+                Haptics.play(.failure, enabled: settings.haptics)
+            }
+        case .refreshDigest:
+            refreshDigest()
+        }
+    }
+
+    // MARK: thread screen: reply status, Mark Done, Open on iPhone (spec 4.1)
+
+    func replyStatus(threadId: String) -> ReplyTracker.Status? { replies.status(threadId: threadId) }
+
+    func retryReply(threadId: String) {
+        guard let entry = replies.entries[threadId], entry.status.offersRetry else { return }
+        let ask = ReplyAsk(id: UUID().uuidString, timestamp: now, threadId: entry.threadId, source: entry.source,
+                           text: entry.text, confirmed: true)  // the user already said Yes to this text
+        let sent = sendOrQueueToPhone(.replyRequest(ask))
+        replies.start(id: ask.id, threadId: entry.threadId, source: entry.source, text: entry.text, queued: !sent, now: now)
+        banner = sent ? nil : "Queued - will send when iPhone connects"
+    }
+
+    func threadAction(_ kind: ThreadActionKind, on item: DigestItem) {
+        let ask = ThreadActionAsk(id: UUID().uuidString, threadId: item.id, source: item.source, action: kind, timestamp: now)
+        Haptics.play(.click, enabled: settings.haptics)
+        if !sendOrQueueToPhone(.threadAction(ask)) { banner = "Queued - will send when iPhone connects" }
+    }
+
+    func hasThread(_ id: String) -> Bool { digest?.items.contains { $0.id == id } ?? false }
+
+    private func threadActionAnswered(_ result: ThreadActionResult) {
+        Haptics.play(result.success ? .success : .failure, enabled: settings.haptics)
+        banner = result.watchBanner
+        guard result.success, result.action == .markDone, let current = digest else { return }
+        digest = current.removing(threadId: result.threadId)  // gone at once; the iPhone's fresh digest follows
+        if !uiTestMode { saveCache() }
+        publishPet()
+    }
+
+    /// To the iPhone now, or queued for when it connects (false). UI tests have no iPhone: a stand-in answers.
+    private func sendOrQueueToPhone(_ message: WCMessage) -> Bool {
+        if screensUITest {
+            uiTestAnswer(message)
+            return true
+        }
+        return connectivity.sendOrQueue(message)
+    }
+
+    // MARK: Digest: the skeleton's 10 s (spec 16.10)
+
+    private func digestAsked() {
+        guard digest == nil, digestAskedAt == nil || digestTimedOut else { return }
+        digestAskedAt = now
+        digestTimedOut = false
+    }
+
+    private func digestArrived() {
+        digestAskedAt = nil
+        digestTimedOut = false
+        checkStorage()
+    }
+
+    // MARK: Look (spec 4.1 screen 4, 16.5)
+
+    /// The Look screen's line: the stage while waiting, else the phase's own text.
+    var lookText: String {
+        switch look {
+        case .asking: LookStage.waitingText(elapsed: lookIsLooking ? LookStage.lookingAfter : 0)
+        case .idle: lastLook.map { "She saw: \($0.text)" } ?? LookStage.empty
+        default: look.label
+        }
+    }
+
+    /// Try Again / Cancel under a failed Look.
+    var lookOffersTryAgain: Bool {
+        if case .failed(let text) = look { return LookStage.offersTryAgain(afterFailure: text) }
+        return false
+    }
+
+    /// When she saw what the Look screen shows: this look, or the kept one.
+    var lookTime: Date? {
+        switch look {
+        case .sees(_, let at): at
+        case .idle: lastLook?.at
+        default: nil
+        }
+    }
+
+    func tryLookAgain() {
+        lookNow(camera: lastLookCamera)
+    }
+
+    func cancelLook() {
+        look = .idle
+    }
+
+    private func rememberLook(_ description: String) {
+        let seen = LastLook(text: description, at: Date())
+        lastLook = seen
+        if !uiTestMode { UserDefaults.standard.set(seen.data, forKey: LastLook.key) }
+    }
+
+    // MARK: Settings: volume (spec 4.1 screen 5)
+
+    func setVoiceVolume(_ value: Double) {
+        voiceVolume = VoiceVolume.clamp(value)
+        player.volume = Float(voiceVolume)
+        UserDefaults.standard.set(voiceVolume, forKey: VoiceVolume.key)
+    }
+
+    var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        return WatchSettingsText.version(short: info?["CFBundleShortVersionString"] as? String,
+                                         build: info?["CFBundleVersion"] as? String)
+    }
+
+    // MARK: a reply while the app is in the background (spec 22.5)
+
+    private func notifyReplyIfInBackground(_ text: String) {
+        guard !uiTestMode else { return }
+        let active = WKApplication.shared().applicationState == .active
+        guard BackgroundReply.shouldNotify(appActive: active, text: text) else { return }
+        Haptics.play(.notification, enabled: settings.haptics)
+        let content = UNMutableNotificationContent()
+        content.title = BackgroundReply.title
+        content.body = BackgroundReply.body(text)
+        // Delete All removes it with every delivered notification (wipeThisWatch).
+        UNUserNotificationCenter.current()
+            .add(UNNotificationRequest(identifier: BackgroundReply.identifierPrefix + talkId, content: content, trigger: nil)) { _ in }
+    }
+
+    // MARK: storage: 7 days, 5 MB (spec 16.8, 16.10)
+
+    private func checkStorage() {
+        guard !uiTestMode else { return }
+        let defaults = UserDefaults.standard
+        func bytes(_ key: String) -> Int {
+            guard let value = defaults.object(forKey: key) else { return 0 }
+            return (try? PropertyListSerialization.data(fromPropertyList: value, format: .binary, options: 0))?.count ?? 0
+        }
+        let clipFiles = (try? FileManager.default.contentsOfDirectory(at: HourlyVoiceClips.directory,
+                                                                       includingPropertiesForKeys: [.fileSizeKey])) ?? []
+        let clipBytes = clipFiles.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }
+        let plan = WatchStorage.plan([
+            .init(kind: .clips, bytes: clipBytes, savedAt: nil),  // the hourly piece cleans its own old clips
+            .init(kind: .digest, bytes: bytes(Keys.digest), savedAt: digestUpdatedAt),
+            .init(kind: .lastLook, bytes: bytes(LastLook.key), savedAt: lastLook?.at),
+            .init(kind: .lastText, bytes: bytes(Keys.lastText), savedAt: nil),
+        ], now: Date())
+        for kind in plan.removed {
+            switch kind {
+            case .clips:
+                HourlyVoiceClips.shared.wipe()
+            case .digest:
+                digest = nil
+                digestUpdatedAt = nil
+                defaults.removeObject(forKey: Keys.digest)
+                defaults.removeObject(forKey: Keys.digestAt)
+            case .lastLook:
+                lastLook = nil
+                defaults.removeObject(forKey: LastLook.key)
+            case .lastText:
+                lastAmikaText = "Hi, I'm Amika."
+                defaults.removeObject(forKey: Keys.lastText)
+            }
+        }
+        if let message = plan.message { banner = message }
+    }
+
+    // MARK: UI tests (-AmikaUITest -AmikaUITestScreens): no iPhone, no mic; nothing is saved
+
+    private func seedScreensUITest() {
+        let first = DigestItem(id: "ui-1", senderName: "Dana Lee", senderEmail: "dana@example.com", subject: "Lunch",
+                               snippet: "Are we still on for lunch?", urgency: .needsReply, urgencyReason: "",
+                               suggestedReply: "On my way", receivedAt: "", source: .gmail)
+        let second = DigestItem(id: "ui-2", senderName: "Sam Ortiz", senderEmail: "sam@example.com", subject: "Report",
+                                snippet: "I'll send the report on Friday.", urgency: .waiting, urgencyReason: "",
+                                suggestedReply: nil, receivedAt: "", source: .outlook)
+        digest = DigestPush(id: "ui", digestId: "ui", timestamp: now, needsReplyCount: 1, waitingCount: 1,
+                            items: [first, second], summary: "1 needs you", moreCount: 0)
+        digestUpdatedAt = Date()
+        banner = "Bridge offline - Check PC is on"
+        lastLook = LastLook(text: "Kitchen, coffee mug", at: Date())
+        replay.finish(text: lastAmikaText, now: now)
+        uiTestMicDenied = true
+    }
+
+    /// The first Talk of a screens UI test finds the mic denied (to show the typed fallback); later ones do not.
+    private func uiTestTakeMicDenied() -> Bool {
+        defer { uiTestMicDenied = false }
+        return uiTestMicDenied
+    }
+
+    /// The iPhone's part in a screens UI test: the first reply to a thread fails, the retry is sent; actions succeed.
+    private func uiTestAnswer(_ message: WCMessage) {
+        switch message {
+        case .replyRequest(let ask):
+            let fails = uiTestFailedReplies.insert(ask.threadId).inserted
+            let result = ReplyResult(id: ask.id, timestamp: now, threadId: ask.threadId, success: !fails,
+                                     error: fails ? "Bridge offline" : "")
+            Task { @MainActor in self.handle(.replyResult(result)) }
+        case .threadAction(let ask):
+            let result = ThreadActionResult(id: ask.id, threadId: ask.threadId, action: ask.action, success: true, timestamp: now)
+            Task { @MainActor in self.handle(.threadActionResult(result)) }
+        default:
+            break
+        }
     }
 }

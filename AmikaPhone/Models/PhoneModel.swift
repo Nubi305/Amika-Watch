@@ -269,6 +269,7 @@ final class PhoneModel {
             }
         default:
             if HeartRelay.handle(message, model: self) { return }  // v1.5 heart & rituals (HeartRelay.swift)
+            if WatchThreadRelay.handle(message, model: self) { return }  // watch-screens: Mark Done, Open on iPhone
             SparksModel.shared.attach(self)  // v1.5 approvals and jobs (SparksView.swift)
             SparksModel.shared.handle(message)
         }

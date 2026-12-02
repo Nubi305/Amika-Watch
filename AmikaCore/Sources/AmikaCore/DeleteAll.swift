@@ -94,6 +94,8 @@ public enum DeleteAll {
         "AmikaWatch/Services/HourlyVoiceClips.swift FileManager.default.urls(for:": .watchClips,
         "AmikaWatch/Services/HourlyScheduler.swift center.add(": .notifications,
         "AmikaWatch/Services/MomentsWatch.swift .add(UNNotificationRequest": .notifications,
+        "AmikaWatch/ViewModels/WatchViewModel.swift .add(UNNotificationRequest": .notifications,
+        "AmikaPhone/Interaction/WatchThreadRelay.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Interaction/IdeaRelay.swift center.add(": .notifications,
         "AmikaPhone/Interaction/IdeaRelay.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Services/HourlyClipRenderer.swift .add(UNNotificationRequest": .notifications,

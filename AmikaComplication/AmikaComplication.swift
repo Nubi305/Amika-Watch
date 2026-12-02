@@ -53,13 +53,15 @@ struct PetComplicationView: View {
             // Spec 4.3: mini Amika + the count.
             ZStack {
                 AccessoryWidgetBackground()
-                AmikaFace(state: snap.state, size: 40, animated: false).offset(y: snap.hasData && snap.needsReply > 0 ? -4 : 0)
-                if snap.hasData && snap.needsReply > 0 {
-                    Text(snap.circularText)
+                // Replies first (red); with none, the approvals waiting (pink, dark text): ApprovalsSummary.badge.
+                let badge = snap.circularBadge
+                AmikaFace(state: snap.state, size: 40, animated: false).offset(y: badge != nil ? -4 : 0)
+                if let badge {
+                    Text(badge.text)
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
                         .padding(.horizontal, 4)
-                        .background(Capsule().fill(Color(amikaHex: "#FF453A")))
-                        .foregroundStyle(.white)
+                        .background(Capsule().fill(Color(amikaHex: badge.isApprovals ? "#FF6FAE" : "#FF453A")))
+                        .foregroundStyle(badge.isApprovals ? Color.black : Color.white)
                         .offset(y: 15)
                         .widgetAccentable()
                 }
@@ -92,7 +94,14 @@ struct PetComplicationView: View {
             // Spec 4.3: the time, and a dot when something needs a reply.
             AmikaFace(state: snap.state, size: 30, animated: false)
                 .overlay(alignment: .topTrailing) {
-                    if snap.hasData && snap.showsDot {
+                    if let approvals = snap.approvalsBadge {
+                        // Something to approve: its count (pink, dark text), also before any digest has arrived.
+                        Text(approvals)
+                            .font(.system(size: 9, weight: .heavy, design: .rounded))
+                            .padding(.horizontal, 3)
+                            .background(Capsule().fill(Color(amikaHex: "#FF6FAE")))
+                            .foregroundStyle(Color.black)
+                    } else if snap.hasData && snap.showsDot {
                         Circle().fill(Color(amikaHex: "#FF453A")).frame(width: 8, height: 8)
                     }
                 }

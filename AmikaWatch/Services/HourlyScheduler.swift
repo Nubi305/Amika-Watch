@@ -169,6 +169,8 @@ final class HourlyScheduler: NSObject {
         guard HourlyRuntime.speaksAt(hour, calendar: .current, settings: settings, mute: arrived ? mute : nil,
                                      conditions: conditions),
               isTalking?() != true else { return }
+        // Spec 23.5 (watch-screens): at 5% battery the hourly is text and a haptic, no voice.
+        guard !LowBattery.textOnly(batteryLevel: DeviceState.batteryLevel) else { return }
         if HourlyVoiceClips.shared.play(hour: hour) { return }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
