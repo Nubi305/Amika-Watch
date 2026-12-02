@@ -417,6 +417,8 @@ final class WatchViewModel {
         ports.record = { [weak self] seconds in await self?.labRecord(seconds: seconds) ?? Data() }
         ports.look = { [weak self] in self?.lookNow() }
         ports.reachable = { [weak self] in self?.connectivity.isReachable ?? false }
+        ports.gateStats = { AlwaysListeningEngine.shared.gateStats }
+        ports.resetGate = { AlwaysListeningEngine.shared.resetGateStats() }
         ports.battery = {
             let device = WKInterfaceDevice.current()
             guard device.batteryLevel >= 0 else { return nil }

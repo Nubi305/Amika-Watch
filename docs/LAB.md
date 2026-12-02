@@ -147,6 +147,19 @@ slope. Prefer 4 hours or more.
 - **Wake word: false wakes**: tap **She woke by mistake** each time she wakes without the wake word. Reported as
   a count next to the number of wakes. Only offered when the build has the detector (otherwise she cannot wake).
 
+### 9b. Speech gate (Always Listening, Watch)
+
+Silero VAD checks each wake snippet on the Watch before it goes to the iPhone (docs/ALWAYS_LISTENING.md "Speech
+gate"). Turn on Always Listening and leave it running in a normal room, with a fan, music or the TV on, for an hour
+or more; then open any of the four checks and tap **Save** (**Reset counts** starts a new measurement).
+
+- **Wake snippets per hour, no gate / speech gate**: both from the same listening time, so they compare directly:
+  every snippet the energy VAD cut (what the Watch sent before the gate) and the ones the gate let through. Snippets
+  the gate could not check are counted as let through. Not measured until there has been a minute of listening.
+- **Speech gate: ms per 32 ms chunk / CPU ms per chunk**: each chunk the model checked, wall clock and the gate
+  thread's CPU time (Core ML worker threads, if it uses any, are not counted). No budget in the spec: reported as
+  Measured. Battery: a battery run (section 8) labelled "Always Listening on".
+
 ### 10. Ask her about your PC (iPhone, read-only tool)
 
 iPhone Lab > **Ask her about your PC** > **Ask "What's my PC doing?"**. This is a read-only question: to answer it
