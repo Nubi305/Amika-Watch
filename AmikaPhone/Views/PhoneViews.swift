@@ -322,10 +322,12 @@ struct PhoneSettingsView: View {
                         model.saveConnection()
                         Task { await model.testConnection() }
                     }
-                    LabeledContent("Bridge", value: model.bridgeStatus)
-                    LabeledContent("OpenAmika", value: model.openAmikaStatus)
+                    // Title over value, so a long status never squeezes the title at large text sizes; no row
+                    // icons here, which the audit flagged as only partly scaling (D-25).
+                    StatusRow(title: "Bridge", value: model.bridgeStatus)
+                    StatusRow(title: "OpenAmika", value: model.openAmikaStatus)
                     if let warning = model.urlWarning {
-                        Text("\(Image(systemName: "exclamationmark.triangle.fill")) \(warning)").font(.footnote)
+                        Text(warning).font(.footnote).foregroundStyle(.primary)
                     }
                 }
                 Section("Hourly") {
@@ -372,5 +374,19 @@ struct PhoneSettingsView: View {
             .amikaScreenBackground()
             .navigationTitle("Settings")
         }
+    }
+}
+
+/// A Settings status line: title over value, both scaling with Dynamic Type, read as one element.
+private struct StatusRow: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            Text(value).font(.subheadline).foregroundStyle(.primary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
