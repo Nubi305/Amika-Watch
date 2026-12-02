@@ -172,7 +172,8 @@ final class VoicePlayer: NSObject {
                 guard let buffer = floatBuffer(from: chunk) else { continue }
                 VoiceMouth.shared.append(chunk)
                 scheduled += 1
-                node.scheduleBuffer(buffer) { [weak self] in
+                // The completion comes on a player thread: @Sendable, and it hops (docs/ISOLATION.md).
+                node.scheduleBuffer(buffer) { @Sendable [weak self] in
                     Task { @MainActor in self?.bufferDone() }
                 }
             }

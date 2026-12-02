@@ -131,7 +131,7 @@ final class DayContextRelay {
     func attach(_ model: PhoneModel) {
         self.model = model
         guard observer == nil, !isUITest else { return }
-        observer = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: nil, queue: .main) { _ in
+        observer = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: nil, queue: .main) { @Sendable _ in
             Task { @MainActor in await DayContextRelay.shared.refresh() }
         }
     }
