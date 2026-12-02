@@ -73,9 +73,9 @@ while [ $# -gt 0 ]; do
         --skip-model) SKIP_MODEL=1 ;;
         --skip-voice) SKIP_VOICE=1 ;;
         --uninstall) UNINSTALL=1 ;;
-        --tier) shift; WANT_TIER=${1:-} ;;
+        --tier) [ $# -ge 2 ] || { echo "--tier needs a value: a, b-hybrid or b-lite" >&2; exit 1; }; shift; WANT_TIER=$1 ;;
         --tier=*) WANT_TIER=${1#--tier=} ;;
-        --keep-awake) shift; AWAKE=${1:-} ;;
+        --keep-awake) [ $# -ge 2 ] || { echo "--keep-awake needs a value: on or off" >&2; exit 1; }; shift; AWAKE=$1 ;;
         --keep-awake=*) AWAKE=${1#--keep-awake=} ;;
         -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $1 (see ./setup-mac.sh --help)" >&2; exit 1 ;;
@@ -165,7 +165,7 @@ pick_model() {
     if [ "$TIER" != a ] && [ -f "$BRAIN_HOME/config.json" ]; then
         chosen=$(sed -n 's/.*"model"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$BRAIN_HOME/config.json" | head -n 1)
         # Free local models only: a "-cloud" or ":cloud" name is Ollama's paid cloud, which the Bridge refuses too.
-        case "$chosen" in
+        case "$(printf '%s' "$chosen" | tr '[:upper:]' '[:lower:]')" in
             "") ;;
             *-cloud|*:cloud|*-cloud:*) CLOUD_REFUSED=$chosen ;;
             *) MODEL=$chosen ;;
@@ -346,6 +346,7 @@ if [ "$CHECK" = 0 ]; then
     sh "$BRIDGE_DIR/install.sh" --yes --skip-checks > "$LOG_DIR/bridge-install.log" 2>&1 && bridge_installed=1
     # The installer can print the Bridge's key when its pairing page does not answer: the key never stays in a log.
     key=$(env_get "$BRIDGE_DIR/.env" BRIDGE_API_KEY || true)
+    key=${key#[\"\']}; key=${key%[\"\']}   # a key written in quotes is the same key
     if [ -n "$key" ] && grep -Fq "$key" "$LOG_DIR/bridge-install.log"; then
         scrubbed=$(mktemp)
         awk -v k="$key" '{ while ((i = index($0, k)) > 0) $0 = substr($0, 1, i - 1) "[the key: it is in amika-watch-bridge/.env]" substr($0, i + length(k)); print }' \
@@ -379,6 +380,20 @@ model_pulled() {
     case "$wanted" in *:*) ;; *) wanted="$wanted:latest" ;; esac
     "$OLLAMA" list 2>/dev/null | awk 'NR > 1 { print $1 }' | grep -Fqx "$wanted"
 }
+
+A_FAILED=""      # why Option A was asked for and is not installed
+fall_back_from_a() {
+    case "$SAVED_TIER" in b-hybrid|b-lite) TIER=$SAVED_TIER ;; *) TIER=$AUTO_TIER ;; esac
+    [ "$TIER" != b-hybrid ] || [ "$CAN_HYBRID" = 1 ] || TIER=b-lite
+    pick_model
+}
+# Option A's installer needs a Terminal window. Without one (and with OpenAmika not installed yet) it cannot
+# install in this run, so its 27B model is not downloaded either: the run goes on as the smaller brain.
+if [ "$CHECK" = 0 ] && [ "$TIER" = a ] && [ "$INTERACTIVE" = 0 ] \
+    && { [ ! -x "$OA_DIR/envs/brain/bin/python" ] || [ ! -f "$OA_DIR/settings.json" ]; }; then
+    A_FAILED="OpenAmika's installer is long and may ask questions, so it runs only in a Terminal window, without --yes"
+    fall_back_from_a
+fi
 
 if [ "$CHECK" = 0 ]; then
     step "Ollama (the free program that runs the language model on this Mac)"
@@ -478,7 +493,6 @@ fi
 
 # ------------------------------------------------------------------ 6. her brain
 BRAIN_STATE=""   # set below when the brain cannot be installed yet
-A_FAILED=""      # why Option A was asked for and is not installed
 bridge_goes_live() {
     # Once, when her brain is first installed (the note file bridge-live remembers it, so a "mock" you set later
     # stays): the Bridge stops giving canned replies and asks her brain instead,
@@ -494,7 +508,7 @@ bridge_goes_live() {
     # the same Ollama model, when that model can see images (the gemma3 family). Never a second model: memory.
     if [ "$TIER" != a ]; then
         case "$MODEL" in
-            gemma3:*)
+            gemma3:4b*|gemma3:12b*|gemma3:27b*)   # the gemma3 sizes that take images; 1b and 270m are text only
                 if env_swap "$BRIDGE_DIR/.env" VISION_PROVIDER mock ollama; then
                     env_swap "$BRIDGE_DIR/.env" VISION_MODEL "$BRIDGE_EXAMPLE_VISION_MODEL" "$MODEL" || true
                     say "ok       Bridge .env: VISION_PROVIDER=ollama, VISION_MODEL=$MODEL (Look uses the same model: it can see images)"; changed=1
@@ -511,7 +525,6 @@ bridge_goes_live() {
 
 install_project_brain() {
     # B-hybrid and B-lite: this project's brain (amika-brain/), speaking OpenAmika's protocol on the same ports.
-    remove_agent "$L_OPENAMIKA" "OpenAmika (this Mac now runs the smaller brain instead)"
     if [ ! -d "$BRAIN_DIR/amika_brain" ]; then
         BRAIN_STATE="not in this copy of the folder yet (amika-brain/ is missing: update with  git pull  and run ./setup-mac.sh again)"
         say "waiting  her brain is $BRAIN_STATE"
@@ -563,6 +576,8 @@ install_project_brain() {
         remove_agent "$L_VOICE" "her voice server (not used by this setup)"
         AGENT_ENV="AMIKA_BRAIN_VOICE=kokoro"
     fi
+    # Only now, with her brain installed: OpenAmika's login item (if this Mac ran Option A) gives up the port.
+    remove_agent "$L_OPENAMIKA" "OpenAmika (this Mac now runs the smaller brain instead)"
     install_agent "$L_BRAIN" "$BRAIN_DIR" brain "$BRAIN_DIR/.venv/bin/python" -m amika_brain
     AGENT_ENV=""
     say "ok       her brain starts when you log in"
@@ -622,15 +637,17 @@ EOF
 
 if [ "$CHECK" = 0 ]; then
     step "Her brain"
-    if [ "$TIER" != a ]; then
+    if [ -z "$A_FAILED" ] && [ "$TIER" != a ]; then
         install_project_brain
-    elif ! install_openamika; then
+    elif [ -n "$A_FAILED" ] || ! install_openamika; then
         # Option A did not install: this Mac keeps (or gets) the smaller brain, and the tier on file is not "a".
-        case "$SAVED_TIER" in b-hybrid|b-lite) TIER=$SAVED_TIER ;; *) TIER=$AUTO_TIER ;; esac
-        [ "$TIER" != b-hybrid ] || [ "$CAN_HYBRID" = 1 ] || TIER=b-lite
-        pick_model
+        [ "$TIER" != a ] || fall_back_from_a
         say "PROBLEM  Option A (real OpenAmika) is not installed: $A_FAILED."
-        say "         Nothing was removed. This Mac runs $(tier_name "$TIER") until Option A installs."
+        if [ -f "$(plist_path "$L_BRAIN")" ]; then
+            say "         Her working brain was not touched. This Mac runs $(tier_name "$TIER") until Option A installs."
+        else
+            say "         This Mac runs $(tier_name "$TIER") until Option A installs."
+        fi
         printf '%s\n' "$TIER" > "$TIER_FILE"
         install_project_brain
     fi
@@ -771,7 +788,7 @@ XCODE_VERSION=$(xcodebuild -version 2>/dev/null | sed -n 's/^Xcode \([0-9.]*\).*
 XCODE_APP=""
 for app in "$APPS_DIR"/Xcode*.app; do [ -d "$app" ] && XCODE_APP=$app; done
 if [ "$MACOS_MAJOR" -gt 0 ] && ! ver_lt "$MACOS" "$XCODE_NEWEST_NEEDS_MACOS"; then
-    GET_XCODE="Install Xcode from the App Store (free, several GB), then open it once and let it install the iOS and watchOS parts."
+    GET_XCODE="Install Xcode from the App Store (free, several GB), then open it once and let it install the iOS and watchOS parts. If the App Store says this macOS is too old for its Xcode, either update macOS (Software Update) or open  https://developer.apple.com/download/all/?q=Xcode  and take the newest Xcode 26.4 or later whose page names macOS $MACOS."
 else
     GET_XCODE="Get Xcode $XCODE_BUILT_WITH (free): open  $XCODE_DOWNLOADS  in Safari, sign in with your Apple ID, download 'Xcode $XCODE_BUILT_WITH' (a .xip file, several GB), double-click it (unpacking takes minutes), drag Xcode into Applications, open it once and let it install the iOS and watchOS parts. Not the App Store: it offers only the newest Xcode, which does not run on this macOS."
 fi
@@ -813,13 +830,20 @@ try:
     data = json.load(open(sys.argv[1], encoding="utf-8"))
 except (OSError, ValueError):
     data = {}
-for d in data.get("result", {}).get("devices", []):
-    hw, props = d.get("hardwareProperties", {}), d.get("deviceProperties", {})
+def table(value):
+    return value if isinstance(value, dict) else {}
+devices = table(table(data).get("result")).get("devices")
+for d in devices if isinstance(devices, list) else []:
+    hw, props = table(table(d).get("hardwareProperties")), table(table(d).get("deviceProperties"))
     platform = hw.get("platform")
-    if platform not in ("iOS", "watchOS"):
+    # The apps go on an iPhone and its Watch: an iPad or Apple TV that Xcode also sees is not a target.
+    if platform == "watchOS":
+        kind = "Watch"
+    elif platform == "iOS" and hw.get("deviceType", "iPhone") == "iPhone":
+        kind = "iPhone"
+    else:
         continue
-    kind = "Watch" if platform == "watchOS" else hw.get("deviceType") or "iPhone"
-    fields = [kind, platform, hw.get("marketingName") or kind, str(props.get("osVersionNumber") or "-"),
+    fields = [kind, platform, str(hw.get("marketingName") or kind), str(props.get("osVersionNumber") or "-"),
               str(props.get("developerModeStatus") or "-")]
     print("|".join(f.replace("|", " ") for f in fields))
 EOF
