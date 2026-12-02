@@ -119,12 +119,13 @@ Watch speaker") is **not achievable** with public watchOS APIs. That gap is the 
 smart-alarm option below.
 
 Flow, every hour:
-1. Around :45 (`HourlyRuntime.nextRefresh`), the Watch's background refresh (needs Amika on the active face, 1c) does
-   the following within its few seconds:
+1. At each wake booked by M3's `BackgroundRefreshPlanner` (:00/:15/:30/:45, 1 an hour in Low Power; needs Amika
+   on the active face, 1c), the Watch's background refresh does the following within its few seconds:
    - reports `watch_state` (charging, battery) to the iPhone;
    - asks for a fresh digest;
-   - re-plans the next 12 hours of notifications (`HourlyRuntime.plan`, with `HourlyPolicy` for quiet hours, Focus,
-     snooze, mute and the toggles; a silent hour gets no notification, and the complication still updates);
+   - re-plans the next 12 hours of notifications with M3's `HourlyNotificationPlan` (quiet hours, snooze, mute,
+     toggles, ids, bodies, actions; a silent hour gets no notification, and the complication still updates);
+     `HourlyRuntime` adds only the clip parts and the Watch-vs-iPhone speaker;
    - deletes old clips (`clipsToDelete`);
    - schedules the next refresh before it completes (spec 4.4 step 8).
 2. The iPhone (woken by the Watch's message):
@@ -160,3 +161,33 @@ Every device behaviour above is from documentation, **not measured**:
 - the time from tap to voice.
 
 The Lab session adds a device step for each.
+
+## 4. Reconciled with M3 (lead branch bc3537a)
+
+`HourlyRuntime` keeps only what M3 lacks. Everything else comes from M3:
+- `HourlyNotificationPlan`: which hours notify, bodies, ids, category `amika.hourly`, thread, actions and Snooze/Mute.
+- `BackgroundRefreshPlanner`: wakes.
+
+`HourlyRuntime` keeps:
+- which clip belongs to which hour, and when a clip expires;
+- the sound each device may use;
+- the hour the iPhone renders;
+- `speaker` (Watch or iPhone).
+
+The iPhone's own hourly uses ids `amika-hourly-phone-<UTC instant>`, so it never replaces or removes the Watch's.
+
+Where M3 and the first version of this piece disagreed, M3's rule was kept:
+
+| Rule | First version | M3 (kept) | Why |
+|---|---|---|---|
+| Stale digest | read out up to 90 min after the fetch; after that, "It's 5pm." | 75 min (`ComplicationTimeline.staleAfter`); after that, "It's 5pm. Tap for your digest." | One staleness rule across the complication and the notification; the tap hint is more useful. |
+| Snooze 1h | silent until the snoozed hour + 1 h 1 min | silences the next hourly for sure, also on a fall-back night | M3's covers the 90-minute fall-back hour. |
+| Wake | one wake at :45 | :00/:15/:30/:45 with a rolling-hour cap | :45 is among M3's slots. M3 also respects runs that really happened. |
+| Identifiers | epoch seconds | UTC ISO instant | Same instant semantics; M3 is already used elsewhere. |
+
+One disagreement goes the other way, and the lead decides it. M3's `HourlyNotificationPlan` header says the
+**iPhone** schedules the hourly (spec 4.4 step 1), relying on mirroring. 1f says an iPhone notification goes to the
+iPhone, not the Watch, whenever the iPhone is unlocked and in use. A Watch-scheduled one is Watch-only. So the
+**Watch** schedules its own hourly, and the iPhone schedules one only when `HourlyRuntime.speaker` says `.phone`.
+If the alerts piece's iPhone `HourlyScheduler` schedules every hour, the Watch gets each hour twice whenever the
+iPhone is locked. It should either be gated on `speaker == .phone` or not schedule the hourly at all.

@@ -77,12 +77,9 @@ def test_her_tts_renders_the_cleaned_line(make_client, auth):
 
 
 def test_tts_exposed_by_the_openamika_client_is_used(make_client, auth):
-    class Brain:
-        mode = "mock"
+    from bridge.openamika import MockOpenAmika
 
-        async def health(self):
-            return "mock"
-
+    class Brain(MockOpenAmika):  # the mock client plus a TTS method, as a live client with TTS would have
         async def synthesize(self, text):
             return b"\x01\x00" * 2400
 

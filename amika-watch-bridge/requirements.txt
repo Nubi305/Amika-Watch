@@ -1,6 +1,24 @@
 # Runtime, pinned (spec 17.2). Resolved with Python 3.13; spec minimum is 3.11.
-# M5 adds google-api-python-client, msal, requests; M4 adds python-socketio.
 # pillow: photo orientation, size, EXIF strip, darkness (spec 16.5). websockets: OpenAmika camera route.
+# M4 (live OpenAmika): python-socketio (+ python-engineio, bidict, simple-websocket, wsproto) for her brain and voice
+# server, with aiohttp (+ its deps) as its asyncio transport; OpenAmika's voice server pins the same two
+# (python-socketio 5.17.0, aiohttp 3.14.5). numpy + scipy: decode and resample her voice to 24 kHz mono (spec 18.8).
+python-socketio==5.17.0
+python-engineio==4.15.1
+bidict==0.24.1
+simple-websocket==1.1.0
+wsproto==1.3.2
+aiohttp==3.14.5
+aiohappyeyeballs==2.7.1
+aiosignal==1.4.0
+attrs==26.1.0
+frozenlist==1.8.0
+multidict==7.2.1
+propcache==0.5.4
+yarl==1.25.1
+numpy==2.5.5
+scipy==1.18.1
+# zeroconf (+ its dependency ifaddr): Bonjour _amika._tcp advertising (spec 17.5); wheels for Windows, Mac, Linux.
 fastapi==0.115.14
 starlette==0.46.2
 pydantic==2.14.4
@@ -19,3 +37,21 @@ click==8.5.1
 annotated-types==0.8.0
 typing_extensions==4.16.0
 typing-inspection==0.4.5
+# M5 message triage. Gmail and Graph are called over httpx (no google-api-python-client).
+# cryptography: Fernet for the tokens at rest. google-auth-oauthlib / msal: only the PC sign-in (python -m bridge.connect).
+cryptography==50.0.2
+cffi==2.1.1
+pycparser==3.12
+google-auth-oauthlib==1.5.0
+google-auth==2.63.1
+pyasn1==0.6.5
+pyasn1_modules==0.4.2
+requests-oauthlib==2.0.0
+oauthlib==4.0.1
+msal==1.39.0
+PyJWT==2.15.1
+requests==2.34.2
+urllib3==2.8.0
+charset-normalizer==3.5.3
+zeroconf==0.154.0
+ifaddr==0.2.0

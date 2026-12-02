@@ -58,12 +58,12 @@ final class HourlyClipRenderer {
         let calendar = Calendar.current
         let settings = model.settings
         let speaker = self.speaker(now: now)
-        if let hour = HourlyRuntime.hourToRender(now: now, calendar: calendar, settings: settings, mute: nil, existing: clips) {
-            let snapshot = model.digest.map {
-                HourlyDigestSnapshot(digestId: $0.digestId, needsReply: $0.needsReplyCount, summary: $0.summary, fetchedAt: now)
-            }
-            let text = HourlyRuntime.line(at: hour, calendar: calendar, clock: HourClock.preferred(), settings: settings, digest: snapshot)
-            await render(hour: hour, text: text, digestId: snapshot?.digestId ?? "", model: model)
+        let digest = model.digest.map { HourlyDigestInfo(summary: $0.summary, needsReplyCount: $0.needsReplyCount, receivedAt: now) }
+        if let hour = HourlyRuntime.hourToRender(now: now, calendar: calendar, settings: settings, mute: nil, existing: clips),
+           let note = HourlyNotificationPlan.notifications(after: now, hours: 1, calendar: calendar, clock: HourClock.preferred(),
+                                                           settings: settings, mute: nil, digest: digest).first,
+           note.fireDate == hour {
+            await render(hour: hour, text: note.body, digestId: model.digest?.digestId ?? "", model: model)
         }
         await schedulePhoneHour(now: now, speaker: speaker)
     }
@@ -100,43 +100,40 @@ final class HourlyClipRenderer {
     }
 
     /// The iPhone's own notification for the next hour: only when it is the speaker, with her clip as the sound.
+    /// M3's HourlyNotificationPlan decides whether the hour notifies (quiet hours, toggles) and its text.
     private func schedulePhoneHour(now: Date, speaker: HourlySpeaker) async {
         guard let model else { return }
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests().map(\.identifier)
-        var plan: [HourlySlot] = []
+        let calendar = Calendar.current
+        var note: HourlyNotification?
         if speaker == .phone {
-            let snapshot = model.digest.map {
-                HourlyDigestSnapshot(digestId: $0.digestId, needsReply: $0.needsReplyCount, summary: $0.summary, fetchedAt: now)
-            }
-            plan = HourlyRuntime.plan(now: now, calendar: .current, clock: HourClock.preferred(), settings: model.settings, mute: nil,
-                                      conditions: DeviceConditions(lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled),
-                                      digest: snapshot, clips: clips, customSounds: true, count: 1)
-                .map { slot in
-                    var phone = slot
-                    phone.identifier = HourlyRuntime.identifier(for: slot.fireDate, prefix: HourlyRuntime.phonePrefix)
-                    return phone
-                }
+            let digest = model.digest.map { HourlyDigestInfo(summary: $0.summary, needsReplyCount: $0.needsReplyCount, receivedAt: now) }
+            note = HourlyNotificationPlan.notifications(after: now, hours: 1, calendar: calendar, clock: HourClock.preferred(),
+                                                        settings: model.settings, mute: nil, digest: digest).first
         }
+        let id = note.map { HourlyRuntime.phoneIdentifier(for: $0.fireDate) }
         center.removePendingNotificationRequests(withIdentifiers: HourlyRuntime.staleIdentifiers(
-            pending: pending, plan: plan, prefix: HourlyRuntime.phonePrefix))
-        guard let slot = plan.first else { return }
+            pending: pending, keep: id.map { [$0] } ?? [], phone: true))
+        guard let note, let id else { return }
         _ = try? await center.requestAuthorization(options: [.alert, .sound])
+        let speaks = HourlyRuntime.speaks(note, calendar: calendar, settings: model.settings, mute: nil,
+                                          conditions: DeviceConditions(lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled))
         let content = UNMutableNotificationContent()
-        content.title = "Amika"
-        content.body = slot.body
-        switch slot.sound {
+        content.title = note.title
+        content.body = HourlyRuntime.body(for: note, clips: clips)
+        switch HourlyRuntime.sound(for: note, speaks: speaks, clips: clips, customSounds: true) {
         case .clip(let fileName): content.sound = UNNotificationSound(named: UNNotificationSoundName(fileName))
         case .systemDefault: content.sound = .default
         case .silent: content.sound = nil
         }
-        // The category's actions (Open Digest, Snooze 1h, Mute Today) are registered by the alerts piece's
+        // The category's actions (Open Digest, Snooze 1h, Mute Hourly Today) are registered by the alerts piece's
         // Notifications.swift: setNotificationCategories replaces the whole set, so it is set in one place only.
-        content.categoryIdentifier = HourlyRuntime.categoryIdentifier
-        content.threadIdentifier = HourlyRuntime.threadIdentifier
-        content.userInfo = ["hour_start": slot.fireDate.timeIntervalSince1970]
-        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: slot.fireDate)
-        let request = UNNotificationRequest(identifier: slot.identifier, content: content,
+        content.categoryIdentifier = note.categoryIdentifier
+        content.threadIdentifier = note.threadIdentifier
+        content.userInfo = ["hour_start": note.fireDate.timeIntervalSince1970]
+        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: note.fireDate)
+        let request = UNNotificationRequest(identifier: id, content: content,
                                             trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
         try? await center.add(request)
     }
@@ -145,7 +142,7 @@ final class HourlyClipRenderer {
     private func cleanUp(now: Date) {
         let dir = Self.soundsDirectory
         let files = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
-        let upcoming = HourlySchedule.nextHours(after: now, count: 2, calendar: .current)
+        let upcoming = HourlySchedule.hoursAhead(after: now, count: 2, calendar: .current)
         let doomed = HourlyRuntime.clipsToDelete(files: files, clips: clips, now: now, plannedHours: upcoming)
         for name in doomed { try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
         let gone = Set(doomed)

@@ -537,7 +537,7 @@ public struct HourlyClipMeta: Sendable, Equatable {
     public init?(dictionary d: [String: Any]) {
         let r = Reader(d)
         guard r.string("type") == Self.type, let hour = r.double("hour_start"), let name = r.string("file_name"),
-              HourlyRuntime.fireDate(fromName: name) != nil, !name.contains("/") else { return nil }
+              HourlyRuntime.hour(fromClipName: name) != nil, !name.contains("/") else { return nil }
         self.init(id: r.string("id") ?? "", timestamp: r.double("timestamp") ?? 0, hourStart: hour, fileName: name,
                   text: r.string("text") ?? "", durationMs: r.int("duration_ms") ?? 0, voice: r.string("voice") ?? "tone",
                   digestId: r.string("digest_id") ?? "")

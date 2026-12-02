@@ -9,119 +9,59 @@ private func meta(_ hour: Date, text: String = "It's 4pm. You have 1 that needs 
                    digestId: "d1")
 }
 
-private func digest(at fetched: Date, needs: Int = 1) -> HourlyDigestSnapshot {
-    HourlyDigestSnapshot(digestId: "d1", needsReply: needs, summary: "You have 1 that needs you: Sarah about dinner.",
-                         fetchedAt: fetched)
-}
-
-@Suite("Hourly runtime: what is scheduled at :00 (docs/HOURLY.md)")
+@Suite("Hourly runtime: clips and sounds on top of M3's plan (docs/HOURLY.md)")
 struct HourlyRuntimeTests {
     let cal = newYork()
     let settings = AmikaSettings()  // quiet hours 23:00-07:00
 
-    func plan(now: Date, calendar: Calendar? = nil, settings: AmikaSettings? = nil, mute: HourlyMute? = nil,
-              conditions: DeviceConditions = DeviceConditions(), digest: HourlyDigestSnapshot? = nil,
-              clips: [HourlyClipMeta] = [], customSounds: Bool = false, count: Int = HourlyRuntime.horizon) -> [HourlySlot] {
-        HourlyRuntime.plan(now: now, calendar: calendar ?? cal, clock: .twelve, settings: settings ?? self.settings, mute: mute,
-                           conditions: conditions, digest: digest, clips: clips, customSounds: customSounds, count: count)
-    }
-
-    @Test func daytimeHoursSpeakWithTheLineAndNeverTimeSensitiveOnAFreeAccount() {
-        let now = at(2026, 12, 1, 15, 45)
-        let slots = plan(now: now, digest: digest(at: now), count: 3)
-        #expect(slots.map(\.fireDate) == [at(2026, 12, 1, 16), at(2026, 12, 1, 17), at(2026, 12, 1, 18)])
-        #expect(slots[0].body == "It's 4pm. You have 1 that needs you: Sarah about dinner.")
-        #expect(slots[0].identifier == "amika-hourly-\(Int(at(2026, 12, 1, 16).timeIntervalSince1970))")
-        #expect(slots.allSatisfy { $0.action.speak && !$0.timeSensitive && $0.sound == .systemDefault })
-        #expect(slots[0].action.haptics == [.alert])
-    }
-
-    @Test func aStaleDigestIsNotReadOutAsFresh() {
-        let now = at(2026, 12, 1, 15, 45)
-        let slots = plan(now: now, digest: digest(at: at(2026, 12, 1, 15)), count: 3)
-        #expect(slots[0].body.contains("Sarah"))  // 4pm: 60 min after the fetch
-        #expect(slots[1].body == "It's 5pm.")  // 5pm: 120 min, too old
-        #expect(slots[1].action.haptics == [.notification])  // and no "needs you" alert from old news
-    }
-
-    @Test func quietHoursGetNoNotificationAndMorningResumes() {
-        let slots = plan(now: at(2026, 12, 1, 21, 30), count: 12)
-        let hours = slots.map { cal.component(.hour, from: $0.fireDate) }
-        #expect(hours == [22, 7, 8, 9])  // 23:00..06:00 silent: the complication still updates on its own
-    }
-
-    @Test func focusTheaterAndOffSettingsAreSilent() {
-        let now = at(2026, 12, 1, 15, 45)
-        #expect(plan(now: now, conditions: DeviceConditions(focusActive: true)).isEmpty)
-        #expect(plan(now: now, conditions: DeviceConditions(theaterMode: true)).isEmpty)
-        var off = settings
-        off.hourlyTimeVoice = false
-        off.hourlyDigest = false
-        #expect(plan(now: now, settings: off).isEmpty)
-    }
-
-    @Test func workoutTapsWithoutVoice() {
-        let slot = plan(now: at(2026, 12, 1, 15, 45), conditions: DeviceConditions(workoutActive: true), count: 1)[0]
-        #expect(!slot.action.speak && slot.action.haptics == [.notification] && slot.sound == .systemDefault)
-    }
-
-    @Test func snoozeSilencesExactlyTheNextHour() {
-        let three = at(2026, 12, 1, 15)
-        let mute = HourlyRuntime.snooze(from: three, now: at(2026, 12, 1, 15, 1))
-        let hours = plan(now: at(2026, 12, 1, 15, 2), mute: mute, count: 3).map { cal.component(.hour, from: $0.fireDate) }
-        #expect(hours == [17, 18])
-    }
-
-    @Test func muteTodayLastsUntilMidnight() {
-        let now = at(2026, 12, 1, 15, 2)
-        let mute = HourlyRuntime.muteToday(now: now, calendar: cal)
-        var noQuiet = settings
-        noQuiet.quietHours.enabled = false
-        let slots = plan(now: now, settings: noQuiet, mute: mute, count: 12)
-        #expect(slots.first?.fireDate == at(2026, 12, 2, 0))
-    }
-
-    @Test func springForwardAndFallBackNeitherSkipNorRepeat() {
-        var noQuiet = settings
-        noQuiet.quietHours.enabled = false
-        let spring = plan(now: at(2026, 3, 8, 0, 30), settings: noQuiet, count: 4)
-        #expect(spring.map { cal.component(.hour, from: $0.fireDate) } == [1, 3, 4, 5])
-        #expect(spring.map(\.body) == ["It's 1am.", "It's 3am.", "It's 4am.", "It's 5am."])
-        let fall = plan(now: at(2026, 11, 1, 0, 30), settings: noQuiet, count: 4)
-        #expect(Set(fall.map(\.identifier)).count == 4)
-        #expect(fall.filter { $0.body == "It's 1am." }.count == 1)
-    }
-
-    @Test func aZoneChangeMovesTheHoursAndOrphansTheOldClip() {
-        let now = at(2026, 12, 1, 15, 45)
-        let oldClip = meta(at(2026, 12, 1, 16))  // 4pm New York
-        var kolkata = Calendar(identifier: .gregorian)
-        kolkata.timeZone = TimeZone(identifier: "Asia/Kolkata")!  // now 02:15 local; :00 is a different instant
-        var noQuiet = settings
-        noQuiet.quietHours.enabled = false
-        let slots = plan(now: now, calendar: kolkata, settings: noQuiet, clips: [oldClip], customSounds: true, count: 2)
-        #expect(slots.allSatisfy { kolkata.component(.minute, from: $0.fireDate) == 0 })
-        #expect(slots.allSatisfy { $0.sound == .systemDefault && !$0.body.contains("4pm") })
-        let doomed = HourlyRuntime.clipsToDelete(files: [oldClip.fileName], clips: [oldClip], now: now,
-                                                 plannedHours: slots.map(\.fireDate))
-        #expect(doomed == [oldClip.fileName])
+    func notes(now: Date, calendar: Calendar? = nil, settings: AmikaSettings? = nil, mute: HourlyMute? = nil,
+               count: Int = 3) -> [HourlyNotification] {
+        HourlyNotificationPlan.notifications(after: now, hours: count, calendar: calendar ?? cal, clock: .twelve,
+                                             settings: settings ?? self.settings, mute: mute, digest: nil)
     }
 
     @Test func theClipIsTheSoundOnlyWhereCustomSoundsExist() {
         let now = at(2026, 12, 1, 15, 45)
         let clip = meta(at(2026, 12, 1, 16))
-        let watch = plan(now: now, clips: [clip], count: 2)
-        #expect(watch[0].sound == .systemDefault && watch[0].body == clip.text)  // watchOS: no custom sound (1a)
-        let phone = plan(now: now, clips: [clip], customSounds: true, count: 2)
-        #expect(phone[0].sound == .clip(fileName: clip.fileName) && phone[1].sound == .systemDefault)
-        let silent = plan(now: now, conditions: DeviceConditions(workoutActive: true), clips: [clip], customSounds: true, count: 1)
-        #expect(silent[0].sound == .systemDefault)  // no voice in a workout, not even a pre-made clip
+        let n = notes(now: now, count: 2)
+        #expect(HourlyRuntime.sound(for: n[0], speaks: true, clips: [clip], customSounds: false) == .systemDefault)  // watchOS (1a)
+        #expect(HourlyRuntime.sound(for: n[0], speaks: true, clips: [clip], customSounds: true) == .clip(fileName: clip.fileName))
+        #expect(HourlyRuntime.sound(for: n[1], speaks: true, clips: [clip], customSounds: true) == .systemDefault)
+        #expect(HourlyRuntime.sound(for: n[0], speaks: false, clips: [clip], customSounds: true) == .systemDefault)
+        var quiet = n[0]
+        quiet.playsSound = false
+        #expect(HourlyRuntime.sound(for: quiet, speaks: true, clips: [clip], customSounds: true) == .silent)
+        #expect(HourlyRuntime.body(for: n[0], clips: [clip]) == clip.text)
+        #expect(HourlyRuntime.body(for: n[1], clips: [clip]) == n[1].body)
+    }
+
+    @Test func speaksFollowsTheVoiceRules() {
+        let n = notes(now: at(2026, 12, 1, 15, 45), count: 1)[0]
+        #expect(HourlyRuntime.speaks(n, calendar: cal, settings: settings, mute: nil, conditions: DeviceConditions()))
+        #expect(!HourlyRuntime.speaks(n, calendar: cal, settings: settings, mute: nil, conditions: DeviceConditions(workoutActive: true)))
+        var off = settings
+        off.voice = false
+        #expect(!HourlyRuntime.speaks(n, calendar: cal, settings: off, mute: nil, conditions: DeviceConditions()))
+    }
+
+    @Test func aZoneChangeOrphansTheOldClip() {
+        let now = at(2026, 12, 1, 15, 45)
+        let oldClip = meta(at(2026, 12, 1, 16))  // 4pm New York
+        var kolkata = Calendar(identifier: .gregorian)
+        kolkata.timeZone = TimeZone(identifier: "Asia/Kolkata")!  // UTC+5:30: its :00 is a different instant
+        var noQuiet = settings
+        noQuiet.quietHours.enabled = false
+        let planned = notes(now: now, calendar: kolkata, settings: noQuiet, count: 2)
+        #expect(planned.allSatisfy { HourlyRuntime.clip(for: $0.fireDate, in: [oldClip]) == nil })
+        let doomed = HourlyRuntime.clipsToDelete(files: [oldClip.fileName], clips: [oldClip], now: now,
+                                                 plannedHours: planned.map(\.fireDate))
+        #expect(doomed == [oldClip.fileName])
     }
 
     @Test func theNewestClipForAnHourWins() {
         let hour = at(2026, 12, 1, 16)
         let old = meta(hour, text: "old", at: 1)
-        let new = meta(hour, text: "new", at: 2, file: "amika-hourly-\(Int(hour.timeIntervalSince1970)).wav")
+        let new = meta(hour, text: "new", at: 2)
         #expect(HourlyRuntime.clip(for: hour, in: [old, new])?.text == "new")
         #expect(HourlyRuntime.clip(for: at(2026, 12, 1, 17), in: [old, new]) == nil)
     }
@@ -130,38 +70,34 @@ struct HourlyRuntimeTests {
         let now = at(2026, 12, 1, 16, 20)
         let played = meta(at(2026, 12, 1, 16))  // 20 min ago: past the 15 min grace
         let next = meta(at(2026, 12, 1, 17))
-        let files = [played.fileName, next.fileName, "amika-hourly-123.wav", "someone-else.caf", "amika-hourly-x.wav"]
+        let files = [played.fileName, next.fileName, "amika-clip-123.wav", "someone-else.caf", "amika-clip-x.wav",
+                     "amika-hourly-2026-12-01T21:00:00Z"]
         let doomed = HourlyRuntime.clipsToDelete(files: files, clips: [played, next], now: now, plannedHours: [at(2026, 12, 1, 17)])
-        #expect(doomed == ["amika-hourly-123.wav", played.fileName].sorted())
+        #expect(doomed == ["amika-clip-123.wav", played.fileName].sorted())
         let justPlayed = HourlyRuntime.clipsToDelete(files: [played.fileName], clips: [played], now: at(2026, 12, 1, 16, 10),
                                                      plannedHours: [])
         #expect(justPlayed.isEmpty)  // still inside the grace: a tap now plays it
+        let snoozed = HourlyRuntime.clipsToDelete(files: [next.fileName], clips: [next], now: now, plannedHours: [])
+        #expect(snoozed == [next.fileName])  // its hour left the plan
     }
 
-    @Test func staleIdentifiersKeepThePlanAndOtherCategories() {
+    @Test func idsOfTheWatchAndTheIPhoneNeverTouchEachOther() {
         let now = at(2026, 12, 1, 15, 45)
-        let slots = plan(now: now, count: 2)
-        let gone = HourlyRuntime.identifier(for: at(2026, 12, 1, 23))
-        let phone = HourlyRuntime.identifier(for: at(2026, 12, 1, 16), prefix: HourlyRuntime.phonePrefix)
-        let pending = slots.map(\.identifier) + [gone, phone, "amika-approval-1"]
-        #expect(HourlyRuntime.staleIdentifiers(pending: pending, plan: slots) == [gone])
-        #expect(HourlyRuntime.staleIdentifiers(pending: pending, plan: [], prefix: HourlyRuntime.phonePrefix) == [phone])
+        let planned = notes(now: now, count: 2).map(\.identifier)
+        let gone = HourlyNotificationPlan.identifier(for: at(2026, 12, 1, 23))
+        let phone = HourlyRuntime.phoneIdentifier(for: at(2026, 12, 1, 16))
+        #expect(phone == "amika-hourly-phone-2026-12-01T21:00:00Z")
+        let pending = planned + [gone, phone, "amika-approval-1"]
+        #expect(HourlyRuntime.staleIdentifiers(pending: pending, keep: planned, phone: false) == [gone])
+        #expect(HourlyRuntime.staleIdentifiers(pending: pending, keep: [], phone: true) == [phone])
+        #expect(HourlyRuntime.staleIdentifiers(pending: pending, keep: [phone], phone: true).isEmpty)
     }
 
-    @Test func namesRoundTrip() {
+    @Test func clipNamesRoundTrip() {
         let hour = at(2026, 12, 1, 16)
-        #expect(HourlyRuntime.fireDate(fromName: HourlyRuntime.clipFileName(for: hour)) == hour)
-        #expect(HourlyRuntime.fireDate(fromName: HourlyRuntime.identifier(for: hour)) == hour)
-        #expect(HourlyRuntime.fireDate(fromName: HourlyRuntime.identifier(for: hour, prefix: HourlyRuntime.phonePrefix)) == hour)
-        #expect(HourlyRuntime.fireDate(fromName: "amika-hourly-.wav") == nil && HourlyRuntime.fireDate(fromName: "photo.jpg") == nil)
-    }
-
-    @Test func nextRefreshIsAtQuarterToAndAlwaysInTheFuture() {
-        #expect(HourlyRuntime.nextRefresh(after: at(2026, 12, 1, 15, 10), calendar: cal) == at(2026, 12, 1, 15, 45))
-        #expect(HourlyRuntime.nextRefresh(after: at(2026, 12, 1, 15, 42), calendar: cal) == at(2026, 12, 1, 16, 45))
-        #expect(HourlyRuntime.nextRefresh(after: at(2026, 12, 1, 15, 45), calendar: cal) == at(2026, 12, 1, 16, 45))
-        let spring = HourlyRuntime.nextRefresh(after: at(2026, 3, 8, 1, 50), calendar: cal)
-        #expect(spring == at(2026, 3, 8, 3, 45))  // 2:45 does not exist that night
+        #expect(HourlyRuntime.hour(fromClipName: HourlyRuntime.clipFileName(for: hour)) == hour)
+        #expect(HourlyRuntime.hour(fromClipName: "amika-clip-.wav") == nil && HourlyRuntime.hour(fromClipName: "photo.jpg") == nil)
+        #expect(HourlyRuntime.hour(fromClipName: "amika-clip-123.caf") == nil)
     }
 
     @Test func iPhoneRendersOnlyTheNextSpokenHourOnce() {
@@ -171,9 +107,21 @@ struct HourlyRuntimeTests {
                                            existing: [meta(at(2026, 12, 1, 16))]) == nil)
         #expect(HourlyRuntime.hourToRender(now: at(2026, 12, 1, 22, 45), calendar: cal, settings: settings, mute: nil,
                                            existing: []) == nil)  // 11pm: quiet hours
+        let snoozed = HourlyNotificationPlan.apply(.snooze1h, now: now, calendar: cal, mute: nil)
+        #expect(HourlyRuntime.hourToRender(now: now, calendar: cal, settings: settings, mute: snoozed, existing: []) == nil)
         var voiceOff = settings
         voiceOff.voice = false
         #expect(HourlyRuntime.hourToRender(now: now, calendar: cal, settings: voiceOff, mute: nil, existing: []) == nil)
+    }
+
+    @Test func fallBackNightRendersTheRepeatedHourOnce() {
+        var noQuiet = settings
+        noQuiet.quietHours.enabled = false
+        let first = HourlyRuntime.hourToRender(now: at(2026, 11, 1, 0, 45), calendar: cal, settings: noQuiet, mute: nil, existing: [])
+        let one = try! #require(first)
+        let again = HourlyRuntime.hourToRender(now: one.addingTimeInterval(30 * 60), calendar: cal, settings: noQuiet, mute: nil,
+                                               existing: [meta(one)])
+        #expect(again.map { cal.component(.hour, from: $0) } == 2)  // never a second 1am clip
     }
 }
 

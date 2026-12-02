@@ -309,8 +309,8 @@ extension WatchViewModel {
         scheduler.inputs = { [weak self] in
             guard let self else { return (AmikaSettings(), nil) }
             let snapshot = self.digest.map {
-                HourlyDigestSnapshot(digestId: $0.digestId, needsReply: $0.needsReplyCount, summary: $0.summary,
-                                     fetchedAt: self.digestUpdatedAt ?? .distantPast)
+                HourlyDigestInfo(summary: $0.summary, needsReplyCount: $0.needsReplyCount,
+                                 receivedAt: self.digestUpdatedAt ?? .distantPast)
             }
             return (self.settings, snapshot)
         }
