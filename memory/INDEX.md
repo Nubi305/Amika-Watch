@@ -18,11 +18,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-02)
 - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-02)
 - F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, mail, 2026-12-02)
+- F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm) (finding, mac, 2026-12-02)
 - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app (finding, mac, 2026-12-02)
 - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most (finding, mac, 2026-12-02)
 - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
 - F-journal-01 Journal grounding still keeps recombined count facts (finding, journal, 2026-12-02)
-- F-installer-01 Bridge needs Python 3.12+, not 3.11 (finding, installer, 2026-12-02)
 
 ## Every entry
 
@@ -78,9 +78,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-journal-01 Journal grounding still keeps recombined count facts
 - `findings/listening.md`: 1 finding
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
-- `findings/mac.md`: 2 findings
+- `findings/mac.md`: 3 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
+  - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
 - `findings/mail.md`: 1 finding
   - F-mail-01 Instruction regex misses 18 of 25 rewrites
 - `findings/merge.md`: 2 findings
