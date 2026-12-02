@@ -74,6 +74,18 @@ public struct StreamRelay: Sendable {
         let words = userText ?? (transcript.isEmpty ? nil : transcript)
         return CrisisBackstop.care(forUserText: words, bridge: care?.notice, cardEnabled: crisisCard)
     }
+    /// Her line in Chat for a turn that ended, and the care beside it; nil: the turn adds no line of hers. What he
+    /// heard of her reply when she said anything (after a Stop, only the part he heard). When she said nothing, the
+    /// `stoppedLine`, and only when the crisis card will show beside it: not for a medical note alone and not with
+    /// the card switched off (`crisisCard`), where the line would stand there with nothing to carry.
+    public var chatLine: (text: String, care: CareNotice?)? {
+        var said = text
+        if case .interrupted(let done) = outcome { said = done.text }
+        let care = careNotice
+        if !said.isEmpty { return (said, care) }
+        if let care, care.showsCard, crisisCard { return (Self.stoppedLine, care) }
+        return nil
+    }
     /// True once the Watch got any part of her reply (after that there is no going back to the whole-reply path).
     public var hasSentAnything: Bool { sentSomething }
     public var spokenSeconds: TimeInterval { TimeInterval(audioBytes) / TimeInterval(AudioFormat.bytesPerSecond) }
