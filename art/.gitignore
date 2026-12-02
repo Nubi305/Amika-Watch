@@ -8,6 +8,13 @@
 !README.md
 !PIPELINE.md
 !requirements.txt
+!alive.py
+!layers.py
+!pose.py
+!standin.py
+!test_alive.py
+!test_layers_pose.py
+!MANIFEST.md
 # Belt and braces: never these, even if a rule above is changed.
 private/
 out/

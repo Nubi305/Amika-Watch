@@ -12,6 +12,10 @@ reference, the real prompt and every output stay on the machine that runs the sc
   output path, `generate()` wired through stubbed torch/diffusers/transformers, and the size checker on synthetic
   squares.
 - `PIPELINE.md`: the plan for the Watch states and the idle video loop, not run.
+- Alive Amika (D-27), see [Alive Amika](#alive-amika-d-27) below: `alive.py` (shared core: patches, judges,
+  framing, export, manifest), `layers.py` (layered sprites, SDXL inpainting), `pose.py` (Talking Head Anime 3),
+  `standin.py` (the neutral stand-in the tools are built on), `MANIFEST.md` (the format the apps read),
+  `test_alive.py` and `test_layers_pose.py`.
 - `.gitignore`: ignores everything in `art/` except these source files, so `art/private/` (reference, local
   settings) and `art/out/` (outputs) and any image or video file, in any letter case, stay out of git.
 
@@ -90,3 +94,80 @@ The prompt follows the card's order: `1girl`, character (`original`), rating (`s
   (huggingface-hub, tokenizers, numpy); other transitive packages are unpinned, so reproducibility is partial.
 - Expected CPU cost, not measured: SDXL is slow on CPU and needs a lot of RAM in float32. Time one 64x64, 1-step run
   first and extrapolate before a full run.
+
+## Alive Amika (D-27)
+
+Two ways to make her blink, breathe, sway, lip-sync and show emotions from the one locked portrait. Both write the
+same thing: a base image plus small feathered patches per eye, mouth, brow and blush state, and a manifest per
+target (`MANIFEST.md`): Watch 40/41/42/44/45/46/49 mm and iPhone 1024 px.
+
+The tools are built and judged on a **stand-in** (`standin.py`: a neutral girl from Animagine XL 4.0 and
+`generate.py`'s placeholder prompt, no reference). They never see the user's portrait (D-009); the lead runs them on
+it in its private folder. Every input and output must be in `art/private/`, `art/out/` (git-ignored) or outside the
+repository; the tools refuse anything else.
+
+### Run it
+
+```sh
+pip install -r art/requirements.txt && pip install --no-deps tha3==0.1.9
+mkdir -p art/private
+curl -o art/private/lbpcascade_animeface.xml \
+  https://raw.githubusercontent.com/nagadomi/lbpcascade_animeface/master/lbpcascade_animeface.xml
+python art/standin.py                    # or bring your own RGBA portrait (transparent background)
+# A: layered sprites (SDXL inpainting; on CPU about 2 min per state at --work-size 768)
+python art/layers.py --image art/out/standin_rgba.png --cascade art/private/lbpcascade_animeface.xml --preview
+# B: posing model (downloads the THA3 weights once into art/private/tha3 and checks their hashes)
+python art/pose.py --image art/out/standin_rgba.png --cascade art/private/lbpcascade_animeface.xml --fetch --preview
+python art/alive.py validate art/out/alive/*/*/manifest.json
+python art/alive.py compare art/out/alive/layers art/out/alive/pose
+```
+
+`--face x,y,w,h` or `--regions regions.json` replace the detector; `--dry-run` prints the plan and loads nothing;
+`--quantize-watch` writes 256-colour PNGs for the Watch; `--preview` saves full frames to `<out>/preview/` for the
+one preview the user sees first (D-27). `layers.py` takes the real prompt from `art/private/local.json` like
+`generate.py`.
+
+### Where the eyes and mouth are
+
+`lbpcascade_animeface` (nagadomi, MIT, the licence is in the XML's header) finds the face box with OpenCV. The file
+is pinned: sha256 `9376d30ac38db6bda2a68b88b3b76bbd7e6aa33af47f7f5c76bc88ca75f1ce30` (downloaded 2026-12-02);
+`alive.detect_face` refuses any other. Its box runs from about the hairline to below the chin. The eyes, mouth,
+brows and cheeks are **derived** from the box by proportions measured on the stand-in (`alive.regions_from_face`:
+eye centres at 43 % of the height and 31 %/69 % of the width, mouth at 62.5 %). A face drawn otherwise gets a
+hand-corrected `regions.json` (`alive.Regions.to_dict()`), which overrides any part. No anime landmark detector was
+installed or tried (decided for a small, pinned, CPU-only dependency); the pose tool doesn't need the proportions
+to be exact, since it grows each region to the area THA3 actually changes.
+
+### The judges
+
+Measured by the tools for every state and written to `<out>/report.json`; tested on synthetic faces in CI.
+
+- **Outside the mask = the base, bit for bit.** Each patch's alpha is its feathered mask, and `alive.composite`
+  keeps the base pixel wherever alpha is 0. `changed_outside_mask` counts the pixels that differ: it must be 0.
+- **Seams.** `seam_ratio`: Sobel gradient energy on the mask's border band (its feathered pixels plus 2 px outside)
+  in the composite, over the same band in the base. 1.0 adds no edge; the judge is at most 1.5. A hard-edged patch
+  of the wrong colour scores far above it (test).
+- **Closed eyes are closed.** `eye_openness(open, frame, eye)`: the share of the open eye's own pixels (inside its
+  ellipse, neither the cheek tone below nor the bangs/forehead tone above) still within 40 of their colour. 1.0 =
+  unchanged; the judge for `closed` is at most 0.4. Plain non-skin counts and run lengths were tried first and
+  failed on the stand-in (lashes and bangs made a drawn closed eye score 0.6-0.8). Limit: it shows the open eye is
+  gone, not that a good closed eye replaced it (a first SDXL try that erased the eyes and painted hair also
+  scored low), so the preview still gets a look.
+- Sharpness: Laplacian variance of the face box at each target size. Drift: mean absolute difference outside the
+  face between two frames (0 for layers by construction).
+
+### Models and licences (alive)
+
+| Part | Source | Pinned | Licence |
+|---|---|---|---|
+| Talking Head Anime 3, code | `tha3==0.1.9` on PyPI (a packaging of `pkhungurn/talking-head-anime-3-demo`) | version | MIT |
+| THA3 weights (20 files) | Hugging Face `ksuriuri/talking-head-anime-3-models` @ `a538612b602a019e8c59c8d08e89727a3c34525b`, `zalgo3/talking-head-anime-3-models` @ `9b4698394d7f622c8d522fefc3220aaf28a1308e` | sha256 of every file (`pose.WEIGHT_SHA256`; identical on both mirrors) | CC BY 4.0 |
+| Face box | `nagadomi/lbpcascade_animeface` | sha256 above | MIT |
+| OpenCV | `opencv-python-headless` 4.x (5.x dropped `CascadeClassifier` from the main module) | version | Apache-2.0 |
+| Inpainting | the base model, IP-Adapter and image encoder in the table above | revisions above | as above |
+
+**Credit (CC BY 4.0, shown with any output of `pose.py`; also in every pose manifest's `credits`):** "Talking Head
+Anime 3 by Pramook Khungurn: code MIT, model weights CC BY 4.0
+(https://github.com/pkhungurn/talking-head-anime-3-demo)". The weights are loaded only after their hash matches,
+with `torch.load(weights_only=True)` (tensors only, no code), through a replacement for tha3's own loader.
+`tha3` lists wxPython (its GUI) as a dependency; `pose.py` doesn't use it, hence `--no-deps`.
