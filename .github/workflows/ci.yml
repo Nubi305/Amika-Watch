@@ -41,7 +41,7 @@ jobs:
           fi
           match() { [ "$full" = true ] || printf '%s\n' "$files" | grep -Eq "$1"; }
           app='^(AmikaCore/|AmikaWatch/|AmikaPhone/|Amika[A-Za-z]*UITests/|Shared/|Config/|project\.yml|\.github/workflows/ci\.yml|\.github/scripts/(pick_|name_screens|screens_from_log|wc_pair))'
-          inst='^(amika-watch-bridge/(install|uninstall|install_helper|requirements|start-bridge|com\.amika)|resideload\.sh|\.github/workflows/ci\.yml)'
+          inst='^(amika-watch-bridge/(install|uninstall|install_helper|requirements|start-bridge|com\.amika|pyproject\.toml|uv\.lock|\.python-version)|resideload\.sh|\.github/workflows/ci\.yml)'
           if match "$app"; then echo apple=true >> "$GITHUB_OUTPUT"; else echo apple=false >> "$GITHUB_OUTPUT"; fi
           if match "$inst"; then echo installer=true >> "$GITHUB_OUTPUT"; else echo installer=false >> "$GITHUB_OUTPUT"; fi
           case "${GITHUB_EVENT_NAME}" in schedule|workflow_dispatch) echo experiments=true >> "$GITHUB_OUTPUT" ;; *) echo experiments=false >> "$GITHUB_OUTPUT" ;; esac
@@ -337,6 +337,25 @@ jobs:
           $gone = $false
           try { Invoke-WebRequest http://127.0.0.1:8000/health -UseBasicParsing -TimeoutSec 3 | Out-Null } catch { $gone = $true }
           if (-not $gone) { throw 'the Bridge still answers after uninstall' }
+          # An empty password (left blank in the Get-Credential box) is refused: without one WinSW would install the
+          # service as LocalSystem. A global function stands in for the Get-Credential box (functions win over cmdlets).
+          function global:Get-Credential { param($UserName, $Message) [pscredential]::new($UserName, [securestring]::new()) }
+          $out = & .\install.ps1 -SkipChecks -Service -ServiceUser "$env:COMPUTERNAME\amikasvc" *>&1 | Out-String
+          $code = $LASTEXITCODE
+          Remove-Item Function:\Get-Credential
+          Write-Host $out
+          if ($code -eq 0 -or $out -notmatch 'The password was empty') { throw "an empty password was not refused (exit $code)" }
+          if (Get-Service AmikaBridge -ErrorAction SilentlyContinue) { throw 'a service was installed with an empty password' }
+          # A service already there as LocalSystem (made by hand here) is refused too, not accepted as "already installed".
+          & sc.exe create AmikaBridge binPath= "`"$work\.tools\AmikaBridgeService.exe`"" start= demand | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'could not create the LocalSystem test service' }
+          $env:AMIKA_SERVICE_PASSWORD = $pw
+          $out = powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Yes -SkipChecks -Service -ServiceUser "$env:COMPUTERNAME\amikasvc" | Out-String
+          $code = $LASTEXITCODE
+          Remove-Item Env:AMIKA_SERVICE_PASSWORD
+          & sc.exe delete AmikaBridge | Out-Null
+          Write-Host $out
+          if ($code -eq 0 -or $out -notmatch 'a Windows system account') { throw "an existing LocalSystem service was accepted (exit $code)" }
           Write-Host 'install-windows -Service: all checks passed'
       - name: Bridge diagnostics on failure
         if: failure()

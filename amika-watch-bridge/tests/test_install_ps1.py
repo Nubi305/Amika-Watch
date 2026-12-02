@@ -51,12 +51,48 @@ def test_winsw_is_pinned_by_hash_and_the_service_runs_as_the_user_not_localsyste
     assert "<allowservicelogon>true</allowservicelogon>" in body
     # the password is in the XML only for `install`, and removed in a finally block whatever happens
     install = body[body.index("Write-ServiceXml $ServiceUser $password"):]
-    assert install.index("& $ServiceExe install") < install.index("} finally {") < install.index("Write-ServiceXml $ServiceUser ''")
-    assert "if ($Password) {" in body  # <serviceaccount> only when a password is given
+    assert install.index("& $ServiceExe install") < install.index("} finally {") < install.index("Write-ServiceXml  #")
     assert "if ($Yes) { Fail 'The service runs as your Windows account" in body  # never a silent LocalSystem fallback
     for line in ('<onfailure action="restart" delay="10 sec"/>', "<resetfailure>1 hour</resetfailure>",
                  '<log mode="roll-by-size">', "<startmode>Automatic</startmode>", "<arguments>main.py</arguments>"):
         assert line in body
+
+
+def test_service_never_ends_up_as_a_system_account():
+    # Review B1: a blank password meant no <serviceaccount>, so WinSW installed the service as LocalSystem, silently.
+    body = code(INSTALL)
+    xml = body[body.index("function Write-ServiceXml"):body.index("function Stop-Bridge")]
+    assert "if ($Account) {" in xml and "if (-not $Password) { Fail" in xml  # an account always comes with its password
+    step = body[body.index("$password = $env:AMIKA_SERVICE_PASSWORD"):body.index("$lnk = Get-StartupShortcut")]
+    empty = step.index("if (-not $password) {\n            Fail 'The password was empty.")
+    assert empty < step.index("Write-ServiceXml $ServiceUser $password")
+    assert step.index("Test-BuiltinAccount $ServiceUser") < step.index("Write-ServiceXml $ServiceUser $password")
+    # after install, what Windows stored is read back; a wrong account is uninstalled and fails
+    after = step[step.index("& $ServiceExe install"):]
+    assert after.index("Get-CimInstance Win32_Service") < after.index("& $ServiceExe uninstall") < after.index("Fail \"The service was installed as")
+    assert "installed as $startName" in after and "installed as $ServiceUser (" not in after
+    # an existing service is checked too, not accepted as "already installed"
+    existing = body[body.index("if ($existing) {\n        $who = $existing.StartName"):body.index("already installed (runs as")]
+    assert "Test-BuiltinAccount $who" in existing and "a Windows system account" in existing and "Get-AccountKey $who" in existing
+    builtin = body[body.index("function Test-BuiltinAccount"):body.index("function Start-Bridge")]
+    for name in ("'localsystem'", "'nt authority\\'", "'nt service\\'", "(-not $a)"):
+        assert name in builtin
+    # a new service takes over from a running Startup-shortcut Bridge
+    assert "$serviceNew = $false" in body and "if ($running -and ($envChanged -or $serviceNew)) {" in body
+
+
+def test_a_venv_not_made_by_uv_stops_the_bridge_before_uv_rebuilds_it():
+    body = code(INSTALL)
+    sync = body[body.index("$env:UV_PYTHON_PREFERENCE = 'only-managed'"):body.index("& $Uv sync --locked")]
+    assert "pyvenv.cfg" in sync and "'^uv\\s*='" in sync and "Stop-Bridge" in sync
+
+
+def test_uninstallers_say_how_to_turn_tailscale_serve_off_and_what_uv_leaves():
+    for name in ("uninstall.ps1", "uninstall.sh"):
+        text = (BRIDGE / name).read_text()
+        assert "TAILSCALE_URL" in text and "tailscale serve --https=443 off" in text, name
+        assert "uv python dir" in text and "uv cache dir" in text, name
+    assert "for dir in .venv .tools logs; do" in (BRIDGE / "uninstall.sh").read_text()
 
 
 def test_downloads_are_hash_checked_before_use_and_never_piped_into_iex():
@@ -186,7 +222,7 @@ def test_tailscale_step_is_opt_in_and_restarts_a_running_bridge_when_env_changed
     assert "if ($Tailscale) {" in step and "@('tailscale', $Here, '--setup')" in step and "@('tailscale', $Here)" in step
     assert "winget" not in body.lower() and "tailscale-setup" not in body.lower()  # never installs it
     start = body[body.index("Step 'Start'"):]
-    assert start.index("if ($running -and $envChanged) {") < start.index("Stop-Bridge")
+    assert start.index("if ($running -and ($envChanged -or $serviceNew)) {") < start.index("Stop-Bridge")
     sh = (BRIDGE / "install.sh").read_text()
     assert "--tailscale) TAILSCALE=1 ;;" in sh and '"$HELPER" tailscale "$HERE" --setup' in sh
     doc = (ROOT / "docs/INSTALL.md").read_text(encoding="utf-8")

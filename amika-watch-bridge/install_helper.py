@@ -371,8 +371,8 @@ TAILSCALE_DNS_ADMIN = "https://login.tailscale.com/admin/dns"
 
 
 def find_tailscale(which=shutil.which, exists=os.path.exists) -> str | None:
-    if os.environ.get("AMIKA_TAILSCALE"):  # tests
-        return os.environ["AMIKA_TAILSCALE"]
+    if os.environ.get("AMIKA_TAILSCALE"):  # tests: a fake, or a missing path for "not installed"
+        return os.environ["AMIKA_TAILSCALE"] if exists(os.environ["AMIKA_TAILSCALE"]) else None
     found = which("tailscale")
     if found:
         return found

@@ -84,6 +84,13 @@ foreach ($rule in $RuleNames) {
     }
 }
 
+# tailscale serve --bg keeps forwarding https://<pc>.ts.net to this port after the Bridge is gone. Turning it off is
+# printed, not done: the same serve setting may be used for something else on this PC.
+$tsUrl = Get-EnvValue 'TAILSCALE_URL' ''
+if ($tsUrl) {
+    Say "note     Tailscale still forwards $tsUrl to port $port. Turn it off: tailscale serve --https=443 off"
+}
+
 if ($Purge) {
     foreach ($item in '.env', 'bridge.db', 'bridge.db-wal', 'bridge.db-shm') {
         $path = Join-Path $Here $item
@@ -94,6 +101,7 @@ if ($Purge) {
         if (Test-Path $path) { Remove-Item -Recurse -Force $path; Say "deleted  $dir\" }
     }
     Say 'Backups in BACKUP_DIR (default %USERPROFILE%\AmikaBackups) are kept: they hold your old key and snippets.'
+    Say "uv's Python and download cache stay (shared with other uv projects): to remove them, uv python dir and uv cache dir show where."
 } else {
     Say 'kept     .env and bridge.db (.\uninstall.ps1 -Purge deletes them)'
 }

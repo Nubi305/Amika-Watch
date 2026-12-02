@@ -5,6 +5,11 @@ that is still running with its event loop stuck: every request would then hang w
 coroutine on the event loop beats once a second, and a plain thread checks the beat. When the loop has not run for
 WATCHDOG_STALL_S seconds (default 60, 0 = off), the thread logs `watchdog_stall` and ends the process with exit code 3
 (not 2: start-bridge.bat does not retry 2, which means a configuration problem), so the supervisor starts a fresh one.
+
+System sleep: if the clock counts the time the PC slept, the first check after waking would see a huge age before the
+loop had a chance to beat. The checking thread runs every check_s, so when its own gap since the last check is far
+longer than that (more than check_s + stall_s / 2), the whole process was suspended, not the loop: the check then
+starts counting again instead of exiting.
 """
 from __future__ import annotations
 
@@ -33,6 +38,8 @@ class LoopWatchdog:
         self.beat_s = beat_s
         self.check_s = check_s if check_s is not None else max(0.05, min(5.0, stall_s / 4))
         self.last_beat = clock()
+        self.last_check = self.last_beat
+        self.resumes = 0
         self.fired = False
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -44,7 +51,13 @@ class LoopWatchdog:
         """True (and on_stall called, once) when the loop has not beaten for longer than stall_s."""
         if self.fired:
             return True
-        age = self.clock() - self.last_beat
+        now = self.clock()
+        gap, self.last_check = now - self.last_check, now
+        if gap > self.check_s + self.stall_s / 2:  # the process itself was not running (sleep): not a loop stall
+            self.resumes += 1
+            self.last_beat = now
+            return False
+        age = now - self.last_beat
         if age > self.stall_s:
             self.fired = True
             self.on_stall(age)
@@ -63,6 +76,7 @@ class LoopWatchdog:
 
     def start_thread(self) -> None:
         self.beat()
+        self.last_check = self.last_beat
         self._thread = threading.Thread(target=self._watch, name="amika-watchdog", daemon=True)
         self._thread.start()
 

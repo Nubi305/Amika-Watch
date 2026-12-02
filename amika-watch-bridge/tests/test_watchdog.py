@@ -29,7 +29,7 @@ class Clock:
 
 def test_check_fires_once_after_the_stall_time():
     clock, fired = Clock(), []
-    dog = LoopWatchdog(60, fired.append, clock=clock)
+    dog = LoopWatchdog(60, fired.append, clock=clock, check_s=60)
     clock.t += 59
     assert not dog.check()
     dog.beat()
@@ -39,6 +39,30 @@ def test_check_fires_once_after_the_stall_time():
     assert dog.check() and fired == [61]
     clock.t += 100
     assert dog.check() and fired == [61]  # never twice
+
+
+def test_a_clock_jump_from_system_sleep_is_not_a_stall_but_a_stall_after_it_is():
+    # The checking thread runs every 5 s (60 / 4, at most 5). A PC that slept an hour wakes with the clock 3600 s on:
+    # one check sees that gap and starts counting again; the loop then has 60 s to beat, as always.
+    clock, fired = Clock(), []
+    dog = LoopWatchdog(60, fired.append, clock=clock)
+    assert dog.check_s == 5
+    clock.t += 3600
+    assert not dog.check() and dog.resumes == 1 and fired == []
+    for _ in range(12):  # 60 s more without a beat, checked every 5 s: still within the limit
+        clock.t += 5
+        assert not dog.check()
+    clock.t += 5
+    assert dog.check() and fired == [65]  # a real stall after waking is still caught
+
+
+def test_a_stall_checked_every_few_seconds_is_not_mistaken_for_sleep():
+    clock, fired = Clock(), []
+    dog = LoopWatchdog(60, fired.append, clock=clock)
+    for _ in range(13):
+        clock.t += 5
+        dog.check()
+    assert fired == [65] and dog.resumes == 0
 
 
 def test_a_real_blocked_loop_is_caught_and_a_beating_one_is_not():

@@ -9,8 +9,11 @@ It fails (exit 1, one line per problem) unless the .ipa has:
 - the Watch app at Payload/<name>.app/Watch/<watch>.app, its Info.plist with WKApplication = true;
 - at least one app extension in the iPhone app (PlugIns/*.appex: the widgets) and one in the Watch app (the
   complication), each with NSExtension > NSExtensionPointIdentifier;
+- bundle IDs that nest: the Watch app's and every extension's ID start with their parent app's ID and a dot, and the
+  Watch app's WKCompanionAppBundleIdentifier is the iPhone app's ID (otherwise iOS will not pair them);
 - no unfilled build variable such as $(PRODUCT_BUNDLE_IDENTIFIER) in any of those Info.plists;
-- nothing private: no PrivateAssets catalog (D-009), no .env, no provisioning profile.
+- no private file names: no PrivateAssets catalog (D-009), no .env, no provisioning profile. It reads names only:
+  art compiled into Assets.car is not seen (CI never has the git-ignored PrivateAssets, so it cannot be compiled in).
 Standard library only.
 """
 from __future__ import annotations
@@ -43,8 +46,10 @@ def unfilled(info: dict) -> list[str]:
     return found
 
 
-def check_bundle(archive: zipfile.ZipFile, names: set[str], bundle: str, what: str, problems: list[str]) -> dict | None:
-    """The bundle's Info.plist, after checking it parses, names an executable that exists, and is filled in."""
+def check_bundle(archive: zipfile.ZipFile, names: set[str], bundle: str, what: str, problems: list[str],
+                 parent_id: str | None = None) -> dict | None:
+    """The bundle's Info.plist, after checking it parses, names an executable that exists, is filled in, and (with
+    parent_id) has an ID nested under its parent app's."""
     info = read_plist(archive, f"{bundle}/Info.plist")
     if info is None:
         problems.append(f"{what}: {bundle}/Info.plist is missing or not a property list")
@@ -54,6 +59,9 @@ def check_bundle(archive: zipfile.ZipFile, names: set[str], bundle: str, what: s
         problems.append(f"{what}: the executable {executable!r} named in {bundle}/Info.plist is not in the bundle")
     for item in unfilled(info):
         problems.append(f"{what}: {bundle}/Info.plist still has a build variable: {item}")
+    if parent_id and not str(info.get("CFBundleIdentifier") or "").startswith(parent_id + "."):
+        problems.append(f"{what}: bundle ID {info.get('CFBundleIdentifier')!r} in {bundle} does not start with "
+                        f"its parent's {parent_id!r} and a dot")
     return info
 
 
@@ -63,12 +71,12 @@ def bundles(names: set[str], parent: str, suffix: str) -> list[str]:
     return sorted({f"{parent}/{m.group(1)}" for n in names if (m := pattern.match(n))})
 
 
-def check_extensions(archive, names, app: str, what: str, problems: list[str]) -> list[str]:
+def check_extensions(archive, names, app: str, what: str, problems: list[str], app_id: str | None) -> list[str]:
     found = bundles(names, f"{app}/PlugIns", ".appex")
     if not found:
         problems.append(f"{what}: no app extension in {app}/PlugIns")
     for appex in found:
-        info = check_bundle(archive, names, appex, f"{what} extension", problems)
+        info = check_bundle(archive, names, appex, f"{what} extension", problems, app_id)
         if info is not None and not (info.get("NSExtension") or {}).get("NSExtensionPointIdentifier"):
             problems.append(f"{what} extension: {appex}/Info.plist has no NSExtension > NSExtensionPointIdentifier")
     return found
@@ -93,20 +101,25 @@ def check_ipa(path: str) -> tuple[list[str], list[str]]:
             return problems, summary
         app = apps[0]
         info = check_bundle(archive, names, app, "iPhone app", problems)
+        phone_id = str(info.get("CFBundleIdentifier") or "") if info is not None else None
         if info is not None:
-            summary.append(f"iPhone app  {app}  {info.get('CFBundleIdentifier')}")
-        for appex in check_extensions(archive, names, app, "iPhone app", problems):
+            summary.append(f"iPhone app  {app}  {phone_id}")
+        for appex in check_extensions(archive, names, app, "iPhone app", problems, phone_id):
             summary.append(f"  extension {appex}")
         watches = bundles(names, f"{app}/Watch", ".app")
         if not watches:
             problems.append(f"no Watch app: nothing at {app}/Watch/*.app")
         for watch in watches:
-            winfo = check_bundle(archive, names, watch, "Watch app", problems)
+            winfo = check_bundle(archive, names, watch, "Watch app", problems, phone_id)
             if winfo is not None and winfo.get("WKApplication") is not True:
                 problems.append(f"Watch app: {watch}/Info.plist does not say WKApplication = true")
+            if winfo is not None and phone_id and winfo.get("WKCompanionAppBundleIdentifier") != phone_id:
+                problems.append(f"Watch app: WKCompanionAppBundleIdentifier is "
+                                f"{winfo.get('WKCompanionAppBundleIdentifier')!r}, not the iPhone app's {phone_id!r}")
             if winfo is not None:
                 summary.append(f"Watch app   {watch}  {winfo.get('CFBundleIdentifier')}")
-            for appex in check_extensions(archive, names, watch, "Watch app", problems):
+            watch_id = str(winfo.get("CFBundleIdentifier") or "") if winfo is not None else None
+            for appex in check_extensions(archive, names, watch, "Watch app", problems, watch_id):
                 summary.append(f"  extension {appex}")
     return problems, summary
 
@@ -123,7 +136,7 @@ def main(argv: list[str]) -> int:
     if problems:
         print(f"{PurePosixPath(argv[0]).name}: {len(problems)} problem(s); not uploaded.", file=sys.stderr)
         return 1
-    print(f"{PurePosixPath(argv[0]).name}: ok (iPhone app, Watch app, extensions; nothing private)")
+    print(f"{PurePosixPath(argv[0]).name}: ok (iPhone app, Watch app, extensions, nested IDs; no private file names)")
     return 0
 
 

@@ -20,9 +20,10 @@ nobody has installed the CI-built app with WatchBridge on a real iPhone and Watc
 checklist below passes on your devices, treat it as an experiment.
 
 1. **Get the app.** On GitHub: the repo > Actions > **IPA** > the newest green run (it builds on every push to `main`;
-   none recent, or older than 7 days: **Run workflow**, optionally with your own bundle prefix, e.g. `com.yourname123`,
+   none recent, or older than 7 days: **Run workflow**, optionally with your own bundle prefix, e.g. `com.amika4821`,
    or set it once as the repository variable `AMIKA_BUNDLE_PREFIX` under Settings > Secrets and variables > Actions >
-   Variables). Under Artifacts, download **Amika-unsigned-ipa** (GitHub asks you to be signed in) and unzip it:
+   Variables). The artifact is public and shows the prefix in its bundle IDs: pick one that is **not your real name**.
+   Under Artifacts, download **Amika-unsigned-ipa** (GitHub asks you to be signed in) and unzip it:
    `Amika-unsigned.ipa`. It is unsigned: it holds the iPhone app with the Watch app, the widgets and the complication
    inside, and the run's log lists every file in it and checks them (`.github/scripts/check_ipa.py`).
    **It is public:** on a public repo anyone can download that artifact. It holds only this open-source app as built
@@ -116,7 +117,10 @@ Settings and the Bridge key stay.
 | Remove autostart and firewall rule, keep data | `.\uninstall.ps1` | `./uninstall.sh` |
 | Remove that and `.env`, `bridge.db`, `.venv`, `.tools`, `logs` | `.\uninstall.ps1 -Purge` | `./uninstall.sh --purge` |
 
-Backups (`~/AmikaBackups`) are never deleted by the uninstallers. Options: `-Yes` / `--yes` (no questions; on Windows
+Backups (`~/AmikaBackups`) are never deleted by the uninstallers. uv's own Python and its download cache stay too
+(other uv projects may use them; `uv python dir` and `uv cache dir` show where). With `TAILSCALE_URL` set, the
+uninstallers print `tailscale serve --https=443 off` rather than run it: Tailscale keeps forwarding to the old port
+until you do. Options: `-Yes` / `--yes` (no questions; on Windows
 the firewall is then left alone unless `-Firewall yes`), `-NoAutostart` / `--no-autostart`, `-NoStart` /
 `--no-start`, `-SkipChecks` / `--skip-checks`. On Linux, install.sh writes a systemd user unit
 (`amika-bridge.service`) instead of the launchd agent.
@@ -127,9 +131,13 @@ its SHA-256) to `.tools\AmikaBridgeService.exe` and installs the service `AmikaB
 account, not LocalSystem**, so it reads the same `.env`, uv's Python and `%APPDATA%` as you. It asks for your Windows
 password once (for a Microsoft account: that account's password, not the PIN); Windows keeps it, and it is removed from
 `AmikaBridgeService.xml` right after the install. Without a prompt (scripts): `$env:AMIKA_SERVICE_PASSWORD` and
-`-ServiceUser PC\name`. The Startup shortcut is removed, so only one Bridge starts. After a crash or a stall WinSW
+`-ServiceUser PC\name`. An empty password is refused (Windows would otherwise run the service as the system
+account), and after the install the installer reads back the account Windows stored and removes the service unless it
+is yours. The Startup shortcut is removed and its Bridge stopped, so only one Bridge runs. After a crash or a stall WinSW
 restarts it after 10 s, 30 s, then every 60 s (the count resets after an hour); its own log is
-`amika-watch-bridge\logs\AmikaBridgeService.*.log`. `.\uninstall.ps1` (Administrator) removes it, and also an
+`amika-watch-bridge\logs\AmikaBridgeService.*.log`. WinSW restarts on every exit code, also on 2 (a broken `.env`
+or a taken port), so such a problem repeats every 60 s until it is fixed: look in `bridge.log` when the iPhone never
+reaches the Bridge. `.\uninstall.ps1` (Administrator) removes it, and also an
 older NSSM service from before.
 
 **Stall watchdog.** Every supervisor above restarts a Bridge that exits, but not one that hangs. The Bridge watches its
@@ -234,6 +242,10 @@ Every message the scripts print starts with `PROBLEM` and says what to do; here 
 | `An older AmikaBridge service (NSSM) is installed` | Run `.\uninstall.ps1` in the Administrator prompt (it removes the NSSM service), then `.\install.ps1 -Service`. |
 | `The service runs as your Windows account and needs its password` | `-Service -Yes` cannot ask: drop `-Yes`, or set `$env:AMIKA_SERVICE_PASSWORD` for that one run. |
 | `No password given, so no service was installed` | You closed the password box. Run again and type your Windows password, or use the Startup shortcut (no `-Service`). |
+| `The password was empty` / `No password for the service account` | Windows cannot run a service as an account without a password, and without one the service would run as the system account, which the installer refuses. Give your Windows account a password (Settings > Accounts > Sign-in options), or use the Startup shortcut (no `-Service`). |
+| `The AmikaBridge service runs as ..., a Windows system account` / `-ServiceUser ... is a Windows system account` | The service must run as your own account, never LocalSystem, LocalService or NetworkService. Run `.\uninstall.ps1` in the Administrator prompt, then `.\install.ps1 -Service` again. |
+| `The AmikaBridge service runs as ..., not ...` | It was installed for another account. Pass that account with `-ServiceUser`, or run `.\uninstall.ps1` and then `.\install.ps1 -Service` as yourself. |
+| `The service was installed as '...', not ...` | Windows stored a different account than asked for, so the installer removed the service again. Check the `-ServiceUser` spelling (`PC\name`), then run again. |
 | `WinSW could not install the service` | Usually a wrong password (a Microsoft account wants its account password, not the PIN). Nothing else changed; run again. |
 | `not set  adding a firewall rule needs an Administrator prompt` | Run the two `New-NetFirewallRule` lines it printed in an Administrator PowerShell. |
 | `not set  no systemd user session here` | Linux without systemd: start it yourself (`.venv/bin/python main.py`); the installer started it this time. |

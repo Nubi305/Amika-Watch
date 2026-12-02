@@ -13,19 +13,22 @@ APP = "Payload/Amika.app"
 WATCH = f"{APP}/Watch/Amika.app"
 
 
-def bundle(files, path, executable, **extra):
+PHONE_ID = "com.example.amikawatch"
+
+
+def bundle(files, path, executable, bundle_id=PHONE_ID, **extra):
     files[f"{path}/Info.plist"] = plistlib.dumps({"CFBundleExecutable": executable,
-                                                  "CFBundleIdentifier": "com.example.amikawatch", **extra})
+                                                  "CFBundleIdentifier": bundle_id, **extra})
     files[f"{path}/{executable}"] = b"\xcf\xfa\xed\xfe"
 
 
 def good():
     files = {}
     bundle(files, APP, "Amika")
-    bundle(files, f"{APP}/PlugIns/AmikaWidgets.appex", "AmikaWidgets",
+    bundle(files, f"{APP}/PlugIns/AmikaWidgets.appex", "AmikaWidgets", f"{PHONE_ID}.widgets",
            NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
-    bundle(files, WATCH, "Amika", WKApplication=True)
-    bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication",
+    bundle(files, WATCH, "Amika", f"{PHONE_ID}.watchkitapp", WKApplication=True, WKCompanionAppBundleIdentifier=PHONE_ID)
+    bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{PHONE_ID}.watchkitapp.complication",
            NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
     files[f"{APP}/Assets.car"] = b"car"
     return files
@@ -71,7 +74,7 @@ def test_a_missing_watch_app_fails(tmp_path):
 
 def test_a_watch_app_without_wkapplication_fails(tmp_path):
     files = good()
-    bundle(files, WATCH, "Amika")  # Info.plist rewritten without WKApplication
+    bundle(files, WATCH, "Amika", f"{PHONE_ID}.watchkitapp", WKCompanionAppBundleIdentifier=PHONE_ID)  # no WKApplication
     assert any("WKApplication" in p for p in problems(tmp_path, files))
 
 
@@ -83,7 +86,7 @@ def test_a_missing_extension_fails(tmp_path, which):
 
 def test_an_extension_without_an_extension_point_fails(tmp_path):
     files = good()
-    bundle(files, f"{APP}/PlugIns/AmikaWidgets.appex", "AmikaWidgets")
+    bundle(files, f"{APP}/PlugIns/AmikaWidgets.appex", "AmikaWidgets", f"{PHONE_ID}.widgets")
     assert any("NSExtensionPointIdentifier" in p for p in problems(tmp_path, files))
 
 
@@ -95,6 +98,28 @@ def test_a_missing_executable_and_an_unfilled_build_variable_fail(tmp_path):
     found = problems(tmp_path, files)
     assert any("executable 'Amika'" in p and "Watch" in p for p in found)
     assert any("$(PRODUCT_BUNDLE_IDENTIFIER)" in p for p in found)
+
+
+def test_bundle_ids_must_nest_and_the_watch_must_name_its_iphone_app(tmp_path):
+    # The reviewer's probe: both apps with the same ID passed before.
+    files = good()
+    bundle(files, WATCH, "Amika", PHONE_ID, WKApplication=True, WKCompanionAppBundleIdentifier=PHONE_ID)
+    assert any("does not start with its parent's 'com.example.amikawatch'" in p for p in problems(tmp_path, files))
+    files = good()
+    bundle(files, WATCH, "Amika", f"{PHONE_ID}.watchkitapp", WKApplication=True)
+    assert any("WKCompanionAppBundleIdentifier is None" in p for p in problems(tmp_path, files))
+    files = good()
+    bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{PHONE_ID}.complication",
+           NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
+    assert any("does not start with its parent's 'com.example.amikawatch.watchkitapp'" in p
+               for p in problems(tmp_path, files))
+
+
+def test_the_summary_claims_file_names_only_not_nothing_private(tmp_path, capsys):
+    assert check_ipa.main([ipa(tmp_path, good())]) == 0
+    out = capsys.readouterr().out
+    assert "no private file names" in out and "nothing private" not in out
+    assert "names only" in check_ipa.__doc__ and "Assets.car" in check_ipa.__doc__
 
 
 @pytest.mark.parametrize("private", [f"{APP}/PrivateAssets.xcassets/amika_idle.png", f"{APP}/.env",

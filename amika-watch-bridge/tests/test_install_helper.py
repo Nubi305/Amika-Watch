@@ -324,6 +324,15 @@ def found(name):
     return "/usr/bin/tailscale" if name == "tailscale" else None
 
 
+def test_amika_tailscale_pointing_nowhere_means_not_installed_and_never_the_real_one(tmp_path, monkeypatch):
+    monkeypatch.setenv("AMIKA_TAILSCALE", str(tmp_path / "missing"))
+    assert h.find_tailscale(which=lambda _: "/usr/bin/tailscale", exists=os.path.exists) is None
+    fake = tmp_path / "tailscale"
+    fake.write_text("")
+    monkeypatch.setenv("AMIKA_TAILSCALE", str(fake))
+    assert h.find_tailscale(which=lambda _: None) == str(fake)
+
+
 def test_tailscale_absent_explains_the_free_account_and_installs_nothing(bridge, monkeypatch):
     monkeypatch.delenv("AMIKA_TAILSCALE", raising=False)
     env = ts_env(bridge)

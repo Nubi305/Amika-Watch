@@ -121,9 +121,10 @@ function Get-Uv {
 }
 function Get-PythonVersion { & $VenvPy -c 'import sys; print(''Python %d.%d.%d'' % sys.version_info[:3])' }
 
-# The WinSW service definition. With -Password it holds the password for `install` only; it is rewritten without the
-# <serviceaccount> part right after, so the password never stays on disk (Windows keeps it, as for any service).
-function Write-ServiceXml([string]$Account, [string]$Password) {
+# The WinSW service definition. With -Account it holds the account and password for `install` only (always: without
+# <serviceaccount> WinSW installs as LocalSystem); it is rewritten without them right after, so the password never
+# stays on disk (Windows keeps it, as for any service).
+function Write-ServiceXml([string]$Account = '', [string]$Password = '') {
     $x = { param($v) [Security.SecurityElement]::Escape($v) }
     $lines = @(
         '<service>',
@@ -144,7 +145,8 @@ function Write-ServiceXml([string]$Account, [string]$Password) {
         '  <env name="PYTHONIOENCODING" value="utf-8"/>',
         "  <env name=`"APPDATA`" value=`"$(& $x $env:APPDATA)`"/>"
     )
-    if ($Password) {
+    if ($Account) {
+        if (-not $Password) { Fail 'No password for the service account, so no service was installed.' }
         $parts = $Account -split '\\', 2
         $domain = if ($parts.Count -eq 2) { $parts[0] } else { '.' }
         $user = $parts[-1]
@@ -176,6 +178,20 @@ function Stop-Bridge {
     if (Get-Service $ServiceName -ErrorAction SilentlyContinue) { Stop-Service $ServiceName -ErrorAction SilentlyContinue }
 }
 
+# A service account is fine only when it is the user's own account: never LocalSystem, LocalService or NetworkService
+# (the Bridge reads untrusted mail, web and camera text). Accounts compare without ".\" or "PCNAME\".
+function Get-AccountKey([string]$Account) {
+    $a = "$Account".Trim().ToLowerInvariant()
+    foreach ($prefix in @('.\', "$($env:COMPUTERNAME)\".ToLowerInvariant())) {
+        if ($a.StartsWith($prefix)) { return $a.Substring($prefix.Length) }
+    }
+    return $a
+}
+function Test-BuiltinAccount([string]$Account) {
+    $a = "$Account".Trim().ToLowerInvariant()
+    return (-not $a) -or ($a -eq 'localsystem') -or $a.StartsWith('nt authority\') -or $a.StartsWith('nt service\')
+}
+
 function Start-Bridge {
     if (Get-Service $ServiceName -ErrorAction SilentlyContinue) { Start-Service $ServiceName; return }
     Start-Process -FilePath (Join-Path $Here 'start-bridge.bat') -WorkingDirectory $Here -WindowStyle Minimized
@@ -201,6 +217,13 @@ $Uv = Get-Uv
 Step 'Python and packages (uv sync --locked)'
 # only-managed: uv's own Python (the version in .python-version), never whatever python is on this PC.
 $env:UV_PYTHON_PREFERENCE = 'only-managed'
+# A .venv made by an older installer (python -m venv) is deleted and rebuilt by uv; Windows locks its files while that
+# Bridge runs, so stop it first. uv writes a "uv = ..." line in the pyvenv.cfg it makes.
+$cfg = Join-Path $Here '.venv\pyvenv.cfg'
+if ((Test-Path $cfg) -and -not (Select-String -Quiet -Path $cfg -Pattern '^uv\s*=')) {
+    Say '         .venv was not made by uv: stopping the Bridge so uv can rebuild it'
+    Stop-Bridge
+}
 Push-Location $Here
 try { & $Uv sync --locked --no-dev --quiet; $code = $LASTEXITCODE } finally { Pop-Location }
 if ($code -ne 0) { Fail 'uv sync failed (network, or uv.lock does not match pyproject.toml: see the lines above). Run .\install.ps1 again when fixed.' }
@@ -226,6 +249,7 @@ if ($Tailscale) {
     Invoke-Helper @('tailscale', $Here) | Out-Null
 }
 $envChanged = ((Get-FileHash (Join-Path $Here '.env')).Hash -ne $envBefore)
+$serviceNew = $false  # set when this run installs the service
 
 # ------------------------------------------------------------------ 5. autostart
 Step 'Start at login'
@@ -238,6 +262,13 @@ if ($NoAutostart) {
         Fail "An older $ServiceName service (NSSM) is installed. Run .\uninstall.ps1 in this Administrator prompt first, then .\install.ps1 -Service."
     }
     if ($existing) {
+        $who = $existing.StartName
+        if (Test-BuiltinAccount $who) {
+            Fail "The $ServiceName service runs as $who, a Windows system account. Run .\uninstall.ps1 in this Administrator prompt, then .\install.ps1 -Service again."
+        }
+        if ((Get-AccountKey $who) -ne (Get-AccountKey $ServiceUser)) {
+            Fail "The $ServiceName service runs as $who, not $ServiceUser. Pass -ServiceUser $who, or run .\uninstall.ps1 and then .\install.ps1 -Service again."
+        }
         Say "ok       service $ServiceName already installed (runs as $($existing.StartName))"
     } else {
         New-Item -ItemType Directory -Force -Path $Tools, (Join-Path $Here 'logs') | Out-Null
@@ -254,16 +285,28 @@ if ($NoAutostart) {
             $ServiceUser = $cred.UserName
             $password = $cred.GetNetworkCredential().Password
         }
+        if (-not $password) {
+            Fail 'The password was empty. Windows cannot run a service as an account without a password (it would fall back to the system account, which Amika refuses). Give your account a password, or use the Startup shortcut: .\install.ps1 without -Service.'
+        }
+        if (Test-BuiltinAccount $ServiceUser) { Fail "-ServiceUser $ServiceUser is a Windows system account. Use your own account." }
         Write-ServiceXml $ServiceUser $password
         try {
             & $ServiceExe install | Out-Host
             $code = $LASTEXITCODE
         } finally {
-            Write-ServiceXml $ServiceUser ''  # the password leaves the file at once, success or not
+            Write-ServiceXml  # the account and password leave the file at once, success or not
             $password = $null
         }
         if ($code -ne 0) { Fail "WinSW could not install the service (exit $code; wrong password, or the account may not log on as a service). Nothing else was changed." }
-        Say "ok       service $ServiceName installed as $ServiceUser (starts at boot, restarted after a crash or a stall)"
+        # Check what Windows actually stored, not what was asked for.
+        $made = Get-CimInstance Win32_Service -Filter "Name = '$ServiceName'" -ErrorAction SilentlyContinue
+        $startName = if ($made) { $made.StartName } else { '' }
+        if ((Test-BuiltinAccount $startName) -or ((Get-AccountKey $startName) -ne (Get-AccountKey $ServiceUser))) {
+            & $ServiceExe uninstall | Out-Null
+            Fail "The service was installed as '$startName', not $ServiceUser, so it was removed again. Nothing else was changed."
+        }
+        $serviceNew = $true
+        Say "ok       service $ServiceName installed as $startName (starts at boot, restarted after a crash or a stall)"
     }
     $lnk = Get-StartupShortcut
     if (Test-Path $lnk) { Remove-Item -Force $lnk; Say "removed  Startup shortcut $lnk (the service starts the Bridge now)" }
@@ -291,8 +334,9 @@ if ($NoAutostart) {
 if (-not $NoStart) {
     Step 'Start'
     $running = ((Invoke-Helper @('wait', $Here, '0')) -eq 0)
-    if ($running -and $envChanged) {
-        Stop-Bridge  # .env changed (TAILSCALE_URL): start it again so it reads it
+    if ($running -and ($envChanged -or $serviceNew)) {
+        # .env changed (TAILSCALE_URL), or a new service must take over from the Startup shortcut's Bridge
+        Stop-Bridge
         $running = $false
     }
     if ($running) {

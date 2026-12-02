@@ -62,7 +62,10 @@ def setup(tmp_path):
                            if p and "site-packages" in p)
     env = {**os.environ, "HOME": str(home), "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "PYTHONPATH": site,
            "AMIKA_INSTALL_WAIT": "30", "BACKUP_DIR": str(tmp_path / "backups"), "XDG_CONFIG_HOME": str(home / ".config"),
-           "AMIKA_UV": str(bin_dir / "fake-uv")}
+           "AMIKA_UV": str(bin_dir / "fake-uv"),
+           # Never this machine's real Tailscale (a signed-in developer PC would get a real `tailscale serve`): a
+           # path that does not exist means "not installed"; tests that want one pass a fake.
+           "AMIKA_TAILSCALE": str(bin_dir / "no-tailscale-here")}
     env.pop("BRIDGE_API_KEY", None)
     return {"bridge": bridge, "home": home, "bin": bin_dir, "log": log, "env": env, "port": port, "tmp": tmp_path}
 
