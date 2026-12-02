@@ -593,6 +593,7 @@ final class WatchViewModel {
             for key in DeleteAll.keysToRemove(from: domain.keys) { group.removeObject(forKey: key) }
         }
         WatchFirstRunStore.shared.deletedAll()  // spec 20.2: first run starts again (Views/WatchFirstRunView.swift)
+        settings = AmikaSettings()  // heart (review r7 B-N3): no later re-plan (a wrist raise) under the old settings
         MomentsWatch.shared.planBedtimeAfterDeleteAll()  // heart (D-62, review NB2): the defaults take effect at once
     }
 

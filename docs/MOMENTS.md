@@ -143,6 +143,10 @@ of each wipe (`BedtimePhone.planAfterDeleteAll`, `MomentsWatch.planBedtimeAfterD
 start, not "off". The Watch's `MomentsWatch.wipe()` (Forget moments too) removes the bedtime requests by name without
 waiting and plans them again under the settings as they are; its listed removal of the other `amika-moment-*`
 requests leaves them out, so a settings sync landing meanwhile cannot lose the new plan.
+What a wipe does to tonight: Forget moments keeps `BedtimeMemory`, so a notice that already fired tonight is still
+known and no second one comes. Delete All clears it (and on the Watch resets the settings in memory to the defaults
+before planning), so after a Delete All late in the evening the default 23:00 notice can come even though one fired
+earlier that night. The iPhone, when it is the sender, also re-plans each time the app comes to the front.
 
 Deploy the Bridge and the apps together: a new Bridge with old apps gives no wind-down at all (the Bridge no longer
 sends, the old apps do not plan); an old Bridge with new apps gives two.
