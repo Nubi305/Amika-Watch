@@ -200,6 +200,18 @@ struct PhoneSettingsView: View {
                     Toggle("Amika voice with VoiceOver", isOn: $model.settings.voiceWithVoiceOver)
                     Toggle("Haptics", isOn: $model.settings.haptics)
                 }
+                Section {
+                    Picker("Talk mode", selection: $model.settings.talkMode) {
+                        ForEach(TalkMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .accessibilityIdentifier("talkModePicker")
+                    Text(model.settings.talkMode.detail).font(.footnote).foregroundStyle(.secondary)
+                    LabeledContent("Quick Ideas", value: model.ideaRelay.waitingLine ?? "All sent")
+                } header: {
+                    Text("Watch Talk")
+                } footer: {
+                    Text("Hands-free: say \"Hey Siri, talk to Amika\", use the Action Button, or Double Tap the Talk button. Amika never listens all the time.")
+                }
                 Section("Privacy") {
                     Toggle("Health Context", isOn: $model.settings.healthContext)
                 }

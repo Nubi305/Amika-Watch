@@ -52,8 +52,9 @@ struct AmikaHomeView: View {
                     if let banner = model.banner {
                         Text(banner).font(.footnote).foregroundStyle(.yellow).multilineTextAlignment(.center)
                     }
-                    NavigationLink { TalkView(model: model) } label: { AvatarView(state: model.talk.state.avatar) }
-                        .buttonStyle(.plain)
+                    // v1.5 #26: hold Amika to talk, let go to send (or tap, per the Talk mode setting).
+                    HoldToTalkArea(model: model) { AvatarView(state: model.talk.state.avatar) }
+                    HoldTraceView(model: model)
                     Text(model.lastAmikaText).font(.system(size: 14, design: .rounded)).lineLimit(2)
                     NavigationLink { TalkView(model: model) } label: {
                         Label("Tap to Talk", systemImage: "mic.fill").frame(maxWidth: .infinity, minHeight: 60)
@@ -69,11 +70,16 @@ struct AmikaHomeView: View {
                             .accessibilityLabel("Look, double-tap to let Amika see")
                         NavigationLink { WatchSettingsView(model: model) } label: { Image(systemName: "gearshape.fill") }
                             .accessibilityLabel("Settings")
+                        NavigationLink { QuickIdeaView() } label: { Image(systemName: "lightbulb.fill") }
+                            .accessibilityLabel("Quick Idea")
+                            .accessibilityIdentifier("quickIdeaButton")
                     }
                 }
                 .padding(8)
             }
         }
+        // "Hey Siri, talk to Amika" / the Action Button (AppIntents.swift) land here.
+        .onChange(of: IntentInbox.shared.talkRequests) { model.talkInput(.tap) }
     }
 }
 
@@ -88,6 +94,10 @@ struct TalkView: View {
                     Text(line).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
+            if !model.streaming.isEmpty {
+                StreamingTextView(text: model.streaming)  // #4: her reply as it streams; the Crown scrolls it (#35)
+                SendToPhoneButton(text: model.streaming.isFinal ? model.streaming.text : "") { model.sendToPhone($0) }
+            }
             AvatarView(state: model.talk.state.avatar, size: 60)
             Text(model.talk.state.label).font(.headline).multilineTextAlignment(.center)
                 .accessibilityIdentifier("talkStateLabel")
@@ -97,7 +107,8 @@ struct TalkView: View {
             .tint(pink)
             .accessibilityIdentifier("talkButton")
             .accessibilityLabel("Talk, double-tap to talk to Amika")
-            Button("Stop", role: .destructive) { model.stop() }
+            .handGestureShortcut(.primaryAction)  // v1.5 #5: the Double Tap gesture presses Talk
+            Button("Stop", role: .destructive) { model.stopTalking() }
         }
         .padding(8)
     }
@@ -216,6 +227,7 @@ struct WatchSettingsView: View {
             LabeledContent("Quiet Hours", value: "\(s.quietHours.start.text)-\(s.quietHours.end.text)")
             LabeledContent("Manual Look", value: s.manualLook ? "On" : "Off")
             LabeledContent("Auto Look", value: s.autoLook ? "On" : "Off")
+            LabeledContent("Talk Mode", value: s.talkMode.title)
             LabeledContent("iPhone", value: model.iPhoneReachable ? "Connected" : "Not connected")
             Text("Change settings in the Amika app on your iPhone.").font(.footnote).foregroundStyle(.secondary)
         }

@@ -31,6 +31,14 @@ struct TalkModesTests {
         #expect(TalkModeController.minimumHold == 0.15)
     }
 
+    @Test func aCancelledPressThrowsTheTurnAway() {
+        var c = TalkModeController(mode: .holdToTalk)
+        #expect(c.handle(.pressCancelled, talk: .idle, now: 0) == .nothing)
+        _ = c.handle(.pressDown, talk: .idle, now: 0)
+        #expect(c.handle(.pressCancelled, talk: listening, now: 3) == TalkStep(.discardTurn, haptic: .click))
+        #expect(!c.isPressed && c.handle(.release, talk: listening, now: 4) == .nothing)
+    }
+
     @Test func releaseAfterTheTurnAlreadyEndedDoesNothing() {
         var c = TalkModeController(mode: .holdToTalk)
         _ = c.handle(.pressDown, talk: .idle, now: 0)

@@ -63,12 +63,14 @@ final class WatchViewModel {
         connectivity.onReachability = { [weak self] reachable in
             self?.iPhoneReachable = reachable
             self?.banner = reachable ? nil : "iPhone not connected"
+            if reachable { IdeaStore.shared.resendWaiting() }  // Quick Ideas dictated while the iPhone was away
         }
         connectivity.onActivationFailed = { [weak self] _ in self?.banner = "Watch not paired - Check iPhone" }
         player.onFinished = { [weak self] in self?.event(.audioFinished) }
         player.onFailed = { [weak self] in self?.event(.audioFailed) }
         recorder.onChunk = { [weak self] chunk in Task { @MainActor in self?.sendChunk(chunk, isFinal: false) } }
-        recorder.onSilence = { [weak self] in Task { @MainActor in self?.stopListening() } }
+        // Silence ends the turn in Tap-to-Talk and Voice Chat; in Hold-to-Talk the finger decides (TalkModes.swift).
+        recorder.onSilence = { [weak self] in Task { @MainActor in self?.talkInput(.silenceDetected) } }
         if uiTestMode { iPhoneReachable = true }
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
@@ -82,10 +84,15 @@ final class WatchViewModel {
     // MARK: - Talk (spec 4.6)
 
     func tapTalk() {
-        if case .listening = talk.state { stopListening(); return }
-        Haptics.play(.click, enabled: settings.haptics)
+        talkInput(.tap)  // v1.5: one entry for taps, holds and Voice Chat (TalkModes.swift)
+    }
+
+    /// The v1 tap logic, now the `startListening` action of every talk mode (haptic played by the caller).
+    private func beginListening(fromPress: Bool) {
+        streaming.reset()
         if uiTestMode {
             event(.tapTalk(reachable: true, micAllowed: true))
+            if fromPress && talkModes.isPressed { uiTestHoldTrace = "held: \(talk.state.label)" }
             return
         }
         Task {
@@ -96,6 +103,8 @@ final class WatchViewModel {
                 return
             }
             startListening()
+            // The finger came up while the mic permission was being checked: that was a tap-length touch.
+            if fromPress && !talkModes.isPressed { stop() }
         }
     }
 
@@ -153,6 +162,8 @@ final class WatchViewModel {
     }
 
     private func event(_ e: TalkEvent) {
+        let before = talk.state
+        defer { afterTalkEvent(e, before: before) }
         let mustStopRecorder = talk.handle(e, now: Date().timeIntervalSince1970)
         if mustStopRecorder, case .thinking = talk.state { stopRecorderAfterCap() }
         if case .failed = talk.state { finishTalk() }
@@ -209,6 +220,8 @@ final class WatchViewModel {
         switch message {
         case .talkReply(let r) where r.id == talkId:
             if !r.textChunk.isEmpty { replyText += r.textChunk }
+            if !r.textChunk.isEmpty { streaming.append(r.textChunk) }  // #4: shown as it arrives
+            if r.textIsFinal { streaming.finish(fullText: replyText) }
             replyFallback = replyFallback || r.fallback
             if let chunk = r.audioChunk {
                 replyHasAudio = true
@@ -255,6 +268,8 @@ final class WatchViewModel {
         case .replyResult(let r):
             Haptics.play(r.success ? .success : .failure, enabled: settings.haptics)
             banner = r.success ? "Sent" : "Not sent - \(r.error)"
+        case .quickIdeaAck(let id, _):
+            IdeaStore.shared.acknowledge(id)
         default:
             break
         }
@@ -287,4 +302,70 @@ final class WatchViewModel {
     }
 
     private var now: TimeInterval { Date().timeIntervalSince1970 }
+
+    // MARK: - v1.5 interaction state (TalkModes.swift, Interaction/)
+
+    private(set) var talkModes = TalkModeController()
+    /// Her current reply as it streams (#4).
+    private(set) var streaming = StreamingText()
+    /// UI tests only: what the hold area showed while the finger was down (HoldTraceView).
+    private(set) var uiTestHoldTrace = ""
+}
+
+// MARK: - v1.5 talk modes, barge-in, Send to Phone (docs/V15_DESIGN.md section 7)
+
+extension WatchViewModel {
+    var isHolding: Bool { talkModes.isPressed }
+
+    /// Every way of talking goes through here: hold area, Talk button (tap, Double Tap, VoiceOver), App Intent, mic events.
+    func talkInput(_ input: TalkInput) {
+        talkModes.mode = settings.talkMode
+        let step = talkModes.handle(input, talk: talk.state, now: Date().timeIntervalSince1970)
+        if let haptic = step.haptic { Haptics.play(haptic, enabled: settings.haptics) }
+        switch step.action {
+        case .none:
+            break
+        case .startListening:
+            beginListening(fromPress: input == .pressDown)
+        case .sendTurn:
+            stopListening()
+        case .discardTurn:
+            stop()
+        case .interruptAndListen:
+            stop()  // stops her voice and tells the iPhone (talk_interrupted), which drops the old turn
+            beginListening(fromPress: input == .pressDown)
+        case .stopAll:
+            stop()
+        }
+    }
+
+    /// The Stop button: ends the turn and Voice Chat.
+    func stopTalking() {
+        talkInput(.stop)
+    }
+
+    /// #35: the answer goes to the iPhone's Chat, clipboard and a notification. Queued if the iPhone is away.
+    func sendToPhone(_ text: String) {
+        guard !text.isEmpty else { return }
+        let sent = connectivity.sendOrQueue(.sendToPhone(PhoneHandoff(text: text, timestamp: now)))
+        Haptics.play(.success, enabled: settings.haptics)
+        banner = sent ? "Sent to iPhone" : "Queued - will send when iPhone connects"
+    }
+
+    /// Voice Chat restarts after her reply; a failed turn ends it (no mic loop when the iPhone is away).
+    private func afterTalkEvent(_ e: TalkEvent, before: TalkState) {
+        switch talk.state {
+        case .failed where !Self.isFailed(before):
+            talkInput(.turnFailed)
+        case .idle where e == .audioFinished:
+            talkInput(.replyFinished)
+        default:
+            break
+        }
+    }
+
+    private static func isFailed(_ state: TalkState) -> Bool {
+        if case .failed = state { return true }
+        return false
+    }
 }

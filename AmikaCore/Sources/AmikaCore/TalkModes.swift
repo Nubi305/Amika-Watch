@@ -48,8 +48,10 @@ public enum TalkMode: String, Codable, Sendable, CaseIterable {
 public enum TalkInput: Sendable, Equatable {
     /// Finger down on the hold area.
     case pressDown
-    /// Finger up (or the touch was cancelled by the system).
+    /// Finger up.
     case release
+    /// The touch turned into a scroll or the system took it: whatever was heard is thrown away.
+    case pressCancelled
     /// A tap on the Talk button: a finger tap, VoiceOver's activate, Double Tap (.handGestureShortcut) or an App Intent.
     case tap
     /// The mic heard 1.5 s of silence after speech (MicRecorder VAD).
@@ -129,6 +131,12 @@ public struct TalkModeController: Sendable, Equatable {
             guard case .listening = talk else { return .nothing }  // the 15 s cap or a failure already ended it
             if now - started < Self.minimumHold { return TalkStep(.discardTurn, haptic: .click) }
             return TalkStep(.sendTurn, haptic: .success)
+
+        case .pressCancelled:
+            guard pressedAt != nil else { return .nothing }
+            pressedAt = nil
+            guard case .listening = talk else { return .nothing }
+            return TalkStep(.discardTurn, haptic: .click)
 
         case .tap:
             switch (mode, talk) {

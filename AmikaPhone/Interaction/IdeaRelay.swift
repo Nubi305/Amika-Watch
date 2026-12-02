@@ -1,0 +1,79 @@
+// Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI.
+import Foundation
+import Observation
+import UIKit
+import UserNotifications
+import AmikaCore
+
+/// Quick Ideas from the Watch on their way to the Bridge (steal list #17). The iPhone acknowledges an idea to the
+/// Watch once it is saved here, then keeps it until the Bridge answers 200/201. A resend is harmless: the Bridge
+/// drops a second copy of the same id.
+@MainActor
+@Observable
+final class IdeaRelay {
+    private(set) var outbox: IdeaOutbox
+    private(set) var lastError: String?
+    private var flushing = false
+
+    private let defaults: UserDefaults
+    private static let key = "amika.phoneIdeaOutbox"
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        if let data = defaults.data(forKey: Self.key), let saved = try? JSONDecoder().decode(IdeaOutbox.self, from: data) {
+            outbox = saved
+        } else {
+            outbox = IdeaOutbox()
+        }
+    }
+
+    var waitingLine: String? { outbox.waitingLine(for: "the Bridge") }
+
+    func receive(_ idea: QuickIdea) {
+        outbox.add(idea)
+        persist()
+    }
+
+    /// Sends every waiting idea, oldest first. Stops at the first failure (the Bridge is likely off) and keeps the rest.
+    func flush(using client: BridgeClient) async {
+        guard !flushing else { return }
+        flushing = true
+        defer { flushing = false }
+        for idea in outbox.pending {
+            do {
+                _ = try await client.postIdea(IdeaRequest(idea, source: "watch"))
+                outbox.acknowledge(idea.id)
+                persist()
+                lastError = nil
+            } catch let error as BridgeError {
+                lastError = error.userMessage
+                return
+            } catch {
+                lastError = "Bridge offline - ideas wait on this iPhone"
+                return
+            }
+        }
+    }
+
+    private func persist() {
+        if let data = try? JSONEncoder().encode(outbox) { defaults.set(data, forKey: Self.key) }
+    }
+}
+
+/// "Send to Phone" from the Watch (#35): the text goes on the clipboard and into a local notification.
+/// (Adding it to Chat is PhoneModel's job.) No custom sound (spec 19.2).
+enum PhoneHandoffNotifier {
+    @MainActor
+    static func deliver(_ handoff: PhoneHandoff) async {
+        UIPasteboard.general.string = handoff.text
+        let center = UNUserNotificationCenter.current()
+        let granted = (try? await center.requestAuthorization(options: [.alert, .badge])) ?? false
+        guard granted else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "From your Watch"
+        content.body = handoff.notificationBody
+        content.threadIdentifier = "amika-send-to-phone"
+        content.userInfo = ["deep_link": "amika://chat"]
+        try? await center.add(UNNotificationRequest(identifier: "send-to-phone-\(handoff.id)", content: content, trigger: nil))
+    }
+}

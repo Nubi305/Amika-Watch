@@ -1,0 +1,58 @@
+// Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI.
+import AppIntents
+import Foundation
+import Observation
+import AmikaCore
+
+// Hands-free ways in (steal list #5, docs/V15_DESIGN.md section 7). There is NO always-on "Hey Amika" wake word:
+// watchOS gives third-party apps no on-device keyword detector, and spec 16.4 forbids always-on listening (battery and
+// privacy). Siri ("Hey Siri, talk to Amika") and the Action Button on Apple Watch Ultra run these intents instead.
+
+/// Requests from intents, picked up by the Home screen once the app is in front.
+@MainActor
+@Observable
+final class IntentInbox {
+    static let shared = IntentInbox()
+
+    /// Incremented for each "Talk to Amika"; Home starts a turn when it changes.
+    private(set) var talkRequests = 0
+
+    func requestTalk() { talkRequests += 1 }
+}
+
+struct TalkToAmikaIntent: AppIntent {
+    static var title: LocalizedStringResource { "Talk to Amika" }
+    static var description: IntentDescription { IntentDescription("Opens Amika and starts listening.") }
+    static var openAppWhenRun: Bool { true }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        IntentInbox.shared.requestTalk()
+        return .result()
+    }
+}
+
+struct QuickIdeaIntent: AppIntent {
+    static var title: LocalizedStringResource { "Save a Quick Idea" }
+    static var description: IntentDescription { IntentDescription("Saves an idea for Amika. It is sent to your iPhone when it is near.") }
+
+    @Parameter(title: "Idea", requestValueDialog: "What's your idea?")
+    var idea: String
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard IdeaStore.shared.save(idea) else { return .result(dialog: "I didn't catch an idea.") }
+        return .result(dialog: "Saved your idea.")
+    }
+}
+
+struct AmikaShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(intent: TalkToAmikaIntent(),
+                    phrases: ["Talk to \(.applicationName)", "Ask \(.applicationName)", "Open \(.applicationName) and listen"],
+                    shortTitle: "Talk to Amika", systemImageName: "mic.fill")
+        AppShortcut(intent: QuickIdeaIntent(),
+                    phrases: ["Save an idea in \(.applicationName)", "\(.applicationName) quick idea", "New idea for \(.applicationName)"],
+                    shortTitle: "Quick Idea", systemImageName: "lightbulb.fill")
+    }
+}

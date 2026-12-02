@@ -70,6 +70,7 @@ final class PhoneModel {
             bridgeStatus = "Bridge offline - Check PC is on"
         }
         pushSettings()
+        await flushIdeas()  // Quick Ideas that waited for the Bridge
     }
 
     func refreshDigest(force: Bool = false) async {
@@ -178,6 +179,15 @@ final class PhoneModel {
                 answer.id = ask.id
                 connectivity.send(.lookReply(answer))
             }
+        case .sendToPhone(let handoff):
+            // v1.5 #35: an answer sent from the Watch lands in Chat, on the clipboard and as a notification.
+            chat.append(ChatLine(fromAmika: true, text: handoff.text, at: Date()))
+            Task { await PhoneHandoffNotifier.deliver(handoff) }
+        case .quickIdea(let idea):
+            // v1.5 #17: saved here first (then the Watch may forget it), then sent to the Bridge.
+            ideaRelay.receive(idea)
+            connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
+            Task { await flushIdeas() }
         default:
             break
         }
@@ -250,5 +260,14 @@ final class PhoneModel {
                                                         avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error,
                                                         timestamp: now)))
         }
+    }
+
+    // MARK: - v1.5 Quick Idea relay (#17)
+
+    let ideaRelay = IdeaRelay()
+
+    func flushIdeas() async {
+        guard !ideaRelay.outbox.isEmpty, let bridge = try? client() else { return }
+        await ideaRelay.flush(using: bridge)
     }
 }
