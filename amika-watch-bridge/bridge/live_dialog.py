@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import json
 import logging
 import time
@@ -474,11 +475,9 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 log_event(logger, "live relay failed", logging.WARNING, event="live_error", session_id=session_id,
                           error_kind=type(finished.exception()).__name__)
             if reason in ("openamika_closed", "idle", "frame_too_large", "error"):
-                try:
-                    error = {"openamika_closed": "openamika_down", "idle": "idle"}.get(reason, "live_failed")
+                error = {"openamika_closed": "openamika_down", "idle": "idle"}.get(reason, "live_failed")
+                with contextlib.suppress(Exception):   # the client may be gone already
                     await say_error(ws, error, "The live conversation ended.")
-                except Exception:
-                    pass
             if reason == "client_left":
                 close_code = 1000
             log_event(logger, "live ended", event="live_ended", session_id=session_id, status=reason,
@@ -487,12 +486,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             if relay is not None:
                 relay.close()
             if upstream is not None:
-                try:
+                with contextlib.suppress(Exception):
                     await asyncio.wait_for(upstream.close(), 2)   # her seat on the PC is free again
-                except Exception:
-                    pass
             occupied["now"] = False
-            try:
+            with contextlib.suppress(Exception):   # the client may be gone already
                 await ws.close(code=close_code)   # last: whoever sees this close can connect again at once
-            except Exception:
-                pass
