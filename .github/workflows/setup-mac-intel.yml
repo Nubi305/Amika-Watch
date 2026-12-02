@@ -74,6 +74,44 @@ jobs:
           except Exception as error:
               print("not measured:", error)
           EOF
+      # On demand only: the whole way once, as the iPhone would ask. Ollama and the model come from the step above;
+      # setup-mac.sh runs again so the Bridge, her brain and her voice see them, then three Talks go to the Bridge
+      # (the first is the slowest: her brain's first turn). Says how long each whole reply took and whether sound
+      # came back. The key is read from .env and never printed. This runner has 4 cores: not the user's Mac.
+      - name: one Talk through the Bridge and her brain (on demand; never fails the run)
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          set -u
+          curl -fsS -m 5 http://127.0.0.1:11434/api/version > /dev/null \
+            || { echo "not measured: Ollama is not running on this runner (the step above says why)"; exit 0; }
+          AMIKA_SETUP_WAIT=120 AMIKA_VOICE_WAIT=180 ./setup-mac.sh --yes --skip-voice > talk-setup.log 2>&1 || true
+          grep -E "^(Ollama model|Her brain|Her voice|Look) " talk-setup.log || echo "not measured: setup-mac.sh printed no health lines"
+          grep -E "TALK_TIMEOUT_S" talk-setup.log || true
+          python3 - <<'EOF'
+          import base64, json, time, urllib.request
+          env = dict(line.strip().split("=", 1) for line in open("amika-watch-bridge/.env") if "=" in line and not line.lstrip().startswith("#"))
+          key, port = env.get("BRIDGE_API_KEY", "").strip("\"'"), env.get("BRIDGE_PORT", "8000") or "8000"
+          print("the Bridge waits TALK_TIMEOUT_S=%s for her reply" % env.get("TALK_TIMEOUT_S", "(unset)"))
+          for number, text in enumerate(("Good morning, Amika.", "What should I have for lunch?", "Goodnight."), start=1):
+              body = json.dumps({"session_id": "intel-runner", "text": text,
+                                 "context": {"time": "2026-01-01T08:05:00", "device": "phone"}}).encode()
+              request = urllib.request.Request("http://127.0.0.1:%s/talk" % port, data=body,
+                                               headers={"X-API-Key": key, "Content-Type": "application/json"})
+              started = time.monotonic()
+              try:
+                  with urllib.request.urlopen(request, timeout=300) as response:
+                      answer = json.load(response)
+              except Exception as error:
+                  print("talk %d: not measured: no answer from the Bridge (%s)" % (number, type(error).__name__))
+                  continue
+              took = time.monotonic() - started
+              audio = len(base64.b64decode(answer.get("audio_base64") or ""))
+              print("talk %d: whole reply in %.1f s; fallback=%s error=%r; %d characters of text; sound: %s (macos-15-intel, processor only)" % (
+                  number, took, answer.get("fallback"), answer.get("error", ""), len(answer.get("text") or ""),
+                  "%.1f s (%d bytes, %s)" % (audio / 48000, audio, answer.get("audio_format")) if audio else "none came back"))
+          EOF
       - name: logs
         if: always()
         run: |
