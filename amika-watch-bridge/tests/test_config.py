@@ -1,0 +1,80 @@
+import json
+import logging
+
+import pytest
+
+from bridge.config import ConfigError, load_settings
+from bridge.logging_setup import BACKUP_COUNT, MAX_BYTES, log_event, setup_logging
+
+GOOD = {"BRIDGE_API_KEY": "k" * 32}
+
+
+def problems(env):
+    with pytest.raises(ConfigError) as caught:
+        load_settings(env)
+    return " ".join(caught.value.problems)
+
+
+def test_defaults_are_the_spec_defaults():
+    s = load_settings(GOOD)
+    assert (s.host, s.port, s.openamika_mode, s.triage_provider, s.timezone) == ("0.0.0.0", 8000, "mock", "ollama", "America/New_York")
+    assert "k" * 32 not in repr(s)
+
+
+def test_key_must_exist_be_long_and_not_the_placeholder():
+    assert "missing" in problems({})
+    assert "at least 32" in problems({"BRIDGE_API_KEY": "short"})
+    assert "placeholder" in problems({"BRIDGE_API_KEY": "CHANGE_ME_32_PLUS_RANDOM_CHARS_xxxxxx"})
+
+
+def test_only_free_local_triage_models():
+    assert "only free local models" in problems({**GOOD, "TRIAGE_PROVIDER": "openrouter"})
+
+
+def test_live_openamika_is_refused_until_m4():
+    assert "not available yet" in problems({**GOOD, "OPENAMIKA_MODE": "live"})
+
+
+def test_bad_port_and_timezone_are_all_reported_together():
+    text = problems({**GOOD, "BRIDGE_PORT": "eighty", "TIMEZONE": "Mars/Olympus"})
+    assert "whole number" in text and "IANA" in text
+    assert "1-65535" in problems({**GOOD, "BRIDGE_PORT": "70000"})
+
+
+def test_env_example_holds_no_real_key_and_fails_validation():
+    from pathlib import Path
+
+    example = (Path(__file__).resolve().parent.parent / ".env.example").read_text()
+    env = dict(line.split("=", 1) for line in example.splitlines() if line and not line.startswith("#"))
+    assert "placeholder" in problems(env)
+
+
+def test_log_keeps_only_whitelisted_fields(tmp_path):
+    logger = setup_logging(tmp_path, ["SUPERSECRET"], to_stdout=False)
+    log_event(logger, "talk SUPERSECRET", event="talk", path="/talk", snippet="private words", photo_base64="AAAA", heart_rate=92)
+    for h in logger.handlers:
+        h.flush()
+    entry = json.loads((tmp_path / "bridge.log").read_text().strip())
+    assert entry["event"] == "talk" and entry["path"] == "/talk"
+    assert "snippet" not in entry and "photo_base64" not in entry and "heart_rate" not in entry
+    assert entry["msg"] == "talk <redacted>"
+
+
+def test_log_rotates_at_10mb_keeping_three_files(tmp_path):
+    logger = setup_logging(tmp_path, [], to_stdout=False)
+    handler = next(h for h in logger.handlers if isinstance(h, logging.handlers.RotatingFileHandler))
+    assert handler.maxBytes == MAX_BYTES == 10 * 1024 * 1024 and handler.backupCount == BACKUP_COUNT == 2
+
+
+def test_port_check_reports_a_taken_port(monkeypatch):
+    import socket
+
+    monkeypatch.setenv("BRIDGE_API_KEY", "k" * 40)
+    import main
+
+    with socket.socket() as held:
+        held.bind(("127.0.0.1", 0))
+        held.listen()
+        taken = held.getsockname()[1]
+        assert main.port_free("127.0.0.1", taken) is False
+    assert main.port_free("127.0.0.1", taken) is True

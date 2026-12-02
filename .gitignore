@@ -1,0 +1,23 @@
+# Secrets and local data (spec 7, 17.12)
+.env
+*.env.local
+bridge.db
+*.db-journal
+*.log
+logs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Xcode (Package.resolved IS committed, spec 17.12)
+DerivedData/
+*.xcuserdata
+xcuserdata/
+*.mobileprovision
+.DS_Store

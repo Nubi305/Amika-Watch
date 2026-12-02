@@ -1,0 +1,131 @@
+"""The FastAPI app (spec 25.3). `create_app` takes its collaborators so tests can swap any of them."""
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from datetime import datetime
+from typing import Callable, Literal
+from zoneinfo import ZoneInfo
+
+from fastapi import Depends, FastAPI, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, Response
+
+from . import __version__
+from .auth import AuthFailure, AuthGuard
+from .config import Settings
+from .logging_setup import hash_ip, log_event, setup_logging
+from .openamika import FALLBACK_TEXT, THINKING_TEXT, MockOpenAmika, OpenAmikaClient, OpenAmikaDown, build_context_line
+from .schemas import (DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
+                      TalkRequest, TalkResponse)
+from .triage import MockInbox, build_digest
+from .vision import COULD_NOT_SEE, Describer, MockDescriber, PhotoError, photo_in_memory
+
+
+def create_app(
+    settings: Settings,
+    openamika: OpenAmikaClient | None = None,
+    describer: Describer | None = None,
+    logger: logging.Logger | None = None,
+    clock: Callable[[], float] = time.monotonic,
+    now: Callable[[], datetime] | None = None,
+) -> FastAPI:
+    logger = logger or setup_logging(settings.log_dir, [settings.api_key])
+    tz = ZoneInfo(settings.timezone)
+    now = now or (lambda: datetime.now(tz))
+    openamika = openamika or MockOpenAmika()
+    describer = describer or MockDescriber()
+    guard = AuthGuard(settings.api_key, logger, clock)
+    inbox = MockInbox(now=now())
+    health_in_prompt = False  # Health Context is opt-in (spec 2.7); the setting arrives with /settings in M6.
+
+    app = FastAPI(title="Amika Watch Bridge", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
+    # Spec 25.5: "CORS: allow * on LAN, but auth required". The apps use native HTTP, not a browser.
+    app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST", "DELETE"], allow_headers=["*"])
+
+    @app.middleware("http")
+    async def log_requests(request: Request, call_next):
+        started = time.perf_counter()
+        response = await call_next(request)
+        response.headers["X-Server-Time"] = now().isoformat(timespec="seconds")  # spec 18.7 clock drift check
+        log_event(logger, "request", method=request.method, path=request.url.path, status=response.status_code,
+                  duration_ms=round((time.perf_counter() - started) * 1000, 1),
+                  ip_hash=hash_ip(request.client.host if request.client else None))
+        return response
+
+    @app.exception_handler(AuthFailure)
+    async def auth_failed(_request: Request, exc: AuthFailure):
+        return JSONResponse({"error": exc.error}, status_code=exc.status)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(_request: Request, exc: RequestValidationError):
+        # Field names and reasons only; never echo the submitted values (they may hold message text or a photo).
+        problems = [{"field": ".".join(str(p) for p in e["loc"][1:]), "problem": e["msg"]} for e in exc.errors()]
+        return JSONResponse({"error": "invalid_request", "problems": problems}, status_code=422)
+
+    async def require_key(request: Request) -> None:
+        guard.check(request.client.host if request.client else "?", request.headers.get("X-API-Key"), request.url.path)
+
+    authed = [Depends(require_key)]
+
+    @app.get("/health", response_model=HealthResponse)
+    async def health() -> HealthResponse:
+        try:
+            brain = await asyncio.wait_for(openamika.health(), 3)
+        except Exception:
+            brain = "down"
+        return HealthResponse(status="ok", openamika=brain, gmail="not_connected", outlook="not_connected",
+                              server_time=now().isoformat(timespec="seconds"), version=__version__)
+
+    @app.post("/talk", response_model=TalkResponse, dependencies=authed)
+    async def talk(body: TalkRequest):
+        context_line = build_context_line(body.context, include_health=health_in_prompt)
+        try:
+            return await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id), settings.talk_timeout_s)
+        except asyncio.TimeoutError:
+            reply, kind = TalkResponse(text=THINKING_TEXT, avatar_state="thinking", fallback=True, error="openamika_timeout"), "timeout"
+        except OpenAmikaDown:
+            reply, kind = TalkResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down"), "down"
+        log_event(logger, "talk fallback", logging.WARNING, event="talk_fallback", session_id=body.session_id, error_kind=kind)
+        return JSONResponse({**reply.model_dump(), "fallbackText": reply.text}, status_code=503)
+
+    @app.get("/hourly-digest", response_model=DigestResponse, dependencies=authed)
+    async def hourly_digest(request: Request, device: Literal["watch", "phone"] = Query("watch"), force_refresh: bool = False):
+        digest = build_digest(inbox.items(), now(), device)
+        etag = f'"{digest.digest_id}"'
+        log_event(logger, "digest", event="digest", digest_id=digest.digest_id, items=len(digest.items))
+        if not force_refresh and request.headers.get("If-None-Match") == etag:
+            return Response(status_code=304, headers={"ETag": etag})
+        return JSONResponse(digest.model_dump(), headers={"ETag": etag})
+
+    @app.post("/reply", response_model=ReplyResponse, dependencies=authed)
+    async def reply(body: ReplyRequest):
+        if not body.confirmed:
+            return JSONResponse(ReplyResponse(success=False, error="confirmation_required").model_dump(), status_code=400)
+        sent = inbox.reply(body.thread_id)
+        log_event(logger, "reply", event="reply", thread_id=body.thread_id, source=body.source, status="sent" if sent else "unknown_thread")
+        if not sent:
+            return JSONResponse(ReplyResponse(success=False, error="unknown_thread").model_dump(), status_code=404)
+        return ReplyResponse(success=True)
+
+    @app.post("/look", response_model=LookResponse, dependencies=authed)
+    async def look(body: LookRequest):
+        stamp = now().isoformat(timespec="seconds")
+        if not body.photo_base64:
+            # The Phone owns the camera (spec 4.2): the Bridge cannot take a photo, it only describes one.
+            return JSONResponse(LookResponse(description="", timestamp=stamp, photo_taken=False, error="photo_required").model_dump(), status_code=400)
+        try:
+            with photo_in_memory(body.photo_base64, settings.max_photo_bytes) as photo:
+                try:
+                    description, error = await asyncio.wait_for(describer.describe(photo), 10), ""
+                except Exception:
+                    description, error = COULD_NOT_SEE, "vision_failed"
+        except PhotoError as exc:
+            log_event(logger, "look rejected", logging.WARNING, event="look", error_kind=exc.error, photo_deleted=True)
+            return JSONResponse(LookResponse(description="", timestamp=stamp, photo_taken=False, error=exc.error).model_dump(), status_code=exc.status)
+        log_event(logger, "look", event="look", source=body.source, photo_deleted=True, error_kind=error or None)
+        return LookResponse(description=description, timestamp=stamp, error=error)
+
+    return app

@@ -1,0 +1,76 @@
+"""Client to OpenAmika (spec 25.6). Real endpoints are in docs/OPENAMIKA_API.md (M0).
+
+M1 ships the mock client and the parts that do not need OpenAmika running: the per-turn context line and the
+"brain is down" fallback. The live client (brain Socket.IO, STT, TTS) is M4.
+"""
+from __future__ import annotations
+
+import base64
+from typing import Protocol
+
+from .audio import tone_pcm16
+from .sanitize import UNTRUSTED_RULE, clean_untrusted, untrusted
+from .schemas import TalkContext, TalkResponse
+
+FALLBACK_TEXT = "Amika is sleeping, Bridge is up but brain is down"  # spec 8.3
+THINKING_TEXT = "Amika is thinking..."  # spec 4.6, after 10 s
+MEDICAL_NOTE = "You are not a medical professional. If he is worried about his health, encourage him to seek medical help."
+
+
+class OpenAmikaDown(Exception):
+    """OpenAmika could not be reached or failed the turn."""
+
+
+class OpenAmikaClient(Protocol):
+    mode: str
+
+    async def health(self) -> str:
+        """"up", "down" or "mock"."""
+        ...
+
+    async def talk(self, text: str, context_line: str, session_id: str) -> TalkResponse:
+        ...
+
+
+def build_context_line(ctx: TalkContext, include_health: bool) -> str:
+    """The per-turn context for OpenAmika's `message.context` (spec 18.2). Never the raw photo, audio, GPS or
+    message bodies. Health only when the user turned Health Context on (spec 2.7, 17.8)."""
+    parts = [f"time {clean_untrusted(ctx.time, 64)}", f"timezone {clean_untrusted(ctx.timezone, 64)}",
+             f"he is talking to you through his {'Apple Watch' if ctx.device == 'watch' else 'iPhone'}"]
+    if ctx.location_city:
+        parts.append(f"city {clean_untrusted(ctx.location_city, 80)}")
+    if ctx.quiet_hours:
+        parts.append("it is his quiet hours")
+    health = []
+    if include_health:
+        if ctx.heart_rate is not None:
+            health.append(f"heart rate {ctx.heart_rate}")
+        if ctx.steps_today is not None:
+            health.append(f"steps today {ctx.steps_today}")
+        if ctx.workout_active:
+            kind = clean_untrusted(ctx.workout_type, 40) or "unknown type"
+            health.append(f"in a workout ({kind})")
+    parts.extend(health)
+    outside = [x for x in (untrusted("last thing you saw through his phone camera", ctx.last_look_description, 200),
+                           untrusted("messages waiting for him", ctx.digest_summary, 200)) if x]
+    parts.extend(outside)
+    line = "[Context: " + "; ".join(parts) + "]"
+    if outside:
+        line += " " + UNTRUSTED_RULE
+    if health:
+        line += " " + MEDICAL_NOTE
+    return line
+
+
+class MockOpenAmika:
+    """Canned replies and a short tone as her "voice", so the apps can be built against the Bridge (M1, M2)."""
+
+    mode = "mock"
+
+    async def health(self) -> str:
+        return "mock"
+
+    async def talk(self, text: str, context_line: str, session_id: str) -> TalkResponse:
+        heard = clean_untrusted(text, 80)
+        audio = base64.b64encode(tone_pcm16()).decode()
+        return TalkResponse(text=f"Hi, it's Amika (mock Bridge). I heard: {heard}", audio_base64=audio, avatar_state="talking")

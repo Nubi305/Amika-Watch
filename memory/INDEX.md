@@ -1,0 +1,29 @@
+---
+title: Index
+type: index
+---
+# Where to look
+
+Maintained by context-librarian. Start with `STATE.md` for where things stand. This file lists every entry; don't read it whole. To find something, search: `node .context-librarian/cli.mjs search <words>` or the MCP tool `search_notes` (`--history`, or scope "history", searches what was said in past sessions), and open an entry with `node .context-librarian/cli.mjs show <ID>` or `read_note`. Entries keep their ids, so they can be referenced as `D-001` or `F-build-01`.
+
+## Recent
+
+- F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, openamika, 2026-12-02)
+- D-002 Look vision route waits for the user's approval (decision, 2026-12-02)
+- D-001 Triage LLM is Ollama only; OpenRouter dropped (decision, 2026-12-02)
+
+## Every entry
+
+- `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
+- `rules.md`: 6 rules
+  - R-001 Free models only
+  - R-002 Claim only what was checked
+  - R-003 Every change gets passing tests before push
+  - R-004 Branch work; fast-forward main after tests; never force-push
+  - R-005 Don't change context-librarian; flag its mistakes
+  - R-006 Ask only for the user's decisions; otherwise decide and report
+- `decisions.md`: 2 decisions
+  - D-001 Triage LLM is Ollama only; OpenRouter dropped
+  - D-002 Look vision route waits for the user's approval
+- `findings/openamika.md`: 1 finding
+  - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO

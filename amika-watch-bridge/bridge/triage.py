@@ -1,0 +1,94 @@
+"""Digest building (spec 4.9). M1: mock threads and the digest rules; Gmail/Outlook fetch + Ollama triage are M5."""
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Iterable
+
+from .schemas import SNIPPET_MAX, DigestItem, DigestResponse
+
+WATCH_MAX, PHONE_MAX = 10, 50
+WATCH_SNIPPET = 120  # spec 4.9: "only snippet 120 chars" on the Watch
+_ORDER = {"NEEDS_REPLY": 0, "WAITING": 1, "DONE": 2}
+
+
+def cut(text: str, limit: int) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def order_items(items: Iterable[DigestItem]) -> list[DigestItem]:
+    """Dedup by id (the newest copy wins), then NEEDS_REPLY, WAITING, DONE; newest first within each."""
+    newest: dict[str, DigestItem] = {}
+    for item in items:
+        kept = newest.get(item.id)
+        if kept is None or item.received_at > kept.received_at:
+            newest[item.id] = item
+    by_time = sorted(newest.values(), key=lambda i: i.received_at, reverse=True)
+    return sorted(by_time, key=lambda i: _ORDER[i.urgency])
+
+
+def summary_line(items: list[DigestItem]) -> str:
+    """What she says after the time (the Watch says the time itself, in the user's 12h/24h format)."""
+    needing = [i for i in items if i.urgency == "NEEDS_REPLY"]
+    if not needing:
+        return "All caught up. Nothing needs you."
+    named = ", ".join(f"{i.sender_name.split()[0]} about {cut(i.subject, 40)}" for i in needing[:3])
+    extra = f", and {len(needing) - 3} more" if len(needing) > 3 else ""
+    return f"You have {len(needing)} that need{'s' if len(needing) == 1 else ''} you: {named}{extra}."
+
+
+def build_digest(items: Iterable[DigestItem], now: datetime, device: str) -> DigestResponse:
+    ordered = order_items(items)
+    limit = WATCH_MAX if device == "watch" else PHONE_MAX
+    snippet_max = WATCH_SNIPPET if device == "watch" else SNIPPET_MAX
+    shown = [i.model_copy(update={"snippet": cut(i.snippet, snippet_max)}) for i in ordered[:limit]]
+    content = json.dumps([i.model_dump() for i in shown], sort_keys=True)
+    return DigestResponse(
+        digest_id=hashlib.sha256(content.encode()).hexdigest()[:16],
+        timestamp=now.isoformat(timespec="seconds"),
+        needs_reply_count=sum(1 for i in ordered if i.urgency == "NEEDS_REPLY"),
+        waiting_count=sum(1 for i in ordered if i.urgency == "WAITING"),
+        items=shown,
+        summary=summary_line(ordered),
+        more_count=max(0, len(ordered) - limit),
+    )
+
+
+@dataclass
+class MockInbox:
+    """Made-up threads for the mock digest (spec 8.1: "use mock data if Gmail not connected")."""
+
+    now: datetime
+    replied: set[str] = field(default_factory=set)
+
+    def items(self) -> list[DigestItem]:
+        def ago(minutes: int) -> str:
+            return (self.now - timedelta(minutes=minutes)).isoformat(timespec="seconds")
+
+        raw = [
+            ("mock-g-1", "Sarah Lee", "sarah@example.com", "dinner", "Are we still on for dinner tonight at 7? Let me know before 5.",
+             "NEEDS_REPLY", "Asks a question with a deadline today", "Yes, 7 works. See you there.", 35, "gmail"),
+            ("mock-o-2", "Mike Chen", "mike@example.org", "code review", "Can you look at the PR before tomorrow's standup?",
+             "NEEDS_REPLY", "Requests an action", "I'll review it tonight.", 90, "outlook"),
+            ("mock-g-3", "Ana Ruiz", "ana@example.net", "photos", "Sent you the photos from Saturday, thanks again!",
+             "WAITING", "You replied last", None, 180, "gmail"),
+            ("mock-g-4", "Weekly News", "noreply@news.example.com", "This week's digest", "Top stories this week. Unsubscribe any time.",
+             "DONE", "Newsletter (noreply sender)", None, 240, "gmail"),
+        ]
+        items = []
+        for (tid, name, email, subject, snippet, urgency, reason, suggestion, minutes, source) in raw:
+            if tid in self.replied:
+                urgency, reason, suggestion = "WAITING", "You replied last", None
+            items.append(DigestItem(id=tid, sender_name=name, sender_email=email, subject=subject, snippet=snippet,
+                                    urgency=urgency, urgency_reason=reason, suggested_reply=suggestion,
+                                    received_at=ago(minutes), source=source))
+        return items
+
+    def reply(self, thread_id: str) -> bool:
+        if thread_id not in {i.id for i in self.items()}:
+            return False
+        self.replied.add(thread_id)
+        return True
