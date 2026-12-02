@@ -1,6 +1,6 @@
 {"t":"meta","key":"task_seq","value":"6"}
 {"t":"seen","id":"436f4117-a20f-4574-89aa-d9b615815ba3","harness":"claude-code","transcript":"/root/.claude/projects/-home-user-Amika-Watch/436f4117-a20f-4574-89aa-d9b615815ba3.jsonl","started":"2026-12-02T04:34:16.596Z","last":"2026-12-02T04:34:16.596Z"}
-{"t":"seen","id":"a6386375-20a4-5551-9b55-66f9f7e58a76","harness":"claude-code","transcript":"/root/.claude/projects/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76.jsonl","started":"2026-12-02T05:19:38.879Z","last":"2026-12-02T07:12:22.582Z","queued":2862978,"queuedAt":"2026-12-02T07:11:00.811Z"}
+{"t":"seen","id":"a6386375-20a4-5551-9b55-66f9f7e58a76","harness":"claude-code","transcript":"/root/.claude/projects/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76.jsonl","started":"2026-12-02T05:19:38.879Z","last":"2026-12-02T07:55:13.272Z","queued":2862978,"queuedAt":"2026-12-02T07:11:00.811Z"}
 {"t":"task","task":"T-001","kind":"opened","list":"next","text":"Commit and push M1 Bridge; fast-forward main once tests pass","actor":"agent","day":"2026-12-02","at":"2026-12-02T03:13:33.082Z"}
 {"t":"task","task":"T-002","kind":"opened","list":"next","text":"M2: Swift app code (Watch + Phone) on the mock Bridge; shared logic in a Swift package with XCTest (runs on the user's Mac only)","actor":"agent","day":"2026-12-02","at":"2026-12-02T03:13:33.082Z"}
 {"t":"task","task":"T-003","kind":"opened","list":"next","text":"Ask user: vision route V1 or V2 (D-06)","actor":"agent","day":"2026-12-02","at":"2026-12-02T03:13:33.082Z"}
