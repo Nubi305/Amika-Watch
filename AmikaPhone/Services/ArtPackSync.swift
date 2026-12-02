@@ -132,7 +132,7 @@ final class ArtPackSync {
             return
         } catch ArtPackStore.Problem.hashMismatch {
             store.discardStaging()
-            lastProblem = "A file from your PC didn't match its checksum. Amika keeps the art she had."
+            lastProblem = "A file from your Mac didn't match its checksum. Amika keeps the art she had."
         } catch {
             store.discardStaging()
             lastProblem = "Couldn't download Amika's art. She keeps the art she had."
@@ -236,14 +236,14 @@ struct ArtPackRow: View {
                                     titleVisibility: .visible) {
                     Button("Remove Downloaded Art", role: .destructive) { sync.deleteAll() }
                 } message: {
-                    Text("She shows the drawn face until the art downloads again from your PC.")
+                    Text("She shows the drawn face until the art downloads again from your Mac.")
                 }
         }
     }
 
     private var summary: String {
         if sync.syncing { return "Downloading..." }
-        if !sync.keptTargets.isEmpty { return "From your PC" }
+        if !sync.keptTargets.isEmpty { return "From your Mac" }
         return sync.onDisk ? "Drawn face (download unfinished)" : "Drawn face"
     }
 }

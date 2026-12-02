@@ -395,7 +395,7 @@ struct PhoneSettingsView: View {
                 } header: {
                     Text("Amika")
                 } footer: {
-                    Text("Amika's art downloads from your PC through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.")
+                    Text("Amika's art downloads from your Mac through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.")
                 }
                 Section("Voice") {
                     Toggle("Amika voice", isOn: $model.settings.voice)

@@ -81,7 +81,7 @@ def comfyui_problem(url: str) -> Optional[str]:
     if parts.scheme not in ("http", "https") or not host:
         return "COMFYUI_URL is not an http:// address"
     if not _is_local_host(host):
-        return "COMFYUI_URL is not this PC or the home network"
+        return "COMFYUI_URL is not this Mac or the home network"
     return None
 
 
