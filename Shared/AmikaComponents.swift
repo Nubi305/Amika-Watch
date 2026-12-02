@@ -167,6 +167,27 @@ struct AmikaPrimaryButtonStyle: ButtonStyle {
     }
 }
 
+/// A secondary action drawn on a card: palette text on the opaque palette surface, both from the palette so the
+/// pair is in the contrast proof (AmikaCore "text on surface", "Home secondary buttons" test). Used for the Home
+/// helpers row instead of `.bordered`, whose translucent system fill measured below 4.5:1 in dark mode on CI.
+struct AmikaCardButtonStyle: ButtonStyle {
+    @Environment(\.amikaPalette) var palette
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        configuration.label
+            .foregroundStyle(Color(palette.text))
+            .padding(.horizontal, AmikaSpacing.m)
+            .padding(.vertical, AmikaSpacing.xs)
+            .background(Color(palette.surface), in: shape)
+            .overlay(shape.strokeBorder(Color(palette.textSecondary).opacity(0.35), lineWidth: 1))
+            .contentShape(shape)
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .animation(.amika(AmikaMotion.press, reduceMotion: reduceMotion), value: configuration.isPressed)
+    }
+}
+
 // MARK: ChatBubble
 
 /// One chat line. Amika: pink wash on the left with her name; you: surface on the right.

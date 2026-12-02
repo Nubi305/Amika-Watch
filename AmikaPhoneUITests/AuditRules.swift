@@ -4,13 +4,19 @@ import XCTest
 /// One rule set for every iPhone accessibility audit (LookUITests light, DesignUITests dark, LabUITests).
 /// Every issue is printed with its element so the CI log says what to fix. Only two kinds are skipped, each logged
 /// as AUDIT-IGNORED with its reason; everything else fails the test.
-@MainActor
+/// Not @MainActor: the test methods that call it are nonisolated (review r2 B1).
 enum AuditRules {
-    /// Lets late content (the Bridge error banner, the helpers' lines) finish appearing before Apple's audit
-    /// samples colours: a row caught mid-fade measures as failed contrast.
-    static func settle(_ app: XCUIApplication) {
+    /// Waits until the screen has stopped loading before Apple's audit samples colours: a skeleton row swapping
+    /// for the Bridge error banner mid-audit measures as failed contrast. The condition is "no skeleton row
+    /// (accessibility label 'Loading') left", up to `timeout`.
+    static func settle(_ app: XCUIApplication, timeout: TimeInterval = 15) {
         _ = app.wait(for: .runningForeground, timeout: 5)
-        Thread.sleep(forTimeInterval: 2)
+        let loading = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Loading"))
+        let deadline = Date().addingTimeInterval(timeout)
+        while loading.count > 0, Date() < deadline { Thread.sleep(forTimeInterval: 0.25) }
+        if loading.count > 0 { print("AUDIT-NOTE still loading after \(Int(timeout)) s; auditing anyway") }
+        // Short settle: the row that replaced the skeleton fades in (SwiftUI's default insertion), about 0.35 s.
+        Thread.sleep(forTimeInterval: 0.5)
     }
 
     /// The handler for `performAccessibilityAudit`: true = ignored (logged), false = a failure (logged).
@@ -20,13 +26,14 @@ enum AuditRules {
         let line = "[\(screen)] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' type=\(element?.elementType.rawValue ?? 0) frame=\(frame) | \(issue.detailedDescription)"
         // D-46: Apple's audit reports this on stock system text styles too (developer.apple.com/forums/thread/758261);
         // DynamicTypeUITests checks the real thing at the largest accessibility size instead.
-        if issue.compactDescription.contains("partially unsupported") {
+        if issue.auditType == .dynamicType, issue.compactDescription.contains("partially unsupported") {
             print("AUDIT-IGNORED (partially unsupported, D-46) \(prefix) " + line)
             return true
         }
         // D-25: a row scrolled under the floating tab bar is measured against the bar's glass, not its own
-        // background; it reads normally once scrolled into view.
-        if issue.auditType == .contrast, !tabBar.isEmpty, frame.intersects(tabBar) {
+        // background; it reads normally once scrolled into view. Only when the element's centre is under the bar,
+        // not a row that merely touches it.
+        if issue.auditType == .contrast, !tabBar.isEmpty, !frame.isEmpty, tabBar.contains(CGPoint(x: frame.midX, y: frame.midY)) {
             print("AUDIT-IGNORED (under the tab bar, D-25) \(prefix) " + line)
             return true
         }

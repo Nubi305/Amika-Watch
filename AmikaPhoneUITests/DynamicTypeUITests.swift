@@ -2,13 +2,16 @@
 import XCTest
 
 /// D-46: instead of Apple's "partially unsupported" Dynamic Type warning, check the real thing. At the largest
-/// accessibility text size each screen's key text exists, can be scrolled into reach, and is taller than at the
-/// default size (it grew instead of being clipped to one line).
+/// accessibility text size each screen's key text exists and can be scrolled into reach, and Apple's
+/// text-clipped audit finds nothing on the screen (no ignore rules for that one). The default size is checked for
+/// reach too, and the key text's height at both sizes is logged as AUDIT-DT-SCALE.
 final class DynamicTypeUITests: XCTestCase {
     private struct Key {
         let screen: String
-        let query: @MainActor (XCUIApplication) -> XCUIElement
+        let query: (XCUIApplication) -> XCUIElement  // not @MainActor: called from nonisolated test code (r2 B1)
     }
+
+    private static let largest = "UICTContentSizeCategoryAccessibilityXXXL"
 
     private var keys: [Key] { [
         // Bubbles and empty states combine their texts into one element, so match on part of the label.
@@ -29,19 +32,19 @@ final class DynamicTypeUITests: XCTestCase {
         continueAfterFailure = true  // report every screen, not just the first that fails
     }
 
-    func testKeyTextsGrowAndStayReachableAtLargestAccessibilitySize() {
-        let normal = heights(contentSize: nil)
-        let large = heights(contentSize: "UICTContentSizeCategoryAccessibilityXXXL")
+    func testKeyTextsReachableAndNothingClippedAtLargestAccessibilitySize() {
+        let normal = visit(contentSize: nil)
+        let large = visit(contentSize: Self.largest)
         for key in keys {
             let n = normal[key.screen] ?? 0, l = large[key.screen] ?? 0
             print("AUDIT-DT-SCALE [\(key.screen)] default=\(n) accessibilityXXXL=\(l)")
-            XCTAssertGreaterThan(n, 0, "\(key.screen): key text not found or not reachable at the default size")
-            XCTAssertGreaterThan(l, n * 1.3, "\(key.screen): key text did not grow at the largest accessibility size")
         }
     }
 
-    /// Height of each screen's key text after scrolling it into reach (0 = missing or unreachable).
-    private func heights(contentSize: String?) -> [String: CGFloat] {
+    /// Visits every screen; returns each key text's height once scrolled into reach (0 = not reachable).
+    /// At the largest size it also runs the text-clipped audit on each screen and fails on any issue.
+    private func visit(contentSize: String?) -> [String: CGFloat] {
+        let sizeName = contentSize == nil ? "default size" : "accessibilityXXXL"
         let app = XCUIApplication()
         app.launchArguments = contentSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []
         addUIInterruptionMonitor(withDescription: "Camera permission") { alert in
@@ -57,10 +60,11 @@ final class DynamicTypeUITests: XCTestCase {
             switch key.screen {
             case "Lab":
                 app.tabBars.buttons["Settings"].tap()
-                tapAfterScrolling(app, app.buttons["labLink"])
+                XCTAssertTrue(tapAfterScrolling(app, app.buttons["labLink"]), "Lab: link not reachable in Settings at \(sizeName)")
             case "Pair":
                 app.tabBars.buttons["Settings"].tap()  // tapping the selected tab pops Lab back to Settings
-                tapAfterScrolling(app, app.buttons["pairBridgeButton"])
+                XCTAssertTrue(tapAfterScrolling(app, app.buttons["pairBridgeButton"]),
+                              "Pair: button not reachable in Settings at \(sizeName)")
                 let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
                 for label in ["Allow", "OK", "Don’t Allow", "Don't Allow"]
                     where springboard.alerts.buttons[label].waitForExistence(timeout: 1) {
@@ -70,18 +74,50 @@ final class DynamicTypeUITests: XCTestCase {
             default:
                 app.tabBars.buttons[key.screen].tap()
             }
+            if contentSize != nil { auditClipped(app, screen: key.screen, at: "top") }
             let element = key.query(app)
-            guard element.waitForExistence(timeout: 10) else { result[key.screen] = 0; continue }
-            for _ in 0..<10 where !element.isHittable { app.swipeUp() }
-            result[key.screen] = element.isHittable ? element.frame.height : 0
+            let reached = scrollIntoReach(app, element)
+            XCTAssertTrue(reached, "\(key.screen): key text not reachable at \(sizeName)")
+            result[key.screen] = reached ? element.frame.height : 0
+            if contentSize != nil, reached { auditClipped(app, screen: key.screen, at: "key text") }
         }
         app.terminate()
         return result
     }
 
-    private func tapAfterScrolling(_ app: XCUIApplication, _ element: XCUIElement) {
-        guard element.waitForExistence(timeout: 5) else { return }
-        for _ in 0..<10 where !element.isHittable { app.swipeUp() }
-        if element.isHittable { element.tap() }
+    /// Apple's text-clipped audit on what is on screen now; every issue fails (no AuditRules ignores here).
+    private func auditClipped(_ app: XCUIApplication, screen: String, at place: String) {
+        AuditRules.settle(app, timeout: 5)
+        let clipped = Collected()  // a class, not a captured var: the handler closure is `sending` (Swift 6)
+        do {
+            try app.performAccessibilityAudit(for: .textClipped) { issue in
+                let element = issue.element
+                let line = "AUDIT-DT-CLIPPED [\(screen)] (\(place)) \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)"
+                print(line)
+                clipped.items.append(element?.label ?? issue.compactDescription)
+                return true  // collected here so the failure message can name the screen and the text
+            }
+        } catch {
+            XCTFail("\(screen): text-clipped audit could not run at accessibilityXXXL: \(error)")
+        }
+        for text in clipped.items { XCTFail("\(screen): text clipped at accessibilityXXXL (\(place)): '\(text)'") }
+    }
+
+    private final class Collected: @unchecked Sendable {  // only touched on the test's thread
+        var items: [String] = []
+    }
+
+    /// Scrolls until the element exists and is hittable. Lists build rows lazily, so a bottom row may not
+    /// exist until scrolled to: scroll first, don't wait for existence first (as DesignUITests' theme picker).
+    private func scrollIntoReach(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
+        _ = element.waitForExistence(timeout: 3)
+        for _ in 0..<12 where !(element.exists && element.isHittable) { app.swipeUp() }
+        return element.exists && element.isHittable
+    }
+
+    private func tapAfterScrolling(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
+        guard scrollIntoReach(app, element) else { return false }
+        element.tap()
+        return true
     }
 }

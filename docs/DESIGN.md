@@ -179,10 +179,16 @@ CI (`.github/workflows/ci.yml`) attaches screenshots that the log carries as bas
   (`AmikaWatchUITests/DesignUITests`; names carry the screen width in points).
 - Apple's accessibility audit on every iPhone tab, light (`LookUITests`) and dark (`DesignUITests`), and on Lab,
   all through one rule set (`AmikaPhoneUITests/AuditRules.swift`). It skips only "Dynamic Type partially
-  unsupported" (D-46: Apple's audit reports it on stock system text styles too) and contrast under the tab bar
-  (D-25), logging each as AUDIT-IGNORED. Everything else fails. `DynamicTypeUITests` replaces the skipped check:
-  at the largest accessibility size each screen's key text (Home, Chat, Digest, Camera, Settings, Lab, Pair) must
-  be reachable and taller than at the default size.
+  unsupported" (D-46: Apple's audit reports it on stock system text styles too; only issues of type dynamicType)
+  and contrast on an element whose centre is under the tab bar (D-25), logging each as AUDIT-IGNORED. Everything
+  else fails. Before auditing, it waits until no skeleton row ("Loading") is left, so a row swapping in mid-audit
+  isn't measured. `DynamicTypeUITests` replaces the skipped check: at the largest accessibility size each
+  screen's key text (Home, Chat, Digest, Camera, Settings, Lab, Pair) must be reachable, and Apple's text-clipped
+  audit runs on each screen with no ignore rules (AUDIT-DT-CLIPPED lines; failures say "not reachable" or
+  "clipped").
+- The Home helpers buttons use `AmikaCardButtonStyle` (palette text on the opaque palette surface), not
+  `.bordered`, so their colours are palette values covered by the contrast proof
+  (`homeBannerAndHelperButtonsPassAAInEveryPhoneTheme`).
 - Labels in List rows carry `.fixedSize(horizontal: false, vertical: true)`: without it the audit flags them as
   "Text clipped".
 
