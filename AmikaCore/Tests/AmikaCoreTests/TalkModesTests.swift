@@ -195,3 +195,32 @@ struct StreamingTextTests {
         #expect(StreamingText.cursorVisible(elapsed: -0.7, reduceMotion: false))
     }
 }
+
+@Suite("Talk gate, Look queuing, turn routing (spec 23.5)")
+struct TalkEdgeCaseTests {
+    @Test func waterLockAndLowBatteryBlockTalk() {
+        #expect(TalkGate.block(conditions: DeviceConditions(waterLock: true), batteryLevel: 0.9) == .waterLock)
+        #expect(TalkGate.block(conditions: DeviceConditions(), batteryLevel: 0.05) == .lowBattery)
+        #expect(TalkGate.block(conditions: DeviceConditions(), batteryLevel: 0.06) == nil)
+        #expect(TalkGate.block(conditions: DeviceConditions(), batteryLevel: -1) == nil)  // simulator: unknown
+        #expect(TalkGate.block(conditions: DeviceConditions(), batteryLevel: nil) == nil)
+        #expect(TalkBlock.waterLock.message == "Water Lock ON - Unlock to talk")
+        #expect(TalkBlock.lowBattery.message == "Low battery - Amika voice OFF, text only")
+    }
+
+    @Test func lookWaitsForAnActiveTalk() {
+        #expect(LookScheduling.mustWait(for: .listening(startedAt: 0)))
+        #expect(LookScheduling.mustWait(for: .thinking(since: 0, slow: true)))
+        #expect(LookScheduling.mustWait(for: .speaking(text: "Hi", fallback: false)))
+        #expect(!LookScheduling.mustWait(for: .idle))
+        #expect(!LookScheduling.mustWait(for: .failed(.didNotHear)))
+        #expect(!LookScheduling.mustWait(for: .replayOffered(text: "x")))
+    }
+
+    @Test func spokenLookRequestsBecomeLooks() {
+        #expect(TurnRoute.route("Amika, look") == .look(.back))
+        #expect(TurnRoute.route("What do you see?") == .look(.back))
+        #expect(TurnRoute.route("Look at me") == .look(.front))
+        #expect(TurnRoute.route("What's the weather?") == .talk)
+    }
+}

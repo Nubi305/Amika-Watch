@@ -277,3 +277,53 @@ extension KeyedDecodingContainer {
         (try? decodeIfPresent(type, forKey: key)) ?? DefaultTalkMode()
     }
 }
+
+// MARK: - when Talk is not allowed (spec 16.3, 23.5)
+
+public enum TalkBlock: Sendable, Equatable {
+    case waterLock
+    case lowBattery
+
+    /// Spec 23.5 wording.
+    public var message: String {
+        switch self {
+        case .waterLock: "Water Lock ON - Unlock to talk"
+        case .lowBattery: "Low battery - Amika voice OFF, text only"
+        }
+    }
+}
+
+public enum TalkGate {
+    /// Spec 23.5: at 5% battery Talk is disabled to save the Watch.
+    public static let minimumBattery: Float = 0.05
+
+    /// Why a new turn may not start, or nil when it may. `batteryLevel` is 0...1, or nil / negative when unknown
+    /// (the simulator reports -1): an unknown level never blocks.
+    public static func block(conditions: DeviceConditions, batteryLevel: Float?) -> TalkBlock? {
+        if conditions.waterLock { return .waterLock }
+        if let level = batteryLevel, level >= 0, level <= minimumBattery { return .lowBattery }
+        return nil
+    }
+}
+
+// MARK: - Look while Talk is active (spec 23.5: queue it, never interrupt Talk)
+
+public enum LookScheduling {
+    /// True while a Talk turn is in progress (listening, waiting for her, or her speaking): a Look waits for it.
+    public static func mustWait(for talk: TalkState) -> Bool {
+        switch talk {
+        case .listening, .thinking, .speaking: true
+        case .idle, .replayOffered, .failed, .paused: false
+        }
+    }
+}
+
+/// What to do with a finished user turn: a Talk, or a Look ("Amika, look", "What do you see?", "Look at me").
+public enum TurnRoute: Sendable, Equatable {
+    case talk
+    case look(CameraSide)
+
+    public static func route(_ utterance: String) -> TurnRoute {
+        LookIntent.camera(for: utterance).map(TurnRoute.look) ?? .talk
+    }
+}
