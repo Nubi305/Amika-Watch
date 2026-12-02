@@ -11,9 +11,7 @@ struct AmikaWatchApp: App {
         WatchConnectivityManager.shared.activate()
         // Hourly (docs/HOURLY.md): the notification delegate must be set before launch finishes, for action taps.
         HourlyScheduler.shared.configure()
-        let model = WatchViewModel()
-        model.startHourly()
-        _model = State(initialValue: model)
+        _model = State(initialValue: WatchViewModel())
     }
 
     var body: some Scene {
@@ -22,6 +20,9 @@ struct AmikaWatchApp: App {
                 NavigationStack { HourlyScheduleView(slots: HourlyScheduleView.uiTestSlots()) }
             } else {
                 AmikaHomeView(model: model)
+                    // Hourly start-up once launch has finished: it books a background refresh through
+                    // WKApplication.shared(), which must not be touched from App.init.
+                    .task { model.startHourly() }
             }
         }
         // Hourly: the wake at about :45 (spec 4.4 step 8: the next one is booked first thing, docs/HOURLY.md 1c).

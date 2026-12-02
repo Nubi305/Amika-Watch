@@ -315,8 +315,8 @@ extension WatchViewModel {
             return (self.settings, snapshot)
         }
         scheduler.onOpenDigest = { [weak self] in self?.refreshDigest() }
-        scheduler.scheduleNextRefresh()
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
+        scheduler.scheduleNextRefresh()
         Task {
             await scheduler.requestPermission()
             await scheduler.replan()
