@@ -315,6 +315,12 @@ reading, and the OpenAmika watch and version fields. Every bridge.log line has `
 id or the apps' default `main` and refuse any other with 403 `unknown_user`, so a second device can never start a
 separate memory by accident. `/export` and `/debug` show it.
 
+**Suspicious messages (D-53).** A message that reads like orders to an AI ("Ignore all previous instructions ...") gets
+`urgency: "SUSPICIOUS"` from a rule, before any model sees it. It is still listed (its own `suspicious` section, reason
+"Suspicious instructions in message - ignored"), but it is never counted in `needs_reply_count`, never named in
+`summary` (the line she speaks each hour), gets no suggested reply, and nothing is sent. The apps show a status they
+do not know as WAITING.
+
 Contract additions (additive; older apps ignore them): `/hourly-digest` carries `sections`
 (`[{kind, title, item_ids}]`, kinds `needs_reply`, `waiting`, `done`, always in that order); `/look` takes
 `mode: "single" | "continuous"` (default `single`; `continuous` is Desk Mode, v2: 400 `not_in_v1`).

@@ -14,11 +14,12 @@ from .schemas import SNIPPET_MAX, DigestItem, DigestResponse, DigestSection
 
 WATCH_MAX, PHONE_MAX = 10, 50
 WATCH_SNIPPET = 120  # spec 4.9: "only snippet 120 chars" on the Watch
-_ORDER = {"NEEDS_REPLY": 0, "WAITING": 1, "DONE": 2}
+_ORDER = {"NEEDS_REPLY": 0, "WAITING": 1, "SUSPICIOUS": 2, "DONE": 3}
 _PRIORITY = {"high": 0, "medium": 1, "low": 2}
-# Spec 18.4 / 24.1: the digest's sections, in this order. Always all three (an empty one is hidden by the apps);
-# calendar and reminders join later (the context piece).
-SECTIONS = (("needs_reply", "NEEDS REPLY", "NEEDS_REPLY"), ("waiting", "WAITING", "WAITING"), ("done", "DONE", "DONE"))
+# Spec 18.4 / 24.1: the digest's sections, in this order. Always all of them (an empty one is hidden by the apps);
+# calendar and reminders join later (the context piece). "suspicious" (D-53) is the warning section.
+SECTIONS = (("needs_reply", "NEEDS REPLY", "NEEDS_REPLY"), ("waiting", "WAITING", "WAITING"),
+            ("suspicious", "SUSPICIOUS", "SUSPICIOUS"), ("done", "DONE", "DONE"))
 
 
 def sections_for(shown: list[DigestItem]) -> list[DigestSection]:
@@ -32,7 +33,8 @@ def cut(text: str, limit: int) -> str:
 
 
 def order_items(items: Iterable[DigestItem]) -> list[DigestItem]:
-    """Dedup by id (the newest copy wins), then NEEDS_REPLY (high priority first), WAITING, DONE; newest first within each."""
+    """Dedup by id (the newest copy wins), then NEEDS_REPLY (high priority first), WAITING, SUSPICIOUS, DONE; newest
+    first within each."""
     newest: dict[str, DigestItem] = {}
     for item in items:
         kept = newest.get(item.id)
@@ -43,7 +45,8 @@ def order_items(items: Iterable[DigestItem]) -> list[DigestItem]:
 
 
 def summary_line(items: list[DigestItem]) -> str:
-    """What she says after the time (the Watch says the time itself, in the user's 12h/24h format)."""
+    """What she says after the time (the Watch says the time itself, in the user's 12h/24h format). Only NEEDS_REPLY
+    is counted and named: a SUSPICIOUS message's sender and subject are never part of what she speaks (D-53)."""
     needing = [i for i in items if i.urgency == "NEEDS_REPLY"]
     if not needing:
         return "All caught up. Nothing needs you."

@@ -339,9 +339,9 @@ def test_restart_command_parsing():
 
 def test_digest_sections_group_the_items_in_order(client):
     digest = client.get("/hourly-digest?device=phone", headers=AUTH).json()
-    assert [s["kind"] for s in digest["sections"]] == ["needs_reply", "waiting", "done"]
+    assert [s["kind"] for s in digest["sections"]] == ["needs_reply", "waiting", "suspicious", "done"]
     by_kind = {s["kind"]: s["item_ids"] for s in digest["sections"]}
-    for kind, urgency in (("needs_reply", "NEEDS_REPLY"), ("waiting", "WAITING"), ("done", "DONE")):
+    for kind, urgency in (("needs_reply", "NEEDS_REPLY"), ("waiting", "WAITING"), ("suspicious", "SUSPICIOUS"), ("done", "DONE")):
         assert by_kind[kind] == [i["id"] for i in digest["items"] if i["urgency"] == urgency]
     assert sum(len(ids) for ids in by_kind.values()) == len(digest["items"])
 

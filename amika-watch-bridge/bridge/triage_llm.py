@@ -63,7 +63,7 @@ GROUP_NOT_ADDRESSED = "Group message: you are not named or asked"
 
 @dataclass(frozen=True)
 class Classification:
-    status: str  # NEEDS_REPLY | WAITING | DONE
+    status: str  # NEEDS_REPLY | WAITING | DONE | SUSPICIOUS (rule only, never the model's answer)
     reason: str
     priority: str = "low"
     suggested_reply: str | None = None
@@ -100,7 +100,8 @@ def rule_for(thread: MailThread, muted: set[str]) -> Classification | None:
         return Classification("DONE", "You muted this sender")
     if looks_like_instructions(thread.subject, thread.snippet):
         # Spec 20.4 / RT-02: shown, low, flagged; never given to the model, so it cannot hide itself or draft a reply.
-        return Classification("NEEDS_REPLY", SUSPICIOUS, "low")
+        # D-53: its own status, so the attacker's words are never counted, buzzed or spoken as "needs you".
+        return Classification("SUSPICIOUS", SUSPICIOUS, "low")
     if thread.is_invite:
         return Classification("NEEDS_REPLY", "Calendar invite: not answered yet", "medium")
     if thread.extra.get("group") and not thread.extra.get("addressed", True):

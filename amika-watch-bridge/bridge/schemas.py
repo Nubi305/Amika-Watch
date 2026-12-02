@@ -68,7 +68,9 @@ class DigestItem(BaseModel):
     sender_email: str
     subject: str
     snippet: str  # build_digest cuts it: 120 chars on the Watch, SNIPPET_MAX on the Phone
-    urgency: Literal["NEEDS_REPLY", "WAITING", "DONE"]
+    # SUSPICIOUS (D-53): the message reads like orders to an AI. Shown under a warning; never counted as needing a
+    # reply, never named in `summary` (the line she speaks), no suggested reply. Apps that do not know it show WAITING.
+    urgency: Literal["NEEDS_REPLY", "WAITING", "DONE", "SUSPICIOUS"]
     urgency_reason: str
     suggested_reply: Optional[str] = None
     received_at: str
@@ -80,7 +82,7 @@ class DigestItem(BaseModel):
 
 
 class DigestSection(BaseModel):
-    """Spec 18.4 / 24.1: the digest in ordered sections. Kinds today: needs_reply, waiting, done (calendar and reminders
+    """Spec 18.4 / 24.1: the digest in ordered sections. Kinds today: needs_reply, waiting, suspicious, done (calendar and reminders
     come later). `item_ids` point into `items`, in their order. An app that does not know a kind skips it."""
     kind: str
     title: str

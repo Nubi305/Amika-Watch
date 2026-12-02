@@ -52,6 +52,12 @@ public struct HourlyDigestInfo: Sendable, Equatable {
         self.needsReplyCount = needsReplyCount
         self.receivedAt = receivedAt
     }
+
+    /// From a digest: the Bridge's spoken line and count. Both leave out SUSPICIOUS messages (D-53), so nothing an
+    /// attacker wrote reaches the hourly notification or her voice; the apps build the hourly text only from this.
+    public init(digest: DigestResponse, receivedAt: Date) {
+        self.init(summary: digest.summary, needsReplyCount: digest.needsReplyCount, receivedAt: receivedAt)
+    }
 }
 
 /// One top of the hour in the plan: a notification, or silence and why.

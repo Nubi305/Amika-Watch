@@ -28,7 +28,7 @@ public struct DigestSection: Codable, Sendable, Equatable {
     }
 
     /// The kinds this app knows how to show, in the Bridge's order.
-    public static let knownKinds = ["needs_reply", "waiting", "done"]
+    public static let knownKinds = ["needs_reply", "waiting", "suspicious", "done"]
 }
 
 extension DigestResponse {
@@ -45,7 +45,8 @@ extension DigestResponse {
     }
 
     static func sectionsByUrgency(_ items: [DigestItem]) -> [DigestSection] {
-        [("needs_reply", "NEEDS REPLY", Urgency.needsReply), ("waiting", "WAITING", .waiting), ("done", "DONE", .done)]
+        [("needs_reply", "NEEDS REPLY", Urgency.needsReply), ("waiting", "WAITING", .waiting),
+         ("suspicious", "SUSPICIOUS", .suspicious), ("done", "DONE", .done)]
             .map { kind, title, urgency in DigestSection(kind: kind, title: title, itemIds: items.filter { $0.urgency == urgency }.map(\.id)) }
     }
 }

@@ -555,7 +555,7 @@ extension DigestItem {
         guard let id = r.string("id"), let source = MessageSource(rawValue: r.string("source") ?? "") else { return nil }
         self.init(id: id, senderName: r.string("sender_name") ?? "", senderEmail: r.string("sender_email") ?? "",
                   subject: r.string("subject") ?? "", snippet: r.string("snippet") ?? "",
-                  urgency: Urgency(rawValue: r.string("urgency") ?? "") ?? .needsReply,
+                  urgency: Urgency(wire: r.string("urgency")),
                   urgencyReason: r.string("urgency_reason") ?? "", suggestedReply: r.string("suggested_reply"),
                   receivedAt: r.string("received_at") ?? "", source: source)
     }

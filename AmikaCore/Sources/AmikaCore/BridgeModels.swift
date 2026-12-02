@@ -7,19 +7,29 @@ public enum Urgency: String, Codable, Sendable, CaseIterable {
     case needsReply = "NEEDS_REPLY"
     case waiting = "WAITING"
     case done = "DONE"
+    /// D-53: the message reads like orders to an AI (a prompt-injection attempt). Listed under a warning; never
+    /// counted as needing a reply, never an alert haptic, never read aloud.
+    case suspicious = "SUSPICIOUS"
 
-    /// An unknown value is shown as NEEDS_REPLY: spec 4.9, "If unsure, status=NEEDS_REPLY".
+    /// A status this app does not know is shown as WAITING (D-53): a newer Bridge's new status must never count as
+    /// "needs you", buzz or be spoken. (The Bridge itself applies spec 4.9's "if unsure, NEEDS_REPLY".)
     public init(from decoder: Decoder) throws {
         let raw = try decoder.singleValueContainer().decode(String.self)
-        self = Urgency(rawValue: raw) ?? .needsReply
+        self = Urgency(wire: raw)
     }
 
-    /// Sort rank: NEEDS_REPLY first, then WAITING, then DONE.
+    /// The status for a raw value from the Bridge or the Watch link; unknown or missing reads as WAITING (D-53).
+    public init(wire raw: String?) {
+        self = raw.flatMap(Urgency.init(rawValue:)) ?? .waiting
+    }
+
+    /// Sort rank: NEEDS_REPLY first, then WAITING, SUSPICIOUS, DONE (the Bridge's order).
     public var rank: Int {
         switch self {
         case .needsReply: 0
         case .waiting: 1
-        case .done: 2
+        case .suspicious: 2
+        case .done: 3
         }
     }
 }

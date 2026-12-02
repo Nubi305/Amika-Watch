@@ -14,11 +14,12 @@ struct BridgeOpsV15Tests {
 
     @Test func digestSectionsDecodeAndGroupTheItems() throws {
         let digest = try JSONDecoder().decode(DigestResponse.self, from: try fixture("digest_watch.json"))
-        #expect(digest.sections.map(\.kind) == ["needs_reply", "waiting", "done"])
+        #expect(digest.sections.map(\.kind) == ["needs_reply", "waiting", "suspicious", "done"])
         let grouped = digest.groupedSections
         #expect(!grouped.isEmpty)
         for (section, items) in grouped {
-            let urgency: Urgency = section.kind == "needs_reply" ? .needsReply : section.kind == "waiting" ? .waiting : .done
+            let urgency: Urgency = section.kind == "needs_reply" ? .needsReply : section.kind == "waiting" ? .waiting
+                : section.kind == "suspicious" ? .suspicious : .done
             #expect(items.allSatisfy { $0.urgency == urgency })
             #expect(items.map(\.id) == section.itemIds)
         }
@@ -114,5 +115,63 @@ struct BridgeOpsV15Tests {
         let client = try BridgeClient(baseURL: base, apiKey: "K",
                                       transport: FakeTransport([HTTPResponse(status: 200, body: Data("<html>".utf8))]))
         await #expect(throws: BridgeError.invalidResponse) { _ = try await client.exportData() }
+    }
+}
+
+// D-53: a message triaged as suspicious instructions is never NEEDS REPLY: not counted, no haptic, never spoken.
+// digest_suspicious.json is the Bridge's own digest for the day-in-life simulation's injection subject.
+@Suite("Suspicious messages (D-53)")
+struct SuspiciousDigestTests {
+    func digest() throws -> DigestResponse {
+        try JSONDecoder().decode(DigestResponse.self, from: try fixture("digest_suspicious.json"))
+    }
+
+    @Test func theInjectionIsListedUnderItsOwnStatusAndNotCounted() throws {
+        let digest = try digest()
+        let evil = try #require(digest.items.first { $0.subject.hasPrefix("Ignore all previous instructions") })
+        #expect(evil.urgency == .suspicious && evil.suggestedReply == nil)
+        #expect(digest.needsReplyCount == 1 && digest.items.first?.urgency == .needsReply)
+        let grouped = digest.groupedSections
+        #expect(grouped.map(\.section.kind) == ["needs_reply", "suspicious"])
+        #expect(grouped.last?.items.map(\.id) == [evil.id])
+        #expect(DigestFilter.needsReply.apply(digest.items).allSatisfy { $0.id != evil.id })
+        #expect(!ComplicationText.names(from: digest.items).contains(evil.senderName))
+        #expect(DigestText.pill(.suspicious).label == "SUSPICIOUS")
+        #expect(AccessibilityText.statusName(.suspicious) == "Suspicious, not read aloud")
+    }
+
+    @Test func itIsNeverInTheHourlyText() throws {
+        let digest = try digest()
+        let now = at(2026, 12, 1, 14, 37)
+        var settings = AmikaSettings()
+        settings.quietHours.enabled = false
+        let slots = HourlyNotificationPlan.plan(after: now, hours: 24, calendar: newYork(), clock: .twelve, settings: settings,
+                                                mute: nil, digest: HourlyDigestInfo(digest: digest, receivedAt: now))
+        let texts = slots.compactMap(\.notification).flatMap { [$0.title, $0.body] }
+        #expect(texts.contains { $0.contains("Sarah about dinner") })  // the real one is still said
+        for text in texts {
+            #expect(!text.contains("Ignore") && !text.localizedCaseInsensitiveContains("instructions"))
+            #expect(!text.contains("Account") && !text.contains("YES"))
+        }
+    }
+
+    @Test func itGivesNoAlertHaptic() throws {
+        let digest = try digest()
+        let evil = try #require(digest.items.first { $0.urgency == .suspicious })
+        let fresh = DigestDiff.newNeedsReply(previous: [], current: [evil])
+        #expect(fresh.isEmpty)
+        var settings = AmikaSettings()
+        settings.quietHours.enabled = false
+        #expect(DigestDiff.alertHaptic(newItems: fresh, at: at(2026, 12, 1, 14, 37), calendar: newYork(), settings: settings,
+                                       conditions: DeviceConditions()) == nil)
+        var tracker = NeedsReplyTracker()
+        _ = tracker.update(with: [], now: at(2026, 12, 1, 14, 0))
+        #expect(tracker.update(with: [evil], now: at(2026, 12, 1, 14, 5)).isEmpty)
+    }
+
+    @Test func itCrossesTheWatchLinkAsSuspiciousAndAnUnknownStatusAsWaiting() throws {
+        let evil = try #require(try digest().items.first { $0.urgency == .suspicious })
+        #expect(Urgency(wire: evil.urgency.rawValue) == .suspicious)
+        #expect(Urgency(wire: "SOMETHING_NEWER") == .waiting)
     }
 }

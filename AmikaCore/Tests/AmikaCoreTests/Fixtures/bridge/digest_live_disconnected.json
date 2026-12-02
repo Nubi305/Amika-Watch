@@ -66,6 +66,11 @@
     },
     {
       "item_ids": [],
+      "kind": "suspicious",
+      "title": "SUSPICIOUS"
+    },
+    {
+      "item_ids": [],
       "kind": "done",
       "title": "DONE"
     }

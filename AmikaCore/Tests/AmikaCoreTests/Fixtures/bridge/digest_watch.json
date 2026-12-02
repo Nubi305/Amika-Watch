@@ -81,6 +81,11 @@
       "title": "WAITING"
     },
     {
+      "item_ids": [],
+      "kind": "suspicious",
+      "title": "SUSPICIOUS"
+    },
+    {
       "item_ids": [
         "mock-g-4"
       ],
