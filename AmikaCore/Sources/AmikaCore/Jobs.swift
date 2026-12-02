@@ -127,6 +127,19 @@ public struct JobAnswerRequest: Codable, Sendable, Equatable {
     }
 }
 
+/// POST /jobs/stop and /jobs/answer: the job named in the body, so any character in its names survives.
+public struct JobActionRequest: Codable, Sendable, Equatable {
+    public var server: String
+    public var job: String
+    public var text: String
+
+    public init(server: String, job: String, text: String = "") {
+        self.server = server
+        self.job = job
+        self.text = text
+    }
+}
+
 /// The iPhone's Sparks board: four columns in a fixed order, newest first in each.
 public struct JobsBoard: Sendable, Equatable {
     public struct Column: Sendable, Equatable, Identifiable {

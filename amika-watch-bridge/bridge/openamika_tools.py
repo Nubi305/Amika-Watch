@@ -41,6 +41,16 @@ class BrainRejected(Exception):
         self.error = error
 
 
+def _list(value: Any) -> list:
+    return value if isinstance(value, list) else []
+
+
+def is_status_shaped(raw: Any) -> bool:
+    """The brain's tools status, or something else answering at that URL (then the brain counts as down)."""
+    return (isinstance(raw, dict) and isinstance(raw.get("pending", []), list) and isinstance(raw.get("jobs", []), list)
+            and isinstance(raw.get("servers", {}), dict))
+
+
 def _pick(doc: Any, keys: tuple[str, ...]) -> dict:
     return {k: doc.get(k) for k in keys} if isinstance(doc, dict) else {}
 
@@ -49,16 +59,16 @@ def filter_status(raw: Any) -> dict:
     """The only parts of the brain's status the Bridge keeps. `config`, `log`, `dialogue`, server targets, env and
     everything else are dropped (they hold helper API keys and tool arguments)."""
     raw = raw if isinstance(raw, dict) else {}
-    pending = [_pick(p, _PENDING_KEYS) for p in raw.get("pending") or [] if isinstance(p, dict) and p.get("id")]
+    pending = [_pick(p, _PENDING_KEYS) for p in _list(raw.get("pending")) if isinstance(p, dict) and p.get("id")]
     jobs = []
-    for job in raw.get("jobs") or []:
+    for job in _list(raw.get("jobs")):
         if not isinstance(job, dict) or not job.get("job") or not job.get("server"):
             continue
         kept = _pick(job, _JOB_KEYS)
         kept["pending"] = _pick(job.get("pending"), _JOB_PENDING_KEYS) or None
         jobs.append(kept)
     servers = {}
-    for name, server in (raw.get("servers") or {}).items():
+    for name, server in (raw.get("servers") if isinstance(raw.get("servers"), dict) else {}).items():
         if isinstance(server, dict):
             servers[str(name)] = {"enabled": bool(server.get("enabled")), "connected": bool(server.get("connected")),
                                   "kind": "agent" if server.get("kind") == "agent" else "mcp"}
@@ -104,6 +114,8 @@ class HttpBrainTools:
             raw = response.json()
         except (httpx.HTTPError, ValueError) as exc:
             raise BrainUnavailable(type(exc).__name__) from None
+        if not is_status_shaped(raw):
+            raise BrainUnavailable("not_tools_status")  # review N6: shown as openamika "down", not a 500
         return filter_status(raw)
 
     async def _post(self, path: str, action: str, body: dict) -> dict:
@@ -117,8 +129,9 @@ class HttpBrainTools:
             raise BrainUnavailable("not_json_object")
         if response.status_code >= 400 or doc.get("ok") is False:
             raise BrainRejected(response.status_code, str(doc.get("code") or doc.get("error") or "rejected"))
-        # Only the outcome goes back; the brain's `job` echo and anything else is dropped.
-        return {"ok": bool(doc.get("ok", True)), "result": str(doc.get("result") or "")}
+        # Only the outcome goes back; the brain's `job` echo and anything else is dropped. `is_error`: an approved
+        # call ran, and the tool itself failed (review N5).
+        return {"ok": bool(doc.get("ok", True)), "result": str(doc.get("result") or ""), "is_error": doc.get("is_error") is True}
 
     async def approve_call(self, pending_id: str) -> dict:
         return await self._post(APPROVE_PATH, "tools-approve", {"id": pending_id})

@@ -76,7 +76,7 @@ final class SparksModel {
                 result = ActionResult(ok: false, error: "not sent")
             }
         }
-        if result.ok || result.alreadyHandled { approvals.removeAll { $0.id == approval.id } }
+        if result.decisionLanded { approvals.removeAll { $0.id == approval.id } }  // else still pending: stays listed
         note = result.ok ? (result.result.isEmpty ? "Done" : result.result) : (result.alreadyHandled ? "Already handled" : result.error)
         if !uiTestMode { await refresh() }
         return result
@@ -142,8 +142,10 @@ final class SparksModel {
         pushToWatch()
     }
 
+    /// Only while the Watch is reachable (review N11): a queued transferUserInfo per 30 s refresh would replay in a
+    /// burst later. The Watch asks for the list (approvals_request) whenever its home appears.
     func pushToWatch() {
-        PhoneConnectivityManager.shared.sendOrQueue(.approvalsPush(ApprovalsPush(id: UUID().uuidString, timestamp: now,
+        PhoneConnectivityManager.shared.send(.approvalsPush(ApprovalsPush(id: UUID().uuidString, timestamp: now,
                                                                                 approvals: approvals, jobs: jobsSummary)))
     }
 

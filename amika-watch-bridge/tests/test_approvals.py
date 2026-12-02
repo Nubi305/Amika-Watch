@@ -278,7 +278,7 @@ def test_bridge_approval_deny_tells_the_handler_no(make_app, brain, auth):
 def test_bridge_reply_approval_sends_through_the_inbox(make_app, brain, auth):
     app, client = make_app(brain.tools())
     service = app.state.ctx.state["approvals"]
-    made = service.create("reply", "Send reply?", "Yes", {"thread_id": "mock-g-1", "source": "gmail"})
+    made = service.create("reply", "Send reply?", "Yes", {"thread_id": "mock-g-1", "source": "gmail", "text": "Yes"})
     assert client.post(f"/approvals/{made.id}", json={"decision": "approve"}, headers=auth).json()["result"] == "Sent."
 
 

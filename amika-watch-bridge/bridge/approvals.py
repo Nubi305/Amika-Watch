@@ -13,6 +13,7 @@ expired id is 404. Titles and details come from tool arguments and helper text, 
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
@@ -35,8 +36,17 @@ BRIDGE_TTL_S = 3600
 KEEP_DECIDED = timedelta(hours=24)  # payloads may hold a reply's text: never past 24 h (spec 16.8, 20.2)
 _UNSAFE_ID = re.compile(r"[^A-Za-z0-9_.-]")
 
-# kind -> async handler(payload, approved, text) -> result line
+# kind -> async handler(payload, approved, text) -> result line. A handler raises HandlerError when it did not do it.
 Handler = Callable[[dict, bool, str], Awaitable[str]]
+
+
+class HandlerError(Exception):
+    """A Bridge approval's action did not happen. `retry`: the approval goes back to pending (the user can decide
+    again); otherwise it stays decided and its payload is dropped."""
+
+    def __init__(self, error: str, status: int = 502, retry: bool = True):
+        super().__init__(error)
+        self.error, self.status, self.retry = error, status, retry
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS approvals (
@@ -106,6 +116,32 @@ def call_approval(entry: dict, tz, fallback_created: str) -> Approval:
                     created_at=_iso(entry.get("ts"), tz) or fallback_created)
 
 
+def _job_key(job: dict) -> tuple[str, str, str]:
+    return str(job["server"]), str(job["job"]), str((job.get("pending") or {}).get("id") or "")
+
+
+def unique_job_id(server: str, job: str, pending_id: str) -> str:
+    """For job approvals whose readable ids collide ('-' is both separator and allowed: server 'a-b' job 'c' and
+    server 'a' job 'b-c'). A hash of the exact names, with a NUL separator nothing else can contain."""
+    digest = hashlib.sha256("\0".join((server, job, pending_id)).encode()).hexdigest()[:20]
+    return f"oj-h{digest}"
+
+
+def job_approvals(jobs: list[dict], tz, fallback_created: str) -> list[tuple[dict, Approval]]:
+    """Job approvals with ids unique in this list (review N2): a readable id shared by two jobs becomes a hash id for
+    both, so a decision can only ever reach the job the card was shown for."""
+    made = [(job, a) for job, a in ((j, job_approval(j, tz, fallback_created)) for j in jobs) if a is not None]
+    seen: dict[str, int] = {}
+    for _, approval in made:
+        seen[approval.id] = seen.get(approval.id, 0) + 1
+    out = []
+    for job, approval in made:
+        if seen[approval.id] > 1:
+            approval = approval.model_copy(update={"id": unique_job_id(*_job_key(job))})
+        out.append((job, approval))
+    return out
+
+
 def job_approval(job: dict, tz, fallback_created: str) -> Approval | None:
     pending = job.get("pending") or {}
     if pending.get("kind") != "approval":
@@ -167,23 +203,53 @@ class ApprovalsService:
             return 409, ActionResult(ok=False, error="already_decided")
         handler = self.handlers.get(row["kind"])
         if handler is None:
+            self._drop_payload(approval_id)  # it can never act: nothing to keep (review N3)
             return 410, ActionResult(ok=False, error="handler_gone")
-        result = await handler(json.loads(row["payload"]), approved, text)
-        self.ctx.storage.execute("UPDATE approvals SET payload = '{}' WHERE id = ?", (approval_id,))  # done with it
+        try:
+            result = await handler(json.loads(row["payload"]), approved, text)
+        except Exception as exc:  # review N3: never a 500, and a failed action is not a used-up approval
+            failure = exc if isinstance(exc, HandlerError) else HandlerError("handler_failed")
+            log_event(self.ctx.logger, "approval handler failed", logging.WARNING, event="approval", source="bridge",
+                      approval_id=approval_id, error_kind=failure.error)
+            if failure.retry:
+                self.ctx.storage.execute("UPDATE approvals SET decision = NULL, decided_at = NULL WHERE id = ?",
+                                         (approval_id,))
+            else:
+                self._drop_payload(approval_id)
+            return failure.status, ActionResult(ok=False, error=failure.error)
+        self._drop_payload(approval_id)  # done with it
         return 200, ActionResult(ok=True, result=clean_untrusted(result, RESULT_MAX))
+
+    def _drop_payload(self, approval_id: str) -> None:
+        self.ctx.storage.execute("UPDATE approvals SET payload = '{}' WHERE id = ?", (approval_id,))
 
 
 def _reply_handler(ctx: AppContext) -> Handler:
-    """A reply that started without its confirmation: sent only once approved."""
+    """A reply that started without its confirmation: sent only once approved. Payload: {thread_id, source, text}.
+    It goes the way POST /reply goes (review N1): the live digest_feed (Gmail/Graph send, moves the thread to
+    WAITING), or the mock inbox when there is no feed. The decision's own `text`, when given, replaces the drafted
+    text (the user edited it on the approval)."""
 
-    async def handle(payload: dict, approved: bool, _text: str) -> str:
+    async def handle(payload: dict, approved: bool, text: str) -> str:
         if not approved:
             return "Not sent."
-        inbox = ctx.state.get("inbox")
-        sent = bool(inbox and inbox.reply(str(payload.get("thread_id") or "")))
-        log_event(ctx.logger, "reply", event="reply", thread_id=payload.get("thread_id"), source=payload.get("source"),
-                  status="sent" if sent else "unknown_thread")
-        return "Sent." if sent else "That thread is gone."
+        thread_id = str(payload.get("thread_id") or "")
+        source = str(payload.get("source") or "")
+        body = (text or str(payload.get("text") or "")).strip()
+        if not body:
+            raise HandlerError("empty_reply", 400, retry=False)
+        feed = ctx.state.get("digest_feed")
+        if feed is not None:
+            code, error = await feed.reply(thread_id, source, body)
+        else:
+            inbox = ctx.state.get("inbox")
+            code, error = (200, "") if inbox and inbox.reply(thread_id) else (404, "unknown_thread")
+        log_event(ctx.logger, "reply", event="reply", thread_id=thread_id, source=source, status=error or "sent")
+        if error == "unknown_thread":
+            raise HandlerError("unknown_thread", 410, retry=False)  # the thread is gone: nothing to retry
+        if error:
+            raise HandlerError(error, 502, retry=True)  # e.g. the mail send failed: the user can try again
+        return "Sent."
 
     return handle
 
@@ -200,15 +266,21 @@ async def list_approvals(ctx: AppContext) -> ApprovalsResponse:
     except BrainUnavailable:
         status, state = {"pending": [], "jobs": []}, "down"
     items += [call_approval(p, tz, fallback) for p in status["pending"]]
-    items += [a for a in (job_approval(j, tz, fallback) for j in status["jobs"]) if a is not None]
+    items += [a for _, a in job_approvals(status["jobs"], tz, fallback)]
     return ApprovalsResponse(approvals=items, openamika=state)
+
+
+def brain_says_unknown(exc: BrainRejected) -> bool:
+    """The brain answers 400 both for an unknown id ('Unknown or already-handled pending call.', 'Unknown job.') and
+    for a bad request ('Give the answer text.'): only the first means 'gone' (review N4)."""
+    return exc.status == 400 and "unknown" in exc.error.lower()
 
 
 def _brain_error(exc: Exception) -> tuple[int, ActionResult]:
     if isinstance(exc, BrainRejected):
         if exc.status == 409:
             return 409, ActionResult(ok=False, error="iot_not_accepted")
-        if exc.status == 400:
+        if brain_says_unknown(exc):
             return 404, ActionResult(ok=False, error="unknown_approval")
         return 502, ActionResult(ok=False, error="brain_refused")
     return 502, ActionResult(ok=False, error="openamika_down")
@@ -244,6 +316,13 @@ def register(app, ctx: AppContext) -> None:
         return JSONResponse(result.model_dump(), status_code=status)
 
 
+def _outcome(doc: dict) -> ActionResult:
+    result = clean_untrusted(doc.get("result"), RESULT_MAX)
+    if doc.get("is_error"):  # approved and used up, but the tool run failed (review N5): not a success
+        return ActionResult(ok=False, result=result, error="tool_failed")
+    return ActionResult(ok=bool(doc.get("ok", True)), result=result)
+
+
 async def _decide_brain(ctx: AppContext, approval_id: str, approved: bool, text: str) -> tuple[int, ActionResult]:
     """Re-reads the brain's list, so a decision only ever reaches something that is pending right now."""
     brain: BrainTools = ctx.state["brain_tools"]
@@ -254,12 +333,11 @@ async def _decide_brain(ctx: AppContext, approval_id: str, approved: bool, text:
             if call_approval(entry, tz, fallback).id == approval_id:
                 pid = str(entry["id"])
                 doc = await (brain.approve_call(pid) if approved else brain.dismiss_call(pid))
-                return 200, ActionResult(ok=True, result=clean_untrusted(doc.get("result"), RESULT_MAX))
-        for job in status["jobs"]:
-            approval = job_approval(job, tz, fallback)
-            if approval is not None and approval.id == approval_id:
+                return 200, _outcome(doc)
+        for job, approval in job_approvals(status["jobs"], tz, fallback):
+            if approval.id == approval_id:
                 doc = await brain.answer_job_approval(str(job["server"]), str(job["job"]), approved, text)
-                return 200, ActionResult(ok=bool(doc.get("ok", True)), result=clean_untrusted(doc.get("result"), RESULT_MAX))
+                return 200, _outcome(doc)
     except (BrainUnavailable, BrainRejected) as exc:
         return _brain_error(exc)
     return 404, ActionResult(ok=False, error="unknown_approval")

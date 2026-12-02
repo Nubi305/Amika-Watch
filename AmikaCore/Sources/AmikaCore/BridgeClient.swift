@@ -360,20 +360,24 @@ extension BridgeClient {
         return try Self.decode(JobsResponse.self, response.body)
     }
 
+    /// The job is named in the body (POST /jobs/stop), not the path: the Bridge's router decodes "%2F" before it
+    /// matches a route, so a "/" in a job id would never arrive in a path segment (review N8).
     public func stopJob(server: String, job: String) async throws -> ActionResult {
-        let response = try await send("POST", "jobs/\(Self.pathSegment(server))/\(Self.pathSegment(job))/stop")
-        try Self.check(response, allow: [200, 404, 502])
+        let response = try await send("POST", "jobs/stop", body: try Self.encode(JobActionRequest(server: server, job: job)))
+        try Self.check(response, allow: [200, 404, 422, 502])
         return try Self.decode(ActionResult.self, response.body)
     }
 
     public func answerJob(server: String, job: String, text: String) async throws -> ActionResult {
-        let response = try await send("POST", "jobs/\(Self.pathSegment(server))/\(Self.pathSegment(job))/answer",
-                                      body: try Self.encode(JobAnswerRequest(text: text)))
-        try Self.check(response, allow: [200, 404, 502])
+        let response = try await send("POST", "jobs/answer",
+                                      body: try Self.encode(JobActionRequest(server: server, job: job, text: text)))
+        try Self.check(response, allow: [200, 404, 422, 502])
         return try Self.decode(ActionResult.self, response.body)
     }
 
-    /// One URL path segment: everything but unreserved characters is percent-encoded (a "/" in a job id stays inside it).
+    /// One URL path segment: everything but unreserved characters is percent-encoded. Fine for approval ids (letters,
+    /// digits, "-", "_", "."); not for names that may hold a "/" (the Bridge's router decodes "%2F" first): those go
+    /// in a body.
     static func pathSegment(_ text: String) -> String {
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")

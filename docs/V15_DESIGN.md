@@ -81,6 +81,17 @@ Approval = {id, source: "bridge"|"openamika_call"|"openamika_job", title, detail
   `ApprovalsSummary` (pending count, badge) is what the complication reads.
 - WatchConnectivity (AmikaCore `WCMessage`): `approvals_request` (Watch), `approvals_push` (iPhone: open approvals +
   jobs line), `approval_decision` and `job_stop` (Watch, sent now, never queued), `action_result` (iPhone).
+- After review (docs/reviews/v15-approvals.md), still additive: a job approval id that two jobs would share (a "-" in
+  both a server and a job name) becomes `oj-h<hash>` for both; other ids are unchanged. More decision errors: 410
+  `handler_gone` (br-, its kind has no handler now), a br- handler's own error (`unknown_thread` 410, `empty_reply` 400,
+  `handler_failed` or the send's error 502; on 502 the approval is pending again), and 200 `{ok: false, error:
+  "tool_failed"}` when an approved call ran and its tool failed (the brain's `is_error`). A brain 400 counts as gone
+  (404) only when it says "Unknown"; other brain refusals are 502 `brain_refused`. A malformed brain status is
+  `openamika: "down"`. The `reply` kind sends `payload.text` (or the decision's `text`, when given) to
+  `payload.thread_id`/`source` through the live `digest_feed`, like `POST /reply`. On the Watch, a decision that did
+  not land (not sent, or any error but `unknown_approval`/`already_decided`/`tool_failed`) puts the approval back:
+  open, counted, its card can show again (AmikaCore `ApprovalQueue.settle`). `approvals_push` goes only while the
+  Watch is reachable; the Watch asks with `approvals_request` when its home appears.
 
 ## 3. Jobs (#9, #10, #25, #32)
 
@@ -95,6 +106,9 @@ Job = {id, server, task, state: "running"|"waiting"|"done"|"failed", step, start
 As built: `GET /jobs` also returns `helpers: [{name, enabled, connected, kind}]` (agent helpers only, for the
 #8 helpers row) and `openamika`; a `Job` also has `question` (the helper's question when it waits for an answer).
 OpenAmika's `stopped` shows as `failed` with error "Stopped.".
+Also `POST /jobs/stop {server, job}` and `POST /jobs/answer {server, job, text}` (what the apps use): names in the
+body, since the router decodes `%2F` before matching a path. `server` may be the cleaned name `/jobs` shows; the
+Bridge maps it back to the brain's exact name. A blank answer is 422 `empty_answer`.
 
 The Bridge maps OpenAmika job states onto the four above. A job is `waiting` with `needs_you` when it has
 `pending`. The iPhone's Sparks screen is a board with columns Running / Waiting for you / Done / Failed. The Watch shows "3 jobs,

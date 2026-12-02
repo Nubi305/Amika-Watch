@@ -184,7 +184,7 @@ def test_approvals_and_jobs_fixtures_match_the_bridge(settings, log_dir, auth):
     from bridge.app import create_app
     from bridge.logging_setup import setup_logging
     from bridge.openamika_tools import MockBrainTools
-    from bridge.schemas import ApprovalDecision, JobAnswer
+    from bridge.schemas import ApprovalDecision, JobAction, JobAnswer
     from bridge.storage import Storage
     from conftest import NOW
 
@@ -198,5 +198,6 @@ def test_approvals_and_jobs_fixtures_match_the_bridge(settings, log_dir, auth):
     assert ApprovalDecision.model_validate(decision).model_dump() == decision
     check("approval_decision_request.json", decision)
     check("job_answer_request.json", JobAnswer(text="Rome").model_dump())
+    check("job_action_request.json", JobAction(server="hermes", job="j-q", text="Rome").model_dump())
     check("action_result.json", client.post("/approvals/oc-mock01", json={"decision": "approve"}, headers=auth).json())
     check("action_result_unknown.json", client.post("/approvals/oc-mock01", json={"decision": "approve"}, headers=auth).json())

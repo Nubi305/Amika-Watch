@@ -3,6 +3,11 @@
     GET  /jobs                               -> {jobs: [Job], helpers: [Helper], openamika}
     POST /jobs/{server}/{job}/stop           -> {ok, result}
     POST /jobs/{server}/{job}/answer {text}  -> {ok, result}
+    POST /jobs/stop   {server, job}          -> {ok, result}   (names in the body: any "/" or "%" in them survives)
+    POST /jobs/answer {server, job, text}    -> {ok, result}
+
+`server` may be the name as /jobs shows it (cleaned, cut to 40): the Bridge maps it back to the brain's exact name
+before it acts, since OpenAmika matches server names exactly (review N7).
 
 OpenAmika's job states (brain/f_tools.py: running, waiting_approval, waiting_question, done, failed, stopped) map
 onto four: running, waiting (with needs_you), done, failed. `stopped` is shown as failed with error "Stopped." A job
@@ -18,7 +23,7 @@ from .features import AppContext
 from .logging_setup import log_event
 from .openamika_tools import BrainRejected, BrainTools, BrainUnavailable
 from .sanitize import clean_untrusted
-from .schemas import ActionResult, Helper, Job, JobAnswer, JobsResponse
+from .schemas import ActionResult, Helper, Job, JobAction, JobAnswer, JobsResponse
 
 TEXT_MAX = 160
 RESULT_MAX = 500
@@ -52,7 +57,7 @@ def to_job(raw: dict, tz) -> Job:
     if pending and pending.get("kind") != "approval":
         question = clean_untrusted(str(pending.get("text") or ""), TEXT_MAX) or None
     result = raw.get("result")
-    return Job(id=str(raw["job"]), server=clean_untrusted(str(raw["server"]), 40), task=clean_untrusted(str(raw.get("task") or ""), TEXT_MAX),
+    return Job(id=str(raw["job"]), server=shown_server(str(raw["server"])), task=clean_untrusted(str(raw.get("task") or ""), TEXT_MAX),
                state=state, step=clean_untrusted(str(raw.get("step") or ""), TEXT_MAX), started=_iso(raw.get("started"), tz),
                updated=_iso(raw.get("updated"), tz),
                result=clean_untrusted(result if isinstance(result, str) else (None if result is None else str(result)), RESULT_MAX) or None,
@@ -60,9 +65,13 @@ def to_job(raw: dict, tz) -> Job:
                needs_you=bool(pending) or state == "waiting", question=question)
 
 
+def shown_server(name: str) -> str:
+    return clean_untrusted(name, 40)
+
+
 def _brain_error(exc: Exception) -> tuple[int, ActionResult]:
     if isinstance(exc, BrainRejected):
-        if exc.status == 400:
+        if exc.status == 400 and "unknown" in exc.error.lower():  # 'Unknown job.'; other 400s are not "gone" (review N4)
             return 404, ActionResult(ok=False, error="unknown_job")
         return 502, ActionResult(ok=False, error="brain_refused")
     return 502, ActionResult(ok=False, error="openamika_down")
@@ -91,8 +100,24 @@ def register(app, ctx: AppContext) -> None:
         log_event(ctx.logger, "jobs", event="jobs", count=len(jobs))
         return JobsResponse(jobs=jobs, helpers=helpers, openamika="mock" if brain().mode == "mock" else "up")
 
-    async def act(server: str, job: str, action: str, text: str = ""):
+    async def exact_server(server: str, job: str) -> str:
+        """The brain's own server name for this job: exact if it matches, else the one shown cleaned (review N7)."""
         try:
+            jobs = (await brain().status())["jobs"]
+        except BrainUnavailable:
+            return server
+        if any(str(j["server"]) == server and str(j["job"]) == job for j in jobs):
+            return server
+        shown = [str(j["server"]) for j in jobs if str(j["job"]) == job and shown_server(str(j["server"])) == server]
+        return shown[0] if len(shown) == 1 else server
+
+    async def act(server: str, job: str, action: str, text: str = ""):
+        if action == "answer" and not text.strip():
+            result = ActionResult(ok=False, error="empty_answer")  # review N4: say so, not "unknown_job"
+            log_event(ctx.logger, "job action", event="job", action=action, status=422, error_kind=result.error)
+            return JSONResponse(result.model_dump(), status_code=422)
+        try:
+            server = await exact_server(server, job)
             doc = await brain().job_action(server, job, action, text)
             status, result = 200, ActionResult(ok=bool(doc.get("ok", True)), result=clean_untrusted(doc.get("result"), RESULT_MAX))
         except (BrainUnavailable, BrainRejected) as exc:
@@ -107,3 +132,12 @@ def register(app, ctx: AppContext) -> None:
     @app.post("/jobs/{server}/{job}/answer", response_model=ActionResult, dependencies=ctx.authed)
     async def answer(server: str, job: str, body: JobAnswer):
         return await act(server, job, "answer", body.text.strip())
+
+    # Names in the body (review N8): Starlette decodes %2F before routing, so a "/" in a path segment never arrives.
+    @app.post("/jobs/stop", response_model=ActionResult, dependencies=ctx.authed)
+    async def stop_by_body(body: JobAction):
+        return await act(body.server, body.job, "stop")
+
+    @app.post("/jobs/answer", response_model=ActionResult, dependencies=ctx.authed)
+    async def answer_by_body(body: JobAction):
+        return await act(body.server, body.job, "answer", body.text.strip())

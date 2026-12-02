@@ -147,6 +147,36 @@ struct ApprovalQueueTests {
         #expect(queue.open.isEmpty)
     }
 
+    /// Review B1: a decision that did not land must not hide a still-pending approval for good.
+    @Test func aFailedDecisionBringsTheApprovalBack() {
+        let x = Self.approval("x")
+        var queue = ApprovalQueue(pending: [x])
+        queue.markDecided("x")
+        queue.update([x])  // a list from before the decision reached the Bridge: still hidden, no double card
+        #expect(queue.open.isEmpty)
+        // Not sent (iPhone out of range), 502 openamika_down / brain_refused, 409 iot_not_accepted: still pending.
+        for failure in [ActionResult(ok: false, error: "not sent"), ActionResult(ok: false, error: "openamika_down"),
+                        ActionResult(ok: false, error: "iot_not_accepted")] {
+            queue.markDecided("x")
+            queue.markLeftScreen("x")
+            let landedFailure = queue.settle("x", failure)
+            #expect(!landedFailure)
+            #expect(queue.open.map(\.id) == ["x"] && queue.nextCard?.id == "x")
+            #expect(ApprovalsSummary(queue).pendingCount == 1)
+            queue.update([x])  // and the next list keeps it open
+            #expect(queue.nextCard?.id == "x")
+        }
+        // Landed: gone now, whether it went through, someone else decided, or the approved tool ran and failed.
+        for landed in [ActionResult(ok: true, result: "Sent."), ActionResult(ok: false, error: "already_decided"),
+                       ActionResult(ok: false, error: "unknown_approval"), ActionResult(ok: false, error: "tool_failed")] {
+            queue.update([x])
+            queue.markDecided("x")
+            let didLand = queue.settle("x", landed)
+            #expect(didLand)
+            #expect(queue.open.isEmpty && ApprovalsSummary(queue).pendingCount == 0)
+        }
+    }
+
     @Test func summaryBadge() {
         #expect(ApprovalsSummary(pendingCount: 0).badge == nil)
         #expect(ApprovalsSummary(pendingCount: 3).badge == "3")
@@ -199,6 +229,23 @@ struct ApprovalsContractTests {
         #expect(decision == (try jsonObject(try fixture("approval_decision_request.json"))))
         let answer = try jsonObject(try encoder.encode(JobAnswerRequest(text: "Rome")))
         #expect(answer == (try jsonObject(try fixture("job_answer_request.json"))))
+    }
+
+    /// Review N8: stop and answer name the job in the body (a "/" in a job id survives).
+    @Test func jobActionBodyMatchesTheBridge() throws {
+        let body = try jsonObject(try JSONEncoder().encode(JobActionRequest(server: "hermes", job: "j-q", text: "Rome")))
+        #expect(body == (try jsonObject(try fixture("job_action_request.json"))))
+        let slash = try JSONDecoder().decode(JobActionRequest.self, from: try JSONEncoder().encode(JobActionRequest(server: "h", job: "a/b")))
+        #expect(slash.job == "a/b" && slash.text.isEmpty)
+    }
+
+    @Test func decisionLanded() {
+        #expect(ActionResult(ok: true).decisionLanded)
+        #expect(ActionResult(ok: false, error: "already_decided").decisionLanded)
+        #expect(ActionResult(ok: false, error: "tool_failed").decisionLanded)
+        for pending in ["openamika_down", "brain_refused", "iot_not_accepted", "handler_failed", "send_failed", "not sent"] {
+            #expect(!ActionResult(ok: false, error: pending).decisionLanded)
+        }
     }
 
     @Test func unknownStatesAndRisksReadSafely() throws {
@@ -269,9 +316,15 @@ struct ApprovalsClientTests {
         #expect(try await client.jobs().jobs.count == 4)
         _ = try await client.stopJob(server: "hermes", job: "j/1 x")
         _ = try await client.answerJob(server: "hermes", job: "j-ok", text: "Rome")
-        #expect(transport.sent[1].url.absoluteString == "http://192.168.1.10:8000/jobs/hermes/j%2F1%20x/stop")
-        #expect(transport.sent[2].url.absoluteString == "http://192.168.1.10:8000/jobs/hermes/j-ok/answer")
-        #expect(try jsonObject(try #require(transport.sent[2].body))["text"] as? String == "Rome")
+        // Review N8: a "%2F" in the path never reached the brain (the router decodes it first), so the names go in the
+        // body of POST /jobs/stop and /jobs/answer, where a "/" survives.
+        #expect(transport.sent[1].url.absoluteString == "http://192.168.1.10:8000/jobs/stop")
+        #expect(transport.sent[2].url.absoluteString == "http://192.168.1.10:8000/jobs/answer")
+        let stop = try jsonObject(try #require(transport.sent[1].body))
+        #expect(stop["server"] as? String == "hermes" && stop["job"] as? String == "j/1 x")
+        let answer = try jsonObject(try #require(transport.sent[2].body))
+        #expect(answer["job"] as? String == "j-ok" && answer["text"] as? String == "Rome")
+        #expect(BridgeClient.pathSegment("oj-a_b.c") == "oj-a_b.c")  // approval ids still go in the path
     }
 
     @Test func authAndServerErrorsThrow() async throws {

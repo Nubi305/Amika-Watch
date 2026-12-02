@@ -105,6 +105,11 @@ public struct ActionResult: Codable, Sendable, Equatable {
 
     /// 404/409 mean someone already decided it (or it expired): the card can go, nothing to retry.
     public var alreadyHandled: Bool { error == "unknown_approval" || error == "already_decided" }
+
+    /// The decision reached its target: it went through, someone else already decided, or the approved tool ran and
+    /// failed (`tool_failed`, the call is used up). Anything else (not sent, 502, 409 iot_not_accepted) leaves the
+    /// approval pending, so the user can decide again.
+    public var decisionLanded: Bool { ok || alreadyHandled || error == "tool_failed" }
 }
 
 // MARK: - Hold to approve (#27)
@@ -233,6 +238,24 @@ public struct ApprovalQueue: Sendable, Equatable {
 
     public mutating func markLeftScreen(_ id: String) {
         leftScreen.insert(id)
+    }
+
+    /// The decision did not land (the iPhone was out of range, or the Bridge or brain refused it): the approval is
+    /// still pending, so it is open again, counts in the badge, and its card can come back for a retry.
+    public mutating func decisionFailed(_ id: String) {
+        decidedHere.remove(id)
+        leftScreen.remove(id)
+    }
+
+    /// Applies the answer to a decision made here. Returns whether the decision landed (see `ActionResult.decisionLanded`).
+    @discardableResult
+    public mutating func settle(_ id: String, _ result: ActionResult) -> Bool {
+        if result.decisionLanded {
+            remove(id)
+            return true
+        }
+        decisionFailed(id)
+        return false
     }
 
     /// The Bridge said it is already handled: drop it now.

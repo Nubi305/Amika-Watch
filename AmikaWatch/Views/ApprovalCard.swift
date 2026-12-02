@@ -17,7 +17,14 @@ final class ApprovalsWatchModel {
     private(set) var hold = ApprovalHold()
     private(set) var note: String?
     private(set) var ringProgress: Double = 0
-    var hapticsEnabled = true
+    /// The user's Haptics setting (WatchViewModel stores the synced settings under "amika.settings").
+    var hapticsEnabled: Bool {
+        if let stored = UserDefaults.standard.dictionary(forKey: "amika.settings"),
+           case .settings(let sync)? = WCMessage(dictionary: stored) {
+            return sync.settings.haptics
+        }
+        return AmikaSettings().haptics
+    }
 
     /// `-AmikaUITestApprovals`: seeded approvals and jobs, no iPhone (UI tests and screenshots).
     let uiTestMode = ProcessInfo.processInfo.arguments.contains("-AmikaUITestApprovals")
@@ -43,9 +50,11 @@ final class ApprovalsWatchModel {
             showNextIfIdle()
         case .actionResult(let result):
             guard let target = requests.removeValue(forKey: result.id) else { return }
-            if result.ok || result.error == "unknown_approval" || result.error == "already_decided" {
-                queue.remove(target)
-                note = result.ok ? (result.result.isEmpty ? "Done" : result.result) : "Already handled"
+            let outcome = ActionResult(ok: result.ok, result: result.result, error: result.error)
+            // A decision that did not land leaves the approval pending: settle() opens it again (review B1).
+            if queue.settle(target, outcome) {
+                note = outcome.ok ? (outcome.result.isEmpty ? "Done" : outcome.result)
+                    : (outcome.alreadyHandled ? "Already handled" : "Didn't work - \(outcome.error)")
             } else {
                 note = "Didn't go through - \(result.error)"
                 Haptics.play(.failure, enabled: hapticsEnabled)
@@ -104,6 +113,7 @@ final class ApprovalsWatchModel {
         case .leave:
             if let card { queue.markLeftScreen(card.id) }  // stays pending in the inbox
             hideCard()
+            showNextIfIdle()  // the next pending card, if any, without waiting for a push
         case .ringCancelled, .none:
             break
         }
@@ -125,9 +135,11 @@ final class ApprovalsWatchModel {
         // Sent now, never queued: a decision must not arrive late, after the user moved on.
         WatchConnectivityManager.shared.send(.approvalDecision(ask)) { [weak self] _ in
             Task { @MainActor in
-                self?.requests[ask.id] = nil
-                self?.note = "iPhone not reachable - decision not sent"
-                // Not decided after all: it comes back on the next list.
+                guard let self, self.requests.removeValue(forKey: ask.id) != nil else { return }
+                self.note = "iPhone not reachable - decision not sent"
+                // Not decided after all: open again (badge counts it) and its card can come back (review B1).
+                self.queue.decisionFailed(card.id)
+                self.showNextIfIdle()
             }
         }
     }

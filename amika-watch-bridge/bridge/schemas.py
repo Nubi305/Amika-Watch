@@ -367,3 +367,10 @@ class JobsResponse(BaseModel):
 
 class JobAnswer(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_TEXT)
+
+
+class JobAction(BaseModel):
+    """POST /jobs/stop and /jobs/answer: the job named in the body, so any character in its names survives."""
+    server: str = Field(min_length=1, max_length=200)
+    job: str = Field(min_length=1, max_length=200)
+    text: str = Field(default="", max_length=MAX_TEXT)
