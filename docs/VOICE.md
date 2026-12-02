@@ -115,6 +115,9 @@ when `play()` returns (or the synthesizer's `didStart`); the output latency afte
 ## 5. Not built, and why
 
 - iPhone-to-AirPods route: d3.
+- Bark `soundUrl` (docs/REUSE.md §1 item 7): the iPhone route already plays her clip with the app closed, as a local
+  notification sound from `Library/Sounds`; Bark would add the Bridge, the network and a third-party app for the same
+  result, still not on the Watch, still not routed to AirPods (d3). Whether the App Store Bark has it: not checked.
 - Shortcuts / App Intent at :00 (e1, e2): would play from the iPhone, which the iPhone hourly already does; unverified.
 - AlarmKit: iOS only; not on watchOS (DTS, forums/thread/858200).
 - Restarting Companion Mode each morning by itself: watchOS starts a workout session only from the app (or
