@@ -183,6 +183,13 @@ final class PhoneModel {
         }
     }
 
+    /// A feature's POST got 409 because the Bridge has its switch off (calendar_off, weather_off; docs/CONTEXT.md): the
+    /// Bridge may have lost our copy, so send the current settings again (never an older copy).
+    func resendBridgeSettings() async {
+        bridgeSettings.forget()
+        await syncBridgeSettings()
+    }
+
     private static func loadSettings() -> AmikaSettings {
         guard let data = UserDefaults.standard.data(forKey: "amika.settings"),
               let settings = try? JSONDecoder().decode(AmikaSettings.self, from: data) else { return AmikaSettings() }
@@ -732,6 +739,9 @@ extension PhoneModel {
         digest = nil
         digestETag = nil
         settings = AmikaSettings()
+        // After the reset, so its switches read off: the day's status lines, location and widget events go, and a
+        // refresh under way keeps nothing (docs/CONTEXT.md).
+        DayContextRelay.shared.wipe()
     }
 
     /// -AmikaUITest -AmikaSeedLite: one lite exchange in Chat, so the UI test can see the label.

@@ -123,6 +123,11 @@ class Settings:
     bark_device_key: str = ""
     bark_encryption_key: str = ""
     bark_encryption_mode: str = "cbc"
+    # Her knowledge of your day (docs/CONTEXT.md). Open-Meteo needs no account (D-37); Home Assistant is optional and
+    # its token never reaches the Bridge: OpenAmika's own MCP client holds it (D-38).
+    weather_unit: str = "celsius"
+    open_meteo_url: str = "https://api.open-meteo.com"
+    home_assistant_url: str = ""
 
     def __repr__(self) -> str:  # never print the key, even in a traceback
         return f"Settings(host={self.host!r}, port={self.port}, openamika_mode={self.openamika_mode!r}, api_key=<hidden>)"
@@ -228,6 +233,15 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         problems.append(f"TAILSCALE_URL must start with https:// (e.g. https://my-pc.tail1234.ts.net), got {tailscale!r}.")
 
     alert_channels, bark = _alert_settings(env, problems)
+    weather_unit = (env.get("WEATHER_UNIT") or "celsius").strip().lower()
+    if weather_unit not in ("celsius", "fahrenheit"):
+        problems.append(f"WEATHER_UNIT must be celsius or fahrenheit, got {weather_unit!r}.")
+    open_meteo = (env.get("OPEN_METEO_URL") or "https://api.open-meteo.com").strip().rstrip("/")
+    if not open_meteo.startswith(("https://", "http://")):
+        problems.append(f"OPEN_METEO_URL must start with https:// or http://, got {open_meteo!r}.")
+    home_url = (env.get("HOME_ASSISTANT_URL") or "").strip().rstrip("/")
+    if home_url and not home_url.startswith(("https://", "http://")):
+        problems.append(f"HOME_ASSISTANT_URL must look like http://homeassistant.local:8123, got {home_url!r}.")
 
     if problems:
         raise ConfigError(problems)
@@ -269,6 +283,9 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         else Path(__file__).resolve().parent.parent / "models",
         alert_channels=alert_channels,
         **bark,
+        weather_unit=weather_unit,
+        open_meteo_url=open_meteo,
+        home_assistant_url=home_url,
     )
 
 

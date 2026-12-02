@@ -436,6 +436,8 @@ final class WatchViewModel {
             UserDefaults.standard.set(timestamp, forKey: DeleteAll.handledAtKey)
         case .speechEnded(let id, _) where id == talkId:
             talkInput(.silenceDetected)  // the iPhone heard the end of speech; Hold-to-Talk ignores it (the finger decides)
+        case .calendarPush(let push):
+            DayStore.write(push)  // the next-event complication (docs/CONTEXT.md)
         default:
             ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
             MomentsWatch.shared.handle(message)  // v1.5 heart & rituals (docs/MOMENTS.md)
@@ -469,8 +471,8 @@ final class WatchViewModel {
     }
 
     /// Delete All My Amika Data from the iPhone (spec 20.2, RT-13): the cached digest, the last line, what she saw,
-    /// approval cards, waiting ideas and messages, hourly clips and notifications, the pet snapshot and every key of
-    /// this app's UserDefaults but DeleteAll.keptKeys (DeleteAll.swift).
+    /// approval cards, waiting ideas and messages, hourly clips and notifications, the pet snapshot, the next events and every
+    /// key of this app's UserDefaults and of its App Group but DeleteAll.keptKeys (DeleteAll.swift).
     private func wipeThisWatch() {
         if case .idle = talk.state {} else { stop() }  // a Talk turn under way ends (re-review note 5)
         talk = TalkMachine()  // no answer or replay left on screen
@@ -492,9 +494,15 @@ final class WatchViewModel {
         wipeVoiceRoutes()  // voice at :00: her line stops, Companion Mode ends, the armed alarm and the Lab hours go
         MomentsWatch.shared.wipe()  // the moments ledger, disclaimer flag, asks still out and amika-moment-* notifications
         PetStore.clear()
+        DayStore.clear()  // the next events (titles) and their complication (docs/CONTEXT.md)
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         if let id = Bundle.main.bundleIdentifier, let domain = UserDefaults.standard.persistentDomain(forName: id) {
             for key in DeleteAll.keysToRemove(from: domain.keys) { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        // The App Group too (what the complication reads): the sweep above only reaches the app's own domain, and
+        // the iPhone cannot clear the group for the Watch. Whatever a future piece keeps there goes as well.
+        if let groupID = PetStore.groupID, let group = PetStore.shared, let domain = group.persistentDomain(forName: groupID) {
+            for key in DeleteAll.keysToRemove(from: domain.keys) { group.removeObject(forKey: key) }
         }
     }
 

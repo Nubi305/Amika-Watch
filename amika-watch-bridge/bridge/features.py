@@ -76,4 +76,5 @@ FEATURES.append("bridge.alerts")  # GET /alerts, POST /alerts/focus, /alerts/tes
 FEATURES.append("bridge.scheduler")  # /scheduled-tasks CRUD, cron runner via her inject, built-in daily summary
 FEATURES.append("bridge.moments")  # heart & rituals: POST /moments/claim, GET /moments/morning (docs/MOMENTS.md)
 FEATURES.append("bridge.model_files")  # GET /models/manifest, /models/files/{sha256}: Lite voice + VAD, pinned (docs/LITE.md)
+FEATURES.append("bridge.day_context")  # calendar, weather, home in her context (docs/CONTEXT.md, D-36..D-38)
 FEATURES.append("bridge.hardening")  # red team (docs/SECURITY.md): body cap, no browser requests; outermost of the features

@@ -335,3 +335,13 @@ On the PC that runs the Bridge, either open <http://localhost:8000/pair> in a br
 - Manual entry (address + key in Settings) still works.
 - Bonjour (`bridge/discovery.py`) finds the Bridge on the Wi-Fi first; its TXT record also carries `u`, the one
   address it already advertises, so the iPhone can use it. The key still comes from the QR code or by hand.
+
+## Your day: calendar, weather, home (`/calendar-context`, `/weather`, `/home`)
+
+Off by default; three switches on the iPhone (Settings > Your day). Calendar: the iPhone sends its next 1-3 events
+(`POST /calendar-context`), kept in RAM only. Weather: the iPhone sends its location rounded to 2 decimals
+(`POST /weather-location`); the Bridge asks Open-Meteo (free, no key; `OPEN_METEO_URL`, `WEATHER_UNIT`), caches 30 min
+and never makes a turn wait for it. Home: only if you run Home Assistant; OpenAmika's own MCP client talks to it, the
+Bridge never does. `python -m bridge.home --print-config` prints OpenAmika's `tools.json` entry (set
+`HOME_ASSISTANT_URL` first) and `--check tools.json` checks it; every device action waits for your Yes on the Watch.
+Full details: [docs/CONTEXT.md](../docs/CONTEXT.md).
