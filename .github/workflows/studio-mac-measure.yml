@@ -21,9 +21,10 @@ jobs:
     defaults:
       run:
         working-directory: amika-watch-bridge
-    env:
-      W: ${{ runner.temp }}/voice
     steps:
+      - name: Work folder (the runner context is not available in job-level env)
+        run: echo "W=$RUNNER_TEMP/voice" >> "$GITHUB_ENV"
+        working-directory: .
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
