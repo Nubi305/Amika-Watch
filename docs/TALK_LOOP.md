@@ -28,7 +28,7 @@ Python packages are pinned in `testkit/requirements.txt`. Everything runs on CPU
 | The conversation tests (skipped unless `TALK_LOOP` is set) | `amika-watch-bridge/tests/test_talk_loop_live.py` |
 | Stand-in protocol tests with stub models (normal suite) | `amika-watch-bridge/tests/test_talk_loop_standin.py` |
 | Swift: AmikaCore's real `BridgeClient` + `URLSessionTransport` against the running Bridge | `testkit/TalkLoopSwift/` |
-| CI job | `.github/workflows/ci.yml`, `talk-loop` |
+| CI job | `.github/workflows/talkloop.yml`, `talk-loop` (Ubuntu only, its own workflow) |
 
 ## The checks
 
