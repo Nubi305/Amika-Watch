@@ -3,8 +3,9 @@
 OpenAmika's deep replies are `[register_emotion]"sentence"` segments. Its brain already parses them
 (`brain/po_contract.py` `extract_deep`, sent as `deep_done.segments` = [{text, tone}]), so the Bridge normally
 only reads those. `parse_tagged` is the fallback for a `deep_done` without segments: rules 1 and 2 of
-`extract_deep` (a tagged quote, or a tag followed by bare text on its line); untagged quotes are left out,
-because telling them apart from her thoughts needs the rest of the contract.
+`extract_deep` (a tagged quote, or a tag followed by bare text on its line), anywhere in the text, since a tagged
+quote after 我心想 is still speech there (rule 4: "Quotes after the boundary are thought, unless tagged"). Untagged
+quotes (rule 3) are left out, because telling them apart from her thoughts needs the rest of the contract.
 
 The emotion vocabulary (69 keys), its aliases and the fallback rules follow `po_contract.py` at OpenAmika commit
 eaf2a641 (MIT License, Copyright (c) 2026 MekaHime Inc.).
@@ -174,20 +175,18 @@ def clean_spoken(text: Optional[str]) -> str:
 
 
 def parse_tagged(raw: Optional[str]) -> list[Segment]:
-    """`[tag]"sentence"` and `[tag] sentence` segments, in order. Text after 我心想： (her thoughts) is never speech."""
+    """`[tag]"sentence"` and `[tag] sentence` segments, in order (po_contract.extract_deep rules 1-2). Untagged text,
+    her thoughts after 我心想： among it, is never taken; a tagged quote is speech wherever it stands."""
     raw = raw or ""
-    think = _THINK_RE.search(raw)
     found: list[tuple[int, Segment]] = []
     mask = list(raw)
     for m in _TAGGED_QUOTE_RE.finditer(raw):
-        if think and m.start() >= think.start():
-            continue
         body = m.group("b1") or m.group("b2") or m.group("b3") or ""
         found.append((m.start(), Segment(clean_spoken(body), resolve_emotion(m.group(1)))))
-        mask[m.start():m.end()] = [" "] * (m.end() - m.start())
+        for i in range(m.start(), m.end()):  # blanked out for rule 2, keeping the line breaks (as `take` does)
+            if mask[i] != "\n":
+                mask[i] = " "
     for m in _TAGGED_BARE_RE.finditer("".join(mask)):
-        if think and m.start() >= think.start():
-            continue
         body = m.group(2)
         if _THINK_RE.search(body) or not body.strip():
             continue

@@ -5,6 +5,7 @@ The ASR answer has the shape the real route returns: {"result": [{key, text, raw
 """
 from __future__ import annotations
 
+import asyncio
 import io
 import wave
 from dataclasses import dataclass, field
@@ -16,6 +17,7 @@ from aiohttp import web
 class FakeGateway:
     transcript: str = "What is my dog's name?"
     asr_status: int = 200
+    asr_delay_s: float = 0.0  # how long speech to text takes (how long SenseVoice really takes: not measured)
     healthy: bool = True
     adapter_enabled: bool = True
     voice_map_status: int = 200
@@ -38,6 +40,7 @@ class FakeGateway:
 
     async def asr(self, request: web.Request) -> web.Response:
         form = await request.post()
+        await asyncio.sleep(self.asr_delay_s)
         upload = form["files"]
         data = upload.file.read()
         with wave.open(io.BytesIO(data)) as wav:  # raises if the Bridge did not send a real WAV file

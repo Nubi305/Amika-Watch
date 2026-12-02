@@ -51,7 +51,9 @@ The Bridge talks to OpenAmika on the same PC: her brain over Socket.IO (`OPENAMI
 the speech gateway (`OPENAMIKA_BASE_URL/api/v1/asr`) and her voice server (`OPENAMIKA_TTS_URL`, default :8002).
 Her reply comes back with an `emotion` (one of OpenAmika's 69 keys) and the matching `avatar_state`; her voice is
 resampled to 24 kHz mono. If her voice fails, the reply comes without audio and the Watch reads it in the system
-voice. How each step works, with references into OpenAmika's code: `../docs/OPENAMIKA_API.md` §5 and §11.
+voice. `TALK_TIMEOUT_S` is one budget per request, counted from its arrival (speech to text included on `/audio`).
+She is told a reply was said (`speech_done`, which lets her remember the turn) only once it has gone out in time.
+How each step works, with references into OpenAmika's code: `../docs/OPENAMIKA_API.md` §5 and §11.
 
 Tested only against fakes of OpenAmika (`tests/fakes/`). Against a real OpenAmika it is **not measured**.
 

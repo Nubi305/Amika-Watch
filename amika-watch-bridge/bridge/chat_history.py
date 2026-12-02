@@ -3,7 +3,9 @@
 Every turn is kept in bridge.db as two lines, `user` (what he said or typed; for a spoken turn, the transcript)
 and `amika` (her reply), each with its session_id and time. Mock and live mode alike: the recorder wraps the
 OpenAmika client's `talk`, which both `/talk` and `/audio` go through. A reply that is a fallback ("Amika is
-sleeping…") is not hers, so only his line is kept for that turn.
+sleeping…") is not hers, so only his line is kept for that turn. Her line is written once the response has gone
+out, and only if it went out within TALK_TIMEOUT_S of the request's arrival (after that the app had given up on it,
+and her brain is not told she said it either: bridge/openamika_live.py).
 
 At most 500 lines (spec 20.2 "Bridge (SQLite, max 500)"): every insert drops lines past the newest 500, and the
 daily purge does the same. Delete All wipes them. The text is never logged; the log gets counts only.
@@ -15,6 +17,7 @@ from typing import Any
 
 from fastapi import FastAPI, Query
 
+from . import request_scope
 from .features import AppContext
 from .logging_setup import log_event
 from .schemas import ChatHistoryResponse, ChatTurn
@@ -63,15 +66,21 @@ class ChatHistory:
         return [ChatTurn(**dict(row)) for row in reversed(rows)]
 
 
-def record_turns(client: Any, history: ChatHistory) -> None:
-    """Wraps `client.talk` on this instance (the routes in app.py call it), so every turn lands in the history."""
+def record_turns(client: Any, history: ChatHistory, budget_s: float) -> None:
+    """Wraps `client.talk` on this instance (the routes in app.py call it), so every turn lands in the history.
+    `budget_s`: TALK_TIMEOUT_S; her line is kept only if the response went out within it."""
     inner = client.talk
 
     async def talk(text: str, context_line: str, session_id: str):
         history.add(session_id, "user", text)
         reply = await inner(text, context_line, session_id)
         if not reply.fallback:
-            history.add(session_id, "amika", reply.text)
+            async def keep_if_delivered(scope: request_scope.RequestScope) -> None:
+                if scope.delivered_within(budget_s):
+                    history.add(session_id, "amika", reply.text)
+
+            if not request_scope.after_response(keep_if_delivered):
+                history.add(session_id, "amika", reply.text)  # not inside a request: handed back right now
         return reply
 
     client.talk = talk
@@ -81,7 +90,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     ctx.storage.register(STORE)
     history = ChatHistory(ctx)
     ctx.state["chat_history"] = history
-    record_turns(ctx.openamika, history)
+    record_turns(ctx.openamika, history, ctx.settings.talk_timeout_s)
 
     @app.get("/chat/history", response_model=ChatHistoryResponse, dependencies=ctx.authed)
     async def chat_history(limit: int = Query(50, ge=1, le=MAX_LINES)) -> ChatHistoryResponse:

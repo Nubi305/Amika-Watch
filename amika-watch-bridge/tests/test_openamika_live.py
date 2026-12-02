@@ -540,3 +540,135 @@ def test_unexpected_speech_to_text_answer_is_the_fallback():
         lambda request: httpx.Response(200, json={"result": [{"text": "<|en|>Hi.\U0001F60A"}]}))
     pcm = bytearray(b"\x01\x00" * 2400)
     assert asyncio.run(client.transcribe(pcm)) == "Hi."
+
+
+# ------------------------------------------------------------------------------------------------ one budget per request
+# The app's timer (BridgeClient, 10 s) started before the request reached the Bridge, so TALK_TIMEOUT_S counts from
+# the request's arrival: on /audio, speech to text comes out of the same budget as her brain and her voice.
+def test_hung_voice_on_a_spoken_turn_still_lets_the_text_out_before_the_timeout(oa, log_dir):
+    oa.gateway.asr_delay_s = 1.0
+    oa.voice.mute = True
+    client, _ = live_client(oa, log_dir, settings=live_settings(oa, log_dir, TALK_TIMEOUT_S="2"))
+    with client:
+        started = time.monotonic()
+        r = client.post("/audio", json=audio_body(tone_pcm(0.5)), headers=AUTH)
+        elapsed = time.monotonic() - started
+    assert r.status_code == 200 and r.json()["text"] == "Hmm, I don't know that yet."
+    assert r.json()["audio_base64"] is None and r.json()["error"] == "tts_failed"
+    assert elapsed < 2.0, elapsed  # TALK_TIMEOUT_S, speech to text included
+
+
+def test_slow_brain_on_a_spoken_turn_gets_the_thinking_fallback_by_the_timeout(oa, log_dir):
+    oa.gateway.asr_delay_s = 1.0
+    oa.gateway.transcript = "please stall"
+    client, _ = live_client(oa, log_dir, settings=live_settings(oa, log_dir, TALK_TIMEOUT_S="2"))
+    with client:
+        started = time.monotonic()
+        r = client.post("/audio", json=audio_body(tone_pcm(0.5)), headers=AUTH)
+        elapsed = time.monotonic() - started
+    assert r.status_code == 503 and r.json()["text"] == THINKING_TEXT
+    assert elapsed < 2.5, elapsed  # not 1 s of speech to text + a fresh 2 s for the brain (3 s)
+    assert "protect" not in oa.brain.names() and "speech_done" not in oa.brain.names()
+
+
+class HoldTheLastByte:
+    """ASGI wrapper (outermost): holds back the end of the first /talk response for `delay_s`, and notes what the
+    brain had received by the moment it lets it go."""
+
+    def __init__(self, app, delay_s: float, brain: FakeBrain, seen: list):
+        self.app, self.delay_s, self.brain, self.seen = app, delay_s, brain, seen
+
+    async def __call__(self, scope, receive, send):
+        async def held(message):
+            if (scope.get("path") == "/talk" and message["type"] == "http.response.body"
+                    and not message.get("more_body") and not self.seen):
+                await asyncio.sleep(self.delay_s)
+                self.seen.append(self.brain.names())
+            await send(message)
+
+        await self.app(scope, receive, held)
+
+
+def test_speech_done_is_sent_once_the_reply_has_gone_out(oa, log_dir):
+    seen: list = []
+    client, app = live_client(oa, log_dir)
+    app.add_middleware(HoldTheLastByte, delay_s=0.3, brain=oa.brain, seen=seen)
+    with client:
+        r = client.post("/talk", json=body("remember my dog is Max"), headers=AUTH)
+        assert r.status_code == 200
+        assert wait_for(lambda: "speech_done" in oa.brain.names())
+    assert seen == [["message", "protect"]]  # nothing archived while the reply was still on its way
+    assert oa.brain.names() == ["message", "protect", "speech_done"] and oa.brain.memory == ["my dog is Max"]
+
+
+def test_a_reply_that_goes_out_after_the_timeout_is_not_archived_or_kept(oa, log_dir):
+    seen: list = []
+    client, app = live_client(oa, log_dir, settings=live_settings(oa, log_dir, TALK_TIMEOUT_S="1"))
+    app.add_middleware(HoldTheLastByte, delay_s=1.2, brain=oa.brain, seen=seen)
+    with client:
+        late = client.post("/talk", json=body("remember my dog is Max"), headers=AUTH)
+        reply = client.post("/talk", json=body("what is my dog's name?"), headers=AUTH).json()
+        turns = client.get("/chat/history", headers=AUTH).json()["turns"]
+    assert late.status_code == 200  # it did go out, but after the app had given up on it
+    assert reply["text"] == "Hmm, I don't know that yet." and oa.brain.memory == []
+    first_turn = oa.brain.events[0][1]["turn_id"]
+    assert ("speech_done", {"turn_id": first_turn}) not in oa.brain.events
+    assert [(t["role"], t["text"]) for t in turns] == [("user", "remember my dog is Max"), ("user", "what is my dog's name?"),
+                                                       ("amika", "Hmm, I don't know that yet.")]
+    assert "reply_late" in read_log(log_dir)
+
+
+# ------------------------------------------------------------------------------------------------ voice: fail fast
+def test_one_sentence_failing_gives_text_without_audio_at_once(oa, log_dir):
+    oa.voice.mute = True  # "Hi!" never comes back ...
+    oa.voice.fail_when = "You said"  # ... and the second sentence fails at once
+    client, _ = live_client(oa, log_dir)
+    with client:
+        started = time.monotonic()
+        r = client.post("/talk", json=body("Hello there"), headers=AUTH)
+        elapsed = time.monotonic() - started
+    assert r.status_code == 200 and r.json()["audio_base64"] is None and r.json()["error"] == "tts_failed"
+    assert elapsed < 3, elapsed  # not the 9.6 s voice deadline
+
+
+def test_a_later_part_failing_does_not_wait_for_the_quick_line(oa, log_dir):
+    oa.voice.mute = True  # her quick line hangs; a sentence of the deep reply fails
+    oa.voice.fail_when = "very deep"
+    client, _ = live_client(oa, log_dir)
+    with client:
+        started = time.monotonic()
+        r = client.post("/talk", json=body("Tell me about the sea, say and think"), headers=AUTH)
+        elapsed = time.monotonic() - started
+    assert r.status_code == 200 and r.json()["audio_base64"] is None
+    assert r.json()["text"] == "Oh, good question. Let me tell you about the sea. It is very deep."
+    assert elapsed < 3, elapsed
+
+
+def test_punctuation_only_fragments_are_not_sent_to_her_voice(oa, log_dir):
+    client, _ = live_client(oa, log_dir)
+    with client:
+        reply = client.post("/talk", json=body("Well... ... okay"), headers=AUTH).json()
+    assert reply["text"] == "Hi! You said: Well... ... okay"
+    turn_id = oa.brain.events[0][1]["turn_id"]
+    assert [(q["text"], q["turn_id"]) for q in oa.voice.requests] == [
+        ("【happy1】.Hi!", f"{turn_id}-0"), ("【happy1】.You said: Well...", f"{turn_id}-1"), ("【happy1】.okay", f"{turn_id}-2")]
+    assert abs(len(pcm_of(reply)) - expected_samples(["Hi!", "You said: Well...", "okay"])) <= 6
+
+
+# ------------------------------------------------------------------------------------------------ small edges
+def test_clean_text_keeps_its_symbols_only_the_emoji_text_loses_them():
+    import httpx
+
+    client = voice_client()
+    client.http_transport = httpx.MockTransport(lambda request: httpx.Response(
+        200, json={"result": [{"clean_text": "It is 20°C, ™ and ©.", "text": "It is 20°C, ™ and ©.\U0001F60A"}]}))
+    assert asyncio.run(client.transcribe(bytearray(b"\x01\x00" * 2400))) == "It is 20°C, ™ and ©."
+
+
+def test_blank_typed_text_is_not_sent_to_her_brain(oa, log_dir):
+    client, _ = live_client(oa, log_dir)
+    with client:
+        r = client.post("/talk", json=body("   "), headers=AUTH)
+    assert r.status_code == 200 and r.json()["text"] == DID_NOT_HEAR
+    assert r.json()["fallback"] is True and r.json()["error"] == "empty_text"
+    assert oa.brain.names() == []

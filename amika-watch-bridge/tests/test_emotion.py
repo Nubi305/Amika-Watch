@@ -50,11 +50,26 @@ def test_unknown_spelling_still_gets_a_face():
     assert avatar_state_for("shocked") == "surprised" and avatar_state_for("crying") == "sad"
 
 
-def test_tagged_quotes_and_bare_tags_are_speech_her_thoughts_are_not():
-    raw = '[casual_happy]"Hi there!" [intimate_caring 0.5] “How was work?”\n[shy] I missed you.\n我心想：[sad]"secret"'
+def test_tagged_quotes_and_bare_tags_are_speech_her_untagged_thoughts_are_not():
+    raw = '[casual_happy]"Hi there!" [intimate_caring 0.5] “How was work?”\n[shy] I missed you.\n我心想：他很累。'
     assert parse_tagged(raw) == [Segment("Hi there!", "casual_happy"), Segment("How was work?", "intimate_caring"),
                                  Segment("I missed you.", "casual_shy")]
     assert parse_tagged("no tags at all") == [] and parse_tagged(None) == []
+
+
+# Expected values from OpenAmika's own po_contract.extract_deep at eaf2a641 (run once by hand, read-only).
+def test_a_tagged_quote_after_her_thought_marker_is_still_speech_as_in_po_contract():
+    # Rule 4: "Quotes after the boundary are thought, unless tagged" - OpenAmika speaks these, so the Watch does too.
+    assert parse_tagged('[casual_happy]"Hi!"\n我心想：[sad]"secret"') == [Segment("Hi!", "casual_happy"),
+                                                                         Segment("secret", "casual_sad")]
+    assert parse_tagged('我心想：他很累。[casual_sad]"I hope he rests."') == [Segment("I hope he rests.", "casual_sad")]
+    assert parse_tagged('[happy]"a\nb" [sad] c\n我心想：[worried] maybe not') == [
+        Segment("a b", "casual_happy"), Segment("c", "casual_sad"), Segment("maybe not", "casual_worried")]
+
+
+def test_a_bare_tag_stops_at_its_line_end_even_past_a_taken_quote():
+    # The quote [happy]"q<newline>" is taken first; the bare [sad] text must still end at the line break.
+    assert parse_tagged('[sad] x [happy]"q\n" y') == [Segment("x", "casual_sad"), Segment("q", "casual_happy")]
 
 
 def test_unclosed_quote_ends_at_the_next_tag():

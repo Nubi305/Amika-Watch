@@ -43,6 +43,7 @@ def seconds_for(sentence: str) -> float:
 class FakeVoice:
     lead_silence_s: float = 0.0
     fail: bool = False  # answer every request with an `error` event
+    fail_when: str = ""  # answer with an `error` at once when the sentence contains this (even when muted)
     mute: bool = False  # never answer (a hung voice server)
     delay_s: float = 0.0
     drop_on_request: bool = False  # hang up on the client when a request arrives (the server crashed mid-line)
@@ -75,13 +76,16 @@ class FakeVoice:
     async def _answer(self, sid: str, data: dict) -> None:
         ids = {"task_id": data.get("task_id"), "turn_id": data.get("turn_id")}
         await self.sio.emit("task_queued", {**ids, "sentence_count": 1, "queue_position": 0}, to=sid)
+        sentence = str(data.get("text") or "").split("】", 1)[-1].lstrip(".")
+        if self.fail_when and self.fail_when in sentence:
+            await self.sio.emit("error", {**ids, "error": "RuntimeError: could not voice this sentence"}, to=sid)
+            return
         if self.mute:
             return
         await asyncio.sleep(self.delay_s)
         if self.fail:
             await self.sio.emit("error", {**ids, "error": "RuntimeError: voice engine unavailable: loading"}, to=sid)
             return
-        sentence = str(data.get("text") or "").split("】", 1)[-1].lstrip(".")
         seconds = seconds_for(sentence)
         await self.sio.emit("audio_ready", {"task_id": "someone-else", "turn_id": "x-0", "audio": tone_wav(0.1),
                                             "audio_format": "wav", "is_final": True}, to=sid)

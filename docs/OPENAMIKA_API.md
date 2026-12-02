@@ -220,21 +220,33 @@ turn, the turn fails at once (503 "Amika is sleeping…") instead of waiting for
 2. `surface_done.reply`, when not empty, is spoken in every mode (say, say+think, and a think-mode filler: OpenAmika
    CONTRACT §4.6, `speech/api.py:3665-3684`). `deep_done.segments` (`[{text, tone}]`, already parsed and deduplicated
    by the brain, `brain/webui.py:3188`) follow. Without `segments`, the Bridge parses `deep_done.raw` itself
-   (`[tag]"…"` and `[tag] text`, rules 1-2 of `po_contract.extract_deep`). `thought` and anything after 我心想 are
-   never used. 【SFX】 and control markers are removed.
+   (`[tag]"…"` and `[tag] text`, rules 1-2 of `po_contract.extract_deep`, anywhere in the text: a tagged quote after
+   我心想 is speech there too, rule 4 "unless tagged"). `thought` and untagged text after 我心想 are never used.
+   【SFX】 and control markers are removed.
 3. Her voice for each part starts as soon as the part arrives (the quick line is synthesized while the deep reply
-   is still being written).
+   is still being written). One request per sentence; fragments with no letter or digit ("...", a lone quote) are
+   skipped, as the gateway skips them (`speech/api.py:3831-3836`).
 4. On `end`: `protect` (with ack, at most 5 s). Then the reply is built: `text`, `audio_base64` (all sentences
    joined, 24 kHz mono 16-bit), `emotion` (the 69-key emotion of most of what she said) and `avatar_state`.
-5. `speech_done {turn_id}` just before the reply is handed back. OpenAmika archives a turn into long-term memory
-   only when it is protected, complete and speech_done (`brain/f_bridge.py:966-993`, `1040-1052`). The Bridge
-   cannot know when the Watch finished playing, so a reply the Watch failed to play is still archived.
+5. `speech_done {turn_id}` once the response has been handed to the server (`bridge/request_scope.py`, a hook that
+   runs after the last byte went out), and only if it went out within `TALK_TIMEOUT_S` of the request's arrival.
+   OpenAmika archives a turn into long-term memory only when it is protected, complete and speech_done
+   (`brain/f_bridge.py:966-993`, `1040-1052`), so a reply that went out after the app had given up is not archived
+   (logged as `reply_late`), and the chat history does not keep her line either. The Bridge cannot know when the
+   Watch finished playing, so a reply that reached the phone but that the Watch failed to play is still archived.
+
+**One budget per request.** `TALK_TIMEOUT_S` counts from the moment the request reached the Bridge, not from the
+call to her brain: on `/audio`, speech to text comes out of the same budget. Her reply (voice included) has to be
+ready 0.4 s before it runs out; the app's own timer started even earlier, before the request crossed the network.
 
 **When it goes wrong.** `error` → 503 "Amika is sleeping…" (nothing protected). No words at all → 200 "Amika didn't
-say anything - try again" with `fallback: true`. Slower than `TALK_TIMEOUT_S` → the app's 503 "Amika is thinking…";
-that turn was never protected, so the brain drops it at the next `message`. Her voice failing, or not ready by
-`TALK_TIMEOUT_S` minus 0.4 s → the text goes out without audio (`error: "tts_failed"`) and the Watch uses the
-system voice. Speech-to-text down or answering an error → 503; nothing heard → "I didn't catch that".
+say anything - try again" with `fallback: true`. Slower than `TALK_TIMEOUT_S` (from the request's arrival) → the
+app's 503 "Amika is thinking…"; that turn was never protected, so the brain drops it at the next `message`. Her
+voice failing (any sentence: the reply goes out at once, without waiting for the others), or not ready 0.4 s before
+the budget runs out → the text goes out without audio (`error: "tts_failed"`) and the Watch uses the system voice.
+Speech-to-text down or answering an error → 503; nothing heard → "I didn't catch that". Typed text that is only
+blanks → "I didn't catch that" (`error: "empty_text"`), not sent to her brain (it would answer `error`, which reads
+as "brain is down").
 
 **Emotion → avatar (spec 4.5),** by the emotion part of the key: neutral, mumbling, embarrassed → `talking`;
 smile, happy, very_happy, playful, laughing, relieved, caring, very_caring, shy, very_shy → `happy`; sad, very_sad,
@@ -249,9 +261,18 @@ only); `tts` runs from her first voice request to the last audio, so it overlaps
 - Real latency. With OpenAmika's roles on local Ollama models (rule: free models only), a say+think or think turn
   may take longer than 10 s, and then the Watch gets "Amika is thinking…" instead of her reply.
 - The brain sends her speak-first turns (idle reflection) to the last client that connected or sent a message
-  (`_LAST_SID`, `brain/webui.py:3543-3547`, `3578`, `1928`). After a Watch turn that is the Bridge, which cannot
-  push to the Watch in v1: such a turn is not delivered anywhere (logged as `proactive_turn_dropped`) until the PC
-  stage sends a message again.
+  (`_LAST_SID`, `ws_connect` `brain/webui.py:3543-3547`, `ws_message` `3574-3578`; used by `_maybe_fire_open`
+  `1928` and `_idle_check_and_arm` `2892`). The Bridge takes `_LAST_SID` just by connecting, not only by sending a
+  turn: it connects at startup (`warm_up`), and `/health` reconnects whenever the link is down. From then on her
+  speak-first and idle remarks go to the Bridge, which cannot push them to the Watch in v1, so they are not
+  delivered anywhere (logged as `proactive_turn_dropped`) until the PC stage sends a message again. With only the
+  Bridge connected, her idle loop runs at all (up to 2 unanswered openings per silence, `IDLE_MAX_UNANSWERED_OPENS`
+  `webui.py:2828`), and those model calls are thrown away.
+- Voice requests already queued on her voice server for a turn that ran out of time cannot be cancelled; they keep
+  her GPU busy and can delay the next turn's voice (the next turn's own deadline still bounds it).
+- The app's 503 "Amika is thinking…" goes out at `TALK_TIMEOUT_S` after the request reached the Bridge; the phone's
+  own 10 s timer (`BridgeClient`, default timeout 10 s) started earlier, so with `TALK_TIMEOUT_S=10` the phone may
+  give up first and show its own "Bridge offline" line instead (not measured).
 - A Watch turn cancels a PC-stage turn that is not yet protected, and a PC message cancels a Watch turn in flight
   (which then ends as "Amika is thinking…" at the timeout): one brain, one conversation.
 - Her word map (`config/word_replace.json`, e.g. how she pronounces his name) and her 【SFX】 sounds are not applied

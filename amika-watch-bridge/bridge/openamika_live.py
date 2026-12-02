@@ -3,8 +3,10 @@
 - Talk: one persistent Socket.IO link to her brain (`OPENAMIKA_BRAIN_URL`), the contract her own messengers
   service and speech gateway use (`brain/PROTOCOL.md`, `messengers/service.py` BrainLink). One turn at a time:
   `message` -> `begin` -> `surface_done` (mode say | think | say+think) -> [`deep_done`] -> `end`. Once her reply
-  is complete the Bridge sends `protect` (keep the turn in her history), and `speech_done` once the reply is ready
-  to hand back (the brain archives a turn into long-term memory only after both, `brain/f_bridge.py`).
+  is complete the Bridge sends `protect` (keep the turn in her history), and `speech_done` once the response has
+  gone out within TALK_TIMEOUT_S of the request's arrival (the brain archives a turn into long-term memory only after
+  both, `brain/f_bridge.py`). TALK_TIMEOUT_S is one budget per request (`bridge/request_scope.py`): on /audio,
+  speech to text comes out of it too.
 - Speech to text: `POST {OPENAMIKA_BASE_URL}/api/v1/asr`, the Watch's PCM wrapped as a WAV file.
 - Her voice: her voice server (`OPENAMIKA_TTS_URL`, default :8002) over Socket.IO, called the way the speech
   gateway's TTSClient calls it (`speech/api.py`): one `tts_request_gateway` per sentence, text `【tag】.sentence`,
@@ -30,12 +32,12 @@ from typing import Any, Callable, Optional
 import httpx
 import socketio
 
-from . import timing
+from . import request_scope, timing
 from .audio import load_dsp, trim_leading_silence, wav_to_pcm16_24k_mono, wav_wrap
 from .emotion import (Segment, avatar_state_for, clean_spoken, dominant_emotion, drop_repeated_opening, parse_tagged,
                       resolve_emotion, segments_from_brain, split_sentences, tts_language)
 from .logging_setup import log_event
-from .openamika import OpenAmikaDown
+from .openamika import DID_NOT_HEAR, OpenAmikaDown
 from .schemas import TalkResponse
 
 NO_REPLY_TEXT = "Amika didn't say anything - try again"
@@ -43,6 +45,7 @@ BRAIN_EVENTS = ("begin", "surface_done", "deep_done", "error", "end")
 VOICE_MAP_TTL_S = 60.0
 VOICE_MAP_RETRY_S = 10.0
 _SR_TAG_RE = re.compile(r"<\|[^|>]*\|>")  # SenseVoice tags such as <|en|><|NEUTRAL|>
+_READABLE_RE = re.compile(r"[^\W_]")  # a letter or digit (any script): something her voice can say
 
 
 class SocketLink:
@@ -134,7 +137,7 @@ async def _quietly_close(sio: socketio.AsyncClient) -> None:
 @dataclass
 class _Turn:
     turn_id: str
-    deadline: float  # loop time by which the reply has to be ready (the app's TALK_TIMEOUT_S, minus a margin)
+    deadline: float  # loop time by which the reply has to be ready (TALK_TIMEOUT_S from the request's arrival - margin)
     surface: Optional[dict] = None
     deep: Optional[dict] = None
     error: Optional[str] = None
@@ -161,7 +164,8 @@ class LiveOpenAmika:
         self.base_url = base_url.rstrip("/")
         self.tts_character = tts_character
         self.logger = logger
-        self.talk_budget_s = max(0.2, talk_timeout_s - margin_s)
+        self.talk_timeout_s, self.margin_s = talk_timeout_s, margin_s
+        self.talk_budget_s = max(0.2, talk_timeout_s - margin_s)  # for a whole turn, when no time has gone yet
         self.stt_timeout_s = stt_timeout_s
         self.http_transport = http_transport
         self._turns: dict[str, _Turn] = {}
@@ -212,8 +216,12 @@ class LiveOpenAmika:
 
     # ------------------------------------------------------------------------------------------- talk
     async def talk(self, text: str, context_line: str, session_id: str) -> TalkResponse:
+        if not text.strip():  # her brain answers `error` ("text 必填"), which would read as "brain is down"
+            return TalkResponse(text=DID_NOT_HEAR, avatar_state="idle", fallback=True, error="empty_text")
         loop = asyncio.get_running_loop()
-        deadline = loop.time() + self.talk_budget_s
+        # TALK_TIMEOUT_S counts from when the request reached the Bridge, not from here: on /audio speech to text has
+        # already used part of it. The reply (her voice included) has to be ready `margin_s` before it runs out.
+        deadline = loop.time() + min(self.talk_budget_s, request_scope.remaining(self.talk_timeout_s) - self.margin_s)
         async with self._one_turn_at_a_time():
             sio = await self.brain.ensure()
             turn = _Turn(f"watch-{uuid.uuid4().hex[:12]}", deadline)
@@ -252,7 +260,8 @@ class LiveOpenAmika:
                                  audio_base64=base64.b64encode(audio).decode() if audio else None,
                                  avatar_state=avatar_state_for(emotion), emotion=emotion,
                                  error="" if audio else "tts_failed")
-            await self._speech_done(sio, turn)
+            if not request_scope.after_response(lambda scope: self._speech_done_if_delivered(sio, turn, scope)):
+                await self._speech_done(sio, turn)  # not inside a request: the reply is handed back right now
             log_event(self.logger, "brain turn", event="talk", session_id=session_id, turn_id=turn.turn_id,
                       mode=(turn.surface or {}).get("mode"), count=len(turn.segments),
                       error_kind=None if audio else "tts_failed")
@@ -314,9 +323,19 @@ class LiveOpenAmika:
             log_event(self.logger, "protect failed", logging.WARNING, event="talk", turn_id=turn.turn_id,
                       error_kind="protect_failed")
 
+    async def _speech_done_if_delivered(self, sio: socketio.AsyncClient, turn: _Turn,
+                                        scope: request_scope.RequestScope) -> None:
+        """After the response went out. Only a reply that went out within TALK_TIMEOUT_S of the request's arrival
+        counts as said: later than that, the app had already given up on it, so she must not remember saying it."""
+        if scope.delivered_within(self.talk_timeout_s):
+            await self._speech_done(sio, turn)
+        else:
+            log_event(self.logger, "reply went out too late, not archived", logging.WARNING, event="talk",
+                      turn_id=turn.turn_id, status=scope.status, error_kind="reply_late")
+
     async def _speech_done(self, sio: socketio.AsyncClient, turn: _Turn) -> None:
-        """The reply is handed back: the brain may archive the turn into her long-term memory now. The Bridge cannot
-        know when the Watch finished playing it, so this is as close as it gets."""
+        """The reply has been handed back: the brain may archive the turn into her long-term memory now. The Bridge
+        cannot know when the Watch finished playing it, so this is as close as it gets."""
         try:
             await sio.emit("speech_done", {"turn_id": turn.turn_id})
         except Exception:
@@ -327,11 +346,11 @@ class LiveOpenAmika:
     def _add_segments(self, turn: _Turn, segments: list[Segment]) -> None:
         if not segments:
             return
-        first_index = sum(len(split_sentences(s.text)) for s in turn.segments)
+        first_index = sum(len(_voiced(s.text)) for s in turn.segments)
         turn.segments.extend(segments)
         if turn.voice_started is None:
             turn.voice_started = time.perf_counter()
-        sentences = [(sentence, seg.emotion) for seg in segments for sentence in split_sentences(seg.text)]
+        sentences = [(sentence, seg.emotion) for seg in segments for sentence in _voiced(seg.text)]
         turn.voice_tasks.append(asyncio.ensure_future(self._speak(turn.turn_id, first_index, sentences)))
 
     def _cancel_voice(self, turn: _Turn) -> None:
@@ -339,24 +358,28 @@ class LiveOpenAmika:
             task.cancel()
 
     async def _voice_result(self, turn: _Turn) -> Optional[bytes]:
-        """All of her sentences as one 24 kHz mono PCM, or None (any sentence failed, or no time left)."""
+        """All of her sentences as one 24 kHz mono PCM, or None: no time left, or any part failed (then at once,
+        without waiting for the others; her voice is all or nothing)."""
         loop = asyncio.get_running_loop()
-        remaining = turn.deadline - loop.time()
+        pending, ok = set(turn.voice_tasks), bool(turn.voice_tasks)
         try:
-            if remaining <= 0:
-                raise asyncio.TimeoutError
-            parts = await asyncio.wait_for(asyncio.gather(*turn.voice_tasks), remaining)
-        except asyncio.TimeoutError:
-            self._cancel_voice(turn)
-            parts = None
+            while pending and ok:
+                remaining = turn.deadline - loop.time()
+                if remaining <= 0:
+                    ok = False
+                    break
+                done, pending = await asyncio.wait(pending, timeout=remaining, return_when=asyncio.FIRST_COMPLETED)
+                ok = bool(done) and all(_part(task) is not None for task in done)
         finally:
+            if pending:
+                self._cancel_voice(turn)
             if turn.voice_started is not None:
                 timing.record("tts", (time.perf_counter() - turn.voice_started) * 1000)
-        if not parts or any(p is None for p in parts):
+        if not ok:
             log_event(self.logger, "her voice failed", logging.WARNING, event="tts", turn_id=turn.turn_id,
                       error_kind="tts_failed")
             return None
-        return b"".join(b"".join(p) for p in parts)
+        return b"".join(b"".join(_part(task) or []) for task in turn.voice_tasks)
 
     async def _speak(self, turn_id: str, first_index: int, sentences: list[tuple[str, str]]) -> Optional[list[bytes]]:
         """One request per sentence, sent at once (the voice server speaks them in arrival order)."""
@@ -378,8 +401,8 @@ class LiveOpenAmika:
                 if language:
                     payload["language"] = language
                 await sio.emit("tts_request_gateway", payload)
-            try:
-                clips = [await request.future for request in requests]
+            try:  # the first sentence that fails fails them all, at once
+                clips = await asyncio.gather(*(request.future for request in requests))
             finally:
                 for request in requests:
                     self._voice.pop(request.task_id, None)
@@ -456,10 +479,12 @@ class LiveOpenAmika:
         try:
             results = r.json().get("result") or []
             first = results[0] if results else {}
-            text = str(first.get("clean_text") or first.get("text") or "")
+            clean = str(first.get("clean_text") or "")
+            text = clean or str(first.get("text") or "")
         except (ValueError, AttributeError, TypeError) as exc:
             raise OpenAmikaDown("speech to text answered something unexpected") from exc
-        return _plain_transcript(text)
+        # `clean_text` is the model's text minus its <|tags|>; only `text` has the emoji added for mood and events.
+        return _plain_transcript(text, drop_symbols=not clean)
 
     def _http(self, timeout: float) -> httpx.AsyncClient:
         return httpx.AsyncClient(timeout=timeout, transport=self.http_transport)
@@ -469,8 +494,24 @@ class LiveOpenAmika:
         await self.voice.close()
 
 
-def _plain_transcript(text: str) -> str:
-    """SenseVoice text without its <|tags|> and the emoji `rich_transcription_postprocess` adds for mood/events."""
+def _plain_transcript(text: str, drop_symbols: bool = True) -> str:
+    """SenseVoice text without its <|tags|>, and (`drop_symbols`, for `text`) without the emoji
+    `rich_transcription_postprocess` adds for mood/events. That also drops other symbols (° © ™), so `clean_text`,
+    which has no added emoji, keeps them."""
     text = _SR_TAG_RE.sub("", text)
-    text = "".join(ch for ch in text if unicodedata.category(ch) != "So")
+    if drop_symbols:
+        text = "".join(ch for ch in text if unicodedata.category(ch) != "So")
     return " ".join(text.split())
+
+
+def _voiced(text: str) -> list[str]:
+    """Her sentences that go to her voice, one request each. Fragments with nothing to say ("...", a lone quote)
+    are skipped, as the speech gateway skips them (speech/api.py:3831-3836): some voices never answer them."""
+    return [sentence for sentence in split_sentences(text) if _READABLE_RE.search(sentence)]
+
+
+def _part(task: asyncio.Task) -> Optional[list[bytes]]:
+    """A finished voice task's PCM parts, or None (it failed or was cancelled)."""
+    if task.cancelled() or task.exception() is not None:
+        return None
+    return task.result()
