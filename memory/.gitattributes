@@ -1,3 +1,4 @@
 # Written by context-librarian: two sessions' logs merge by keeping both sides' lines.
 .field.jsonl merge=union
 .records.jsonl merge=union
+INDEX.md merge=union
