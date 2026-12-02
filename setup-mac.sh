@@ -49,6 +49,7 @@ OLLAMA_DOWNLOAD="https://ollama.com/download/mac"
 BRAIN_URL="http://127.0.0.1:5202"
 VOICE_URL="http://127.0.0.1:8002"
 BRIDGE_EXAMPLE_TRIAGE_MODEL="qwen2.5:7b"   # OLLAMA_MODEL in the Bridge's .env.example
+BRIDGE_EXAMPLE_VISION_MODEL="qwen2.5vl:7b" # VISION_MODEL in the Bridge's .env.example
 
 # ------------------------------------------------------------------ where things go (all of it is listed to you)
 AGENTS_DIR="$HOME/Library/LaunchAgents"
@@ -452,6 +453,20 @@ bridge_goes_live() {
     if env_swap "$BRIDGE_DIR/.env" OLLAMA_MODEL "$BRIDGE_EXAMPLE_TRIAGE_MODEL" "$MODEL"; then
         say "ok       Bridge .env: OLLAMA_MODEL=$MODEL (mail sorting uses the same model as her brain)"; changed=1
     fi
+    # Look (she says what the iPhone's camera sees). This project's brain has no eyes of its own, so the Bridge asks
+    # the same Ollama model, when that model can see images (the gemma3 family). Never a second model: memory.
+    if [ "$TIER" != a ]; then
+        case "$MODEL" in
+            gemma3:*)
+                if env_swap "$BRIDGE_DIR/.env" VISION_PROVIDER mock ollama; then
+                    env_swap "$BRIDGE_DIR/.env" VISION_MODEL "$BRIDGE_EXAMPLE_VISION_MODEL" "$MODEL" || true
+                    say "ok       Bridge .env: VISION_PROVIDER=ollama, VISION_MODEL=$MODEL (Look uses the same model: it can see images)"; changed=1
+                fi ;;
+            *)
+                say "note     Look stays off: $MODEL cannot see images, and a second model for seeing would not fit in this"
+                say "         Mac's memory beside it. (A gemma3 model can see; see docs/INSTALL.md, 'Look'.)" ;;
+        esac
+    fi
     if [ "$changed" = 1 ]; then
         launchctl kickstart -k "gui/$(id -u)/$L_BRIDGE" >/dev/null 2>&1 || true
     fi
@@ -652,6 +667,12 @@ else
     say "Her voice     waiting   not installed: its license is yours to accept (Amika speaks with the stock voice until then)"
     next "Run  ./setup-mac.sh  in a Terminal window and type yes when her voice license is shown."
 fi
+
+case "$(env_get "$BRIDGE_DIR/.env" VISION_PROVIDER || true)" in
+    ollama) say "Look          ok        she sees with $(env_get "$BRIDGE_DIR/.env" VISION_MODEL || true), on this Mac (the photo is not kept)" ;;
+    openamika) say "Look          ok        she sees through OpenAmika's own eyes" ;;
+    *) say "Look          off       no model that sees images is set (the Bridge answers Look with a stand-in sentence)" ;;
+esac
 
 if [ "$BRIDGE_UP" = 1 ] && [ "$CHECK" = 0 ] && [ -x "$BRIDGE_DIR/.venv/bin/python" ]; then
     say "Pairing QR    ok        below; scan it with the Amika app on the iPhone (Settings > Pair Bridge)"

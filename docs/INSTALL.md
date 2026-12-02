@@ -133,6 +133,18 @@ as usual. It changes nothing in System Settings and needs no password. **Closing
 sleep.** The display may still turn off; that is fine. The same thing by hand: System Settings > Battery > Options >
 "Prevent automatic sleeping on power adapter when the display is off".
 
+### Look
+
+Look is Amika saying what the iPhone's camera sees. This project's brain has no eyes of its own, so the Bridge asks
+the language model itself, on your Mac, and only when that model can see images. The `gemma3` models can; the script
+then sets `VISION_PROVIDER=ollama` and `VISION_MODEL` to that same model in the Bridge's `.env`, once, and the
+`Look` line of the health check says `ok`. `qwen3:8b` (Apple Silicon with 16 or 18 GB) cannot see, and a second
+model beside it would not fit in memory: there the script prints `Look stays off` with that reason, and the Bridge
+answers Look with a stand-in sentence. To have Look there, choose a model that sees: put
+`"model": "gemma3:4b"` in `~/Library/Application Support/AmikaBrain/config.json`, `ollama pull gemma3:4b`, and set
+the two `VISION_` lines yourself. How well and how fast a small model describes a photo on your Mac is **not
+measured**.
+
 ### Stop, start, remove
 
 | What | Command (in the `Amika-Watch` folder) |

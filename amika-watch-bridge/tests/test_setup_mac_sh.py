@@ -25,7 +25,7 @@ FAKE_BRIDGE_INSTALL = """#!/bin/sh
 HERE=$(cd "$(dirname "$0")" && pwd)
 echo "bridge-install $*" >> "$FAKE_LOG"
 [ -z "${FAKE_BRIDGE_FAILS:-}" ] || { echo "PROBLEM  uv sync failed"; exit 1; }
-[ -f "$HERE/.env" ] || printf 'BRIDGE_PORT=8000\\nOPENAMIKA_MODE=mock\\nOLLAMA_MODEL=qwen2.5:7b\\n' > "$HERE/.env"
+[ -f "$HERE/.env" ] || printf 'BRIDGE_PORT=8000\\nOPENAMIKA_MODE=mock\\nOLLAMA_MODEL=qwen2.5:7b\\nVISION_PROVIDER=mock\\nVISION_MODEL=qwen2.5vl:7b\\n' > "$HERE/.env"
 mkdir -p "$HERE/.venv/bin"
 if [ ! -e "$HERE/.venv/bin/python" ]; then
     printf '#!/bin/sh\\n[ "$1" = - ] && exec "$FAKE_REAL_PYTHON" "$@"\\necho "bridge-python $*" >> "$FAKE_LOG"\\necho "[QR CODE]"\\n' > "$HERE/.venv/bin/python"
@@ -691,3 +691,25 @@ def test_speech_packages_that_do_not_install_leave_her_brain_for_typed_chat_and_
     uv.write_text(working)  # a later copy of the folder whose packages install: the next run repairs it
     again = run(mac, "--yes", **INTEL)
     assert line(again, "Her voice").split()[2] == "stock"
+
+
+def test_look_uses_her_model_when_it_can_see_and_stays_off_with_a_reason_when_it_cannot(mac):
+    add_brain(mac)
+    env_file = mac["repo"] / "amika-watch-bridge/.env"
+    seeing = run(mac, "--yes", **INTEL)  # gemma3:4b
+    assert "VISION_PROVIDER=ollama" in env_file.read_text() and "VISION_MODEL=gemma3:4b" in env_file.read_text()
+    assert "Look uses the same model" in seeing.stdout
+    assert line(seeing, "Look").split()[1] == "ok" and "gemma3:4b" in line(seeing, "Look")
+    env_file.write_text(env_file.read_text().replace("VISION_PROVIDER=ollama", "VISION_PROVIDER=mock"))
+    run(mac, "--yes", **INTEL)  # once only: a value the person set back stays
+    assert "VISION_PROVIDER=mock" in env_file.read_text()
+
+
+def test_look_stays_off_with_a_model_that_cannot_see(mac):
+    add_brain(mac)
+    result = run(mac, "--yes")  # Apple Silicon, 16 GB: qwen3:8b
+    env_text = (mac["repo"] / "amika-watch-bridge/.env").read_text()
+    assert "VISION_PROVIDER=mock" in env_text and "VISION_MODEL=qwen2.5vl:7b" in env_text
+    assert "Look stays off: qwen3:8b cannot see images" in result.stdout
+    assert line(result, "Look").split()[1] == "off"
+    assert not any(c.startswith("ollama pull") and "qwen3:8b" not in c for c in calls(mac))  # never a second model
