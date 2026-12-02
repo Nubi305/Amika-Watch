@@ -78,8 +78,10 @@ false), `sentence` audio → audio chunks in order, `done` → `text_is_final` t
   reply with the code it already had (`ReplyVoiceQueue`: voice chunk by chunk, text shown as it arrives with the
   cursor). Two rules were added to `TalkMachine`: `replyProgress` (part of her text came: the 30 s "taking too long"
   clock counts from the last part, so a long answer without voice is not cut off; 30 s of silence still gives up)
-  and `replyCancelled` (her turn was stopped on the iPhone before a word or a sound reached the Watch: Thinking ends
-  quietly, no empty bubble). Watch UI test: `AmikaWatchUITests/StreamingUITests.swift` with `-AmikaSeedStream`
+  and `replyCancelled` (the end of a stopped turn, error "interrupted": whatever text had come is kept and shown,
+  nothing is spoken, her voice stops, Thinking or Speaking goes to idle; with nothing at all, no empty bubble).
+  Stop on the Watch while she is still thinking now ends the turn there (`(.thinking, .stop)` goes to idle). A resent
+  `talk_request` chunk carries `streams` too. Watch UI test: `AmikaWatchUITests/StreamingUITests.swift` with `-AmikaSeedStream`
   (seeded text-only parts, no iPhone, no mic). Never run on a real Watch; the audio path of a streamed reply on the
   Watch is the existing chunk player and has no streamed UI test (the simulator test is text only).
 - Not built yet: the app side of `WS /live` (1b is the Bridge only; no Watch `LiveVoice.swift`, no iPhone socket).
@@ -90,6 +92,11 @@ false), `sentence` audio → audio chunks in order, `done` → `text_is_final` t
 - Stop on the Watch after the stream ended, while the Watch still plays her voice: the iPhone keeps that turn's
   session for the length of her voice plus 10 seconds and sends `POST /talk/stop` (no `played_ms`: the Watch does
   not report how far it had played, so the Bridge's cut of her line is its own estimate).
+- Stop in the iPhone's status bar on a Watch turn also sends `talk_interrupted` to the Watch (her voice stops there
+  at once). A Watch Stop that arrives before the streamed turn started keeps it from starting. A turn that timed out
+  on the iPhone no longer leaves its id marked as streaming.
+- When the iPhone speaks a streamed reply and a sentence comes without her voice, the system voice reads that
+  sentence in its turn, at the Settings voice speed.
 - Chat history: the Bridge writes his line of a streamed turn when her answer starts (or the turn ends), not
   before. A stream that fails with nothing sent leaves no line; the iPhone then asks again through `POST /talk` or
   `/audio`, which writes it (before this, that fallback wrote his line twice).
@@ -116,6 +123,8 @@ false), `sentence` audio → audio chunks in order, `done` → `text_is_final` t
 The Bridge closes the client's socket last, after OpenAmika's socket is closed and the seat is free (1000 after
 `bye`, 1008 after an `error`), so a client that sees the close can connect again at once. OpenAmika's socket
 dropping without a close frame is `openamika_down`, like a clean close.
+A client that drops while OpenAmika's socket is slow to close never leaves the seat taken (the handler may be
+cancelled in the middle of that close; the seat is freed in a nested `finally`).
 Tested against a stand-in for `/ws/dialog` written from its source; never run against a real OpenAmika, and no app
 uses it yet. AmikaCore `LiveMessages.swift` holds the messages both ways (`LiveClientMessage`,
 `LiveServerEvent`), checked against the Bridge's own output in `Fixtures/bridge/live_*.jsonl`.

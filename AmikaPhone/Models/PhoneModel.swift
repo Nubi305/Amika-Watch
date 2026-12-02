@@ -296,6 +296,8 @@ final class PhoneModel {
             speechEnds[id] = nil
             petCancelled()
             streamingIds.remove(id)
+            stoppedTurns.insert(id)  // a streamed turn that has not started yet must not start (review r2 N5)
+            if stoppedTurns.count > 64 { stoppedTurns = [id] }
             if streaming.currentId == id {
                 stopAmika()  // v1.5 streaming: Stop on the Watch ends her turn on the Bridge
             } else if let session = streaming.finishedWatchTurn(id) {
@@ -376,6 +378,7 @@ final class PhoneModel {
                 assemblers[id] = nil
                 talkRates[id] = nil
                 finishedTalks.insert(id)
+                streamingIds.remove(id)  // v1.5 streaming: the id is not kept after its turn timed out (review r2 N7)
                 connectivity.send(.talkTimeout(id: id, timestamp: now))
                 petCancelled()
             }
@@ -572,6 +575,8 @@ final class PhoneModel {
     let streaming = StreamingRelay()
     /// Watch turns whose request said `streams`: answered through POST /talk/stream or /audio/stream.
     @ObservationIgnored var streamingIds: Set<String> = []
+    /// Turns the Watch stopped; a streamed turn checks it right before it starts.
+    @ObservationIgnored var stoppedTurns: Set<String> = []
     /// A turn typed or spoken on the iPhone is under way (recording included): what is typed meanwhile is queued.
     @ObservationIgnored var phoneTurnActive = false
 }
@@ -894,6 +899,7 @@ extension PhoneModel {
             for _ in 0..<20 where streaming.isBusy { try? await Task.sleep(for: .milliseconds(50)) }
         }
         guard let bridge = try? client(), !streaming.isBusy else { return false }
+        if stoppedTurns.remove(id) != nil { return true }  // stopped on the Watch before it began: nothing is asked
         petWaitingOnBridge()
         lab.talkMark(id, "bridge_sent")
         let events = pcm.map { bridge.audioStream(AudioRequest(sessionId: sessionId, pcm: $0, context: context(), sampleRate: sampleRate)) }
@@ -903,7 +909,8 @@ extension PhoneModel {
         // D-57: the iPhone says the reply only while the Watch is on its charger (the same decision as `relay`); the
         // Watch still gets every message, marked so it shows the reply and stays silent.
         let onPhone = PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
-        let (relay, diverted) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: onPhone, spokenOnPhone: onPhone, divert: { heard in
+        let (relay, diverted) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: onPhone, spokenOnPhone: onPhone,
+                                                    fromWatch: true, speed: settings.voiceSpeed, divert: { heard in
             // A spoken "Amika, look" is a Look, not a Talk (as in answerAudio): the stream is dropped before she answers.
             guard case .look(let side) = SpokenRequest.route(heard) else { return false }
             look = side
@@ -979,6 +986,11 @@ extension PhoneModel {
     func stopAmika() {
         guard let sessionId = streaming.currentSessionId else { return }
         let playedMs = streaming.playedMs
+        // Stop in the iPhone's status bar on a Watch turn: the Watch stops her voice now (review r2 N4); the turn's
+        // closing message (error "interrupted") then ends it there.
+        if streaming.currentFromWatch, let id = streaming.currentId {
+            connectivity.send(.talkInterrupted(id: id, timestamp: Date().timeIntervalSince1970))
+        }
         streaming.markStopped()
         Task { _ = try? await client().stopTalk(sessionId: sessionId, playedMs: playedMs) }
     }
@@ -1024,7 +1036,8 @@ extension PhoneModel {
                 bridge.audioStream(AudioRequest(sessionId: sessionId, pcm: $0, context: context, sampleRate: PhoneWakeCapture.sampleRate))
             }
                 ?? bridge.talkStream(TalkRequest(sessionId: sessionId, text: text ?? "", context: context))
-            let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: settings.voice && !quiet) { _ in }
+            let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: settings.voice && !quiet,
+                                                  speed: settings.voiceSpeed) { _ in }
             if relay.hasSentAnything {
                 finishStreamedTurn(relay, spoken: pcm != nil)
                 return

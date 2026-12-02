@@ -755,7 +755,40 @@ struct ReplyProgressTests {
         m.handle(.recordingEnded(hadAudio: true), now: 63)
         m.handle(.reply(text: "Hi", hasAudio: true, fallback: false), now: 64)
         m.handle(.replyCancelled, now: 65)
-        #expect(m.state == .speaking(text: "Hi", fallback: false))
+        #expect(m.state == .idle)  // a stopped turn that was already speaking ends too
+    }
+
+    @Test func partOfHerTextThenStopOnTheWatchIsOver() {
+        // Review r2 B1: tapTalk, recordingEnded, replyProgress, stop; the iPhone's closing message must not speak.
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.replyProgress, now: 3)
+        m.handle(.stop, now: 4)
+        #expect(m.state == .idle)
+        m.handle(.replyCancelled, now: 4.5)  // what the Watch fires for a final message with error "interrupted"
+        #expect(m.state == .idle)
+        m.handle(.reply(text: "Hi! It is", hasAudio: false, fallback: false), now: 5)  // even a stray reply: no Speaking
+        #expect(m.state == .idle)
+        m.handle(.tick, now: 60)
+        #expect(m.state == .idle)
+    }
+
+    @Test func partOfHerTextThenAnInterruptedEndIsOverWithoutSpeech() {
+        // Stopped on the iPhone after some text reached the Watch and before any voice.
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.replyProgress, now: 3)
+        #expect(m.state == .thinking(since: 3, slow: false))
+        m.handle(.replyCancelled, now: 4)
+        #expect(m.state == .idle)
+        // And with her voice already playing (Thinking became Speaking with the first audio).
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 10)
+        m.handle(.recordingEnded(hadAudio: true), now: 11)
+        m.handle(.audioPlaying(playsUntil: 14), now: 12)
+        m.handle(.replyCancelled, now: 13)
+        #expect(m.state == .idle && !m.audioStalled(at: 30))
     }
 
     @Test func progressOutsideThinkingChangesNothing() {

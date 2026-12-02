@@ -10,14 +10,30 @@ import AmikaCore
 
 /// Her voice on the iPhone for a streamed turn: each sentence plays when the one before it has finished.
 @MainActor
-final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate {
-    private var waiting: [Data] = []
+final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
+    /// One sentence: her voice from the Bridge, or (when her voice failed for it) its text for the system voice.
+    private enum Sentence {
+        case voice(Data)
+        case words(String)
+    }
+
+    private var waiting: [Sentence] = []
     private var player: AVAudioPlayer?
+    private let speech = AVSpeechSynthesizer()
+    private var reading = false
+    /// Settings: how fast the system voice reads a sentence that came without her voice.
+    var speed = VoiceSpeed.normal
+
+    override init() {
+        super.init()
+        speech.delegate = self
+    }
+
     private var paused = false
     private var finishedSeconds: TimeInterval = 0
     private var idleWaiters: [CheckedContinuation<Void, Never>] = []
 
-    var isSpeaking: Bool { player != nil || !waiting.isEmpty }
+    var isSpeaking: Bool { player != nil || reading || !waiting.isEmpty }
     var isPaused: Bool { paused }
 
     /// How much of this turn's voice has played, for Stop (the Bridge works out her last words from it).
@@ -35,8 +51,16 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate {
         try? session.setActive(true)
     }
 
+    /// A sentence that came without her voice (spec 4.6, never silent): the system voice reads it in its turn.
+    func enqueue(text: String) {
+        guard !text.isEmpty else { return }
+        waiting.append(.words(text))
+        PhoneListening.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax, source: .reply)
+        playNext()
+    }
+
     func enqueue(_ pcm: Data) {
-        waiting.append(pcm)
+        waiting.append(.voice(pcm))
         // Her voice from this speaker must not wake her through the iPhone's own wake mic (as PhoneTalkVoice does).
         PhoneListening.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax, source: .reply)
         playNext()
@@ -46,12 +70,15 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate {
         guard isSpeaking else { return }
         paused = true
         player?.pause()
+        if reading { speech.pauseSpeaking(at: .immediate) }
     }
 
     func resume() {
         guard paused else { return }
         paused = false
-        if let player {
+        if reading {
+            if !speech.continueSpeaking() { sentenceEnded() }
+        } else if let player {
             if !player.play() { sentenceEnded() }
         } else {
             playNext()
@@ -62,6 +89,10 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate {
         waiting.removeAll()
         player?.stop()
         player = nil
+        if reading {
+            reading = false
+            speech.stopSpeaking(at: .immediate)
+        }
         paused = false
         releaseWaiters()
     }
@@ -73,13 +104,22 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate {
     }
 
     private func playNext() {
-        guard player == nil, !paused else { return }
+        guard player == nil, !reading, !paused else { return }
         while !waiting.isEmpty {
-            let pcm = waiting.removeFirst()
-            guard let next = try? AVAudioPlayer(data: WAV.wrap(pcm: pcm)) else { continue }
-            next.delegate = self
-            if next.play() {
-                player = next
+            switch waiting.removeFirst() {
+            case .voice(let pcm):
+                guard let next = try? AVAudioPlayer(data: WAV.wrap(pcm: pcm)) else { continue }
+                next.delegate = self
+                if next.play() {
+                    player = next
+                    return
+                }
+            case .words(let text):
+                let utterance = AVSpeechUtterance(string: text)
+                utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+                utterance.rate = speed.speechRate
+                reading = true
+                speech.speak(utterance)
                 return
             }
         }
@@ -89,6 +129,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate {
     private func sentenceEnded() {
         finishedSeconds += player?.duration ?? 0
         player = nil
+        reading = false
         playNext()
     }
 
@@ -101,6 +142,18 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate {
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         Task { @MainActor in self.sentenceEnded() }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in
+            if self.reading { self.sentenceEnded() }
+        }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        Task { @MainActor in
+            if self.reading { self.sentenceEnded() }  // not after stop(): `reading` is already false then
+        }
     }
 }
 
@@ -154,6 +207,8 @@ final class StreamingRelay {
     /// The session of the running turn, for POST /talk/stop.
     var currentSessionId: String? { current?.sessionId }
     var currentId: String? { current?.id }
+    /// The running turn came from the Watch (its Stop on the iPhone must also reach the Watch).
+    @ObservationIgnored private(set) var currentFromWatch = false
     var playedMs: Int? { voice.isSpeaking ? voice.playedMs : nil }
 
     // MARK: - one turn
@@ -162,13 +217,15 @@ final class StreamingRelay {
     /// voice on the iPhone; `divert` sees what speech to text heard and may take the turn away (a spoken Look).
     /// The relay it returns says how the turn ended and whether anything went out.
     func run(_ events: AsyncThrowingStream<StreamEvent, Error>, id: String, sessionId: String, speakHere: Bool,
-             spokenOnPhone: Bool = false, divert: ((String) -> Bool)? = nil,
+             spokenOnPhone: Bool = false, fromWatch: Bool = false, speed: VoiceSpeed = .normal, divert: ((String) -> Bool)? = nil,
              toWatch: (TalkReplyChunk) -> Void) async -> (relay: StreamRelay, diverted: Bool) {
         var relay = StreamRelay(id: id, sessionId: sessionId)
         relay.spokenOnPhone = spokenOnPhone
         relayed = nil
         defer { relayed = relay }
         current = (id, sessionId)
+        currentFromWatch = fromWatch
+        voice.speed = speed
         stopped = false
         note = nil
         draft.reset()
@@ -212,7 +269,10 @@ final class StreamingRelay {
                 }
                 for chunk in chunks { toWatch(chunk) }
                 if !chunks.isEmpty { relayed = relay }
-                if speakHere, !stopped, case .sentence(let sentence) = event, let audio = sentence.audio { voice.enqueue(audio) }
+                if speakHere, !stopped, case .sentence(let sentence) = event {
+                    // Her voice, or the system voice for a sentence whose voice failed (review r2 N3): never silent.
+                    if let audio = sentence.audio { voice.enqueue(audio) } else { voice.enqueue(text: sentence.text) }
+                }
                 status.phase = relay.phase
                 if case .text = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }
                 if case .sentence = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }
@@ -233,7 +293,8 @@ final class StreamingRelay {
         status.phase = .idle
         current = nil
         watchTurn = nil
-        if !speakHere, !stopped, !diverted, relay.audioChunksSent > 0 {
+        currentFromWatch = false
+        if fromWatch, !speakHere, !stopped, !diverted, relay.audioChunksSent > 0 {
             watchTurn = (id, sessionId, Date().addingTimeInterval(relay.spokenSeconds + Self.watchPlaybackSlack))
         }
         return (relay, diverted)

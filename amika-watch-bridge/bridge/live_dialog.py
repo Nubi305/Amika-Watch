@@ -528,11 +528,15 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             log_event(logger, "live ended", event="live_ended", session_id=session_id, status=reason,
                       duration_ms=int((clock() - started) * 1000), count=relay.sentences)
         finally:
-            if relay is not None:
-                relay.close()
-            if upstream is not None:
-                with contextlib.suppress(Exception):
-                    await asyncio.wait_for(upstream.close(), 2)   # her seat on the PC is free again
-            occupied["now"] = False
-            with contextlib.suppress(Exception):   # the client may be gone already
-                await ws.close(code=close_code)   # last: whoever sees this close can connect again at once
+            try:
+                if relay is not None:
+                    relay.close()
+                if upstream is not None:
+                    with contextlib.suppress(Exception):
+                        await asyncio.wait_for(upstream.close(), 2)   # her seat on the PC is free again
+            finally:
+                # Also when this handler is cancelled during a slow close upstream (review r2 N1): the seat is never
+                # left taken, and the client's socket is still closed.
+                occupied["now"] = False
+                with contextlib.suppress(Exception):   # the client may be gone already
+                    await ws.close(code=close_code)   # last: whoever sees this close can connect again at once

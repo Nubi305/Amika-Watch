@@ -403,11 +403,23 @@ final class WatchViewModel {
         switch message {
         case .talkReply(let r) where r.id == talkId:
             replySpokenOnPhone = r.spokenOnPhone
-            // v1.5 streaming: stopped on the iPhone before a word or a sound of it came here. No empty bubble, no
-            // system voice saying nothing, no "taking too long" 30 s later: Talk is ready again.
-            if r.error == "interrupted" && r.textIsFinal && !replyTextFinal && replyText.isEmpty && r.textChunk.isEmpty
-                && r.audioChunk == nil && !voice.hasAudio {
+            // v1.5 streaming: the end of a turn that was stopped (on the Watch or the iPhone). Whatever text came is
+            // kept and shown; nothing is spoken (no system voice reading a cut-off sentence, review r2 B1), her voice
+            // stops, and Talk is ready again. With nothing at all: no empty bubble.
+            if r.error == "interrupted" && r.textIsFinal && !replyTextFinal {
+                if !r.textChunk.isEmpty {
+                    replyText += r.textChunk
+                    streaming.append(r.textChunk)
+                }
                 replyTextFinal = true
+                if !replyText.isEmpty {
+                    streaming.finish(fullText: replyText)
+                    lastAmikaText = replyText
+                    UserDefaults.standard.set(replyText, forKey: Keys.lastText)
+                    transcript.append(replyText)
+                }
+                player.stop()
+                LipSyncClock.shared.stop()
                 event(.replyCancelled)
                 break
             }
@@ -448,7 +460,8 @@ final class WatchViewModel {
         case .chunkMissing(let id, let index, _) where id == talkId:
             // The last chunk keeps is_final, or the iPhone waits 5 s for an end it already had (docs/PERF.md); the turn's
             // context (charging, D-57) rides with the resend too.
-            if let chunk = sentChunks.resend(index: index, id: talkId, sessionId: sessionId, timestamp: now, context: turnContext) {
+            if var chunk = sentChunks.resend(index: index, id: talkId, sessionId: sessionId, timestamp: now, context: turnContext) {
+                chunk.streams = true  // v1.5 streaming: a resend asks for the same kind of reply as the first send
                 connectivity.send(.talkRequest(chunk)) { _ in }
             }
         case .talkInterrupted(let id, _) where id == talkId:

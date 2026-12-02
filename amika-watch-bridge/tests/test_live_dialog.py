@@ -744,6 +744,22 @@ class SlowDialog(FakeDialog):
         await super().close()
 
 
+def test_live_a_client_that_just_drops_never_leaves_the_seat_taken(live, auth):
+    # Review r2 N1: the client vanishes without `bye` while OpenAmika's socket is slow to close; the test client
+    # cancels the handler in the middle of that close. The seat must be free for the next connection all the same.
+    dialog = SlowDialog()
+    client = live(dialog)
+    for _ in range(3):
+        try:
+            with client.websocket_connect("/live", headers=auth) as ws:
+                assert ws.receive_json()["type"] == "ready"
+        except BaseException as error:  # the test client may surface the handler's cancellation here
+            assert type(error).__name__ == "CancelledError"
+    with client.websocket_connect("/live", headers=auth) as ws:
+        assert ws.receive_json()["type"] == "ready"   # not live_busy
+        bye(ws)
+
+
 def test_live_closes_the_client_only_after_her_seat_is_free(live, auth):
     # Review B1: with a slow close upstream, the client still sees its close after the seat is free, every time.
     dialog = SlowDialog()
