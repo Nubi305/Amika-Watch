@@ -401,3 +401,52 @@ def test_r2_n11_a_manual_run_while_the_same_task_runs_is_refused(tmp_path):
     assert r.status_code == 409 and r.json() == {"error": "already_running"} and alerts(client) == []
     scheduler.running.discard(task["id"])
     assert client.post(f"/scheduled-tasks/{task['id']}/run", headers=AUTH).status_code == 200
+
+
+def test_fall_back_night_runs_a_slept_through_time_in_the_second_pass(tmp_path):
+    """Re-review: '30 1 * * *' with the PC asleep 00:40 EDT to 01:10 EST runs once, at 01:30 EST."""
+    client, ctx, _, _ = make(tmp_path)
+    client.post("/scheduled-tasks", json={"cron": "30 1 * * *", "prompt": "fall"}, headers=AUTH)
+    tick(ctx, datetime(2026, 11, 1, 4, 40, tzinfo=UTC))  # 00:40 EDT, then asleep
+    minute = datetime(2026, 11, 1, 6, 10, tzinfo=UTC)  # 01:10 EST
+    while minute <= datetime(2026, 11, 1, 7, 0, tzinfo=UTC):
+        tick(ctx, minute)
+        minute += timedelta(minutes=1)
+    assert sum("fall" in a["body"] for a in alerts(client)) == 1
+
+
+def test_a_failing_cron_from_is_logged_once_not_every_minute(tmp_path):
+    """Re-review note 5: one WARNING until cron_from works again."""
+    client, ctx, _, _ = make(tmp_path, at=datetime(2026, 12, 1, 12, 0, tzinfo=NY))
+    scheduler = ctx.state["scheduler"]
+    answer = {"cron": "not a cron"}
+    logged = []
+    import bridge.scheduler as sched
+    real = sched.log_event
+    sched.log_event = lambda logger, message, *a, **k: logged.append(message) if message == "built-in cron_from failed" else real(logger, message, *a, **k)
+    try:
+        scheduler.register_builtin(BuiltinTask(id="builtin-x", title="x", cron="0 23 * * *", run=lambda now: None,
+                                               cron_from=lambda: answer["cron"]))
+        for m in range(5):
+            tick(ctx, datetime(2026, 12, 1, 12, m, tzinfo=NY))
+        assert logged == ["built-in cron_from failed"]
+        answer["cron"] = "0 22 * * *"
+        tick(ctx, datetime(2026, 12, 1, 12, 5, tzinfo=NY))
+        answer["cron"] = "bad again"
+        tick(ctx, datetime(2026, 12, 1, 12, 6, tzinfo=NY))
+        assert logged == ["built-in cron_from failed"] * 2
+    finally:
+        sched.log_event = real
+
+
+def test_ran_since_never_raises_on_a_bad_stamp():
+    """A hand-edited last_run_at (no offset, or garbage) must not stop the tick (lead, alerts follow-up review)."""
+    from datetime import datetime, timezone
+    from bridge.scheduler import _ran_since
+    since = datetime(2026, 11, 1, 5, 30, tzinfo=timezone.utc)
+    assert _ran_since("2026-11-01T05:31:00+00:00", since) is True
+    assert _ran_since("2026-11-01T05:29:00+00:00", since) is False
+    assert _ran_since("2026-11-01T05:31:00", since) is False  # naive: was a TypeError
+    assert _ran_since("not a time", since) is False
+    assert _ran_since(None, since) is False
+
