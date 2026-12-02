@@ -14,7 +14,8 @@ struct DigestProblemBanners: View {
         ForEach(Array(model.wiring.digestProblems.enumerated()), id: \.offset) { _, problem in
             Banner(problem.isWarning ? .warning : .error, title: problem.title, message: problem.message,
                    actionTitle: problem.buttonTitle) {
-                switch problem.fix {
+                let fix = problem.fix
+                switch fix {
                 case .retry: Task { await model.refreshDigest(force: true) }
                 case .reconnect(let source): reconnect(source)
                 }

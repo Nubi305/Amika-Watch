@@ -84,7 +84,7 @@ final class PhoneModel {
     func client() throws -> BridgeClient {
         guard let url = URL(string: bridgeURL) else { throw BridgeError.insecureURL("Bridge URL must look like http://192.168.1.10:8000") }
         if case .lanHTTP(let warning) = BridgeURLPolicy.check(url) { urlWarning = warning } else { urlWarning = nil }
-        return try BridgeClient(baseURL: url, apiKey: apiKey, transport: PhoneWiring.uiTestBridge ?? URLSessionTransport())
+        return try BridgeClient(baseURL: url, apiKey: apiKey, transport: (PhoneWiring.uiTestBridge as HTTPTransport?) ?? URLSessionTransport())
     }
 
     func saveConnection() {

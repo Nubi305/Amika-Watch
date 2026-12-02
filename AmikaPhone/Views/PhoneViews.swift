@@ -142,8 +142,8 @@ struct ChatView: View {
             }
             .defaultScrollAnchor(model.chat.isEmpty ? .center : .bottom)
             .searchable(text: $wiring.chatSearch, prompt: "Search conversation")
-            .refreshable { await wiring.loadChatHistory(userAsked: true) }
-            .task { await wiring.loadChatHistory() }
+            .refreshable { await model.wiring.loadChatHistory(userAsked: true) }
+            .task { await model.wiring.loadChatHistory() }
             .amikaScreenBackground()
             .demoModeBanner(model.isDemoMode)
             .navigationTitle("Chat")
@@ -206,7 +206,7 @@ struct PhoneDigestView: View {
             .amikaScreenBackground()
             .sheet(item: $reconnecting) { source in ReconnectSheet(model: model, source: source) }
             .refreshable {
-                model.wiring.clearActionNote()
+                await model.wiring.clearActionNote()
                 await model.refreshDigest(force: true)
             }
             .task { await model.refreshDigest() }

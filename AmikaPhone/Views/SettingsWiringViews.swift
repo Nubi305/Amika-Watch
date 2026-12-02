@@ -182,7 +182,7 @@ struct ExportFile: Transferable {
     let name: String
 
     static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .data) { file in file.data }
+        DataRepresentation<ExportFile>(exportedContentType: .data) { file in file.data }
             .suggestedFileName { file in file.name }
     }
 }
