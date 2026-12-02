@@ -146,20 +146,40 @@ final class VoicePlayer: NSObject {
         speech.stopSpeaking(at: .immediate)
         scheduled = 0
         finishedScheduling = false
+        VoiceMouth.shared.stop()  // alive (D-27): her mouth closes with her voice
+    }
+
+    /// Lip-sync (D-27): the face reads the node's play position; the analysed track runs ahead of it.
+    private func startMouth() {
+        let mouth = VoiceMouth.shared
+        mouth.begin()
+        mouth.outputLatency = AVAudioSession.sharedInstance().outputLatency
+        mouth.position = { [weak self] in
+            guard let self, self.node.isPlaying, let nodeTime = self.node.lastRenderTime,
+                  let playerTime = self.node.playerTime(forNodeTime: nodeTime), playerTime.sampleRate > 0 else { return nil }
+            return Double(playerTime.sampleTime) / playerTime.sampleRate
+        }
     }
 
     /// Plays 16-bit PCM chunks in order; `isLast` marks the end of her reply.
     func enqueue(_ chunks: [Data], isLast: Bool) {
         do {
             if !engine.isRunning { try engine.start() }
+            if scheduled == 0 {
+                if node.isPlaying { VoiceMouth.shared.alignToPosition() } else { startMouth() }
+            }
             for chunk in chunks {
                 guard let buffer = floatBuffer(from: chunk) else { continue }
+                VoiceMouth.shared.append(chunk)
                 scheduled += 1
                 node.scheduleBuffer(buffer) { [weak self] in
                     Task { @MainActor in self?.bufferDone() }
                 }
             }
-            if isLast { finishedScheduling = true }
+            if isLast {
+                finishedScheduling = true
+                VoiceMouth.shared.finish()
+            }
             if !node.isPlaying { node.play() }
             // The end with nothing left playing (a lost last chunk was skipped): finished now, not never (review B2).
             if isLast, scheduled <= 0 { onFinished?() }

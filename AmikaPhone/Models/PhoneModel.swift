@@ -82,6 +82,7 @@ final class PhoneModel {
         }
         wireAlwaysListening()
         configureLab()
+        ArtPackSync.shared.client = { [weak self] in try? self?.client() }
     }
 
     // MARK: - Bridge
@@ -110,6 +111,8 @@ final class PhoneModel {
             if liteSwitch.recordHealth(reachable: true, openamika: health.openamika, now: nowStamp) { liteCameBack() }
             await refreshPersona()
             bridgeUp = true
+            // Amika's art from the PC: download a changed pack in the background (docs/ALIVE.md).
+            if let bridge = try? client() { Task { await ArtPackSync.shared.connected(client: bridge) } }
             brainUp = health.openamika != "down"
         } catch let error as BridgeError {
             bridgeStatus = error.userMessage
@@ -724,6 +727,7 @@ extension PhoneModel {
         await AmikaNotifications.shared.wipe()  // alert notifications and the pending Look
         AlertsFetcher.shared.wipe()  // the alerts cursor (AmikaNotifications.wipe does it too; harmless twice)
         PetStore.clear()
+        ArtPackSync.shared.deleteAll()  // her art from the PC, here and on the Watch (DeleteAll.Store.artPack)
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()

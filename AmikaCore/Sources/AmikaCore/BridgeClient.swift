@@ -259,6 +259,41 @@ public final class BridgeClient: Sendable {
         return try Self.decode(DiagnosticsList.self, response.body)
     }
 
+    /// The Live2D switch (D-28): which of OpenAmika's models the Bridge can serve (GET /live2d/models).
+    public func live2dModels() async throws -> Live2DModelsResponse {
+        let response = try await send("GET", "live2d/models")
+        try Self.check(response, allow: [200])
+        return try Self.decode(Live2DModelsResponse.self, response.body)
+    }
+
+    /// One Live2D file for the web view, by a path `Live2DScheme.bridgePath(for:)` accepted. Any status comes back
+    /// as is (the web runtime handles a 404); only paths under /live2d/ are sent.
+    public func live2dFile(_ bridgePath: String) async throws -> HTTPResponse {
+        guard bridgePath.hasPrefix("/live2d/") else { throw BridgeError.invalidResponse }
+        return try await send("GET", String(bridgePath.dropFirst()), timeout: 30)
+    }
+
+    /// Amika's art from the PC (docs/ALIVE.md): the pack's index, or nil when the PC has none (404 `no_art_pack`:
+    /// the apps keep what they have, else the drawn face). Checked whole by ArtPackIndex.decode.
+    public func artIndex() async throws -> ArtPackIndex? {
+        let response = try await send("GET", "art/manifest")
+        if response.status == 404 { return nil }
+        try Self.check(response, allow: [200])
+        do {
+            return try ArtPackIndex.decode(response.body)
+        } catch {
+            throw BridgeError.invalidResponse
+        }
+    }
+
+    /// One file of the pack. Only names the index allows are asked for; the caller checks the hash (ArtPackStore.stage).
+    public func artFile(target: String, name: String) async throws -> Data {
+        guard ArtPackIndex.knownTargets.contains(target), ArtPackIndex.isSafeName(name) else { throw BridgeError.invalidResponse }
+        let response = try await send("GET", "art/file/\(target)/\(name)", timeout: 60)
+        try Self.check(response, allow: [200])
+        return response.body
+    }
+
     // MARK: - plumbing
 
     private func send(_ method: String, _ path: String, headers: [String: String] = [:], body: Data? = nil,

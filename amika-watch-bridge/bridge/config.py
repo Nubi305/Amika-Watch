@@ -58,6 +58,11 @@ ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 FLAG_VALUES = {"on": True, "true": True, "1": True, "yes": True, "off": False, "false": False, "0": False, "no": False}
 
 
+def default_art_pack_dir() -> Path:
+    """Where art/alive tools write (art/MANIFEST.md): art/out/alive in this checkout, git-ignored (D-009)."""
+    return Path(__file__).resolve().parent.parent.parent / "art" / "out" / "alive"
+
+
 def default_backup_dir() -> Path:
     """Where backup.sh / backup.bat write by default (spec 21.2), and where the Bridge looks for their age."""
     return Path.home() / "AmikaBackups"
@@ -113,6 +118,8 @@ class Settings:
     bridge_name: str = ""
     pairing_ttl_s: int = 300
     tailscale_url: str | None = None
+    # Amika's art from the PC (bridge/art_pack.py): the folder the art tools write. None: no pack (tests).
+    art_pack_dir: Path | None = None
     # Watchdog (bridge/watchdog.py): exit when the event loop has not run for this many seconds, so start-bridge.bat,
     # launchd, systemd or the WinSW service starts a fresh Bridge. 0 = off (the default here, for tests);
     # load_settings defaults it to 60.
@@ -278,6 +285,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         bridge_name=(env.get("BRIDGE_NAME") or "").strip()[:64],
         pairing_ttl_s=pairing_ttl,
         tailscale_url=tailscale or None,
+        art_pack_dir=Path((env.get("ART_PACK_DIR") or "").strip()).expanduser() if (env.get("ART_PACK_DIR") or "").strip()
+        else default_art_pack_dir(),
         watchdog_stall_s=watchdog_stall,
         model_dir=Path(env["MODEL_DIR"].strip()).expanduser() if (env.get("MODEL_DIR") or "").strip()
         else Path(__file__).resolve().parent.parent / "models",

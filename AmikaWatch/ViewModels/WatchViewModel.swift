@@ -489,6 +489,7 @@ final class WatchViewModel {
         streaming = StreamingText()
         ApprovalsWatchModel.shared.wipe()  // the approval cards on screen and their queue
         connectivity.wipeOutgoing()  // nothing queued for the iPhone arrives there after its own wipe
+        ArtPackReceiver.deleteAll()  // her art from the PC (DeleteAll.Store.artPack); then tells the iPhone it keeps none
         IdeaStore.shared.wipe()
         Task { await HourlyScheduler.shared.wipe() }
         wipeVoiceRoutes()  // voice at :00: her line stops, Companion Mode ends, the armed alarm and the Lab hours go

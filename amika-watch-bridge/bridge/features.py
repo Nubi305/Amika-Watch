@@ -70,6 +70,8 @@ FEATURES: list[str] = [
 # Lite Amika (docs/LITE.md): the short persona summary the iPhone caches for its on-device fallback.
 FEATURES.append("bridge.persona_cache")
 FEATURES.append("bridge.lite_history")  # POST /chat/history: lite turns join M4's history (docs/LITE.md)
+FEATURES.append("bridge.live2d")  # D-28: optional Live2D switch, model + runtime read from the user's own OpenAmika
+FEATURES.append("bridge.art_pack")  # Amika's art from the PC: the CI-built apps download the private pack (docs/ALIVE.md)
 FEATURES.append("bridge.watchdog")  # installer: exit when the event loop stalls, so the supervisor restarts it
 # v1.5 alerts and scheduled tasks (docs/V15_DESIGN.md sections 5, 6): alerts first, the scheduler delivers through it.
 FEATURES.append("bridge.alerts")  # GET /alerts, POST /alerts/focus, /alerts/test, GET /alerts/channels; Bark, APNs stub
