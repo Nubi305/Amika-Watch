@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Amika's brain as a launchd agent on a Mac: starts at login, restarted if it stops.
+  A template: replace __BRAIN_DIR__ (the amika-brain folder) and __HOME__ (your home folder) first, and create
+  __HOME__/Library/Logs/AmikaBrain (launchd does not create it). README.md, "Start at login", has the commands.
+  Settings: __HOME__/Library/Application Support/AmikaBrain/config.json, or AMIKA_BRAIN_* variables added to
+  EnvironmentVariables below (for example AMIKA_BRAIN_VOICE = openamika when OpenAmika's voice server is installed,
+  so port 8002 is left to it whichever of the two starts first).
+  Not run here (the build machine is Linux): not measured.
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.amika.brain</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__BRAIN_DIR__/.venv/bin/python</string>
+		<string>-m</string>
+		<string>amika_brain</string>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>__BRAIN_DIR__</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>AMIKA_BRAIN_VOICE</key>
+		<string>auto</string>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<!-- A crash loop (a port already taken, exit code 2) is retried at most every 30 seconds, not in a tight loop. -->
+	<key>ThrottleInterval</key>
+	<integer>30</integer>
+	<!-- Her words are never logged: only starts, stops, warnings and error kinds. -->
+	<key>StandardOutPath</key>
+	<string>__HOME__/Library/Logs/AmikaBrain/launchd.log</string>
+	<key>StandardErrorPath</key>
+	<string>__HOME__/Library/Logs/AmikaBrain/launchd.log</string>
+</dict>
+</plist>

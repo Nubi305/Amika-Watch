@@ -24,6 +24,7 @@ struct AmikaWatchApp: App {
         WatchConnectivityManager.shared.activate()
         // Hourly (docs/HOURLY.md): the notification delegate must be set before launch finishes, for action taps.
         HourlyScheduler.shared.configure()
+        WatchFirstRunStore.shared.attach()  // first run (spec 16.2): Amika says hi, then the Watch's two prompts with why
         let model = WatchViewModel()
         model.wireMoments()  // heart: HealthKit observers at launch, not from a view (docs/MOMENTS.md)
         _model = State(initialValue: model)
@@ -40,7 +41,7 @@ struct AmikaWatchApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("-AmikaUITestMorning") {
                 NavigationStack { MorningView() }.amikaWatchStyle()
             } else {
-                AmikaHomeView(model: model).amikaWatchStyle()
+                WatchFirstRunGate { AmikaHomeView(model: model) }.amikaWatchStyle()
                     // Hourly start-up once launch has finished: it books a background refresh through
                     // WKApplication.shared(), which must not be touched from App.init.
                     .task { model.startHourly() }
@@ -50,8 +51,11 @@ struct AmikaWatchApp: App {
                     .speechRouteAlert()
                     .task { model.startMoments() }  // heart & rituals (docs/MOMENTS.md)
                     .onOpenURL { MomentsWatch.shared.open($0) }  // amika://moment/bedtime (AmikaCore MomentLink)
+                    .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
             }
         }
+        // Resilience: the crash marker is set while the app is in front and cleared when it leaves (spec 21.1).
+        .onChange(of: scenePhase) { _, phase in WatchResilience.shared.sceneChanged(phase) }
         // Hourly: the wake at about :45 (spec 4.4 step 8: the next one is booked first thing, docs/HOURLY.md 1c).
         .backgroundTask(.appRefresh(HourlyScheduler.refreshIdentifier)) { _ in
             await HourlyScheduler.shared.backgroundRefresh()

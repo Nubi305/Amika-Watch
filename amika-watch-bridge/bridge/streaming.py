@@ -1,0 +1,372 @@
+"""Streamed talk (docs/V15_DESIGN.md section 1): her words and her voice go out sentence by sentence.
+
+- `POST /talk/stream` (same body as /talk) and `POST /audio/stream` (same body as /audio) answer
+  `text/event-stream`: one `event:` line and one JSON `data:` line per event.
+
+  | event | data |
+  |---|---|
+  | `transcript` | `{text}`: what speech to text heard (/audio/stream only, first) |
+  | `status` | `{phase: "thinking" | "tool" | "speaking", detail}`: a short safe line, never her private reasoning |
+  | `text` | `{delta}`: her words as soon as her brain has them |
+  | `sentence` | `{index, text, emotion, avatar_state, audio_base64?}`: 24 kHz mono PCM16; the Watch plays from index 0 |
+  | `tool` | `{job_id, server, state, line}`: a helper job started or moved on during this turn (then `status` "tool") |
+  | `approval` | an Approval (section 2): this turn parked a tool call or a helper asks for a yes |
+  | `done` | TalkResponse fields (+ `transcript`) + `timing {stt_ms, brain_ms, tts_ms, first_audio_ms}`; always last |
+  | `error` | `{error, fallback_text}`, then the stream ends |
+
+  Lines starting with `:` are keep-alives (every KEEPALIVE_S of silence); a client skips them and any event it
+  does not know.
+- `POST /talk/stop {session_id, played_ms?}`: Stop from the Watch (spec 18.2). The turn in flight ends at once
+  (`done` with `error: "interrupted"`), her remaining voice is dropped, and what he had heard is kept in the chat
+  history as "... [User interrupted]". Closing the stream does the same. Her brain has no stop of its own: it learns
+  of the cut with the next `message` (`bridge/interruption.py`).
+
+With the live client her first sentence goes out as soon as her voice for it is ready (`LiveOpenAmika.talk_stream`).
+Any other client (mock) answers through `talk()`: the same events, the whole reply as one sentence.
+"""
+from __future__ import annotations
+
+import asyncio
+import base64
+import binascii
+import contextlib
+import json
+import logging
+import time
+from contextlib import aclosing
+from typing import AsyncIterator, Optional
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, Field
+
+from .care_hook import care_json, medical_rule
+from .features import AppContext
+from .logging_setup import log_event
+from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, OpenAmikaDown, build_context_line
+from .schemas import AudioRequest, TalkContext, TalkRequest
+
+KEEPALIVE_S = 5.0
+TOOLS_POLL_S = 1.0  # how often a turn in flight looks at her helper jobs and parked tool calls
+STREAM_PATHS = frozenset({"/talk/stream", "/audio/stream"})
+GONE = "amika.listener_gone"  # ASGI scope key: an asyncio.Event set when the client hangs up
+INTERRUPTED_MARK = "[User interrupted]"  # spec 18.2
+SSE_HEADERS = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
+_END = object()
+
+
+class StopRequest(BaseModel):
+    session_id: str = Field(min_length=1, max_length=128)
+    played_ms: Optional[int] = Field(default=None, ge=0, le=600_000)  # how much of her voice the Watch had played
+
+
+class StopResponse(BaseModel):
+    stopped: bool
+    state: str  # "in_flight" | "playing" | "none"
+
+
+class HangUpWatch:
+    """Pure ASGI: sets `scope[GONE]` the moment the client of a stream hangs up (the iPhone closes the stream on a
+    Stop). Starlette's own check (`request.is_disconnected`) does not see it behind app.py's logging middleware,
+    and a quiet stream ("thinking") sends nothing that could fail."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http" or scope.get("path") not in STREAM_PATHS:
+            await self.app(scope, receive, send)
+            return
+        gone, body_read = asyncio.Event(), asyncio.Event()
+        scope[GONE] = gone
+
+        async def receive_noting():
+            message = await receive()
+            if message.get("type") == "http.disconnect":
+                gone.set()
+            elif message.get("type") == "http.request" and not message.get("more_body", False):
+                body_read.set()
+            return message
+
+        async def watch() -> None:
+            await body_read.wait()  # never take the request's own body messages
+            while (await receive()).get("type") != "http.disconnect":
+                pass
+            gone.set()
+
+        watcher = asyncio.get_running_loop().create_task(watch())
+        try:
+            await self.app(scope, receive_noting, send)
+        finally:
+            watcher.cancel()
+
+
+def encode(event: str, data: dict) -> bytes:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False, separators=(',', ':'))}\n\n".encode()
+
+
+def register(app: FastAPI, ctx: AppContext) -> None:
+    client, logger, settings = ctx.openamika, ctx.logger, ctx.settings
+    app.add_middleware(HangUpWatch)
+
+    def context_line(context: TalkContext) -> str:
+        for enrich in ctx.state.get("talk_context_hooks", ()):  # as /talk does (bridge/health_context.py)
+            context = enrich(context)
+        return build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")))
+
+    def remember(session_id: str, role: str, text: str) -> None:
+        history = ctx.state.get("chat_history")
+        if history is not None:
+            history.add(session_id, role, text)
+
+    def mark_interrupted(session_id: str, heard: str) -> None:
+        """Her last line of this session becomes what he had heard of it (spec 18.2)."""
+        ctx.storage.execute(
+            "UPDATE chat_history SET text = ? WHERE id = (SELECT MAX(id) FROM chat_history WHERE session_id = ? AND role = 'amika')",
+            (f"{heard} {INTERRUPTED_MARK}".strip(), session_id))
+
+    async def watch_tools(queue: asyncio.Queue) -> None:
+        """What her helpers do while this turn runs: a job that starts or moves on becomes a `tool` event and a
+        "tool" status line, a newly parked call an `approval`. What was already there when the turn began is not
+        repeated. Only names, states and the helper's own step line, cleaned as on GET /jobs; never tool arguments
+        beyond the approval's own detail line, never her reasoning."""
+        from .approvals import call_approval, job_approvals
+        from .jobs import to_job
+        from .openamika_tools import BrainUnavailable
+
+        tools = ctx.state.get("brain_tools")
+        if tools is None or getattr(tools, "mode", "mock") == "mock":
+            return
+        jobs_seen: Optional[dict] = None
+        approvals_seen: set[str] = set()
+        while True:
+            try:
+                status = await tools.status()
+            except BrainUnavailable:
+                return
+            tz, stamp = ctx.now().tzinfo, ctx.now().isoformat(timespec="seconds")
+            jobs = [to_job(j, tz) for j in status["jobs"]]
+            approvals = [call_approval(p, tz, stamp) for p in status["pending"]] + [a for _, a in job_approvals(status["jobs"], tz, stamp)]
+            first = jobs_seen is None
+            jobs_seen = jobs_seen or {}
+            for job in jobs:
+                key, shown = (job.server, job.id), (job.state, job.step)
+                if not first and jobs_seen.get(key) != shown:
+                    line = job.step or job.task
+                    queue.put_nowait(("tool", {"job_id": job.id, "server": job.server, "state": job.state, "line": line}))
+                    if job.state == "running":
+                        queue.put_nowait(("status", {"phase": "tool", "detail": line}))
+                jobs_seen[key] = shown
+            for approval in approvals:
+                if not first and approval.id not in approvals_seen:
+                    queue.put_nowait(("approval", approval.model_dump()))
+                approvals_seen.add(approval.id)
+            await asyncio.sleep(TOOLS_POLL_S)
+
+    async def whole_reply(text: str, line: str, session_id: str) -> AsyncIterator[tuple[str, dict]]:
+        """A client without `talk_stream` (mock): the same events from `talk()`, which also keeps the history."""
+        yield "status", {"phase": "thinking", "detail": ""}
+        reply = await asyncio.wait_for(client.talk(text, line, session_id), settings.talk_timeout_s)
+        if not reply.fallback:
+            yield "text", {"delta": reply.text}
+            yield "status", {"phase": "speaking", "detail": ""}
+            sentence = {"index": 0, "text": reply.text, "emotion": reply.emotion, "avatar_state": reply.avatar_state}
+            if reply.audio_base64:
+                sentence["audio_base64"] = reply.audio_base64
+            yield "sentence", sentence
+        yield "done", {**reply.model_dump(exclude={"audio_base64"}), "audio_base64": None, "timing": {}}
+
+    async def events(request: Request, session_id: str, text: str, context: TalkContext, started: float,
+                     transcript: Optional[str] = None, stt_ms: Optional[float] = None) -> AsyncIterator[bytes]:
+        streamed = hasattr(client, "talk_stream")
+        line = context_line(context)
+        source = client.talk_stream(text, line, session_id) if streamed else whole_reply(text, line, session_id)
+        queue: asyncio.Queue = asyncio.Queue()
+        # Crisis care (bridge/crisis.py, when loaded): his words are screened while she answers, as on /talk; the
+        # `care` object rides on the last event (`done`, or `error` when her brain is down). Never changes her reply.
+        screening = None
+        crisis = ctx.state.get("crisis_screen")
+        if crisis is not None:
+            try:
+                rule = medical_rule()
+                screening = crisis.start(text, medical=bool(rule(text)) if rule else False)
+            except Exception as exc:
+                log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
+                          error_kind=type(exc).__name__)
+
+        async def care_for_turn() -> Optional[dict]:
+            if screening is None:
+                return None
+            try:
+                return care_json(await screening.finish())
+            except Exception as exc:
+                log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
+                          error_kind=type(exc).__name__)
+                return None
+
+        async def pump() -> None:
+            try:
+                async with aclosing(source) as stream:
+                    async for item in stream:
+                        queue.put_nowait(item)
+                queue.put_nowait(_END)
+            except asyncio.CancelledError:
+                raise
+            except BaseException as exc:  # OpenAmikaDown, a timeout: becomes the `error` event
+                queue.put_nowait(exc)
+
+        if transcript is not None:
+            yield encode("transcript", {"text": transcript})
+        user_kept = not streamed
+
+        def keep_user_line() -> None:
+            # Written when her answer starts, not before: a turn that fails with nothing sent is asked again by the
+            # iPhone through POST /talk or /audio, which writes the line itself (review: no duplicate user line).
+            nonlocal user_kept
+            if not user_kept:
+                user_kept = True
+                remember(session_id, "user", text)
+
+        task = asyncio.get_running_loop().create_task(pump())
+        tools_task = asyncio.get_running_loop().create_task(watch_tools(queue)) if streamed else None
+        first_audio_ms: Optional[float] = None
+        finished = False
+        gone: asyncio.Event = request.scope.get(GONE) or asyncio.Event()
+        hung_up = asyncio.ensure_future(gone.wait())
+        try:
+            while True:
+                if queue.empty():
+                    getter = asyncio.ensure_future(queue.get())
+                    await asyncio.wait({getter, hung_up}, timeout=KEEPALIVE_S, return_when=asyncio.FIRST_COMPLETED)
+                    if not getter.done():
+                        getter.cancel()
+                        if gone.is_set():
+                            return
+                        yield b": keepalive\n\n"
+                        continue
+                    item = getter.result()
+                else:
+                    item = queue.get_nowait()
+                if item is _END:
+                    return
+                if isinstance(item, BaseException):
+                    finished = True
+                    timeout = isinstance(item, asyncio.TimeoutError)
+                    if not timeout and not isinstance(item, OpenAmikaDown):
+                        raise item
+                    ctx.state["avatar"] = ("thinking" if timeout else "sad", ctx.now())
+                    log_event(logger, "talk fallback", logging.WARNING, event="talk_fallback", session_id=session_id,
+                              error_kind="timeout" if timeout else "down")
+                    failed = {"error": "openamika_timeout" if timeout else "openamika_down",
+                              "fallback_text": THINKING_TEXT if timeout else FALLBACK_TEXT}
+                    care = await care_for_turn()  # her brain is down, but his words are still screened
+                    if care:
+                        failed["care"] = care
+                    yield encode("error", failed)
+                    return
+                event, data = item
+                if event in ("text", "sentence", "done"):
+                    keep_user_line()
+                if event == "sentence":
+                    ctx.state["avatar"] = (data.get("avatar_state", "talking"), ctx.now())
+                    if first_audio_ms is None and data.get("audio_base64"):
+                        first_audio_ms = round((time.monotonic() - started) * 1000, 1)
+                elif event == "done":
+                    finished = True
+                    timing = dict(data.get("timing") or {})
+                    if stt_ms is not None:
+                        timing["stt_ms"] = stt_ms
+                    if first_audio_ms is not None:
+                        timing["first_audio_ms"] = first_audio_ms
+                    data = {**data, "timing": timing}
+                    if transcript is not None:
+                        data["transcript"] = transcript
+                    care = await care_for_turn()
+                    if care:
+                        data["care"] = care
+                    ctx.state["avatar"] = (data.get("avatar_state", "idle"), ctx.now())
+                    if streamed:
+                        if data.get("error") == "interrupted":
+                            if data.get("text"):
+                                remember(session_id, "amika", f"{data['text']} {INTERRUPTED_MARK}")
+                        elif not data.get("fallback"):
+                            remember(session_id, "amika", data.get("text", ""))
+                    log_event(logger, "timing", event="timing", path=request.url.path,
+                              **{k: v for k, v in timing.items() if k in ("stt_ms", "brain_ms", "tts_ms", "first_audio_ms")})
+                yield encode(event, data)
+        finally:
+            if screening is not None:
+                with contextlib.suppress(Exception):
+                    screening.cancel()
+            hung_up.cancel()
+            if tools_task is not None:
+                tools_task.cancel()
+            if not task.done():
+                task.cancel()
+                try:
+                    await task  # the turn is given up before the next one starts
+                except BaseException:
+                    pass
+            if streamed and not finished:  # the listener hung up mid-reply: what he had heard stays in the history
+                heard = getattr(client, "last_cut", {}).pop(session_id, "")
+                if heard:
+                    keep_user_line()
+                    remember(session_id, "amika", f"{heard} {INTERRUPTED_MARK}")
+
+    @app.post("/talk/stream", dependencies=ctx.authed)
+    async def talk_stream(body: TalkRequest, request: Request):
+        return StreamingResponse(events(request, body.session_id, body.text, body.context, time.monotonic()),
+                                 media_type="text/event-stream", headers=SSE_HEADERS)
+
+    @app.post("/audio/stream", dependencies=ctx.authed)
+    async def audio_stream(body: AudioRequest, request: Request):
+        """/audio's checks and speech to text, then the reply as a stream. The PCM stays in RAM and is wiped."""
+        from .app import MAX_AUDIO_BYTES
+        from .schemas import MAX_UPLOAD_S
+
+        started = time.monotonic()
+        try:
+            pcm = bytearray(base64.b64decode(body.audio_base64, validate=True))
+        except (binascii.Error, ValueError):
+            return JSONResponse({"error": "audio_not_base64"}, status_code=400)
+        try:
+            if not pcm or len(pcm) % 2:
+                return JSONResponse({"error": "audio_not_pcm16"}, status_code=400)
+            if len(pcm) > MAX_AUDIO_BYTES or len(pcm) > MAX_UPLOAD_S * body.sample_rate * 2:
+                return JSONResponse({"error": "audio_too_long"}, status_code=413)
+            give_way = getattr(client, "give_way", None)
+            if give_way is not None:  # he is talking again: the turn in flight gives way while his words are read
+                give_way()
+            try:
+                transcript = await asyncio.wait_for(client.transcribe(pcm, sample_rate=body.sample_rate), settings.talk_timeout_s)
+                problem = ""
+            except (OpenAmikaDown, asyncio.TimeoutError):
+                transcript, problem = "", "openamika_down"
+        finally:
+            pcm[:] = bytes(len(pcm))
+            pcm.clear()
+        stt_ms = round((time.monotonic() - started) * 1000, 1)
+
+        async def no_turn() -> AsyncIterator[bytes]:
+            if problem:
+                log_event(logger, "audio fallback", logging.WARNING, event="talk_fallback", session_id=body.session_id, error_kind="stt")
+                yield encode("error", {"error": problem, "fallback_text": FALLBACK_TEXT})
+            else:
+                yield encode("transcript", {"text": ""})
+                yield encode("done", {"text": DID_NOT_HEAR, "audio_base64": None, "audio_format": "pcm16_24k_mono",
+                                      "avatar_state": "idle", "fallback": True, "error": "stt_empty", "emotion": "",
+                                      "transcript": "", "timing": {"stt_ms": stt_ms}})
+
+        if problem or not transcript.strip():
+            return StreamingResponse(no_turn(), media_type="text/event-stream", headers=SSE_HEADERS)
+        return StreamingResponse(events(request, body.session_id, transcript, body.context, started, transcript, stt_ms),
+                                 media_type="text/event-stream", headers=SSE_HEADERS)
+
+    @app.post("/talk/stop", response_model=StopResponse, dependencies=ctx.authed)
+    async def talk_stop(body: StopRequest) -> StopResponse:
+        interrupt = getattr(client, "interrupt", None)
+        state = interrupt(body.session_id, body.played_ms) if interrupt is not None else "none"
+        if state == "playing":  # her whole reply had gone out and is in the history: cut it to what he heard
+            mark_interrupted(body.session_id, getattr(client, "last_cut", {}).pop(body.session_id, ""))
+        log_event(logger, "talk stop", event="talk_stop", session_id=body.session_id, status=state)
+        return StopResponse(stopped=state != "none", state=state)

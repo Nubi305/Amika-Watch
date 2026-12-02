@@ -112,6 +112,9 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     case wakeFalse = "wake_false"
     /// A read-only tool question ("What's my PC doing?"): the user marks her answer real or invented.
     case mcpRead = "mcp_read"
+    /// Crisis care (D-31, docs/CRISIS.md): the Bridge's guard screens 3 made-up lines; each judgement is timed
+    /// and the guard's VRAM is read from Ollama. Measured on the user's PC; no spec budget.
+    case crisisGuard = "crisis_guard"
     /// Voice at :00 (docs/VOICE.md): her audio start minus the top of the hour, per hour a Watch route was meant to speak.
     case voiceAtHour = "voice_at_hour"
     /// Voice at :00: Companion Mode's battery drain per hour (a Companion Mode battery run).
@@ -158,7 +161,8 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .batteryWatch8h: "Watch after 8 h"
         case .wakeWordTest: "Wake word: 20 tries"
         case .wakeFalse: "Wake word: false wakes"
-        case .mcpRead: "Ask her: What's my PC doing?"
+        case .mcpRead: "Ask her: What's my Mac doing?"
+        case .crisisGuard: "Crisis guard: screening time"
         case .voiceAtHour: "She spoke at :00"
         case .batteryCompanion: "Companion Mode battery"
         case .aliveFrameWatch, .aliveFramePhone: "Alive Amika: frame interval"
@@ -176,7 +180,7 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     /// Where the check is run (where its numbers are taken).
     public var device: LabDevice {
         switch self {
-        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .aliveFramePhone, .aliveCPUPhone,
+        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .crisisGuard, .aliveFramePhone, .aliveCPUPhone,
              .wakeFalseAnalyzer, .wakeFalseSFSpeech, .kokoroSynthesisMs: .phone
         default: .watch
         }
@@ -214,7 +218,9 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .wakeFalseAnalyzer, .wakeFalseSFSpeech:
             "Turn on Always Listening on the iPhone, tap Start comparing and don't say the wake word for an hour (TV or talk nearby is fine). Every snippet is checked by both engines; each wake counts as false."
         case .mcpRead:
-            "Ask her \"What's my PC doing?\" (a read-only tool question). Read her answer, then mark it Real if it matches your PC, Invented if not."
+            "Ask her \"What's my Mac doing?\" (a read-only tool question). Read her answer, then mark it Real if it matches your Mac, Invented if not."
+        case .crisisGuard:
+            "Tap Run to see what screens a turn: the guard model with the phrase list, or the phrase list alone (the model is optional). With the model, the Bridge screens 3 made-up lines, times each and reads the guard's VRAM."
         case .voiceAtHour:
             "Turn on Companion Mode (or the smart alarm) and wear the Watch. Each hour she speaks, the delay from :00 to her voice is recorded."
         case .batteryCompanion:
@@ -224,7 +230,7 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .snippetsPerHourUngated, .snippetsPerHourGated:
             "Turn on Always Listening on the Watch and leave it in a normal room (fan, music, TV) for an hour or more. Both rates come from the same listening: every snippet the energy VAD cut, and those the speech gate let through. Tap Save."
         case .kokoroSynthesisMs:
-            "Download her voice (Settings > Lite Amika), turn the PC off, and talk to her from the Watch 5 times. Each lite answer's Kokoro synthesis on the iPhone is timed."
+            "Download her voice (Settings > Lite Amika), turn the Mac off, and talk to her from the Watch 5 times. Each lite answer's Kokoro synthesis on the iPhone is timed."
         case .speechGateChunkMs, .speechGateCpuMs:
             "Timed on the Watch while Always Listening runs: each 32 ms chunk the speech gate checks, wall clock and the app's CPU time. Tap Save."
         }
@@ -250,7 +256,7 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     /// fetch with no answer). With every try lost the check fails rather than reading "not measured".
     public var failsWhenAllLost: Bool {
         switch self {
-        case .wcRoundTrip, .lookEndToEnd, .digestFetch, .voiceAtHour: true
+        case .wcRoundTrip, .lookEndToEnd, .digestFetch, .crisisGuard, .voiceAtHour: true
         default: false
         }
     }

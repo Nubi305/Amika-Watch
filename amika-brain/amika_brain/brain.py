@@ -1,0 +1,326 @@
+"""Her brain on the Mac: the shared OpenAmika brain protocol (openamika_protocol/brain.py) with her reply format, a
+memory that persists and a real memory wipe.
+
+What this adds to the protocol code it grows from:
+
+- Her words are segments `[register_emotion]"sentence"`. One segment goes out as `surface_done` {mode: "say", reply,
+  tone}; with more, the first goes out as `surface_done` {mode: "say+think"} as soon as it is written (her voice
+  starts on it while the rest is still coming) and the others follow in `deep_done` {speech, segments: [{text, tone}]}.
+  A note the Bridge injects (she speaks first) answers with `deep_done` only, as OpenAmika does.
+- Memory: a turn that was protected, complete and `speech_done` is written to SQLite (memory.py), with the facts his
+  words plainly state; in idle moments the mind may add facts it drew from the exchange. After a restart the newest
+  turns are her history again, and each message gets what she remembers that fits it.
+- `POST /api/build_f/wipe` (the Bridge's Delete All; the gateway serves the same handler) deletes all of it. 409 while
+  she is answering, unless `force` (or it ends within `wait_s`). No backup is kept.
+- `GET /api/build_f/persona/simple`: her persona for the Bridge's Lite summary.
+- Requests from a web page are refused (`guard`): an `Origin` that is not this server's own, or a `Host` that is not
+  this Mac, gets 403. The stand-in's test helpers (`standin_reset`, `/standin/seen`) work only with `testing=True`.
+"""
+from __future__ import annotations
+
+import asyncio
+import collections
+import logging
+import threading
+from typing import Callable, Optional
+
+from aiohttp import web
+
+from openamika_protocol.brain import Brain, Turn
+
+from . import honesty
+from .memory import MemoryStore
+from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, parse_reply, tagged
+
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]", "::1")
+NO_BACKUP = "amika-brain-no-backup"  # the Bridge wants an id; there is no backup folder to delete afterwards
+log = logging.getLogger("amika_brain")
+
+
+class EmptyReply(RuntimeError):
+    """The model wrote nothing that can be spoken."""
+
+
+@web.middleware
+async def guard(request: web.Request, handler):
+    """Only this Mac's own programs: a browser page on another site sends its Origin (403), and a page that reached
+    this port through a DNS trick sends a Host that is not this Mac (403). The Bridge sends no Origin, or the
+    gateway's own on a wipe, as OpenAmika's launcher does."""
+    host = request.host.rsplit(":", 1)[0] if request.host.count(":") == 1 or request.host.startswith("[") else request.host
+    origin = request.headers.get("Origin")
+    if host not in LOCAL_HOSTS or (origin is not None and origin != f"{request.scheme}://{request.host}"):
+        return web.json_response({"ok": False, "error": "Use this Mac's own apps for this."}, status=403)
+    return await handler(request)
+
+
+class _Unkept(list):
+    """Where the stand-in keeps every message for its tests. Her real brain keeps his words only in her memory."""
+
+    def append(self, _item) -> None:  # noqa: D401
+        return None
+
+
+class AmikaBrain(Brain):
+    on_forget: Optional[Callable[[], None]] = None  # Delete All also runs this (his name and city in config.json)
+
+    def __init__(self, mind, store: MemoryStore, persona: Optional[Persona] = None, max_turns: int = 12,
+                 testing: bool = False, learn: bool = True, learn_idle_s: float = 20.0):
+        super().__init__(mind, max_turns)
+        self.store, self.persona, self.testing = store, persona, testing
+        self.learn, self.learn_idle_s = learn and hasattr(mind, "facts"), learn_idle_s
+        self.events = collections.deque(maxlen=200)  # type: ignore[assignment]  # a server that runs for weeks
+        if not testing:
+            self.seen = _Unkept()
+        self._window_first: Optional[Turn] = None  # the oldest turn the model is given (see _history_for)
+        self.epoch = 0  # goes up at every wipe: work started before a wipe must not write after it
+        self.honesty_fired = 0  # times the D-65 rule had to correct a reply (a count; no text is kept)
+        self._to_learn: collections.deque[tuple[str, str]] = collections.deque(maxlen=5)
+        self._learning: Optional[asyncio.Task] = None
+        self._learn_stop = threading.Event()
+        self.app.middlewares.append(guard)
+        self.app.router.add_get("/api/build_f/persona/simple", self._persona_simple)
+        self._restore()
+
+        @self.sio.on("standin_reset")
+        async def standin_reset(sid, _data=None):
+            # The evals' "start a fresh conversation". On his Mac it would be a memory wipe by another name: refused.
+            if not self.testing:
+                return {"ok": False}
+            await self._forget()
+            return {"ok": True}
+
+    # ------------------------------------------------------------------------------------------------ memory
+    def _restore(self) -> None:
+        for stored in self.store.recent_turns(self.max_turns):
+            turn = Turn(stored.turn_id, stored.user_text, reply=stored.reply_text, protected=True, complete=True,
+                        speech_done=True, archived=True)
+            turn.raw, turn.kind = stored.reply_raw, stored.kind  # type: ignore[attr-defined]
+            self.history.append(turn)
+
+    def _archive(self, turn: Turn) -> None:
+        if not (turn.protected and turn.complete and turn.speech_done and turn.reply) or turn.archived:
+            return
+        turn.archived = True
+        kind = getattr(turn, "kind", "talk")
+        try:
+            self.store.add_turn(turn.turn_id, turn.text, turn.reply, getattr(turn, "raw", turn.reply), kind)
+            if kind == "talk":
+                self.store.learn_from(turn.text)
+        except Exception as exc:  # a full disk must not take her voice away: she still answers from this session
+            log.warning("memory write failed: %s", type(exc).__name__)
+            return
+        if kind == "talk" and self.learn:
+            self._to_learn.append((turn.text, turn.reply))
+            self._learn_later()
+
+    def _learn_later(self) -> None:
+        if self._learning is None or self._learning.done():
+            self._learn_stop = threading.Event()
+            self._learning = asyncio.get_running_loop().create_task(self._learn(self.epoch, self._learn_stop))
+
+    async def _learn(self, epoch: int, stop: threading.Event) -> None:
+        """In a quiet moment, ask the mind what the last exchanges say about him. A new message stops it at once (it
+        is asked again after that turn); a wipe drops it."""
+        try:
+            await asyncio.sleep(self.learn_idle_s)
+            while self._to_learn and epoch == self.epoch:
+                user, reply = self._to_learn[0]
+                found = await asyncio.to_thread(self.mind.facts, user, reply, stop)
+                if stop.is_set() or epoch != self.epoch:
+                    return
+                self._to_learn.popleft()
+                self.store.learn_inferred(found)
+        except asyncio.CancelledError:
+            stop.set()
+            raise
+        except Exception as exc:  # the model is busy or gone: her memory keeps what the rules found
+            log.info("fact learning skipped: %s", type(exc).__name__)
+            self._to_learn.clear()
+
+    def _stop_learning(self) -> None:
+        self._learn_stop.set()
+        if self._learning is not None and not self._learning.done():
+            self._learning.cancel()
+        self._learning = None
+
+    def _drop_unprotected(self) -> None:
+        self._stop_learning()  # he is talking: the mind is his
+        super()._drop_unprotected()
+
+    async def _forget(self) -> dict[str, int]:
+        self.epoch += 1
+        self._stop_learning()
+        self._to_learn.clear()
+        self.reset()
+        self._window_first = None
+        self.seen.clear()
+        if self.persona is not None:
+            self.persona.user_name = self.persona.city = ""
+        try:
+            return await asyncio.to_thread(self.store.wipe)
+        finally:
+            if self.on_forget is not None:
+                await asyncio.to_thread(self.on_forget)
+
+    # ------------------------------------------------------------------------------------------------ HTTP
+    async def wipe(self, request: web.Request) -> web.Response:
+        if request.headers.get("X-Build-F-Action") != "wipe-memory":
+            return web.json_response({"ok": False, "error": "forbidden"}, status=403)
+        try:
+            body = await request.json()
+        except ValueError:
+            body = None
+        if not isinstance(body, dict) or body.get("confirmation") != "WIPE":
+            return web.json_response({"ok": False, "error": "confirmation required"}, status=400)
+        wait_s = body.get("wait_s")
+        wait_s = min(20.0, max(0.0, float(wait_s))) if isinstance(wait_s, (int, float)) and not isinstance(wait_s, bool) else 0.0
+        deadline = asyncio.get_running_loop().time() + wait_s
+        while self._answering() and body.get("force") is not True:
+            if asyncio.get_running_loop().time() >= deadline:
+                return web.json_response({"ok": False, "error": "busy", "code": "busy"}, status=409)
+            await asyncio.sleep(0.05)
+        try:
+            deleted = await self._forget()
+        except Exception as exc:
+            log.error("memory wipe failed: %s", type(exc).__name__)
+            return web.json_response({"ok": False, "error": "wipe failed"}, status=500)
+        self.wipes += 1
+        log.info("memory wiped: %s turns, %s facts", deleted.get("turns"), deleted.get("facts"))
+        return web.json_response({"ok": True, "backup_id": NO_BACKUP, "backup_kept": False, "deleted": deleted,
+                                  "memory": self.store.counts(), "usage": {}})
+
+    def _answering(self) -> bool:
+        return any(not task.done() for task in self.tasks.values())
+
+    async def _health(self, _request: web.Request) -> web.Response:
+        return web.json_response({"app": "amika-brain", "component": "brain", "status": "ok",
+                                  "mind": getattr(self.mind, "name", type(self.mind).__name__)})
+
+    async def _seen(self, request: web.Request) -> web.Response:
+        if not self.testing:
+            raise web.HTTPNotFound()
+        return await super()._seen(request)
+
+    async def _persona_simple(self, _request: web.Request) -> web.Response:
+        if self.persona is None:
+            raise web.HTTPNotFound()
+        return web.json_response(self.persona.simple())
+
+    # ------------------------------------------------------------------------------------------------ one turn
+    def _history_for(self, turn: Turn) -> list[tuple[str, str]]:
+        """The turns the model is given. Not a window that slides by one each turn: that would change the beginning of
+        the prompt every time, and a model on a CPU would read the whole conversation again for every reply. The window
+        grows to `max_turns`, then drops its older half at once."""
+        kept = [t for t in self.history if t is not turn and t.protected and t.complete and t.reply]
+        start = next((i for i, t in enumerate(kept) if t is self._window_first), None)
+        kept = kept[start:] if start is not None else kept[-self.max_turns:]
+        if len(kept) > self.max_turns:
+            kept = kept[-max(1, self.max_turns // 2):]
+        self._window_first = kept[0] if kept else None
+        return [((NOTE_LEAD + t.text) if getattr(t, "kind", "talk") == "note" else t.text, getattr(t, "raw", t.reply))
+                for t in kept]
+
+    async def _run(self, sid: str, turn: Turn, context: str, proactive: bool = False) -> None:
+        async def emit(event: str, payload: Optional[dict] = None) -> None:
+            await self.sio.emit(event, {**(payload or {}), "turn_id": turn.turn_id}, to=sid)
+
+        turn.kind = "note" if proactive else "talk"  # type: ignore[attr-defined]
+        said: list[Segment] = []
+        surfaced = False
+
+        async def surface(mode: str) -> None:
+            nonlocal surfaced
+            surfaced = True
+            first = said[0] if said else Segment("", "casual_neutral")
+            await emit("surface_done", {"mode": mode, "reply": first.text, "tone": first.tone,
+                                        "raw": f"mode: {mode}\nreply: {first.text}"})
+
+        try:
+            await emit("begin", {"proactive": proactive})
+            recall = await asyncio.to_thread(self.store.recall, turn.text, self.max_turns)
+            full_context = "\n\n".join(part for part in (context.strip(), recall.block()) if part)
+            text = (NOTE_LEAD + turn.text) if proactive else turn.text
+            # D-65: asked sincerely whether she is an AI, she never denies it. Her reply to that question is held
+            # until it is whole (no first sentence goes out early), and made honest if the model was not.
+            asked = not proactive and honesty.asks(turn.text, [t.text for t in self.history if t is not turn
+                                                               and getattr(t, "kind", "talk") == "talk"])
+            async for fresh, more in self._segments(self._history_for(turn), text, full_context, turn.stop):
+                said += fresh
+                if said and (more or len(said) > 1) and not surfaced and not proactive and not asked:
+                    await surface("say+think")  # her first sentence, while the rest is still being written
+            if turn.stop.is_set():
+                return  # dropped by a newer message: no `end` (PROTOCOL 1.3)
+            if asked:
+                said, fired = honesty.repair(said)
+                if fired:
+                    self.honesty_fired += 1
+                    log.info("honesty rule fired: her reply to 'are you an AI' was replaced by the fixed line")
+            if not said:
+                raise EmptyReply()  # nothing to say aloud: an error for the Bridge, and not a turn she remembers
+            turn.reply = " ".join(segment.text for segment in said)
+            turn.raw = tagged(said)  # type: ignore[attr-defined]
+            if proactive:
+                await emit("deep_done", self._deep(said))
+            else:
+                if not surfaced:  # one sentence, or a reply that was held back whole
+                    await surface("say" if len(said) == 1 else "say+think")
+                if said[1:]:
+                    await emit("deep_done", self._deep(said[1:]))
+            turn.complete = True
+            self._archive(turn)
+            await emit("end")
+        except asyncio.CancelledError:
+            turn.stop.set()
+            raise
+        except Exception as exc:  # the model failed: what her brain does when a provider fails
+            log.warning("turn failed: %s", str(exc)[:200] if type(exc).__name__ == "MindError" else type(exc).__name__)
+            if turn in self.history:
+                self.history.remove(turn)
+            await emit("error", {"message": f"model failed: {type(exc).__name__}"})
+            await emit("end")
+        finally:
+            self.tasks.pop(turn.turn_id, None)
+
+    @staticmethod
+    def _deep(segments: list[Segment]) -> dict:
+        return {"speech": " ".join(s.text for s in segments), "segments": [{"text": s.text, "tone": s.tone} for s in segments],
+                "raw": tagged(segments)}
+
+    async def _segments(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event):
+        """Her reply as (segments, more is coming), each list as soon as it is complete. A mind that can `stream` is
+        read as it writes; any other mind (the stand-in's, a test's) gives its whole reply at once."""
+        if not hasattr(self.mind, "stream"):
+            reply = await asyncio.to_thread(self.mind.reply, history, text, context, stop)
+            yield ([] if stop.is_set() else parse_reply(reply)), False
+            return
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue = asyncio.Queue()
+
+        def read() -> None:
+            reader = SegmentStream()
+            try:
+                for delta in self.mind.stream(history, text, context, stop):
+                    fresh = reader.feed(delta)
+                    if fresh:
+                        loop.call_soon_threadsafe(queue.put_nowait, (fresh, True))
+                loop.call_soon_threadsafe(queue.put_nowait, (reader.finish(), False))
+                loop.call_soon_threadsafe(queue.put_nowait, None)
+            except BaseException as exc:
+                loop.call_soon_threadsafe(queue.put_nowait, exc)
+
+        loop.run_in_executor(None, read)
+        finished = False
+        try:
+            while True:
+                item = await queue.get()
+                if item is None or isinstance(item, BaseException):
+                    finished = True
+                if item is None:
+                    return
+                if isinstance(item, BaseException):
+                    raise item
+                if item[0]:
+                    yield item
+        finally:
+            if not finished:
+                stop.set()  # the turn was dropped while she was still writing: the mind stops too

@@ -1,0 +1,18 @@
+{
+  "audio_base64": "AAAEABIAKQBIAG8AnADOAAQBPQF2Aa0B4gETAjwCXgJ3AoQChgJ6AmACOAICAr0B",
+  "audio_format": "pcm16_24k_mono",
+  "avatar_state": "talking",
+  "care": {
+    "categories": [],
+    "kind": "medical",
+    "notes": [
+      "medical"
+    ],
+    "sources": [],
+    "version": 1
+  },
+  "emotion": "casual_neutral",
+  "error": "",
+  "fallback": false,
+  "text": "Hi, it's Amika (mock Bridge). I heard: What dose of ibuprofen is safe?"
+}

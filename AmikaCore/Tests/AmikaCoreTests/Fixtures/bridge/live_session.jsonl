@@ -1,0 +1,15 @@
+{"format":"pcm_s16le_mono","idle_s":30,"sample_rate":24000,"smart_turn":true,"type":"ready","voice":true}
+{"type":"speech_start"}
+{"text":"I was thinking about","type":"partial"}
+{"probability":0.91,"type":"end_of_turn"}
+{"text":"I was thinking about","turn_id":"20261202-101500-1","type":"transcript"}
+{"type":"still_talking"}
+{"type":"speech_start"}
+{"type":"cancel"}
+{"phase":"thinking","turn_id":"20261202-101500-1","type":"status"}
+{"phase":"speaking","turn_id":"20261202-101500-1","type":"status"}
+{"audio_base64":"SwD8AwoI5QuhDyQTaRZhGQMcRR4gII8hjCITIyMjvCLgIZAg0h6qHCIaQhcSFJ8Q","avatar_state":"happy","duration_ms":500,"emotion":"casual_happy","index":0,"pause_after_ms":300,"sample_rate":24000,"text":"The lake sounds lovely.","turn_id":"20261202-101500-1-0","type":"sentence"}
+{"index":1,"turn_id":"20261202-101500-1-0","type":"sentence_failed"}
+{"type":"stop_audio"}
+{"interrupted":true,"turn_id":"20261202-101500-1","type":"done"}
+{"error":"brain_error","message":"Amika could not answer. Try again.","type":"error"}

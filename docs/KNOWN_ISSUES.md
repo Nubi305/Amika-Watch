@@ -16,9 +16,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   for Windows and Amika's art loaded from your PC are in progress. A CI-built app has no private art (D-009), so until
   then it shows the drawn face.
 - **Your Mac (D-61):** a 15-inch 2019 MacBook Pro cannot run macOS Tahoe, so Xcode 26.3 is the newest Xcode it runs.
-  The apps now build with it (CI uses the same Xcode), but whether it can install them on an iPhone or Watch that
-  runs iOS/watchOS 26.4 or later, or 27, is not measured. Her brain on an Intel Mac runs on the CPU only (Ollama has no
-  GPU support there): reply speed is not measured.
+  The apps build with it (CI uses the same Xcode). Your iPhone is on iOS 26.1 and your Watch on watchOS 26.1 (user,
+  2026-12-02): both are at or below Xcode 26.3's 26.2 SDKs and above the apps' 26.0 minimum, so Xcode 26.3 should
+  install to them; not measured on the devices. If either is updated past what Xcode 26.3 supports (26.4 or later,
+  or 27), that may stop working: not measured, so keep automatic updates off until the apps are installed. Her brain
+  on an Intel Mac runs on the CPU only (Ollama has no GPU support there): reply speed is not measured.
 - **Lock screens:** sender names on the Smart Stack card, the rectangular complication and the iPhone widgets are
   marked privacy-sensitive, so they should be hidden while the device is locked; not measured on a device.
 - **Hourly:** the tap and chime at :00; whether a background refresh at :45 happens with Amika on the watch face;
@@ -137,3 +139,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **No free tool proven to install the Watch app** other than Xcode. AltStore cannot; WatchBridge is untested
   (docs/REUSE.md).
 - **No App Store crash reports** for sideloaded apps (docs/REUSE.md, section 5).
+- **Outlook Disconnect does not revoke at Microsoft:** Microsoft's sign-in service lists no revocation endpoint, so
+  the Bridge deletes its Outlook sign-in and the app tells the user to remove the app in their Microsoft account's
+  app permissions (docs/PHONE_WIRING.md, decision 2).
+- **Talk on the iPhone has no Lite fallback:** with the Mac asleep the Talk button says "Bridge offline - Check Mac is
+  on" instead of answering as Lite Amika (docs/PHONE_WIRING.md).
+- **Public Wi-Fi is told by subnet**, not by network name: a network with your home's address range passes as home.
+  A crash while the app is in the background is not noticed (docs/RESILIENCE.md).

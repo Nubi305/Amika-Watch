@@ -30,6 +30,8 @@ final class PhoneLab {
     private(set) var storedRuns: [LabReport] = []
     private(set) var mcpAnswer: String?
     private(set) var mcpAsking = false
+    private(set) var guardRunning = false
+    private(set) var guardSummary: String?
     /// What the Watch said it runs, with its last Lab result ("watchOS 26.1"); nil until it sent one.
     private(set) var watchOS: String?
     private var marks: [String: [String: TimeInterval]] = [:]
@@ -158,9 +160,25 @@ final class PhoneLab {
         digestRunning = false
     }
 
+    // MARK: - Crisis guard (D-31, docs/CRISIS.md): screening time and VRAM on the PC
+
+    func runCrisisGuard() async {
+        guard !guardRunning else { return }
+        guardRunning = true
+        guardSummary = nil
+        do {
+            let test = try await ports.client().crisisSelftest()
+            guardSummary = test.summary
+            if test.measuresTheGuard { record(test.labResult(at: Date().timeIntervalSince1970)) }
+        } catch {
+            guardSummary = "No answer - check the Bridge in Settings"
+        }
+        guardRunning = false
+    }
+
     // MARK: - MCP read-only question
 
-    static let mcpQuestion = "What's my PC doing?"
+    static let mcpQuestion = "What's my Mac doing?"
 
     func askPC() async {
         guard !mcpAsking else { return }
@@ -304,7 +322,13 @@ struct PhoneLabView: View {
                 Button(lab.digestRunning ? "Fetching..." : "Run digest fetch (5 times)") { Task { await lab.runDigest() } }
                     .disabled(lab.digestRunning)
             }
-            Section("Ask her about your PC") {
+            Section("Crisis guard") {
+                Text(LabCheck.crisisGuard.instruction).font(.footnote)
+                if let summary = lab.guardSummary { Text(summary).font(.footnote) }
+                Button(lab.guardRunning ? "Screening..." : "Run guard selftest") { Task { await lab.runCrisisGuard() } }
+                    .disabled(lab.guardRunning)
+            }
+            Section("Ask her about your Mac") {
                 Text(LabCheck.mcpRead.instruction).font(.footnote)
                 if let answer = lab.mcpAnswer {
                     Text(answer)

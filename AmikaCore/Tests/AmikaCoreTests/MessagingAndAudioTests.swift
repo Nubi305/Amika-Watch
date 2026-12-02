@@ -206,6 +206,16 @@ struct ReplyRelayTests {
         #expect(relay.retransmit(index: 7) == nil)
     }
 
+    @Test func theCrisisCardRidesWithTheTextOfARelayedReply() {
+        var reply = TalkResponse(text: "I'm here.", audioBase64: Data(count: 9_600 * 2 + 100).base64EncodedString())
+        reply.care = CareNotice(categories: [.selfHarm])
+        let voiced = ReplyRelay(reply: reply, id: "t", sessionId: "s", timestamp: 1).messages
+        #expect(voiced.count > 1 && voiced[0].care == reply.care && voiced.dropFirst().allSatisfy { $0.care == nil })
+        reply.audioBase64 = nil
+        let textOnly = ReplyRelay(reply: reply, id: "t", sessionId: "s", timestamp: 1, mode: .lite).messages
+        #expect(textOnly.count == 1 && textOnly[0].care == reply.care)
+    }
+
     @Test func noAudioIsOneTextMessage() {
         var relay = ReplyRelay(reply: TalkResponse(text: "Asleep", fallback: true), id: "t", sessionId: "s", timestamp: 1)
         #expect(relay.messages.count == 1 && relay.messages[0].audioChunk == nil && relay.messages[0].fallback)
@@ -711,6 +721,100 @@ struct SkipWhenDryTests {
     }
 }
 
+/// v1.5 streaming: text that arrives in parts keeps Thinking alive; silence still gives up after 30 s.
+@Suite("A streamed reply is not too slow")
+struct ReplyProgressTests {
+    @Test func partsOfHerTextRestartTheGiveUpClock() {
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.tick, now: 12)
+        #expect(m.state == .thinking(since: 1, slow: true))
+        m.handle(.replyProgress, now: 25)
+        #expect(m.state == .thinking(since: 25, slow: true))  // the label does not flip back
+        m.handle(.tick, now: 40)  // 39 s after the turn, 15 s after her last words
+        #expect(m.state == .thinking(since: 25, slow: true))
+        m.handle(.replyProgress, now: 50)
+        m.handle(.reply(text: "A long answer.", hasAudio: false, fallback: false), now: 70)
+        #expect(m.state == .speaking(text: "A long answer.", fallback: true))
+    }
+
+    @Test func aStreamThatGoesQuietStillGivesUp() {
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.replyProgress, now: 5)
+        m.handle(.tick, now: 34.9)
+        #expect(m.state == .thinking(since: 5, slow: true))
+        m.handle(.tick, now: 35)
+        #expect(m.state == .failed(.tooSlow))
+    }
+
+    @Test func aTurnStoppedBeforeAnythingCameEndsThinkingQuietly() {
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.replyCancelled, now: 3)
+        #expect(m.state == .idle)
+        m.handle(.tick, now: 60)
+        #expect(m.state == .idle)
+        // Only Thinking: a reply that is showing or playing is not cleared by it.
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 61)
+        m.handle(.replyCancelled, now: 62)
+        #expect(m.state == .listening(startedAt: 61))
+        m.handle(.recordingEnded(hadAudio: true), now: 63)
+        m.handle(.reply(text: "Hi", hasAudio: true, fallback: false), now: 64)
+        m.handle(.replyCancelled, now: 65)
+        #expect(m.state == .idle)  // a stopped turn that was already speaking ends too
+    }
+
+    @Test func partOfHerTextThenStopOnTheWatchIsOver() {
+        // Review r2 B1: tapTalk, recordingEnded, replyProgress, stop; the iPhone's closing message must not speak.
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.replyProgress, now: 3)
+        m.handle(.stop, now: 4)
+        #expect(m.state == .idle)
+        m.handle(.replyCancelled, now: 4.5)  // what the Watch fires for a final message with error "interrupted"
+        #expect(m.state == .idle)
+        m.handle(.reply(text: "Hi! It is", hasAudio: false, fallback: false), now: 5)  // even a stray reply: no Speaking
+        #expect(m.state == .idle)
+        m.handle(.tick, now: 60)
+        #expect(m.state == .idle)
+    }
+
+    @Test func partOfHerTextThenAnInterruptedEndIsOverWithoutSpeech() {
+        // Stopped on the iPhone after some text reached the Watch and before any voice.
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.replyProgress, now: 3)
+        #expect(m.state == .thinking(since: 3, slow: false))
+        m.handle(.replyCancelled, now: 4)
+        #expect(m.state == .idle)
+        // And with her voice already playing (Thinking became Speaking with the first audio).
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 10)
+        m.handle(.recordingEnded(hadAudio: true), now: 11)
+        m.handle(.audioPlaying(playsUntil: 14), now: 12)
+        m.handle(.replyCancelled, now: 13)
+        #expect(m.state == .idle && !m.audioStalled(at: 30))
+    }
+
+    @Test func progressOutsideThinkingChangesNothing() {
+        var m = TalkMachine()
+        m.handle(.replyProgress, now: 1)
+        #expect(m.state == .idle)
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 2)
+        m.handle(.replyProgress, now: 3)
+        #expect(m.state == .listening(startedAt: 2))
+        m.handle(.recordingEnded(hadAudio: true), now: 4)
+        m.handle(.audioPlaying(playsUntil: 8), now: 5)
+        m.handle(.replyProgress, now: 6)
+        #expect(m.state == .speaking(text: "", fallback: false))
+    }
+}
+
 /// Re-review N1: her voice playing moves Thinking to Speaking even if the chunk with her text never comes.
 @Suite("Speaking starts with her voice")
 struct SpeakingStartsWithVoiceTests {
@@ -900,6 +1004,18 @@ struct TalkRequestFormatTests {
     @Test func aFormatThisBuildDoesNotKnowIsNotATalkRequest() {
         for name in ["opus_32k", "pcm16_xk_mono", "aac", ""] {
             if case .talkRequest = WCMessage(dictionary: Self.wire(name)) { Issue.record("\(name) was taken as PCM") }
+        }
+    }
+
+    /// Review r4: only the two rates the apps send are known. Any other pcm16_<N>k_mono was taken at its word, and a
+    /// huge N overflowed `k * 1_000` and trapped inside WCMessage(dictionary:) on a message from outside.
+    @Test func onlySixteenAndTwentyFourKilohertzAreKnown() {
+        #expect(AudioFormat.sampleRate(ofFormatName: "pcm16_16k_mono") == 16_000)
+        #expect(AudioFormat.sampleRate(ofFormatName: "pcm16_24k_mono") == 24_000)
+        for name in ["pcm16_8k_mono", "pcm16_48k_mono", "pcm16_1k_mono", "pcm16_016k_mono", "pcm16_+16k_mono", "pcm16_-16k_mono",
+                     "pcm16_9223372036854775k_mono", "pcm16_9223372036854775807k_mono", "PCM16_16K_MONO", "pcm16_16k_mono ", "pcm16_k_mono", "k_mono"] {
+            #expect(AudioFormat.sampleRate(ofFormatName: name) == nil, "\(name)")
+            if case .talkRequest = WCMessage(dictionary: Self.wire(name)) { Issue.record("\(name) was taken as a talk_request") }
         }
     }
 

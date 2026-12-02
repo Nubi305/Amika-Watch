@@ -1,0 +1,417 @@
+// v1.5 streaming on the iPhone (docs/V15_DESIGN.md 1 and 1a): reads the Bridge's stream, hands the Watch its
+// talk_reply messages as they are made (AmikaCore StreamRelay), keeps what Chat shows while she works (status bar,
+// her words so far, queued typed messages), plays her voice sentence by sentence when she answers on the iPhone,
+// and records the iPhone's own Talk turn. The rules live in AmikaCore (StreamRelay.swift), tested on Linux.
+// NOT COMPILED on Linux; judged by the macOS CI. Nothing here has run on a device.
+import AVFoundation
+import Foundation
+import Observation
+import AmikaCore
+
+/// Her voice on the iPhone for a streamed turn: each sentence plays when the one before it has finished.
+@MainActor
+final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
+    /// One sentence: her voice from the Bridge, or (when her voice failed for it) its text for the system voice.
+    private enum Sentence {
+        case voice(Data)
+        case words(String)
+    }
+
+    private var waiting: [Sentence] = []
+    private var player: AVAudioPlayer?
+    private let speech = AVSpeechSynthesizer()
+    private var reading = false
+    /// Settings: how fast the system voice reads a sentence that came without her voice.
+    var speed = VoiceSpeed.normal
+
+    override init() {
+        super.init()
+        speech.delegate = self
+    }
+
+    private var paused = false
+    private var finishedSeconds: TimeInterval = 0
+    private var idleWaiters: [CheckedContinuation<Void, Never>] = []
+
+    var isSpeaking: Bool { player != nil || reading || !waiting.isEmpty }
+    var isPaused: Bool { paused }
+
+    /// How much of this turn's voice has played, for Stop (the Bridge works out her last words from it).
+    var playedMs: Int {
+        Int(((player?.currentTime ?? 0) + finishedSeconds) * 1000)
+    }
+
+    func begin() {
+        stop()
+        finishedSeconds = 0
+        // Always Listening's session is left as it is (its mic keeps running), as PhoneTalkVoice does.
+        if PhoneListening.shared.isListening { return }
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .mixWithOthers])
+        try? session.setActive(true)
+    }
+
+    /// A sentence that came without her voice (spec 4.6, never silent): the system voice reads it in its turn.
+    func enqueue(text: String) {
+        guard !text.isEmpty else { return }
+        waiting.append(.words(text))
+        PhoneListening.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax, source: .reply)
+        playNext()
+    }
+
+    func enqueue(_ pcm: Data) {
+        waiting.append(.voice(pcm))
+        // Her voice from this speaker must not wake her through the iPhone's own wake mic (as PhoneTalkVoice does).
+        PhoneListening.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax, source: .reply)
+        playNext()
+    }
+
+    func pause() {
+        guard isSpeaking else { return }
+        paused = true
+        player?.pause()
+        if reading { speech.pauseSpeaking(at: .immediate) }
+    }
+
+    func resume() {
+        guard paused else { return }
+        paused = false
+        if reading {
+            if !speech.continueSpeaking() { sentenceEnded() }
+        } else if let player {
+            if !player.play() { sentenceEnded() }
+        } else {
+            playNext()
+        }
+    }
+
+    func stop() {
+        waiting.removeAll()
+        player?.stop()
+        player = nil
+        if reading {
+            reading = false
+            speech.stopSpeaking(at: .immediate)
+        }
+        paused = false
+        releaseWaiters()
+    }
+
+    /// Returns when she has said everything queued (or was stopped).
+    func untilIdle() async {
+        guard isSpeaking else { return }
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in idleWaiters.append(c) }
+    }
+
+    private func playNext() {
+        guard player == nil, !reading, !paused else { return }
+        while !waiting.isEmpty {
+            switch waiting.removeFirst() {
+            case .voice(let pcm):
+                guard let next = try? AVAudioPlayer(data: WAV.wrap(pcm: pcm)) else { continue }
+                next.delegate = self
+                if next.play() {
+                    player = next
+                    return
+                }
+            case .words(let text):
+                let utterance = AVSpeechUtterance(string: text)
+                utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+                utterance.rate = speed.speechRate
+                reading = true
+                speech.speak(utterance)
+                return
+            }
+        }
+        releaseWaiters()
+    }
+
+    private func sentenceEnded() {
+        finishedSeconds += player?.duration ?? 0
+        player = nil
+        reading = false
+        playNext()
+    }
+
+    private func releaseWaiters() {
+        PhoneListening.shared.ownVoice(until: nil, source: .reply)  // nothing left to say (or stopped)
+        let waiters = idleWaiters
+        idleWaiters = []
+        for waiter in waiters { waiter.resume() }
+    }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        Task { @MainActor in self.sentenceEnded() }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in
+            if self.reading { self.sentenceEnded() }
+        }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        Task { @MainActor in
+            if self.reading { self.sentenceEnded() }  // not after stop(): `reading` is already false then
+        }
+    }
+}
+
+/// One streamed turn at a time, and what Chat shows about it.
+@MainActor
+@Observable
+final class StreamingRelay {
+    /// What she is doing and how many typed messages wait (ChatStatusBar).
+    private(set) var status = ChatStatus()
+    /// Her words so far in the running turn; Chat draws them with a cursor until the turn ends.
+    private(set) var draft = StreamingText()
+    private(set) var queue = ChatQueue()
+    private(set) var interruption = TalkInterruption()
+    /// The iPhone's Talk button is recording.
+    private(set) var recording = false
+    /// "Mic not allowed - type instead" and the like, under the composer.
+    private(set) var note: String?
+    /// The composer's text field.
+    var input = ""
+
+    @ObservationIgnored private let voice = PhoneStreamVoice()
+    @ObservationIgnored private let capture = PhoneWakeCapture()
+    @ObservationIgnored private var current: (id: String, sessionId: String)?
+    @ObservationIgnored private var stopped = false
+    /// The running (or last) turn's relay, kept for the Watch's `chunk_missing`.
+    @ObservationIgnored private var relayed: StreamRelay?
+    /// After Stop the Bridge ends the stream itself; if it has not by then, the turn is closed here.
+    @ObservationIgnored private var stopDeadline = Date.distantFuture
+    static let stopGrace: TimeInterval = 2
+    /// Ends the running turn's event stream from outside (the Stop grace ran out; keep-alive lines are not events).
+    @ObservationIgnored private var endStream: (() -> Void)?
+    @ObservationIgnored private var turnSerial = 0
+    /// The last turn the Watch plays, kept after its stream ended: the Watch may still be playing her voice, and its
+    /// Stop must still reach the Bridge (POST /talk/stop cuts her line in the history to what he heard).
+    @ObservationIgnored private var watchTurn: (id: String, sessionId: String, playsUntil: Date)?
+    /// Added to the length of her voice: the Watch starts playing a little after the first chunk went out.
+    static let watchPlaybackSlack: TimeInterval = 10
+    @ObservationIgnored private var recordingDone: CheckedContinuation<Data?, Never>?
+    @ObservationIgnored private var observer: NSObjectProtocol?
+
+    init() {
+        observer = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
+                                                          queue: nil) { @Sendable [weak self] note in
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            guard raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began else { return }
+            Task { @MainActor in self?.audioInterrupted() }
+        }
+    }
+
+    var isBusy: Bool { current != nil }
+    /// The session of the running turn, for POST /talk/stop.
+    var currentSessionId: String? { current?.sessionId }
+    var currentId: String? { current?.id }
+    /// The running turn came from the Watch (its Stop on the iPhone must also reach the Watch).
+    @ObservationIgnored private(set) var currentFromWatch = false
+    var playedMs: Int? { voice.isSpeaking ? voice.playedMs : nil }
+
+    // MARK: - one turn
+
+    /// Reads one streamed turn to its end. `toWatch` gets every talk_reply message in order; `speakHere` plays her
+    /// voice on the iPhone; `divert` sees what speech to text heard and may take the turn away (a spoken Look).
+    /// The relay it returns says how the turn ended and whether anything went out.
+    func run(_ events: AsyncThrowingStream<StreamEvent, Error>, id: String, sessionId: String, speakHere: Bool,
+             spokenOnPhone: Bool = false, fromWatch: Bool = false, speed: VoiceSpeed = .normal, userText: String? = nil,
+             crisisCard: Bool = true, divert: ((String) -> Bool)? = nil,
+             toWatch: (TalkReplyChunk) -> Void) async -> (relay: StreamRelay, diverted: Bool) {
+        var relay = StreamRelay(id: id, sessionId: sessionId)
+        relay.spokenOnPhone = spokenOnPhone
+        relay.userText = userText      // crisis care (D-60): the phrase backstop's words when the Bridge's verdict
+        relay.crisisCard = crisisCard  // never comes (Stop, a broken stream); off in Settings, they are not read
+        relayed = nil
+        defer { relayed = relay }
+        current = (id, sessionId)
+        currentFromWatch = fromWatch
+        voice.speed = speed
+        stopped = false
+        note = nil
+        draft.reset()
+        status.phase = .thinking
+        if speakHere { voice.begin() }
+        var diverted = false
+        // The events pass through a second stream that Stop can end: the Bridge's stream may stay open and silent.
+        let (feed, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
+        let pump = Task {
+            do {
+                for try await event in events { input.yield(event) }
+                input.finish()
+            } catch {
+                input.finish(throwing: error)
+            }
+        }
+        turnSerial += 1
+        endStream = {
+            input.finish()
+            pump.cancel()  // closing the Bridge's stream counts as Stop there
+        }
+        defer {
+            pump.cancel()
+            endStream = nil
+        }
+        do {
+            for try await event in feed {
+                if stopped {
+                    // Stopped: nothing more of this reply is shown or sent. Only the Bridge's end of the turn counts
+                    // (it carries what he had heard); if that does not come in time the turn is closed below.
+                    if Date() > stopDeadline { break }
+                    switch event {
+                    case .done, .error: break
+                    default: continue
+                    }
+                }
+                let chunks = relay.consume(event, now: Date().timeIntervalSince1970)  // a transcript is kept first
+                if case .transcript(let heard) = event, divert?(heard) == true {
+                    diverted = true
+                    break
+                }
+                for chunk in chunks { toWatch(chunk) }
+                if !chunks.isEmpty { relayed = relay }
+                if speakHere, !stopped, case .sentence(let sentence) = event {
+                    // Her voice, or the system voice for a sentence whose voice failed (review r2 N3): never silent.
+                    if let audio = sentence.audio { voice.enqueue(audio) } else { voice.enqueue(text: sentence.text) }
+                }
+                status.phase = relay.phase
+                if case .text = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }
+                if case .sentence = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }
+            }
+        } catch {
+            // A broken stream: StreamRelay.streamBroke below closes the turn for the Watch.
+        }
+        if !diverted {
+            let now = Date().timeIntervalSince1970
+            let closing = stopped ? relay.stoppedHere(now: now) : relay.streamBroke(now: now)
+            for chunk in closing { toWatch(chunk) }
+        }
+        if speakHere, voice.isSpeaking, !stopped {
+            status.phase = .speaking
+            await voice.untilIdle()  // a queued message never cuts her off; Stop does
+        }
+        draft.reset()
+        status.phase = .idle
+        current = nil
+        watchTurn = nil
+        currentFromWatch = false
+        if fromWatch, !speakHere, !stopped, !diverted, relay.audioChunksSent > 0 {
+            watchTurn = (id, sessionId, Date().addingTimeInterval(relay.spokenSeconds + Self.watchPlaybackSlack))
+        }
+        return (relay, diverted)
+    }
+
+    /// Stop: her voice here ends now. The caller also tells the Bridge (POST /talk/stop), which ends the stream.
+    /// The Watch lost a chunk of her voice in a streamed turn: the message to send again, once per index.
+    func retransmit(id: String, index: Int) -> TalkReplyChunk? {
+        guard relayed?.id == id else { return nil }
+        return relayed?.retransmit(index: index)
+    }
+
+    /// A Stop from the Watch for a turn whose stream already ended: the session to tell the Bridge about, once.
+    func finishedWatchTurn(_ id: String) -> String? {
+        guard let turn = watchTurn, turn.id == id else { return nil }
+        watchTurn = nil
+        return Date() <= turn.playsUntil ? turn.sessionId : nil
+    }
+
+    func markStopped() {
+        stopped = true
+        stopDeadline = Date().addingTimeInterval(Self.stopGrace)
+        let turn = turnSerial
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(Self.stopGrace))
+            guard let self, self.turnSerial == turn, self.stopped else { return }
+            self.endStream?()  // the Bridge did not end the turn in time: it is closed here
+        }
+        voice.stop()
+        interruption.dismiss()
+    }
+
+    // MARK: - typed messages while she is busy
+
+    /// False when the queue is full or the text is empty (the field keeps the text).
+    func enqueue(_ text: String) -> Bool {
+        let added = queue.add(text, id: UUID().uuidString)
+        status.queued = queue.count
+        if !added, queue.isFull { note = "\(ChatQueue.limit) messages are waiting - wait for Amika or cancel one" }
+        return added
+    }
+
+    func takeNext() -> QueuedMessage? {
+        let next = queue.next()
+        status.queued = queue.count
+        return next
+    }
+
+    func cancelQueued(_ id: String) {
+        queue.cancel(id)
+        status.queued = queue.count
+    }
+
+    /// Send Now: the message goes to the front; the caller stops her turn so it is sent next.
+    func sendNow(_ id: String) {
+        queue.moveToFront(id)
+    }
+
+    func clearQueue() {
+        queue.removeAll()
+        status.queued = 0
+    }
+
+    // MARK: - the iPhone's Talk button
+
+    /// Records one spoken turn (it ends when he stops talking). nil: nothing heard, cancelled, or no microphone.
+    func record() async -> Data? {
+        guard !recording else { return nil }
+        guard await AVAudioApplication.requestRecordPermission() else {
+            note = TalkFailure.micDenied.message
+            return nil
+        }
+        note = nil
+        capture.onRequest = { [weak self] data in Task { @MainActor in self?.recorded(data) } }
+        do {
+            try capture.start(.request)
+        } catch {
+            capture.stop()
+            note = "Microphone not available"
+            return nil
+        }
+        recording = true
+        return await withCheckedContinuation { (c: CheckedContinuation<Data?, Never>) in recordingDone = c }
+    }
+
+    /// A second tap on Talk while recording: forget this recording.
+    func cancelRecording() {
+        guard recording else { return }
+        recorded(nil)
+        note = nil  // he cancelled it himself: no "didn't hear you"
+    }
+
+    private func recorded(_ data: Data?) {
+        guard recording else { return }
+        capture.stop()
+        recording = false
+        if data == nil, !interruption.isInterrupted { note = TalkFailure.didNotHear.message }
+        recordingDone?.resume(returning: data)
+        recordingDone = nil
+    }
+
+    // MARK: - calls, Siri, timers (spec 16.4, 22.4)
+
+    private func audioInterrupted() {
+        guard interruption.began(speaking: voice.isSpeaking, recording: recording) else { return }
+        voice.pause()
+        if recording { recorded(nil) }
+    }
+
+    /// The banner's Resume: her voice goes on where it paused. A cut recording is not resumed (he taps Talk again).
+    func resumeAfterInterruption() {
+        if interruption.resume() == .speaking {
+            try? AVAudioSession.sharedInstance().setActive(true)
+            voice.resume()
+        }
+    }
+}

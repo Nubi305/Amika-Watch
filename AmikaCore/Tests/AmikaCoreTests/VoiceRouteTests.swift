@@ -371,6 +371,110 @@ struct TalkVoiceTests {
         }
     }
 
+    @Test func stopOnTheWatchCutsOnlyItsOwnTurnOnTheIPhone() {
+        var q = PhoneReplyQueue<String>()
+        let startsIdle = q.add("one", turnId: "a")          // idle: start saying
+        let first = q.next()
+        #expect(startsIdle && first == "one" && q.speakingTurn == "a")
+        let queued = [q.add("two", turnId: "b"), q.add("two more", turnId: "b"), q.add("three", turnId: "c")]
+        #expect(queued == [false, false, false])             // they wait their turn
+        // A late Stop for an old turn (not being said, nothing waiting): nothing is cut, nothing dropped.
+        let cutOld = q.stop(turnId: "old")
+        #expect(!cutOld && q.waiting.count == 3)
+        // Stop for a waiting turn: its replies go, the one being said goes on.
+        let cutWaiting = q.stop(turnId: "b")
+        #expect(!cutWaiting && q.waiting.map(\.turnId) == ["c"] && q.speakingTurn == "a")
+        // Stop for the turn being said: cut her voice; the next turn's reply is still said.
+        let cutSpeaking = q.stop(turnId: "a")
+        let third = q.next()
+        #expect(cutSpeaking && third == "three" && q.speakingTurn == "c")
+        // A Stop for "a" arriving late, while "c" is said: "c" is not cut.
+        let cutLate = q.stop(turnId: "a")
+        let none = q.next()
+        #expect(!cutLate && none == nil && q.speakingTurn == nil)
+        let idleAgain = q.add("four", turnId: "d")
+        #expect(idleAgain)
+    }
+
+    @Test func onlyOneLoopSaysTheRepliesEvenBeforeItTookTheFirst() {
+        var q = PhoneReplyQueue<String>()
+        let first = q.add("one", turnId: "a")
+        let second = q.add("two", turnId: "b")   // before the loop's first next(): no second loop
+        #expect(first && !second && q.started)
+        // Stop empties the queue before the loop ran: the loop finds nothing and the next add starts a new one.
+        _ = q.stop(turnId: "a")
+        _ = q.stop(turnId: "b")
+        let none = q.next()
+        #expect(none == nil && !q.started)
+        let again = q.add("three", turnId: "c")
+        #expect(again)
+    }
+
+    @Test func aPlaybackNumberIsReadFromTheObjectWhileItLives() {
+        final class Thing {}
+        let numbers = PlaybackNumbers()
+        let old = Thing(), new = Thing()
+        numbers.set(1, for: old)
+        #expect(numbers.number(for: old) == 1 && numbers.number(for: new) == nil)
+        numbers.reset()                 // the next playback begins
+        numbers.set(2, for: new)
+        #expect(numbers.number(for: old) == nil && numbers.number(for: new) == 2)
+    }
+
+    @Test func theIPhonesVoiceStillFeedsHerMouth() throws {
+        // Source scan (like DeleteAllTests): PhoneVoice must start the lip-sync before the player plays and stop it
+        // when play() fails and when the playback ends. A rewrite of this file once dropped all three.
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let file = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhoneAlwaysListening.swift"), encoding: .utf8)
+        let start = try #require(file.range(of: "final class PhoneVoice"))
+        let end = try #require(file.range(of: "final class PhoneListening"))
+        let voice = String(file[start.lowerBound..<end.lowerBound])
+        let mouth = try #require(voice.range(of: "Self.startMouth(audio, player: p)"))
+        let play = try #require(voice.range(of: "if p.play() { return }"))
+        #expect(mouth.lowerBound < play.lowerBound)
+        let afterPlay = voice[play.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+        #expect(afterPlay.hasPrefix("VoiceMouth.shared.stop()"))
+        let finish = try #require(voice.range(of: "private func finish(_ number: Int?) {"))
+        let body = voice[finish.upperBound...].prefix(300)
+        let guardAt = try #require(body.range(of: "generation.ends(number)"))
+        let stopAt = try #require(body.range(of: "VoiceMouth.shared.stop()"))
+        #expect(guardAt.lowerBound < stopAt.lowerBound)
+        #expect(voice.contains("static func startMouth(_ pcm: Data, player: AVAudioPlayer)") && voice.contains("mouth.append(pcm)"))
+    }
+
+    @Test func aLongReplyOnTheIPhoneKeepsTheWakeMicDeaf() {
+        // Each report covers `cap` seconds; reporting again every renewEvery leaves no gap, with half a cap spare.
+        let cap = AlwaysListeningPolicy().ownVoiceMax
+        let every = PhoneReplyQueue<String>.renewEvery(cap: cap)
+        #expect(every > 0 && every <= cap / 2)
+        var m = ListeningMachine()
+        var t: TimeInterval = 1000
+        _ = m.handle(.ownVoice(until: t + cap, source: .reply), now: t)
+        for _ in 0..<5 {  // a 150 s reply
+            #expect(m.isDeaf(at: t + every))
+            t += every
+            _ = m.handle(.ownVoice(until: t + cap, source: .reply), now: t)
+        }
+        #expect(t - 1000 > cap && m.isDeaf(at: t + 1))
+        _ = m.handle(.ownVoiceEnded(source: .reply), now: t + 1)
+        #expect(!m.isDeaf(at: t + 1 + m.policy.ownVoiceTail + 0.1))
+    }
+
+    @Test func aLateFinishedCallbackDoesNotEndTheNextPlayback() {
+        var g = PlaybackGeneration()
+        let first = g.begin()
+        let second = g.begin()                 // stopped and a new one started before the first's callback landed
+        let oldEnds = g.ends(first)            // the old callback: ignored
+        let currentEnds = g.ends(second)       // the current one ends it
+        let endsTwice = g.ends(second)         // only once (didFinish and didCancel both arriving)
+        #expect(!oldEnds && currentEnds && !endsTwice)
+        let third = g.begin()
+        let staleEnds = g.ends(second)
+        let thirdEnds = g.ends(third)
+        #expect(!staleEnds && thirdEnds)
+    }
+
     @Test func aWatchOnItsChargerMakesTheIPhoneTheSpeaker() {
         let now = at(2026, 12, 1, 12, 0)
         let charging = WatchStateReport(id: "r", timestamp: now.timeIntervalSince1970 - 60, charging: true, batteryLevel: 0.5)

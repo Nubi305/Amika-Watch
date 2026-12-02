@@ -1,0 +1,103 @@
+"""Download the crisis guard model (D-31, docs/CRISIS.md) at its pinned revision, check its SHA-256, and set it up
+for Ollama as `amika-guard`.
+
+    python tools/get_guard_model.py                 # download to ./models, verify, write models/Modelfile.amika-guard
+    python tools/get_guard_model.py --verify FILE   # only check a file you already have
+    ollama create amika-guard -f models/Modelfile.amika-guard
+
+The pin (repo, revision, file, size, sha256) is bridge/crisis.py GUARD_MODEL_PIN. A file that doesn't match is
+deleted and the script exits 1; nothing is ever loaded unverified. Granite Guardian 4.1 8B is Apache-2.0 (IBM), free.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import sys
+from pathlib import Path
+from typing import Callable, Iterable, Optional
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from bridge.crisis import DEFAULT_GUARD_MODEL, GUARD_MODEL_PIN  # noqa: E402
+
+CHUNK = 1 << 20
+
+
+def download_url(pin: dict = GUARD_MODEL_PIN) -> str:
+    return f"https://huggingface.co/{pin['repo']}/resolve/{pin['revision']}/{pin['file']}"
+
+
+def sha256_of(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(CHUNK), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def verify(path: Path, pin: dict = GUARD_MODEL_PIN) -> Optional[str]:
+    """None when the file is the pinned one, else what is wrong."""
+    if not path.is_file():
+        return f"{path} does not exist"
+    size = path.stat().st_size
+    if size != pin["size"]:
+        return f"size {size} != pinned {pin['size']}"
+    actual = sha256_of(path)
+    if actual != pin["sha256"]:
+        return f"sha256 {actual} != pinned {pin['sha256']}"
+    return None
+
+
+def modelfile(gguf: Path) -> str:
+    """The Bridge sends raw prompts (the model card's format, built in bridge/crisis.py), so no TEMPLATE is needed.
+    Temperature 0: the score is read from log-probabilities, the sampled token doesn't matter."""
+    return (f"# Crisis guard for Amika (D-31): {GUARD_MODEL_PIN['repo']}@{GUARD_MODEL_PIN['revision']}\n"
+            f"# sha256 {GUARD_MODEL_PIN['sha256']}\n"
+            f"FROM {gguf.resolve()}\n"
+            "PARAMETER temperature 0\n"
+            "PARAMETER num_ctx 4096\n")
+
+
+def fetch(url: str, dest: Path, chunks: Callable[[str], Iterable[bytes]]) -> None:
+    part = dest.with_suffix(dest.suffix + ".part")
+    with part.open("wb") as f:
+        for block in chunks(url):
+            f.write(block)
+    part.replace(dest)
+
+
+def _http_chunks(url: str) -> Iterable[bytes]:
+    import httpx
+
+    with httpx.stream("GET", url, follow_redirects=True, timeout=60.0) as r:
+        r.raise_for_status()
+        yield from r.iter_bytes(CHUNK)
+
+
+def main(argv: Optional[list[str]] = None, chunks: Callable[[str], Iterable[bytes]] = _http_chunks,
+         pin: dict = GUARD_MODEL_PIN) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--dir", type=Path, default=Path("models"))
+    ap.add_argument("--verify", type=Path, help="only verify this file")
+    args = ap.parse_args(argv)
+    if args.verify:
+        problem = verify(args.verify, pin)
+        print(problem or f"OK: {args.verify} is {pin['repo']}@{pin['revision']}")
+        return 1 if problem else 0
+    args.dir.mkdir(parents=True, exist_ok=True)
+    dest = args.dir / pin["file"]
+    if verify(dest, pin) is not None:
+        print(f"Downloading {download_url(pin)} ({pin['size'] / 1e9:.1f} GB)")
+        fetch(download_url(pin), dest, chunks)
+    problem = verify(dest, pin)
+    if problem:
+        dest.unlink(missing_ok=True)
+        print(f"REFUSED: {problem}. The file was deleted.")
+        return 1
+    mf = args.dir / f"Modelfile.{DEFAULT_GUARD_MODEL}"
+    mf.write_text(modelfile(dest), encoding="utf-8")
+    print(f"OK: verified {dest}\nNext: ollama create {DEFAULT_GUARD_MODEL} -f {mf}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -15,12 +15,14 @@ from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
-from . import __version__, request_scope
+from . import __version__, medical, request_scope
 from .auth import AuthFailure, AuthGuard
 from .config import Settings
 from .features import FEATURES, AppContext
 from .storage import Storage
 from .logging_setup import hash_ip, log_event, setup_logging
+from .openamika_watch import probe_status
+from .reply_rules import with_english_note
 from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, OpenAmikaClient, OpenAmikaDown, build_context_line, make_openamika
 from .schemas import (AudioRequest, AudioResponse, DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
                       TalkRequest, TalkResponse, MAX_UPLOAD_S)
@@ -94,35 +96,62 @@ def create_app(
 
     @app.get("/health", response_model=HealthResponse)
     async def health() -> HealthResponse:
-        try:
-            brain = await asyncio.wait_for(openamika.health(), 3)
-        except Exception:
-            brain = "down"
+        brain = await probe_status(ctx)  # a probe now; bridge/openamika_watch.py records it (spec 17.3)
         feed = ctx.state.get("digest_feed")  # bridge/messages.py; mock mode reports nothing, so "not_connected"
         mail = feed.health_status() if feed is not None else {}
+        watch, version = ctx.state.get("openamika_watch"), ctx.state.get("version_check")
+        pin = version.summary() if version is not None else {}
         return HealthResponse(status="ok", openamika=brain, gmail=mail.get("gmail", "not_connected"),
                               outlook=mail.get("outlook", "not_connected"), server_time=now().isoformat(timespec="seconds"),
-                              version=__version__)
+                              version=__version__,
+                              openamika_down_since=watch.summary()["openamika_down_since"] if watch is not None else None,
+                              openamika_version=pin.get("openamika_version"), openamika_pinned=pin.get("openamika_pinned"))
+
+    def unknown_user(user_id: str) -> JSONResponse | None:
+        """Spec 24.1, 4.x: one user per Bridge (BRIDGE_USER_ID), so every device shares one OpenAmika memory. "main" is
+        the apps' default and means that user; any other id is refused rather than mixed into that user's memory."""
+        if user_id in ("main", settings.user_id):
+            return None
+        log_event(logger, "request for another user refused", logging.WARNING, event="unknown_user", error_kind="unknown_user")
+        return JSONResponse({"error": "unknown_user"}, status_code=403)
 
     @app.post("/talk", response_model=TalkResponse, dependencies=authed)
     async def talk(body: TalkRequest):
+        if (refused := unknown_user(body.user_id)) is not None:
+            return refused
         # Health Context is opt-in (spec 2.7); a feature module flips ctx.state["health_opt_in"].
         context = body.context
         for enrich in ctx.state.get("talk_context_hooks", ()):  # e.g. bridge/health_context.py: the latest health values
             context = enrich(context)
+        medical_question = medical.is_medical(body.text)  # the one place a turn is called medical (spec 18.2)
         # bridge/day_context.py: next events, weather, home. Cached values only: a slow service never holds a turn.
         extra = [part for hook in ctx.state.get("context_line_hooks", ()) for part in hook(context)]
-        context_line = build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")), extra=extra)
+        context_line = build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")), extra=extra,
+                                          medical_question=medical_question)
+        # Crisis care (D-31, bridge/crisis.py): the guard reads the user's words while OpenAmika answers; it never
+        # changes her reply, and waits at most CRISIS_WAIT_MS for it once the reply is here.
+        crisis = ctx.state.get("crisis_screen")
+        screening = crisis.start(body.text, medical=medical_question) if crisis is not None else None
         try:
-            # What is left of TALK_TIMEOUT_S since the request arrived (on /audio, speech to text came out of it).
-            answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id),
-                                            request_scope.remaining(settings.talk_timeout_s))
-            ctx.state["avatar"] = (getattr(answer, "avatar_state", "talking"), now())  # GET /avatar-state (bridge/avatar.py)
-            return answer
-        except asyncio.TimeoutError:
-            reply, kind = TalkResponse(text=THINKING_TEXT, avatar_state="thinking", fallback=True, error="openamika_timeout"), "timeout"
-        except OpenAmikaDown:
-            reply, kind = TalkResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down"), "down"
+            try:
+                # What is left of TALK_TIMEOUT_S since the request arrived (on /audio, speech to text came out of it).
+                answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id),
+                                                request_scope.remaining(settings.talk_timeout_s))
+                ctx.state["avatar"] = (getattr(answer, "avatar_state", "talking"), now())  # GET /avatar-state (bridge/avatar.py)
+                if isinstance(answer, TalkResponse) and not answer.fallback:  # spec 16.4-h (bridge/reply_rules.py)
+                    answer = answer.model_copy(update={"text": with_english_note(answer.text)})
+                if screening is not None:
+                    answer.care = await screening.finish()
+                return answer
+            except asyncio.TimeoutError:
+                reply, kind = TalkResponse(text=THINKING_TEXT, avatar_state="thinking", fallback=True, error="openamika_timeout"), "timeout"
+            except OpenAmikaDown:
+                reply, kind = TalkResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down"), "down"
+            if screening is not None:  # her brain is down, but the user's words are still screened
+                reply.care = await screening.finish()
+        finally:
+            if screening is not None:
+                screening.cancel()
         ctx.state["avatar"] = (reply.avatar_state, now())
         log_event(logger, "talk fallback", logging.WARNING, event="talk_fallback", session_id=body.session_id, error_kind=kind)
         return JSONResponse({**reply.model_dump(), "fallbackText": reply.text}, status_code=503)
@@ -183,6 +212,10 @@ def create_app(
     @app.post("/look", response_model=LookResponse, dependencies=authed)
     async def look(body: LookRequest):
         stamp = now().isoformat(timespec="seconds")
+        if (refused := unknown_user(body.user_id)) is not None:
+            return refused
+        if body.mode != "single":  # spec 24.1: Desk Mode is v2
+            return JSONResponse(LookResponse(description="", timestamp=stamp, photo_taken=False, error="not_in_v1").model_dump(), status_code=400)
         if not body.photo_base64:
             # The Phone owns the camera (spec 4.2): the Bridge cannot take a photo, it only describes one.
             return JSONResponse(LookResponse(description="", timestamp=stamp, photo_taken=False, error="photo_required").model_dump(), status_code=400)

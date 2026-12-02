@@ -19,19 +19,19 @@ reply audio -> the speech gateway's ASR again -> compared with the reply text
 
 All models are free and local (rule R-001): faster-whisper base.en (MIT), Qwen2.5-0.5B-Instruct (Apache-2.0),
 Kokoro-82M (Apache-2.0). Weights come from Hugging Face, pinned by commit and every file by SHA-256 in
-`testkit/openamika_standin/models.py` (the hashes match Hugging Face's own LFS records; a changed file stops the
+`amika-brain/openamika_protocol/models.py` (the hashes match Hugging Face's own LFS records; a changed file stops the
 stand-in before it is loaded, and a cached, unchanged model is used without asking Hugging Face at all). Python
 packages are pinned in `testkit/requirements.txt`. Everything runs on CPU.
 
 | Piece | Where |
 |---|---|
-| OpenAmika stand-in (brain :5202, gateway :53000, voice :8002, vision :8014) | `testkit/openamika_standin/` |
+| OpenAmika stand-in (brain :5202, gateway :53000, voice :8002, vision :8014) | `testkit/openamika_standin/` (start, lines, judge); its protocol code and models are shared with amika-brain: `amika-brain/openamika_protocol/` |
 | Harness (start stand-in + Bridge, brain "cable", WER, scorecard) | `testkit/talkloop.py` |
 | The conversation tests (skipped unless `TALK_LOOP` is set) | `amika-watch-bridge/tests/test_talk_loop_live.py` |
 | Stand-in protocol tests with stub models (normal suite) | `amika-watch-bridge/tests/test_talk_loop_standin.py` |
 | Swift: AmikaCore's real `BridgeClient` + `URLSessionTransport` against the running Bridge | `testkit/TalkLoopSwift/` |
 | Conversation-quality evals (DeepEval, local judge) | `testkit/evals/` |
-| CI jobs | `.github/workflows/talkloop.yml`: `talk-loop` and `talk-evals` (Ubuntu only, their own workflow) |
+| CI jobs | `.github/workflows/talkloop.yml`: `talk-loop`, `talk-evals` and `day-in-life` (Ubuntu only, their own workflow) |
 
 ## The checks
 
@@ -47,8 +47,15 @@ packages are pinned in `testkit/requirements.txt`. Everything runs on CPU.
 - **(c) timing:** every turn's Server-Timing has stt, brain and tts; the mean of each and the whole turn are in the
   scorecard. Speed is judged only against a generous ceiling (`TALK_LOOP_CEILING_S`, default 45 s per turn).
 - **(d) barge-in:** the user speaks again while the first reply is still being made, and the app gives up on the first
-  request. The Bridge runs one turn at a time today, so the second turn waits for the first and then gets its own
-  answer; the check is that it is answered correctly and the Bridge stays up.
+  request. Since v1.5 streaming the first turn gives way at once (`LiveOpenAmika._preempt`): the second turn is
+  answered correctly without waiting behind it, and the Bridge stays up.
+- **(f) streamed talk:** three spoken lines through `POST /audio` and again through `POST /audio/stream`. The stream
+  must end in `done`, every sentence must carry audio, the sentences together must be the reply, and the audio must
+  be real speech matching it. The scorecard keeps when the first audio reached the client for both
+  (`f_first_voice_simulated`).
+- **(g) Stop and talking over her:** `POST /talk/stop` while a streamed turn is being made must end the stream within
+  500 ms with `error: "interrupted"`; a second streamed turn sent 1.5 s into a first is answered with voice, and the
+  first ends as interrupted (`g_stop_and_barge_in_simulated`).
 - **(e) brain down:** a TCP "cable" sits between the Bridge and her brain. The test pulls it mid-conversation:
   `/talk` and `/audio` give the documented fallback ("Amika is sleeping, Bridge is up but brain is down", 503,
   avatar sad), `/health` says `openamika: down`; the cable goes back in and the next turn is answered. Her brain is
@@ -60,6 +67,22 @@ packages are pinned in `testkit/requirements.txt`. Everything runs on CPU.
 The scorecard (JSON and Markdown) is printed at the end, written to `TALK_LOOP_SCORECARD` (default
 `testkit/.cache/scorecard.json`) and, in CI, added to the job summary and uploaded as the `talk-loop-scorecard`
 artifact.
+
+## Streaming, before and after (simulated)
+
+Simulated: the stand-in's small models on a 4-core cloud CPU, one run each, clock started when the request goes out.
+These are numbers from a Linux cloud machine, not from the user's computer (a Mac laptop, D-52): nothing here was
+measured on it.
+Not measured on OpenAmika, on a PC with a GPU, or on a Watch (no relay, no playback start).
+
+| | before (b0703fe) | after (v1.5 streaming) |
+|---|---|---|
+| second spoken turn while the first is in flight (d), total | 18.1 s | 4.5 s |
+| first voice at the client: greeting / hobby / weather | 6.4 / 6.1 / 8.4 s (`/audio`, whole reply; same run as "after") | 4.5 / 5.0 / 6.5 s (`/audio/stream`) |
+| Stop to end of stream (g) | no Stop | 18 ms |
+
+The stand-in's brain, like OpenAmika's `surface_done`, hands over the whole reply at once, so the gain is the voice
+for sentences after the first (2-3 sentences here); speech to text and her thinking are the same in both columns.
 
 ## Run it locally against the stand-in
 
@@ -204,3 +227,8 @@ is not OpenAmika. Only say mode (no think / say+think, no deep_done), one emotio
 long-term memory beyond the last 12 protected turns, one conversation for everyone (her brain link carries no session
 id), a canned vision description, and her voice server answers 24 kHz WAV (hers answers 32 kHz). The Bridge's
 handling of the other modes is covered by the fakes in `amika-watch-bridge/tests/fakes/`.
+
+For the simulated day (docs/DAY_IN_LIFE.md) it also has the brain's `inject` event (a scheduled note: `begin` with
+`proactive`, then `deep_done`), her memory wipe (`POST /api/build_f/wipe` on the gateway and the brain, with the
+header and the confirmation hers asks for), `GET /standin/seen` on the brain (what she was told, for the day's
+checks), and `lines OUT SCRIPT.json` to speak another script in the user's voice.

@@ -19,6 +19,7 @@ public struct ReplyRelay: Sendable {
                                        fallback: reply.fallback, error: reply.error, timestamp: timestamp)
             only.mode = mode
             only.spokenOnPhone = spokenOnPhone
+            only.care = reply.care
             messages = [only]
             return
         }
@@ -29,6 +30,7 @@ public struct ReplyRelay: Sendable {
             message.mode = mode
             message.spokenOnPhone = spokenOnPhone
             if index == 0 { message.mouth = mouth }  // Lite Amika's Kokoro mouth timing rides with the first chunk
+            if index == 0 { message.care = reply.care }  // the crisis card rides with the text (D-31)
             return message
         }
     }
