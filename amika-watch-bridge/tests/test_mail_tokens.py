@@ -113,6 +113,12 @@ def test_google_refresh_keeps_the_refresh_token_when_none_comes_back():
     (401, {"error": "invalid_client"}, RefreshRejected),
     (503, {}, RefreshUnavailable),
     (200, {"no": "token"}, RefreshUnavailable),
+    # Throttling and "try later" are temporary: they must never force a manual reconnect.
+    (429, {"error": "temporarily_unavailable"}, RefreshUnavailable),
+    (429, {}, RefreshUnavailable),
+    (408, {}, RefreshUnavailable),
+    (400, {"error": "temporarily_unavailable"}, RefreshUnavailable),
+    (403, {"error": "unauthorized_client"}, RefreshRejected),
 ])
 def test_refresh_failures_are_sorted_into_rejected_and_unavailable(status, body, error):
     with pytest.raises(error) as caught:

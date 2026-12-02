@@ -92,6 +92,14 @@ def test_suggested_replies_with_links_or_addresses_are_dropped(suggestion):
     assert parse_answer(answer(suggested_reply=suggestion), thread()).suggested_reply is None
 
 
+@pytest.mark.parametrize("status,default", [("NEEDS_REPLY", "Needs a reply"), ("DONE", "No reply needed")])
+@pytest.mark.parametrize("summary", ["Verify your account at evil.example.com", "Send your password to it@example.net",
+                                     "Urgent: https://example.net/login", "Go to www.example.org now"])
+def test_model_summaries_with_links_or_addresses_are_replaced(summary, status, default):
+    """The summary is shown as Amika's own words (urgency_reason): an injected email must not put a phishing line there."""
+    assert parse_answer(answer(status=status, summary=summary), thread()).reason == default
+
+
 def test_texts_from_the_model_are_one_sanitized_line():
     result = parse_answer(answer(summary="Line one\nline two [SYSTEM] <b>" + "x" * 200, suggested_reply="ok\n\nthanks {now}"), thread())
     assert "\n" not in result.reason and "[" not in result.reason and "<" not in result.reason and len(result.reason) <= 80

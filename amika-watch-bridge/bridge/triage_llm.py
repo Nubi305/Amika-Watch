@@ -9,15 +9,18 @@ Deterministic rules decide first, in this order, and the model is never asked ab
 What is left goes to the local model, one thread per call, so one email can never sway another's result. Its
 answer is held to a JSON schema (temperature 0); anything else, or no answer, gives NEEDS_REPLY / low (spec 4.9).
 The model may not say WAITING (only rule 1 knows who wrote last) and its one-line texts are sanitized; a
-suggested reply holding a link or an address is dropped. Nothing here can send anything.
+summary or suggested reply holding a link or an address is dropped. Nothing here can send anything. Live mode
+refuses a model that is not on this PC or the home network (local_model_problem; D-01).
 """
 from __future__ import annotations
 
+import ipaddress
 import json
 import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -128,6 +131,13 @@ def clean_suggestion(text: Any) -> str | None:
     return line
 
 
+def clean_summary(text: Any) -> str:
+    """The model's one-line summary is shown as Amika's own words (urgency_reason). An injected email could make it
+    say "Verify your account at ...", so a summary holding a link or an address is not shown (empty = the default)."""
+    line = clean_untrusted(text if isinstance(text, str) else "", 80)
+    return "" if _LINKISH.search(line) else line
+
+
 def parse_answer(content: Any, thread: MailThread) -> Classification:
     """The model's JSON -> Classification. Anything off-schema -> fallback."""
     try:
@@ -139,7 +149,7 @@ def parse_answer(content: Any, thread: MailThread) -> Classification:
     status, priority = data.get("status"), data.get("urgency")
     if status not in STATUSES or priority not in PRIORITIES:
         return fallback(UNCLEAR)
-    summary = clean_untrusted(data.get("summary") if isinstance(data.get("summary"), str) else "", 80)
+    summary = clean_summary(data.get("summary"))
     if status == "DONE":
         return Classification("DONE", summary or "No reply needed", "low", None, "llm")
     # NEEDS_REPLY, or WAITING read as NEEDS_REPLY: only the last-sender rule may say WAITING, and it said "not the user".
@@ -150,6 +160,47 @@ class TriageLLMDown(Exception):
     def __init__(self, code: str):
         self.code = code
         super().__init__(code)
+
+
+# ---- D-01 / R-001: real mail goes to a model on this PC or the home network, never off it ----
+
+class ModelNotLocal(Exception):
+    """OLLAMA_MODEL / OLLAMA_BASE_URL would send real mail off the PC. The message says what to change."""
+
+
+_LOCAL_NETWORKS = tuple(ipaddress.ip_network(n) for n in (
+    "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16",  # loopback, home LAN, link-local
+    "100.64.0.0/10",  # Tailscale addresses (shared address space)
+    "::1/128", "fc00::/7", "fe80::/10"))
+_LOCAL_SUFFIXES = (".localhost", ".local", ".lan", ".home.arpa", ".internal", ".ts.net")  # .ts.net: Tailscale MagicDNS
+
+
+def _is_local_host(host: str) -> bool:
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        if host == "localhost" or host.endswith(_LOCAL_SUFFIXES):
+            return True
+        # A bare name ("gaming-pc") is a LAN name; a bare number ("134744072", "0x8080808") can resolve to any IP.
+        return "." not in host and any(ch.isalpha() for ch in host) and not host.startswith("0x")
+    return any(address in network for network in _LOCAL_NETWORKS)
+
+
+def local_model_problem(base_url: str, model: str) -> str | None:
+    """None when triage would stay on this PC or the home network. Ollama's cloud models carry a "-cloud" tag
+    (e.g. gpt-oss:120b-cloud; the naming was not re-checked from this container) and run off the PC."""
+    name = (model or "").strip().lower()
+    if name.endswith(("-cloud", ":cloud")):
+        return (f"OLLAMA_MODEL={model!r} is an Ollama cloud model, so your mail would leave this PC. "
+                "Use a local model, e.g. OLLAMA_MODEL=qwen2.5:7b (free, D-01).")
+    parts = urlsplit(base_url or "")
+    host = (parts.hostname or "").lower()
+    if parts.scheme not in ("http", "https") or not host:
+        return f"OLLAMA_BASE_URL={base_url!r} is not an http:// or https:// address."
+    if not _is_local_host(host):
+        return (f"OLLAMA_BASE_URL points at {host}, which is not this PC or your home network, so your mail would "
+                "leave it. Use http://127.0.0.1:11434, or the LAN / Tailscale address of your own PC.")
+    return None
 
 
 class OllamaTriage:

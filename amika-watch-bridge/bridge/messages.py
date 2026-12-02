@@ -18,7 +18,9 @@ Routes (all need X-API-Key):
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
+import secrets
 import sqlite3
 import time
 from dataclasses import dataclass
@@ -37,8 +39,9 @@ from .schemas import (DigestActionResponse, DigestItem, DigestResponse, Disconne
                       MailSourcesResponse, MuteRequest, SnoozeRequest)
 from .storage import Storage, StoreSpec
 from .tokens import TOKENS_SPEC, GoogleRefresher, MicrosoftRefresher, TokenKeyError, TokenStore, delete_token_row, revoke_google
-from .triage import MockInbox, build_digest
-from .triage_llm import OFFLINE, OUT_OF_TIME, Classification, OllamaTriage, TriageLLMDown, fallback, rule_for
+from .triage import MockInbox, build_digest, order_items, summary_line
+from .triage_llm import (OFFLINE, OUT_OF_TIME, Classification, ModelNotLocal, OllamaTriage, TriageLLMDown, fallback,
+                         local_model_problem, rule_for)
 
 CACHE_TTL = timedelta(minutes=15)  # spec 16.11: "Cache digest for 15 min"
 DIGEST_WAIT_S = 8.0
@@ -46,9 +49,11 @@ LLM_BUDGET_S = 180.0  # per refresh; what is left gets NEEDS_REPLY/low and is tr
 MEMORY_MAX_AGE = timedelta(hours=24)  # spec 16.8 / 20.2: snippets stay at most 24 h on the Bridge
 MARK_MAX_AGE = timedelta(hours=48)  # a done/replied mark is moot once its thread left the 24 h window
 UNMUTE_MAX_AGE = timedelta(days=7)
+REPLY_RETRY_WINDOW = timedelta(minutes=10)  # the same text to the same thread within this is a retry, not a new reply
 SYNCING = "Checking your messages. Ask me again in a minute."
 NOTHING_CONNECTED = "No mail account is connected to the Bridge yet."
 SOURCES = ("gmail", "outlook")
+LABELS = {"gmail": "Gmail", "outlook": "Outlook"}
 ReplyOutcome = tuple[int, str]  # (HTTP status, error code or "")
 
 
@@ -175,6 +180,26 @@ def apply_marks(items: Iterable[DigestItem], marks: dict[tuple[str, str, str], M
     return shown
 
 
+def live_summary(items: list[DigestItem], status: dict[str, str]) -> str | None:
+    """The spoken line when a mail account could not be read (spec 16.10 "No Silent Failures": the Watch says this
+    line, so it must never be "All caught up" about mail nobody read). None keeps the usual line."""
+    gone = [LABELS.get(name, name) for name, s in status.items() if s == "disconnected"]
+    failed = [LABELS.get(name, name) for name, s in status.items() if s in ("error", "throttled")]
+    read = any(s == "connected" for s in status.values())
+    if not gone and not failed:
+        return NOTHING_CONNECTED if not read and not items else None
+    notes = []
+    if failed:
+        note = f"I couldn't check {' and '.join(failed)} just now."
+        notes.append(note if read or items else note + " I'll try again soon.")
+    if gone:
+        one = len(gone) == 1
+        notes.append(f"{' and '.join(gone)} {'is' if one else 'are'} disconnected. Reconnect {'it' if one else 'them'} on the PC.")
+    if read or items:  # the usual line about what is shown, then what could not be read
+        notes.insert(0, summary_line(order_items(items)))
+    return " ".join(notes)
+
+
 # ---- feeds ----
 
 class MockFeed:
@@ -237,7 +262,11 @@ class LiveFeed:
         self._llm_cache: dict[tuple[str, str, str], tuple[Classification, datetime]] = {}
         self._fetched_at: datetime | None = None
         self._task: asyncio.Task | None = None
-        self._generation = 0  # bumped by clear_memory (Delete All), so a refresh already running cannot refill RAM
+        # Bumped by clear_memory (Delete All) and disconnect, so a refresh already running cannot refill RAM.
+        self._generation = 0
+        # Sends of the last REPLY_RETRY_WINDOW: (source, thread, keyed hash of the text) -> (task, started). RAM only.
+        self._sends: dict[tuple[str, str, str], tuple[asyncio.Task, datetime]] = {}
+        self._send_key = secrets.token_bytes(16)
 
     # -- digest --
 
@@ -247,11 +276,7 @@ class LiveFeed:
         now = self.now()
         items = apply_marks([t.item() for group in self._triaged.values() for t in group], self.marks.marks(), self.marks.muted(), now)
         status = self.health_status()
-        summary = None
-        if self._fetched_at is None:
-            summary = SYNCING
-        elif not items and all(s in ("not_connected", "disconnected") for s in status.values()):
-            summary = NOTHING_CONNECTED
+        summary = SYNCING if self._fetched_at is None else live_summary(items, status)
         return build_digest(items, now, device, status, summary)
 
     async def _refresh_soon(self) -> None:
@@ -277,8 +302,17 @@ class LiveFeed:
         except Exception as error:  # a refresh must never take the Bridge down
             log_event(self.logger, "triage failed", logging.ERROR, event="triage", error_kind=type(error).__name__)
         finally:
+            self._drop_older_than(self.now() - MEMORY_MAX_AGE)  # a source that keeps failing keeps its last items: 24 h at most
             if generation == self._generation:
                 self._fetched_at = self.now()
+
+    def _drop_older_than(self, cutoff: datetime) -> int:
+        dropped = 0
+        for name, group in self._triaged.items():
+            kept = [t for t in group if _utc(t.thread.received_at) >= _utc(cutoff)]
+            dropped += len(group) - len(kept)
+            self._triaged[name] = kept
+        return dropped
 
     async def _fetch(self, source: MailSource) -> list[MailThread] | None:
         """New threads; [] when access is gone (its old items go too); None keeps the last ones (throttled, network)."""
@@ -340,6 +374,34 @@ class LiveFeed:
             thread = self._find(source, thread_id)
         if thread is None:
             return 404, "unknown_thread"
+        return await self._send_once(mail, thread, text)
+
+    async def _send_once(self, mail: MailSource, thread: MailThread, text: str) -> ReplyOutcome:
+        """The iPhone gives up after 10 s and offers Retry, keeping the draft (spec 4.9). A Retry of the same text to
+        the same thread within REPLY_RETRY_WINDOW shares the first send: it waits for one still running, and answers
+        200 without sending again for one that went out. A failed send is forgotten, so its Retry sends."""
+        now = self.now()
+        self._sends = {k: v for k, v in self._sends.items() if now - v[1] < REPLY_RETRY_WINDOW}
+        digest = hashlib.blake2b(text.strip().encode(), key=self._send_key, digest_size=16).hexdigest()
+        key = (thread.source, thread.thread_id, digest)
+        earlier = self._sends.get(key)
+        if earlier is not None:
+            task = earlier[0]
+            running = not task.done() and task.get_loop() is asyncio.get_running_loop()
+            if running or _outcome(task) == (200, ""):
+                outcome = await asyncio.shield(task)
+                log_event(self.logger, "reply retry: not sent twice", event="reply_retry", source=thread.source,
+                          thread_id=thread.thread_id, status=outcome[0])
+                return outcome
+        task = asyncio.get_running_loop().create_task(self._send(mail, thread, text))
+        self._sends[key] = (task, now)
+        outcome = await asyncio.shield(task)  # the send finishes even if the phone hangs up
+        if outcome != (200, "") and self._sends.get(key, (None,))[0] is task:
+            del self._sends[key]
+        return outcome
+
+    async def _send(self, mail: MailSource, thread: MailThread, text: str) -> ReplyOutcome:
+        source, thread_id = thread.source, thread.thread_id
         try:
             await mail.send_reply(thread, text)
         except SourceNotConnected:
@@ -374,17 +436,19 @@ class LiveFeed:
         record = self.tokens.load(source) if self.tokens.status(source) == "connected" else None
         if source == "gmail" and record is not None:
             await revoke_google(record.refresh_token, self.revoke_transport)
+        self._generation += 1  # a refresh already running must not put this source's items back
         self._triaged[source] = []
         return self.tokens.delete(source)
 
     # -- data lifecycle (spec 20.2) --
 
     def purge_memory(self, now: datetime) -> int:
-        """The daily purge: classifications older than 24 h, and the whole cache if it is older than that."""
+        """The daily purge: classifications and threads older than 24 h (a source that keeps failing keeps its last
+        threads), and the whole cache if it is older than that."""
         old = [k for k, (_, at) in self._llm_cache.items() if _utc(now) - _utc(at) > MEMORY_MAX_AGE]
         for key in old:
             del self._llm_cache[key]
-        count = len(old)
+        count = len(old) + self._drop_older_than(now - MEMORY_MAX_AGE)
         if self._fetched_at is not None and _utc(now) - _utc(self._fetched_at) > MEMORY_MAX_AGE:
             count += self.clear_memory()
         return count
@@ -395,17 +459,29 @@ class LiveFeed:
         self._llm_cache.clear()
         self._triaged = {name: [] for name in self.sources}
         self._fetched_at = None
+        self._sends.clear()
         return count
 
 
 Feed = MockFeed | LiveFeed
 
 
+def _outcome(task: asyncio.Task) -> ReplyOutcome | None:
+    """A finished send's answer; None while it runs or if it crashed."""
+    if not task.done() or task.cancelled() or task.exception() is not None:
+        return None
+    return task.result()
+
+
 def build_live_feed(ctx: AppContext, http_transport: httpx.AsyncBaseTransport | None = None,
                     ollama_transport: httpx.AsyncBaseTransport | None = None,
                     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep, **feed_options: Any) -> LiveFeed:
-    """Raises TokenKeyError when BRIDGE_TOKEN_KEY is missing or bad. Transports are for tests (no network)."""
+    """Raises TokenKeyError when BRIDGE_TOKEN_KEY is missing or bad, ModelNotLocal when OLLAMA_MODEL /
+    OLLAMA_BASE_URL would send mail off this PC (D-01). Transports are for tests (no network)."""
     s = ctx.settings
+    problem = local_model_problem(s.ollama_base_url, s.ollama_model)
+    if problem:
+        raise ModelNotLocal(problem)
     tokens = TokenStore(ctx.storage, s.bridge_token_key, ctx.now)
     common = dict(now=ctx.now, logger=ctx.logger, transport=http_transport, sleep=sleep)
     sources: dict[str, MailSource] = {
@@ -439,7 +515,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     if ctx.settings.digest_mode == "live":
         try:
             feed: Feed = build_live_feed(ctx)
-        except TokenKeyError as error:
+        except (TokenKeyError, ModelNotLocal) as error:
             raise RuntimeError(f"DIGEST_MODE=live cannot start: {error}") from None
     else:
         feed = MockFeed(ctx.state["inbox"], marks, ctx.now, ctx.storage)

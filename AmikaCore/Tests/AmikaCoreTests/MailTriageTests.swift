@@ -29,6 +29,8 @@ struct MailTriageContractTests {
         #expect(digest.sourceStatus["gmail"] == "disconnected")
         #expect(digest.badges == ["Gmail disconnected - Reconnect"])
         #expect(digest.items.allSatisfy { $0.source == .outlook })
+        // The line Amika speaks names the problem too (spec 16.10): no view shows `badges` yet.
+        #expect(digest.summary.hasSuffix("Gmail is disconnected. Reconnect it on the PC."))
     }
 
     @Test func mockDigestStillDecodesAndHasNoBadges() throws {

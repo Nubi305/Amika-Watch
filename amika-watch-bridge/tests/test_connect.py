@@ -87,6 +87,19 @@ def test_disconnect_revokes_gmail_and_deletes(env, storage):
     assert "was not connected" in out.text
 
 
+@pytest.mark.parametrize("key", ["", "wrong-key"])
+def test_disconnect_works_without_a_usable_token_key(env, storage, key):
+    """A user who lost BRIDGE_TOKEN_KEY can still remove a token from the command line (deleting needs no key)."""
+    connect.main(["gmail"], settings=env, storage=storage, gmail_flow=fake_gmail, transport=profile_transport(), out=Output())
+    out = Output()
+    assert connect.main(["disconnect", "gmail"], settings=replace(env, bridge_token_key=key), storage=storage, out=out) == 0
+    assert "gmail disconnected." in out.text and "could not revoke" in out.text
+    assert TokenStore(storage, TOKEN_KEY, lambda: NOW).status("gmail") == "not_connected"
+    out = Output()
+    assert connect.main(["disconnect", "outlook"], settings=replace(env, bridge_token_key=key), storage=storage, out=out) == 0
+    assert "outlook was not connected." in out.text
+
+
 def test_missing_token_key_or_client_ids_are_explained(env, storage):
     out = Output()
     assert connect.main(["gmail"], settings=replace(env, bridge_token_key=""), storage=storage, out=out) == 2

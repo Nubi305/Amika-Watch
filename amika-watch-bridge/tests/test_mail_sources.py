@@ -368,3 +368,97 @@ def test_long_references_keep_whole_ids(tokens, clock, logger):
     run(source.send_reply(run(source.fetch())[0], "ok"))
     sent = google.sent[0]["message"]["References"].split()
     assert sent == [f"<r{i}@mail.example.com>" for i in range(5, 15)] + ["<last@x>"]
+
+
+# ---- review fixes (M5) ----
+
+def test_a_throttled_send_is_not_waited_for_or_retried(tokens, clock, logger):
+    """A confirmed send never sleeps on Retry-After and never re-sends: the iPhone gives up at 10 s and offers Retry."""
+    microsoft = FakeMicrosoft([omsg("m1", "c1", "Mike Chen", "mike@example.org", "code review", "Can you look?", ago(9))])
+    source = outlook(tokens, clock, logger, microsoft)
+    thread = run(source.fetch())[0]
+    microsoft.statuses = [(429, {"Retry-After": "45"})]
+    with pytest.raises(SourceThrottled):
+        run(source.send_reply(thread, "Tonight."))
+    sends = [r for r in microsoft.api_calls() if r.method == "POST"]
+    assert clock.sleeps == [] and len(sends) == 1 and microsoft.replies == []
+    assert source.status() == "throttled"  # Retry-After is still honoured: no call before it passes
+    clock.advance(46)
+    run(source.send_reply(thread, "Tonight."))
+    assert len(microsoft.replies) == 1
+
+
+def test_a_gmail_rate_limited_send_is_not_retried(tokens, clock, logger):
+    google = FakeGoogle([gthread("t1", gmsg("m1", "Sam <sam@example.com>", "plan", "ok?", ago(5)))])
+    source = gmail(tokens, clock, logger, google)
+    thread = run(source.fetch())[0]
+    google.statuses = [(403, {"Retry-After": "30"})]
+    with pytest.raises(SourceThrottled):
+        run(source.send_reply(thread, "ok"))
+    assert clock.sleeps == [] and google.sent == [] and len([r for r in google.api_calls() if r.method == "POST"]) == 1
+
+
+def test_a_failed_outlook_folder_lookup_is_not_cached(tokens, clock, logger):
+    """A Graph 5xx on a well-known folder must not leave junk unfiltered for the rest of the run."""
+    microsoft = FakeMicrosoft([omsg("j", "cj", "Spammer", "x@example.org", "win", "win", ago(1), folder="folder-junk"),
+                               omsg("a", "ca", "Kim Park", "kim@example.org", "lunch?", "lunch tomorrow?", ago(50))])
+    microsoft.statuses = [(503, {})]  # the first call is the junkemail lookup
+    source = outlook(tokens, clock, logger, microsoft)
+    with pytest.raises(SourceError) as caught:
+        run(source.fetch())
+    assert caught.value.code == "http_503" and source.status() == "error"
+    assert [t.thread_id for t in run(source.fetch())] == ["ca"]
+    assert source._folders == {"junkemail": "folder-junk", "deleteditems": "folder-deleted", "sentitems": "folder-sent",
+                               "inbox": "folder-inbox"}
+    lookups = len([r for r in microsoft.api_calls() if "/mailFolders/" in r.url.path])
+    run(source.fetch())  # a complete lookup is kept: no more folder calls
+    assert len([r for r in microsoft.api_calls() if "/mailFolders/" in r.url.path]) == lookups
+
+
+def test_a_missing_well_known_folder_is_remembered_as_absent(tokens, clock, logger):
+    microsoft = FakeMicrosoft([omsg("a", "ca", "Kim Park", "kim@example.org", "lunch?", "lunch tomorrow?", ago(50))])
+    microsoft.statuses = [(404, {})]  # this mailbox has no junkemail folder
+    source = outlook(tokens, clock, logger, microsoft)
+    assert [t.thread_id for t in run(source.fetch())] == ["ca"]
+    assert source._folders == {"deleteditems": "folder-deleted", "sentitems": "folder-sent", "inbox": "folder-inbox"}
+
+
+@pytest.mark.parametrize("status,body", [(429, {"error": "temporarily_unavailable"}), (408, {}),
+                                         (400, {"error": "temporarily_unavailable"})])
+def test_a_throttled_token_endpoint_is_temporary_not_disconnected(tokens, clock, logger, status, body):
+    microsoft = FakeMicrosoft([omsg("a", "ca", "Kim", "kim@example.org", "s", "p", ago(1))])
+    microsoft.token_answer = (status, body)
+    source = outlook(tokens, clock, logger, microsoft, expires_in=0)
+    with pytest.raises(SourceError) as caught:
+        run(source.fetch())
+    assert not isinstance(caught.value, SourceDisconnected)
+    assert tokens.status("outlook") == "connected" and source.status() == "error"
+    microsoft.token_answer = (200, {"access_token": NEW_ACCESS, "expires_in": 3600})
+    assert len(run(source.fetch())) == 1 and source.status() == "connected"  # retried at the next refresh
+
+
+def test_throttled_stays_reported_until_a_fetch_succeeds(tokens, clock, logger):
+    microsoft = FakeMicrosoft([omsg("a", "ca", "Kim", "kim@example.org", "s", "p", ago(1))])
+    microsoft.statuses = [(429, {"Retry-After": "5"}), (429, {"Retry-After": "5"})]
+    source = outlook(tokens, clock, logger, microsoft)
+    with pytest.raises(SourceThrottled):
+        run(source.fetch())
+    clock.advance(30)  # the wait is over, but nothing has been read since
+    assert source.status() == "throttled"
+    run(source.fetch())
+    assert source.status() == "connected"
+
+
+def test_a_spoofed_from_of_the_users_own_address_is_not_the_user(tokens, clock, logger):
+    """Only Gmail's SENT label / Outlook's Sent Items say the user wrote it; a From header alone can be forged."""
+    google = FakeGoogle([gthread("t1", gmsg("m1", f"Me <{USER}>", "Your account", "Click here to keep your mailbox", ago(5)))])
+    assert run(gmail(tokens, clock, logger, google).fetch())[0].last_from_user is False
+    microsoft = FakeMicrosoft([omsg("m1", "c1", "Me", USER, "Your account", "Click here", ago(5))])
+    assert run(outlook(tokens, clock, logger, microsoft).fetch())[0].last_from_user is False
+    # The user's real messages still count: Gmail SENT, Outlook Sent Items.
+    google = FakeGoogle([gthread("t2", gmsg("a", "Ana <ana@example.com>", "hi", "hi", ago(9)),
+                                 gmsg("b", f"Me <{USER}>", "Re: hi", "hello", ago(5), labels=("SENT",), to="ana@example.com"))])
+    assert run(gmail(tokens, clock, logger, google).fetch())[0].last_from_user is True
+    microsoft = FakeMicrosoft([omsg("a", "c2", "Ana", "ana@example.com", "hi", "hi", ago(9)),
+                               omsg("b", "c2", "Me", USER, "Re: hi", "hello", ago(5), folder="folder-sent", to="ana@example.com")])
+    assert run(outlook(tokens, clock, logger, microsoft).fetch())[0].last_from_user is True

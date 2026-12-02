@@ -6,7 +6,8 @@ The table is registered with Storage, so Settings -> Delete All also disconnects
 
 Refresh uses the providers' token endpoints directly over httpx (an injectable transport, so tests need no network).
 A refresh the provider rejects (revoked or expired grant) marks the source "disconnected" until the user runs
-`python -m bridge.connect <source>` again; a refresh that fails on the network is temporary ("error").
+`python -m bridge.connect <source>` again; a refresh that fails on the network, answers 5xx, 408 or 429, or says
+temporarily_unavailable / server_error is temporary ("error") and is tried again at the next refresh.
 """
 from __future__ import annotations
 
@@ -28,6 +29,10 @@ GOOGLE_REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 GMAIL_SCOPES = ["https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.send"]
 OUTLOOK_SCOPES = ["Mail.Read", "Mail.Send"]  # MSAL adds openid, profile and offline_access itself
 REFRESH_MARGIN_S = 120  # refresh this long before the access token runs out
+# "Try again later" answers from a token endpoint: temporary, never a reason to make the user reconnect.
+TEMPORARY_STATUSES = frozenset({408, 429})  # request timeout, too many requests (5xx is temporary too)
+# OAuth error codes for trouble on the provider's side (RFC 6749 4.1.2.1 names both; not re-checked from this container).
+TEMPORARY_OAUTH_ERRORS = frozenset({"temporarily_unavailable", "server_error"})
 
 TABLE = "mail_tokens"
 SCHEMA = f"""CREATE TABLE IF NOT EXISTS {TABLE} (
@@ -47,7 +52,7 @@ class RefreshRejected(Exception):
 
 
 class RefreshUnavailable(Exception):
-    """The token endpoint could not be reached or answered 5xx: try again on the next poll."""
+    """The token endpoint could not be reached, answered 5xx / 408 / 429, or said "try later": try again on the next poll."""
 
 
 @dataclass
@@ -158,10 +163,13 @@ class Refresher:
                 response = await client.post(self._url(), data=self._form(record))
         except httpx.HTTPError:
             raise RefreshUnavailable("token_endpoint_unreachable") from None
-        if response.status_code >= 500:
+        if response.status_code >= 500 or response.status_code in TEMPORARY_STATUSES:
             raise RefreshUnavailable(f"token_endpoint_{response.status_code}")
         if response.status_code != 200:
-            raise RefreshRejected(_oauth_error(response))
+            error = _oauth_error(response)
+            if error in TEMPORARY_OAUTH_ERRORS:
+                raise RefreshUnavailable(f"token_endpoint_{error}")
+            raise RefreshRejected(error)
         try:
             data = response.json()
             access = str(data["access_token"])

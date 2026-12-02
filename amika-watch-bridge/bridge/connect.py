@@ -5,7 +5,8 @@
     python -m bridge.connect disconnect gmail      delete the token (Google: also revoked)
     python -m bridge.connect status
 
-Needs BRIDGE_TOKEN_KEY in .env (the tokens are stored encrypted in bridge.db). The running Bridge picks a new
+Needs BRIDGE_TOKEN_KEY in .env (the tokens are stored encrypted in bridge.db); `disconnect` works without it (it
+then cannot revoke Google's access, and says so). The running Bridge picks a new
 connection up at its next digest refresh; no restart. Tokens are never printed.
 """
 from __future__ import annotations
@@ -20,7 +21,7 @@ import httpx
 from .config import ConfigError, Settings, load_settings
 from .storage import Storage
 from .tokens import (GMAIL_SCOPES, GOOGLE_TOKEN_URL, OUTLOOK_SCOPES, SOURCES, TokenKeyError, TokenRecord, TokenStore,
-                     revoke_google)
+                     delete_token_row, revoke_google)
 
 GMAIL_PROFILE_URL = "https://gmail.googleapis.com/gmail/v1/users/me/profile"
 USAGE = __doc__.split("\n\n")[1]
@@ -81,6 +82,18 @@ def gmail_account(access_token: str, transport: httpx.BaseTransport | None = Non
     return str(response.json().get("emailAddress") or "")
 
 
+def _disconnect_without_key(storage: Storage, source: str, out: Printer) -> int:
+    removed = delete_token_row(storage, source)
+    if not removed:
+        out(f"{source} was not connected.")
+        return 0
+    out(f"{source} disconnected.")
+    if source == "gmail":
+        out("BRIDGE_TOKEN_KEY is missing or wrong, so I could not revoke Google's access from here: remove the app at "
+            "your Google Account's third-party access page.")
+    return 0
+
+
 def main(argv: list[str] | None = None, *, settings: Settings | None = None, storage: Storage | None = None,
          gmail_flow: GmailFlow = run_gmail_flow, outlook_flow: OutlookFlow = run_outlook_flow,
          transport: httpx.BaseTransport | None = None, revoke_transport: httpx.AsyncBaseTransport | None = None,
@@ -98,6 +111,8 @@ def main(argv: list[str] | None = None, *, settings: Settings | None = None, sto
     try:
         tokens = TokenStore(storage, settings.bridge_token_key, lambda: datetime.now(timezone.utc))
     except TokenKeyError as error:
+        if args[0] == "disconnect":  # deleting needs no key, so a lost key never traps a token here
+            return _disconnect_without_key(storage, args[1], out)
         out(str(error))
         return 2
 

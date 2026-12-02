@@ -8,8 +8,11 @@ at 100; spec 17.9 assumed 5 per list/get (the messages.* costs). The higher figu
 errs on the safe side. They were not re-checked against Google's page from this container (no network to Google).
 A poll is at most GMAIL_PAGE_CAP lists + GMAIL_MAX_THREADS gets = 3*10 + 20*10 = 230 units: under the 250
 units/user/second limit even if every call landed in the same second, and 24 polls a day are 5,520 of the
-1,000,000,000 daily units. Outlook: at most OUTLOOK_PAGE_CAP pages per poll (+3 one-time folder lookups) against
-Graph's 10,000 requests / 10 min.
+1,000,000,000 daily units. Outlook: at most OUTLOOK_PAGE_CAP pages per poll (+4 folder lookups, kept once they all
+answered) against Graph's 10,000 requests / 10 min.
+
+A confirmed send never waits on a 429 and is never retried after one (MailSource._request): it answers
+"throttled" at once.
 """
 from __future__ import annotations
 
@@ -46,6 +49,7 @@ GMAIL_DAILY_UNITS = 1_000_000_000
 
 OUTLOOK_MAX_THREADS = 20
 OUTLOOK_PAGE_CAP = 3
+WELL_KNOWN_FOLDERS = ("junkemail", "deleteditems", "sentitems", "inbox")
 OUTLOOK_SELECT = ("id,conversationId,subject,bodyPreview,from,toRecipients,receivedDateTime,hasAttachments,isDraft,"
                   "parentFolderId,internetMessageHeaders")
 
@@ -170,11 +174,12 @@ class MailSource:
     # -- status --
 
     def status(self) -> str:
-        """connected | disconnected | not_connected | throttled | error"""
+        """connected | disconnected | not_connected | throttled | error. "connected" means the last fetch read the
+        mailbox: a throttled fetch stays "throttled" after its wait is over, until a fetch succeeds."""
         token_status = self.tokens.status(self.name)
         if token_status != "connected":
             return token_status
-        if self.backoff_until > self.now().timestamp():
+        if self.backoff_until > self.now().timestamp() or self.last_error == "throttled":
             return "throttled"
         return "error" if self.last_error else "connected"
 
@@ -212,9 +217,14 @@ class MailSource:
     def _throttled(self, response: httpx.Response) -> bool:
         return response.status_code == 429
 
-    async def _request(self, client: httpx.AsyncClient, method: str, url: str, **kwargs: Any) -> httpx.Response:
+    async def _request(self, client: httpx.AsyncClient, method: str, url: str, *, wait_on_throttle: bool = True,
+                       **kwargs: Any) -> httpx.Response:
         """Bearer-authenticated call. 401 -> one refresh and retry. 429 -> wait Retry-After (<= 60 s) and retry once;
-        a second 429 raises SourceThrottled and later calls are skipped until the wait is over."""
+        a second 429 raises SourceThrottled and later calls are skipped until the wait is over.
+
+        wait_on_throttle=False (a confirmed send): the first 429 raises SourceThrottled at once, without waiting or
+        sending again. The iPhone gives up after 10 s and offers Retry (spec 4.9), so a send that waited out
+        Retry-After would go out after the user was told it failed, and the Retry would send a second copy."""
         retried_auth = retried_throttle = False
         if self.backoff_until > self.now().timestamp():
             raise SourceThrottled(self.backoff_until - self.now().timestamp())
@@ -234,6 +244,10 @@ class MailSource:
             if self._throttled(response):
                 wait = retry_after_seconds(response.headers.get("Retry-After"), self.now())
                 self.backoff_until = self.now().timestamp() + wait
+                if not wait_on_throttle:
+                    log_event(self.logger, f"{self.label} throttled a send; not retried", logging.WARNING,
+                              event="mail_throttled", source=self.name, retry_after_s=round(wait, 1))
+                    raise SourceThrottled(wait)
                 log_event(self.logger, f"{self.label} throttled, retrying", logging.WARNING, event="mail_throttled",
                           source=self.name, retry_after_s=round(wait, 1))
                 if retried_throttle:
@@ -257,8 +271,8 @@ class MailSource:
             async with self._client() as client:
                 threads = await self._fetch(client)
         except SourceError as error:
-            if not isinstance(error, (SourceThrottled, SourceNotConnected, SourceDisconnected)):
-                self.last_error = error.code
+            if not isinstance(error, (SourceNotConnected, SourceDisconnected)):
+                self.last_error = error.code  # "throttled" included: nothing was read until a fetch succeeds
             self._log_fetch(started, 0, error.code)
             raise
         except httpx.HTTPError:
@@ -349,7 +363,8 @@ class GmailSource(MailSource):
 
     async def _send(self, client: httpx.AsyncClient, thread: MailThread, text: str) -> None:
         raw = build_gmail_reply(thread, text, self.account_email())
-        await self._request(client, "POST", f"{GMAIL_API}/messages/send", json={"raw": raw, "threadId": thread.thread_id})
+        await self._request(client, "POST", f"{GMAIL_API}/messages/send", wait_on_throttle=False,
+                            json={"raw": raw, "threadId": thread.thread_id})
 
 
 def _gmail_headers(message: dict[str, Any]) -> dict[str, str]:
@@ -377,8 +392,13 @@ def parse_gmail_thread(data: dict[str, Any], account: str, tz: Any) -> MailThrea
         return None
 
     def from_user(message: dict[str, Any]) -> bool:
+        """Gmail's SENT label says the user wrote it. A From header alone can be forged, so a message that came into
+        the INBOX without SENT is someone else's even when it shows the user's own address (spoofing)."""
+        labels = message.get("labelIds") or []
+        if "SENT" in labels:
+            return True
         address = parseaddr(_gmail_headers(message).get("from", ""))[1].lower()
-        return "SENT" in (message.get("labelIds") or []) or (bool(account) and address == account)
+        return bool(account) and address == account and "INBOX" not in labels
 
     others = [m for m in messages if not from_user(m)]
     counterpart = others[-1] if others else None
@@ -434,18 +454,27 @@ class OutlookSource(MailSource):
 
     def __init__(self, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
-        self._folders: dict[str, str] | None = None  # well-known name -> id, looked up once
+        self._folders: dict[str, str] | None = None  # well-known name -> id; kept once a lookup is complete
 
     async def _well_known_folders(self, client: httpx.AsyncClient) -> dict[str, str]:
+        """Junk and Deleted Items are skipped, Sent Items and the Inbox tell who wrote a message. Only a complete
+        lookup is kept: a failed one (5xx, network, odd answer) fails this fetch and is tried again on the next, so
+        junk is never shown or sent to the model because of one bad answer. A 404 means the mailbox has no such
+        folder, so nothing can be in it: that is a complete answer."""
         if self._folders is None:
             found: dict[str, str] = {}
-            for name in ("junkemail", "deleteditems", "sentitems"):
+            for name in WELL_KNOWN_FOLDERS:
                 try:
                     response = await self._request(client, "GET", f"{GRAPH_API}/me/mailFolders/{name}", params={"$select": "id"})
-                    found[name] = str(response.json()["id"])
-                except (SourceError, KeyError, ValueError) as error:
-                    if isinstance(error, (SourceThrottled, SourceDisconnected, SourceNotConnected)):
-                        raise
+                except SourceError as error:
+                    if error.code == "http_404":
+                        continue
+                    raise
+                data = response.json()  # not JSON: ValueError, which fetch() reports as bad_answer
+                folder_id = data.get("id") if isinstance(data, dict) else None
+                if not folder_id:
+                    raise SourceError("bad_answer")
+                found[name] = str(folder_id)
             self._folders = found
         return self._folders
 
@@ -475,14 +504,16 @@ class OutlookSource(MailSource):
             url, params = data.get("@odata.nextLink"), None
             if url and not str(url).startswith(GRAPH_API + "/"):
                 url = None  # never send the bearer token anywhere but Graph
-        sent_folder = folders.get("sentitems", "")
-        return [parse_outlook_conversation(key, messages, account, sent_folder, tz) for key, messages in conversations.items()]
+        sent_folder, inbox_folder = folders.get("sentitems", ""), folders.get("inbox", "")
+        return [parse_outlook_conversation(key, messages, account, sent_folder, tz, inbox_folder)
+                for key, messages in conversations.items()]
 
     async def _send(self, client: httpx.AsyncClient, thread: MailThread, text: str) -> None:
         target = thread.reply
         assert target is not None
         body = {"message": {"toRecipients": [{"emailAddress": {"address": target.to_address}}]}, "comment": text}
-        await self._request(client, "POST", f"{GRAPH_API}/me/messages/{quote(target.message_id, safe='')}/reply", json=body)
+        await self._request(client, "POST", f"{GRAPH_API}/me/messages/{quote(target.message_id, safe='')}/reply",
+                            wait_on_throttle=False, json=body)
 
 
 def _graph_address(entry: dict[str, Any] | None) -> tuple[str, str]:
@@ -496,11 +527,16 @@ def _is_invite(message: dict[str, Any]) -> bool:
 
 
 def parse_outlook_conversation(conversation_id: str, messages: list[dict[str, Any]], account: str, sent_folder: str,
-                               tz: Any) -> MailThread:
+                               tz: Any, inbox_folder: str = "") -> MailThread:
     """Graph messages of one conversation, newest first -> MailThread."""
     def from_user(message: dict[str, Any]) -> bool:
+        """Sent Items says the user wrote it. A From header alone can be forged, so a message in the Inbox is
+        someone else's even when it shows the user's own address (spoofing)."""
+        folder = message.get("parentFolderId")
+        if sent_folder and folder == sent_folder:
+            return True
         address = _graph_address(message.get("from"))[1].lower()
-        return (bool(account) and address == account) or (bool(sent_folder) and message.get("parentFolderId") == sent_folder)
+        return bool(account) and address == account and not (inbox_folder and folder == inbox_folder)
 
     latest = messages[0]
     others = [m for m in messages if not from_user(m)]
