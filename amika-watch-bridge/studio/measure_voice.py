@@ -4,6 +4,7 @@
     python -m studio.measure_voice convert --folder F --ckpt X.ckpt --pth X.pth --python VENV_PYTHON --out r.json
     python -m studio.measure_voice genie --folder F --python VENV_PYTHON --out r.json
     python -m studio.measure_voice kokoro --model kokoro.onnx --voices voices.bin --out r.json  # in a kokoro-onnx venv
+    python -m studio.measure_voice beside --studio-out OUT --model gemma3:4b --out r.json  # lines job beside Ollama
 
 What it reports for two-sentence replies: seconds to load, time to the first audio, real-time factor (seconds of
 computing per second of audio: under 1 is faster than speech) and the process's peak memory. .github/workflows/
@@ -172,6 +173,124 @@ def measure_kokoro(model: Path, voices: Path, voice: str = "af_heart") -> dict:
             "load_s": round(load_s, 1), "rows": rows, **summarise(rows), "peak_rss_mib": round(peak_mib, 1)}
 
 
+OLLAMA_URL = "http://127.0.0.1:11434"
+BESIDE_PROMPT = "Tell me in three sentences how your day was."
+
+
+def tokens_per_s(answer: dict) -> Optional[float]:
+    """Ollama's own count for one answer: tokens made per second of making them (eval_duration is nanoseconds)."""
+    try:
+        return round(answer["eval_count"] / (answer["eval_duration"] / 1e9), 2)
+    except (KeyError, TypeError, ZeroDivisionError):
+        return None
+
+
+def ask_ollama(model: str, url: str = OLLAMA_URL, timeout_s: float = 600.0) -> dict:
+    import urllib.request
+
+    body = json.dumps({"model": model, "prompt": BESIDE_PROMPT, "stream": False, "keep_alive": "30m",
+                       "options": {"num_predict": 80, "temperature": 0, "seed": 1}}).encode()
+    t0 = time.perf_counter()
+    req = urllib.request.Request(url + "/api/generate", data=body, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout_s) as r:
+        answer = json.loads(r.read())
+    return {"tokens_per_s": tokens_per_s(answer), "tokens": answer.get("eval_count"),
+            "wall_s": round(time.perf_counter() - t0, 1)}
+
+
+def rss_mib(ps_output: str) -> dict:
+    """From `ps -axo rss=,command=` (rss in KiB): MiB held by the Genie worker and by Ollama (server and runner)."""
+    found = {"genie": 0.0, "ollama": 0.0}
+    for line in ps_output.splitlines():
+        parts = line.split(None, 1)
+        if len(parts) != 2 or not parts[0].isdigit():
+            continue
+        if "studio.genie_worker" in parts[1]:
+            found["genie"] += int(parts[0]) / 1024
+        elif "ollama" in parts[1]:
+            found["ollama"] += int(parts[0]) / 1024
+    return {k: round(v, 1) for k, v in found.items()}
+
+
+def _mean(values: Sequence[Optional[float]]) -> Optional[float]:
+    good = [v for v in values if v is not None]
+    return round(sum(good) / len(good), 2) if good else None
+
+
+def measure_beside(studio_out: Path, model: str, url: str = OLLAMA_URL, job_timeout_s: float = 1500.0) -> dict:
+    """Her CPU voice beside the brain's model: `amika-studio lines` runs while the model stays loaded in Ollama.
+    Reports whether the job's memory guard stopped it, the peak memory of both, the least memory left, and the
+    model's tokens per second without and with the job rendering. No Bridge runs here, so nothing pauses the job:
+    this is the contention the talk.busy rule exists to avoid."""
+    import subprocess
+    import threading
+
+    from . import lines
+
+    folder = Path(studio_out) / "voice"
+    result: dict = {"what": "genie beside ollama", "model": model, **machine()}
+    alone = [ask_ollama(model, url) for _ in range(3)]  # the first loads the model
+    result["ollama_alone"] = {"runs": alone, "tokens_per_s": _mean([a["tokens_per_s"] for a in alone[1:]])}
+    result["available_gib_before"] = lines.available_memory_gib()
+    result["pressure_before"] = lines.memory_pressure()
+    peak = {"genie": 0.0, "ollama": 0.0, "least_available_gib": None, "worst_pressure": None, "swap": ""}
+    done = threading.Event()
+
+    def sample() -> None:
+        order = {None: 0, "normal": 1, "warn": 2, "critical": 3}
+        while not done.wait(1.0):
+            try:
+                now = rss_mib(subprocess.run(["ps", "-axo", "rss=,command="], capture_output=True, text=True, timeout=10).stdout)
+            except Exception:  # noqa: BLE001
+                continue
+            peak["genie"], peak["ollama"] = max(peak["genie"], now["genie"]), max(peak["ollama"], now["ollama"])
+            free, level = lines.available_memory_gib(), lines.memory_pressure()
+            if free is not None and (peak["least_available_gib"] is None or free < peak["least_available_gib"]):
+                peak["least_available_gib"] = free
+            if order.get(level, 0) > order.get(peak["worst_pressure"], 0):
+                peak["worst_pressure"] = level
+            try:
+                peak["swap"] = subprocess.run(["sysctl", "-n", "vm.swapusage"], capture_output=True, text=True, timeout=5).stdout.strip()
+            except Exception:  # noqa: BLE001
+                pass
+
+    def job(extra: Sequence[str], log: Path) -> tuple[dict, list]:
+        during: list = []
+        with open(log, "w", encoding="utf-8") as f:
+            proc = subprocess.Popen([sys.executable, "-m", "studio", "--out", str(studio_out), *extra, "lines"],
+                                    cwd=Path(__file__).resolve().parent.parent, stdout=f, stderr=subprocess.STDOUT)
+            t0 = time.perf_counter()
+            while proc.poll() is None and time.perf_counter() - t0 < job_timeout_s:
+                text = log.read_text(encoding="utf-8", errors="replace")
+                if len(during) < 2 and "voice loaded" in text and " s of audio in " in text:
+                    during.append(ask_ollama(model, url))  # the model answers while a line is being made
+                else:
+                    time.sleep(1.0)
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait()
+        report = json.loads((folder / "lines_report.json").read_text(encoding="utf-8")) if (folder / "lines_report.json").is_file() else {}
+        return report, during
+
+    threading.Thread(target=sample, daemon=True).start()
+    try:
+        shutil.rmtree(folder / "lines", ignore_errors=True)
+        report, during = job([], folder / "beside.log")
+        result["guard_stopped_the_job"] = report.get("stopped") == "memory"
+        result["first_run"] = {k: report.get(k) for k in ("stopped", "made", "left", "audio_s", "made_in_s", "rtf_mean")}
+        if result["guard_stopped_the_job"]:
+            report, during = job(["--force-memory"], folder / "beside-forced.log")
+            result["forced_run"] = {k: report.get(k) for k in ("stopped", "made", "left", "audio_s", "made_in_s", "rtf_mean")}
+    finally:
+        done.set()
+    result["ollama_during_render"] = {"runs": during, "tokens_per_s": _mean([a["tokens_per_s"] for a in during])}
+    result["peak_rss_mib"] = {"genie": peak["genie"], "ollama": peak["ollama"]}
+    result["least_available_gib"], result["worst_pressure"], result["swap"] = peak["least_available_gib"], peak["worst_pressure"], peak["swap"]
+    result["log_tail"] = (folder / "beside.log").read_text(encoding="utf-8", errors="replace").strip().splitlines()[-6:]
+    result["ok"] = bool(during) and peak["genie"] > 0
+    return result
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     p = argparse.ArgumentParser(prog="measure_voice")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -190,12 +309,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     k.add_argument("--voices", required=True, type=Path)
     k.add_argument("--voice", default="af_heart")
     k.add_argument("--out", required=True, type=Path)
+    b = sub.add_parser("beside")
+    b.add_argument("--studio-out", required=True, type=Path)
+    b.add_argument("--model", default="gemma3:4b")
+    b.add_argument("--out", required=True, type=Path)
     args = p.parse_args(argv)
     if args.cmd == "reference":
         print(write_reference(args.folder, args.language))
         return 0
     if args.cmd == "convert":
         result = measure_convert(args.folder, args.ckpt, args.pth, args.python)
+    elif args.cmd == "beside":
+        result = measure_beside(args.studio_out, args.model)
     elif args.cmd == "genie":
         result = measure_genie(args.folder, args.python, args.language)
     else:
