@@ -78,6 +78,8 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     public var voiceWithVoiceOver = false
     /// Spec 4.4: in a workout, haptic only unless the user overrides.
     public var voiceDuringWorkout = false
+    /// v1.5 #6/#26: how the Watch Talk control behaves. Hold-to-Talk is the default. Old saved settings decode as it.
+    @DefaultTalkMode public var talkMode: TalkMode = .holdToTalk
 
     public init() {}
 
@@ -90,6 +92,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
             "health_context_enabled": healthContext, "voice_speed": voiceSpeed.rawValue, "gmail_enabled": gmail,
             "outlook_enabled": outlook, "imessage_enabled": iMessage, "voice_with_voiceover": voiceWithVoiceOver,
             "voice_during_workout": voiceDuringWorkout,
+            "talk_mode": talkMode.rawValue,
         ]
     }
 
@@ -114,6 +117,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
         s.iMessage = r.bool("imessage_enabled") ?? s.iMessage
         s.voiceWithVoiceOver = r.bool("voice_with_voiceover") ?? s.voiceWithVoiceOver
         s.voiceDuringWorkout = r.bool("voice_during_workout") ?? s.voiceDuringWorkout
+        s.talkMode = r.string("talk_mode").flatMap(TalkMode.init(rawValue:)) ?? s.talkMode
         self = s
     }
 }

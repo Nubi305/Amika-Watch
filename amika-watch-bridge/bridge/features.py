@@ -29,4 +29,6 @@ class AppContext:
 
 
 # Module paths, imported lazily by bridge.app. Example: "bridge.chat_history".
-FEATURES: list[str] = []
+FEATURES: list[str] = [
+    "bridge.ideas",  # Quick Idea (#17): POST/GET /ideas, 30-day retention
+]

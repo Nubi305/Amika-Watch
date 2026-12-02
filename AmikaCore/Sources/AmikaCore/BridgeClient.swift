@@ -172,6 +172,24 @@ public final class BridgeClient: Sendable {
             throw BridgeError.invalidResponse
         }
     }
+
+    // MARK: - Quick Idea (#17, bridge/ideas.py)
+
+    /// Saves an idea. Resending the same id is harmless (200, `duplicate: true`).
+    public func postIdea(_ request: IdeaRequest) async throws -> IdeaResponse {
+        let response = try await send("POST", "ideas", body: try Self.encode(request))
+        try Self.check(response, allow: [200, 201])
+        return try Self.decode(IdeaResponse.self, response.body)
+    }
+
+    /// Ideas the Bridge received after `since` (an ISO time with offset), oldest first.
+    public func ideas(since: String? = nil, limit: Int = 100) async throws -> IdeasList {
+        var path = "ideas?limit=\(limit)"
+        if let since { path += "&since=\(QueryValue.encode(since))" }
+        let response = try await send("GET", path)
+        try Self.check(response, allow: [200])
+        return try Self.decode(IdeasList.self, response.body)
+    }
 }
 
 extension URL {
