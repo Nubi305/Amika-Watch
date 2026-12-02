@@ -63,13 +63,40 @@ struct VoiceCaptureTests {
         do { let r = end.add(index: 1, data: quiet); #expect(r) }  // the gap fills: 2.2 s of quiet after speech
     }
 
-    @Test func interruptionsAndLostRoutesStopATurnCleanly() {
-        #expect(AudioDisruptionPolicy.input(for: .interruptionBegan, talk: .listening(startedAt: 0)) == .stop)
-        #expect(AudioDisruptionPolicy.input(for: .routeLost, talk: .speaking(text: "Hi", fallback: false)) == .stop)
-        #expect(AudioDisruptionPolicy.input(for: .interruptionBegan, talk: .idle) == nil)
-        #expect(AudioDisruptionPolicy.input(for: .interruptionEnded, talk: .idle) == nil)  // never restarts the mic
-        #expect(AudioDisruptionPolicy.input(for: .routeChanged, talk: .speaking(text: "Hi", fallback: false)) == nil)
+    /// Spec 16.4: a call, Siri or a timer pauses her speech, shows "Paused" and offers resume after the call.
+    @Test func anInterruptionPausesHerSpeechAndOffersResume() {
+        let speaking = TalkState.speaking(text: "Hi", fallback: false)
+        #expect(AudioDisruptionPolicy.action(for: .interruptionBegan, talk: speaking) == .pauseSpeech)
+        var machine = TalkMachine()
+        machine.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        machine.handle(.recordingEnded(hadAudio: true), now: 1)
+        machine.handle(.reply(text: "Hi", hasAudio: true, fallback: false), now: 2)
+        machine.handle(.interrupted(reason: AudioDisruptionPolicy.pausedReason), now: 3)
+        #expect(machine.state == .paused(reason: "Paused"))
+        #expect(machine.state.label == "Paused")
+        #expect(AudioDisruptionPolicy.action(for: .interruptionEnded, talk: machine.state) == .offerResume)
+        machine.handle(.resumed(text: "Hi", fallback: false), now: 4)
+        #expect(machine.state == speaking)  // she carries on; the turn is not dropped
     }
+
+    @Test func anInterruptionWhileListeningEndsTheTurnAndNothingRestarts() {
+        #expect(AudioDisruptionPolicy.action(for: .interruptionBegan, talk: .listening(startedAt: 0)) == .stopListening)
+        #expect(AudioDisruptionPolicy.action(for: .interruptionBegan, talk: .idle) == .none)
+        #expect(AudioDisruptionPolicy.action(for: .interruptionBegan, talk: .thinking(since: 0, slow: false)) == .none)
+        #expect(AudioDisruptionPolicy.action(for: .interruptionEnded, talk: .idle) == .none)  // never restarts the mic
+        #expect(AudioDisruptionPolicy.action(for: .interruptionEnded, talk: .paused(reason: "Low battery")) == .none)
+        #expect(AudioDisruptionPolicy.stoppedMessage(.holdToTalk).contains("hold"))
+        #expect(AudioDisruptionPolicy.stoppedMessage(.tapToTalk).contains("tap"))
+    }
+
+    /// AirPods lost mid-speech is the voice piece's SpeechRouteGuard ("Continue on Watch speaker?"), not this policy.
+    @Test func routeChangesAreLeftToTheVoicePiece() {
+        let speaking = TalkState.speaking(text: "Hi", fallback: false)
+        #expect(AudioDisruptionPolicy.action(for: .routeLost, talk: speaking) == .none)
+        #expect(AudioDisruptionPolicy.action(for: .routeLost, talk: .listening(startedAt: 0)) == .none)
+        #expect(AudioDisruptionPolicy.action(for: .routeChanged, talk: speaking) == .none)
+    }
+
 
     @Test func speechEndedRoundTrips() {
         let message = WCMessage.speechEnded(id: "t-1", timestamp: 3)

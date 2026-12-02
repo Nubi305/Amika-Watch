@@ -173,6 +173,26 @@ final class VoicePlayer: NSObject {
         onFinished?()
     }
 
+    // Voice at :00 follow-up (spec 16.4-e): AirPods lost mid-reply pause her until the user picks the Watch speaker.
+    var isSpeaking: Bool { node.isPlaying || speech.isSpeaking }
+
+    func pauseForRoute() {
+        if node.isPlaying { node.pause() }
+        if speech.isSpeaking { speech.pauseSpeaking(at: .word) }
+    }
+
+    /// Continues where she paused, on whatever output the system now uses (the Watch speaker).
+    func resumeAfterRoute() {
+        if speech.isPaused { speech.continueSpeaking() }
+        guard scheduled > 0 else { return }
+        do {
+            if !engine.isRunning { try engine.start() }  // a route change can stop the engine
+            node.play()
+        } catch {
+            onFailed?()
+        }
+    }
+
     private func bufferDone() {
         scheduled -= 1
         if scheduled <= 0, finishedScheduling { onFinished?() }

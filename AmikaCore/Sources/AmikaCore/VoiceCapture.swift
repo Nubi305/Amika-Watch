@@ -37,6 +37,12 @@ public struct VoiceActivity: Sendable, Equatable {
         public var level: Double
         /// True once per stretch of speech, when 1.5 s of silence follows it.
         public var speechEnded: Bool
+
+        /// Public: the Watch app builds one (the memberwise init would be internal to AmikaCore).
+        public init(level: Double, speechEnded: Bool) {
+            self.level = level
+            self.speechEnded = speechEnded
+        }
     }
 
     public mutating func feed(peak: Int32, at time: TimeInterval) -> Reading {
@@ -110,19 +116,40 @@ public enum AudioDisruption: Sendable, Equatable {
     case routeChanged
 }
 
-public enum AudioDisruptionPolicy {
-    public static let message = "Audio interrupted - tap to talk again"
+/// What the Watch does about an audio disruption.
+public enum AudioDisruptionAction: Sendable, Equatable {
+    case none
+    /// The mic was taken mid-turn: end the turn (recorder off, the iPhone told). Nothing restarts by itself.
+    case stopListening
+    /// Spec 16.4: a call, Siri or a timer interrupting her speech pauses her (TalkMachine .interrupted -> .paused).
+    case pauseSpeech
+    /// The call is over and she is paused: offer to resume (a tap resumes where she stopped).
+    case offerResume
+}
 
-    /// `.stop` (ends the turn cleanly: recorder off, her voice off, the iPhone told) or nil to carry on.
-    public static func input(for disruption: AudioDisruption, talk: TalkState) -> TalkInput? {
+/// Spec 16.4 for interruptions. Route loss (AirPods gone mid-speech: "continue on Watch speaker?") belongs to the
+/// voice piece's SpeechRouteGuard, so `.routeLost` and `.routeChanged` do nothing here.
+public enum AudioDisruptionPolicy {
+    /// TalkState.paused's reason while she is interrupted (spec 16.4: show "Paused").
+    public static let pausedReason = "Paused"
+    public static let resumeHint = "Tap to resume Amika"
+
+    public static func stoppedMessage(_ mode: TalkMode) -> String {
+        mode == .holdToTalk ? "Audio interrupted - hold to talk again" : "Audio interrupted - tap to talk again"
+    }
+
+    public static func action(for disruption: AudioDisruption, talk: TalkState) -> AudioDisruptionAction {
         switch disruption {
-        case .interruptionBegan, .routeLost:
+        case .interruptionBegan:
             switch talk {
-            case .listening, .thinking, .speaking: .stop
-            case .idle, .replayOffered, .failed, .paused: nil
+            case .listening: .stopListening
+            case .speaking: .pauseSpeech
+            case .idle, .thinking, .replayOffered, .failed, .paused: .none
             }
-        case .interruptionEnded, .routeChanged:
-            nil  // never restart the mic on its own after an interruption
+        case .interruptionEnded:
+            if case .paused(let reason) = talk, reason == pausedReason { .offerResume } else { .none }
+        case .routeLost, .routeChanged:
+            .none  // SpeechRouteGuard (voice piece) owns route loss
         }
     }
 }
