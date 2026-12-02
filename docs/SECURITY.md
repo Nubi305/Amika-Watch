@@ -39,6 +39,7 @@ brain (it is the user's own).
 | RT-11 | Low | The per-IP lockout can be dodged by rotating IPv6 addresses. Keys are 32+ characters and pairing tokens 128 bits, so guessing stays hopeless. | Open, accepted. |
 | RT-12 | Low | iPhone Keychain item uses `kSecAttrAccessibleAfterFirstUnlock`, not `…ThisDeviceOnly`: the key travels in encrypted backups to a new phone (`AmikaPhone/Services/PhoneServices.swift:109`). Rotation (below) is the remedy for a lost phone. | Open (app code, review only). |
 | RT-13 | Low | The iPhone keeps Lite chat history and the Watch keeps the last digest and Amika's last line in UserDefaults (`AmikaPhone/Models/PhoneModel.swift:428`, `AmikaWatch/ViewModels/WatchViewModel.swift:242,309`): readable on an unlocked device, not covered by the Bridge's Delete All. No keys there. | Open (app code, review only). |
+| RT-14 | Low | `/ideas` keeps format characters (Cf) in the user's own text (`bridge/ideas.py` `clean_idea`, on purpose for emoji and Indic scripts), so a right-to-left override can reorder how an idea is displayed. The text is the user's own dictation and reaches no model. | Open, accepted. |
 
 ## Every attack tried (spec 20.4 and the brief)
 
@@ -75,6 +76,8 @@ brain (it is the user's own).
 | Key or token in the log or the pairing page text | never | pairing |
 | Delete All, every store filled through the API (talk, feedback, Lite history, mutes, health context, diagnostics, approvals), rows spilling into overflow pages | no marker left in `bridge.db`, `-wal`, `-shm`; WAL 0 bytes; reopen finds nothing | `test_redteam_lifecycle.py` |
 | Delete All with a wrong confirmation, no key, or an Origin | deletes nothing | lifecycle |
+| `/ideas` (Watch interaction piece): no key, web page, SQL-ish or traversal ids, offset-less or out-of-range times, a forged `since` cursor, 1001-character text | 401 / 403 / 422, nothing stored or read; the text never in the log; Delete All removes it from disk | `test_redteam_new_routes.py` (skips until `bridge/ideas.py` is on the branch; passed against it merged in a scratch worktree) |
+| `/hourly/clip` (hourly piece): no key, web page, email text with markers and bidi characters, a voice that fails with a secret in its error, a 2-minute voice, oversized text or hour | 401 / 403; her voice gets cleaned text; only a fixed error kind comes back, nothing in the log; cut under 30 s; 400/422 before the voice is called | new_routes (same) |
 | Logs, whole suite | Every log file any test writes is scanned at teardown for every key and every content string (8+ chars) any test sent | `conftest.py` `redteam_log_scan` |
 
 ## Scanners (free; pinned in `requirements-dev.txt`, run in CI)
