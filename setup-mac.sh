@@ -84,6 +84,9 @@ while [ $# -gt 0 ]; do
 done
 case "$WANT_TIER" in ""|a|b-hybrid|b-lite) ;; *) echo "--tier takes a, b-hybrid or b-lite (not '$WANT_TIER')" >&2; exit 1 ;; esac
 case "$AWAKE" in ""|on|off) ;; *) echo "--keep-awake takes on or off (not '$AWAKE')" >&2; exit 1 ;; esac
+if [ "$CHECK" = 1 ] && { [ "$UNINSTALL" = 1 ] || [ -n "$AWAKE" ]; }; then
+    echo "--check only looks and changes nothing: run it without --uninstall or --keep-awake." >&2; exit 1
+fi
 
 say() { printf '%s\n' "$*"; }
 step() { printf '\n== %s\n' "$*"; }
@@ -151,16 +154,25 @@ case "$TIER" in
     b-lite) ;;
     *) TIER=$AUTO_TIER ;;
 esac
-if [ "$TIER" = a ]; then MODEL=$MODEL_A
-elif [ "$CHIP" = Intel ]; then MODEL=$MODEL_INTEL
-elif [ "$MEM_GB" -lt 12 ]; then MODEL=$MODEL_8GB
-elif [ "$MEM_GB" -lt 20 ]; then MODEL=$MODEL_16GB
-else MODEL=$MODEL_24GB; fi
-# A model you put in her brain's config.json yourself wins over the pick.
-if [ "$TIER" != a ] && [ -f "$BRAIN_HOME/config.json" ]; then
-    chosen=$(sed -n 's/.*"model"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$BRAIN_HOME/config.json" | head -n 1)
-    [ -z "$chosen" ] || MODEL=$chosen
-fi
+CLOUD_REFUSED=""
+pick_model() {
+    if [ "$TIER" = a ]; then MODEL=$MODEL_A
+    elif [ "$CHIP" = Intel ]; then MODEL=$MODEL_INTEL
+    elif [ "$MEM_GB" -lt 12 ]; then MODEL=$MODEL_8GB
+    elif [ "$MEM_GB" -lt 20 ]; then MODEL=$MODEL_16GB
+    else MODEL=$MODEL_24GB; fi
+    # A model you put in her brain's config.json yourself wins over the pick.
+    if [ "$TIER" != a ] && [ -f "$BRAIN_HOME/config.json" ]; then
+        chosen=$(sed -n 's/.*"model"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$BRAIN_HOME/config.json" | head -n 1)
+        # Free local models only: a "-cloud" or ":cloud" name is Ollama's paid cloud, which the Bridge refuses too.
+        case "$chosen" in
+            "") ;;
+            *-cloud|*:cloud|*-cloud:*) CLOUD_REFUSED=$chosen ;;
+            *) MODEL=$chosen ;;
+        esac
+    fi
+}
+pick_model
 
 tier_name() {
     case "$1" in
@@ -184,6 +196,13 @@ say "  yes  $(tier_name b-lite)"
 say ""
 say "Setting up: $(tier_name "$TIER")"
 say "Language model: $MODEL (free, runs on this Mac with Ollama; nothing is sent to a cloud)"
+if [ -n "$CLOUD_REFUSED" ]; then
+    say "note     her brain's config.json names $CLOUD_REFUSED: that is a cloud model, not one that runs on this Mac. This"
+    say "         project uses free local models only, so it is not downloaded or used; change it in $BRAIN_HOME/config.json."
+fi
+if [ "$MACOS_MAJOR" -gt 0 ] && [ "$MACOS_MAJOR" -lt 14 ]; then
+    say "note     Ollama's own requirements name macOS 14 or newer; whether it runs on macOS $MACOS is not checked here."
+fi
 if [ "$CHIP" = Intel ]; then
     say "note     Intel Mac: Ollama runs the model on the processor only (no graphics chip), so the pick is a small"
     say "         model whatever the memory. How fast she answers on this Mac: not measured."
@@ -323,13 +342,25 @@ if [ "$CHECK" = 0 ]; then
     [ -f "$BRIDGE_DIR/install.sh" ] || fail "There is no amika-watch-bridge/install.sh next to this script. Run it from a full copy of the Amika-Watch folder."
     mkdir -p "$LOG_DIR" "$SUPPORT_DIR"
     say "Installing it (the first time this downloads Python and its packages: a few minutes) ..."
-    if sh "$BRIDGE_DIR/install.sh" --yes --skip-checks > "$LOG_DIR/bridge-install.log" 2>&1; then
+    bridge_installed=0
+    sh "$BRIDGE_DIR/install.sh" --yes --skip-checks > "$LOG_DIR/bridge-install.log" 2>&1 && bridge_installed=1
+    # The installer can print the Bridge's key when its pairing page does not answer: the key never stays in a log.
+    key=$(env_get "$BRIDGE_DIR/.env" BRIDGE_API_KEY || true)
+    if [ -n "$key" ] && grep -Fq "$key" "$LOG_DIR/bridge-install.log"; then
+        scrubbed=$(mktemp)
+        awk -v k="$key" '{ while ((i = index($0, k)) > 0) $0 = substr($0, 1, i - 1) "[the key: it is in amika-watch-bridge/.env]" substr($0, i + length(k)); print }' \
+            "$LOG_DIR/bridge-install.log" > "$scrubbed"
+        cat "$scrubbed" > "$LOG_DIR/bridge-install.log"
+        rm -f "$scrubbed"
+    fi
+    if [ "$bridge_installed" = 1 ]; then
         say "ok       the Bridge is installed, runs now and starts when you log in"
     else
         tail -n 15 "$LOG_DIR/bridge-install.log" >&2 || true
         fail "The Bridge installer stopped (its last lines are above; all of it: $LOG_DIR/bridge-install.log). docs/INSTALL.md, 'When something fails', lists each message. Then run ./setup-mac.sh again."
     fi
-    printf '%s\n' "$TIER" > "$TIER_FILE"
+    # Option A is written down only once it is installed (below): until then this Mac stays what it was.
+    [ "$TIER" = a ] || printf '%s\n' "$TIER" > "$TIER_FILE"
 fi
 bridge_port
 
@@ -342,7 +373,12 @@ find_ollama() {
     done
     [ -n "$OLLAMA" ]
 }
-model_pulled() { "$OLLAMA" list 2>/dev/null | awk 'NR > 1 { print $1 }' | grep -Fqx "$MODEL"; }
+# A name without a tag ("gemma3") is listed by Ollama as "gemma3:latest".
+model_pulled() {
+    wanted=$MODEL
+    case "$wanted" in *:*) ;; *) wanted="$wanted:latest" ;; esac
+    "$OLLAMA" list 2>/dev/null | awk 'NR > 1 { print $1 }' | grep -Fqx "$wanted"
+}
 
 if [ "$CHECK" = 0 ]; then
     step "Ollama (the free program that runs the language model on this Mac)"
@@ -442,6 +478,7 @@ fi
 
 # ------------------------------------------------------------------ 6. her brain
 BRAIN_STATE=""   # set below when the brain cannot be installed yet
+A_FAILED=""      # why Option A was asked for and is not installed
 bridge_goes_live() {
     # Once, when her brain is first installed (the note file bridge-live remembers it, so a "mock" you set later
     # stays): the Bridge stops giving canned replies and asks her brain instead,
@@ -529,21 +566,17 @@ install_project_brain() {
     install_agent "$L_BRAIN" "$BRAIN_DIR" brain "$BRAIN_DIR/.venv/bin/python" -m amika_brain
     AGENT_ENV=""
     say "ok       her brain starts when you log in"
-    [ ! -f "$SUPPORT_DIR/bridge-live" ] || return 0
-    bridge_goes_live
-    : > "$SUPPORT_DIR/bridge-live"
 }
 
 install_openamika() {
     # Option A: real OpenAmika, configured as docs/OPENAMIKA_ON_MAC.md lists. Its authors call macOS untested.
-    remove_agent "$L_BRAIN" "the smaller brain (this Mac now runs real OpenAmika instead)"
-    remove_agent "$L_VOICE" "the separate voice server (OpenAmika starts its own)"
+    # Returns 1, with the reason in A_FAILED and nothing removed, when OpenAmika is not installed at the end: the
+    # smaller brain's login items are swapped out only after OpenAmika's own installer has finished.
     ensure_openamika
     if [ ! -x "$OA_DIR/envs/brain/bin/python" ] || [ ! -f "$OA_DIR/settings.json" ]; then
         if [ "$INTERACTIVE" = 0 ]; then
-            BRAIN_STATE="not installed yet (OpenAmika's installer is long and may ask questions: run ./setup-mac.sh --tier a in a Terminal window)"
-            say "waiting  OpenAmika is $BRAIN_STATE"
-            return 0
+            A_FAILED="OpenAmika's installer is long and may ask questions, so it runs only in a Terminal window, without --yes"
+            return 1
         fi
         ensure_py311
         say "Running OpenAmika's own installer (her brain, ears and memory; tens of GB, a long while) ..."
@@ -552,8 +585,8 @@ install_openamika() {
             || say "PROBLEM  OpenAmika's installer reported a failed step (its summary is above). Running ./setup-mac.sh --tier a again repairs what is missing."
     fi
     if [ ! -x "$OA_DIR/envs/brain/bin/python" ] || [ ! -f "$OA_DIR/settings.json" ]; then
-        BRAIN_STATE="not installed (OpenAmika's installer did not finish)"
-        return 0
+        A_FAILED="OpenAmika's installer did not finish (its summary is above)"
+        return 1
     fi
     # The settings the study lists: speech and the memory embedder on the CPU at fp32, her voice server on the CPU,
     # her eyes off (the Bridge has its own vision route). Only these keys are touched; a second run changes nothing.
@@ -578,18 +611,29 @@ EOF
         say "note     OpenAmika's brain/.env holds an OpenRouter key: that is a paid cloud service. This project uses"
         say "         free local models only; remove the key and choose Ollama on OpenAmika's Setup page."
     fi
+    remove_agent "$L_BRAIN" "the smaller brain (this Mac now runs real OpenAmika instead)"
+    remove_agent "$L_VOICE" "the separate voice server (OpenAmika starts its own)"
     install_agent "$L_OPENAMIKA" "$OA_DIR" openamika "$OA_DIR/envs/brain/bin/python" launch.py --no-browser
     say "ok       OpenAmika starts when you log in (its first start loads several models: minutes)"
     say "         One step is yours, once: on OpenAmika's Setup page choose Brain > Ollama > Detect models >"
     say "         Use this model ($MODEL). No key is needed; do not enter an OpenRouter key."
-    [ ! -f "$SUPPORT_DIR/bridge-live" ] || return 0
-    bridge_goes_live
-    : > "$SUPPORT_DIR/bridge-live"
+    printf 'a\n' > "$TIER_FILE"
 }
 
 if [ "$CHECK" = 0 ]; then
     step "Her brain"
-    if [ "$TIER" = a ]; then install_openamika; else install_project_brain; fi
+    if [ "$TIER" != a ]; then
+        install_project_brain
+    elif ! install_openamika; then
+        # Option A did not install: this Mac keeps (or gets) the smaller brain, and the tier on file is not "a".
+        case "$SAVED_TIER" in b-hybrid|b-lite) TIER=$SAVED_TIER ;; *) TIER=$AUTO_TIER ;; esac
+        [ "$TIER" != b-hybrid ] || [ "$CAN_HYBRID" = 1 ] || TIER=b-lite
+        pick_model
+        say "PROBLEM  Option A (real OpenAmika) is not installed: $A_FAILED."
+        say "         Nothing was removed. This Mac runs $(tier_name "$TIER") until Option A installs."
+        printf '%s\n' "$TIER" > "$TIER_FILE"
+        install_project_brain
+    fi
 fi
 
 # ------------------------------------------------------------------ 7. sleep
@@ -607,10 +651,40 @@ if [ "$CHECK" = 0 ]; then
     fi
 fi
 
+# ------------------------------------------------------------------ 7b. the Bridge meets her brain
+BRAIN_PROBE="$BRAIN_URL/socket.io/?EIO=4&transport=polling"
+# Something was just started: give it a moment before judging it (AMIKA_SETUP_WAIT seconds, 40 unless set).
+if [ "$STARTED" = 1 ]; then
+    waited=0
+    while [ "$waited" -lt "${AMIKA_SETUP_WAIT:-40}" ] && ! http_ok "$BRAIN_PROBE"; do sleep 4; waited=$((waited + 4)); done
+fi
+# The Bridge leaves its canned replies only once her brain really answers, and only once (the note file bridge-live).
+LIVE_PENDING=0
+if [ "$CHECK" = 0 ] && [ ! -f "$SUPPORT_DIR/bridge-live" ] \
+    && { [ -f "$(plist_path "$L_BRAIN")" ] || [ -f "$(plist_path "$L_OPENAMIKA")" ]; }; then
+    step "The Bridge and her brain"
+    if http_ok "$BRAIN_PROBE"; then
+        bridge_goes_live
+        : > "$SUPPORT_DIR/bridge-live"
+        if [ "$changed" = 1 ]; then   # the Bridge restarted to read its .env: wait for it to answer again
+            waited=0
+            while [ "$waited" -lt "${AMIKA_SETUP_WAIT:-40}" ] && ! http_ok "http://127.0.0.1:$BRIDGE_PORT/health"; do sleep 2; waited=$((waited + 2)); done
+        fi
+    else
+        LIVE_PENDING=1
+        say "waiting  her brain does not answer yet, so the Bridge keeps its canned replies for now."
+        say "         Run  ./setup-mac.sh  again in a minute: it connects them as soon as she answers."
+    fi
+fi
+
 # ------------------------------------------------------------------ 8. what works
 step "What works now"
 NEXT=""
 next() { [ -n "$NEXT" ] || NEXT=$1; }   # the first thing that is not ready is the one next step
+if [ -n "$A_FAILED" ]; then
+    say "Option A      PROBLEM   not installed: $A_FAILED"
+    next "Option A is not installed ($A_FAILED). Run  ./setup-mac.sh --tier a  in a Terminal window to try again; until then this Mac runs the smaller brain."
+fi
 
 if http_ok "http://127.0.0.1:$BRIDGE_PORT/health"; then
     BRIDGE_UP=1
@@ -635,12 +709,6 @@ else
     next "Run  ./setup-mac.sh  again and say yes to the model download (or:  ollama pull $MODEL )."
 fi
 
-BRAIN_PROBE="$BRAIN_URL/socket.io/?EIO=4&transport=polling"
-# Something was just started: give it a moment before judging it (AMIKA_SETUP_WAIT seconds, 40 unless set).
-if [ "$STARTED" = 1 ]; then
-    waited=0
-    while [ "$waited" -lt "${AMIKA_SETUP_WAIT:-40}" ] && ! http_ok "$BRAIN_PROBE"; do sleep 4; waited=$((waited + 4)); done
-fi
 if http_ok "$BRAIN_PROBE"; then
     case "$TIER" in a) say "Her brain     ok        real OpenAmika answers on port 5202" ;;
                     *) say "Her brain     ok        answers on port 5202 (model $MODEL)" ;; esac
@@ -649,7 +717,11 @@ elif [ -n "$BRAIN_STATE" ]; then
     next "Her brain is $BRAIN_STATE."
 elif [ -f "$(plist_path "$L_BRAIN")" ] || [ -f "$(plist_path "$L_OPENAMIKA")" ]; then
     say "Her brain     starting  installed, but not answering on port 5202 yet"
-    next "Give her brain a minute (it loads its models), then run  ./setup-mac.sh --check . Still not answering: look in $LOG_DIR."
+    if [ "$LIVE_PENDING" = 1 ] || [ ! -f "$SUPPORT_DIR/bridge-live" ]; then
+        next "Give her brain a minute (it loads its models), then run  ./setup-mac.sh  again: it connects the Bridge to her. Still not answering: look in $LOG_DIR."
+    else
+        next "Give her brain a minute (it loads its models), then run  ./setup-mac.sh --check . Still not answering: look in $LOG_DIR."
+    fi
 else
     say "Her brain     missing   not installed"
     next "Run  ./setup-mac.sh  to install her brain."

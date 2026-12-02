@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import pty
+import re
 import shutil
 import subprocess
 import sys
@@ -50,7 +51,10 @@ while [ $# -gt 0 ]; do [ "$1" = --json-output ] && cp "$FAKE_STATE/devices.json"
     "launchctl": """echo "launchctl $*" >> "$FAKE_LOG"
 last=""; for a in "$@"; do last=$a; done
 case "$1" in
-    load) touch "$FAKE_STATE/loaded/$(basename "$last" .plist)" ;;
+    load) touch "$FAKE_STATE/loaded/$(basename "$last" .plist)"
+          # a loaded brain answers at once, unless the test wants a slow one
+          case "$(basename "$last" .plist)" in com.amika.brain|com.amika.openamika)
+              [ -n "${FAKE_BRAIN_SLOW:-}" ] || touch "$FAKE_STATE/up/brain" ;; esac ;;
     unload) rm -f "$FAKE_STATE/loaded/$(basename "$last" .plist)" ;;
     list) [ -e "$FAKE_STATE/loaded/$2" ] || exit 1 ;;
 esac""",
@@ -725,3 +729,132 @@ def test_an_intel_mac_gets_its_own_speech_packages_and_never_the_pytorch_list(ma
     assert installs and all("-r requirements.txt -r requirements-voice-intel.txt" in c for c in installs), installs
     assert "<key>AMIKA_BRAIN_VOICE</key><string>kokoro</string>" in (mac["home"] / "Library/LaunchAgents/com.amika.brain.plist").read_text()
     assert "com.amika.voice.plist" not in agents(mac)
+
+
+# ------------------------------------------------------------------ Option A that does not install (review B1)
+def working_b(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    assert run(mac, typed="y\nyes\nn\n", FAKE_MEM=36 * GB).returncode == 0
+    assert agents(mac) == ["com.amika.brain.plist", "com.amika.voice.plist"]
+    mac["log"].write_text("")  # only what the Option A run does is looked at
+    return mac["home"] / "Library/Application Support/Amika/tier"
+
+
+def test_option_a_without_a_terminal_removes_nothing_and_keeps_the_working_brain(mac):
+    tier = working_b(mac)
+    result = run(mac, "--tier", "a", "--yes", FAKE_MEM=36 * GB)
+    assert result.returncode == 0, result.stderr
+    assert agents(mac) == ["com.amika.brain.plist", "com.amika.voice.plist"]
+    assert tier.read_text().strip() == "b-hybrid"
+    assert "OPENAMIKA_MODE=live" in (mac["repo"] / "amika-watch-bridge/.env").read_text()
+    assert "PROBLEM  Option A (real OpenAmika) is not installed" in result.stdout and "Nothing was removed" in result.stdout
+    assert line(result, "Option A").split()[2] == "PROBLEM"
+    assert "Next step: Option A is not installed" in result.stdout
+    assert not any(c.startswith("launchctl unload") for c in calls(mac))
+    later = run(mac, "--check", FAKE_MEM=36 * GB)  # the next plain run is B again, not a broken A
+    assert "Setting up: B-hybrid" in later.stdout
+
+
+def test_option_a_whose_installer_fails_removes_nothing_and_keeps_the_working_brain(mac):
+    tier = working_b(mac)
+    py = mac["bin"] / "python311"
+    py.write_text(py.read_text().replace("    scripts/setup_core.py)", "    scripts/setup_core.py) echo 'step failed'; exit 1 ;;\n    scripts/never)"))
+    result = run(mac, "--tier", "a", typed="n\nn\nn\n", FAKE_MEM=36 * GB)  # the 27B download, keep-awake
+    assert result.returncode == 0, result.stderr
+    assert agents(mac) == ["com.amika.brain.plist", "com.amika.voice.plist"]
+    assert tier.read_text().strip() == "b-hybrid"
+    assert "OpenAmika's installer did not finish" in result.stdout
+    assert not any(c.startswith("launchctl unload") for c in calls(mac))
+
+
+def test_option_a_that_fails_on_a_fresh_mac_leaves_the_smaller_brain_running(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    result = run(mac, "--tier", "a", "--yes", FAKE_MEM=36 * GB)
+    assert result.returncode == 0, result.stderr
+    assert "com.amika.brain.plist" in agents(mac) and "com.amika.openamika.plist" not in agents(mac)
+    assert (mac["home"] / "Library/Application Support/Amika/tier").read_text().strip() == "b-hybrid"
+
+
+def test_option_a_that_installs_swaps_the_login_items_and_only_then_is_written_down(mac):
+    tier = working_b(mac)
+    result = run(mac, "--tier", "a", typed="n\nn\nn\n", FAKE_MEM=36 * GB)  # the 27B download, keep-awake
+    assert result.returncode == 0, result.stderr
+    assert agents(mac) == ["com.amika.openamika.plist"]
+    assert tier.read_text().strip() == "a"
+
+
+# ------------------------------------------------------------------ the review's smaller findings
+def test_the_bridge_keeps_canned_replies_until_her_brain_answers(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    env_file = mac["repo"] / "amika-watch-bridge/.env"
+    slow = run(mac, "--yes", FAKE_BRAIN_SLOW=1)
+    assert "OPENAMIKA_MODE=mock" in env_file.read_text() and "OLLAMA_MODEL=qwen2.5:7b" in env_file.read_text()
+    assert "the Bridge keeps its canned replies for now" in slow.stdout
+    assert "Next step: Give her brain a minute" in slow.stdout and "run  ./setup-mac.sh  again" in slow.stdout
+    (mac["state"] / "up" / "brain").touch()
+    answered = run(mac, "--yes")
+    assert "OPENAMIKA_MODE=live" in env_file.read_text() and "OLLAMA_MODEL=qwen3:8b" in env_file.read_text()
+    assert "OPENAMIKA_MODE=live (it was mock" in answered.stdout
+
+
+def test_check_cannot_be_combined_with_something_that_changes_the_mac(mac):
+    add_brain(mac)
+    run(mac, "--yes")
+    before = agents(mac)
+    for extra in (("--uninstall",), ("--keep-awake", "on")):
+        result = run(mac, "--check", *extra)
+        assert result.returncode == 1 and "--check only looks and changes nothing" in result.stderr
+    assert agents(mac) == before and "com.amika.brain.plist" in before
+
+
+def test_a_cloud_model_in_her_settings_is_never_pulled_or_handed_to_the_bridge(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    home = mac["home"] / "Library/Application Support/AmikaBrain"
+    home.mkdir(parents=True)
+    (home / "config.json").write_text('{"model": "gpt-oss:120b-cloud"}')
+    result = run(mac, "--yes")
+    assert result.returncode == 0, result.stderr
+    assert "gpt-oss:120b-cloud: that is a cloud model" in result.stdout and "Language model: qwen3:8b" in result.stdout
+    assert not any("gpt-oss" in c for c in calls(mac)), calls(mac)
+    assert "gpt-oss" not in (mac["repo"] / "amika-watch-bridge/.env").read_text()
+    assert (home / "config.json").read_text() == '{"model": "gpt-oss:120b-cloud"}'  # theirs to change; said, not edited
+
+
+def test_a_model_named_without_a_tag_is_found_as_latest_and_not_pulled_again(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    (mac["state"] / "models").write_text("gemma3:latest abc 3GB now\n")
+    home = mac["home"] / "Library/Application Support/AmikaBrain"
+    home.mkdir(parents=True)
+    (home / "config.json").write_text('{"model": "gemma3"}')
+    result = run(mac, "--yes")
+    assert "the language model gemma3 is already downloaded" in result.stdout
+    assert not any(c.startswith("ollama pull") for c in calls(mac))
+
+
+def test_the_bridge_key_never_stays_in_the_install_log(mac):
+    installer = mac["repo"] / "amika-watch-bridge/install.sh"
+    installer.write_text(installer.read_text().replace("OLLAMA_MODEL=qwen2.5:7b\\n", "OLLAMA_MODEL=qwen2.5:7b\\nBRIDGE_API_KEY=s3cr3t-key-000\\n")
+                         + '\necho "Pair by hand with this key: s3cr3t-key-000 (twice: s3cr3t-key-000)"\n')
+    result = run(mac, "--yes")
+    assert result.returncode == 0, result.stderr
+    log = (mac["home"] / "Library/Logs/Amika/bridge-install.log").read_text()
+    assert "s3cr3t-key-000" not in log and log.count("[the key: it is in amika-watch-bridge/.env]") == 2
+    assert "s3cr3t-key-000" not in result.stdout + result.stderr
+
+
+def test_the_example_values_the_script_swaps_are_the_ones_in_the_bridges_env_example():
+    example = (REPO / "amika-watch-bridge/.env.example").read_text()
+    script = SCRIPT.read_text()
+    for name, key in (("BRIDGE_EXAMPLE_TRIAGE_MODEL", "OLLAMA_MODEL"), ("BRIDGE_EXAMPLE_VISION_MODEL", "VISION_MODEL")):
+        value = re.search(rf'^{name}="([^"]+)"', script, re.M).group(1)
+        assert f"\n{key}={value}\n" in example, (name, value)
+    assert "\nOPENAMIKA_MODE=mock\n" in example and "\nVISION_PROVIDER=mock\n" in example
+
+
+def test_ci_shellchecks_the_script_and_runs_it_on_the_intel_runner():
+    ci = (REPO / ".github/workflows/ci.yml").read_text()
+    assert "resideload.sh setup-mac.sh" in ci and "runs-on: macos-15-intel" in ci
