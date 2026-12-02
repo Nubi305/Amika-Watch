@@ -718,6 +718,13 @@ def _scale_patch(patch: Patch, base_full: np.ndarray, crop_box: Box, side: int,
     return make_patch(frame_t, sub_mask, pad=0)
 
 
+def _face_on_target(face: Box, crop_box: Box, side: int) -> Box:
+    """The face box (hairline to chin, ear to ear) in a target's canvas px."""
+    s = side / crop_box.w
+    return Box.around((face.x - crop_box.x) * s, (face.y - crop_box.y) * s,
+                      (face.x2 - crop_box.x) * s, (face.y2 - crop_box.y) * s).clamp(side, side)
+
+
 def export(alive: AliveSet, out_dir: Path, targets: dict[str, int] = TARGETS,
            quantize_watch: bool = False, watch_sequences: bool = False) -> dict[str, dict]:
     """Write one folder per target: manifest.json, base.png and the patches.
@@ -749,7 +756,8 @@ def export(alive: AliveSet, out_dir: Path, targets: dict[str, int] = TARGETS,
             layers[layer] = entry
         m = {"schema": SCHEMA, "target": target, "method": alive.method,
              "canvas": {"width": side, "height": side}, "base": "base.png",
-             "pivot": {"x": 0.5, "y": 0.92}, "layers": layers,
+             "pivot": {"x": 0.5, "y": 0.92},
+             "regions": {"face": _face_on_target(alive.face, crop_box, side).to_dict()}, "layers": layers,
              "emotions": {k: {l: s for l, s in v.items() if s in layers.get(l, {}).get("states", {})}
                           for k, v in EMOTIONS.items()}}
         if alive.sequences and (watch_sequences or not target.startswith("watch")):
@@ -794,6 +802,14 @@ def validate_manifest(m: dict, folder: Path | None = None) -> list[str]:
         return p + ["canvas needs positive integer width and height"]
     if m.get("target") in TARGETS and TARGETS[m["target"]] != cw:
         p.append(f"target {m['target']} wants a {TARGETS[m['target']]} px canvas, got {cw}")
+    face = (m.get("regions") or {}).get("face")
+    if face is not None:
+        try:
+            fb = Box.from_dict(face)
+            if fb.x < 0 or fb.y < 0 or fb.x2 > cw or fb.y2 > ch or fb.w <= 0 or fb.h <= 0:
+                p.append(f"regions.face: {fb} leaves the {cw}x{ch} canvas")
+        except (KeyError, TypeError, ValueError):
+            p.append("regions.face: needs x, y, width, height")
     piv = m.get("pivot") or {}
     if not all(isinstance(piv.get(k), (int, float)) and 0 <= piv[k] <= 1 for k in ("x", "y")):
         p.append("pivot x and y must be in [0, 1]")

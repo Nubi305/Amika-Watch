@@ -59,6 +59,7 @@ Lip-sync uses mouth states `a i u e o` and `closed`; a blink is `open -> half ->
 | `canvas` | `{width, height}` | px; equals the base image size |
 | `base` | string | file name of the base image |
 | `pivot` | `{x, y}` | unit coordinates in [0, 1] for breathing and sway |
+| `regions.face` | `{x, y, width, height}`, optional | the face box (hairline to chin) in canvas px, for readers that need the face (e.g. a face-similarity score) |
 | `layers` | object | `eyes` and `mouth` required, `brows` and `blush` optional |
 | `layers.<l>.default` | string or null | state shown when none is selected |
 | `layers.<l>.states.<s>` | patch | `{file, x, y, width, height}`; `{file: null}` = the base shows it |
@@ -93,6 +94,7 @@ Keys are snake_case. Unknown keys are ignored by readers, so fields can be added
   "canvas": {"width": 260, "height": 260},
   "base": "base.png",
   "pivot": {"x": 0.5, "y": 0.92},
+  "regions": {"face": {"x": 69, "y": 37, "width": 122, "height": 122}},
   "layers": {
     "eyes": {"default": "open", "states": {
       "open": {"file": null},

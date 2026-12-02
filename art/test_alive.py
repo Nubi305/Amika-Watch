@@ -360,6 +360,8 @@ def _good_manifest():
     (lambda m: m.update(target="watch-41"), "260 px canvas"),
     (lambda m: m["layers"]["eyes"].update(default="wide"), "default"),
     (lambda m: m.update(pivot={"x": 2, "y": 0}), "pivot"),
+    (lambda m: m.update(regions={"face": {"x": 200, "y": 0, "width": 80, "height": 80}}), "regions.face"),
+    (lambda m: m.update(regions={"face": {"x": 0}}), "regions.face"),
     (lambda m: m.update(sequences={"sway": {"fps": 0, "frames": []}}), "fps"),
     (lambda m: m.update(sequences={"sway": {"fps": 8, "frames": [
         {"file": None, "head": {"yaw": 2, "pitch": 0, "roll": 0}}]}}), "head"),
@@ -483,3 +485,16 @@ def test_pinned_snapshot_verifies_before_anything_loads(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="sha256 mismatch: unet/w.safetensors"):
         alive.pinned_snapshot("o/r", pins=pins)
     assert alive.verify_files(snap, {"gone.json": "0" * 64}) == ["missing gone.json"]
+
+
+def test_export_writes_the_face_box_on_each_canvas(tmp_path):
+    a = _alive_set()
+    ms = alive.export(a, tmp_path, {"watch-40": 240, "phone": 1024})
+    for t, m in ms.items():
+        f = Box.from_dict(m["regions"]["face"])
+        side = m["canvas"]["width"]
+        assert 0 <= f.x and f.x2 <= side and f.w > side / 3, (t, f)
+        for e in m["layers"]["eyes"]["states"].values():   # the eyes sit inside the face box
+            if e.get("file"):
+                eb = Box.from_dict(e)
+                assert f.x <= eb.x and eb.x2 <= f.x2 and f.y <= eb.y and eb.y2 <= f.y2, (t, eb, f)
