@@ -66,7 +66,7 @@ jobs:
           [ -n "$WATCH_ULTRA" ] || { echo "no Ultra simulator on this runner"; exit 0; }
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH_ULTRA" -only-testing:AmikaWatchUITests/DesignUITests \
             -resultBundlePath build/watch-ultra.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-ultra.log \
-            | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error" | head -200
+            | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -300
       - name: Export screenshots
         if: always()
         run: |

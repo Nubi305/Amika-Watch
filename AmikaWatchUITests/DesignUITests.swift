@@ -5,7 +5,17 @@ import XCTest
 /// screenshot names carry the screen width in points so the two runs can be told apart.
 /// One launch, like TalkUITests: relaunching the watchOS simulator app between tests was flaky on CI.
 final class DesignUITests: XCTestCase {
-    func testEveryWatchScreen() {
+    /// Apple's accessibility audit (XCUIApplication.performAccessibilityAudit, watchOS 10+) on each screen.
+    /// Every issue is printed with its element so the CI log says what to fix.
+    private func audit(_ app: XCUIApplication, _ screen: String) throws {
+        try app.performAccessibilityAudit { issue in
+            let element = issue.element
+            print("AUDIT-WATCH [\(screen)] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)")
+            return false
+        }
+    }
+
+    func testEveryWatchScreen() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest"]
         app.launch()
@@ -20,6 +30,7 @@ final class DesignUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["Talk, double-tap to talk to Amika"].firstMatch.waitForExistence(timeout: 10))
         shot("home-top")
+        try audit(app, "home")
         app.swipeUp()
         shot("home-bottom")
 
@@ -27,6 +38,7 @@ final class DesignUITests: XCTestCase {
         XCTAssertTrue(digest.waitForExistence(timeout: 10), "missing Digest button")
         digest.tap()
         shot("digest")
+        try audit(app, "digest")
         app.navigationBars.buttons.firstMatch.tap()
 
         for (label, name) in [("Look, double-tap to let Amika see", "look"), ("Settings", "settings")] {
@@ -34,11 +46,13 @@ final class DesignUITests: XCTestCase {
             XCTAssertTrue(button.waitForExistence(timeout: 10), "missing \(label)")
             button.tap()
             shot(name)
+            try audit(app, name)
             app.navigationBars.buttons.firstMatch.tap()
         }
 
         app.buttons["Talk, double-tap to talk to Amika"].firstMatch.tap()
         XCTAssertTrue(app.buttons["talkButton"].waitForExistence(timeout: 10))
         shot("talk")
+        try audit(app, "talk")
     }
 }
