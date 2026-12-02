@@ -19,15 +19,15 @@ struct SideloadExpiryWarning: View {
     var expiresAt: Date? = InstallProfile.expiresAt
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { context in
-            switch SideloadExpiry.status(expiresAt: expiresAt, now: context.date) {
-            case .expiringSoon(let warning):
-                banner(warning)
-            case .expired:
-                banner("This install has expired - Re-sideload from Xcode")
-            case .ok, .unknown:
-                EmptyView()
-            }
+        // Worked out each time Settings is drawn. No wrapper view: when there is nothing to say, nothing is drawn
+        // (an empty container would be an unlabelled element to VoiceOver).
+        switch SideloadExpiry.status(expiresAt: expiresAt, now: Date()) {
+        case .expiringSoon(let warning):
+            banner(warning)
+        case .expired:
+            banner("This install has expired - Re-sideload from Xcode")
+        case .ok, .unknown:
+            EmptyView()
         }
     }
 

@@ -126,10 +126,8 @@ struct PairingView: View {
     }
 
     private var manualEntry: some View {
-        Button { dismiss() } label: {
-            Text("Enter the address and key by hand").fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityIdentifier("pairingManualButton")
+        Button("Enter the address and key by hand") { dismiss() }
+            .accessibilityIdentifier("pairingManualButton")
     }
 
     private func rescan() {
