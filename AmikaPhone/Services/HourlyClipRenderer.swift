@@ -128,6 +128,11 @@ final class HourlyClipRenderer: NSObject {
             try FileManager.default.createDirectory(at: Self.soundsDirectory, withIntermediateDirectories: true)
             let url = Self.soundsDirectory.appendingPathComponent(name)
             try wav.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            // D-39: Library/Sounds is backed up by default; a clip names people and lives at most until its hour passes.
+            var noBackup = URLResourceValues()
+            noBackup.isExcludedFromBackup = true
+            var backupURL = url
+            try? backupURL.setResourceValues(noBackup)
             let meta = HourlyClipMeta(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, hourStart: hour.timeIntervalSince1970,
                                       fileName: name, text: text, durationMs: response.durationMs, voice: response.voice,
                                       digestId: digestId)
