@@ -256,7 +256,7 @@ final class WatchViewModel {
             Haptics.play(r.success ? .success : .failure, enabled: settings.haptics)
             banner = r.success ? "Sent" : "Not sent - \(r.error)"
         default:
-            break
+            ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
         }
     }
 

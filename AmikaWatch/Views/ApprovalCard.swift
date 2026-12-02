@@ -1,0 +1,237 @@
+// NOT COMPILED HERE (written on Linux; docs/DECISIONS.md D-07). Judged by the macOS CI.
+import Foundation
+import Observation
+import SwiftUI
+import AmikaCore
+
+/// Wrist = approval button (steal list #3, #27; docs/V15_DESIGN.md section 2). The logic is AmikaCore's
+/// `ApprovalHold` and `ApprovalQueue` (tested on Linux); this wires them to WatchConnectivity, a timer and haptics.
+@MainActor
+@Observable
+final class ApprovalsWatchModel {
+    static let shared = ApprovalsWatchModel()
+
+    private(set) var queue = ApprovalQueue()
+    private(set) var jobs = JobsSummary()
+    private(set) var card: Approval?
+    private(set) var hold = ApprovalHold()
+    private(set) var note: String?
+    private(set) var ringProgress: Double = 0
+    var hapticsEnabled = true
+
+    /// `-AmikaUITestApprovals`: seeded approvals and jobs, no iPhone (UI tests and screenshots).
+    let uiTestMode = ProcessInfo.processInfo.arguments.contains("-AmikaUITestApprovals")
+    private var requests: [String: String] = [:]  // request id -> approval id or "server/job"
+    private var ticker: Timer?
+
+    init() {
+        if uiTestMode { seed() }
+    }
+
+    var summary: ApprovalsSummary { ApprovalsSummary(queue) }
+
+    // MARK: - incoming (called from WatchViewModel.handle)
+
+    func handle(_ message: WCMessage) {
+        switch message {
+        case .approvalsPush(let push):
+            let before = summary.pendingCount
+            queue.update(push.approvals)
+            jobs = push.jobs
+            if let card, !queue.open.contains(where: { $0.id == card.id }) { hideCard() }
+            if summary.pendingCount > before { Haptics.play(.notification, enabled: hapticsEnabled) }
+            showNextIfIdle()
+        case .actionResult(let result):
+            guard let target = requests.removeValue(forKey: result.id) else { return }
+            if result.ok || result.error == "unknown_approval" || result.error == "already_decided" {
+                queue.remove(target)
+                note = result.ok ? (result.result.isEmpty ? "Done" : result.result) : "Already handled"
+            } else {
+                note = "Didn't go through - \(result.error)"
+                Haptics.play(.failure, enabled: hapticsEnabled)
+            }
+            showNextIfIdle()
+        default:
+            break
+        }
+    }
+
+    func refresh() {
+        guard !uiTestMode else { return }
+        WatchConnectivityManager.shared.sendOrQueue(.approvalsRequest(id: UUID().uuidString, timestamp: now))
+    }
+
+    // MARK: - the card
+
+    func showNextIfIdle() {
+        guard card == nil || !hold.isOnScreen, let next = queue.nextCard else { return }
+        card = next
+        hold = ApprovalHold()
+        _ = hold.handle(.show(at: now))
+        ringProgress = 0
+        startTicker()
+    }
+
+    func pressDown() { apply(hold.handle(.pressDown(at: now))) }
+
+    func pressUp() { apply(hold.handle(.pressUp(at: now))) }
+
+    func tapDeny() { apply(hold.handle(.tapDeny(at: now))) }
+
+    /// VoiceOver cannot hold a ring easily: its named action is an explicit approve, the same single decision.
+    func accessibilityApprove() {
+        let t = now
+        _ = hold.handle(.pressDown(at: t))
+        apply(hold.handle(.pressUp(at: t + ApprovalHold.holdDuration)))
+    }
+
+    private func tick() {
+        apply(hold.handle(.tick(at: now)))
+        ringProgress = hold.progress(at: now)
+    }
+
+    private func apply(_ effect: ApprovalHold.Effect) {
+        ringProgress = hold.progress(at: now)
+        switch effect {
+        case .ringStarted:
+            Haptics.play(.click, enabled: hapticsEnabled)
+        case .approve:
+            Haptics.play(.success, enabled: hapticsEnabled)
+            decide(.approve)
+        case .deny:
+            Haptics.play(.click, enabled: hapticsEnabled)
+            decide(.deny)
+        case .leave:
+            if let card { queue.markLeftScreen(card.id) }  // stays pending in the inbox
+            hideCard()
+        case .ringCancelled, .none:
+            break
+        }
+    }
+
+    private func decide(_ choice: ApprovalChoice) {
+        guard let card else { return }
+        queue.markDecided(card.id)
+        hideCard()
+        if uiTestMode {
+            queue.remove(card.id)
+            note = choice == .approve ? "Approved" : "Denied"
+            return
+        }
+        let ask = ApprovalDecisionAsk(id: UUID().uuidString, timestamp: now, approvalId: card.id, decision: choice)
+        requests[ask.id] = card.id
+        note = choice == .approve ? "Approving..." : "Denying..."
+        // Sent now, never queued: a decision must not arrive late, after the user moved on.
+        WatchConnectivityManager.shared.send(.approvalDecision(ask)) { [weak self] _ in
+            Task { @MainActor in
+                self?.requests[ask.id] = nil
+                self?.note = "iPhone not reachable - decision not sent"
+                // Not decided after all: it comes back on the next list.
+            }
+        }
+    }
+
+    private func hideCard() {
+        card = nil
+        ringProgress = 0
+        ticker?.invalidate()
+        ticker = nil
+    }
+
+    private func startTicker() {
+        ticker?.invalidate()
+        ticker = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.tick() }
+        }
+    }
+
+    // MARK: - jobs (#25: stop from the wrist)
+
+    func stopCurrentJob() {
+        guard let job = jobs.current else { return }
+        if uiTestMode {
+            jobs = JobsSummary(active: max(0, jobs.active - 1), needsYou: jobs.needsYou, current: nil)
+            note = "Stopped"
+            return
+        }
+        let ask = JobStopAsk(id: UUID().uuidString, timestamp: now, server: job.server, job: job.id)
+        requests[ask.id] = job.key
+        note = "Stopping..."
+        WatchConnectivityManager.shared.send(.jobStop(ask)) { [weak self] _ in
+            Task { @MainActor in self?.note = "iPhone not reachable - not stopped" }
+        }
+    }
+
+    private func seed() {
+        queue.update([
+            Approval(id: "oc-ui1", source: .openamikaCall, title: "Let Amika run gmail send_email?",
+                     detail: "to: sam@example.com, body: 7 works for me.", server: "gmail", createdAt: "2026-12-01T15:00:00-05:00"),
+        ])
+        jobs = JobsSummary(active: 3, needsYou: 1, current: Job(id: "j-ok", server: "hermes", task: "Book a table", state: .waiting,
+                                                                needsYou: true))
+    }
+
+    private var now: TimeInterval { Date().timeIntervalSince1970 }
+}
+
+/// Shown over the Watch home whenever an approval is waiting (#3: the primary Watch UI).
+struct ApprovalOverlay: View {
+    @Bindable var model = ApprovalsWatchModel.shared
+
+    var body: some View {
+        ZStack {
+            Color.clear.frame(width: 1, height: 1).allowsHitTesting(false).accessibilityHidden(true)  // so .task always runs
+            if let card = model.card {
+                ApprovalCardView(model: model, approval: card)
+                    .transition(.move(edge: .bottom))
+            }
+        }
+        .task {
+            model.refresh()
+            model.showNextIfIdle()
+        }
+    }
+}
+
+/// Hold the card 0.8 s to approve (the ring fills, a haptic on completion); tap x to deny.
+struct ApprovalCardView: View {
+    @Bindable var model: ApprovalsWatchModel
+    let approval: Approval
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top) {
+                Text(approval.title).font(.headline).lineLimit(3)
+                Spacer(minLength: 4)
+                Button { model.tapDeny() } label: { Image(systemName: "xmark").font(.title3) }
+                    .buttonStyle(.bordered)
+                    .frame(width: 44, height: 44)
+                    .accessibilityIdentifier("approvalDeny")
+                    .accessibilityLabel("Deny")
+            }
+            Text(approval.detail).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
+            ZStack {
+                Circle().stroke(Color.secondary.opacity(0.3), lineWidth: 6)
+                Circle().trim(from: 0, to: model.ringProgress)
+                    .stroke(Color.green, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text("Hold").font(.caption.bold())
+            }
+            .frame(width: 64, height: 64)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .onLongPressGesture(minimumDuration: ApprovalHold.holdDuration, maximumDistance: 30) {
+                model.pressUp()  // fires once the hold completes: the state machine approves (exactly once)
+            } onPressingChanged: { pressing in
+                if pressing { model.pressDown() } else { model.pressUp() }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityIdentifier("approvalHold")
+            .accessibilityLabel("Hold to approve")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(named: "Approve") { model.accessibilityApprove() }
+        }
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 16).fill(.black.opacity(0.92)))
+    }
+}

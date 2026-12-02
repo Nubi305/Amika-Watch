@@ -70,9 +70,11 @@ struct AmikaHomeView: View {
                         NavigationLink { WatchSettingsView(model: model) } label: { Image(systemName: "gearshape.fill") }
                             .accessibilityLabel("Settings")
                     }
+                    JobsHomeRow()  // v1.5 approvals and jobs (JobsView.swift)
                 }
                 .padding(8)
             }
+            .overlay { ApprovalOverlay() }  // v1.5: the approval card is the primary Watch UI (ApprovalCard.swift)
         }
     }
 }

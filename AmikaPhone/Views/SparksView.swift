@@ -1,0 +1,244 @@
+// NOT COMPILED HERE (written on Linux; docs/DECISIONS.md D-07). Judged by the macOS CI.
+import Foundation
+import Observation
+import SwiftUI
+import AmikaCore
+
+/// The iPhone side of approvals and helper jobs (docs/V15_DESIGN.md sections 2, 3): fetches from the Bridge, relays
+/// the Watch's decisions and Stop, and pushes the open list and the jobs line to the Watch. Logic is AmikaCore's.
+@MainActor
+@Observable
+final class SparksModel {
+    static let shared = SparksModel()
+
+    private(set) var approvals: [Approval] = []
+    private(set) var jobs: [Job] = []
+    private(set) var helpers: [Helper] = []
+    private(set) var openamika = "-"
+    private(set) var error: String?
+    private(set) var note: String?
+    private(set) var busy: Set<String> = []
+
+    /// `-AmikaUITest`: seeded approvals, jobs and helpers; no Bridge.
+    let uiTestMode = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
+    private weak var phone: PhoneModel?
+
+    init() {
+        if uiTestMode { seed() }
+    }
+
+    var board: JobsBoard { JobsBoard(jobs) }
+    var summary: ApprovalsSummary { ApprovalsSummary(approvals) }
+    var jobsSummary: JobsSummary { JobsSummary(jobs) }
+
+    func attach(_ phone: PhoneModel) {
+        self.phone = phone
+    }
+
+    private func client() throws -> BridgeClient {
+        guard let phone else { throw BridgeError.unreachable("not ready") }
+        return try phone.client()
+    }
+
+    // MARK: - Bridge
+
+    func refresh() async {
+        guard !uiTestMode else { return }
+        do {
+            let client = try client()
+            let a = try await client.approvals()
+            approvals = a.approvals
+            openamika = a.openamika
+            let j = try await client.jobs()
+            jobs = j.jobs
+            helpers = j.helpers
+            error = nil
+        } catch let e as BridgeError {
+            error = e.userMessage
+        } catch {
+            self.error = "Couldn't load approvals"
+        }
+        pushToWatch()
+    }
+
+    func decide(_ approval: Approval, _ choice: ApprovalChoice) async -> ActionResult {
+        busy.insert(approval.id)
+        defer { busy.remove(approval.id) }
+        let result: ActionResult
+        if uiTestMode {
+            result = ActionResult(ok: true, result: choice == .approve ? "Approved" : "Denied")
+        } else {
+            do {
+                result = try await client().decide(approvalId: approval.id, choice)
+            } catch let e as BridgeError {
+                result = ActionResult(ok: false, error: e.userMessage)
+            } catch {
+                result = ActionResult(ok: false, error: "not sent")
+            }
+        }
+        if result.ok || result.alreadyHandled { approvals.removeAll { $0.id == approval.id } }
+        note = result.ok ? (result.result.isEmpty ? "Done" : result.result) : (result.alreadyHandled ? "Already handled" : result.error)
+        if !uiTestMode { await refresh() }
+        return result
+    }
+
+    func stop(_ job: Job) async -> ActionResult {
+        await jobAction(job) { try await $0.stopJob(server: job.server, job: job.id) }
+    }
+
+    func answer(_ job: Job, text: String) async -> ActionResult {
+        await jobAction(job) { try await $0.answerJob(server: job.server, job: job.id, text: text) }
+    }
+
+    private func jobAction(_ job: Job, _ call: (BridgeClient) async throws -> ActionResult) async -> ActionResult {
+        busy.insert(job.key)
+        defer { busy.remove(job.key) }
+        let result: ActionResult
+        if uiTestMode {
+            result = ActionResult(ok: true, result: "Done")
+        } else {
+            do {
+                result = try await call(try client())
+            } catch let e as BridgeError {
+                result = ActionResult(ok: false, error: e.userMessage)
+            } catch {
+                result = ActionResult(ok: false, error: "not sent")
+            }
+        }
+        note = result.ok ? (result.result.isEmpty ? "Done" : result.result) : result.error
+        if !uiTestMode { await refresh() }
+        return result
+    }
+
+    // MARK: - Watch relay (called from PhoneModel.handle)
+
+    func handle(_ message: WCMessage) {
+        switch message {
+        case .approvalsRequest:
+            Task { await refresh() }
+        case .approvalDecision(let ask):
+            Task {
+                let approval = approvals.first { $0.id == ask.approvalId }
+                    ?? Approval(id: ask.approvalId, source: .bridge, title: "", detail: "", createdAt: "")
+                let result = await decide(approval, ask.decision)
+                send(ActionResultPush(id: ask.id, timestamp: now, target: ask.approvalId, ok: result.ok, result: result.result,
+                                      error: result.error))
+            }
+        case .jobStop(let ask):
+            Task {
+                let job = jobs.first { $0.server == ask.server && $0.id == ask.job }
+                    ?? Job(id: ask.job, server: ask.server, task: "", state: .running)
+                let result = await stop(job)
+                send(ActionResultPush(id: ask.id, timestamp: now, target: job.key, ok: result.ok, result: result.result,
+                                      error: result.error))
+            }
+        default:
+            break
+        }
+    }
+
+    private func send(_ result: ActionResultPush) {
+        PhoneConnectivityManager.shared.sendOrQueue(.actionResult(result))
+        pushToWatch()
+    }
+
+    func pushToWatch() {
+        PhoneConnectivityManager.shared.sendOrQueue(.approvalsPush(ApprovalsPush(id: UUID().uuidString, timestamp: now,
+                                                                                approvals: approvals, jobs: jobsSummary)))
+    }
+
+    private func seed() {
+        openamika = "mock"
+        approvals = [
+            Approval(id: "oc-ui1", source: .openamikaCall, title: "Let Amika run gmail send_email?",
+                     detail: "to: sam@example.com, body: 7 works for me.", server: "gmail", createdAt: "2026-12-01T15:00:00-05:00"),
+            Approval(id: "oj-hermes-j-ok-ap1", source: .openamikaJob, title: "hermes asks: OK to go on?",
+                     detail: "Book Luigi's, 7pm, 2 people?", server: "hermes", job: "j-ok", createdAt: "2026-12-01T14:59:30-05:00"),
+        ]
+        jobs = [
+            Job(id: "j-run", server: "hermes", task: "Find three quiet cafes near the office", state: .running, step: "Reading reviews",
+                updated: "2026-12-01T14:59:50-05:00"),
+            Job(id: "j-ok", server: "hermes", task: "Book a table for two at 7pm", state: .waiting, step: "Ready to book",
+                updated: "2026-12-01T14:59:30-05:00", needsYou: true),
+            Job(id: "j-q", server: "hermes", task: "Plan the weekend", state: .waiting, updated: "2026-12-01T14:58:00-05:00",
+                needsYou: true, question: "Which city?"),
+            Job(id: "j-done", server: "nanomuse", task: "Summarise today's notes", state: .done,
+                updated: "2026-12-01T14:10:00-05:00", result: "Three notes: groceries, call mom, gym."),
+            Job(id: "j-fail", server: "hermes", task: "Check the train times", state: .failed,
+                updated: "2026-12-01T13:00:00-05:00", error: "The site did not answer."),
+        ]
+        helpers = [Helper(name: "hermes", enabled: true, connected: true), Helper(name: "nanomuse", enabled: true, connected: false)]
+    }
+
+    private var now: TimeInterval { Date().timeIntervalSince1970 }
+}
+
+/// The Sparks board (#9, #10, #32): Running / Waiting for you / Done / Failed.
+struct SparksView: View {
+    @Bindable var sparks: SparksModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    if let error = sparks.error { Text(error).foregroundStyle(.orange) }
+                    if let note = sparks.note { Text(note).font(.footnote).foregroundStyle(.secondary) }
+                    ForEach(sparks.board.columns) { column in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("\(column.title) (\(column.jobs.count))")
+                                .font(.headline)
+                                .accessibilityIdentifier("column-\(column.state.rawValue)")
+                            if column.jobs.isEmpty {
+                                Text("Nothing here").font(.footnote).foregroundStyle(.secondary)
+                            }
+                            ForEach(column.jobs, id: \.key) { job in
+                                JobCard(sparks: sparks, job: job)
+                            }
+                        }
+                    }
+                }
+                .padding()
+            }
+            .navigationTitle("Sparks")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+            .refreshable { await sparks.refresh() }
+            .task { await sparks.refresh() }
+        }
+    }
+}
+
+struct JobCard: View {
+    @Bindable var sparks: SparksModel
+    let job: Job
+    @State private var answer = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(job.server).font(.caption).foregroundStyle(.secondary)
+            Text(job.task).font(.body)
+            if !job.step.isEmpty && !job.state.isFinished { Text(job.step).font(.footnote).foregroundStyle(.secondary) }
+            if let result = job.result { Text(result).font(.footnote) }
+            if let error = job.error { Text(error).font(.footnote).foregroundStyle(.red) }
+            if let question = job.question {
+                Text(question).font(.footnote.bold())
+                HStack {
+                    TextField("Your answer", text: $answer).textFieldStyle(.roundedBorder)
+                    Button("Send") { Task { _ = await sparks.answer(job, text: answer); answer = "" } }
+                        .disabled(answer.trimmingCharacters(in: .whitespaces).isEmpty || sparks.busy.contains(job.key))
+                }
+            }
+            if !job.state.isFinished {
+                Button("Stop", role: .destructive) { Task { _ = await sparks.stop(job) } }
+                    .buttonStyle(.bordered)
+                    .disabled(sparks.busy.contains(job.key))
+                    .accessibilityLabel("Stop \(job.task)")
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+    }
+}

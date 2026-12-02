@@ -38,6 +38,7 @@ struct HomeView: View {
                 Label("Last look: \(look.text)", systemImage: "eye").font(.footnote)
             }
             Text(model.watchReachable ? "Watch connected" : "Watch not connected").font(.footnote).foregroundStyle(.secondary)
+            HelpersRow(phone: model)  // v1.5 approvals and jobs (HelpersRow.swift)
         }
         .padding()
     }
