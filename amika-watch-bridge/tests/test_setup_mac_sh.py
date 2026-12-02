@@ -52,11 +52,20 @@ while [ $# -gt 0 ]; do [ "$1" = --json-output ] && cp "$FAKE_STATE/devices.json"
     # launchctl: remembers which labels are loaded, so "list LABEL" answers like the real one.
     "launchctl": """echo "launchctl $*" >> "$FAKE_LOG"
 last=""; for a in "$@"; do last=$a; done
+# her brain loads its model into Ollama when it starts, if Ollama runs then (Ollama's /api/ps then lists it)
+warm() {
+    [ -e "$FAKE_STATE/up/ollama" ] || return 0
+    model=$(sed -n 's/.*"model"[^"]*"\\([^"]*\\)".*/\\1/p' "$HOME/Library/Application Support/AmikaBrain/config.json" 2>/dev/null | head -n 1)
+    case "$model" in *:*) ;; *) model="$model:latest" ;; esac
+    printf '{"models":[{"name":"%s"}]}' "$model" > "$FAKE_STATE/ps"
+}
 case "$1" in
+    kickstart) case "$last" in */com.amika.brain) warm ;; esac ;;
     load) touch "$FAKE_STATE/loaded/$(basename "$last" .plist)"
           # a loaded brain answers at once, unless the test wants a slow one
           case "$(basename "$last" .plist)" in com.amika.brain|com.amika.openamika)
               [ -n "${FAKE_BRAIN_SLOW:-}" ] || touch "$FAKE_STATE/up/brain"
+              [ "$(basename "$last" .plist)" != com.amika.brain ] || warm
               # in B-lite her brain serves the stock voice on :8002 itself
               if [ -z "${FAKE_BRAIN_SLOW:-}${FAKE_VOICE_DOWN:-}" ] && grep -q "AMIKA_BRAIN_VOICE=kokoro\|<string>kokoro</string>" "$last" 2>/dev/null; then
                   touch "$FAKE_STATE/up/voice"; fi ;; esac ;;
@@ -66,6 +75,7 @@ esac""",
     # curl: a URL answers when a file in up/ names its service.
     "curl": """last=""; for a in "$@"; do last=$a; done
 case "$last" in
+    *:11434/api/ps) [ -e "$FAKE_STATE/up/ollama" ] || exit 7; cat "$FAKE_STATE/ps" 2>/dev/null || echo '{"models":[]}' ;;
     *:11434/*) [ -e "$FAKE_STATE/up/ollama" ] ;;
     *:5202/*) [ -e "$FAKE_STATE/up/brain" ] ;;
     *:8002/*) [ -e "$FAKE_STATE/up/voice" ] ;;
@@ -1186,3 +1196,30 @@ def test_the_intel_talk_step_is_on_demand_only_and_never_prints_the_key():
     assert talk["if"] == "github.event_name == 'workflow_dispatch'" and talk["continue-on-error"] is True
     assert "/talk" in talk["run"] and "X-API-Key" in talk["run"] and "not measured" in talk["run"]
     assert not re.search(r"(print|echo)[^\n]*\bkey\b", talk["run"]) and "cat amika-watch-bridge/.env" not in talk["run"]
+
+
+# ------------------------------------------------------------------ the model is in memory before her first reply
+def test_ollama_that_arrives_after_her_brain_gets_the_model_loaded_once(mac):
+    add_brain(mac)
+    first = run(mac, "--yes")  # no Ollama yet: her brain is installed and starts without a model
+    assert "Her brain loads the language model" not in first.stdout and not (mac["state"] / "ps").exists()
+    (mac["state"] / "up" / "ollama").touch()  # the person installs Ollama and runs the script again
+    second = run(mac, "--yes")
+    assert "her brain was started again so that it loads qwen3:8b now" in second.stdout
+    assert [c for c in calls(mac) if "kickstart" in c and c.endswith("com.amika.brain")] == ["launchctl kickstart -k gui/501/com.amika.brain"]
+    assert "Her brain     ok" in second.stdout
+    before = len(calls(mac))
+    third = run(mac, "--yes")  # in memory now: nothing is restarted
+    assert "Her brain loads the language model" not in third.stdout
+    assert not any("kickstart" in c for c in calls(mac)[before:])
+
+
+def test_check_never_restarts_her_brain_and_a_fresh_install_is_not_restarted_twice(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    result = run(mac, "--yes")  # Ollama was there when her brain first started: it loads the model itself
+    assert "Her brain loads the language model" not in result.stdout
+    (mac["state"] / "ps").unlink()  # Ollama dropped the model (its keep-alive ran out)
+    before = len(calls(mac))
+    run(mac, "--check")
+    assert not any("kickstart" in c for c in calls(mac)[before:])
