@@ -20,7 +20,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r amika-watch-bridge/requirements-dev.txt
-      - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main
+      - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main --cov-fail-under=80
+      - run: python3 .github/scripts/lint_plists.py
 
   apple:
     runs-on: macos-26

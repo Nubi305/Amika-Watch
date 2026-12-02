@@ -120,10 +120,55 @@ public final class BridgeClient: Sendable {
     }
 
     /// Sends a reply. `confirmed` must be the user's own Yes; the Bridge refuses it otherwise.
+    /// A refused send comes back as `success == false` with the Bridge's error word: "confirmation_required" (400),
+    /// "unknown_thread" (404), "source_disconnected" / "source_not_connected" (409), "send_failed" (502),
+    /// "source_throttled" (503). Keep the draft and offer Retry (spec 4.9).
     public func reply(_ request: ReplyRequest) async throws -> ReplyResponse {
         let response = try await send("POST", "reply", body: try Self.encode(request))
-        try Self.check(response, allow: [200, 400, 404])
+        try Self.check(response, allow: [200, 400, 404, 409, 502, 503])
         return try Self.decode(ReplyResponse.self, response.body)
+    }
+
+    // MARK: - message triage actions (M5, local to the Bridge)
+
+    /// Mute (or unmute) a sender: never NEEDS_REPLY again (spec 16.6).
+    public func mute(_ request: MuteRequest) async throws -> DigestActionResponse {
+        try await action("digest/mute", try Self.encode(request))
+    }
+
+    /// Hide a thread for `minutes` (default 60); it comes back if it still needs a reply.
+    public func snooze(_ request: SnoozeRequest) async throws -> DigestActionResponse {
+        try await action("digest/snooze", try Self.encode(request))
+    }
+
+    /// Mark Done on the Bridge only; Gmail/Outlook are not changed.
+    public func markDone(_ request: DoneRequest) async throws -> DigestActionResponse {
+        try await action("digest/done", try Self.encode(request))
+    }
+
+    /// Phone Settings: each account's status and address, and the muted senders.
+    public func mailSources() async throws -> MailSourcesResponse {
+        let response = try await send("GET", "digest/sources")
+        try Self.check(response, allow: [200])
+        return try Self.decode(MailSourcesResponse.self, response.body)
+    }
+
+    /// Settings, Disconnect Gmail/Outlook (spec 20.2): the Bridge deletes its token (and revokes it at Google).
+    public func disconnectMail(_ source: MessageSource) async throws -> DigestActionResponse {
+        try await action("digest/disconnect", try Self.encode(DisconnectRequest(source: source)))
+    }
+
+    private func action(_ path: String, _ body: Data) async throws -> DigestActionResponse {
+        let response = try await send("POST", path, body: body)
+        try Self.check(response, allow: [200, 400])
+        return try Self.decode(DigestActionResponse.self, response.body)
+    }
+
+    /// The newest `limit` lines of the conversation (1...500), oldest first, for the Chat view.
+    public func chatHistory(limit: Int = 50) async throws -> ChatHistory {
+        let response = try await send("GET", "chat/history?limit=\(min(max(limit, 1), 500))")
+        try Self.check(response, allow: [200])
+        return try Self.decode(ChatHistory.self, response.body)
     }
 
     public func look(_ request: LookRequest) async throws -> LookResponse {
@@ -132,15 +177,74 @@ public final class BridgeClient: Sendable {
         return try Self.decode(LookResponse.self, response.body)
     }
 
+    // MARK: - M6/M7: settings, health context, avatar, feedback, Delete All, debug
+
+    /// The Bridge's copy of the settings (e.g. to restore them after reinstalling the app).
+    public func settings() async throws -> SettingsResponse {
+        let response = try await send("GET", "settings")
+        try Self.check(response, allow: [200])
+        return try Self.decode(SettingsResponse.self, response.body)
+    }
+
+    /// Sends the iPhone's settings (the source of truth, spec 16.8). Call it whenever the user changes one.
+    public func updateSettings(_ settings: BridgeSettings) async throws -> SettingsResponse {
+        let response = try await send("POST", "settings", body: try Self.encode(settings))
+        try Self.check(response, allow: [200])
+        return try Self.decode(SettingsResponse.self, response.body)
+    }
+
+    /// The Watch's latest health values. A 409 is returned, not thrown: `bridgeHasHealthOff` means "POST /settings again".
+    public func sendHealthContext(_ request: HealthContextRequest) async throws -> HealthContextResponse {
+        let response = try await send("POST", "health-context", body: try Self.encode(request))
+        try Self.check(response, allow: [200, 409])
+        return try Self.decode(HealthContextResponse.self, response.body)
+    }
+
+    public func avatarState() async throws -> AvatarStateResponse {
+        let response = try await send("GET", "avatar-state")
+        try Self.check(response, allow: [200])
+        return try Self.decode(AvatarStateResponse.self, response.body)
+    }
+
+    public func sendFeedback(_ request: FeedbackRequest) async throws -> FeedbackResponse {
+        let response = try await send("POST", "feedback", body: try Self.encode(request))
+        try Self.check(response, allow: [200])
+        return try Self.decode(FeedbackResponse.self, response.body)
+    }
+
+    /// Delete All on the Bridge (and OpenAmika's memory in live mode). Every outcome carries a body with counts and
+    /// `userMessage`, so it is returned, not thrown. OpenAmika may wait for her to finish speaking and back her memory
+    /// up first, so this call gets a long timeout.
+    public func deleteAllData(force: Bool = false) async throws -> DeleteDataResponse {
+        let response = try await send("DELETE", "data", body: try Self.encode(DeleteDataRequest(force: force)),
+                                      timeout: Self.deleteTimeout)
+        try Self.check(response, allow: [200, 400, 409, 500, 502, 503])
+        do {
+            return try Self.decode(DeleteDataResponse.self, response.body)
+        } catch where response.status != 200 {
+            // No Delete All body (an unhandled Bridge error or a proxy answered in plain text): the status is the news.
+            throw BridgeError.badStatus(response.status)
+        }
+    }
+
+    public func debugInfo() async throws -> DebugInfo {
+        let response = try await send("GET", "debug")
+        try Self.check(response, allow: [200])
+        return try Self.decode(DebugInfo.self, response.body)
+    }
+
+    /// The Bridge allows OpenAmika up to 120 s for a memory wipe; a little more so the answer is not cut off.
+    public static let deleteTimeout: TimeInterval = 130
+
     // MARK: - plumbing
 
     private func send(_ method: String, _ path: String, headers: [String: String] = [:], body: Data? = nil,
-                      authenticated: Bool = true) async throws -> HTTPResponse {
+                      authenticated: Bool = true, timeout: TimeInterval? = nil) async throws -> HTTPResponse {
         guard let url = URL(string: path, relativeTo: baseURL.appendingSlash()) else { throw BridgeError.invalidResponse }
         var all = headers
         if authenticated { all["X-API-Key"] = apiKey }
         if body != nil { all["Content-Type"] = "application/json" }
-        let request = HTTPRequest(method: method, url: url.absoluteURL, headers: all, body: body, timeout: timeout)
+        let request = HTTPRequest(method: method, url: url.absoluteURL, headers: all, body: body, timeout: timeout ?? self.timeout)
         do {
             return try await transport.send(request)
         } catch let error as BridgeError {

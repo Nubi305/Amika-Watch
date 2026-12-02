@@ -1,0 +1,183 @@
+"""A fake of OpenAmika's brain Socket.IO server (brain/PROTOCOL.md; webui.py ws_message / ws_protect;
+f_bridge.py speech_done + archive_turn).
+
+What she does depends on the words sent, so a test reads like a conversation:
+- "remember <fact>"  -> say mode; the fact goes into her long-term memory only once the turn is protected,
+                        complete AND speech_done arrived for it (as f_bridge.archive_turn requires).
+- "what ..."         -> say mode; answers with the remembered fact, or says she doesn't know.
+- "... think it over" -> think mode: no quick line, the reply comes in deep_done.
+- "... say and think" -> say+think: a quick line, then two deep segments with emotions (and a thought).
+- "... raw only"     -> think mode whose deep_done has no `segments`, only `raw` ([tag]"..." text).
+- "... silent"       -> think mode with nothing said.
+- "... speech only"  -> think mode whose deep_done has only `speech` (no segments, no tags in `raw`).
+- "... break"        -> begin, error, end (the turn is dropped, like a model-provider failure).
+- "... stall"        -> begin, then nothing (a slow model).
+- anything else      -> say mode, echoing the words.
+"""
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass, field
+
+import socketio
+from aiohttp import web
+
+THOUGHT = "他好像很好奇"  # her inner thought: must never reach the Watch
+
+
+@dataclass
+class BrainTurn:
+    turn_id: str
+    text: str
+    fact: str = ""
+    protected: bool = False
+    complete: bool = False
+    speech_done: bool = False
+    archived: bool = False
+
+
+@dataclass
+class FakeBrain:
+    events: list = field(default_factory=list)  # (event, data) in the order the brain received them
+    history: list = field(default_factory=list)  # BrainTurn, like CONVERSATION_HISTORY
+    memory: list = field(default_factory=list)  # archived facts (her long-term memory)
+    connects: int = 0
+    step_s: float = 0.01
+    refuse_protect: bool = False  # answer protect with {"ok": False}, as when there is no turn to protect
+
+    def __post_init__(self) -> None:
+        self.sio = socketio.AsyncServer(async_mode="aiohttp", logger=False, engineio_logger=False)
+        self.app = web.Application()
+        self.sio.attach(self.app)
+        self.sids: set[str] = set()
+        self.tasks: dict[str, asyncio.Task] = {}
+        sio = self.sio
+
+        @sio.on("connect")
+        async def connect(sid, _environ, _auth=None):
+            self.sids.add(sid)
+            self.connects += 1
+
+        @sio.on("disconnect")
+        async def disconnect(sid, *_):
+            self.sids.discard(sid)
+
+        @sio.on("message")
+        async def message(sid, data):
+            data = data or {}
+            self.events.append(("message", dict(data)))
+            text = str(data.get("text") or "").strip()
+            turn_id = str(data.get("turn_id") or "")
+            if not text:
+                await sio.emit("error", {"message": "text 必填", "turn_id": turn_id}, to=sid)
+                return
+            self._prune_unprotected()
+            turn = BrainTurn(turn_id, text)
+            if text.lower().startswith("remember "):
+                turn.fact = text[len("remember "):].strip().rstrip(".")
+            self.history.append(turn)
+            self.tasks[turn_id] = asyncio.get_running_loop().create_task(self._run(sid, turn))
+
+        @sio.on("protect")
+        async def protect(sid, _data=None):
+            self.events.append(("protect", {}))
+            if not self.history or self.refuse_protect:
+                await sio.emit("error", {"message": "无 turn 可保护"}, to=sid)
+                return {"ok": False}
+            self.history[-1].protected = True
+            self._archive(self.history[-1])
+            return {"ok": True}
+
+        @sio.on("speech_done")
+        async def speech_done(sid, data=None):
+            data = data or {}
+            self.events.append(("speech_done", dict(data)))
+            for turn in self.history:
+                if turn.turn_id == data.get("turn_id"):
+                    turn.speech_done = True
+                    self._archive(turn)
+            return {"ok": True}
+
+    # --------------------------------------------------------------------------------------- her side
+    def _prune_unprotected(self) -> None:
+        """A new message drops every unprotected turn and cancels its generation, with no `end` (PROTOCOL 1.3)."""
+        for turn in [t for t in self.history if not t.protected]:
+            task = self.tasks.pop(turn.turn_id, None)
+            if task is not None and not task.done():
+                task.cancel()
+            self.history.remove(turn)
+
+    def _archive(self, turn: BrainTurn) -> None:
+        if turn.protected and turn.complete and turn.speech_done and not turn.archived:
+            turn.archived = True
+            if turn.fact:
+                self.memory.append(turn.fact)
+
+    async def _run(self, sid: str, turn: BrainTurn) -> None:
+        async def emit(event: str, payload: dict | None = None) -> None:
+            await asyncio.sleep(self.step_s)
+            await self.sio.emit(event, {**(payload or {}), "turn_id": turn.turn_id}, to=sid)
+
+        text = turn.text.lower()
+        await emit("begin", {"proactive": False})
+        if text.endswith("break"):
+            await emit("error", {"message": "OpenRouter (HTTP 402): Insufficient credits"})
+            self.history.remove(turn)
+            await emit("end")
+            return
+        if text.endswith("stall"):
+            await asyncio.sleep(3600)
+            return
+        if text.endswith("say and think"):
+            await emit("surface_chunk", {"text": "Oh, "})
+            await emit("surface_done", {"mode": "say+think", "reply": "Oh, good question.", "tone": "casual_surprise",
+                                        "raw": "mode: say+think\nreply: Oh, good question."})
+            raw = ('[casual_happy]"Let me tell you about the sea." [intimate_caring]"It is very deep."\n'
+                   f"我心想：{THOUGHT}")
+            await emit("deep_chunk", {"text": raw[:20]})
+            await emit("deep_done", {"speech": "Let me tell you about the sea. It is very deep.", "thought": THOUGHT,
+                                     "segments": [{"text": "Let me tell you about the sea.", "tone": "casual_happy"},
+                                                  {"text": "It is very deep. 【Laugh】", "tone": "intimate_caring"}],
+                                     "raw": raw})
+        elif text.endswith("raw only"):
+            await emit("surface_done", {"mode": "think", "reply": "", "tone": "casual_neutral", "raw": "mode: think"})
+            await emit("deep_done", {"speech": "", "thought": THOUGHT,
+                                     "raw": f'[sad]"I miss the rain." [whisper_happy] It will come back.\n我心想：{THOUGHT}'})
+        elif text.endswith("think it over"):
+            # "...with a filler": a think-mode filler line, spoken like a say reply (OpenAmika CONTRACT §4.6)
+            filler = "Hmm, let me see." if "filler" in text else ""
+            await emit("surface_done", {"mode": "think", "reply": filler, "tone": "casual_neutral", "raw": "mode: think"})
+            await emit("deep_done", {"speech": "I thought about it. Yes.", "thought": THOUGHT,
+                                     "segments": [{"text": "I thought about it. Yes.", "tone": "serious_neutral"}],
+                                     "raw": f'[serious_neutral]"I thought about it. Yes."\n我心想：{THOUGHT}'})
+        elif text.endswith("speech only"):
+            await emit("surface_done", {"mode": "think", "reply": "", "tone": "casual_neutral", "raw": ""})
+            await emit("deep_done", {"speech": "Just plain words.", "thought": "", "raw": "Just plain words."})
+        elif text.endswith("silent"):
+            await emit("surface_done", {"mode": "think", "reply": "", "tone": "casual_neutral", "raw": ""})
+            await emit("deep_done", {"speech": "", "thought": THOUGHT, "segments": [], "raw": f"我心想：{THOUGHT}"})
+        elif turn.fact:
+            await emit("surface_done", {"mode": "say", "reply": "Okay, I'll remember that.", "tone": "casual_happy"})
+        elif text.startswith("what"):
+            known = self.memory[-1] if self.memory else ""
+            reply = f"You told me: {known}." if known else "Hmm, I don't know that yet."
+            await emit("surface_done", {"mode": "say", "reply": reply, "tone": "casual_smile" if known else "casual_worried"})
+        else:
+            await emit("surface_done", {"mode": "say", "reply": f"Hi! You said: {turn.text}", "tone": "casual_smile"})
+        turn.complete = True
+        self._archive(turn)
+        await emit("end")
+
+    async def speak_first(self, text: str) -> None:
+        """Her idle reflection makes her speak first: a turn nobody asked for, sent to the last client."""
+        for sid in list(self.sids):
+            await self.sio.emit("begin", {"turn_id": "open-1", "proactive": True}, to=sid)
+            await self.sio.emit("deep_done", {"turn_id": "open-1", "speech": text, "segments": [{"text": text, "tone": "casual_smile"}]}, to=sid)
+            await self.sio.emit("end", {"turn_id": "open-1"}, to=sid)
+
+    async def drop_everyone(self) -> None:
+        for sid in list(self.sids):
+            await self.sio.disconnect(sid)
+
+    def names(self) -> list[str]:
+        return [event for event, _ in self.events]

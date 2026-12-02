@@ -1,0 +1,361 @@
+import Foundation
+
+// First run (spec 16.2): 0 checks, 1 welcome, 2 permissions in order, 3 Bridge setup, 4 demo, 5 defaults.
+// The screens live in the apps; this is the state machine they drive, so the order, the skips and the way out to
+// Demo Mode are tested here. Codable, so a first run interrupted by the app being killed resumes where it was.
+
+public enum OnboardingDevice: String, Sendable, Codable {
+    case phone, watch
+}
+
+/// Spec 16.2 step 2, in the order asked, one at a time, each with why.
+public enum OnboardingPermission: String, Sendable, Codable, CaseIterable {
+    case notifications, microphone, health, camera, mail
+
+    public var title: String {
+        switch self {
+        case .notifications: "Notifications"
+        case .microphone: "Microphone"
+        case .health: "Health"
+        case .camera: "Camera"
+        case .mail: "Gmail / Outlook"
+        }
+    }
+
+    /// The "why" line (spec 16.2).
+    public var why: String {
+        switch self {
+        case .notifications: "So Amika can tap you every hour"
+        case .microphone: "So she can hear you"
+        case .health: "So she knows your heart rate / workout"
+        case .camera: "So she can see when you ask her to look"
+        case .mail: "So she can tell you who needs a reply"
+        }
+    }
+
+    /// Shown under the why: the health disclaimer (spec 16.15), the photo promise (16.2), "later in Settings".
+    public var note: String? {
+        switch self {
+        case .notifications, .microphone: nil
+        case .health: "Amika's health comments are not medical advice."
+        case .camera: "Each photo is deleted right after Amika looks. Nothing goes to your Photos."
+        case .mail: "You can connect later in Settings."
+        }
+    }
+
+    /// Where the system prompt appears. Hourly notifications are scheduled by the iPhone (spec 4.4, 16.3).
+    public var device: OnboardingDevice {
+        switch self {
+        case .microphone, .health: .watch
+        case .notifications, .camera, .mail: .phone
+        }
+    }
+
+    /// Spec 16.2 allows Skip for Health, Camera and Gmail/Outlook. Notifications and Microphone have no Skip button;
+    /// the system prompt can still be denied, and the flow goes on either way.
+    public var canSkip: Bool {
+        switch self {
+        case .health, .camera, .mail: true
+        case .notifications, .microphone: false
+        }
+    }
+}
+
+public enum PermissionAnswer: String, Sendable, Codable {
+    case granted, denied, skipped
+}
+
+/// Step 0's three checks. The spec's "iPhone on the same Wi-Fi as the PC" cannot be seen from the iPhone on its own;
+/// a reachable Bridge is what it is for, so it is part of the Bridge check's fix text.
+public enum OnboardingCheck: String, Sendable, Codable, CaseIterable {
+    case watchPaired, bridgeReachable, openAmikaUp
+
+    public var title: String {
+        switch self {
+        case .watchPaired: "Watch paired"
+        case .bridgeReachable: "Bridge reachable"
+        case .openAmikaUp: "OpenAmika running"
+        }
+    }
+
+    /// What the Fix button says when the check is red.
+    public var fix: String {
+        switch self {
+        case .watchPaired: "Pair your Watch in the iPhone's Watch app"
+        case .bridgeReachable: "Is the PC awake with the Bridge running, on the same Wi-Fi as this iPhone? Right IP?"
+        case .openAmikaUp: "OpenAmika down - Restart OpenAmika"
+        }
+    }
+}
+
+public enum CheckStatus: Sendable, Equatable, Codable {
+    /// Not known yet (e.g. no Bridge address entered).
+    case unknown
+    case ok
+    case failed
+}
+
+/// The result of [Test Connection] (spec 16.2 step 3): Bridge + OpenAmika status, the exact error, how to fix it.
+public struct ConnectionTest: Sendable, Equatable, Codable {
+    public var bridge: CheckStatus
+    public var openAmika: CheckStatus
+    /// The exact error, shown as is.
+    public var error: String?
+    /// "How to fix" lines.
+    public var hints: [String]
+
+    public init(bridge: CheckStatus, openAmika: CheckStatus, error: String? = nil, hints: [String] = []) {
+        self.bridge = bridge
+        self.openAmika = openAmika
+        self.error = error
+        self.hints = hints
+    }
+
+    /// Reachable and the API key accepted. OpenAmika may still be down: the Bridge then answers with fallback text.
+    public var bridgeOK: Bool { bridge == .ok }
+
+    /// `health`: GET /health (no key). `keyCheck`: an authenticated call, since /health alone cannot tell a wrong key.
+    public static func evaluate(health: Result<HealthResponse, BridgeError>, keyCheck: Result<Void, BridgeError>) -> ConnectionTest {
+        switch health {
+        case .failure(let error):
+            return ConnectionTest(bridge: .failed, openAmika: .unknown, error: error.userMessage, hints: hints(for: error))
+        case .success(let response):
+            let brain = response.openamika.lowercased()
+            let brainUp = ["up", "ok", "mock"].contains(brain)
+            var hints: [String] = []
+            if !brainUp { hints.append(OnboardingCheck.openAmikaUp.fix) }
+            if brain == "mock" { hints.append("The Bridge is using its mock Amika: set it up for the real one (Bridge README)") }
+            if case .failure(let error) = keyCheck {
+                return ConnectionTest(bridge: .failed, openAmika: brainUp ? .ok : .failed, error: error.userMessage,
+                                      hints: Self.hints(for: error) + hints)
+            }
+            return ConnectionTest(bridge: .ok, openAmika: brainUp ? .ok : .failed,
+                                  error: brainUp ? nil : "OpenAmika down - Restart OpenAmika", hints: hints)
+        }
+    }
+
+    /// Spec 16.2: "If fails, show exact error + How to fix (Firewall? PC asleep? Wrong IP?)".
+    public static func hints(for error: BridgeError) -> [String] {
+        switch error {
+        case .unreachable:
+            [
+                "PC asleep? Wake it, and set it to never sleep while you use Amika",
+                "Bridge running? Start it on the PC (python main.py)",
+                "Wrong IP? Use the PC's current address, or Re-scan",
+                "Firewall? Allow the Bridge's port (8000) on private networks",
+                "Same Wi-Fi? The iPhone must be on the PC's network, or use Tailscale",
+            ]
+        case .unauthorized: ["Copy BRIDGE_API_KEY from the Bridge's .env into Settings"]
+        case .rateLimited: ["Wait 10 minutes, then enter the right API key"]
+        case .insecureURL: ["Use https:// (Tailscale) for an address outside your home network"]
+        case .badStatus, .invalidResponse: ["Update the Bridge (git pull) and restart it"]
+        }
+    }
+}
+
+public enum OnboardingStep: Sendable, Equatable, Codable {
+    case checks, welcome, permission(OnboardingPermission), bridgeSetup, demo, defaults, done
+}
+
+public enum OnboardingReason: String, Sendable, Codable {
+    case firstRun
+    /// The Bridge's address changed: only Bridge setup runs again (spec 16.2 "Re-onboarding").
+    case bridgeMoved
+}
+
+public enum AppMode: String, Sendable, Codable {
+    case live, demo
+}
+
+/// Step 4's tries.
+public enum DemoTry: String, Sendable, Codable, CaseIterable {
+    case talk, look, digest
+}
+
+public enum OnboardingEvent: Sendable, Equatable {
+    /// [Continue] / [Finish].
+    case next
+    /// The system permission prompt came back.
+    case answered(granted: Bool)
+    /// [Skip], where the spec allows it.
+    case skip
+    /// "Skip Setup, Use Demo Mode".
+    case useDemoMode
+    case checked([OnboardingCheck: CheckStatus])
+    case tested(ConnectionTest)
+    case tried(DemoTry)
+}
+
+public struct OnboardingFlow: Sendable, Equatable, Codable {
+    public static let welcomeTitle = "Meet Amika on your wrist"
+    /// Spec 16.15: shown in onboarding.
+    public static let disclaimer = "Amika is an AI companion, not a medical professional."
+    public static let demoButton = "Skip Setup, Use Demo Mode"
+
+    public private(set) var step: OnboardingStep
+    public private(set) var reason: OnboardingReason
+    public private(set) var answers: [OnboardingPermission: PermissionAnswer]
+    public private(set) var checks: [OnboardingCheck: CheckStatus]
+    public private(set) var connection: ConnectionTest?
+    public private(set) var tried: Set<DemoTry> = []
+    /// Set when the flow is done.
+    public private(set) var mode: AppMode?
+    /// Step 5's toggles, starting from the spec's defaults (Voice on, Hourly on, Quiet Hours 11pm-7am, Manual Look on,
+    /// Auto Look off).
+    public var settings: AmikaSettings
+
+    /// First run. `known`: permissions the system already has an answer for; their steps are not shown again
+    /// (iOS shows its prompt only once).
+    public init(known: [OnboardingPermission: PermissionAnswer] = [:], settings: AmikaSettings = AmikaSettings()) {
+        step = .checks
+        reason = .firstRun
+        answers = known
+        checks = Dictionary(uniqueKeysWithValues: OnboardingCheck.allCases.map { ($0, .unknown) })
+        self.settings = settings
+    }
+
+    /// "Bridge moved? Re-scan" from Settings: straight to Bridge setup, then back to the app; settings kept.
+    public static func reonboarding(settings: AmikaSettings, known: [OnboardingPermission: PermissionAnswer]) -> OnboardingFlow {
+        var flow = OnboardingFlow(known: known, settings: settings)
+        flow.step = .bridgeSetup
+        flow.reason = .bridgeMoved
+        return flow
+    }
+
+    public var canGoNext: Bool {
+        switch step {
+        case .checks, .welcome, .demo, .defaults: true
+        case .permission: false
+        case .bridgeSetup: connection?.bridgeOK == true
+        case .done: false
+        }
+    }
+
+    public var canSkip: Bool {
+        if case .permission(let permission) = step { return permission.canSkip }
+        return false
+    }
+
+    /// Spec: "Skip Setup, Use Demo Mode" from any step after Welcome.
+    public var canUseDemoMode: Bool {
+        switch step {
+        case .checks, .welcome, .done: false
+        case .permission, .bridgeSetup, .demo, .defaults: true
+        }
+    }
+
+    public var allChecksGreen: Bool { OnboardingCheck.allCases.allSatisfy { checks[$0] == .ok } }
+
+    /// Step 4 "Try Digest": the mock digest unless mail was connected.
+    public var showsMockDigest: Bool { answers[.mail] != .granted }
+
+    /// Applies an event; false when it does not apply at this step (the state is then unchanged).
+    @discardableResult
+    public mutating func handle(_ event: OnboardingEvent) -> Bool {
+        switch (step, event) {
+        case (_, .checked(let results)):
+            checks.merge(results) { _, new in new }
+        case (.bridgeSetup, .tested(let test)):
+            connection = test
+            checks[.bridgeReachable] = test.bridge
+            checks[.openAmikaUp] = test.openAmika
+        case (.checks, .next):
+            step = .welcome
+        case (.welcome, .next):
+            step = nextPermission(after: nil)
+        case (.permission(let permission), .answered(let granted)):
+            answers[permission] = granted ? .granted : .denied
+            step = nextPermission(after: permission)
+        case (.permission(let permission), .skip) where permission.canSkip:
+            answers[permission] = .skipped
+            step = nextPermission(after: permission)
+        case (.bridgeSetup, .next) where canGoNext:
+            if reason == .bridgeMoved { finish(.live) } else { step = .demo }
+        case (.demo, .tried(let what)):
+            tried.insert(what)
+        case (.demo, .next):
+            step = .defaults
+        case (.defaults, .next):
+            finish(connection?.bridgeOK == true ? .live : .demo)
+        case (_, .useDemoMode) where canUseDemoMode:
+            finish(.demo)
+        default:
+            return false
+        }
+        return true
+    }
+
+    private mutating func finish(_ mode: AppMode) {
+        self.mode = mode
+        step = .done
+    }
+
+    private func nextPermission(after current: OnboardingPermission?) -> OnboardingStep {
+        let all = OnboardingPermission.allCases
+        let start = current.flatMap { all.firstIndex(of: $0).map { $0 + 1 } } ?? 0
+        let next = all[start...].first { answers[$0] == nil }
+        return next.map { .permission($0) } ?? .bridgeSetup
+    }
+}
+
+/// Spec 16.2 "Re-onboarding: If Bridge IP changes, show 'Bridge moved? Re-scan' in Settings, not a crash."
+public enum BridgeMoved {
+    public static let text = "Bridge moved? Re-scan"
+    /// Consecutive failures to reach the saved address before suggesting a re-scan.
+    public static let unreachableStreak = 3
+
+    /// The Settings prompt, or nil. Shown when Bonjour found a Bridge but not at the saved address, or the saved one
+    /// has failed `unreachableStreak` times in a row. A PC that also advertises other addresses (Wi-Fi and Ethernet,
+    /// IPv4 and IPv6) or a second Bridge on the LAN is not a move while the saved address is still among those found.
+    public static func prompt(saved: URL?, discovered: [URL], failuresInARow: Int) -> String? {
+        guard let saved else { return nil }
+        let moved = !discovered.isEmpty && !discovered.contains { key($0) == key(saved) }
+        return moved || failuresInARow >= unreachableStreak ? text : nil
+    }
+
+    private static func key(_ url: URL) -> String {
+        let port = url.port ?? (url.scheme?.lowercased() == "https" ? 443 : 80)
+        return "\(url.host?.lowercased() ?? ""):\(port)"
+    }
+}
+
+/// Demo Mode (spec 16.2): with no Bridge, the app still opens with a mock Amika and a mock digest, under a banner.
+/// Never a blank screen.
+public enum DemoMode {
+    public static let banner = "Demo Mode - Connect Bridge in Settings"
+    public static let greeting = "Hi, I'm Amika. This is Demo Mode - connect the Bridge in Settings and we can really talk."
+    public static let digestId = "demo"
+
+    /// Demo Mode when no Bridge is set up, or it cannot be reached and there is no real digest to show yet.
+    /// With a real digest cached, the app shows that one with the offline banner instead (spec 4.4): mock messages
+    /// are never mixed with the user's own. `bridgeReachable` nil = not checked yet (not Demo Mode for that moment).
+    public static func shouldUse(bridgeConfigured: Bool, bridgeReachable: Bool?, hasRealDigest: Bool) -> Bool {
+        !bridgeConfigured || (bridgeReachable == false && !hasRealDigest)
+    }
+
+    /// The mock digest: made-up people, 2 NEEDS REPLY and 1 WAITING, received in the last hours.
+    public static func digest(now: Date, timeZone: TimeZone) -> DigestResponse {
+        func ago(_ minutes: Double) -> String { ISO8601.string(now.addingTimeInterval(-minutes * 60), timeZone: timeZone) }
+        let items = [
+            DigestItem(id: "demo-1", senderName: "Sarah Lee", senderEmail: "sarah@example.com", subject: "dinner",
+                       snippet: "Are we still on for dinner tonight at 7?", urgency: .needsReply,
+                       urgencyReason: "Asks a question", suggestedReply: "Yes, 7 works.", receivedAt: ago(35), source: .gmail),
+            DigestItem(id: "demo-2", senderName: "Mike Chen", senderEmail: "mike@example.org", subject: "code review",
+                       snippet: "Can you look at the PR before standup?", urgency: .needsReply,
+                       urgencyReason: "Requests an action", suggestedReply: "I'll review it tonight.", receivedAt: ago(90),
+                       source: .outlook),
+            DigestItem(id: "demo-3", senderName: "Ana Ruiz", senderEmail: "ana@example.net", subject: "photos",
+                       snippet: "Sent you the photos from Saturday!", urgency: .waiting, urgencyReason: "You replied last",
+                       receivedAt: ago(180), source: .gmail),
+        ]
+        return DigestResponse(digestId: digestId, timestamp: ISO8601.string(now, timeZone: timeZone), needsReplyCount: 2,
+                              waitingCount: 1, items: items,
+                              summary: "You have 2 that need you: Sarah about dinner, Mike about code review.")
+    }
+
+    /// Her answer in Demo Mode: text for the system voice (no Bridge, no audio), so Talk is never silent.
+    public static func reply(to text: String) -> TalkResponse {
+        TalkResponse(text: "This is Demo Mode, so I can't really hear you yet. Connect the Bridge in Settings and we'll talk.",
+                     audioBase64: nil, avatarState: AvatarState.happy.rawValue, fallback: true)
+    }
+}
