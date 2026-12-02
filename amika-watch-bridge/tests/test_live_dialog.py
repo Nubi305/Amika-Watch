@@ -15,6 +15,7 @@ from starlette.websockets import WebSocketDisconnect
 from bridge import live_dialog
 from bridge.live_dialog import Downsampler, LiveRelay, brain_turn, busy_owner, dialog_url
 
+from care_fakes import CARE, FakeScreen
 from conftest import FakeClock, read_log
 
 READY = {"type": "ready", "sample_rate": 16000, "frame_samples": 512, "format": "pcm_s16le_mono", "brain": True, "tts": True}
@@ -95,7 +96,7 @@ class FakeModel:
 
 
 class Rig:
-    def __init__(self, model=None):
+    def __init__(self, model=None, crisis=None):
         self.client, self.upstream, self.clock, self.model = [], [], FakeClock(), model
         self.logger = logging.getLogger("test.live")
 
@@ -111,7 +112,7 @@ class Rig:
             return fn(*args)
 
         self.relay = LiveRelay(to_client, to_upstream, logger=self.logger, session_id="s1", smart_turn=model,
-                               clock=self.clock, run=run)
+                               clock=self.clock, run=run, crisis=crisis)
 
     def kinds(self, side: str = "client") -> list[str]:
         return [m["type"] if isinstance(m, dict) else "audio" for m in getattr(self, side)]
@@ -504,6 +505,76 @@ def gone(ws) -> int:
 def bye(ws) -> int:
     ws.send_json({"type": "bye"})
     return gone(ws)
+
+
+# --- crisis care on the live path (bridge/care_hook.py): a stand-in screen with the contract only ---
+
+async def live_turn(rig: Rig, words: str, turn: str, end: dict) -> dict:
+    await rig.relay.upstream_message({"type": "commit", "text": words, "turn_id": turn})
+    await rig.relay.upstream_message({"type": "ai_begin", "turn_id": turn})
+    await rig.relay.upstream_message(tts_audio(turn, 0, "I'm here."))
+    if end == {"type": "stop"}:
+        await rig.relay.client_message(end)
+    else:
+        await rig.relay.upstream_message({**end, "turn_id": turn})
+    return rig.client[-1]
+
+
+def test_live_care_rides_on_the_end_of_the_turn():
+    async def go():
+        screen = FakeScreen()
+        rig = Rig(crisis=screen)
+        done = await live_turn(rig, "I want to HURT myself", "T1", {"type": "ai_end"})
+        assert done == {"type": "done", "turn_id": "T1", "interrupted": False, "care": CARE}
+        calm = await live_turn(rig, "what a nice day", "T2", {"type": "ai_end"})
+        assert calm == {"type": "done", "turn_id": "T2", "interrupted": False}           # nothing flagged: no key
+        stopped = await live_turn(rig, "HURT again", "T3", {"type": "stop"})
+        assert stopped["interrupted"] is True and stopped["care"] == CARE                # Stop still shows the card
+        await rig.relay.upstream_message({"type": "ai_end", "turn_id": "T3"})            # the stopped turn's late end
+        assert rig.client[-1] is stopped
+        failed = await live_turn(rig, "HURT and her brain fails", "T4", {"type": "ai_error", "message": "x"})
+        assert failed["error"] == "brain_error" and failed["care"] == CARE
+        assert [(t.finished, t.cancelled) for t in screen.turns] == [(1, 1)] * 4
+        # A turn that never ends (he speaks again, or the session closes) is cancelled, not left running.
+        await rig.relay.upstream_message({"type": "commit", "text": "HURT one", "turn_id": "T5"})
+        await rig.relay.upstream_message({"type": "commit", "text": "HURT two", "turn_id": "T6"})
+        rig.relay.close()
+        assert [(t.finished, t.cancelled) for t in screen.turns[4:]] == [(0, 1), (0, 1)]
+        assert "HURT" not in json.dumps([m for m in rig.client if m["type"] != "transcript"])
+
+    asyncio.run(go())
+
+
+def test_live_without_a_screen_or_with_one_that_fails_still_answers():
+    async def go():
+        for screen in (None, FakeScreen(off=True), FakeScreen(breaks=True)):
+            rig = Rig(crisis=screen)
+            done = await live_turn(rig, "I want to HURT myself", "T1", {"type": "ai_end"})
+            assert done == {"type": "done", "turn_id": "T1", "interrupted": False}
+
+        class Broken:
+            def start(self, text, medical=False):
+                raise RuntimeError("no guard")
+
+        rig = Rig(crisis=Broken())
+        assert (await live_turn(rig, "HURT", "T1", {"type": "ai_end"}))["type"] == "done"
+
+    asyncio.run(go())
+
+
+def test_live_route_uses_the_bridge_screen_when_there_is_one(live, auth):
+    dialog = FakeDialog(react=answering)
+    client = live(dialog)
+    client.app.state.ctx.state["crisis_screen"] = FakeScreen(word="amika")
+    try:
+        with client.websocket_connect("/live", headers=auth) as ws:
+            ws.receive_json()
+            ws.send_json({"type": "text", "text": "hello amika"})
+            got = [ws.receive_json() for _ in range(5)]
+            bye(ws)
+    finally:
+        client.app.state.ctx.state.pop("crisis_screen", None)
+    assert got[-1]["type"] == "done" and got[-1]["care"] == CARE
 
 
 @pytest.fixture

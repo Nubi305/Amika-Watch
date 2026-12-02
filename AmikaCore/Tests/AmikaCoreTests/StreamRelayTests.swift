@@ -26,6 +26,35 @@ struct StreamRelayTests {
         return (text, audio, playback.isFinished, finals)
     }
 
+    @Test("Crisis care rides on the last event and the relay keeps it; absent or unreadable costs nothing")
+    func careOnTheLastEvent() throws {
+        let care = #"{"kind":"crisis","categories":["self_harm"],"sources":["phrase"],"version":1,"notes":[]}"#
+        func events(_ sse: String) -> [StreamEvent] {
+            var parser = StreamEventParser()
+            return parser.feed(Data(sse.utf8)) + parser.finish()
+        }
+        let expected = StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["phrase"])
+
+        var relay = StreamRelay(id: "t1", sessionId: "s")
+        _ = run(events("event: text\ndata: {\"delta\":\"I'm here.\"}\n\nevent: done\ndata: {\"text\":\"I'm here.\",\"care\":\(care)}\n\n"), into: &relay)
+        #expect(relay.care == expected && relay.text == "I'm here.")
+
+        var down = StreamRelay(id: "t2", sessionId: "s")
+        _ = run(events("event: error\ndata: {\"error\":\"openamika_down\",\"fallback_text\":\"x\",\"care\":\(care)}\n\n"), into: &down)
+        #expect(down.care == expected)  // her brain is down; his words were still screened
+
+        var plain = StreamRelay(id: "t3", sessionId: "s")
+        _ = run(events("event: done\ndata: {\"text\":\"Hi\"}\n\n"), into: &plain)
+        #expect(plain.care == nil)
+
+        var odd = StreamRelay(id: "t4", sessionId: "s")
+        _ = run(events("event: done\ndata: {\"text\":\"Hi\",\"care\":\"nonsense\"}\n\n"), into: &odd)
+        #expect(odd.care == nil && odd.text == "Hi")  // an unreadable care never costs him her reply
+
+        let medical = try JSONDecoder().decode(StreamCare.self, from: Data(#"{"kind":"medical","notes":["medical"]}"#.utf8))
+        #expect(medical == StreamCare(kind: "medical", notes: ["medical"]))
+    }
+
     @Test("Stop with no word from the Bridge: the turn is closed here, also when nothing had gone out")
     func stoppedHere() {
         var relay = StreamRelay(id: "t1", sessionId: "s1")

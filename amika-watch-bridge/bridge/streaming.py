@@ -29,6 +29,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import binascii
+import contextlib
 import json
 import logging
 import time
@@ -39,6 +40,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
+from .care_hook import care_json, medical_rule
 from .features import AppContext
 from .logging_setup import log_event
 from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, OpenAmikaDown, build_context_line
@@ -180,6 +182,27 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         line = context_line(context)
         source = client.talk_stream(text, line, session_id) if streamed else whole_reply(text, line, session_id)
         queue: asyncio.Queue = asyncio.Queue()
+        # Crisis care (bridge/crisis.py, when loaded): his words are screened while she answers, as on /talk; the
+        # `care` object rides on the last event (`done`, or `error` when her brain is down). Never changes her reply.
+        screening = None
+        crisis = ctx.state.get("crisis_screen")
+        if crisis is not None:
+            try:
+                rule = medical_rule()
+                screening = crisis.start(text, medical=bool(rule(text)) if rule else False)
+            except Exception as exc:
+                log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
+                          error_kind=type(exc).__name__)
+
+        async def care_for_turn() -> Optional[dict]:
+            if screening is None:
+                return None
+            try:
+                return care_json(await screening.finish())
+            except Exception as exc:
+                log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
+                          error_kind=type(exc).__name__)
+                return None
 
         async def pump() -> None:
             try:
@@ -234,8 +257,12 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                     ctx.state["avatar"] = ("thinking" if timeout else "sad", ctx.now())
                     log_event(logger, "talk fallback", logging.WARNING, event="talk_fallback", session_id=session_id,
                               error_kind="timeout" if timeout else "down")
-                    yield encode("error", {"error": "openamika_timeout" if timeout else "openamika_down",
-                                           "fallback_text": THINKING_TEXT if timeout else FALLBACK_TEXT})
+                    failed = {"error": "openamika_timeout" if timeout else "openamika_down",
+                              "fallback_text": THINKING_TEXT if timeout else FALLBACK_TEXT}
+                    care = await care_for_turn()  # her brain is down, but his words are still screened
+                    if care:
+                        failed["care"] = care
+                    yield encode("error", failed)
                     return
                 event, data = item
                 if event in ("text", "sentence", "done"):
@@ -254,6 +281,9 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                     data = {**data, "timing": timing}
                     if transcript is not None:
                         data["transcript"] = transcript
+                    care = await care_for_turn()
+                    if care:
+                        data["care"] = care
                     ctx.state["avatar"] = (data.get("avatar_state", "idle"), ctx.now())
                     if streamed:
                         if data.get("error") == "interrupted":
@@ -265,6 +295,9 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                               **{k: v for k, v in timing.items() if k in ("stt_ms", "brain_ms", "tts_ms", "first_audio_ms")})
                 yield encode(event, data)
         finally:
+            if screening is not None:
+                with contextlib.suppress(Exception):
+                    screening.cancel()
             hung_up.cancel()
             if tools_task is not None:
                 tools_task.cancel()

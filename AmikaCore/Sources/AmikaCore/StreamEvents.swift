@@ -92,6 +92,34 @@ public struct StreamTiming: Codable, Sendable, Equatable {
 }
 
 /// The last event of a turn: the whole reply's text (no audio: the sentences carried it).
+/// Crisis care on a streamed turn: the Bridge's `care` object (bridge/crisis.py through bridge/care_hook.py) as it
+/// is on the wire, on the turn's last event. Present only when the Bridge screens turns and this one needs the crisis
+/// card ("crisis") or the medical note ("medical"). The card itself is the crisis piece's; this only carries the object.
+public struct StreamCare: Codable, Sendable, Equatable {
+    public var kind: String
+    public var categories: [String]
+    public var sources: [String]
+    public var version: Int
+    public var notes: [String]
+
+    public init(kind: String = "crisis", categories: [String] = [], sources: [String] = [], version: Int = 1, notes: [String] = []) {
+        self.kind = kind
+        self.categories = categories
+        self.sources = sources
+        self.version = version
+        self.notes = notes
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try c.decodeIfPresent(String.self, forKey: .kind) ?? "crisis"
+        categories = try c.decodeIfPresent([String].self, forKey: .categories) ?? []
+        sources = try c.decodeIfPresent([String].self, forKey: .sources) ?? []
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        notes = try c.decodeIfPresent([String].self, forKey: .notes) ?? []
+    }
+}
+
 public struct StreamDone: Codable, Sendable, Equatable {
     public var text: String
     public var avatarState: String
@@ -102,9 +130,11 @@ public struct StreamDone: Codable, Sendable, Equatable {
     /// What speech to text heard (/audio/stream only).
     public var transcript: String?
     public var timing: StreamTiming
+    /// Crisis care: nil on a Bridge that does not screen, and when nothing was flagged. Unreadable: dropped.
+    public var care: StreamCare? = nil
 
     enum CodingKeys: String, CodingKey {
-        case text, avatarState = "avatar_state", fallback, error, emotion, transcript, timing
+        case text, avatarState = "avatar_state", fallback, error, emotion, transcript, timing, care
     }
 
     public init(text: String, avatarState: String = "talking", fallback: Bool = false, error: String = "", emotion: String = "",
@@ -127,6 +157,7 @@ public struct StreamDone: Codable, Sendable, Equatable {
         emotion = try c.decodeIfPresent(String.self, forKey: .emotion) ?? ""
         transcript = try c.decodeIfPresent(String.self, forKey: .transcript)
         timing = try c.decodeIfPresent(StreamTiming.self, forKey: .timing) ?? StreamTiming()
+        care = (try? c.decodeIfPresent(StreamCare.self, forKey: .care)) ?? nil  // never costs him her reply
     }
 
     /// A Stop or a newer turn cut this one off; `text` is what he had heard of it.
@@ -137,14 +168,23 @@ public struct StreamDone: Codable, Sendable, Equatable {
 public struct StreamFailure: Codable, Sendable, Equatable {
     public var error: String
     public var fallbackText: String
+    /// Crisis care: his words are screened also when her brain is down (as on /talk).
+    public var care: StreamCare? = nil
 
     enum CodingKeys: String, CodingKey {
-        case error, fallbackText = "fallback_text"
+        case error, fallbackText = "fallback_text", care
     }
 
     public init(error: String, fallbackText: String) {
         self.error = error
         self.fallbackText = fallbackText
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        error = try c.decode(String.self, forKey: .error)
+        fallbackText = try c.decode(String.self, forKey: .fallbackText)
+        care = (try? c.decodeIfPresent(StreamCare.self, forKey: .care)) ?? nil
     }
 }
 

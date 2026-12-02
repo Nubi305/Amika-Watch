@@ -35,6 +35,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
 from .audio import AudioError, wav_to_pcm16_24k_mono
 from .auth import AuthFailure
+from .care_hook import care_json, medical_rule
 from .emotion import avatar_state_for, resolve_emotion
 from .features import AppContext
 from .logging_setup import log_event
@@ -126,7 +127,11 @@ class LiveRelay:
     def __init__(self, to_client: Send, to_upstream: Send, *, logger: logging.Logger, session_id: str = "",
                  smart_turn: Any = None, threshold: Optional[float] = None,
                  clock: Callable[[], float] = time.monotonic,
-                 run: Optional[Callable[..., Awaitable[float]]] = None) -> None:
+                 run: Optional[Callable[..., Awaitable[float]]] = None,
+                 crisis: Any = None, is_medical: Optional[Callable[[str], bool]] = None) -> None:
+        # Crisis care (bridge/crisis.py, when that module is loaded): his words of each turn are screened while she
+        # answers; the `care` object rides on the turn's `done` (or brain `error`). None: nothing is screened.
+        self._crisis, self._is_medical, self._screening = crisis, is_medical, None
         self._client, self._upstream, self._logger, self._session = to_client, to_upstream, logger, session_id
         self._smart = smart_turn
         self.threshold = float(threshold if threshold is not None else getattr(smart_turn, "threshold", 0.5))
@@ -196,7 +201,7 @@ class LiveRelay:
             return
         self._stopped, self._turn_open, self._speaking = turn, False, False
         log_event(self._logger, "live turn stopped", event="live_stopped", session_id=self._session, turn_id=turn)
-        await self._client({"type": "done", "turn_id": turn, "interrupted": True})
+        await self._client(await self._with_care({"type": "done", "turn_id": turn, "interrupted": True}))
 
     # MARK: OpenAmika's side
 
@@ -223,6 +228,7 @@ class LiveRelay:
             self._utterance += 1
             text = clean_untrusted(str(message.get("text") or ""), TEXT_MAX)
             if text:
+                self._screen(text)
                 await self._client({"type": "transcript", "text": text, "turn_id": str(message.get("turn_id") or "")})
             else:
                 await self._client({"type": "cancel"})   # nothing was heard after all
@@ -246,12 +252,13 @@ class LiveRelay:
                 return                       # the client already got this turn's `done` at Stop
             if turn == self._turn:
                 self._turn_open, self._speaking = False, False
-            await self._client({"type": "done", "turn_id": turn, "interrupted": False})
+            await self._client(await self._with_care({"type": "done", "turn_id": turn, "interrupted": False}))
         elif kind == "ai_error":
             log_event(self._logger, "live brain error", logging.WARNING, event="live_error", session_id=self._session,
                       error_kind="brain_error")
             self._turn_open = False
-            await self._client({"type": "error", "error": "brain_error", "message": "Amika could not answer. Try again."})
+            await self._client(await self._with_care(
+                {"type": "error", "error": "brain_error", "message": "Amika could not answer. Try again."}))
         # Everything else (ai_surface_*, ai_deep_*, receipts, timelines, sound effects) stays on the PC.
 
     async def _on_sentence(self, message: dict) -> None:
@@ -329,6 +336,43 @@ class LiveRelay:
     def close(self) -> None:
         if self._judging is not None and not self._judging.done():
             self._judging.cancel()
+        self._drop_screening()
+
+    # MARK: crisis care
+
+    def _drop_screening(self) -> None:
+        screening, self._screening = self._screening, None
+        if screening is not None:
+            with contextlib.suppress(Exception):
+                screening.cancel()
+
+    def _screen(self, text: str) -> None:
+        """His words of a new turn. A screen that fails never costs him her answer."""
+        self._drop_screening()
+        if self._crisis is None:
+            return
+        try:
+            medical = bool(self._is_medical(text)) if self._is_medical is not None else False
+            self._screening = self._crisis.start(text, medical=medical)
+        except Exception as exc:
+            log_event(self._logger, "live crisis screen failed", logging.WARNING, event="live_error",
+                      session_id=self._session, error_kind=type(exc).__name__)
+
+    async def _with_care(self, message: dict) -> dict:
+        """The end of a turn, with `care` when the screening of his words asks for the card or the medical note."""
+        screening, self._screening = self._screening, None
+        if screening is None:
+            return message
+        try:
+            care = care_json(await screening.finish())
+        except Exception as exc:
+            log_event(self._logger, "live crisis screen failed", logging.WARNING, event="live_error",
+                      session_id=self._session, error_kind=type(exc).__name__)
+            care = None
+        finally:
+            with contextlib.suppress(Exception):
+                screening.cancel()
+        return {**message, "care": care} if care else message
 
 
 def _number(value: Any) -> float:
@@ -407,7 +451,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 await upstream.send(message if isinstance(message, (bytes, bytearray)) else json.dumps(message))
 
             relay = LiveRelay(ws.send_json, to_upstream, logger=logger, session_id=session_id,
-                              smart_turn=state.get("smart_turn"), clock=clock)
+                              smart_turn=state.get("smart_turn"), clock=clock,
+                              crisis=state.get("crisis_screen"), is_medical=medical_rule())
             log_event(logger, "live started", event="live_started", session_id=session_id)
             await ws.send_json({"type": "ready", "sample_rate": CLIENT_RATE, "format": "pcm_s16le_mono",
                                 "voice": bool(first.get("tts", True)), "smart_turn": state.get("smart_turn") is not None,

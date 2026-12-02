@@ -98,6 +98,18 @@ false), `sentence` audio → audio chunks in order, `done` → `text_is_final` t
   (`PhoneTalkVoice.phoneSpeaks(turnId:)`). While the Watch is on its charger the iPhone says the reply sentence by
   sentence and every `talk_reply` carries `spoken_on_phone`, so the Watch shows it and stays silent.
 
+- Crisis care on the streamed paths (prepared; `bridge/care_hook.py`): when the Bridge has a crisis screen
+  (`ctx.state["crisis_screen"]`, from the crisis piece; absent on this branch, and then nothing changes), his words
+  of each turn are screened while she answers, as on `/talk`: `start(user_text, medical=...)` at the start,
+  `finish()` at the end, `cancel()` when the turn is dropped. The `care` object rides on the last event: on `done`
+  and on `error` (her brain down) of `/talk/stream` and `/audio/stream`, and on `done` and the `brain_error` of
+  `WS /live` (his words there are the `commit` text). Her reply is never changed, a screen that fails costs nothing,
+  and the key is absent when nothing was flagged. AmikaCore reads it as `StreamCare` on `StreamDone` /
+  `StreamFailure`, and `StreamRelay.care` keeps it. Tested with a stand-in screen only. Left for the merge with the
+  crisis piece: putting it on the Watch's last `talk_reply` and beside the reply on the iPhone (those fields are the
+  crisis piece's), the medical instruction in her context line for streamed turns, and `care` on AmikaCore's live
+  `done` event.
+
 ### 1b. Live voice as built (Bridge side only: `bridge/live_dialog.py`, `bridge/smart_turn.py`)
 
 `WS /live` (header `X-API-Key`, optional `?session_id=`) relays one live conversation to OpenAmika's `/ws/dialog`.

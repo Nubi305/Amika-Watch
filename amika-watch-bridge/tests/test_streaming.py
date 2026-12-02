@@ -17,6 +17,7 @@ from bridge import interruption
 from bridge.openamika import DID_NOT_HEAR, FALLBACK_TEXT
 from bridge.openamika_live import NO_REPLY_TEXT
 from bridge.streaming import INTERRUPTED_MARK
+from care_fakes import CARE, FakeScreen
 from conftest import API_KEY, read_log
 from fakes.brain import THOUGHT
 from fakes.voice import seconds_for
@@ -186,6 +187,31 @@ def test_brain_down_broken_and_silent(oa, log_dir):
         # again through POST /talk, which writes the line itself (no duplicate). The turn that ended keeps his line.
         assert history(client) == [("user", "be silent")]
         assert client.get("/avatar-state", headers=AUTH).json()["state"] == "sad"
+
+
+def test_care_rides_on_the_last_event_with_and_without_a_screen(oa, log_dir):
+    # Crisis care (bridge/care_hook.py): a stand-in screen with bridge/crisis.py's contract. No screen: as before.
+    client, _ = live_client(oa, log_dir)
+    state = client.app.state.ctx.state
+    with client:
+        assert "care" not in stream(client, "Hello")[-1][1]
+        screen = state["crisis_screen"] = FakeScreen(word="dog")
+        done = stream(client, "I love my dog")[-1]
+        assert done[0] == "done" and done[1]["care"] == CARE and done[1]["text"]       # her reply is not changed
+        assert "care" not in stream(client, "Hello")[-1][1]
+        audio = {"session_id": "s1", "audio_base64": base64.b64encode(b"\x01\x00" * 12_000).decode(), "context": CONTEXT}
+        heard = parse(client.post("/audio/stream", json=audio, headers=AUTH).text)[-1]  # "What is my dog's name?"
+        assert heard[0] == "done" and heard[1]["care"] == CARE
+        assert [(t.finished, t.cancelled) for t in screen.turns] == [(1, 1)] * 3
+        state["crisis_screen"] = FakeScreen(word="break")
+        failed = stream(client, "please break")[-1]                                    # her brain fails: still screened
+        assert failed == ("error", {"error": "openamika_down", "fallback_text": FALLBACK_TEXT, "care": CARE})
+        state["crisis_screen"] = FakeScreen(word="dog", breaks=True)                   # a broken guard costs nothing
+        done = stream(client, "I love my dog")[-1]
+        assert done[0] == "done" and "care" not in done[1]
+        state["crisis_screen"] = FakeScreen(word="dog", off=True)                      # the card is off in Settings
+        assert "care" not in stream(client, "I love my dog")[-1][1]
+    state.pop("crisis_screen", None)
 
 
 def test_audio_stream_says_what_it_heard_first(oa, log_dir):

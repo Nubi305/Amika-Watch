@@ -45,6 +45,8 @@ public struct StreamRelay: Sendable {
     /// Bytes of her voice received from the Bridge, for "how long is she speaking".
     public private(set) var audioBytes = 0
     public private(set) var approvals: [Approval] = []
+    /// Crisis care: what the turn's last event carried, for the crisis card beside this reply (nil: none).
+    public private(set) var care: StreamCare?
     private var held: Data?
     /// The audio messages handed out, by chunk index, for `chunk_missing` (spec 22.3 TTS step 4).
     private var sentAudio: [Int: TalkReplyChunk] = [:]
@@ -105,6 +107,7 @@ public struct StreamRelay: Sendable {
             if !out.isEmpty { sentSomething = true }
             return out
         case .done(let done):
+            care = done.care
             if let said = done.transcript, !said.isEmpty { transcript = said }
             var out: [TalkReplyChunk] = []
             if done.interrupted {
@@ -127,6 +130,7 @@ public struct StreamRelay: Sendable {
             sentSomething = true
             return out
         case .error(let failure):
+            care = failure.care
             guard sentSomething else {
                 outcome = .nothingSent(failure)
                 return []
