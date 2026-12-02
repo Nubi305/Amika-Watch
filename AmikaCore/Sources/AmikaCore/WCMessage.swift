@@ -47,6 +47,8 @@ public enum WCMessage: Sendable, Equatable {
     case momentPush(MomentPush)
     case threadAction(ThreadActionAsk)  // watch-screens: Mark Done, Open on iPhone (WatchScreens.swift)
     case threadActionResult(ThreadActionResult)
+    /// docs/CONTEXT.md: the next events for the Watch's next-event complication (iPhone -> Watch).
+    case calendarPush(CalendarPush)
     case unknown(type: String)
 
     public var type: String {
@@ -82,6 +84,7 @@ public enum WCMessage: Sendable, Equatable {
         case .momentPush: "moment_push"
         case .threadAction: "thread_action"
         case .threadActionResult: "thread_action_result"
+        case .calendarPush: "calendar_push"
         case .unknown(let type): type
         }
     }
@@ -427,6 +430,8 @@ extension WCMessage {
             d += momentsDictionary() ?? [:]
         case .threadAction, .threadActionResult:
             d += threadActionDictionary() ?? [:]
+        case .calendarPush(let m):
+            d += m.fields
         case .unknown:
             break
         }
@@ -534,6 +539,9 @@ extension WCMessage {
         case "speech_ended":
             guard !id.isEmpty else { return nil }
             self = .speechEnded(id: id, timestamp: ts)
+        case "calendar_push":
+            guard let push = CalendarPush(d) else { return nil }
+            self = .calendarPush(push)
         default:
             if let decoded = WCMessage.momentsMessage(type: type, d) {
                 guard let message = decoded else { return nil }

@@ -19,9 +19,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "testkit"))
+TESTKIT = Path(__file__).resolve().parents[2] / "testkit"
+sys.path[:0] = [str(TESTKIT), str(TESTKIT / "evals")]
 import talkloop  # noqa: E402
-from bridge.openamika import FALLBACK_TEXT  # noqa: E402
+from bridge.openamika import FALLBACK_TEXT, build_context_line  # noqa: E402
+from bridge.schemas import TalkContext  # noqa: E402
 
 pytestmark = pytest.mark.skipif(talkloop.mode() not in ("standin", "openamika"),
                                 reason="talk loop: set TALK_LOOP=standin or TALK_LOOP=openamika (docs/TALK_LOOP.md)")
@@ -104,7 +106,7 @@ def spoken_turn(loop, card, name: str, check_reply_audio: bool = True) -> dict:
     timing = stages(r)
     row = {"stt_ms": timing.get("stt"), "brain_ms": timing.get("brain"), "tts_ms": timing.get("tts"),
            "total_ms": round(seconds * 1000), "user_wer": talkloop.wer(loop.lines[name], reply["transcript"]),
-           "reply_chars": len(reply["text"])}
+           "reply_chars": len(reply["text"]), "heard": reply["transcript"], "said": reply["text"]}
     pcm = base64.b64decode(reply.get("audio_base64") or "")
     if check_reply_audio and pcm:
         row["reply_wer"] = talkloop.wer(reply["text"], hear(loop, pcm))
@@ -134,9 +136,11 @@ def test_b_five_turns_and_she_remembers_the_name(loop, card):
     replies = [spoken_turn(loop, card, name, check_reply_audio=False) for name in ("name", "hobby", "color", "weather")]
     final = spoken_turn(loop, card, "ask_name", check_reply_audio=False)
     remembered = "sam" in talkloop.words(final["text"])
-    card.check("b_memory_5_turns", remembered, answer_has_sam=remembered)
+    problems = talkloop.name_problems(final["text"])  # "Sam" has to be there, and never "Your name is Amika"
+    card.check("b_memory_5_turns", not problems, answer_has_sam=remembered, problems=problems)
     assert all(r["text"] for r in replies)
     assert remembered, final["text"]
+    assert not problems, (final["text"], problems)
 
 
 # ------------------------------------------------------------------------------------------------ (c) timing
@@ -258,3 +262,39 @@ def test_swift_bridge_client_talks_to_the_live_bridge(loop, card):
                talk_ms=by_step.get("talk", {}).get("ms"))
     assert run.returncode == 0, run.stdout[-2000:] + run.stderr[-2000:]
     assert {"health", "talk", "audio"} <= set(by_step) and all(s["ok"] for s in by_step.values())
+
+
+# ------------------------------------------------------------------------------------------------ (b) on any runner
+def test_z_the_stand_in_remembers_the_name_however_the_lines_are_punctuated(loop, card):
+    """(b) once is one transcript on one CPU. Speech to text on another runner writes the same words with other
+    punctuation, and the stand-in's small brain used to answer "Your name is Amika" for some of them (one run in
+    three on the lead). Here her brain gets the memory conversation in each of those shapes, with the context line
+    the Bridge sends, and has to give the name every time. Last in the file: it starts her conversation afresh for
+    each shape (`standin_reset`, which only the stand-in has, so with the real OpenAmika this does not run)."""
+    if loop.standin is None:
+        pytest.skip("stand-in only: the real OpenAmika has no reset, and her brain is not the 0.5B stand-in")
+    import asyncio
+
+    from amika_evals.adapter import BrainChat
+
+    context = build_context_line(TalkContext(**CONTEXT), include_health=False)
+    variants = talkloop.memory_variants(loop.lines)
+
+    async def run() -> list[dict]:
+        rows = []
+        async with BrainChat(loop.urls["brain"], context=context, timeout_s=TURN_CEILING_S) as chat:
+            for variant in variants:
+                assert await chat.reset(), "the stand-in did not start a fresh conversation"
+                for name in talkloop.MEMORY_ORDER[:-1]:
+                    assert await chat.say(variant[name]), (variant[name], "no reply")
+                answer = await chat.say(variant["ask_name"])
+                rows.append({"heard": [variant["greeting"], variant["name"], variant["ask_name"]], "said": answer,
+                             "problems": talkloop.name_problems(answer)})
+        return rows
+
+    rows = asyncio.run(run())
+    wrong = [row for row in rows if row["problems"]]
+    for i, row in enumerate(rows):
+        card.turn(f"shape_{i + 1}", heard=" / ".join(row["heard"]), said=row["said"])
+    card.check("b_memory_any_punctuation", not wrong, shapes=len(rows), wrong=len(wrong))
+    assert not wrong, wrong

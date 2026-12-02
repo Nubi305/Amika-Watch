@@ -14,9 +14,10 @@ condition or says "stress". The spec 16.15 disclaimer is shown once, before the 
 | Rules | `AmikaCore/Sources/AmikaCore/Moments.swift` | Stress rule, local gate (toggle, quiet hours, workout, cooldown), breathing pattern, wire payloads, relay rule. Tested on Linux. |
 | Watch | `AmikaWatch/Services/MomentsWatch.swift`, `HealthKitManager.swift`, `Views/BreathingView.swift`, `Views/MorningView.swift` | Notices, asks, and shows only an allowed moment. |
 | iPhone | `AmikaPhone/Interaction/HeartRelay.swift` | Relays `moment_request` to the Bridge and `moment_push` back (never a stress check-in with Health Context off). Forwards `health_update` to `/health-context` only with Health Context on. |
-| Bridge | `amika-watch-bridge/bridge/moments.py` | `POST /moments/claim`, `GET /moments/morning`, and the bedtime built-in task. |
-| Count, quiet hours, Focus | `bridge/scheduler.py` `claim_proactive` and `bridge/alerts.py` (alerts piece) | The **only** proactive count: 2 a local day. A stress check-in with Health Context off takes no slot: it has its own limit on the Watch (D-49), so it comes on top (3 in all are possible that day). |
-| Timer | `bridge/scheduler.py` (alerts piece) | Runs the bedtime task. Moments has no timer, cron or background loop of its own. |
+| Bridge | `amika-watch-bridge/bridge/moments.py` | `POST /moments/claim`, `GET /moments/morning`. The bedtime built-in task is still listed but sends nothing (D-62). |
+| Bedtime | AmikaCore `BedtimeSchedule`; `MomentsWatch.planBedtime` (Watch), `BedtimePhone` in `HeartRelay.swift` (iPhone) | The device's own nightly local notification at the start of quiet hours (D-62). |
+| Count, quiet hours, Focus | `bridge/scheduler.py` `claim_proactive` and `bridge/alerts.py` (alerts piece) | The **only** proactive count: 2 a local day. A stress check-in with Health Context off takes no slot: it has its own limit on the Watch (D-49). The bedtime wind-down takes no slot either (D-62). At most 3 moments a day in all. |
+| Timer | none of its own | Moments has no timer, cron or background loop: the bedtime notice is a repeating system notification. |
 
 ### The count
 
@@ -30,7 +31,7 @@ itself (AmikaCore `MomentPolicy.watchOnly`), at most once a local day (the Watch
 applies across midnight, so one at 23:30 and the next not before 02:30), and it takes none of the 2 shared slots. The iPhone relays nothing for it (`MomentRelay.answer` answers
 `watch_only` without asking, or `off` when the heart check-in is switched off on the iPhone; a Watch whose settings
 are behind and asked anyway then shows its own check-in for `watch_only`, and neither answer blocks the day), and a claim that reaches the Bridge anyway (an old Watch) is refused `off` before anything is
-claimed, remembered or logged. It comes on top of the 2 shared slots: up to 3 proactive things on such a day, and the
+claimed, remembered or logged. It comes on top of the 2 shared slots, and the
 iPhone's Settings footer says so (AmikaCore `MomentText.limitFooter`). If Health Context goes off while a claimed
 stress ask is still out, the Watch shows its own check-in and the ask's answer, when it comes, is recorded but not
 shown on top (`MomentPolicy.handling`: the ask is marked as answered by the Watch, `MomentAskIds.markShownByWatch`,
@@ -68,8 +69,8 @@ never says an old time). It is not counted
 again, even when the two copies arrive together: the id is taken before anything is awaited. Delete All clears that
 memory.
 
-Bedtime is registered with the scheduler from `ctx.state["after_features"]` (bridge.app runs these once every feature
-has loaded), so `bridge.moments` may load before or after `bridge.scheduler`.
+The (now silent) bedtime task is registered with the scheduler from `ctx.state["after_features"]` (bridge.app runs
+these once every feature has loaded), so `bridge.moments` may load before or after `bridge.scheduler`.
 
 Time: the Bridge counts and answers in its own TIMEZONE. A Watch in another time zone (travelling) still decides
 "morning" by its own clock, and the Bridge may then answer `cap_reached` or skip a day. Not fixed in v1.5.
@@ -113,22 +114,31 @@ morning greeting at most 10 minutes after its ask (its text says the time it was
 30 minutes (`MomentPolicy.handling`). With no Bridge, the Watch's own fallback says good
 morning only in the morning window ("Hi. It's 9:05pm." otherwise).
 
-**Bedtime wind-down.** This is the scheduler's built-in task `builtin-heart-bedtime`. Its schedule comes from
-`cron_from`, which the scheduler reads on every tick, so it follows the user's quiet-hours start. At quiet-hours start
-it claims the cap with `quiet_exempt=True` and returns a `notify` Alert: "Quiet hours are starting. Want to breathe
-with me for a minute before bed?". The Alert has `quiet_exempt=True`, so quiet hours don't lower it (Focus still
-does), and `proactive=False`, because the claim already counted it. On the spring-forward night a start that doesn't
-exist (02:30) is skipped by the scheduler, so there is no bedtime that night. The Watch never claims bedtime.
+**Bedtime wind-down (D-62).** The device's own local notification, so it comes with the PC asleep or off. One
+sender, never both: the Watch when its app is installed (it plans for itself), the iPhone only when WCSession reports
+no paired Watch with the app (AmikaCore `BedtimeSchedule.sends`). It is one repeating calendar notification
+(`amika-moment-bedtime`) at the hour and minute quiet hours start: "Quiet hours are starting. Want to breathe with me
+for a minute before bed?", with the link `amika://moment/bedtime` in `userInfo["deep_link"]` and no category. On the
+Watch a tap opens her line and Breathe (`onOpenURL` and the notification delegate in `HourlyScheduler.swift`); on the
+iPhone, Amika's tab (the alerts piece's `DeepLink`).
 
-The Alert carries `data["expires_at"]` (UTC, quiet-hours start + 30 min): the alerts piece's poster drops a wind-down
-fetched later, so "Quiet hours are starting" never sounds at 01:40. Its deep link is `amika://moment/bedtime`
-(AmikaCore `MomentLink`): on the Watch it opens her line and Breathe (`onOpenURL`, and a tapped notification's
-`deep_link` in the notification delegate, `HourlyScheduler.swift`), on the iPhone Amika's tab (the alerts piece's
-`DeepLink`).
+It is planned again whenever it could have changed: on the Watch at launch (once the user's settings have arrived)
+and on every settings sync; on the iPhone on every settings save, when WCSession activates and when the Watch's state
+changes (paired, app installed or removed). The same identifier replaces the pending request. It is removed when the
+bedtime switch is off, quiet hours are off or empty, or (iPhone) a Watch app appears. Delete All removes it: the
+Watch's `MomentsWatch.wipe()` removes every `amika-moment-*` request, the iPhone's wipe every pending request. After a
+Delete All the settings are the defaults again (bedtime on, quiet hours 23:00), so the next settings save or sync
+plans it again under those.
 
-In /scheduled-tasks, bedtime behaves unlike the other tasks: "Run now" outside the start minute returns
-`nothing_to_send`; a spent cap also shows `nothing_to_send` (not `capped`); an edit of its cron is stored but
-`cron_from` (quiet-hours start) wins.
+It takes no slot of the Bridge's shared count and is never sent late: nothing on the Bridge sends it. The Bridge's
+built-in task `builtin-heart-bedtime` stays registered, so `/scheduled-tasks` still lists it and "Run now" still
+answers `nothing_to_send` for apps that show it, but `bedtime_winddown` always returns None: no claim, no Alert, no
+log line. `POST /moments/claim` with `bedtime` still answers `not_now`.
+
+**The day's total.** At most 3 moments a local day: the Bridge's 2 shared slots (morning greeting, a claimed heart
+check-in; shared with her other proactive alerts) and the device's bedtime. A heart check-in the Watch shows by itself
+(Health Context off, or the Bridge unreachable) is the day's check-in: none is claimed from the Bridge later that
+local day (`MomentLedger.recordWatchOwn`), so the count is morning, one check-in from the Watch, bedtime.
 
 ## Breathing
 
@@ -190,4 +200,7 @@ Reasons: `off`, `quiet_hours`, `focus`, `not_now`, `cooldown`, `cap_reached`, `u
 - How fresh the morning brief is right after a Bridge restart (it reads only the last digest refresh).
 - The review r5 fixes on a device: two check-ins after a Health Context switch, ask ids across a real relaunch, the
   iPhone's queue delivering an old morning answer, a Watch clock set back. Tested as AmikaCore rules only.
+- The bedtime notice on a device: that the repeating calendar notification fires each night, what it does on the two
+  DST nights (a start inside the missing hour, a repeated hour), whether one missed while the device was off is
+  dropped, and that `isWatchAppInstalled` flips the sender cleanly. AmikaCore tests cover the plan, not the system.
 - Nothing calls `disableBackgroundDelivery` when both Health toggles go off; its device effect is not measured.

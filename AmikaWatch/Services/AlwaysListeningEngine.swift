@@ -294,12 +294,13 @@ final class AlwaysListeningEngine {
             Task { @MainActor in self?.snippetReady(data) }
         }
         let center = NotificationCenter.default
-        observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { note in
+        observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
+                                            queue: nil) { @Sendable note in
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             guard raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began else { return }
             Task { @MainActor in AlwaysListeningEngine.shared.interrupted() }
         })
-        observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { _ in
+        observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { @Sendable _ in
             Task { @MainActor in AlwaysListeningEngine.shared.configurationChanged() }
         })
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
@@ -492,7 +493,7 @@ final class AlwaysListeningEngine {
     private func askForNotificationsOnce() {
         guard !notificationsAsked, !uiTestMode else { return }
         notificationsAsked = true
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { @Sendable _, _ in }
     }
 
     private func postResumeNotification(_ reason: ListeningPauseReason) {
@@ -503,7 +504,7 @@ final class AlwaysListeningEngine {
             ? reason.text : "Tap to resume listening"
         content.threadIdentifier = "amika-listening"
         let request = UNNotificationRequest(identifier: "amika-listening-paused", content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(request) { _ in }
+        UNUserNotificationCenter.current().add(request) { @Sendable _ in }
     }
 
     private enum Keys {

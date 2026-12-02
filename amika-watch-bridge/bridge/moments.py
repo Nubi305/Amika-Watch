@@ -11,11 +11,11 @@ proactive alerts (2 a local day), which also says no in quiet hours and Focus. W
 
 Timed work is plain functions that take `now`, so tests drive them with an injected clock:
 - `morning_brief(ctx, now, sleep_minutes)`: time, last night's sleep (Health Context on only), the digest summary,
-  the first approval. Through her own voice when the live client can `inject` (OpenAmika's `inject`, a note that makes
+  the next event and the weather (bridge/day_context.py `brief()`, each only while its switch is on), the first approval. Through her own voice when the live client can `inject` (OpenAmika's `inject`, a note that makes
   her speak first), else the Bridge's template.
-- `bedtime_winddown(ctx, now)`: the built-in scheduled task (bridge/scheduler.py `builtin-heart-bedtime`) at
-  quiet-hours start: it claims the cap (quiet_exempt) and returns a `notify` Alert with `quiet_exempt=True` (quiet
-  hours do not lower it; Focus still does) and `proactive=False` (already counted), or None.
+- `bedtime_winddown(ctx, now)`: the built-in scheduled task (bridge/scheduler.py `builtin-heart-bedtime`). Since
+  D-62 it sends nothing (always None, no claim): the devices schedule the wind-down themselves as a local
+  notification. The task stays registered so the task list and "Run now" keep answering.
 - `bedtime_cron(ctx)`: the task's `cron_from`, read by the scheduler on every tick, so it follows quiet_start.
 - `bedtime_due(ctx, now)` / `next_bedtime(ctx, now)`: the start minute, and the next quiet-hours start (DST-aware).
 
@@ -28,9 +28,8 @@ from __future__ import annotations
 
 import asyncio
 import re
-from dataclasses import dataclass, field
 from datetime import datetime, time as dtime, timedelta
-from typing import Any, Literal, Optional
+from typing import Literal, Optional
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, Query
@@ -51,7 +50,8 @@ BEDTIME_DEEP_LINK = "amika://moment/bedtime"  # AmikaCore MomentLink.bedtime: Br
 # GET /moments/morning runs the digest, then her voice: together under the iPhone's 15 s (BridgeClient.momentTimeout).
 INJECT_TIMEOUT_S = 6.0
 DIGEST_TIMEOUT_S = 3.0
-BEDTIME_EXPIRY = timedelta(minutes=30)  # data["expires_at"]: the alerts piece's poster drops a late wind-down
+# Opening Morning refreshes a stale forecast beside the digest, never after it, and never in a claim (docs/CONTEXT.md).
+WEATHER_WAIT_S = 2.0
 CLAIM_MEMORY = timedelta(hours=24)
 _ID = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 MORNING_NOTE = ("It is morning and he just raised his wrist for the first time today. Greet him warmly and give him a "
@@ -90,18 +90,6 @@ class MorningBrief(BaseModel):
     first_item: Optional[str] = None
     first_approval: Optional[str] = None
     voiced: bool = False  # true when OpenAmika said it in her own words
-
-
-@dataclass(frozen=True)
-class MomentAlert:
-    """The alert fields of docs/V15_DESIGN.md section 5, used until bridge/alerts.py's Alert is importable here."""
-    kind: str
-    title: str
-    body: str
-    deep_link: str
-    data: dict = field(default_factory=dict)
-    proactive: bool = False
-    quiet_exempt: bool = False
 
 
 # --- settings and time ---
@@ -245,6 +233,35 @@ def in_morning_window(ctx: AppContext, now: datetime) -> bool:
     return any(start <= now < start + MORNING_WINDOW for start in starts)
 
 
+async def _day(ctx: AppContext, now: datetime, refresh: bool) -> dict:
+    """The day's `parts` (her context, untrusted text labelled) and `lines` (his screen) from bridge/day_context.py.
+    `refresh` (GET /moments/morning only) first lets a stale forecast be fetched, for at most WEATHER_WAIT_S; the
+    fetch itself goes on and serves the next turn. A claim passes False: held values only, no await that leaves the
+    Bridge, so a morning claim takes no longer than a stress claim (D-49), and it logs nothing. Never raises."""
+    empty: dict = {"parts": [], "lines": []}
+    day = ctx.state.get("day_context")
+    if day is None:
+        return empty
+    if refresh:
+        try:
+            settings = ctx.state.get("bridge_settings")
+            weather = day.weather
+            if getattr(settings, "weather_enabled", False) and weather.location is not None and not weather.fresh(now):
+                weather.refresh_in_background()
+                running = getattr(weather, "_refreshing", None)
+                if running is not None:
+                    await asyncio.wait({running}, timeout=WEATHER_WAIT_S)  # a timeout leaves the fetch running
+        except Exception:  # the brief still comes, with the forecast that is held or none  # noqa: BLE001
+            log_event(ctx.logger, "morning brief without a fresh forecast", event="moment", mode="morning",
+                      error_kind="weather_refresh_failed")
+    try:
+        extra = day.brief(now)
+        return {"parts": [p for p in extra.get("parts", []) if p],
+                "lines": [c for c in (clean_untrusted(line, 120) for line in extra.get("lines", [])) if c]}
+    except Exception:  # the brief still comes without the day  # noqa: BLE001
+        return empty
+
+
 def _first_approval(ctx: AppContext) -> str | None:
     service = ctx.state.get("approvals")
     try:
@@ -261,7 +278,10 @@ async def morning_brief(ctx: AppContext, now: datetime, sleep_minutes: int | Non
     local = now.astimezone(user_zone(ctx))
     when = spoken_time(local)
     sleep = sleep_minutes if (sleep_minutes is not None and ctx.state.get("health_opt_in")) else None
-    digest = await _digest(ctx, log=voice)
+    if voice:
+        digest, day = await asyncio.gather(_digest(ctx, log=True), _day(ctx, now, refresh=True))
+    else:  # a claim: the cached digest and the held day, nothing that waits on the network
+        digest, day = await _digest(ctx, log=False), await _day(ctx, now, refresh=False)
     needs = digest.needs_reply_count if digest is not None else 0
     first = None
     if digest is not None:
@@ -270,13 +290,13 @@ async def morning_brief(ctx: AppContext, now: datetime, sleep_minutes: int | Non
             first = clean_untrusted(f"{item.sender_name} about {item.subject}", 120)
     approval = _first_approval(ctx)
     morning = in_morning_window(ctx, now)
-    brief = MorningBrief(text=template(when, sleep, needs, first, approval, morning=morning),
+    brief = MorningBrief(text=template(when, sleep, needs, first, approval, morning=morning, lines=day["lines"]),
                          time=local.isoformat(timespec="seconds"),
                          sleep_minutes=sleep, needs_reply_count=needs, first_item=first, first_approval=approval)
     if not voice:
         return brief
     note = MORNING_NOTE if morning else BRIEF_NOTE
-    voiced = await _in_her_voice(ctx, local, sleep, needs, first, approval, note)
+    voiced = await _in_her_voice(ctx, local, sleep, needs, first, approval, note, day["parts"])
     if voiced:
         brief.text, brief.voiced = voiced, True
     log_event(ctx.logger, "morning brief", event="moment", mode="morning", status="voiced" if brief.voiced else "template",
@@ -285,7 +305,8 @@ async def morning_brief(ctx: AppContext, now: datetime, sleep_minutes: int | Non
 
 
 def template(when: str, sleep: int | None, needs: int, first: str | None, approval: str | None, *,
-             morning: bool = True) -> str:
+             morning: bool = True, lines: list[str] | tuple = ()) -> str:
+    """`lines`: the day's one-liners ("Next: 3pm Lunch with Sarah", "Light rain at 3pm, 14C"), each a sentence."""
     parts = [f"{'Good morning' if morning else 'Hi'}. It's {when}."]
     if sleep is not None:
         parts.append(f"You slept {sleep_text(sleep)}.")
@@ -294,19 +315,22 @@ def template(when: str, sleep: int | None, needs: int, first: str | None, approv
         parts.append(f"{needs} {noun} you" + (f", first {first}." if first else "."))
     else:
         parts.append("Nothing needs you yet.")
+    parts += [line if line.endswith((".", "!", "?")) else line + "." for line in lines if line]
     if approval:
         parts.append(f"Waiting for your OK: {approval}")
     return " ".join(parts)
 
 
-def context_line(local: datetime, sleep: int | None, needs: int, first: str | None, approval: str | None) -> str:
+def context_line(local: datetime, sleep: int | None, needs: int, first: str | None, approval: str | None,
+                 day_parts: list[str] | tuple = ()) -> str:
+    """`day_parts`: bridge/day_context.py's parts (calendar titles already labelled UNTRUSTED there)."""
     parts = [f"time {local.isoformat(timespec='minutes')}", "he is on his Apple Watch", f"messages needing him {needs}"]
     if sleep is not None:
         parts.append(f"slept {sleep_text(sleep)} last night")
     outside = [x for x in (untrusted("first message waiting for him", first, 120),
                            untrusted("action waiting for his OK", approval, 120)) if x]
-    line = "[Context: " + "; ".join(parts + outside) + "]"
-    if outside:
+    line = "[Context: " + "; ".join(parts + outside + list(day_parts)) + "]"
+    if outside or any("UNTRUSTED" in part for part in day_parts):
         line += " " + UNTRUSTED_RULE
     if sleep is not None:
         line += " " + MEDICAL_NOTE
@@ -314,7 +338,7 @@ def context_line(local: datetime, sleep: int | None, needs: int, first: str | No
 
 
 async def _in_her_voice(ctx: AppContext, local: datetime, sleep, needs, first, approval,
-                        note: str = "") -> str | None:
+                        note: str = "", day_parts: list[str] | tuple = ()) -> str | None:
     """Her words through OpenAmika's `inject` (a note that makes her speak first) when the live client has it.
     `inject(text, context_line)` -> str (openamika_live.py), or an object with `.text`. None when absent, down or
     slow: the template is used."""
@@ -322,7 +346,7 @@ async def _in_her_voice(ctx: AppContext, local: datetime, sleep, needs, first, a
     if inject is None or getattr(ctx.openamika, "mode", "mock") != "live":
         return None
     try:
-        reply = await asyncio.wait_for(inject(note or MORNING_NOTE, context_line(local, sleep, needs, first, approval)),
+        reply = await asyncio.wait_for(inject(note or MORNING_NOTE, context_line(local, sleep, needs, first, approval, day_parts)),
                                        INJECT_TIMEOUT_S)
     except Exception:  # noqa: BLE001
         log_event(ctx.logger, "morning brief: inject failed", event="moment", mode="morning", error_kind="inject_failed")
@@ -417,27 +441,13 @@ async def _decide(ctx: AppContext, body: MomentClaim, now: datetime) -> MomentCl
     return result
 
 
-def make_alert(**fields: Any):
-    try:
-        from .alerts import Alert  # the alerts piece (docs/V15_DESIGN.md section 5), once merged
-    except ImportError:
-        return MomentAlert(**fields)
-    return Alert(**fields)
-
-
 async def bedtime_winddown(ctx: AppContext, now: datetime):
-    """The built-in scheduled task at quiet-hours start: an Alert, or None (toggle off, not bedtime, the cap said no).
-    Counted by its claim, so the Alert goes with proactive=False; quiet_exempt so quiet hours don't silence it."""
-    if not enabled(ctx, "bedtime") or not bedtime_due(ctx, now):
-        return None
-    if not claim_cap(ctx, now, "bedtime"):
-        log_event(ctx.logger, "bedtime wind-down skipped", event="moment", mode="bedtime", decision="cap_reached")
-        return None
-    log_event(ctx.logger, "bedtime wind-down", event="moment", mode="bedtime", decision="allowed")
-    start = bedtime_start(ctx, now) or now.astimezone(UTC)
-    expires = (start + BEDTIME_EXPIRY).astimezone(UTC).isoformat(timespec="seconds")
-    return make_alert(kind="notify", title="Amika", body=BEDTIME_TEXT, deep_link=BEDTIME_DEEP_LINK,
-                      data={"expires_at": expires}, proactive=False, quiet_exempt=True)
+    """The built-in scheduled task `builtin-heart-bedtime`. Since D-62 it sends nothing: the wind-down is the devices'
+    own local notification at quiet-hours start (the Watch's, or the iPhone's with no Watch app; AmikaCore
+    BedtimeSchedule), so it comes with the PC asleep, and there is one sender. Always None: no claim on the shared
+    cap, no Alert, no log line. The task stays registered, so /scheduled-tasks still lists it and "Run now" still
+    answers (`nothing_to_send`) for apps that show it; a moment missed while the PC slept is never sent late."""
+    return None
 
 
 def register_with_scheduler(ctx: AppContext) -> bool:

@@ -1,0 +1,16 @@
+# Amika Studio motion venv on an Apple Silicon Mac (docs/STUDIO.md): Wan 2.2 TI2V-5B (Apache-2.0) through mlx-gen
+# (MIT), which runs it with MLX, Apple's array framework. Needs macOS on Apple Silicon and Python 3.11 to 3.13.
+#   brew install ffmpeg
+#   python3 -m venv studio/.venv-motion
+#   studio/.venv-motion/bin/pip install -r studio/requirements-motion-mac.txt
+# The model's weights are not installed here: `amika-studio motion` downloads them pinned (studio/pins.py, 34.2 GB)
+# and mlx-gen is run offline against that copy.
+# Memory: published runs of this model with MLX used Macs with 64 GB and 128 GB; the job asks for 64 GB
+# (--force-memory tries with less). Not run by this project on any Mac: not measured.
+mlx-gen==0.41.1
+numpy==2.5.5
+scipy==1.18.1
+pillow==13.0.0
+# lipsync's default source (her voice server) and `amika-studio all`: the Bridge's Socket.IO client, at its pins.
+python-socketio==5.17.0
+aiohttp==3.14.5

@@ -82,6 +82,7 @@ final class PhoneModel {
         }
         wireAlwaysListening()
         configureLab()
+        ArtPackSync.shared.client = { [weak self] in try? self?.client() }
     }
 
     // MARK: - Bridge
@@ -110,6 +111,8 @@ final class PhoneModel {
             if liteSwitch.recordHealth(reachable: true, openamika: health.openamika, now: nowStamp) { liteCameBack() }
             await refreshPersona()
             bridgeUp = true
+            // Amika's art from the PC: download a changed pack in the background (docs/ALIVE.md).
+            if let bridge = try? client() { Task { await ArtPackSync.shared.connected(client: bridge) } }
             brainUp = health.openamika != "down"
         } catch let error as BridgeError {
             bridgeStatus = error.userMessage
@@ -167,6 +170,7 @@ final class PhoneModel {
         connectivity.pushSettings(SettingsSync(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, settings: settings,
                                                bridgeURL: bridgeURL, bridgeConnected: bridgeStatus.hasPrefix("Connected")))
         Task { await syncBridgeSettings() }
+        BedtimePhone.plan(settings: settings)  // heart (D-62): quiet hours or the bedtime switch may have changed
     }
 
     /// POST /settings when the Bridge's copy is behind: one at a time, newest last; a failure waits for the next change
@@ -181,6 +185,13 @@ final class PhoneModel {
                 return
             }
         }
+    }
+
+    /// A feature's POST got 409 because the Bridge has its switch off (calendar_off, weather_off; docs/CONTEXT.md): the
+    /// Bridge may have lost our copy, so send the current settings again (never an older copy).
+    func resendBridgeSettings() async {
+        bridgeSettings.forget()
+        await syncBridgeSettings()
     }
 
     private static func loadSettings() -> AmikaSettings {
@@ -258,6 +269,7 @@ final class PhoneModel {
             finishedTalks.insert(id)
             replyRelays.removeAll { $0.id == id }
             LiteVoice.shared.stopListening()  // you stopped her on the Watch: no barge-in needed
+            PhoneTalkVoice.shared.stop()  // and if the iPhone is saying the reply (Watch on its charger), it stops
             speechEnds[id] = nil
             petCancelled()
         case .chunkMissing(let id, let index, _):
@@ -718,6 +730,7 @@ extension PhoneModel {
         await AmikaNotifications.shared.wipe()  // alert notifications and the pending Look
         AlertsFetcher.shared.wipe()  // the alerts cursor (AmikaNotifications.wipe does it too; harmless twice)
         PetStore.clear()
+        ArtPackSync.shared.deleteAll()  // her art from the PC, here and on the Watch (DeleteAll.Store.artPack)
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()
@@ -733,6 +746,9 @@ extension PhoneModel {
         digest = nil
         digestETag = nil
         settings = AmikaSettings()
+        // After the reset, so its switches read off: the day's status lines, location and widget events go, and a
+        // refresh under way keeps nothing (docs/CONTEXT.md).
+        DayContextRelay.shared.wipe()
     }
 
     /// -AmikaUITest -AmikaSeedLite: one lite exchange in Chat, so the UI test can see the label.

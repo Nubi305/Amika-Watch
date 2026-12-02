@@ -80,13 +80,18 @@ public enum DeleteAll {
         /// Watch Caches/HourlyClips: the clips the iPhone sent (AmikaWatch/Services/HourlyVoiceClips.swift).
         case watchClips
         /// Pending and delivered notifications: hourly lines, Send to Phone answers, listening paused, alerts
-        /// (AmikaNotifications.wipe, which also resets AlertsFetcher's cursor), moments (MomentsWatch.wipe).
+        /// (AmikaNotifications.wipe, which also resets AlertsFetcher's cursor), moments and the nightly bedtime notice
+        /// (MomentsWatch.wipe on the Watch; on the iPhone wipeThisPhone removes every pending request).
         case notifications
         /// The Bridge API key (AmikaPhone/Services/PhoneServices.swift). Kept: see the note at the top.
         case keychain
         /// iPhone Application Support/LiteModels: Lite Amika's Kokoro voice and VAD files from the Bridge (public model
         /// files, nothing personal). Deleted by PhoneModel.wipeLite() -> LiteVoice.wipe(), which Delete All calls.
         case liteModels
+        /// Amika's art downloaded from the PC, on the iPhone and the Watch (App Group or app Application
+        /// Support/ArtPack; Shared/ArtPackDisplay.swift). Deleted by ArtPackSync.deleteAll() on the iPhone and
+        /// ArtPackReceiver.deleteAll() on the Watch, which both Delete Alls call.
+        case artPack
     }
 
     /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
@@ -99,6 +104,9 @@ public enum DeleteAll {
         "AmikaWatch/Services/MomentsWatch.swift .add(UNNotificationRequest": .notifications,
         "AmikaWatch/ViewModels/WatchViewModel.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Interaction/WatchThreadRelay.swift .add(UNNotificationRequest": .notifications,
+        "AmikaPhone/Interaction/HeartRelay.swift .add(UNNotificationRequest": .notifications,
+        "AmikaPhone/Interaction/HeartRelay.swift center.add(": .notifications,
+        "AmikaWatch/Services/MomentsWatch.swift center.add(": .notifications,
         "AmikaPhone/Interaction/IdeaRelay.swift center.add(": .notifications,
         "AmikaPhone/Interaction/IdeaRelay.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Services/HourlyClipRenderer.swift .add(UNNotificationRequest": .notifications,
@@ -109,6 +117,8 @@ public enum DeleteAll {
         "Shared/PetStore.swift UserDefaults(suiteName": .appGroup,
         "AmikaPhone/Services/LiteVoice.swift FileManager.default.urls(for:": .liteModels,
         "AmikaPhone/Services/LiteVoice.swift .write(to:": .liteModels,
+        "Shared/ArtPackDisplay.swift FileManager.default.urls(for:": .artPack,
+        "Shared/ArtPackDisplay.swift containerURL": .artPack,
     ]
 
     /// The calls `DeleteAllTests` looks for. Anything that writes outside the UserDefaults domain uses one of them.
