@@ -96,4 +96,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
-- `ARCHIVE.md`: 4 superseded or retired entries
+- `ARCHIVE.md`: 5 superseded or retired entries
