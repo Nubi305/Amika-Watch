@@ -305,3 +305,10 @@ def test_main_dispatch(bridge, capsys):
     assert h.main(["stamp", str(bridge), "check"]) == 0
     assert h.main(["checks", str(bridge), "--skip-checks"]) == 0
     assert "not checked" in capsys.readouterr().out
+
+
+def test_requirements_pin_tzdata_for_windows():
+    # Windows Python has no IANA zone database: without tzdata, TIMEZONE fails and the Bridge cannot start there.
+    pins = [line.split("==")[0].strip().lower() for line in (BRIDGE / "requirements.txt").read_text().splitlines()
+            if "==" in line and not line.startswith("#")]
+    assert "tzdata" in pins

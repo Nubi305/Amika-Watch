@@ -55,3 +55,6 @@ urllib3==2.8.0
 charset-normalizer==3.5.3
 zeroconf==0.154.0
 ifaddr==0.2.0
+# tzdata: Windows has no IANA time zone database, so without it zoneinfo cannot load TIMEZONE and the Bridge refuses
+# to start there (found by the installer's windows-latest CI job). Harmless on Mac/Linux (the system's is used first).
+tzdata==2026.5
