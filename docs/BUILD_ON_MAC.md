@@ -1,5 +1,8 @@
 # Build and test on your Mac
 
+New to Terminal and Xcode, or setting up the whole thing (Bridge, her brain, her voice)? Start with docs/INSTALL.md:
+`./setup-mac.sh` first, then its step 2 for the apps. This page is the developer's version: build, test, report.
+
 The Watch and iPhone apps were written in a Linux container that has no Xcode, so **they have not been compiled
 yet** (docs/DECISIONS.md D-07). `main` holds only what was tested; the app code is on branch
 `claude/epic-brown-wgr4lg` until these steps pass on your Mac.

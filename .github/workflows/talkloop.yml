@@ -1,9 +1,9 @@
 # Talk loop (docs/TALK_LOOP.md): Ubuntu only, its own workflow so it never waits on a macOS runner.
 # It downloads several GB of models, so it does not run on every branch: `talk-loop` on pushes to main and the lead
-# branch that touch the Bridge, testkit, AmikaCore's sources or this file; `talk-evals` (25+ minutes, the 4.7 GB
-# judge) and `day-in-life` (docs/DAY_IN_LIFE.md) never on push. All run nightly and on demand; any branch runs them
-# with workflow_dispatch and its ref, all of them or one (`only`). .github/scripts/test_talkloop_workflow.py checks
-# these triggers.
+# branch that touch the Bridge, testkit, amika-brain (the stand-in's protocol code lives there), AmikaCore's sources
+# or this file; `talk-evals` (25+ minutes, the 4.7 GB judge) and `day-in-life` (docs/DAY_IN_LIFE.md) never on push.
+# All run nightly and on demand; any branch runs them with workflow_dispatch and its ref, all of them or one (`only`).
+# .github/scripts/test_talkloop_workflow.py checks these triggers.
 name: Talk loop
 on:
   push:
@@ -11,6 +11,7 @@ on:
     paths:
       - "amika-watch-bridge/**"
       - "testkit/**"
+      - "amika-brain/**"
       - "AmikaCore/Sources/**"
       - ".github/workflows/talkloop.yml"
   schedule:
@@ -52,13 +53,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: testkit/.cache/hf
-          key: talkloop-hf-${{ hashFiles('testkit/openamika_standin/models.py') }}
+          key: talkloop-hf-${{ hashFiles('amika-brain/openamika_protocol/models.py') }}
           restore-keys: talkloop-hf-
       - name: User lines cache (spoken by Kokoro's second voice)
         uses: actions/cache@v4
         with:
           path: testkit/.cache/lines
-          key: talkloop-lines-${{ hashFiles('testkit/openamika_standin/models.py', 'testkit/openamika_standin/__main__.py') }}
+          key: talkloop-lines-${{ hashFiles('amika-brain/openamika_protocol/models.py', 'testkit/openamika_standin/__main__.py') }}
       - name: Swift toolchain cache
         uses: actions/cache@v4
         with:
@@ -131,7 +132,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: testkit/.cache/hf
-          key: talkevals-hf-${{ hashFiles('testkit/openamika_standin/models.py') }}
+          key: talkevals-hf-${{ hashFiles('amika-brain/openamika_protocol/models.py') }}
           restore-keys: |
             talkevals-hf-
             talkloop-hf-
@@ -188,7 +189,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: testkit/.cache/hf
-          key: talkloop-hf-${{ hashFiles('testkit/openamika_standin/models.py') }}
+          key: talkloop-hf-${{ hashFiles('amika-brain/openamika_protocol/models.py') }}
           restore-keys: talkloop-hf-
       - name: Swift toolchain cache
         uses: actions/cache@v4

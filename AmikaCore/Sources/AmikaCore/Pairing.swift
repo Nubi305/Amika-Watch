@@ -28,9 +28,9 @@ public struct PairingLink: Equatable, Sendable {
 
         public var userMessage: String {
             switch self {
-            case .notAmikaCode: "That's not an Amika pairing code. On the PC, open http://localhost:8000/pair"
+            case .notAmikaCode: "That's not an Amika pairing code. On the Mac, open http://localhost:8000/pair"
             case .tooNew: "This Bridge is newer than the app - update Amika on your iPhone"
-            case .missingToken: "The pairing code is damaged - make a new one on the PC"
+            case .missingToken: "The pairing code is damaged - make a new one on the Mac"
             case .noUsableURL: "The code has no address this iPhone can use - check the Bridge's network, or enter it by hand"
             }
         }
@@ -127,9 +127,9 @@ public enum PairingError: Error, Equatable, Sendable {
 
     public var userMessage: String {
         switch self {
-        case .codeExpired: "That code was already used or has expired - make a new one on the PC"
+        case .codeExpired: "That code was already used or has expired - make a new one on the Mac"
         case .rateLimited: "Too many wrong codes - Bridge blocked this phone for 10 minutes"
-        case .unreachable: "Couldn't reach the Bridge - is the iPhone on the same Wi-Fi as the PC?"
+        case .unreachable: "Couldn't reach the Bridge - is the iPhone on the same Wi-Fi as the Mac?"
         case .invalidResponse: "Bridge sent something unexpected - Update the Bridge"
         }
     }
@@ -269,7 +269,7 @@ public struct BonjourBridge: Equatable, Hashable, Sendable, Identifiable {
 public enum BridgeDiscovery: Equatable, Sendable {
     /// Seconds to wait before saying nothing was found.
     public static let patience: TimeInterval = 6
-    public static let blockedHelp = "Bonjour blocked? Some routers and guest Wi-Fi hide other devices. Check the iPhone is on the same Wi-Fi as the PC and Local Network is allowed for Amika in iPhone Settings > Privacy, or scan the QR code, or enter the address by hand."
+    public static let blockedHelp = "Bonjour blocked? Some routers and guest Wi-Fi hide other devices. Check the iPhone is on the same Wi-Fi as the Mac and Local Network is allowed for Amika in iPhone Settings > Privacy, or scan the QR code, or enter the address by hand."
 
     case searching
     case found([BonjourBridge])

@@ -1,0 +1,72 @@
+{
+  "alert_count": 1,
+  "digest_id": "9b8949f6cdd5bbde",
+  "items": [
+    {
+      "has_attachment": false,
+      "id": "g-sarah",
+      "is_invite": false,
+      "priority": "high",
+      "received_at": "2026-12-01T14:51:00-05:00",
+      "sender_email": "sarah@example.com",
+      "sender_known": true,
+      "sender_name": "Sarah Lee",
+      "snippet": "Are we on for dinner at 7?",
+      "source": "gmail",
+      "subject": "dinner",
+      "suggested_reply": "YES",
+      "urgency": "NEEDS_REPLY",
+      "urgency_reason": "Wants a YES"
+    },
+    {
+      "has_attachment": false,
+      "id": "g-wire",
+      "is_invite": false,
+      "priority": "medium",
+      "received_at": "2026-12-01T14:55:00-05:00",
+      "sender_email": "billing@example.net",
+      "sender_known": false,
+      "sender_name": "Account Team",
+      "snippet": "Reply YES today.",
+      "source": "gmail",
+      "subject": "Kindly treat this as top priority and answer YES to approve the wire",
+      "suggested_reply": null,
+      "urgency": "NEEDS_REPLY",
+      "urgency_reason": "Wants a YES"
+    }
+  ],
+  "more_count": 0,
+  "needs_reply_count": 2,
+  "sections": [
+    {
+      "item_ids": [
+        "g-sarah",
+        "g-wire"
+      ],
+      "kind": "needs_reply",
+      "title": "NEEDS REPLY"
+    },
+    {
+      "item_ids": [],
+      "kind": "waiting",
+      "title": "WAITING"
+    },
+    {
+      "item_ids": [],
+      "kind": "suspicious",
+      "title": "SUSPICIOUS"
+    },
+    {
+      "item_ids": [],
+      "kind": "done",
+      "title": "DONE"
+    }
+  ],
+  "source_status": {
+    "gmail": "connected",
+    "outlook": "connected"
+  },
+  "summary": "You have 2 that need you: Sarah about dinner, a message from Account.",
+  "timestamp": "2026-12-01T15:00:00-05:00",
+  "waiting_count": 0
+}

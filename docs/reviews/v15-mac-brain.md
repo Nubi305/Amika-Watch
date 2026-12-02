@@ -77,3 +77,13 @@ numbers; whether torch 2.2.2 + onnxruntime 1.23.2 run Kokoro and faster-whisper 
 
 Bridge 1260 passed, 8 skipped; bandit clean; amika-brain/tests 127 passed (in the Bridge's environment, as CI runs
 them); no Swift change.
+
+## Lead's check of the fixes (140403e, merged a55aca46)
+
+B1: amika-brain/requirements-voice-intel.txt has no torch line; ears are faster-whisper on CTranslate2 4.9.1 and the
+voice is Kokoro through onnxruntime 1.23.2 (amika_brain/onnx_voice.py); the README's Intel section says nothing was
+run on the user's own Mac. B2: hardware.py's INTEL tier is gemma3:4b / 4096 whatever the memory, with idle fact
+learning off. The author reports N1-N9 done and D-63 (Genie as her voice) added. On the merged lead: Bridge 1964
+passed, 15 skipped; amika-brain/tests 159 passed, 1 skipped (in the Bridge's environment). The talk loop's stand-in
+persona line from talkloop-b survives the move to amika-brain/openamika_protocol/models.py; talkloop.yml's cache keys
+now point there. Install and speed on an Intel Mac: the Intel run is pending (not measured yet).

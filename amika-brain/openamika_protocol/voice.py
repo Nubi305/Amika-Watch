@@ -65,11 +65,12 @@ class VoiceServer:
                 if not sentence:
                     raise ValueError("nothing to say")
                 audio = await asyncio.to_thread(self.voice.speak, sentence, voice)
-                wav = wav_bytes(audio, VOICE_RATE)
+                rate = int(getattr(self.voice, "rate", VOICE_RATE))  # a voice with another rate says so (Genie: 32 kHz)
+                wav = wav_bytes(audio, rate)
             except Exception as exc:
                 await self.sio.emit("error", {**ids, "error": f"{type(exc).__name__}: could not voice this sentence"}, to=sid)
                 continue
             await self.sio.emit("audio_ready", {**ids, "audio": wav, "audio_format": "wav",
-                                                "audio_duration": round(len(audio) / VOICE_RATE, 3),
-                                                "sample_rate": VOICE_RATE, "is_final": True, "text": data.get("text"),
+                                                "audio_duration": round(len(audio) / rate, 3),
+                                                "sample_rate": rate, "is_final": True, "text": data.get("text"),
                                                 "character_id": voice, "chunk_index": 0, "chunk_count": 1}, to=sid)

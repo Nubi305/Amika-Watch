@@ -1,0 +1,15 @@
+# Amika Studio voice venv on an INTEL Mac (x86_64 macOS; the user's Mac, D-61). docs/STUDIO.md.
+# Python 3.12 exactly (3.11 also has every wheel; 3.13 does not: no torch for it on Intel Macs).
+#   brew install python@3.12
+#   python3.12 -m venv studio/.venv-voice && studio/.venv-voice/bin/pip install -r studio/requirements-voice-intel-mac.txt
+# Why other pins than requirements-voice.txt: PyTorch stopped building for Intel Macs after 2.2.2 (January 2024), and
+# torch 2.2.2 needs numpy 1.x. torch is used only for the one-time conversion of her model; speaking afterwards is
+# onnxruntime 1.22.1 (the version genie-tts pins), which has a universal2 macOS build that includes Intel.
+# jieba_fast is compiled during install: Apple's command line tools are needed (they come with Xcode).
+# Checked 2026-12-02: every package here except jieba_fast has an Intel macOS wheel for Python 3.12 on PyPI; this
+# exact set installs and imports together on Linux x86_64 with Python 3.12. Not checked: the install on an Intel Mac
+# (CI job "Studio on a Mac" tries it on GitHub's Intel runner), and Genie's converter with torch 2.2.2 (never run).
+genie-tts==2.0.2
+torch==2.2.2
+numpy==1.26.4
+soxr==1.2.0

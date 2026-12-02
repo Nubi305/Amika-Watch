@@ -123,7 +123,11 @@ class Mail:
     def __init__(self) -> None:
         from mail_fakes import FakeGoogle, FakeMicrosoft, FakeOllama
 
-        self.google, self.microsoft = FakeGoogle([]), FakeMicrosoft([])
+        # D-59: "known" = someone Sam has written to (and the mail is authenticated). Sam writes to Priya and Dana; the
+        # newsletter and the injection come from senders he never wrote to. The fakes' default ("everyone in the
+        # mailbox is in Sent") would make the attacker a contact.
+        sent = ["priya@example.org", "dana@example.net"]
+        self.google, self.microsoft = FakeGoogle([], sent_to=sent), FakeMicrosoft([], sent_to=sent)
         self.ollama = FakeOllama(self._triage)
 
     @staticmethod

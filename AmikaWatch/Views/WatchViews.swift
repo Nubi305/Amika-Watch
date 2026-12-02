@@ -26,6 +26,7 @@ struct AmikaHomeView: View {
                     if let banner = model.banner {
                         Banner(Banner.Kind(BannerTone.of(banner)), title: banner)
                     }
+                    WatchDemoHomeRow(model: model)  // Demo Mode (spec 16.2), only with no Bridge and no digest
                     // v1.5 #26: hold Amika to talk, let go to send (or tap, per the Talk mode setting). The hold area
                     // wraps design's stage; the Talk screen opens from "Tap to Talk" below.
                     HoldToTalkArea(model: model) {
@@ -170,8 +171,20 @@ struct DigestListView: View {
             case .items:
                 EmptyView()
             }
-            ForEach(model.visibleItems) { item in
+            ForEach(model.visibleItems.suspiciousApart.regular) { item in
                 NavigationLink { ThreadDetailView(model: model, item: item) } label: { DigestRow(item: item) }
+            }
+            // D-53: messages that read like orders to an AI, apart and under a warning. Never counted or spoken.
+            if !model.visibleItems.suspiciousApart.suspicious.isEmpty {
+                Section {
+                    ForEach(model.visibleItems.suspiciousApart.suspicious) { item in
+                        NavigationLink { ThreadDetailView(model: model, item: item) } label: { DigestRow(item: item) }
+                    }
+                } header: {
+                    Text(DigestWarningText.suspiciousTitle)
+                } footer: {
+                    Text(DigestWarningText.suspiciousMessage)
+                }
             }
             if let more = DigestText.moreLine(model.digest?.moreCount ?? 0) {
                 Text(more).font(.footnote).foregroundStyle(.secondary)
@@ -213,6 +226,9 @@ struct ThreadDetailView: View {
                 Text(item.senderName).font(.headline)
                 Text(item.subject).font(.subheadline)
                 Text(item.snippet).font(.footnote)
+                if let note = DigestWarningText.note(for: item) {  // D-53 suspicious / D-59 a sender never written to
+                    Label(note, systemImage: "exclamationmark.shield.fill").font(.footnote)
+                }
                 TextField("Dictate Reply", text: $draft)
                 if let suggestion = item.suggestedReply {
                     Button(suggestion) { draft = suggestion }.font(.footnote)
