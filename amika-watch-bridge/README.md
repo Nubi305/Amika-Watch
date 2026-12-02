@@ -359,8 +359,9 @@ known when both are true: the address is among the recipients of your own sent m
 this message's From is not forged. The second is read from the provider's own `Authentication-Results` header
 (Gmail: the topmost one, named `mx.google.com`; Outlook: the first of `internetMessageHeaders`; a header further
 down could be the sender's): `dmarc=pass` for the From domain, or, where the domain publishes no DMARC policy
-(`dmarc=none`, Microsoft's `bestguesspass`), a passing DKIM signature of the From domain or its parent or child
-domain. No header, a failure or any other answer: unknown. So mail between two people of one Exchange organisation,
+(`dmarc=none`, Microsoft's `bestguesspass`, each naming the From domain), a passing DKIM signature whose `header.d`
+is the From domain or its organisational domain (`example.com` for `mail.example.com`; never a child, never a
+public suffix; a short bundled suffix list). Outlook's header must not name a server outside `outlook.com`. No header, a failure or any other answer: unknown. So mail between two people of one Exchange organisation,
 if it carries no such header, counts as unknown. A message showing your own address is yours only when it is in your
 Sent mail (Gmail's SENT label, Outlook's Sent Items), never because of its From. The header formats are the
 documented ones; real Gmail and Outlook messages, and whether a forged From reaches the Inbox at all: **not
