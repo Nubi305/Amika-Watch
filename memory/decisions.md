@@ -97,3 +97,8 @@ Recorded in docs/DECISIONS.md D-39..D-45 on 2026-12-02. D-39 hourly clips are th
 Why: the spec audit (docs/SPEC_STATUS.md 2.19) listed deviations with no D-number; each is a technical trade-off the lead decides under R-006.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+## D-020 bridge-ops: GPU guard, user id, version pin choices
+GPU guard refuses only Look (non-GET heavy routes) and only to callers with a valid key, 503 pc_busy Retry-After 60; /talk and /audio can never be marked heavy. BRIDGE_USER_ID: 'main' is an alias for the configured user, any other user_id gets 403 unknown_user (one memory per user). OpenAmika has no version API: version = git commit read from OPENAMIKA_DIR vs pin eaf2a641, plus a hash of /health JSON key names and the persona hash; changes are logged. Rejected: probing a version endpoint (none exists). English-only line is added by the script of her answer (non-Latin share > 0.3); Latin-script languages are not caught. Digest sections always carry all three kinds in order; apps hide empty ones.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
