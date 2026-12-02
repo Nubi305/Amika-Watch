@@ -45,6 +45,11 @@ python3.12 -m venv .venv
                 fix: ollama pull qwen3:8b
 ```
 
+The first start with ears or Kokoro downloads their model files from Hugging Face into its usual cache,
+`~/.cache/huggingface` (small.en about 480 MB, Kokoro about 330 MB; set `HF_HOME` to move it). Each file is pinned
+by commit and checked by SHA-256 before it is loaded. Delete that folder to remove them. `.python-version` pins
+Python 3.12 for `uv venv`.
+
 It exits 0 when she can answer (Ollama running, the model pulled, persona and memory readable). `--check --json`
 gives the same as one JSON object, with the lines for the Bridge's `.env` under `bridge_env`.
 
