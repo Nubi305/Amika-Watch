@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main, "claude/**"]
+    paths-ignore: ["docs/**", "memory/**", "**/*.md", "AMIKA_WATCH_SPEC.md"]
   workflow_dispatch:
 
 # A newer push to the same branch replaces the run in progress (macOS runners are the scarce part).

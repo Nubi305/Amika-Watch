@@ -13,3 +13,11 @@ Why: spec section 9 M0 says a fallback for a missing OpenAmika endpoint needs th
 **Superseded 2026-12-02:** replaced by D-004
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["person","agent"]} -->
+
+## D-006 Amika art: code-drawn vector Amika with all pet states for now
+User's answer 2026-12-02: drawn vector Amika (idle, listening, thinking, talking, working, waiting for you, happy, sad, sleeping), replaceable by real PNGs later. No image generation (Higgsfield not authorized). If image generation is used later: make ONE image, show it, wait for the user's verdict.
+Why: the user picked the recommended option.
+
+**Superseded 2026-12-02:** replaced by D-008
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
