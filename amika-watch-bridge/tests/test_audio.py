@@ -43,8 +43,8 @@ class Recorder:
     async def health(self):
         return "up"
 
-    async def transcribe(self, pcm_buffer):
-        self.heard = pcm_buffer
+    async def transcribe(self, pcm_buffer, sample_rate=24_000):
+        self.heard, self.heard_rate = pcm_buffer, sample_rate
         if self.stt_down:
             raise OpenAmikaDown("speech server down")
         return "hello there"
@@ -77,3 +77,42 @@ def test_audio_never_reaches_the_log(client, auth, log_dir):
     client.post("/audio", json=data, headers=auth)
     log = read_log(log_dir)
     assert data["audio_base64"][:40] not in log and "mock transcript" not in log
+
+
+# ------------------------------------------------------------------------------------------------ D-47: 16 kHz uploads
+def _upload(pcm: bytes, fmt: str | None) -> dict:
+    body = {"session_id": "s", "audio_base64": base64.b64encode(pcm).decode(),
+            "context": {"time": "2026-12-01T15:00:00-05:00", "timezone": "America/New_York", "device": "watch"}}
+    if fmt is not None:
+        body["audio_format"] = fmt
+    return body
+
+
+def test_mock_bridge_hears_16k_audio_at_its_own_length(client, auth):
+    """32,000 bytes is 1.0 s at 16 kHz (it would read as 0.7 s if taken for 24 kHz)."""
+    r = client.post("/audio", json=_upload(b"\x01\x00" * 16_000, "pcm16_16k_mono"), headers=auth)
+    assert r.status_code == 200 and r.json()["transcript"] == "(mock transcript of 1.0 s of audio)"
+    r = client.post("/audio", json=_upload(b"\x01\x00" * 24_000, None), headers=auth)
+    assert r.status_code == 200 and r.json()["transcript"] == "(mock transcript of 1.0 s of audio)"
+
+
+def test_the_rate_is_passed_to_speech_to_text(make_client, auth):
+    fake = Recorder()
+    client = make_client(openamika=fake)
+    assert client.post("/audio", json=_upload(b"\x01\x00" * 8_000, "pcm16_16k_mono"), headers=auth).status_code == 200
+    assert fake.heard_rate == 16_000
+    assert client.post("/audio", json=_upload(b"\x01\x00" * 8_000, None), headers=auth).status_code == 200
+    assert fake.heard_rate == 24_000
+
+
+def test_16k_cap_is_16_seconds_not_16_seconds_of_24k_bytes(client, auth):
+    """The 15 s cap (+1 s slack) is in seconds at the upload's rate: 17 s of 16 kHz fits under the 24 kHz byte cap
+    but is still too long."""
+    ok = client.post("/audio", json=_upload(b"\x01\x00" * 16_000 * 15, "pcm16_16k_mono"), headers=auth)
+    assert ok.status_code == 200
+    long = client.post("/audio", json=_upload(b"\x01\x00" * 16_000 * 17, "pcm16_16k_mono"), headers=auth)
+    assert long.status_code == 413 and long.json()["error"] == "audio_too_long"
+
+
+def test_an_unknown_upload_format_is_refused(client, auth):
+    assert client.post("/audio", json=_upload(b"\x01\x00" * 100, "aac_32k"), headers=auth).status_code == 422

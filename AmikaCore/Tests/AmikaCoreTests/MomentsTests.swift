@@ -627,7 +627,8 @@ struct MomentsTests {
             claimed = true
             throw Down()
         }, morning: { throw Down() })
-        #expect(!claimed && !answer.allowed && answer.block == .off && answer.text.isEmpty)
+        // "watch_only", not "off": the Watch shows its own check-in for it (review of 86a9451, N4).
+        #expect(!claimed && !answer.allowed && answer.block == .watchOnly && answer.text.isEmpty)
         let on = await MomentRelay.answer(ask, now: Date(), settings: healthOn, claim: { request in
             claimed = true
             return MomentClaimResponse(id: request.id, kind: "stress", allowed: true, reason: "", text: MomentText.stressCheckIn)
@@ -878,5 +879,118 @@ struct MomentsTests {
         let source = (try? String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Services/MomentsWatch.swift"),
                                   encoding: .utf8)) ?? ""
         #expect(source.contains("MomentPolicy.fallsBackToWatch(push)") && source.components(separatedBy: "fallBack(").count >= 4)
+    }
+
+    // MARK: - review of 86a9451 (N1-N4, N6)
+
+    /// N1/N2: "shown since its ask" is the ask's own mark, not a comparison of clock times. The clock steps back 60 s
+    /// during the wait: the fallback is recorded at 14:09:30, before the ask's 14:10:00, and the allowed answer that
+    /// comes later must still not be shown.
+    @Test func anAskTheWatchAnsweredItselfIsMarkedNotTimed() throws {
+        let asked = at(2026, 12, 2, 14, 10)
+        var ids = MomentAskIds()
+        let id = ids.id(for: .stress, now: asked, make: { "s1" })
+        let morning = ids.id(for: .morning, now: asked, make: { "m1" })
+        #expect(!ids.shownByWatch(id))
+        var ledger = MomentLedger()
+        let shownAt = asked.addingTimeInterval(-30)  // the clock went back 60 s, then 30 s passed
+        ledger.record(.stress, at: shownAt)
+        ids.markShownByWatch(.stress)
+        #expect(ids.shownByWatch(id) && !ids.shownByWatch(morning) && !ids.shownByWatch("never"))
+        let allowed = MomentPush(id: id, kind: .stress, allowed: true, reason: "", text: MomentText.stressCheckIn, timestamp: 0)
+        for waiting in [true, false] {
+            let late = MomentPolicy.handling(allowed, askedAt: ids.asked(id)?.at, waiting: waiting, now: asked.addingTimeInterval(60),
+                                             lastShown: ledger.lastShown(.stress), shownByWatch: ids.shownByWatch(id))
+            #expect(late?.present == false && late?.record == true)
+        }
+        // The mark survives a relaunch and goes with the answer; an ask made after the mark is not marked.
+        var relaunched = try JSONDecoder().decode(MomentAskIds.self, from: JSONEncoder().encode(ids))
+        #expect(relaunched.shownByWatch(id) && relaunched == ids)
+        relaunched.answered(id)
+        #expect(!relaunched.shownByWatch(id))
+        let next = relaunched.id(for: .stress, now: asked.addingTimeInterval(4 * 3600), make: { "s2" })
+        #expect(!relaunched.shownByWatch(next))
+        // Saved before the mark existed: decodes, nothing marked.
+        let old = try JSONDecoder().decode(MomentAskIds.self, from: Data(#"{"open":{},"asked":[{"id":"s9","kind":"stress","at":10}]}"#.utf8))
+        #expect(!old.shownByWatch("s9") && old.asked("s9") != nil)
+        // The Watch marks on both paths (Watch-only with an ask out, and the fallback) and passes the mark on.
+        let source = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Services/MomentsWatch.swift"), encoding: .utf8)
+        #expect(source.components(separatedBy: "askIds.markShownByWatch(").count == 3 && source.contains("shownByWatch: askIds.shownByWatch(push.id)"))
+    }
+
+    /// N3: a ledger record is never replaced by an earlier time (a late answer recorded after the clock went back
+    /// would move "today's check-in" to yesterday and open the day again). A record far ahead (a wrong clock when it
+    /// was written) is still replaced.
+    @Test func theLedgerNeverMovesBackwards() {
+        var off = AmikaSettings()
+        off.healthContext = false
+        off.quietHours.enabled = false
+        let shown = at(2026, 12, 3, 0, 29)
+        var ledger = MomentLedger()
+        ledger.record(.stress, at: shown)
+        ledger.record(.stress, at: shown.addingTimeInterval(-3600 + 60))  // the clock back 1 h: 23:30 the day before
+        #expect(ledger.lastShown(.stress) == shown)
+        let later = MomentConditions(now: at(2026, 12, 3, 2, 40), calendar: ny, settings: off)  // 3 h 10 min after 23:30
+        #expect(MomentPolicy.localBlock(.stress, later, ledger: ledger) == .capReached)
+        ledger.record(.stress, at: shown.addingTimeInterval(60))
+        #expect(ledger.lastShown(.stress) == shown.addingTimeInterval(60))  // forwards as ever
+        ledger.refuse(.stress, at: shown)
+        ledger.refuse(.stress, at: shown.addingTimeInterval(-7200))
+        #expect(ledger.refused(.stress, sameDayAs: shown.addingTimeInterval(60), calendar: ny))
+        // Written under a clock days ahead: the next real record replaces it.
+        var wrong = MomentLedger()
+        wrong.record(.stress, at: shown.addingTimeInterval(30 * 86400))
+        wrong.record(.stress, at: shown)
+        #expect(wrong.lastShown(.stress) == shown)
+    }
+
+    /// N4: the iPhone's Health Context is off and the Watch has not got that setting yet, so the Watch asked. The
+    /// answer is "watch_only": not a refusal (it must not block the day), and the Watch shows its own check-in.
+    /// A toggle that is off on the iPhone answers "off": nothing is shown, and that is no refusal for the day either.
+    @Test func anAnswerOfWatchOnlyIsNotARefusal() async {
+        var phone = AmikaSettings()
+        phone.healthContext = false
+        let now = at(2026, 12, 2, 14, 10)
+        let ask = MomentAsk(id: "s1", kind: .stress, timestamp: 0)
+        let answer = await MomentRelay.answer(ask, now: now, settings: phone, claim: { _ in throw Down() }, morning: { throw Down() })
+        #expect(answer.reason == "watch_only" && answer.block == .watchOnly && !answer.allowed)
+        #expect(!MomentPolicy.recordsRefusal(answer) && !MomentPolicy.recordsAnswer(answer))
+        #expect(MomentPolicy.fallsBackToWatch(answer))
+        // The Watch still believes Health Context is on: the fallback shows, under the Watch-only limit.
+        #expect(MomentPolicy.watchFallback(.stress, conditions(now, settings: healthOn), ledger: MomentLedger()) != nil)
+        // The heart check-in switched off on the iPhone, not yet on the Watch: "off", nothing claimed, nothing shown.
+        var toggledOff = healthOn
+        toggledOff.momentStress = false
+        var claimed = false
+        let off = await MomentRelay.answer(ask, now: now, settings: toggledOff, claim: { _ in claimed = true; throw Down() }, morning: { throw Down() })
+        #expect(!claimed && off.block == .off && !MomentPolicy.fallsBackToWatch(off) && !MomentPolicy.recordsRefusal(off))
+        phone.momentStress = false
+        let both = await MomentRelay.answer(ask, now: now, settings: phone, claim: { _ in throw Down() }, morning: { throw Down() })
+        #expect(both.block == .off)
+        // A real refusal still holds for the day.
+        #expect(MomentPolicy.recordsRefusal(MomentPush(id: "s1", kind: .stress, allowed: false, reason: "cap_reached", text: "", timestamp: 0)))
+    }
+
+    /// N6: how old a morning answer is, is measured on the Watch's clock alone: the iPhone sends back the time of the
+    /// request it answers (the Watch's). An iPhone clock 20 minutes off must not hide every morning greeting.
+    @Test func aMorningAnswerCarriesTheWatchsRequestTime() async {
+        let watchNow = at(2026, 12, 2, 7, 5)
+        let phoneNow = watchNow.addingTimeInterval(20 * 60)  // the iPhone's clock is 20 minutes ahead
+        let ask = MomentAsk(id: "m1", kind: .morning, timestamp: watchNow.timeIntervalSince1970)
+        let push = await MomentRelay.answer(ask, now: phoneNow, settings: healthOn, claim: { request in
+            MomentClaimResponse(id: request.id, kind: "morning", allowed: true, reason: "", text: "Good morning. It's 7:05am.")
+        }, morning: { throw Down() })
+        #expect(push.timestamp == watchNow.timeIntervalSince1970)
+        let seen = watchNow.addingTimeInterval(4)
+        #expect(MomentPolicy.handling(push, askedAt: watchNow, waiting: true, now: seen)?.present == true)
+        #expect(!MomentPolicy.staleAnswer(push, waiting: true, now: seen))
+        // The same answer, delivered 85 minutes later while a resend waits: old, by the Watch's clock.
+        #expect(MomentPolicy.staleAnswer(push, waiting: true, now: watchNow.addingTimeInterval(85 * 60)))
+        // A request with no time (an older Watch): the iPhone's own time, as before.
+        let unstamped = await MomentRelay.answer(MomentAsk(id: "m2", kind: .morning, timestamp: 0), now: phoneNow, settings: healthOn,
+                                                 claim: { request in
+            MomentClaimResponse(id: request.id, kind: "morning", allowed: true, reason: "", text: "x")
+        }, morning: { throw Down() })
+        #expect(unstamped.timestamp == phoneNow.timeIntervalSince1970)
     }
 }
