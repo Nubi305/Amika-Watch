@@ -23,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - D-012 Amika Lab: lab_* messages outside WCMessage; timings judged on the mean; clock offset from pings (decision, 2026-12-02)
 - D-011 Spec-audit decisions: complication ID, no heart rate in logs, no extended session for Talk, bridge_status polling (decision, 2026-12-02)
 - D-010 A green macOS CI run counts as the user's Mac: main fast-forwards to green commits (decision, 2026-12-02)
-- D-009 Amika's look follows a private reference photo; the likeness never enters the public repo (decision, 2026-12-02)
 
 ## Every entry
 
@@ -35,7 +34,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-004 Branch work; fast-forward main after tests; never force-push
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
-- `decisions.md`: 16 decisions
+- `decisions.md`: 17 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -51,8 +50,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-016 Amika is fully alive: blinks, breathes, lip-syncs, from the locked look
   - D-017 The iPhone shows our own Amika by default; OpenAmika's Live2D model is an optional switch
   - D-018 Eight reuse decisions accepted: crisis card, her voice on the PC, no training on the look yet, Tailscale, no Prompt Guar
-  - D-020 LipSync vowels: uLipSync port at 12 kHz/512, synthetic default profile; timings path
   - D-019 Spec-audit decisions D-39..D-45: hourly clips, Lite prompt, talk timers, mail tokens on PC, no private APIs, naming, iMe
+  - D-020 LipSync vowels: uLipSync port at 12 kHz/512, synthetic default profile; timings path
 - `findings/hourly.md`: 1 finding
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
 - `findings/install.md`: 1 finding
