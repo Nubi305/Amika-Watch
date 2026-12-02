@@ -19,13 +19,13 @@ reply audio -> the speech gateway's ASR again -> compared with the reply text
 
 All models are free and local (rule R-001): faster-whisper base.en (MIT), Qwen2.5-0.5B-Instruct (Apache-2.0),
 Kokoro-82M (Apache-2.0). Weights come from Hugging Face, pinned by commit and every file by SHA-256 in
-`testkit/openamika_standin/models.py` (the hashes match Hugging Face's own LFS records; a changed file stops the
+`amika-brain/openamika_protocol/models.py` (the hashes match Hugging Face's own LFS records; a changed file stops the
 stand-in before it is loaded, and a cached, unchanged model is used without asking Hugging Face at all). Python
 packages are pinned in `testkit/requirements.txt`. Everything runs on CPU.
 
 | Piece | Where |
 |---|---|
-| OpenAmika stand-in (brain :5202, gateway :53000, voice :8002, vision :8014) | `testkit/openamika_standin/` |
+| OpenAmika stand-in (brain :5202, gateway :53000, voice :8002, vision :8014) | `testkit/openamika_standin/` (start, lines, judge); its protocol code and models are shared with amika-brain: `amika-brain/openamika_protocol/` |
 | Harness (start stand-in + Bridge, brain "cable", WER, scorecard) | `testkit/talkloop.py` |
 | The conversation tests (skipped unless `TALK_LOOP` is set) | `amika-watch-bridge/tests/test_talk_loop_live.py` |
 | Stand-in protocol tests with stub models (normal suite) | `amika-watch-bridge/tests/test_talk_loop_standin.py` |

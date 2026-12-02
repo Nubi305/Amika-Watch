@@ -52,6 +52,24 @@ Ship **B-hybrid** as the default Mac route; document **A** (real OpenAmika) as t
 - Not recommended: real OpenAmika with a small model on 16 GB (her authors say she breaks character and format);
   OpenRouter's free tier (an account, her text in a cloud, daily limits).
 
+## Built: amika-brain (route B)
+`amika-brain/` is route B as a program (`amika-brain/README.md` has the setup): `python -m amika_brain` serves
+OpenAmika's brain (:5202), speech gateway (:53000) and, for B-lite, voice (:8002) protocols on 127.0.0.1, so the
+Bridge's `OPENAMIKA_MODE=live` works unchanged. `python -m amika_brain --check` says what is ready on this Mac.
+- Mind: Ollama's native /api/chat on this Mac only (num_ctx set, keep_alive 30m, thinking off), model by memory:
+  8 GB `gemma3:4b`, 16 GB `qwen3:8b`, 24 GB and up `gemma3:12b`; at 32 GB+ `--check` also points to Option A.
+  Tags not checked against Ollama's library (not reachable from the build machine).
+- Persona: a 1,200-word English distillation of OpenAmika's persona texts, committed under OpenAmika's MIT licence
+  (its LICENSE allows adapting them; the character stays MekaHime's: `amika-brain/NOTICE`). Reply format
+  `[register_emotion]"sentence"` and the 69-key voice map are OpenAmika's.
+- Memory: SQLite in `~/Library/Application Support/AmikaBrain/`; the app's Delete All wipes it (OpenAmika's wipe
+  route).
+- Voice: `auto` uses OpenAmika's voice server when it answers on :8002 at start (B-hybrid, her voice), else Kokoro.
+  Ears: faster-whisper small.en (SenseVoice not built: English only).
+- Start at login: `amika-brain/com.amika.brain.plist` (a launchd template).
+- Tested on Linux only (127 tests with a fake Ollama; a simulated talk loop with the stand-in's models, 6/6). Nothing
+  run on a Mac: not measured.
+
 ## When the laptop sleeps
 Bridge, brain and voice stop; the Watch and iPhone fall back to Lite Amika; hourly clips must be pre-rendered while
 the Mac is awake. After wake, Ollama may have unloaded the model (keep_alive 30 min): the first reply is slow (not
