@@ -1,0 +1,6 @@
+{
+  "cron": "0 8 * * 1-5",
+  "deliver": "call",
+  "enabled": true,
+  "prompt": "Remind me to stretch"
+}

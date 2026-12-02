@@ -235,8 +235,8 @@ final class PhoneModel {
             Task {
                 // Spec 2.3: the camera only works while this app is in front. Locked or in the background: ask the user (M2b).
                 guard UIApplication.shared.applicationState == .active else {
-                    connectivity.send(.lookReply(LookAnswer(id: ask.id, description: "Tap notification on phone to let Amika look",
-                                                            timestamp: Date().timeIntervalSince1970, photoTaken: false, error: "phone_locked")))
+                    // v1.5 (spec 4.7, 16.5): "Amika wants to look - Tap to let her see"; the tap answers this request.
+                    await AmikaNotifications.shared.requestLook(ask)
                     return
                 }
                 var answer = await lookNow(camera: ask.camera, source: ask.source)
