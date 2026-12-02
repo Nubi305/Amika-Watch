@@ -29,6 +29,19 @@ ALLOWED_FIELDS = frozenset({
     "decision", "action", "approval_id",
 })
 
+# Paths whose tail names private things (the art pack's targets and file names): logged as the route template only.
+REDACTED_PATH_PREFIXES = ("/art/file/",)
+
+
+def log_path(path):
+    """A request path as it may be logged: the art pack's file routes lose their target and file name."""
+    if isinstance(path, str):
+        for prefix in REDACTED_PATH_PREFIXES:
+            if path.startswith(prefix):
+                return prefix + "{target}/{name}"
+    return path
+
+
 # A per-process salt: the same IP hashes the same within one run (to spot a brute force), not across runs.
 _IP_SALT = secrets.token_bytes(16)
 
@@ -45,7 +58,7 @@ class JsonFormatter(logging.Formatter):
             "level": record.levelname,
             "msg": record.getMessage(),
         }
-        entry.update({k: v for k, v in fields.items() if k in ALLOWED_FIELDS})
+        entry.update({k: (log_path(v) if k == "path" else v) for k, v in fields.items() if k in ALLOWED_FIELDS})
         return json.dumps(entry, ensure_ascii=False)
 
 
