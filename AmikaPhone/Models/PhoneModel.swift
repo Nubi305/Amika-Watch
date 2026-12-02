@@ -1012,7 +1012,9 @@ extension PhoneModel {
         let care = relay.careNotice
         if !said.isEmpty {
             chat.append(ChatLine(fromAmika: true, text: said, at: Date(), care: care))
-        } else if care != nil {
+        } else if CrisisCard.forReply(care, settings: settings) != nil {
+            // Only for the card itself: not for a medical note alone, and not with the card switched off in Settings
+            // (the line would stand there with nothing beside it).
             chat.append(ChatLine(fromAmika: true, text: StreamRelay.stoppedLine, at: Date(), care: care))
         }
         if answered, case .useBridgeReply(true) = liteSwitch.record(.answered, now: nowStamp) { liteCameBack() }
