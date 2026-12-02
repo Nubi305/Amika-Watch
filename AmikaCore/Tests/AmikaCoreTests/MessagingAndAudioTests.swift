@@ -964,6 +964,18 @@ struct TalkRequestFormatTests {
         }
     }
 
+    /// Review r4: only the two rates the apps send are known. Any other pcm16_<N>k_mono was taken at its word, and a
+    /// huge N overflowed `k * 1_000` and trapped inside WCMessage(dictionary:) on a message from outside.
+    @Test func onlySixteenAndTwentyFourKilohertzAreKnown() {
+        #expect(AudioFormat.sampleRate(ofFormatName: "pcm16_16k_mono") == 16_000)
+        #expect(AudioFormat.sampleRate(ofFormatName: "pcm16_24k_mono") == 24_000)
+        for name in ["pcm16_8k_mono", "pcm16_48k_mono", "pcm16_1k_mono", "pcm16_016k_mono", "pcm16_+16k_mono", "pcm16_-16k_mono",
+                     "pcm16_9223372036854775k_mono", "pcm16_9223372036854775807k_mono", "PCM16_16K_MONO", "pcm16_16k_mono ", "pcm16_k_mono", "k_mono"] {
+            #expect(AudioFormat.sampleRate(ofFormatName: name) == nil, "\(name)")
+            if case .talkRequest = WCMessage(dictionary: Self.wire(name)) { Issue.record("\(name) was taken as a talk_request") }
+        }
+    }
+
     @Test func knownFormatsAndAMissingOneStillParse() {
         for (name, rate) in [("pcm16_16k_mono", 16_000), ("pcm16_24k_mono", 24_000), (nil, 24_000)] as [(String?, Int)] {
             guard case .talkRequest(let chunk) = WCMessage(dictionary: Self.wire(name)) else {

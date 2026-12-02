@@ -46,11 +46,30 @@ public struct HourlyDigestInfo: Sendable, Equatable {
     public var summary: String
     public var needsReplyCount: Int
     public var receivedAt: Date
+    /// D-59: NEEDS REPLY from senders the user has written to; the alert haptic follows it. nil (an older Bridge):
+    /// the haptic follows `needsReplyCount` as before.
+    public var alertCount: Int?
 
-    public init(summary: String, needsReplyCount: Int, receivedAt: Date) {
+    /// What the alert haptic counts.
+    public var alertingCount: Int { alertCount ?? needsReplyCount }
+
+    public init(summary: String, needsReplyCount: Int, receivedAt: Date, alertCount: Int? = nil) {
         self.summary = summary
         self.needsReplyCount = needsReplyCount
         self.receivedAt = receivedAt
+        self.alertCount = alertCount
+    }
+
+    /// From the Watch's copy of the digest.
+    public init(push: DigestPush, receivedAt: Date) {
+        self.init(summary: push.summary, needsReplyCount: push.needsReplyCount, receivedAt: receivedAt, alertCount: push.alertCount)
+    }
+
+    /// From a digest: the Bridge's spoken line and count. Both leave out SUSPICIOUS messages (D-53), so nothing an
+    /// attacker wrote reaches the hourly notification or her voice; the apps build the hourly text only from this.
+    public init(digest: DigestResponse, receivedAt: Date) {
+        self.init(summary: digest.summary, needsReplyCount: digest.needsReplyCount, receivedAt: receivedAt,
+                  alertCount: digest.alertCount)
     }
 }
 
@@ -86,8 +105,9 @@ public enum HourlyNotificationPlan {
             if settings.quietHours.contains(date, calendar: calendar) { return silent("quiet hours") }
 
             let current = digest.map { date.timeIntervalSince($0.receivedAt) < ComplicationTimeline.staleAfter } ?? false
-            // An old digest's count is not news: the alert haptic is for a current NEEDS REPLY (spec 19.2).
-            let needsReply = current ? digest?.needsReplyCount ?? 0 : 0
+            // An old digest's count is not news: the alert haptic is for a current NEEDS REPLY (spec 19.2), and only
+            // from a sender the user has written to (D-59: `alertingCount`).
+            let needsReply = current ? digest?.alertingCount ?? 0 : 0
             let action = HourlyPolicy.decide(at: date, calendar: calendar, settings: settings, mute: mute,
                                              conditions: DeviceConditions(), needsReply: needsReply)
             let summary = settings.hourlyDigest && current ? digest.flatMap { $0.summary.isEmpty ? nil : $0.summary } : nil

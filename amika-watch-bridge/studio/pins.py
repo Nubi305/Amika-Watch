@@ -64,6 +64,18 @@ GENIE_DATA = PinnedRepo(
     ),
 )
 
+# The stand-in voice for measurements only (studio/measure_voice.py): GPT-SoVITS's own v2ProPlus base model, MIT
+# (lj1995/GPT-SoVITS model card). Never shipped, never her voice (D-009). 355.4 MB.
+STANDIN_VOICE = PinnedRepo(
+    repo="lj1995/GPT-SoVITS",
+    revision="8f8857563c040d542de108a2c18b0425abd6c9c5",
+    license="MIT",
+    files=(
+        PinnedFile("s1v3.ckpt", 155284856, "87133414860ea14ff6620c483a3db5ed07b44be42e2c3fcdad65523a729a745a"),
+        PinnedFile("v2Pro/s2Gv2ProPlus.pth", 200125741, "d42a22bbbf65fb2bbdd45ad6a66841156977db45c7aabe0a6992ff378d9c7d3b"),
+    ),
+)
+
 # Her voice as OpenAmika installs it (scripts/MekaHime_Amika.manifest.json at OpenAmika eaf2a641, MekaHime/MekaHime_Amika
 # revision a3934e5a). Not downloaded by the studio: these hashes are checked on the user's copy before Genie unpickles
 # the .pth (its converter loads it with torch weights_only=False). Personal use only, never redistributed (D-32).

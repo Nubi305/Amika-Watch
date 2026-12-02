@@ -1,0 +1,8 @@
+# amika-brain's ears (faster-whisper) and its B-lite voice (Kokoro-82M): the same pinned set the talk loop's stand-in
+# uses and CI installs (testkit/requirements.txt). About 1 GB of packages plus the model files (small.en ~480 MB,
+# Kokoro ~330 MB; downloaded once from Hugging Face, pinned by commit and SHA-256).
+#   pip install -r requirements.txt -r requirements-voice.txt
+# On a Mac, pip's torch is the Apple Silicon build (not installed on one here: not measured). torch 2.15.0 has no
+# Intel-Mac build: on an Intel Mac install requirements-voice-intel.txt instead.
+torch==2.15.0
+-r ../testkit/requirements.txt

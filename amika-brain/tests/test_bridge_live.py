@@ -1,0 +1,194 @@
+"""The Bridge's own live client (amika-watch-bridge/bridge/openamika_live.py, unchanged, OPENAMIKA_MODE=live) against
+amika-brain: Talk with her voice tags, her memory, and the app's Delete All. Stub ear, voice and mind; no models."""
+from __future__ import annotations
+
+import base64
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+BRIDGE = Path(__file__).resolve().parents[2] / "amika-watch-bridge"
+sys.path.insert(0, str(BRIDGE))
+pytest.importorskip("fastapi")
+from fastapi.testclient import TestClient  # noqa: E402
+
+from bridge.app import create_app  # noqa: E402
+from bridge.config import load_settings  # noqa: E402
+from bridge.logging_setup import setup_logging  # noqa: E402
+from bridge.storage import Storage  # noqa: E402
+
+from amika_brain.brain import AmikaBrain  # noqa: E402
+from amika_brain.emotion import VOICE_MAP  # noqa: E402
+from amika_brain.memory import MemoryStore  # noqa: E402
+from amika_brain.persona import Persona  # noqa: E402
+from amika_brain.voice import MacGateway, kokoro_state, no_voice_state, openamika_voice_state  # noqa: E402
+from openamika_protocol.voice import VoiceServer  # noqa: E402
+from test_brain_protocol import StubMind  # noqa: E402
+
+API_KEY = "test-key-" + "x" * 40
+AUTH = {"X-API-Key": API_KEY}
+CONTEXT = {"time": "2026-12-01T15:00:00-05:00", "device": "watch"}
+
+
+class StubEar:
+    name = "stub-ear"
+    text = "My name is Sam."
+
+    def transcribe(self, wav: bytes) -> str:
+        return self.text
+
+
+class StubVoice:
+    def __init__(self) -> None:
+        self.said: list[tuple[str, str]] = []
+
+    def speak(self, text: str, voice: str = "") -> np.ndarray:
+        self.said.append((text, voice))
+        t = np.arange(int(24_000 * 0.3)) / 24_000
+        return (0.3 * np.sin(2 * np.pi * 300 * t)).astype(np.float32)
+
+
+@pytest.fixture
+def mac(host, home):
+    """amika-brain's three services as `python -m amika_brain` wires them, with OpenAmika's voice server played by
+    the shared protocol's voice server."""
+    mind, voice, store = StubMind(), StubVoice(), MemoryStore(home / "memory.sqlite3")
+    asked: list[str] = []  # the text of each voice request, with its 【tag】
+
+    async def build(state):
+        brain = AmikaBrain(mind, store, Persona(user_name="Sam", city="Larkhaven"))
+        server = VoiceServer(voice, "af_heart")
+        put = server.queue.put
+
+        async def keep(item):
+            asked.append(str(item[1].get("text")))
+            await put(item)
+
+        server.queue.put = keep  # type: ignore[method-assign]
+        return brain, MacGateway(StubEar(), state, brain.wipe, "stub"), server
+
+    made: list[str] = []
+    storages: list[Storage] = []
+
+    def go(state=lambda: openamika_voice_state("MekaHime_Amika"), **extra):
+        brain, gateway, server = host.run(build(state))
+        env = SimpleNamespace(mind=mind, voice=voice, store=store, brain=brain, asked=asked, brain_url=host.start(brain.app),
+                              base_url=host.start(gateway.app), voice_url=host.start(server.app))
+        made.extend([env.brain_url, env.base_url, env.voice_url])
+        log_dir = home.parent / "logs"
+        settings = load_settings({"BRIDGE_API_KEY": API_KEY, "BRIDGE_LOG_DIR": str(log_dir), "OPENAMIKA_MODE": "live",
+                                  "OPENAMIKA_BASE_URL": env.base_url, "OPENAMIKA_BRAIN_URL": env.brain_url,
+                                  "OPENAMIKA_TTS_URL": env.voice_url, "TALK_TIMEOUT_S": "10", "BONJOUR": "off",
+                                  "WATCHDOG_STALL_S": "0", "BACKUP_DIR": str(home.parent / "backups"), **extra})
+        storages.append(Storage(None))
+        env.client = TestClient(create_app(settings, logger=setup_logging(log_dir, [API_KEY], to_stdout=False),
+                                           storage=storages[-1]))
+        return env
+
+    yield go
+    for url in made:
+        host.stop(url)
+    for storage in storages:
+        storage.close()
+    store.close()
+
+
+def talk(client: TestClient, text: str):
+    return client.post("/talk", json={"session_id": "s1", "text": text, "context": CONTEXT}, headers=AUTH)
+
+
+def settled(store: MemoryStore, counts: dict) -> bool:
+    """The Bridge sends speech_done after it has answered the app: give it a moment."""
+    import time
+
+    deadline = time.monotonic() + 5
+    while store.counts() != counts and time.monotonic() < deadline:
+        time.sleep(0.02)
+    return store.counts() == counts
+
+
+def test_talk_speaks_every_segment_in_her_voice_with_its_tag(mac):
+    env = mac()
+    env.mind.answer = '[casual_caring]"You okay?"[casual_worried]"You look kind of pale."'
+    with env.client as client:
+        assert client.get("/health").json()["openamika"] == "up"
+        r = talk(client, "I'm tired.")
+    reply = r.json()
+    assert r.status_code == 200 and not reply["fallback"]
+    assert reply["text"] == "You okay? You look kind of pale." and reply["emotion"] == "casual_worried"  # the Bridge shows the last segment's
+    assert env.voice.said == [("You okay?", "MekaHime_Amika"), ("You look kind of pale.", "MekaHime_Amika")]
+    assert env.asked == [f"【{VOICE_MAP['casual_caring']}】.You okay?", f"【{VOICE_MAP['casual_worried']}】.You look kind of pale."]
+    assert VOICE_MAP["casual_caring"] != VOICE_MAP["casual_worried"]  # her tone changes between the two sentences
+    assert len(base64.b64decode(reply["audio_base64"])) > 24_000 * 2 * 0.4
+    assert "[Context: time 2026-12-01T15:00:00-05:00" in env.mind.calls[0][2]
+
+
+def test_one_sentence_and_the_kokoro_map(mac):
+    env = mac(kokoro_state)
+    with env.client as client:
+        reply = talk(client, "Hello").json()
+    assert reply["text"] == "Hi there." and reply["emotion"] == "casual_happy"
+    assert env.voice.said == [("Hi there.", "af_heart")] and env.asked == ["【neutral1】.Hi there."]
+
+
+def test_without_a_voice_the_text_still_comes(mac):
+    env = mac(no_voice_state)
+    with env.client as client:
+        r = talk(client, "Hello")
+    assert r.status_code == 200 and r.json()["text"] == "Hi there."
+
+
+def test_a_spoken_turn_goes_through_her_ears(mac):
+    env = mac()
+    pcm = (np.zeros(24_000, dtype="<i2")).tobytes()
+    with env.client as client:
+        r = client.post("/audio", json={"session_id": "s1", "audio_base64": base64.b64encode(pcm).decode(), "context": CONTEXT},
+                        headers=AUTH)
+    assert r.status_code == 200 and r.json()["transcript"] == "My name is Sam." and r.json()["text"] == "Hi there."
+
+
+def test_she_remembers_and_delete_all_wipes_her_memory(mac, home):
+    env = mac()
+    with env.client as client:
+        talk(client, "My name is Sam.")
+        talk(client, "My dog is called Max.")
+        assert settled(env.store, {"turns": 2, "facts": 2})  # the Bridge's protect + speech_done reached her
+        talk(client, "Who am I?")
+        history, _text, context = env.mind.calls[-1]
+        assert [said for said, _ in history] == ["My name is Sam.", "My dog is called Max."]
+        assert "- His name is Sam." in context and "- His dog is called Max." in context
+
+        assert client.request("DELETE", "/data", json={"confirm": "nope"}, headers=AUTH).status_code == 400
+        assert settled(env.store, {"turns": 3, "facts": 2})
+        r = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=AUTH)
+        assert r.status_code == 200, r.text
+        assert r.json()["deleted"] is True and r.json()["openamika_memory"] == "wiped"
+        assert env.store.counts() == {"turns": 0, "facts": 0} and env.brain.history == [] and env.brain.wipes == 1
+        left = b"".join(p.read_bytes() for p in home.iterdir() if p.is_file())
+        assert b"Sam" not in left and b"Max" not in left
+
+        talk(client, "Who am I?")
+        history, _text, context = env.mind.calls[-1]
+        assert history == [] and "remember" not in context
+
+
+def test_delete_all_while_she_answers_waits_for_her(mac):
+    env = mac()
+    with env.client as client:
+        talk(client, "My name is Sam.")
+        env.mind.delay_s = 0.5
+        import threading
+
+        slow = threading.Thread(target=talk, args=(client, "Tell me something."))
+        slow.start()
+        import time
+
+        time.sleep(0.2)
+        r = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=AUTH)
+        slow.join(10)
+    assert r.status_code == 200 and r.json()["openamika_memory"] == "wiped"  # wait_s: she finished, then forgot
+    time.sleep(0.3)
+    assert env.store.counts()["facts"] == 0

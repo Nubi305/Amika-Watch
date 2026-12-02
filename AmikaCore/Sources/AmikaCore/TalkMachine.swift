@@ -71,6 +71,10 @@ public enum TalkEvent: Sendable, Equatable {
     /// A paused reply carries on (spec 16.4: resume after the call). The Watch keeps her text while paused.
     case resumed(text: String, fallback: Bool)
     case tick
+    /// "Tap to replay audio" (watch-screens): her last reply plays again. `fallback`: with the system voice.
+    case replay(text: String, fallback: Bool)
+    /// A typed line went to the iPhone as `text_request` (the mic-denied fallback): wait for her like a spoken turn.
+    case typedSent
     /// Her voice was queued to play until `playsUntil` (or a chunk came): the stall rule's clock (review B2).
     case audioProgress(playsUntil: TimeInterval)
     /// Her voice started playing (handed to the player) and runs until `playsUntil`. Moves Thinking to Speaking even
@@ -157,6 +161,12 @@ public struct TalkMachine: Sendable {
             state = .idle
         case (.speaking, .interrupted(let reason)):
             state = .paused(reason: reason)
+        case (.idle, .replay(let text, let fallback)), (.replayOffered, .replay(let text, let fallback)),
+             (.failed, .replay(let text, let fallback)), (.paused, .replay(let text, let fallback)):
+            audioPlaysUntil = nil  // the last turn's stall clock must not end a replay; the player ends it
+            state = .speaking(text: text, fallback: fallback)
+        case (.idle, .typedSent), (.replayOffered, .typedSent), (.failed, .typedSent), (.paused, .typedSent):
+            state = .thinking(since: now, slow: false)
         case (.paused, .resumed(let text, let fallback)):
             state = .speaking(text: text, fallback: fallback)
         default:

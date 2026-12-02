@@ -19,19 +19,19 @@ reply audio -> the speech gateway's ASR again -> compared with the reply text
 
 All models are free and local (rule R-001): faster-whisper base.en (MIT), Qwen2.5-0.5B-Instruct (Apache-2.0),
 Kokoro-82M (Apache-2.0). Weights come from Hugging Face, pinned by commit and every file by SHA-256 in
-`testkit/openamika_standin/models.py` (the hashes match Hugging Face's own LFS records; a changed file stops the
+`amika-brain/openamika_protocol/models.py` (the hashes match Hugging Face's own LFS records; a changed file stops the
 stand-in before it is loaded, and a cached, unchanged model is used without asking Hugging Face at all). Python
 packages are pinned in `testkit/requirements.txt`. Everything runs on CPU.
 
 | Piece | Where |
 |---|---|
-| OpenAmika stand-in (brain :5202, gateway :53000, voice :8002, vision :8014) | `testkit/openamika_standin/` |
+| OpenAmika stand-in (brain :5202, gateway :53000, voice :8002, vision :8014) | `testkit/openamika_standin/` (start, lines, judge); its protocol code and models are shared with amika-brain: `amika-brain/openamika_protocol/` |
 | Harness (start stand-in + Bridge, brain "cable", WER, scorecard) | `testkit/talkloop.py` |
 | The conversation tests (skipped unless `TALK_LOOP` is set) | `amika-watch-bridge/tests/test_talk_loop_live.py` |
 | Stand-in protocol tests with stub models (normal suite) | `amika-watch-bridge/tests/test_talk_loop_standin.py` |
 | Swift: AmikaCore's real `BridgeClient` + `URLSessionTransport` against the running Bridge | `testkit/TalkLoopSwift/` |
 | Conversation-quality evals (DeepEval, local judge) | `testkit/evals/` |
-| CI jobs | `.github/workflows/talkloop.yml`: `talk-loop` and `talk-evals` (Ubuntu only, their own workflow) |
+| CI jobs | `.github/workflows/talkloop.yml`: `talk-loop`, `talk-evals` and `day-in-life` (Ubuntu only, their own workflow) |
 
 ## The checks
 
@@ -227,3 +227,8 @@ is not OpenAmika. Only say mode (no think / say+think, no deep_done), one emotio
 long-term memory beyond the last 12 protected turns, one conversation for everyone (her brain link carries no session
 id), a canned vision description, and her voice server answers 24 kHz WAV (hers answers 32 kHz). The Bridge's
 handling of the other modes is covered by the fakes in `amika-watch-bridge/tests/fakes/`.
+
+For the simulated day (docs/DAY_IN_LIFE.md) it also has the brain's `inject` event (a scheduled note: `begin` with
+`proactive`, then `deep_done`), her memory wipe (`POST /api/build_f/wipe` on the gateway and the brain, with the
+header and the confirmation hers asks for), `GET /standin/seen` on the brain (what she was told, for the day's
+checks), and `lines OUT SCRIPT.json` to speak another script in the user's voice.
