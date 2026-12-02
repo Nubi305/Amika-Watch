@@ -45,9 +45,17 @@ public struct ChunkAssembler: Sendable {
     private var requested: [Int: TimeInterval] = [:]
     private let startedAt: TimeInterval
     private var lastChunkAt: TimeInterval?
+    /// nil: spec 22.3 as written, a gap is asked for once no chunk came for `gapWait`. Set: a gap (an index missing
+    /// below one that arrived) is asked for once it has stayed open this long, even while the Watch is still
+    /// recording, so it is back before the user stops. The iPhone uses `quickGapRequest` (docs/PERF.md).
+    private let gapRequestAfter: TimeInterval?
+    private var gapSeenAt: [Int: TimeInterval] = [:]
 
-    public init(startedAt: TimeInterval) {
+    public static let quickGapRequest: TimeInterval = 0.3
+
+    public init(startedAt: TimeInterval, gapRequestAfter: TimeInterval? = nil) {
         self.startedAt = startedAt
+        self.gapRequestAfter = gapRequestAfter
     }
 
     public mutating func add(index: Int, data: Data, isFinal: Bool, total: Int, at now: TimeInterval) {
@@ -76,6 +84,19 @@ public struct ChunkAssembler: Sendable {
         }
         let gaps = missing
         if expectedCount != nil, gaps.isEmpty { return .complete(assemble()) }
+        if let quick = gapRequestAfter, !gaps.isEmpty {
+            for index in gaps where gapSeenAt[index] == nil { gapSeenAt[index] = now }
+            let due = gaps.filter { requested[$0] == nil && now - gapSeenAt[$0]! >= quick }
+            if !due.isEmpty {
+                for index in due { requested[index] = now }
+                return .requestRetransmit(due)
+            }
+            // Every gap was asked for once, gapWait ago, and the end is known or nothing came for gapWait
+            // (the final chunk may be lost too): go on without them, never hang.
+            let givenUp = (expectedCount != nil || now - last >= Self.gapWait)
+                && gaps.allSatisfy { requested[$0].map { now - $0 >= Self.gapWait } ?? false }
+            return givenUp ? .proceedWithGaps(assemble(), missing: gaps) : .wait
+        }
         guard now - last >= Self.gapWait else { return .wait }
         if expectedCount == nil && gaps.isEmpty {
             // No gap, but the final chunk never came (lost, or the Watch stopped). Don't hang: go on with what arrived.

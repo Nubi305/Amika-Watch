@@ -1,0 +1,112 @@
+import AmikaCore
+import Foundation
+import Testing
+@testable import AmikaSimKit
+
+@Suite("Latency lab: link model")
+struct LinkTests {
+    @Test func serialLinkQueuesByThroughputThenAddsLatency() {
+        var rng = SeededRandom(seed: 1)
+        var link = SerialLink(model: LinkModel(latencyMs: 50, bytesPerSecond: 10_000, overheadBytes: 0))
+        let a = link.send(at: 0, bytes: 1_000, rng: &rng)!  // 0.1 s on the wire + 0.05 s
+        let b = link.send(at: 0, bytes: 1_000, rng: &rng)!  // waits for a
+        #expect(abs(a - 0.15) < 1e-9)
+        #expect(abs(b - 0.25) < 1e-9)
+        let c = link.send(at: 5, bytes: 0, rng: &rng)!  // idle link: no queue
+        #expect(abs(c - 5.05) < 1e-9)
+    }
+
+    @Test func seededRandomRepeatsAndLossFollowsTheRate() {
+        var r1 = SeededRandom(seed: 42), r2 = SeededRandom(seed: 42)
+        #expect((0..<5).map { _ in r1.next() } == (0..<5).map { _ in r2.next() })
+        var rng = SeededRandom(seed: 7)
+        var link = SerialLink(model: LinkModel(latencyMs: 1, bytesPerSecond: 1e9, loss: 0.1))
+        let lost = (0..<10_000).filter { _ in link.send(at: 0, bytes: 1, rng: &rng) == nil }.count
+        #expect((800...1_200).contains(lost))
+    }
+}
+
+@Suite("Latency lab: relay simulation")
+struct RelaySimTests {
+    static let clean = LinkProfile.ci
+
+    @Test func cleanUplinkIsReadyOneChunkAfterStop() {
+        var rng = SeededRandom(seed: 1)
+        let out = simulateUplink(seconds: 3, profile: Self.clean, policy: .current, rng: &rng)
+        #expect(out.pcm.count == 3 * AudioFormat.bytesPerSecond)
+        let ready = try! #require(out.phoneReadyAt)
+        // 3 s is exactly 15 chunks: the last full one and the empty final one both leave at stop (120 KB/s, + 60 ms).
+        #expect(abs((ready - 3) - (0.06 + Double(9_600 + 250 + 250) / 120_000)) < 1e-6)
+        #expect(out.retransmits == 0)
+    }
+
+    @Test func slowLinkBuildsABacklogDuringRecording() {
+        var rng = SeededRandom(seed: 1)
+        let slow = LinkProfile(name: "t", up: LinkModel(latencyMs: 0, bytesPerSecond: 24_000, overheadBytes: 0),
+                               down: LinkModel(latencyMs: 0, bytesPerSecond: 24_000), lanRttMs: 0,
+                               lanUpBytesPerSecond: 1e9, lanDownBytesPerSecond: 1e9)
+        // Half the mic's 48 KB/s: 2 s of speech needs 4 s on the link, from the first chunk at 0.2 s.
+        let out = simulateUplink(seconds: 2, profile: slow, policy: .current, rng: &rng)
+        let ready = try! #require(out.phoneReadyAt)
+        #expect(abs(ready - 4.2) < 0.01, "ready at \(ready)")  // the first chunk fills at 0.2 s
+    }
+
+    static func lossyFirstChunk() -> LinkProfile {
+        // Loss only on the uplink's first message: find a seed whose first draw is a loss.
+        LinkProfile(name: "t", up: LinkModel(latencyMs: 10, bytesPerSecond: 1e6, loss: 0.5), down: LinkModel(latencyMs: 10, bytesPerSecond: 1e6),
+                    lanRttMs: 0, lanUpBytesPerSecond: 1e9, lanDownBytesPerSecond: 1e9)
+    }
+
+    @Test func aLostChunkHangsWithoutATimerAndTheQuickGapRequestRecoversSooner() {
+        // Search a seed where some chunk is lost, then compare the policies on the same seed.
+        for seed in UInt64(1)...200 {
+            var a = SeededRandom(seed: seed), b = SeededRandom(seed: seed), c = SeededRandom(seed: seed)
+            let arrival = simulateUplink(seconds: 1, profile: Self.lossyFirstChunk(), policy: .arrivalOnly, rng: &a)
+            let v1 = simulateUplink(seconds: 1, profile: Self.lossyFirstChunk(), policy: .v1, rng: &b)
+            let now = simulateUplink(seconds: 1, profile: Self.lossyFirstChunk(), policy: .current, rng: &c)
+            guard arrival.phoneReadyAt == nil, let slow = v1.phoneReadyAt, let fast = now.phoneReadyAt, v1.retransmits > 0 else { continue }
+            #expect(slow - 1 >= ChunkAssembler.gapWait)  // v1 waits the full 2 s before asking
+            #expect(fast < slow - 1)
+            return
+        }
+        Issue.record("no seed lost a middle chunk")
+    }
+
+    static let reply = TalkResponse(text: "Hi", audioBase64: Data(count: 48_000 * 2).base64EncodedString())
+
+    @Test func firstVoiceWaitsForTwoChunks() {
+        var rng = SeededRandom(seed: 1)
+        let out = simulateDownlink(reply: Self.reply, start: 10, profile: Self.clean, policy: .current, rng: &rng)
+        // Chunk 0 carries the text too; chunk 1 arrives after 2 x (9,600 + 250) B at 120 KB/s + 60 ms.
+        let expected = 10 + 0.06 + Double(2 * (9_600 + 250) + 2) / 120_000
+        #expect(abs(try! #require(out.firstVoiceAt) - expected) < 1e-6)
+        #expect(out.stalls == 0)
+    }
+
+    @Test func lostReplyChunkHangsV1ButIsResentNow() {
+        let lossy = LinkProfile(name: "t", up: LinkModel(latencyMs: 10, bytesPerSecond: 1e6),
+                                down: LinkModel(latencyMs: 10, bytesPerSecond: 1e6, loss: 0.3),
+                                lanRttMs: 0, lanUpBytesPerSecond: 1e9, lanDownBytesPerSecond: 1e9)
+        for seed in UInt64(1)...200 {
+            var a = SeededRandom(seed: seed), b = SeededRandom(seed: seed)
+            let v1 = simulateDownlink(reply: Self.reply, start: 0, profile: lossy, policy: .v1, rng: &a)
+            guard v1.firstVoiceAt == nil else { continue }
+            let now = simulateDownlink(reply: Self.reply, start: 0, profile: lossy, policy: .current, rng: &b)
+            #expect(now.retransmits >= 1)
+            return
+        }
+        Issue.record("no seed lost an early reply chunk")
+    }
+}
+
+@Suite("Latency lab: event stream parsing")
+struct SSEParserTests {
+    @Test func eventsSplitAcrossReadsComeOutWhole() {
+        var p = SSEParser()
+        #expect(p.feed(Data("event: sentence\ndata: {\"index\"".utf8)).isEmpty)
+        let out = p.feed(Data(": 0}\n\nevent: done\ndata: {}\n\nevent: par".utf8))
+        #expect(out.map(\.name) == ["sentence", "done"])
+        #expect(String(decoding: out[0].data, as: UTF8.self) == "{\"index\": 0}")
+        #expect(p.feed(Data("tial\ndata: 1\n\n".utf8)).map(\.name) == ["partial"])
+    }
+}

@@ -33,6 +33,8 @@ final class PhoneModel {
     private let connectivity: PhoneConnectivityManager
     private let camera = CameraManager()
     private var assemblers: [String: (assembler: ChunkAssembler, sessionId: String)] = [:]
+    /// Her last replies to the Watch, kept so a `chunk_missing` is answered (docs/PERF.md). Oldest dropped after 4.
+    private var replyRelays: [(id: String, relay: ReplyRelay)] = []
     private var digestETag: String?
     private var ticker: Timer?
 
@@ -146,7 +148,8 @@ final class PhoneModel {
     private func handle(_ message: WCMessage) {
         switch message {
         case .talkRequest(let chunk):
-            var entry = assemblers[chunk.id] ?? (ChunkAssembler(startedAt: Date().timeIntervalSince1970), chunk.sessionId)
+            var entry = assemblers[chunk.id] ?? (ChunkAssembler(startedAt: Date().timeIntervalSince1970,
+                                                                gapRequestAfter: ChunkAssembler.quickGapRequest), chunk.sessionId)
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
                                 at: Date().timeIntervalSince1970)
             assemblers[chunk.id] = entry
@@ -156,6 +159,12 @@ final class PhoneModel {
             Task { await answerText(id: request.id, sessionId: request.sessionId, text: request.text) }
         case .talkInterrupted(let id, _):
             assemblers[id] = nil
+            replyRelays.removeAll { $0.id == id }
+        case .chunkMissing(let id, let index, _):
+            // The Watch lost a chunk of her voice (spec 22.3 TTS step 4): send it again, once.
+            if let i = replyRelays.firstIndex(where: { $0.id == id }), let again = replyRelays[i].relay.retransmit(index: index) {
+                connectivity.send(.talkReply(again))
+            }
         case .digestRequest:
             Task { await refreshDigest() }
         case .replyRequest(let ask):
@@ -232,23 +241,12 @@ final class PhoneModel {
     }
 
     /// Her reply to the Watch as talk_reply messages: the text with the first audio chunk, then the rest (spec 22.2, 22.3).
+    /// AmikaCore ReplyRelay builds them and keeps them for one resend each.
     private func relay(_ reply: TalkResponse, id: String, sessionId: String) {
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date()))
-        let chunks = AudioChunker.split(reply.audio ?? Data())
-        let total = chunks.count
-        let now = Date().timeIntervalSince1970
-        if chunks.isEmpty {
-            connectivity.send(.talkReply(TalkReplyChunk(id: id, sessionId: sessionId, textChunk: reply.text, textIsFinal: true, audioChunk: nil,
-                                                        audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true,
-                                                        avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error, timestamp: now)))
-            return
-        }
-        for (index, chunk) in chunks.enumerated() {
-            connectivity.send(.talkReply(TalkReplyChunk(id: id, sessionId: sessionId, textChunk: index == 0 ? reply.text : "",
-                                                        textIsFinal: index == 0, audioChunk: chunk, audioChunkIndex: index,
-                                                        audioTotalChunks: total, audioIsFinal: index == total - 1,
-                                                        avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error,
-                                                        timestamp: now)))
-        }
+        let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970)
+        replyRelays.append((id, relay))
+        if replyRelays.count > 4 { replyRelays.removeFirst() }
+        for message in relay.messages { connectivity.send(.talkReply(message)) }
     }
 }

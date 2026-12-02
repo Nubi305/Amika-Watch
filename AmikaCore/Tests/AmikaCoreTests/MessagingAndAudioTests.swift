@@ -173,3 +173,77 @@ struct AudioTests {
         #expect(WAV.duration(ofPCMBytes: 48_000) == 1.0)
     }
 }
+
+@Suite("Reply relay (spec 22.2, 22.3 Phone -> Watch)")
+struct ReplyRelayTests {
+    @Test func textRidesWithTheFirstChunkAndEachChunkIsResentOnce() {
+        let pcm = Data(count: 9_600 * 2 + 100)
+        var relay = ReplyRelay(reply: TalkResponse(text: "Hello", audioBase64: pcm.base64EncodedString()), id: "t", sessionId: "s", timestamp: 1)
+        #expect(relay.messages.count == 3)
+        #expect(relay.messages[0].textChunk == "Hello" && relay.messages[0].textIsFinal)
+        #expect(relay.messages[1].textChunk.isEmpty && !relay.messages[1].textIsFinal)
+        #expect(relay.messages.map(\.audioIsFinal) == [false, false, true])
+        #expect(relay.messages.allSatisfy { $0.audioTotalChunks == 3 })
+        #expect(relay.retransmit(index: 1)?.audioChunkIndex == 1)
+        #expect(relay.retransmit(index: 1) == nil)
+        #expect(relay.retransmit(index: 7) == nil)
+    }
+
+    @Test func noAudioIsOneTextMessage() {
+        var relay = ReplyRelay(reply: TalkResponse(text: "Asleep", fallback: true), id: "t", sessionId: "s", timestamp: 1)
+        #expect(relay.messages.count == 1 && relay.messages[0].audioChunk == nil && relay.messages[0].fallback)
+        #expect(relay.retransmit(index: 0) == nil)
+    }
+}
+
+@Suite("Chunk reassembly: quick gap requests (docs/PERF.md)")
+struct QuickGapRequestTests {
+    @Test func defaultStillWaitsTheFullGapWait() {
+        var a = ChunkAssembler(startedAt: 0)
+        a.add(index: 0, data: Data([1]), isFinal: false, total: -1, at: 0)
+        a.add(index: 2, data: Data([3]), isFinal: true, total: 3, at: 0.1)
+        #expect(a.next(at: 0.5) == .wait)
+        #expect(a.next(at: 2.1) == .requestRetransmit([1]))
+    }
+
+    @Test func quickRequestAsksSoonAfterTheGapOpensThenCompletes() {
+        var a = ChunkAssembler(startedAt: 0, gapRequestAfter: ChunkAssembler.quickGapRequest)
+        a.add(index: 0, data: Data([1]), isFinal: false, total: -1, at: 0)
+        a.add(index: 2, data: Data([3]), isFinal: true, total: 3, at: 0.1)
+        #expect(a.next(at: 0.1) == .wait)  // a reordered chunk 1 may still be in flight
+        #expect(a.next(at: 0.3) == .wait)
+        #expect(a.next(at: 0.45) == .requestRetransmit([1]))
+        #expect(a.next(at: 0.6) == .wait)  // asked once; no second request
+        a.add(index: 1, data: Data([2]), isFinal: false, total: -1, at: 0.7)
+        #expect(a.next(at: 0.7) == .complete(Data([1, 2, 3])))
+    }
+
+    @Test func quickRequestWorksWhileStillRecording() {
+        var a = ChunkAssembler(startedAt: 0, gapRequestAfter: ChunkAssembler.quickGapRequest)
+        a.add(index: 0, data: Data([1]), isFinal: false, total: -1, at: 0)
+        a.add(index: 2, data: Data([3]), isFinal: false, total: -1, at: 0.4)
+        #expect(a.next(at: 0.4) == .wait)
+        a.add(index: 3, data: Data([4]), isFinal: false, total: -1, at: 0.6)
+        #expect(a.next(at: 0.75) == .requestRetransmit([1]))  // the end is not known yet
+    }
+
+    @Test func quickRequestGivesUpAfterOneRetryWithTheEndKnown() {
+        var a = ChunkAssembler(startedAt: 0, gapRequestAfter: ChunkAssembler.quickGapRequest)
+        a.add(index: 0, data: Data([1]), isFinal: false, total: -1, at: 0)
+        a.add(index: 2, data: Data([3]), isFinal: true, total: 3, at: 0.1)
+        _ = a.next(at: 0.1)
+        #expect(a.next(at: 0.5) == .requestRetransmit([1]))
+        #expect(a.next(at: 2.0) == .wait)
+        #expect(a.next(at: 2.6) == .proceedWithGaps(Data([1, 3]), missing: [1]))
+    }
+
+    @Test func quickRequestNeverHangsWhenTheRequestAndTheFinalChunkAreBothLost() {
+        var a = ChunkAssembler(startedAt: 0, gapRequestAfter: ChunkAssembler.quickGapRequest)
+        a.add(index: 0, data: Data([1]), isFinal: false, total: -1, at: 0)
+        a.add(index: 2, data: Data([3]), isFinal: false, total: -1, at: 0.2)  // then nothing: final lost
+        #expect(a.next(at: 0.2) == .wait)
+        #expect(a.next(at: 0.5) == .requestRetransmit([1]))  // and this request is lost
+        #expect(a.next(at: 2.0) == .wait)
+        #expect(a.next(at: 2.6) == .proceedWithGaps(Data([1, 3]), missing: [1]))
+    }
+}
