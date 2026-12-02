@@ -15,15 +15,16 @@ struct PhoneRootView: View {
 
     var body: some View {
         TabView {
-            Tab("Amika", systemImage: "sparkles") { HomeView(model: model) }
-            Tab("Chat", systemImage: "bubble.left.and.bubble.right") { ChatView(model: model) }
-            Tab("Digest", systemImage: "envelope.fill") { PhoneDigestView(model: model) }
-            Tab("Camera", systemImage: "eye.fill") { CameraView(model: model) }
-            Tab("Settings", systemImage: "gearshape.fill") { PhoneSettingsView(model: model) }
+            Tab("Amika", systemImage: "sparkles") { HomeView(model: model).demoModeBanner(model.isDemoMode) }
+            Tab("Chat", systemImage: "bubble.left.and.bubble.right") { ChatView(model: model).demoModeBanner(model.isDemoMode) }
+            Tab("Digest", systemImage: "envelope.fill") { PhoneDigestView(model: model).demoModeBanner(model.isDemoMode) }
+            Tab("Camera", systemImage: "eye.fill") { CameraView(model: model).demoModeBanner(model.isDemoMode) }
+            Tab("Settings", systemImage: "gearshape.fill") { PhoneSettingsView(model: model).demoModeBanner(model.isDemoMode) }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .amikaTheme()  // palette, tint and the user's theme (Shared/AmikaDesign.swift, steal list #38)
-        .demoModeBanner(model.isDemoMode)
+        // The Demo Mode banner is on each tab's content (outside its NavigationStack), not here: on the TabView the
+        // tabs' navigation bars were drawn over it, and the audit failed its contrast.
         .amikaAppLock()
     }
 }

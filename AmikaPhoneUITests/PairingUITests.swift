@@ -54,6 +54,11 @@ final class PairingUITests: XCTestCase {
         XCTAssertTrue(settled, "the Bonjour section should settle within 15 s")
         sleep(1)  // the row change animates
         shot(app, "phone-pair-bridge")
+        let banner = app.descendants(matching: .any)["demoModeBanner"]
+        print("FRAMES [Pair Bridge] banner=\(banner.exists ? banner.frame : .zero) nav=\(app.navigationBars.firstMatch.frame) tab=\(app.tabBars.firstMatch.frame)")
+        if banner.exists {
+            XCTAssertFalse(banner.frame.intersects(app.navigationBars.firstMatch.frame), "the navigation bar must not cover the Demo Mode banner")
+        }
         // Audit this screen. The tab bar and the navigation bar are system chrome of the base app, audited by
         // LookUITests, so issues inside them are left to that test. Every issue is printed for the CI log.
         let chrome = [app.tabBars.firstMatch.frame, app.navigationBars.firstMatch.frame].filter { !$0.isEmpty }
