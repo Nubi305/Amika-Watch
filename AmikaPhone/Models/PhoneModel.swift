@@ -733,8 +733,8 @@ extension PhoneModel {
         if let groupID = PetStore.groupID, let group = PetStore.shared, let domain = group.persistentDomain(forName: groupID) {
             for key in DeleteAll.keysToRemove(from: domain.keys) { group.removeObject(forKey: key) }
         }
+        wiring.wipe()  // first: from here nothing is saved again, the emptied Chat included
         chat = []
-        wiring.wipe()
         lastLook = nil
         cameraLog = []
         digest = nil

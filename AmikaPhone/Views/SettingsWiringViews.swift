@@ -108,6 +108,18 @@ struct MailAccountsScreen: View {
                     }
                 }
             }
+            if let muted = model.wiring.mailSources?.mutedSenders, !muted.isEmpty {
+                Section {
+                    ForEach(muted, id: \.self) { sender in
+                        Button(MutedSenders.unmuteTitle(sender)) { unmute(sender) }
+                            .disabled(working)
+                    }
+                } header: {
+                    Text(MutedSenders.title)
+                } footer: {
+                    Text(MutedSenders.note).foregroundStyle(.primary)
+                }
+            }
             if !note.isEmpty {
                 Section { Text(note).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("mailAccountsNote") }
             }
@@ -127,6 +139,14 @@ struct MailAccountsScreen: View {
 
     private var asking: Binding<Bool> {
         Binding(get: { disconnecting != nil }, set: { if !$0 { disconnecting = nil } })
+    }
+
+    private func unmute(_ sender: String) {
+        working = true
+        Task {
+            note = await model.wiring.unmute(sender)
+            working = false
+        }
     }
 
     private func disconnect(_ source: MessageSource) {
@@ -236,7 +256,7 @@ struct FeedbackScreen: View {
                 }
             }
         }
-        .task { await model.wiring.loadDebug() }
+        .task { await model.wiring.loadCapabilities() }  // no connection test: only what the Bridge can do
         .amikaScreenBackground()
         .navigationTitle("Feedback & My Data")
     }

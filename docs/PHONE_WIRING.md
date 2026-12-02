@@ -39,8 +39,8 @@ docs/briefs/phone-wiring.md). Rules and every text live in `AmikaCore/Sources/Am
    most). It reuses the wake capture (`PhoneWakeCapture`, request mode) and the Bridge `/audio` turn. Why: VoiceOver
    and Switch Control cannot hold a button, and no second recorder is needed. The button is hidden while the
    iPhone's Always Listening holds the microphone. Rejected: hold to talk.
-4. **Desk Mode is a labelled line, not a disabled switch.** A greyed control fails the contrast audit and a switch
-   that does nothing misleads (the reason D-45 hid the iMessage switch).
+4. **Desk Mode is a labelled line, not a disabled switch.** A switch that does nothing misleads (the reason D-45
+   hid the iMessage switch). Whether a greyed switch would also fail the contrast audit was not tried.
 5. **Mail sign-in stays on the PC (D-42).** Reconnect shows the command to run there and then checks again; the
    iPhone never opens a sign-in page.
 6. **The UI tests use a Bridge inside the app** (`-AmikaUITestBridge`, AmikaCore `UITestBridge`, an
@@ -48,6 +48,12 @@ docs/briefs/phone-wiring.md). Rules and every text live in `AmikaCore/Sources/Am
    one relaunch test, which clears it again.
 7. **Kept on the iPhone:** the last 50 chat lines, the last digest (50 items) and the camera log's times, each for 7
    days, in the app's UserDefaults domain, which Delete All already wipes.
+
+8. **A muted sender can be unmuted** in Settings > Message sources > Accounts > Muted senders. Mute Sender itself
+   stays one tap (its result line says where to undo it). Rejected: a confirmation on every mute.
+9. **Chat history and the iPhone's lines are matched one to one, within an hour.** The two times come from two
+   clocks, so a 5-minute window doubled every turn when the PC clock was off. A matched line keeps its Lite label
+   (the Bridge's history carries no mode).
 
 ## Not measured
 
@@ -57,6 +63,12 @@ docs/briefs/phone-wiring.md). Rules and every text live in `AmikaCore/Sources/Am
 - Long-press actions on a digest row have no UI test; the same actions on the thread screen do.
 
 ## Not done
+
+- The Talk button does not fall back to Lite Amika when the Bridge is unreachable.
+- Look answers and Bridge error lines that land in Chat are kept with the rest of Chat for 7 days; the spec's Save
+  Descriptions switch, which would turn that off, is not built.
+- The UI-test Bridge is compiled into the app and switched on only by a launch argument, as the other UI-test
+  switches are.
 
 - Spec 2.10's 1-second preview, the Save Descriptions switch and Auto Look are not part of this piece.
 - Feedback sends the two texts only: the Bridge's `/feedback` has no field for debug info.

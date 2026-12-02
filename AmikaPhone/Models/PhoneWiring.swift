@@ -26,6 +26,10 @@ final class PhoneWiring {
 
     @ObservationIgnored private weak var model: PhoneModel?
     @ObservationIgnored private var restoring = false
+    /// Delete All: nothing is saved again until this time, and an answer asked for before the wipe is dropped.
+    @ObservationIgnored private var saveNothingUntil = Date.distantPast
+    @ObservationIgnored private var wipes = 0
+    @ObservationIgnored private var talkRun = 0
     /// Nothing a UI test shows is saved (-AmikaSeedLite's lines, the UI-test Bridge's chat and digest), so one test
     /// never changes what the next one sees. -AmikaUITestKeepCaches: the one test that checks a relaunch.
     private let persists: Bool = {
@@ -59,18 +63,28 @@ final class PhoneWiring {
 
     /// PhoneModel.chat's didSet.
     func chatChanged(_ lines: [ChatLine]) {
-        guard persists, !restoring else { return }
+        guard persists, !restoring, Date() >= saveNothingUntil else { return }
         UserDefaults.standard.set(ChatCache.encode(lines.map(\.cached), now: Date()), forKey: ChatCache.key)
     }
 
     /// GET /chat/history into Chat. Quiet when it fails, unless the user pulled to refresh.
     func loadChatHistory(userAsked: Bool = false) async {
         guard let model else { return }
+        let wipesBefore = wipes
         do {
             let history = try await model.client().chatHistory(limit: ChatCache.maxLines)
-            let local = model.chat.map(\.cached)
+            guard wipes == wipesBefore else { return }  // Delete All ran while the Bridge was answering
+            let shown = model.chat
+            let local = shown.map(\.cached)
             let merged = ChatCache.merged(local: local, history: history, now: Date())
-            if merged != local { model.setChat(merged.map(ChatLine.init(cached:))) }
+            if merged != local {
+                // A line already on screen keeps its identity, so the list does not jump.
+                var unused = shown
+                model.setChat(merged.map { line -> ChatLine in
+                    if let index = unused.firstIndex(where: { $0.cached == line }) { return unused.remove(at: index) }
+                    return ChatLine(cached: line)
+                })
+            }
             chatProblem = nil
         } catch let error as BridgeError {
             if userAsked { chatProblem = error.userMessage }
@@ -84,14 +98,14 @@ final class PhoneWiring {
     }
 
     func digestArrived(_ digest: DigestResponse) {
-        guard persists else { return }
+        guard persists, Date() >= saveNothingUntil else { return }
         UserDefaults.standard.set(try? JSONEncoder().encode(DigestCache(digest: digest, savedAt: Date())), forKey: DigestCache.key)
     }
 
     /// A photo was taken: the log's lines, newest first (50 at most, 7 days).
     func photoTaken() -> [String] {
         cameraLog.record(now: Date())
-        if persists { UserDefaults.standard.set(try? JSONEncoder().encode(cameraLog), forKey: CameraLog.key) }
+        if persists, Date() >= saveNothingUntil { UserDefaults.standard.set(try? JSONEncoder().encode(cameraLog), forKey: CameraLog.key) }
         return cameraLines
     }
 
@@ -101,6 +115,8 @@ final class PhoneWiring {
 
     /// Delete All (PhoneModel.wipeThisPhone): the saved copies go with the UserDefaults domain; this is what is on screen.
     func wipe() {
+        wipes += 1
+        saveNothingUntil = Date().addingTimeInterval(30)  // longer than any Bridge call still in flight (10 s)
         cameraLog = CameraLog(now: Date())
         mailSources = nil
         debug = nil
@@ -203,11 +219,34 @@ final class PhoneWiring {
 
     var movedPrompt: String? { trouble.movedPrompt(saved: model.flatMap { URL(string: $0.bridgeURL) }) }
 
+    /// The Debug screen: a fresh connection test, the Bridge's /debug and the mail accounts.
     func loadDebug() async {
         guard let model else { return }
         await model.testConnection()
-        debug = try? await model.client().debugInfo()
+        await loadCapabilities()
         await refreshMailSources()
+    }
+
+    /// GET /debug only (what the Bridge can do: Export My Data), with no connection test.
+    func loadCapabilities() async {
+        guard let model, let fresh = try? await model.client().debugInfo() else { return }
+        debug = fresh
+    }
+
+    /// Settings > Accounts > Muted senders: undo a Mute Sender.
+    func unmute(_ sender: String) async -> String {
+        guard let model else { return "" }
+        do {
+            let stamp = ISO8601.string(Date(), timeZone: .current)
+            let response = try await model.client().mute(MuteRequest(senderEmail: sender, muted: false, updatedAt: stamp))
+            await refreshMailSources()
+            if response.success { await model.refreshDigest(force: true) }
+            return MutedSenders.unmuted(sender, response: response)
+        } catch let error as BridgeError {
+            return "Not unmuted: \(error.userMessage)"
+        } catch {
+            return "Not unmuted: \(BridgeError.unreachable("").userMessage)"
+        }
     }
 
     func snapshot() -> DebugSnapshot {
@@ -268,18 +307,23 @@ final class PhoneWiring {
 
     func talkTapped() {
         switch talk.tap() {
-        case .startRecording: Task { await startTalk() }
+        case .startRecording:
+            talkRun += 1
+            let run = talkRun
+            Task { await startTalk(run) }
         case .cancelRecording: talkCapture?.stop()
         case nil: break
         }
     }
 
-    private func startTalk() async {
-        guard await AVAudioApplication.requestRecordPermission() else {
+    private func startTalk(_ run: Int) async {
+        let allowed = await AVAudioApplication.requestRecordPermission()
+        // Cancelled, or cancelled and tapped again, while the permission alert was up: only the last tap records.
+        guard run == talkRun, talk.state == .listening else { return }
+        guard allowed else {
             talk.micFailed(denied: true)
             return
         }
-        guard talk.state == .listening else { return }  // cancelled while the permission alert was up
         let capture = talkCapture ?? PhoneWakeCapture()
         talkCapture = capture
         capture.onRequest = { [weak self] data in Task { @MainActor in await self?.talkRecorded(data) } }

@@ -36,7 +36,9 @@ struct HomeWaiting: View {
     @State private var fetching = false
 
     var body: some View {
-        Group {
+        // A VStack, not a Group: the two tasks below belong to one view that stays, so a change from the skeleton
+        // to the banner does not start them again (review of e6503ba).
+        VStack(spacing: 0) {
             switch HomeDigestState.of(hasDigest: model.digest != nil, error: model.digestError, waited: waited) {
             case .loading:
                 SkeletonRow(lines: 1)

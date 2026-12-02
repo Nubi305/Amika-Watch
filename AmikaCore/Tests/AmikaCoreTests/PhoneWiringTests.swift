@@ -162,7 +162,7 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
         let ok = DigestActionResponse(success: true)
         #expect(ThreadAction.markDone.resultLine(ok, item: mail) == "Marked done")
         #expect(ThreadAction.snooze.resultLine(ok, item: mail) == "Snoozed for 1 hour")
-        #expect(ThreadAction.muteSender.resultLine(ok, item: mail) == "Muted sam@example.com")
+        #expect(ThreadAction.muteSender.resultLine(ok, item: mail) == "Muted sam@example.com - undo in Settings > Message sources > Accounts")
         #expect(ThreadAction.snooze.resultLine(DigestActionResponse(success: true, applied: false), item: mail)
             == "A newer change from another device was kept")
         #expect(ThreadAction.markDone.resultLine(DigestActionResponse(success: false, error: "bad"), item: mail) == "Mark Done failed: bad")
@@ -456,5 +456,41 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
         #expect(DebugReport.note.contains("No messages"))
         #expect(HomeText.chatEmptyMessage.contains("Talk"))
         #expect(MessageSource.gmail.id == "gmail")
+    }
+}
+
+/// Review of e6503ba (docs/reviews/v15-phone-wiring.md): B2 and the clock-drift doubling.
+@Suite struct ChatMergeReviewTests {
+    @Test func aLiteLineKeepsItsLabelWhenTheBridgeHoldsTheSameWords() {
+        // A Lite turn while the PC slept; the PC woke, the turns were uploaded, and the history comes back without a mode.
+        let local = [line("are you there", ago: 120, lite: true), line("I'm here", amika: true, ago: 118, lite: true)]
+        let history = ChatHistory(turns: [turn(1, .user, "are you there", ago: 120), turn(2, .amika, "I'm here", ago: 118)])
+        let merged = ChatCache.merged(local: local, history: history, now: t0)
+        #expect(merged.map(\.text) == ["are you there", "I'm here"])
+        #expect(merged.map(\.lite) == [true, true])
+        // A full turn stays unlabelled.
+        let full = ChatCache.merged(local: [line("hi", ago: 60)], history: ChatHistory(turns: [turn(1, .user, "hi", ago: 60)]), now: t0)
+        #expect(full.map(\.lite) == [false])
+    }
+
+    @Test func aPCClockSixMinutesOffDoesNotDoubleTheTurns() {
+        let local = [line("hi", ago: 600), line("hello", amika: true, ago: 598)]
+        let history = ChatHistory(turns: [turn(1, .user, "hi", ago: 240), turn(2, .amika, "hello", ago: 238)])
+        #expect(ChatCache.merged(local: local, history: history, now: t0).map(\.text) == ["hi", "hello"])
+    }
+
+    @Test func oneHistoryTurnStandsForOneLocalLineOnly() {
+        // "ok" said twice on the iPhone, stored once by the Bridge: the second one is still only here.
+        let local = [line("ok", ago: 300), line("ok", ago: 100)]
+        let history = ChatHistory(turns: [turn(1, .user, "ok", ago: 300)])
+        #expect(ChatCache.merged(local: local, history: history, now: t0).map(\.text) == ["ok", "ok"])
+    }
+
+    @Test func disconnectAndUnmuteSayWhatTheBridgeDid() {
+        #expect(MailDisconnect.done(.gmail, response: DigestActionResponse(success: true, applied: false))
+            == "Nothing to disconnect: the Bridge holds no Gmail sign-in.")
+        #expect(MutedSenders.unmuteTitle("sam@example.com") == "Unmute sam@example.com")
+        #expect(MutedSenders.unmuted("sam@example.com", response: DigestActionResponse(success: true)) == "Unmuted sam@example.com")
+        #expect(MutedSenders.unmuted("sam@example.com", response: DigestActionResponse(success: false, error: "bad")) == "Not unmuted: bad")
     }
 }

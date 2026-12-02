@@ -27,8 +27,10 @@ public enum ChatCache {
     public static let key = "amika.chat.cache"
     public static let maxLines = 50
     public static let maxAge = sevenDays
-    /// A line the iPhone relayed and the same line in the Bridge's history are one turn when they are this close.
-    public static let sameTurnWindow: TimeInterval = 300
+    /// A line the iPhone relayed and the same line in the Bridge's history are one turn when their times are this
+    /// close. An hour, not minutes: the two times come from two clocks (the iPhone's and the PC's), and a PC clock
+    /// that is off must not double every turn.
+    public static let sameTurnWindow: TimeInterval = 3_600
 
     /// What is kept and shown: nothing older than 7 days, the newest 50, oldest first.
     public static func pruned(_ lines: [CachedChatLine], now: Date) -> [CachedChatLine] {
@@ -38,16 +40,29 @@ public enum ChatCache {
     }
 
     /// The Bridge's history plus what only this iPhone has (a turn the Bridge has not stored: Lite Amika's, a Look
-    /// answer, an error line). A local line the Bridge also holds (same speaker and words, within 5 minutes) is
-    /// dropped, so loading the history never doubles a turn.
+    /// answer, an error line). A local line the Bridge also holds (same speaker and words, times within the window)
+    /// is dropped, so loading the history never doubles a turn. Each history turn stands for one local line at
+    /// most (the nearest in time), and keeps that line's Lite label: the Bridge's history does not carry it.
     public static func merged(local: [CachedChatLine], history: ChatHistory, now: Date) -> [CachedChatLine] {
-        let remote = history.turns.compactMap { turn -> CachedChatLine? in
+        var remote = history.turns.compactMap { turn -> CachedChatLine? in
             guard let at = ISO8601.parse(turn.at) else { return nil }
             return CachedChatLine(fromAmika: turn.role == .amika, text: turn.text, at: at)
         }
-        let onlyLocal = local.filter { line in
-            !remote.contains {
-                $0.fromAmika == line.fromAmika && $0.text == line.text && abs($0.at.timeIntervalSince(line.at)) <= sameTurnWindow
+        var taken: Set<Int> = []
+        var onlyLocal: [CachedChatLine] = []
+        for line in local {
+            let candidates = remote.indices.filter { index in
+                !taken.contains(index) && remote[index].fromAmika == line.fromAmika && remote[index].text == line.text
+                    && abs(remote[index].at.timeIntervalSince(line.at)) <= sameTurnWindow
+            }
+            let nearest = candidates.min {
+                abs(remote[$0].at.timeIntervalSince(line.at)) < abs(remote[$1].at.timeIntervalSince(line.at))
+            }
+            if let nearest {
+                taken.insert(nearest)
+                if line.lite { remote[nearest].lite = true }
+            } else {
+                onlyLocal.append(line)
             }
         }
         return pruned(remote + onlyLocal, now: now)
@@ -296,6 +311,7 @@ public enum MailDisconnect {
     /// (its OpenID metadata lists no revocation endpoint), so the user is told how to withdraw it there.
     public static func done(_ source: MessageSource, response: DigestActionResponse) -> String {
         guard response.success else { return "Not disconnected: \(response.error.isEmpty ? "the Bridge refused" : response.error)" }
+        guard response.applied else { return "Nothing to disconnect: the Bridge holds no \(source.displayName) sign-in." }
         switch source {
         case .gmail: return "Gmail disconnected. The Bridge deleted its sign-in and asked Google to revoke it."
         case .outlook:
@@ -335,7 +351,8 @@ public enum ThreadAction: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .markDone: return "Marked done"
         case .snooze: return "Snoozed for 1 hour"
-        case .muteSender: return "Muted \(item.senderEmail.isEmpty ? item.senderName : item.senderEmail)"
+        case .muteSender:
+            return "Muted \(item.senderEmail.isEmpty ? item.senderName : item.senderEmail) - \(MutedSenders.whereToUndo)"
         }
     }
 
@@ -811,5 +828,19 @@ extension MailReconnect {
     /// After "Check Again" on the Reconnect sheet.
     public static func checked(_ source: MessageSource, connected: Bool) -> String {
         connected ? "\(source.displayName) is connected again" : "\(source.displayName) is still disconnected - finish the sign-in on the PC, then check again"
+    }
+}
+
+/// Senders the user muted (spec 16.6), listed in Settings > Message sources > Accounts so a mute can be undone.
+public enum MutedSenders {
+    public static let title = "Muted senders"
+    public static let whereToUndo = "undo in Settings > Message sources > Accounts"
+    public static let note = "Mail from a muted sender stays out of the digest. Nothing changes in Gmail or Outlook."
+
+    public static func unmuteTitle(_ sender: String) -> String { "Unmute \(sender)" }
+
+    public static func unmuted(_ sender: String, response: DigestActionResponse) -> String {
+        guard response.success else { return "Not unmuted: \(response.error.isEmpty ? "the Bridge refused" : response.error)" }
+        return response.applied ? "Unmuted \(sender)" : "A newer change from another device was kept"
     }
 }
