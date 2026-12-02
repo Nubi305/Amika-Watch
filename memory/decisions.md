@@ -41,3 +41,8 @@ User, 2026-12-02: "Make it always on or a switch that I can have is always on". 
 Why: the user asked for it directly.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-008 Quick Ideas use an ack-based IdeaOutbox + transferUserInfo, not OfflineQueue
+Quick Ideas (#17) are kept in an IdeaOutbox (AmikaCore Ideas.swift, capacity 200, persisted) on the Watch until the iPhone sends quick_idea_ack, and on the iPhone until the Bridge answers POST /ideas 200/201. The Watch sends each idea with WCSession.transferUserInfo (system-queued, delivered in the background when the iPhone returns). The idea id makes resends idempotent (Bridge returns duplicate: true). Why: OfflineQueue holds 5 items in memory and drops the oldest, so an idea could be lost to a relaunch or a burst of digest requests. Rejected: OfflineQueue (brief's suggestion) and a 30-minute WKApplicationRefresh retry timer (transferUserInfo already retries in the background).
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
