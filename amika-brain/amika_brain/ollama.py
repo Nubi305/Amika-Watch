@@ -1,0 +1,220 @@
+"""Her mind: a free local model through Ollama's native /api/chat on this Mac.
+
+As OpenAmika's own Ollama transport does (brain/f_ollama.py at eaf2a641): the native API rather than the
+OpenAI-compatible one, because only it lets one request set the context window (`num_ctx`; Ollama's default would
+cut her prompt short without saying so), switch thinking off (`think`, sent only to models that can think) and keep
+the model loaded between turns (`keep_alive`, 30 minutes).
+
+Free models only (rule R-001): this module speaks to one address, which must be a loopback one (127.0.0.1,
+localhost, ::1). There is no OpenRouter client, no API key and no other transport in amika-brain.
+"""
+from __future__ import annotations
+
+import http.client
+import json
+import threading
+from datetime import datetime
+from typing import Callable, Iterator, Optional
+from urllib.parse import urlsplit
+
+from .persona import NOTE_LEAD, Persona, parse_reply, tagged
+
+DEFAULT_URL = "http://127.0.0.1:11434"
+KEEP_ALIVE = "30m"
+ANSWER_TOKENS = 220       # one to three short spoken segments
+LOOPBACK = ("127.0.0.1", "localhost", "::1")
+
+
+class MindError(RuntimeError):
+    """The model could not answer; the message is safe to log (no words of his or hers)."""
+
+
+def loopback_url(url: str) -> str:
+    """`url` as http://host:port when it is this Mac; else ValueError (her words never leave the machine)."""
+    parts = urlsplit((url or DEFAULT_URL).strip().rstrip("/"))
+    if parts.scheme != "http" or parts.hostname not in LOOPBACK or parts.path not in ("", "/") or parts.query:
+        raise ValueError("the Ollama address must be this Mac, like http://127.0.0.1:11434")
+    return f"http://{'[::1]' if parts.hostname == '::1' else parts.hostname}:{parts.port or 11434}"
+
+
+class Ollama:
+    """The few Ollama calls amika-brain makes. Blocking; the brain runs them in a thread."""
+
+    def __init__(self, base_url: str = DEFAULT_URL, timeout_s: float = 600.0):
+        self.base_url = loopback_url(base_url)
+        parts = urlsplit(self.base_url)
+        self.host, self.port, self.timeout_s = parts.hostname or "127.0.0.1", parts.port or 11434, timeout_s
+
+    def _json(self, method: str, path: str, body: Optional[dict] = None, timeout_s: float = 5.0) -> dict:
+        conn = http.client.HTTPConnection(self.host, self.port, timeout=timeout_s)
+        try:
+            conn.request(method, path, body=json.dumps(body).encode() if body is not None else None,
+                         headers={"Content-Type": "application/json"} if body is not None else {})
+            response = conn.getresponse()
+            data = response.read()
+            if response.status != 200:
+                raise MindError(f"Ollama answered HTTP {response.status}{_detail(data)}")
+            value = json.loads(data or b"{}")
+            return value if isinstance(value, dict) else {}
+        except (OSError, http.client.HTTPException) as exc:
+            raise MindError(f"Ollama is not answering at {self.base_url} ({type(exc).__name__})") from exc
+        except ValueError as exc:
+            raise MindError("Ollama answered with malformed JSON") from exc
+        finally:
+            conn.close()
+
+    def version(self) -> str:
+        return str(self._json("GET", "/api/version").get("version") or "")
+
+    def models(self) -> list[str]:
+        rows = self._json("GET", "/api/tags").get("models") or []
+        return sorted(str(row.get("name") or row.get("model") or "") for row in rows if isinstance(row, dict))
+
+    def has_model(self, model: str) -> bool:
+        names = self.models()
+        return model in names or (":" not in model and f"{model}:latest" in names)
+
+    def can_think(self, model: str) -> bool:
+        caps = self._json("POST", "/api/show", {"model": model}).get("capabilities")
+        return isinstance(caps, list) and "thinking" in caps
+
+    def load(self, model: str, keep_alive: str = KEEP_ALIVE) -> None:
+        """Ask Ollama to load the model now (a chat with no messages), so her first reply does not pay for it."""
+        self._json("POST", "/api/chat", {"model": model, "messages": [], "keep_alive": keep_alive}, timeout_s=self.timeout_s)
+
+    def chat(self, body: dict, stop: Optional[threading.Event] = None, stats: Optional[dict] = None) -> Iterator[str]:
+        """POST /api/chat with stream=true; yields the content as it comes. Setting `stop` closes the connection, which
+        makes Ollama stop generating (a newer message drops the turn). Raises MindError. `stats`, when given, receives
+        Ollama's own counts from the last line (prompt_eval_count, eval_count, the durations in nanoseconds)."""
+        conn = http.client.HTTPConnection(self.host, self.port, timeout=self.timeout_s)
+        finished = threading.Event()
+
+        def watch() -> None:
+            while not finished.wait(0.1):
+                if stop is not None and stop.is_set():
+                    try:
+                        if conn.sock is not None:
+                            conn.sock.shutdown(2)
+                    except OSError:
+                        pass
+                    return
+
+        watcher = threading.Thread(target=watch, daemon=True, name="amika-ollama-stop")
+        try:
+            watcher.start()
+            conn.request("POST", "/api/chat", body=json.dumps({**body, "stream": True}).encode(),
+                         headers={"Content-Type": "application/json"})
+            response = conn.getresponse()
+            if response.status != 200:
+                raise MindError(f"Ollama answered HTTP {response.status}{_detail(response.read())}")
+            done = False
+            for line in response:
+                if stop is not None and stop.is_set():
+                    return
+                line = line.strip()
+                if not line:
+                    continue
+                data = json.loads(line)
+                if not isinstance(data, dict):
+                    raise MindError("Ollama returned a line that is not an object")
+                if data.get("error"):
+                    raise MindError("Ollama error: " + str(data["error"])[:200])
+                message = data.get("message") if isinstance(data.get("message"), dict) else {}
+                if isinstance(message.get("content"), str) and message["content"]:
+                    yield message["content"]
+                if data.get("done"):
+                    done = True
+                    if stats is not None:
+                        stats.update({key: value for key, value in data.items() if isinstance(value, (int, float))})
+                    break
+            if not done and not (stop is not None and stop.is_set()):
+                raise MindError("Ollama stopped before the reply was finished")
+        except (OSError, http.client.HTTPException) as exc:
+            if stop is not None and stop.is_set():
+                return
+            raise MindError(f"Ollama is not answering at {self.base_url} ({type(exc).__name__})") from exc
+        except ValueError as exc:
+            raise MindError("Ollama answered with malformed JSON") from exc
+        finally:
+            finished.set()
+            conn.close()
+
+
+def _detail(data: bytes) -> str:
+    """Ollama explains itself in the body ("model 'x' not found", "model requires more system memory")."""
+    try:
+        error = str((json.loads(data or b"{}") or {}).get("error") or "")
+    except ValueError:
+        error = ""
+    return f": {error[:200]}" if error else ""
+
+
+class OllamaMind:
+    """Her mind for the brain (brain.py): her persona, his message and her memory in; her reply out, as it is
+    written. `reply` (the stand-in's interface) gives the whole reply in her tagged form."""
+
+    def __init__(self, ollama: Ollama, model: str, persona: Persona, num_ctx: int = 8192, keep_alive: str = KEEP_ALIVE,
+                 temperature: float = 0.8, clock: Callable[[], datetime] = datetime.now):
+        self.ollama, self.model, self.persona = ollama, model, persona
+        self.num_ctx, self.keep_alive, self.temperature, self.clock = num_ctx, keep_alive, temperature, clock
+        self.name = f"ollama:{model}"
+        self._think: Optional[bool] = None  # can this model think? asked once (then thinking is switched off)
+
+    def body(self, messages: list[dict], num_predict: int = ANSWER_TOKENS, json_format: bool = False) -> dict:
+        body = {"model": self.model, "messages": messages, "stream": True, "keep_alive": self.keep_alive,
+                "options": {"num_ctx": int(self.num_ctx), "num_predict": int(num_predict),
+                            "temperature": 0.0 if json_format else float(self.temperature)}}
+        if self._think is None:
+            try:
+                self._think = self.ollama.can_think(self.model)
+            except MindError:
+                self._think = False  # not known: the chat call itself will say what is wrong
+        if self._think:
+            body["think"] = False  # a spoken reply must not wait for a page of reasoning
+        if json_format:
+            body["format"] = "json"
+        return body
+
+    def messages(self, history: list[tuple[str, str]], text: str, context: str) -> list[dict]:
+        """Ordered so that a model on a CPU reads as little as possible each turn: first what never changes (her
+        character and format), then the conversation so far, and only then what is new: this moment's context and his
+        message. Ollama keeps what it has already read while the beginning of the prompt stays the same."""
+        messages = [{"role": "system", "content": self.persona.stable_prompt()}]
+        for user, amika in history:
+            messages += [{"role": "user", "content": user}, {"role": "assistant", "content": amika}]
+        messages.append({"role": "user", "content": self.persona.now_block(self.clock(), context) + "\n\n" + text})
+        return messages
+
+    def warm(self, stop: Optional[threading.Event] = None, stats: Optional[dict] = None) -> None:
+        """Have the model read her character and format now (a chat that writes one token and is thrown away), so
+        that his first message does not wait for it: on a CPU that read takes a minute or more. Ollama keeps what it
+        read for as long as it keeps the model (`keep_alive`). Raises MindError."""
+        messages = [{"role": "system", "content": self.persona.stable_prompt()}, {"role": "user", "content": "..."}]
+        for _ in self.ollama.chat(self.body(messages, num_predict=1), stop, stats):
+            pass
+
+    def stream(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,
+               stats: Optional[dict] = None) -> Iterator[str]:
+        yield from self.ollama.chat(self.body(self.messages(history, text, context)), stop, stats)
+
+    def reply(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event) -> str:
+        raw = "".join(self.stream(history, text, context, stop))
+        return "" if stop.is_set() else tagged(parse_reply(raw))
+
+    def facts(self, user_text: str, reply_text: str, stop: threading.Event) -> list[str]:
+        """Durable facts about him in one exchange, as short sentences (may be none). JSON mode, temperature 0."""
+        prompt = ("From this exchange, list facts about the man that will still be true next month and that a close friend "
+                  "would remember (his name, people and pets in his life, his work, where he lives, lasting likes and "
+                  "dislikes, plans with a date). Not his mood today, not small talk, nothing about the woman. Write each "
+                  "as one short sentence starting with \"He\" or \"His\". If there is nothing, give an empty list.\n"
+                  "Answer with JSON only: {\"facts\": [\"...\"]}\n\n"
+                  f"He said: {json.dumps(user_text[:1200])}\nShe said: {json.dumps(reply_text[:600])}")
+        raw = "".join(self.ollama.chat(self.body([{"role": "user", "content": prompt}], num_predict=200, json_format=True), stop))
+        try:
+            found = json.loads(raw).get("facts")
+        except (ValueError, AttributeError):
+            return []
+        return [f for f in found if isinstance(f, str)][:5] if isinstance(found, list) else []
+
+    def note(self, note: str) -> str:
+        return NOTE_LEAD + note
