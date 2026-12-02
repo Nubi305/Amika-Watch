@@ -44,7 +44,7 @@ class DownBrain:
     async def talk(self, *args):
         raise OpenAmikaDown("down")
 
-    async def transcribe(self, pcm):
+    async def transcribe(self, pcm, sample_rate=24_000):
         return ""
 
 

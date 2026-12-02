@@ -526,9 +526,10 @@ class LiveOpenAmika:
         return self._voice_map[1:]
 
     # ------------------------------------------------------------------------------------------- speech to text
-    async def transcribe(self, pcm: bytearray) -> str:
-        """OpenAmika's SenseVoice: the Watch's 24 kHz mono 16-bit PCM as a WAV file, English."""
-        wav = wav_wrap(pcm)
+    async def transcribe(self, pcm: bytearray, sample_rate: int = 24_000) -> str:
+        """OpenAmika's SenseVoice: the Watch's mono 16-bit PCM as a WAV file at its own rate (16 kHz since D-47),
+        English. The gateway resamples to 16 kHz itself (docs/OPENAMIKA_API.md), so nothing is converted here."""
+        wav = wav_wrap(pcm, rate=sample_rate)
         upload = io.BytesIO(wav)
         try:
             with timing.measure("stt"):
