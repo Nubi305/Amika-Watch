@@ -444,4 +444,27 @@ struct WatchScreensTests {
         #expect(entry(needsReply: nil, approvals: 1).circularBadge?.isApprovals == true)
         #expect(entry(needsReply: 0, approvals: 0).circularBadge == nil)
     }
+
+    @Test func anExpiredLastLookIsPurgedNotJustHidden() {
+        let now = Date(timeIntervalSince1970: 2_000_000_000)
+        let old = LastLook(text: "desk", at: now.addingTimeInterval(-8 * 24 * 3600))
+        let fresh = LastLook(text: "desk", at: now.addingTimeInterval(-3600))
+        #expect(LastLook.load(old.data, now: now) == nil)
+        #expect(LastLook.mustPurge(old.data, now: now))
+        #expect(LastLook.mustPurge(Data("not json".utf8), now: now))
+        #expect(!LastLook.mustPurge(fresh.data, now: now))
+        #expect(!LastLook.mustPurge(nil, now: now))
+    }
+
+    @Test func aReplayIsNotEndedByTheLastTurnsStallClock() {
+        var talk = TalkMachine()
+        _ = talk.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        _ = talk.handle(.stop, now: 1)
+        _ = talk.handle(.typedSent, now: 2)
+        _ = talk.handle(.audioPlaying(playsUntil: 5), now: 3)
+        _ = talk.handle(.audioFinished, now: 6)
+        _ = talk.handle(.replay(text: "hi", fallback: false), now: 100)
+        #expect(talk.state == .speaking(text: "hi", fallback: false))
+        #expect(!talk.audioStalled(at: 200))
+    }
 }

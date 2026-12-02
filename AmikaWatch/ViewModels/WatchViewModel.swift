@@ -53,16 +53,24 @@ final class WatchViewModel {
     private let connectivity: WatchConnectivityManager
     private let recorder = MicRecorder()
     private let player = VoicePlayer()
+    /// Her Talk voice, for SpeechRouteGuard (AirPods lost mid-reply, docs/VOICE.md).
+    var talkVoice: VoicePlayer { player }
     private let uiTestMode = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
     private var talkId = ""
     private var sessionId = UUID().uuidString
     private var lastTurnAt = Date.distantPast
-    private var sentChunks: [Int: Data] = [:]
+    private var sentChunks = SentVoiceChunks()  // AmikaCore: a resend of the last chunk keeps is_final (docs/PERF.md)
     private var chunkIndex = 0
-    private var playback = PlaybackBuffer()
+    /// Her reply voice for this turn: what plays, what is skipped, what is asked for again. AmikaCore's type, the same
+    /// one the tests and the latency lab drive (review r3 B1).
+    private var voice = ReplyVoiceQueue()
     private var replyText = ""
     private var replyFallback = false
-    private var replyHasAudio = false
+    /// The iPhone is saying this reply (docs/VOICE.md, spec 13.8): shown here, not played. Set by every chunk.
+    private var replySpokenOnPhone = false
+    private var replyMouth: LipSync?  // Lite Amika's Kokoro mouth timing, from voice chunk 0 (docs/LITE.md)
+    /// Her text for this talk is complete: a resent chunk carrying it again is ignored (re-review N2).
+    private var replyTextFinal = false
     private var lookId = ""
     private var ticker: Timer?
 
@@ -84,6 +92,8 @@ final class WatchViewModel {
         recorder.onChunk = { [weak self] chunk in Task { @MainActor in self?.sendChunk(chunk, isFinal: false) } }
         // Silence ends the turn in Tap-to-Talk and Voice Chat; in Hold-to-Talk the finger decides (TalkModes.swift).
         recorder.onSilence = { [weak self] in Task { @MainActor in self?.talkInput(.silenceDetected) } }
+        recorder.onLevel = { [weak self] level in Task { @MainActor in self?.setMicLevel(level) } }
+        watchAudioDisruptions()
         if uiTestMode { iPhoneReachable = true }
         if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") {
             lastAmikaText = "I'm here, the short version of me. Your PC is asleep."
@@ -95,6 +105,7 @@ final class WatchViewModel {
         }
         wireAlwaysListening()
         startScreens()  // watch-screens: last Look, volume, storage check
+        wireVoiceRoutes()  // voice at :00 (docs/VOICE.md)
     }
 
     var needsReplyCount: Int { digest?.needsReplyCount ?? 0 }
@@ -134,7 +145,11 @@ final class WatchViewModel {
 
     func stop() {
         if case .listening = talk.state { _ = recorder.stop() }
+        micLevel = 0
+        tailToken = nil
+        pausedSpeech = nil
         player.stop()
+        LipSyncClock.shared.stop()
         if !talkId.isEmpty { connectivity.send(.talkInterrupted(id: talkId, timestamp: now)) { _ in } }
         petPreviousTalk = .none  // Amika Pet: a turn the user stopped ends with no mood
         event(.stop)
@@ -145,14 +160,20 @@ final class WatchViewModel {
         if Date().timeIntervalSince(lastTurnAt) > 300 { sessionId = UUID().uuidString }  // spec 18.2: 5 min idle = new session
         talkId = UUID().uuidString
         chunkIndex = 0
-        sentChunks = [:]
+        sentChunks = SentVoiceChunks()
         replyText = ""
-        playback = PlaybackBuffer()
+        replyTextFinal = false
+        replyMouth = nil
+        replyFallback = false
+        voice = ReplyVoiceQueue()  // per turn: a text-only reply after a voiced one is spoken (re-review N3)
+        LipSyncClock.shared.stop()  // a new turn: the last reply's mouth timing is over
         player.reset()
         replay.clear()  // the last reply is kept only until the next turn starts
         do {
             try VoicePlayer.activateSession()
             try recorder.start()
+            // The iPhone's 5 s "no chunk" clock starts here, so a turn whose chunks are all lost times out (spec 22.3).
+            connectivity.send(.talkStart(id: talkId, sessionId: sessionId, timestamp: now)) { _ in }
         } catch {
             banner = "Mic not available"
             event(.recordingEnded(hadAudio: false))
@@ -160,8 +181,24 @@ final class WatchViewModel {
         }
     }
 
+    /// Ends the turn after a 0.3 s tail (MicStop.tail) so the last word isn't cut off; called again during the tail, it
+    /// waits. A token, not the talk id: in UI-test mode there is no talk id (review r2 B2).
     private func stopListening() {
+        guard case .listening = talk.state, tailToken == nil else { return }
+        tailCount += 1
+        let token = tailCount
+        tailToken = token
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(MicStop.tail))
+            self?.finishListening(token)
+        }
+    }
+
+    private func finishListening(_ token: Int) {
+        guard tailToken == token else { return }  // stop() or a new turn during the tail cancelled it
+        tailToken = nil
         guard case .listening = talk.state else { return }
+        micLevel = 0
         let rest = recorder.stop()
         let hadAudio = chunkIndex > 0 || !rest.isEmpty
         sendChunk(rest, isFinal: true)
@@ -169,13 +206,20 @@ final class WatchViewModel {
         event(.recordingEnded(hadAudio: hadAudio))
     }
 
+    /// Sent with every chunk of a turn: whether the Watch is on its charger now, so the iPhone knows who says the
+    /// reply without waiting for a state report (D-57). nil when the battery state is unknown.
+    private var turnContext: WatchContext {
+        let state = WKInterfaceDevice.current().batteryState
+        return WatchContext(charging: state == .unknown ? nil : (state == .charging || state == .full))
+    }
+
     private func sendChunk(_ data: Data, isFinal: Bool) {
         guard !talkId.isEmpty else { return }
         let index = chunkIndex
         chunkIndex += 1
-        sentChunks[index] = data
+        sentChunks.record(index: index, data: data, isFinal: isFinal)
         let chunk = TalkChunk(id: talkId, sessionId: sessionId, audioData: data, chunkIndex: index,
-                              totalChunks: isFinal ? index + 1 : -1, isFinal: isFinal, timestamp: now, context: WatchContext())
+                              totalChunks: isFinal ? index + 1 : -1, isFinal: isFinal, timestamp: now, context: turnContext)
         connectivity.send(.talkRequest(chunk)) { [weak self] _ in
             Task { @MainActor in self?.banner = "iPhone not reachable - Open iPhone app" }
         }
@@ -190,7 +234,16 @@ final class WatchViewModel {
         let before = talk.state
         defer { afterTalkEvent(e, before: before) }
         let mustStopRecorder = talk.handle(e, now: Date().timeIntervalSince1970)
-        if mustStopRecorder, case .thinking = talk.state { stopRecorderAfterCap() }
+        // Whenever handle() says so (review r3 B2): the 15 s cap sends the rest; Stop and the iPhone's talk_timeout
+        // while still listening only stop the mic, or its tap keeps streaming and the next Talk installs a second one.
+        switch talk.recorderStop(mustStop: mustStopRecorder) {
+        case .no: break
+        case .sendTheRest: stopRecorderAfterCap()
+        case .discard:
+            _ = recorder.stop()
+            micLevel = 0
+            tailToken = nil
+        }
         if case .failed = talk.state { finishTalk() }
         if case .idle = talk.state { finishTalk() }
     }
@@ -201,9 +254,56 @@ final class WatchViewModel {
         lab.talkRecordEnded(talkId)
     }
 
+    /// Acts on what ReplyVoiceQueue decided: plays what is ready, ends the reply when a lost end was skipped, and asks
+    /// the iPhone for missing chunks. Called on every reply chunk (`voice.drain`) and on the 0.5 s tick (`voice.tick`).
+    private func playVoice(_ step: ReplyVoiceQueue.Step) {
+        // A quiet-hours wake turn is text + haptic only: its audio is dropped (D-007; review B3).
+        let ready = replyVoice.playable(step.play)
+        replay.add(audio: ready, isLast: step.finished)  // kept in memory for Replay (watch-screens)
+        if !ready.isEmpty {
+            if step.isFirstVoice { LipSyncClock.shared.start(replyMouth) }  // her voice starts now; nil: the mouth flaps
+            player.enqueue(ready, isLast: step.finished)
+            lab.talkPlaybackStarted(talkId)
+            notePlaying(until: step.playsUntil)
+        } else if step.endedNow && replyVoice.speaks {
+            player.enqueue([], isLast: true)  // a skipped lost end: nothing more to play, so her reply is over
+        }
+        // Every missing chunk of her voice, each once: holes, and a lost final once the end is known (review B2).
+        for gap in step.ask {
+            connectivity.send(.chunkMissing(id: talkId, missingIndex: gap, timestamp: now)) { _ in }
+        }
+    }
+
+    /// TalkMachine's stall clock; only while a turn waits for or plays her voice (an idle event would end the session).
+    private func noteVoice(until: TimeInterval) {
+        switch talk.state {
+        case .thinking, .speaking: event(.audioProgress(playsUntil: until))
+        default: break
+        }
+    }
+
+    /// Her voice is playing: Thinking becomes Speaking even when the chunk with her text was lost (re-review N1).
+    private func notePlaying(until: TimeInterval) {
+        if voiceWanted { event(.audioPlaying(playsUntil: until)) }
+    }
+
+    /// Only a turn that waits for or plays her voice drains and asks for it; after Stop, nothing more plays (re-review N4).
+    private var voiceWanted: Bool {
+        switch talk.state {
+        case .thinking, .speaking: true
+        default: false
+        }
+    }
+
     private func tick() {
         event(.tick)
         screensTick()
+        if voiceWanted, let step = voice.tick(at: now) { playVoice(step) }
+        // Her voice stopped coming and what came has played: end Speaking as finished, never "Speaking..." forever.
+        if talk.audioStalled(at: now) {
+            player.reset()
+            event(.audioFinished)
+        }
         if look == .asking || look == .waitingForTap, Date().timeIntervalSince1970 - lookStartedAt > 10 {
             look = .failed("Phone didn't respond - is it locked?")  // spec 16.5
             lab.lookAnswered(ok: false)
@@ -253,25 +353,26 @@ final class WatchViewModel {
     private func handle(_ message: WCMessage) {
         switch message {
         case .talkReply(let r) where r.id == talkId:
-            if !r.textChunk.isEmpty { replyText += r.textChunk }
-            if !r.textChunk.isEmpty { streaming.append(r.textChunk) }  // #4: shown as it arrives
-            if r.textIsFinal { streaming.finish(fullText: replyText) }
-            if r.textIsFinal { petReplyAvatar = AvatarState(bridge: r.avatarState) }
+            replySpokenOnPhone = r.spokenOnPhone
+            // A resend of the chunk that carried her text brings it again: once the text is final, ignore it (N2).
+            let newText = !replyTextFinal
+            if newText && !r.textChunk.isEmpty { replyText += r.textChunk }
+            if newText && !r.textChunk.isEmpty { streaming.append(r.textChunk) }  // #4: shown as it arrives
+            if newText && r.textIsFinal { streaming.finish(fullText: replyText) }
+            if newText && r.textIsFinal { petReplyAvatar = AvatarState(bridge: r.avatarState) }
             replyFallback = replyFallback || r.fallback
             lab.talkAudioArrived(talkId)
             if let chunk = r.audioChunk {
-                replyHasAudio = true
-                playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal)
-                // A quiet-hours wake turn is text + haptic only: its audio is dropped (D-007; review B3).
-                let ready = replyVoice.playable(playback.takePlayable())
-                replay.add(audio: ready, isLast: playback.isFinished)
-                if !ready.isEmpty {
-                    player.enqueue(ready, isLast: playback.isFinished)
-                    lab.talkPlaybackStarted(talkId)
+                if r.audioChunkIndex == 0 { replyMouth = r.mouth }  // Lite Amika's Kokoro voice; nil: flap
+                // audio_total_chunks makes a lost final chunk a gap that is asked for and skipped (review B2).
+                voice.receive(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal, total: r.audioTotalChunks, at: now)
+                if voiceWanted {  // after Stop, a late chunk is kept out of the speaker (re-review N4)
+                    noteVoice(until: max(voice.playsUntil, now))
+                    playVoice(voice.drain(at: now))
                 }
-                if let gap = playback.gap { connectivity.send(.chunkMissing(id: talkId, missingIndex: gap, timestamp: now)) { _ in } }
             }
-            if r.textIsFinal {
+            if newText && r.textIsFinal {
+                replyTextFinal = true
                 lastReplyMode = r.mode
                 UserDefaults.standard.set(r.mode.rawValue, forKey: "amika.lastReplyMode")  // the badge survives a relaunch
                 lastAmikaText = replyText
@@ -279,19 +380,24 @@ final class WatchViewModel {
                 transcript.append(replyText)
                 replay.finish(text: replyText, now: now)
                 notifyReplyIfInBackground(replyText)  // spec 22.5: haptic + notification
-                event(.reply(text: replyText, hasAudio: replyHasAudio, fallback: replyFallback))
-                if !replyHasAudio && replyVoice.speaks {
+                event(.reply(text: replyText, hasAudio: voice.hasAudio, fallback: replyFallback))
+                if !voice.hasAudio && replyVoice.speaks {
                     player.speak(replyText, speed: settings.voiceSpeed)
                     lab.talkPlaybackStarted(talkId)
                 }
                 if replyVoice.endsWithText { event(.audioFinished) }
             }
         case .chunkMissing(let id, let index, _) where id == talkId:
-            if let data = sentChunks[index] {
-                let chunk = TalkChunk(id: talkId, sessionId: sessionId, audioData: data, chunkIndex: index, totalChunks: -1,
-                                      isFinal: false, timestamp: now, context: WatchContext())
+            // The last chunk keeps is_final, or the iPhone waits 5 s for an end it already had (docs/PERF.md); the turn's
+            // context (charging, D-57) rides with the resend too.
+            if let chunk = sentChunks.resend(index: index, id: talkId, sessionId: sessionId, timestamp: now, context: turnContext) {
                 connectivity.send(.talkRequest(chunk)) { _ in }
             }
+        case .talkInterrupted(let id, _) where id == talkId:
+            // The iPhone heard you speak over her lite reply (barge-in, docs/LITE.md): her voice stops, the text stays.
+            // VoicePlayer.stop() already reports .audioFinished once: a second one would start a second listen in Voice Chat.
+            player.stop()
+            LipSyncClock.shared.stop()
         case .talkTimeout(let id, _) where id == talkId:
             event(.timeoutFromPhone)
             Haptics.play(.failure, enabled: settings.haptics)
@@ -339,6 +445,7 @@ final class WatchViewModel {
             settings = sync.settings
             UserDefaults.standard.set(message.dictionary(), forKey: Keys.settings)
             Task { await HourlyScheduler.shared.replan() }  // hourly: quiet hours and toggles may have changed
+            voiceRoutesRefresh()  // voice at :00: switches and guards may have changed
             HealthKitManager.shared.start()  // heart: a Health toggle may have just come on (no-op once started)
         case .replyResult(let r):
             Haptics.play(r.success ? .success : .failure, enabled: settings.haptics)
@@ -356,6 +463,8 @@ final class WatchViewModel {
             wipeThisWatch()
             UserDefaults.standard.set(id, forKey: DeleteAll.handledKey)
             UserDefaults.standard.set(timestamp, forKey: DeleteAll.handledAtKey)
+        case .speechEnded(let id, _) where id == talkId:
+            talkInput(.silenceDetected)  // the iPhone heard the end of speech; Hold-to-Talk ignores it (the finger decides)
         default:
             ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
             MomentsWatch.shared.handle(message)  // v1.5 heart & rituals (docs/MOMENTS.md)
@@ -386,7 +495,10 @@ final class WatchViewModel {
         if let s = defaults.dictionary(forKey: Keys.settings), case .settings(let sync)? = WCMessage(dictionary: s) {
             settings = sync.settings
         }
-        lastLook = LastLook.load(defaults.data(forKey: LastLook.key), now: Date())  // 7 days, text only (spec 16.8)
+        let storedLook = defaults.data(forKey: LastLook.key)
+        lastLook = LastLook.load(storedLook, now: Date())  // 7 days, text only (spec 16.8)
+        // Older than 7 days: off the Watch's disk, not only off the screen (review B1).
+        if LastLook.mustPurge(storedLook, now: Date()) { defaults.removeObject(forKey: LastLook.key) }
     }
 
     /// Delete All My Amika Data from the iPhone (spec 20.2, RT-13): the cached digest, the last line, what she saw,
@@ -396,7 +508,7 @@ final class WatchViewModel {
         if case .idle = talk.state {} else { stop() }  // a Talk turn under way ends (re-review note 5)
         talk = TalkMachine()  // no answer or replay left on screen
         replyText = ""
-        playback = PlaybackBuffer()
+        voice = ReplyVoiceQueue()
         digest = nil
         digestUpdatedAt = nil
         lastAmikaText = "Hi, I'm Amika."
@@ -407,6 +519,8 @@ final class WatchViewModel {
         replay.clear()
         replies.clear()
         route = nil
+        voiceVolume = VoiceVolume.standard  // its key is wiped too
+        player.volume = Float(voiceVolume)
         lookId = ""
         pendingLook = nil
         streaming = StreamingText()
@@ -414,6 +528,7 @@ final class WatchViewModel {
         connectivity.wipeOutgoing()  // nothing queued for the iPhone arrives there after its own wipe
         IdeaStore.shared.wipe()
         Task { await HourlyScheduler.shared.wipe() }
+        wipeVoiceRoutes()  // voice at :00: her line stops, Companion Mode ends, the armed alarm and the Lab hours go
         MomentsWatch.shared.wipe()  // the moments ledger, disclaimer flag, asks still out and amika-moment-* notifications
         PetStore.clear()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
@@ -433,6 +548,14 @@ final class WatchViewModel {
     private(set) var uiTestHoldTrace = ""
     /// A Look asked for during a Talk turn (spec 23.5); started when the turn ends.
     private(set) var pendingLook: CameraSide?
+    /// The mic level, 0...1, while listening (held at 0 for the first second: VoiceActivity).
+    private(set) var micLevel: Double = 0
+    /// The talk id whose 0.3 s stop tail is running.
+    private var tailToken: Int?
+    private var tailCount = 0
+    /// Her reply while an interruption pauses it (spec 16.4), for TalkEvent.resumed.
+    private var pausedSpeech: (text: String, fallback: Bool)?
+    private var audioObservers: [NSObjectProtocol] = []
 
     // MARK: - watch-screens state (logic in AmikaCore WatchScreens.swift; the methods are in the extension below)
 
@@ -541,7 +664,11 @@ extension WatchViewModel {
         talkModes.mode = settings.talkMode
         // UI tests: what the hold area showed just before the finger came up (press(forDuration:) blocks until then).
         if uiTestMode && input == .release { uiTestHoldTrace = "held: \(talk.state.label)" }
+        if input == .tap || input == .pressDown, resumePausedSpeech() { return }  // spec 16.4: a tap resumes her
         var step = talkModes.handle(input, talk: talk.state, now: Date().timeIntervalSince1970)
+        // During the 0.3 s stop tail a second send (her VAD, the iPhone's speech_ended, a tap) is already handled:
+        // no second success haptic (review r2).
+        if step.action == .sendTurn, tailToken != nil { return }
         if step.action == .startListening || step.action == .interruptAndListen,
            let block = TalkGate.block(conditions: DeviceState.conditions(), batteryLevel: DeviceState.batteryLevel) {
             // Spec 23.5: Water Lock or 5% battery - no mic. Ends Voice Chat; her voice (if any) still stops on a barge-in.
@@ -606,7 +733,7 @@ extension WatchViewModel {
         switch talk.state {
         case .failed where !Self.isFailed(before):
             talkInput(.turnFailed)
-        case .idle where e == .audioFinished:
+        case .idle where TalkMachine.replyEnded(by: e, from: before):
             talkInput(.replyFinished)
         default:
             break
@@ -691,7 +818,8 @@ extension WatchViewModel {
 
     /// Whether this reply is heard: the Voice setting, and never in a quiet-hours wake turn.
     var replyVoice: ReplyVoice {
-        ReplyVoice(voiceSetting: settings.voice, quietWakeTurn: alwaysListening.mutedVoiceForQuietTurn)
+        ReplyVoice(voiceSetting: settings.voice, quietWakeTurn: alwaysListening.mutedVoiceForQuietTurn,
+                   spokenOnPhone: replySpokenOnPhone)
     }
 
     private func endQuietWakeTurn() {
@@ -749,8 +877,9 @@ extension WatchViewModel {
 
     private var talkIsBusy: Bool {
         switch talk.state {
-        case .listening, .thinking, .speaking: true
-        case .idle, .replayOffered, .failed, .paused: false
+        // Paused keeps Stop on screen and its own resume (spec 16.4): no Replay there.
+        case .listening, .thinking, .speaking, .paused: true
+        case .idle, .replayOffered, .failed: false
         }
     }
 
@@ -787,11 +916,13 @@ extension WatchViewModel {
         if Date().timeIntervalSince(lastTurnAt) > 300 { sessionId = UUID().uuidString }
         talkId = UUID().uuidString
         chunkIndex = 0
-        sentChunks = [:]
+        sentChunks = SentVoiceChunks()
         replyText = ""
-        replyHasAudio = false
+        replyTextFinal = false
+        replyMouth = nil
         replyFallback = false
-        playback = PlaybackBuffer()
+        voice = ReplyVoiceQueue()
+        LipSyncClock.shared.stop()
         replay.clear()
         event(.typedSent)
         Haptics.play(.success, enabled: settings.haptics)
@@ -914,6 +1045,7 @@ extension WatchViewModel {
     }
 
     func cancelLook() {
+        lookId = ""  // an answer that comes after Cancel is not shown or spoken
         look = .idle
     }
 
@@ -979,6 +1111,8 @@ extension WatchViewModel {
                 digestUpdatedAt = nil
                 defaults.removeObject(forKey: Keys.digest)
                 defaults.removeObject(forKey: Keys.digestAt)
+                digestAskedAt = nil
+                digestAsked()  // the skeleton rows get their 10 s, then "Couldn't load messages" + Retry
             case .lastLook:
                 lastLook = nil
                 defaults.removeObject(forKey: LastLook.key)
@@ -1030,3 +1164,54 @@ extension WatchViewModel {
         }
     }
 }
+// MARK: - Voice capture (REUSE.md section 1 item 6): level meter, audio interruptions
+
+extension WatchViewModel {
+    func setMicLevel(_ level: Double) {
+        guard case .listening = talk.state else { micLevel = 0; return }
+        micLevel = level
+    }
+
+    /// Spec 16.4: a call, Siri or a timer pauses her speech ("Paused", resume after the call); while listening it ends
+    /// the turn. AirPods lost mid-speech is the voice piece's SpeechRouteGuard (it observes route changes), not this.
+    func watchAudioDisruptions() {
+        // Posted on a secondary thread: read the value there, act on the main actor.
+        let interruption = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification,
+                                                                  object: nil, queue: nil) { [weak self] note in
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            let began = raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began
+            Task { @MainActor in self?.audioDisrupted(began ? .interruptionBegan : .interruptionEnded) }
+        }
+        audioObservers = [interruption]
+    }
+
+    func audioDisrupted(_ disruption: AudioDisruption) {
+        switch AudioDisruptionPolicy.action(for: disruption, talk: talk.state) {
+        case .none:
+            break
+        case .stopListening:
+            talkInput(.stop)
+            banner = AudioDisruptionPolicy.stoppedMessage(settings.talkMode)
+        case .pauseSpeech:
+            guard case .speaking(let text, let fallback) = talk.state else { return }
+            pausedSpeech = (text, fallback)
+            player.pauseForRoute()  // the voice piece's pause: keeps her queued audio
+            event(.interrupted(reason: AudioDisruptionPolicy.pausedReason))
+        case .offerResume:
+            banner = AudioDisruptionPolicy.resumeHint
+        }
+    }
+
+    /// True when a tap resumed her paused reply.
+    func resumePausedSpeech() -> Bool {
+        guard case .paused(let reason) = talk.state, reason == AudioDisruptionPolicy.pausedReason,
+              let paused = pausedSpeech else { return false }
+        pausedSpeech = nil
+        try? VoicePlayer.activateSession()  // the interruption deactivated the session
+        event(.resumed(text: paused.text, fallback: paused.fallback))
+        player.resumeAfterRoute()
+        if banner == AudioDisruptionPolicy.resumeHint { banner = nil }
+        return true
+    }
+}
+

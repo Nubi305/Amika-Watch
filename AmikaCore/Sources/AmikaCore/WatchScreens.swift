@@ -484,6 +484,12 @@ public struct LastLook: Codable, Sendable, Equatable {
         guard let data, let look = try? JSONDecoder().decode(LastLook.self, from: data), look.isKept(now: now) else { return nil }
         return look
     }
+
+    /// True when something is stored that `load` no longer gives back (older than 7 days, or unreadable): the
+    /// stored text must be removed from the Watch, not just hidden (review B1).
+    public static func mustPurge(_ data: Data?, now: Date) -> Bool {
+        data != nil && load(data, now: now) == nil
+    }
 }
 
 // MARK: - Watch storage: 5 MB, 7 days, "Storage full" (spec 16.8, 16.10)

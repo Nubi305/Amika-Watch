@@ -22,6 +22,9 @@ public enum WCMessage: Sendable, Equatable {
     case chunkMissing(id: String, missingIndex: Int, timestamp: TimeInterval)
     case talkTimeout(id: String, timestamp: TimeInterval)
     case talkInterrupted(id: String, timestamp: TimeInterval)
+    /// The Watch opened a turn (sent as recording starts), so the iPhone's "no chunk within 5 s" clock runs even when
+    /// every chunk is lost (spec 22.3; audit 22.3-u6). Additive: an older iPhone ignores it.
+    case talkStart(id: String, sessionId: String, timestamp: TimeInterval)
     case healthUpdate(HealthUpdate)
     case bridgeStatus(BridgeStatus)
     /// Always Listening (D-007): wake_snippet, wake_result, listening_status (WakeWord.swift).
@@ -32,6 +35,8 @@ public enum WCMessage: Sendable, Equatable {
     /// iPhone -> Watch: Delete All My Amika Data (spec 20.2, RT-13): forget the cached digest, the last line and
     /// every other store the Watch keeps (DeleteAll.swift).
     case deleteAll(id: String, timestamp: TimeInterval)
+    /// iPhone -> Watch: speech has ended in this Talk turn's audio (VoiceCapture.swift PhoneSpeechEnd).
+    case speechEnded(id: String, timestamp: TimeInterval)
     // v1.5 approvals and helper jobs (Approvals.swift)
     case approvalsRequest(id: String, timestamp: TimeInterval)
     case approvalsPush(ApprovalsPush)
@@ -59,6 +64,7 @@ public enum WCMessage: Sendable, Equatable {
         case .chunkMissing: "chunk_missing"
         case .talkTimeout: "talk_timeout"
         case .talkInterrupted: "talk_interrupted"
+        case .talkStart: "talk_start"
         case .healthUpdate: "health_update"
         case .bridgeStatus: "bridge_status"
         case .listening(let m): m.type
@@ -66,6 +72,7 @@ public enum WCMessage: Sendable, Equatable {
         case .quickIdea: "quick_idea"
         case .quickIdeaAck: "quick_idea_ack"
         case .deleteAll: "delete_all"
+        case .speechEnded: "speech_ended"
         case .approvalsRequest: "approvals_request"
         case .approvalsPush: "approvals_push"
         case .approvalDecision: "approval_decision"
@@ -91,9 +98,11 @@ public struct TalkChunk: Sendable, Equatable {
     public var isFinal: Bool
     public var timestamp: TimeInterval
     public var context: WatchContext
+    /// The mic's rate, sent as `audio_format` (D-47: 16 kHz). A chunk from an older Watch says 24 kHz or nothing (= 24 kHz).
+    public var sampleRate: Int
 
     public init(id: String, sessionId: String, audioData: Data, chunkIndex: Int, totalChunks: Int, isFinal: Bool,
-                timestamp: TimeInterval, context: WatchContext) {
+                timestamp: TimeInterval, context: WatchContext, sampleRate: Int = AudioFormat.uploadSampleRate) {
         self.id = id
         self.sessionId = sessionId
         self.audioData = audioData
@@ -102,6 +111,7 @@ public struct TalkChunk: Sendable, Equatable {
         self.isFinal = isFinal
         self.timestamp = timestamp
         self.context = context
+        self.sampleRate = sampleRate
     }
 }
 
@@ -130,9 +140,13 @@ public struct WatchContext: Sendable, Equatable {
     public var stepsToday: Int?
     public var locationCity: String?
     public var device: String
+    /// The Watch is on its charger right now (off the wrist): the iPhone says the reply to this turn (D-57).
+    /// Optional key "charging"; nil when absent (an older build): the Watch's last state report decides then.
+    public var charging: Bool?
 
     public init(heartRate: Int? = nil, workoutActive: Bool = false, workoutType: String? = nil, stepsToday: Int? = nil,
-                locationCity: String? = nil, device: String = "watch") {
+                locationCity: String? = nil, device: String = "watch", charging: Bool? = nil) {
+        self.charging = charging
         self.heartRate = heartRate
         self.workoutActive = workoutActive
         self.workoutType = workoutType
@@ -157,6 +171,12 @@ public struct TalkReplyChunk: Sendable, Equatable {
     public var timestamp: TimeInterval
     /// Lite Amika (docs/LITE.md): the optional `mode` key, "full" when absent. Written only for lite replies.
     public var mode: ReplyMode = .full
+    /// Voice at :00 (docs/VOICE.md): the iPhone is saying this reply itself (the Watch is on its charger or gone quiet,
+    /// spec 13.8), so the Watch shows the text and does not play it. Optional key "spoken_on_phone", false when absent.
+    public var spokenOnPhone: Bool = false
+    /// Lite Amika's lip-sync (LipSync.frames, one byte per 25 ms of the audio), on the first chunk only. Optional
+    /// `mouth` key; absent: the mouth flaps as before.
+    public var mouth: LipSync?
 
     public init(id: String, sessionId: String, textChunk: String, textIsFinal: Bool, audioChunk: Data?, audioChunkIndex: Int,
                 audioTotalChunks: Int, audioIsFinal: Bool, avatarState: String, fallback: Bool, error: String, timestamp: TimeInterval) {
@@ -345,7 +365,8 @@ extension WCMessage {
         var d: [String: Any] = ["type": type, "protocol_version": wcProtocolVersion]
         switch self {
         case .talkRequest(let m):
-            d += ["id": m.id, "session_id": m.sessionId, "audio_format": "pcm16_24k_mono", "audio_data": m.audioData,
+            d += ["id": m.id, "session_id": m.sessionId, "audio_format": AudioFormat.pcmFormatName(sampleRate: m.sampleRate),
+                  "audio_data": m.audioData,
                   "chunk_index": m.chunkIndex, "total_chunks": m.totalChunks, "is_final": m.isFinal, "timestamp": m.timestamp,
                   "context": m.context.dictionary()]
         case .textRequest(let m):
@@ -357,6 +378,8 @@ extension WCMessage {
                   "timestamp": m.timestamp]
             if let chunk = m.audioChunk { d["audio_chunk"] = chunk }
             if m.mode != .full { d["mode"] = m.mode.rawValue }
+            if m.spokenOnPhone { d["spoken_on_phone"] = true }
+            if let mouth = m.mouth, !mouth.frames.isEmpty { d["mouth"] = Data(mouth.frames) }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
         case .lookReply(let m):
@@ -379,6 +402,8 @@ extension WCMessage {
             d += ["id": id, "missing_index": missingIndex, "timestamp": timestamp]
         case .talkTimeout(let id, let timestamp), .talkInterrupted(let id, let timestamp):
             d += ["id": id, "timestamp": timestamp]
+        case .talkStart(let id, let sessionId, let timestamp):
+            d += ["id": id, "session_id": sessionId, "timestamp": timestamp]
         case .healthUpdate(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "workout_active": m.workoutActive]
             if let v = m.heartRate { d["heart_rate"] = v }
@@ -394,7 +419,7 @@ extension WCMessage {
         case .quickIdea(let m):
             d += ["id": m.id, "text": m.text, "created_at": m.createdAt.timeIntervalSince1970,
                   "timestamp": m.createdAt.timeIntervalSince1970]
-        case .quickIdeaAck(let id, let timestamp), .deleteAll(let id, let timestamp):
+        case .quickIdeaAck(let id, let timestamp), .deleteAll(let id, let timestamp), .speechEnded(let id, let timestamp):
             d += ["id": id, "timestamp": timestamp]
         case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
             d += approvalsDictionary() ?? [:]
@@ -418,8 +443,16 @@ extension WCMessage {
         case "talk_request":
             guard let session = r.string("session_id"), let audio = d["audio_data"] as? Data, let index = r.int("chunk_index"),
                   let total = r.int("total_chunks"), let final = r.bool("is_final") else { return nil }
+            // No `audio_format`: a Watch from before D-47, which sent 24 kHz. A name this build does not know is refused
+            // (not a talk_request): playing or transcribing it at a guessed rate would be noise (review r3).
+            var rate = AudioFormat.replySampleRate
+            if let name = d["audio_format"] {
+                guard let known = (name as? String).flatMap(AudioFormat.sampleRate(ofFormatName:)) else { return nil }
+                rate = known
+            }
             self = .talkRequest(TalkChunk(id: id, sessionId: session, audioData: audio, chunkIndex: index, totalChunks: total,
-                                          isFinal: final, timestamp: ts, context: WatchContext(d["context"] as? [String: Any] ?? [:])))
+                                          isFinal: final, timestamp: ts, context: WatchContext(d["context"] as? [String: Any] ?? [:]),
+                                          sampleRate: rate))
         case "text_request":
             guard let session = r.string("session_id"), let text = r.string("text") else { return nil }
             self = .textRequest(TextRequest(id: id, sessionId: session, text: text, timestamp: ts,
@@ -434,6 +467,14 @@ extension WCMessage {
                 error: r.string("error") ?? "", timestamp: ts))
             if case .talkReply(var reply) = self, let mode = r.string("mode").flatMap(ReplyMode.init(rawValue:)) {
                 reply.mode = mode
+                self = .talkReply(reply)
+            }
+            if case .talkReply(var reply) = self, r.bool("spoken_on_phone") == true {
+                reply.spokenOnPhone = true
+                self = .talkReply(reply)
+            }
+            if case .talkReply(var reply) = self, let mouth = d["mouth"] as? Data, !mouth.isEmpty {
+                reply.mouth = LipSync(frames: Array(mouth))
                 self = .talkReply(reply)
             }
         case "look_request":
@@ -467,6 +508,8 @@ extension WCMessage {
             self = .talkTimeout(id: id, timestamp: ts)
         case "talk_interrupted":
             self = .talkInterrupted(id: id, timestamp: ts)
+        case "talk_start":
+            self = .talkStart(id: id, sessionId: r.string("session_id") ?? "", timestamp: ts)
         case "health_update":
             self = .healthUpdate(HealthUpdate(id: id, timestamp: ts, heartRate: r.int("heart_rate"), stepsToday: r.int("steps_today"),
                                               workoutActive: r.bool("workout_active") ?? false, workoutType: r.string("workout_type")))
@@ -488,6 +531,9 @@ extension WCMessage {
             self = .quickIdeaAck(id: id, timestamp: ts)
         case "delete_all":
             self = .deleteAll(id: id, timestamp: ts)
+        case "speech_ended":
+            guard !id.isEmpty else { return nil }
+            self = .speechEnded(id: id, timestamp: ts)
         default:
             if let decoded = WCMessage.momentsMessage(type: type, d) {
                 guard let message = decoded else { return nil }
@@ -527,6 +573,7 @@ extension WatchContext {
         if let v = workoutType { d["workout_type"] = v }
         if let v = stepsToday { d["steps_today"] = v }
         if let v = locationCity { d["location_city"] = v }
+        if let v = charging { d["charging"] = v }
         return d
     }
 
@@ -534,7 +581,7 @@ extension WatchContext {
         let r = Reader(d)
         self.init(heartRate: r.int("heart_rate"), workoutActive: r.bool("workout_active") ?? false,
                   workoutType: r.string("workout_type"), stepsToday: r.int("steps_today"),
-                  locationCity: r.string("location_city"), device: r.string("device") ?? "watch")
+                  locationCity: r.string("location_city"), device: r.string("device") ?? "watch", charging: r.bool("charging"))
     }
 }
 

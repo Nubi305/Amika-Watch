@@ -85,6 +85,21 @@ struct TalkMachineTests {
         #expect(m.state == .idle)
     }
 
+    @Test func aRepeatedAudioFinishedDoesNotEndAReplyTwice() {
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.reply(text: "Hi!", hasAudio: true, fallback: false), now: 2)
+        let speaking = m.state
+        m.handle(.audioFinished, now: 3)
+        #expect(TalkMachine.replyEnded(by: .audioFinished, from: speaking))
+        let idle = m.state
+        m.handle(.audioFinished, now: 3)
+        #expect(m.state == .idle)
+        #expect(!TalkMachine.replyEnded(by: .audioFinished, from: idle))
+        #expect(!TalkMachine.replyEnded(by: .stop, from: speaking))
+    }
+
     @Test func listeningStopsAtFifteenSeconds() {
         var m = TalkMachine()
         m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)

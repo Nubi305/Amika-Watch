@@ -116,11 +116,26 @@ enum LiteListener {
         }
     }
 
-    /// 24 kHz mono PCM16 (the Watch's format) -> text, on device only.
-    static func transcribe(_ pcm: Data) async throws -> String {
+    /// Mono PCM16 (the Watch's upload) -> text, on device only. SpeechAnalyzer first (AnalyzerSpeech.swift,
+    /// finalized at the end of the turn, "Amika" as a contextual string); SFSpeechRecognizer when it can't run.
+    /// `sampleRate`: the Watch's upload rate (D-47: 16 kHz; a chunk from an older Watch says 24 kHz).
+    static func transcribe(_ pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async throws -> String {
+        do {
+            let texts = try await AnalyzerSpeech.transcripts(pcm: pcm, sampleRate: sampleRate, timeout: 10)
+            guard let best = texts.first else { throw LiteError.nothingHeard }
+            return best
+        } catch let error as LiteError {
+            throw error
+        } catch {
+            // unavailable, model not installed yet, or failed: the SFSpeechRecognizer path below
+        }
+        return try await transcribeWithSFSpeech(pcm, sampleRate: sampleRate)
+    }
+
+    static func transcribeWithSFSpeech(_ pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async throws -> String {
         guard await authorize(), let recognizer = SFSpeechRecognizer(), recognizer.isAvailable,
               recognizer.supportsOnDeviceRecognition else { throw LiteError.speechUnavailable }
-        guard let buffer = floatBuffer(pcm) else { throw LiteError.nothingHeard }
+        guard let buffer = floatBuffer(pcm, sampleRate: sampleRate) else { throw LiteError.nothingHeard }
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.requiresOnDeviceRecognition = true
         request.shouldReportPartialResults = false
@@ -145,10 +160,10 @@ enum LiteListener {
         }
     }
 
-    private static func floatBuffer(_ pcm: Data) -> AVAudioPCMBuffer? {
+    private static func floatBuffer(_ pcm: Data, sampleRate: Int) -> AVAudioPCMBuffer? {
         let frames = pcm.count / 2
         guard frames > 0,
-              let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(AudioFormat.sampleRate), channels: 1,
+              let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(sampleRate), channels: 1,
                                          interleaved: false),
               let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)),
               let out = buffer.floatChannelData?[0] else { return nil }

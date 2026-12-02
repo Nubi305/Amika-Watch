@@ -50,7 +50,8 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 - Look: "Amika is looking...", Try Again / Cancel after a failed Look, the last description kept for 7 days.
 - Settings on the Watch: Health Context, Gmail, Outlook, voice speed, a volume slider, About.
 - At 5% battery Look and the hourly are text only. A reply that arrives with the app in the background gives a
-  haptic and a notification. The Watch keeps under 5 MB and says "Storage full - clearing old digest".
+  haptic and a notification. The hourly clips, the cached digest, the last Look and her last line together stay
+  under 5 MB on the Watch ("Storage full - clearing old digest"); its other small stores are not counted.
 - The complication shows the approvals waiting in the circular and corner families.
 - Not measured on a device: the swipes, the volume, the background notification, the complication badge.
 

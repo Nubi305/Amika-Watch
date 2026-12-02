@@ -112,11 +112,22 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     case wakeFalse = "wake_false"
     /// A read-only tool question ("What's my PC doing?"): the user marks her answer real or invented.
     case mcpRead = "mcp_read"
+    /// Voice at :00 (docs/VOICE.md): her audio start minus the top of the hour, per hour a Watch route was meant to speak.
+    case voiceAtHour = "voice_at_hour"
+    /// Voice at :00: Companion Mode's battery drain per hour (a Companion Mode battery run).
+    case batteryCompanion = "battery_companion"
     // Speech gate (Silero VAD before a wake snippet leaves the Watch, docs/ALWAYS_LISTENING.md)
     case snippetsPerHourUngated = "snippets_per_hour_ungated"
     case snippetsPerHourGated = "snippets_per_hour_gated"
     case speechGateChunkMs = "speech_gate_chunk_ms"
     case speechGateCpuMs = "speech_gate_cpu_ms"
+    /// Lite Amika (docs/LITE.md): the same snippets checked by SpeechAnalyzer and by SFSpeechRecognizer; each one's
+    /// wakes while the user never says the wake word, i.e. its false wakes.
+    case wakeFalseAnalyzer = "wake_false_analyzer"
+    case wakeFalseSFSpeech = "wake_false_sfspeech"
+    /// Lite Amika's Kokoro voice on the iPhone: one answer's synthesis, which is also her time to first audio (the
+    /// whole answer is made before any of it is sent).
+    case kokoroSynthesisMs = "kokoro_synthesis_ms"
 
     public var title: String {
         switch self {
@@ -143,27 +154,33 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .wakeWordTest: "Wake word: 20 tries"
         case .wakeFalse: "Wake word: false wakes"
         case .mcpRead: "Ask her: What's my PC doing?"
+        case .voiceAtHour: "She spoke at :00"
+        case .batteryCompanion: "Companion Mode battery"
         case .snippetsPerHourUngated: "Wake snippets per hour, no gate"
         case .snippetsPerHourGated: "Wake snippets per hour, speech gate"
         case .speechGateChunkMs: "Speech gate: ms per 32 ms chunk"
         case .speechGateCpuMs: "Speech gate: CPU ms per chunk"
+        case .wakeFalseAnalyzer: "Wake word: false wakes, SpeechAnalyzer"
+        case .wakeFalseSFSpeech: "Wake word: false wakes, SFSpeechRecognizer"
+        case .kokoroSynthesisMs: "Lite voice: Kokoro time to first audio"
         }
     }
 
     /// Where the check is run (where its numbers are taken).
     public var device: LabDevice {
         switch self {
-        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead: .phone
+        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .wakeFalseAnalyzer, .wakeFalseSFSpeech,
+             .kokoroSynthesisMs: .phone
         default: .watch
         }
     }
 
     public var unit: LabUnit {
         switch self {
-        case .speaker, .haptics, .wakeWordTest, .wakeFalse, .mcpRead: .count
+        case .speaker, .haptics, .wakeWordTest, .wakeFalse, .mcpRead, .wakeFalseAnalyzer, .wakeFalseSFSpeech: .count
         case .micLevel: .dbfs
         case .snippetsPerHourUngated, .snippetsPerHourGated: .perHour
-        case .batteryWatch, .batteryPhone: .pctPerHour
+        case .batteryWatch, .batteryPhone, .batteryCompanion: .pctPerHour
         case .batteryWatchExtra4h, .batteryPhoneExtra4h, .batteryWatch8h: .pct
         default: .ms
         }
@@ -187,10 +204,18 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
             "Start a battery run on the iPhone with a label. It samples every 10 minutes while the Lab is open."
         case .wakeWordTest: "Say the wake word when asked, 20 times. Each try waits 5 s for her to wake."
         case .wakeFalse: "Tap She woke by mistake whenever she wakes without the wake word."
+        case .wakeFalseAnalyzer, .wakeFalseSFSpeech:
+            "Turn on Always Listening on the iPhone, tap Start comparing and don't say the wake word for an hour (TV or talk nearby is fine). Every snippet is checked by both engines; each wake counts as false."
         case .mcpRead:
             "Ask her \"What's my PC doing?\" (a read-only tool question). Read her answer, then mark it Real if it matches your PC, Invented if not."
+        case .voiceAtHour:
+            "Turn on Companion Mode (or the smart alarm) and wear the Watch. Each hour she speaks, the delay from :00 to her voice is recorded."
+        case .batteryCompanion:
+            "Start a battery run of kind Companion Mode with Companion Mode running. The Watch samples its battery every 10 minutes."
         case .snippetsPerHourUngated, .snippetsPerHourGated:
             "Turn on Always Listening on the Watch and leave it in a normal room (fan, music, TV) for an hour or more. Both rates come from the same listening: every snippet the energy VAD cut, and those the speech gate let through. Tap Save."
+        case .kokoroSynthesisMs:
+            "Download her voice (Settings > Lite Amika), turn the PC off, and talk to her from the Watch 5 times. Each lite answer's Kokoro synthesis on the iPhone is timed."
         case .speechGateChunkMs, .speechGateCpuMs:
             "Timed on the Watch while Always Listening runs: each 32 ms chunk the speech gate checks, wall clock and the app's CPU time. Tap Save."
         }
@@ -216,7 +241,7 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     /// fetch with no answer). With every try lost the check fails rather than reading "not measured".
     public var failsWhenAllLost: Bool {
         switch self {
-        case .wcRoundTrip, .lookEndToEnd, .digestFetch: true
+        case .wcRoundTrip, .lookEndToEnd, .digestFetch, .voiceAtHour: true
         default: false
         }
     }
@@ -224,6 +249,9 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     /// The Talk legs that subtract two devices' clocks. Within the clock offset's error (RTT/2) a short leg can
     /// come out negative; it is kept as measured, not clamped, and the Bridge accepts signed values for these.
     public var crossesClocks: Bool { self == .talkWatchToPhone || self == .talkPhoneToWatch }
+
+    /// Timings that may be negative: the cross-clock Talk legs, and her voice starting just before :00.
+    public var allowsNegativeMs: Bool { crossesClocks || self == .voiceAtHour }
 
     /// The checks a device's Lab screen runs itself.
     public static func runOn(_ device: LabDevice) -> [LabCheck] { allCases.filter { $0.device == device } }
@@ -375,6 +403,9 @@ public struct LabResult: Codable, Sendable, Equatable, Identifiable {
         case .perHour: return "\(Self.fixed(value, 1)) per hour · n=\(samples)" + (label.map { " · \($0)" } ?? "")
         case .count:
             if check == .wakeFalse { return "\(Int(value ?? 0)) false wakes" }
+            if check == .wakeFalseAnalyzer || check == .wakeFalseSFSpeech {
+                return "\(Int(value ?? 0)) false wakes in \(samples) snippets"
+            }
             return "\(Int(value ?? 0)) of \(samples)"
         }
     }
@@ -597,7 +628,7 @@ public enum LabAudioLevel {
 
     /// The test tone for the speaker check: 440 Hz with 10 ms fades, 24 kHz mono PCM16 (the format of her voice).
     public static func tone(hz: Double = 440, seconds: Double = 0.6, volume: Double = 0.4) -> Data {
-        let rate = Double(AudioFormat.sampleRate)
+        let rate = Double(AudioFormat.replySampleRate)
         let count = Int(rate * seconds)
         let fade = max(1, Int(rate * 0.01))
         var data = Data(capacity: count * 2)
@@ -650,12 +681,15 @@ public enum BatteryRunKind: String, Codable, Sendable, CaseIterable {
     case amikaIdle = "amika_idle"
     /// Anything else the user wants to compare, named by its label ("Always Listening on").
     case custom
+    /// Voice at :00 (docs/VOICE.md): Companion Mode running (a workout session keeps the app awake).
+    case companionMode = "companion_mode"
 
     public var title: String {
         switch self {
         case .baseline: "Baseline (no Amika)"
         case .amikaIdle: "Amika idle (on face, no Talk)"
         case .custom: "Custom"
+        case .companionMode: "Companion Mode on"
         }
     }
 }
@@ -981,5 +1015,42 @@ public struct DiagnosticsStored: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case ok, stored
         case runId = "run_id"
+    }
+}
+
+// MARK: - wake engines compared (Lite Amika, docs/LITE.md)
+
+/// Counts, per speech engine, the wakes on snippets the user marked as a no-wake-word run. Only counts: never text.
+public struct WakeEngineTally: Codable, Sendable, Equatable {
+    public private(set) var running = false
+    public private(set) var snippets = 0
+    public private(set) var analyzerWakes = 0
+    public private(set) var sfSpeechWakes = 0
+    /// Snippets where SpeechAnalyzer could not run (not available, model not installed): not counted for it.
+    public private(set) var analyzerMissing = 0
+    public private(set) var sfSpeechMissing = 0
+
+    public init() {}
+
+    public mutating func start() { self = WakeEngineTally(); running = true }
+    public mutating func stop() { running = false }
+
+    /// One snippet: whether each engine would have woken (nil: that engine gave no answer).
+    public mutating func record(analyzer: Bool?, sfSpeech: Bool?) {
+        guard running else { return }
+        snippets += 1
+        if let analyzer { if analyzer { analyzerWakes += 1 } } else { analyzerMissing += 1 }
+        if let sfSpeech { if sfSpeech { sfSpeechWakes += 1 } } else { sfSpeechMissing += 1 }
+    }
+
+    /// The two Lab rows. An engine that answered no snippet is "not measured".
+    public func results(at now: TimeInterval) -> [LabResult] {
+        [row(.wakeFalseAnalyzer, wakes: analyzerWakes, answered: snippets - analyzerMissing, at: now),
+         row(.wakeFalseSFSpeech, wakes: sfSpeechWakes, answered: snippets - sfSpeechMissing, at: now)]
+    }
+
+    private func row(_ check: LabCheck, wakes: Int, answered: Int, at now: TimeInterval) -> LabResult {
+        guard answered > 0 else { return LabResult(check: check, status: .notMeasured, samples: 0, measuredAt: now) }
+        return LabResult(check: check, status: .info, samples: answered, value: Double(wakes), measuredAt: now)
     }
 }

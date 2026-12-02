@@ -262,6 +262,9 @@ struct ThreadActions: View {
     @Bindable var model: WatchViewModel
     let item: DigestItem
     @Environment(\.dismiss) private var dismiss
+    /// Mark Done was tapped here: only then does the thread leaving the digest close this screen (a digest push
+    /// that drops the thread must not close it under a reply being written).
+    @State private var markingDone = false
 
     var body: some View {
         VStack(spacing: AmikaSpacing.s) {
@@ -280,6 +283,7 @@ struct ThreadActions: View {
                 }
             }
             AmikaButton(ThreadActionKind.markDone.title, systemImage: ThreadActionKind.markDone.symbol, kind: .secondary) {
+                markingDone = true
                 model.threadAction(.markDone, on: item)
             }
             .accessibilityIdentifier("markDoneButton")
@@ -290,7 +294,7 @@ struct ThreadActions: View {
         }
         // Marked done: the thread left the digest, so this screen closes.
         .onChange(of: model.hasThread(item.id)) { _, present in
-            if !present { dismiss() }
+            if !present && markingDone { dismiss() }
         }
     }
 }
