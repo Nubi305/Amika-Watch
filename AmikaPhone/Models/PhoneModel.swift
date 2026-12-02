@@ -478,6 +478,8 @@ final class PhoneModel {
     let streaming = StreamingRelay()
     /// Watch turns whose request said `streams`: answered through POST /talk/stream or /audio/stream.
     @ObservationIgnored var streamingIds: Set<String> = []
+    /// A turn typed or spoken on the iPhone is under way (recording included): what is typed meanwhile is queued.
+    @ObservationIgnored var phoneTurnActive = false
 }
 
 // MARK: - Lite Amika (docs/LITE.md)
@@ -797,6 +799,8 @@ extension PhoneModel {
             }
             connectivity.send(.talkReply(chunk))
         })
+        // Messages typed on the iPhone while the Watch's turn ran are sent now, oldest first.
+        defer { if !phoneTurnActive, streaming.queue.count > 0 { Task { await phoneTurns(text: nil, pcm: nil) } } }
         if diverted, let look {
             chat.append(ChatLine(fromAmika: false, text: relay.transcript, at: Date()))
             _ = try? await bridge.stopTalk(sessionId: sessionId)
@@ -830,11 +834,12 @@ extension PhoneModel {
     /// The composer's Send. While she is busy the message waits in the queue (the status bar counts it).
     func sendTyped() {
         guard let text = ChatQueue.clean(streaming.input) else { return }
-        if streaming.isBusy {
+        if streaming.isBusy || phoneTurnActive {
             if streaming.enqueue(text) { streaming.input = "" }
             return
         }
         streaming.input = ""
+        phoneTurnActive = true  // set before the Task starts, so a second Send right behind it queues
         Task { await phoneTurns(text: text, pcm: nil) }
     }
 
@@ -844,11 +849,12 @@ extension PhoneModel {
             streaming.cancelRecording()
             return
         }
-        guard !streaming.isBusy else { return }
+        guard !streaming.isBusy, !phoneTurnActive else { return }
+        phoneTurnActive = true
         Task {
-            guard var pcm = await streaming.record() else { return }
-            await phoneTurns(text: nil, pcm: pcm)
-            pcm.resetBytes(in: 0..<pcm.count)
+            let recorded = await streaming.record()
+            await phoneTurns(text: nil, pcm: recorded)  // nothing recorded: still sends what was typed meanwhile
+            if var pcm = recorded { pcm.resetBytes(in: 0..<pcm.count) }
         }
     }
 
@@ -868,13 +874,17 @@ extension PhoneModel {
 
     /// One turn typed or spoken on the iPhone, then every message that was queued meanwhile, oldest first.
     private func phoneTurns(text: String?, pcm: Data?) async {
-        await phoneTurn(text: text, pcm: pcm)
+        phoneTurnActive = true
+        defer { phoneTurnActive = false }
+        if text != nil || pcm != nil { await phoneTurn(text: text, pcm: pcm) }
         while let next = streaming.takeNext() {
             await phoneTurn(text: next.text, pcm: nil)
         }
     }
 
     private func phoneTurn(text: String?, pcm: Data?) async {
+        // One streamed turn at a time: a Watch turn that started meanwhile (during the recording) finishes first.
+        while streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }
         let id = UUID().uuidString, sessionId = "phone-\(id)"
         if let text { chat.append(ChatLine(fromAmika: false, text: text, at: Date())) }
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
@@ -923,10 +933,10 @@ extension PhoneModel {
             let task = Task {
                 let steps: [(Double, StreamEvent)] = [
                     (0.0, .status(StreamStatus(phase: "thinking"))),
-                    (4.0, .status(StreamStatus(phase: "tool", detail: "Checking your messages"))),
-                    (4.0, .text("Hi! ")),
-                    (3.0, .text("You have nothing waiting.")),
-                    (3.0, .done(StreamDone(text: "Hi! You have nothing waiting.", avatarState: "happy"))),
+                    (8.0, .status(StreamStatus(phase: "tool", detail: "Checking your messages"))),
+                    (6.0, .text("Hi! ")),
+                    (5.0, .text("You have nothing waiting.")),
+                    (5.0, .done(StreamDone(text: "Hi! You have nothing waiting.", avatarState: "happy"))),
                 ]
                 for (delay, event) in steps {
                     try? await Task.sleep(for: .seconds(delay))

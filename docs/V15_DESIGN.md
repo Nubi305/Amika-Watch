@@ -74,7 +74,58 @@ false), `sentence` audio → audio chunks in order, `done` → `text_is_final` t
 - iPhone Chat: input field, Talk button (answered on the iPhone, her voice sentence by sentence), status bar
   (thinking / tool line / speaking / N queued) with Stop, up to 5 typed messages queued while she is busy (Send Now
   stops her turn, Cancel removes one), "Call interrupted Amika" with Resume on an audio interruption.
-- Not built yet: `WS /live`, Smart Turn, the Watch playback of a streamed reply.
+- Not built yet: the Watch playback of a streamed reply, and the app side of `WS /live` (1b is the Bridge only).
+- Stop on the iPhone: after Stop nothing more of that reply is shown or sent; the Bridge's own end of the turn is
+  awaited for 2 seconds (it carries what he had heard), then the turn is closed on the iPhone
+  (`StreamRelay.stoppedHere`), also for the Watch. A stream that goes silent after a failed stop call ends only when
+  the connection does.
+- Messages typed on the iPhone while a Watch turn streams are sent when that turn ends, oldest first.
+
+### 1b. Live voice as built (Bridge side only: `bridge/live_dialog.py`, `bridge/smart_turn.py`)
+
+`WS /live` (header `X-API-Key`, optional `?session_id=`) relays one live conversation to OpenAmika's `/ws/dialog`.
+Tested against a stand-in for `/ws/dialog` written from its source; never run against a real OpenAmika, and no app
+uses it yet.
+
+Client to Bridge:
+
+| Frame | Meaning |
+|---|---|
+| binary | his microphone, 24 kHz mono 16-bit PCM, any piece size up to 64 KB (the Bridge makes it 16 kHz) |
+| `{"type":"playing","turn_id","index"}` / `finished` | a sentence of hers started / ended on the speaker (OpenAmika uses it to know where she was cut off) |
+| `{"type":"end_turn"}` | "I have finished": OpenAmika commits what it heard |
+| `{"type":"stop"}` | Stop her: answered with `stop_audio` and `done` (`interrupted: true`); the rest of that turn's voice is dropped |
+| `{"type":"text","text"}` | a typed line inside the live conversation |
+| `{"type":"ping"}` | keeps the session open (30 s without any frame ends it) |
+| `{"type":"bye"}` | end the session |
+
+Bridge to client: `ready {sample_rate: 24000, format, voice, smart_turn, idle_s}`, `speech_start`, `partial {text}`,
+`cancel`, `transcript {text, turn_id}`, `status {phase: thinking|speaking, turn_id}`,
+`sentence {turn_id, index, text, emotion, avatar_state, sample_rate, duration_ms, pause_after_ms, audio_base64}`
+(24 kHz PCM; empty when her voice could not be made or is not WAV), `sentence_failed {turn_id, index}`,
+`stop_audio`, `done {turn_id, interrupted}`, `end_of_turn {probability}`, `still_talking`,
+`error {error, message, owner?}` followed by close 1008. `error` values: `live_busy` (`owner`: `desktop` her
+desktop window, `browser` a tab on the PC, `phone` another /live client, `maintenance`), `openamika_down`, `idle`,
+`brain_error` (the session stays open), `live_failed`.
+
+Rules:
+- One /live client at a time. OpenAmika's socket is closed the moment the client leaves, says `bye`, goes silent
+  for 30 s or errors, so her seat on the PC is free again.
+- Her brain's events (`ai_surface_*`, `ai_deep_*`, receipts, timelines) are never passed on: they can carry her
+  reasoning. Her words reach the client only as the sentences she speaks.
+- Smart Turn v3.2 (optional: `pip install -r requirements-smartturn.txt`, `python -m bridge.smart_turn`; the model
+  file is checked against a pinned SHA-256 and is not in git): at each `partial` (a short pause) the model hears the
+  last 8 s; above the threshold (0.5) the Bridge sends OpenAmika `{"type":"stop"}` and the client `end_of_turn`. An
+  answer that arrives after he spoke again is dropped. When he speaks again within 4 s of such a stop and before her
+  voice, the stop was wrong: the client gets `still_talking`, the threshold rises by 0.1 (to 0.9 at most) for the
+  session, and OpenAmika joins the new speech to the same turn (its `continuation`). A model error switches Smart
+  Turn off for the session. Without the model, OpenAmika's own pause rule ends his turn.
+- Measured in the sandbox only (4-core cloud CPU, the real model): 43-70 ms per answer. Not measured: the user's PC,
+  how often it stops him too early in real speech, anything end to end.
+- Changes worth offering OpenAmika: a client message that stops her (today only her brain can; the Bridge tells
+  OpenAmika the dropped sentences were played, so her history holds the whole reply although he heard part of it);
+  a `kind` on the busy refusal for a browser tab (the Bridge matches the English sentence); a choice of audio format
+  per client (the relay needs WAV, the server-wide default).
 
 ## 2. Approvals (#3, #27, #29)
 

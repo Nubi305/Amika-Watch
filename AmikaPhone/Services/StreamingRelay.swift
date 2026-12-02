@@ -121,6 +121,9 @@ final class StreamingRelay {
     @ObservationIgnored private let capture = PhoneWakeCapture()
     @ObservationIgnored private var current: (id: String, sessionId: String)?
     @ObservationIgnored private var stopped = false
+    /// After Stop the Bridge ends the stream itself; if it has not by then, the turn is closed here.
+    @ObservationIgnored private var stopDeadline = Date.distantFuture
+    static let stopGrace: TimeInterval = 2
     @ObservationIgnored private var recordingDone: CheckedContinuation<Data?, Never>?
     @ObservationIgnored private var observer: NSObjectProtocol?
 
@@ -156,11 +159,21 @@ final class StreamingRelay {
         var diverted = false
         do {
             for try await event in events {
+                if stopped {
+                    // Stopped: nothing more of this reply is shown or sent. Only the Bridge's end of the turn counts
+                    // (it carries what he had heard); if that does not come in time the turn is closed below.
+                    if Date() > stopDeadline { break }
+                    switch event {
+                    case .done, .error: break
+                    default: continue
+                    }
+                }
+                let chunks = relay.consume(event, now: Date().timeIntervalSince1970)  // a transcript is kept first
                 if case .transcript(let heard) = event, divert?(heard) == true {
                     diverted = true
                     break
                 }
-                for chunk in relay.consume(event, now: Date().timeIntervalSince1970) { toWatch(chunk) }
+                for chunk in chunks { toWatch(chunk) }
                 if speakHere, !stopped, case .sentence(let sentence) = event, let audio = sentence.audio { voice.enqueue(audio) }
                 status.phase = relay.phase
                 if case .text = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }
@@ -170,7 +183,9 @@ final class StreamingRelay {
             // A broken stream: StreamRelay.streamBroke below closes the turn for the Watch.
         }
         if !diverted {
-            for chunk in relay.streamBroke(now: Date().timeIntervalSince1970) { toWatch(chunk) }
+            let now = Date().timeIntervalSince1970
+            let closing = stopped ? relay.stoppedHere(now: now) : relay.streamBroke(now: now)
+            for chunk in closing { toWatch(chunk) }
         }
         if speakHere, voice.isSpeaking, !stopped {
             status.phase = .speaking
@@ -185,6 +200,7 @@ final class StreamingRelay {
     /// Stop: her voice here ends now. The caller also tells the Bridge (POST /talk/stop), which ends the stream.
     func markStopped() {
         stopped = true
+        stopDeadline = Date().addingTimeInterval(Self.stopGrace)
         voice.stop()
         interruption.dismiss()
     }
@@ -246,6 +262,7 @@ final class StreamingRelay {
     func cancelRecording() {
         guard recording else { return }
         recorded(nil)
+        note = nil  // he cancelled it himself: no "didn't hear you"
     }
 
     private func recorded(_ data: Data?) {

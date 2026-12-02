@@ -26,6 +26,25 @@ struct StreamRelayTests {
         return (text, audio, playback.isFinished, finals)
     }
 
+    @Test("Stop with no word from the Bridge: the turn is closed here, also when nothing had gone out")
+    func stoppedHere() {
+        var relay = StreamRelay(id: "t1", sessionId: "s1")
+        _ = relay.consume(.text("Hello "), now: 100)
+        _ = relay.consume(.sentence(StreamSentence(index: 0, text: "Hello", audioBase64: pcm(20_000))), now: 100)
+        let closing = relay.stoppedHere(now: 101)
+        #expect(closing.count == 1)
+        #expect(closing[0].textIsFinal && closing[0].audioIsFinal && closing[0].error == "interrupted")
+        #expect(closing[0].audioChunk == nil)  // the held rest of her voice is dropped, not played
+        #expect(relay.outcome == .interrupted(StreamDone(text: "Hello ", avatarState: "talking", error: "interrupted")))
+        let again = relay.stoppedHere(now: 102)
+        #expect(again.isEmpty)
+
+        var early = StreamRelay(id: "t2", sessionId: "s1")
+        let only = early.stoppedHere(now: 100)
+        #expect(only.count == 1 && only[0].textIsFinal && only[0].error == "interrupted")
+        #expect(early.hasSentAnything)  // so the caller does not answer the old way after a Stop
+    }
+
     @Test("Her words go out at once, her voice sentence by sentence, and the last chunk closes text and audio")
     func streamsATurn() {
         var relay = StreamRelay(id: "t1", sessionId: "s1")

@@ -137,6 +137,17 @@ public struct StreamRelay: Sendable {
         return breakOff(now: now)
     }
 
+    /// He pressed Stop and the Bridge's own end of the turn never came (the stop call failed, the stream hangs): the
+    /// turn is closed here. The rest of her voice is dropped and the Watch gets the end of the turn, also when
+    /// nothing had gone out yet (he must not get the whole reply the old way after stopping it).
+    public mutating func stoppedHere(now: TimeInterval) -> [TalkReplyChunk] {
+        guard isRunning else { return [] }
+        held = nil
+        outcome = .interrupted(StreamDone(text: text, avatarState: avatarState, error: "interrupted"))
+        sentSomething = true
+        return [last(fallback: false, error: "interrupted", now: now)]
+    }
+
     private mutating func breakOff(now: TimeInterval) -> [TalkReplyChunk] {
         outcome = .brokeOff
         phase = .idle

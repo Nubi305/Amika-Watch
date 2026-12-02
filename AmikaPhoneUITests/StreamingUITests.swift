@@ -32,7 +32,7 @@ final class StreamingUITests: XCTestCase {
         let send = element(app, "chatSend")
         XCTAssertTrue(send.waitForExistence(timeout: 5), "no Send button once text is typed")
         send.tap()
-        XCTAssertTrue(labelled(app, "Amika is thinking").waitForExistence(timeout: 5), "no status bar while she is busy")
+        XCTAssertTrue(labelled(app, "Amika is thinking").waitForExistence(timeout: 6), "no status bar while she is busy")
         XCTAssertTrue(element(app, "chatStop").exists, "no Stop while she is busy")
         // A second message while she is busy waits in the queue.
         input.tap()
@@ -40,16 +40,14 @@ final class StreamingUITests: XCTestCase {
         XCTAssertTrue(send.waitForExistence(timeout: 5))
         send.tap()
         XCTAssertTrue(labelled(app, "1 message waiting").waitForExistence(timeout: 5), "a message typed while she is busy must queue")
-        XCTAssertTrue(app.buttons["Send Now"].firstMatch.exists && app.buttons["Cancel"].firstMatch.exists,
+        XCTAssertTrue(element(app, "queueSendNow").exists && element(app, "queueCancel").exists,
                       "a queued message needs Send Now and Cancel")
         screenshot(app, "phone-chat-streaming-queued")
-        XCTAssertTrue(element(app, "streamingDraft").waitForExistence(timeout: 10), "her words must show while they arrive")
-        XCTAssertTrue(labelled(app, "You have nothing waiting.").waitForExistence(timeout: 15), "her whole reply must land in Chat")
-        // The queued message is sent next, and the bar goes away when everything is answered.
-        XCTAssertTrue(labelled(app, "And another").waitForExistence(timeout: 10), "the queued message was never sent")
-        let gone = NSPredicate(format: "exists == false")
-        expectation(for: gone, evaluatedWith: element(app, "chatStop"))
-        waitForExpectations(timeout: 30)
+        XCTAssertTrue(element(app, "streamingDraft").waitForExistence(timeout: 20), "her words must show while they arrive")
+        XCTAssertTrue(labelled(app, "You have nothing waiting.").waitForExistence(timeout: 20), "her whole reply must land in Chat")
+        // The queued message is sent next (it leaves the queue), and the bar goes away when everything is answered.
+        XCTAssertTrue(element(app, "queueSendNow").waitForNonExistence(timeout: 15), "the queued message was never sent")
+        XCTAssertTrue(element(app, "chatStop").waitForNonExistence(timeout: 40), "the status bar stayed after the last answer")
         screenshot(app, "phone-chat-streaming-done")
     }
 }

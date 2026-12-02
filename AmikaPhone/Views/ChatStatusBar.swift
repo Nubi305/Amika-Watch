@@ -69,9 +69,11 @@ struct ChatComposer: View {
                     Button("Send Now") { model.sendQueuedNow(item.id) }
                         .buttonStyle(.bordered)
                         .accessibilityLabel("Send now: \(item.text)")
+                        .accessibilityIdentifier("queueSendNow")
                     Button("Cancel", role: .destructive) { streaming.cancelQueued(item.id) }
                         .buttonStyle(.bordered)
                         .accessibilityLabel("Cancel: \(item.text)")
+                        .accessibilityIdentifier("queueCancel")
                 }
             }
             if streaming.status.isVisible {
