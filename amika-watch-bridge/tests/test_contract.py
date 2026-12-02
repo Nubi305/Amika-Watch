@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from bridge.openamika import OpenAmikaDown
-from bridge.schemas import LookRequest, ReplyRequest, TalkRequest
+from bridge.schemas import AudioRequest, LookRequest, ReplyRequest, TalkRequest
 
 FIXTURES = Path(__file__).resolve().parents[2] / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "bridge"
 UPDATE = os.environ.get("UPDATE_FIXTURES") == "1"
@@ -38,6 +38,12 @@ REQUESTS = {
                     "heart_rate": 92, "workout_active": True, "workout_type": "Running", "steps_today": 6500,
                     "location_city": "Miami", "last_look_description": "Kitchen, coffee mug",
                     "digest_summary": "2 need you", "quiet_hours": False}}),
+    "audio_request.json": (AudioRequest, {
+        "session_id": "6F1C2D3E-0000-4000-8000-000000000001", "audio_format": "pcm16_24k_mono",
+        "audio_base64": base64.b64encode(b"\x01\x00" * 24_000).decode(),
+        "context": {"time": "2026-12-01T15:00:00-05:00", "timezone": "America/New_York", "device": "watch",
+                    "heart_rate": None, "workout_active": False, "workout_type": None, "steps_today": None,
+                    "location_city": None, "last_look_description": None, "digest_summary": None, "quiet_hours": False}}),
     "reply_request.json": (ReplyRequest, {"thread_id": "mock-g-1", "source": "gmail", "text": "Yes, 7 works.", "confirmed": True}),
     "look_request.json": (LookRequest, {"user_id": "main", "photo_base64": JPEG_B64, "source": "watch_button"}),
 }
@@ -81,6 +87,7 @@ def test_response_fixtures_match_the_bridge(client, auth, make_client):
     check("look_response.json", client.post("/look", json={"photo_base64": JPEG_B64}, headers=auth).json())
     check("reply_response.json", client.post("/reply", json=REQUESTS["reply_request.json"][1], headers=auth).json())
     check("error_unauthorized.json", client.get("/hourly-digest").json())
+    check("audio_response.json", normalize("audio", client.post("/audio", json=REQUESTS["audio_request.json"][1], headers=auth).json()))
 
 
 @pytest.mark.parametrize("name", sorted(REQUESTS))

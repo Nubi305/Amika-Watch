@@ -14,6 +14,7 @@ from .schemas import TalkContext, TalkResponse
 
 FALLBACK_TEXT = "Amika is sleeping, Bridge is up but brain is down"  # spec 8.3
 THINKING_TEXT = "Amika is thinking..."  # spec 4.6, after 10 s
+DID_NOT_HEAR = "I didn't catch that - try again"  # spec 16.10
 MEDICAL_NOTE = "You are not a medical professional. If he is worried about his health, encourage him to seek medical help."
 
 
@@ -29,6 +30,10 @@ class OpenAmikaClient(Protocol):
         ...
 
     async def talk(self, text: str, context_line: str, session_id: str) -> TalkResponse:
+        ...
+
+    async def transcribe(self, pcm: bytearray) -> str:
+        """Speech to text for 24 kHz mono 16-bit PCM. "" when nothing was heard."""
         ...
 
 
@@ -74,3 +79,7 @@ class MockOpenAmika:
         heard = clean_untrusted(text, 80)
         audio = base64.b64encode(tone_pcm16()).decode()
         return TalkResponse(text=f"Hi, it's Amika (mock Bridge). I heard: {heard}", audio_base64=audio, avatar_state="talking")
+
+    async def transcribe(self, pcm: bytearray) -> str:
+        seconds = len(pcm) / 48_000
+        return f"(mock transcript of {seconds:.1f} s of audio)" if seconds >= 0.3 else ""

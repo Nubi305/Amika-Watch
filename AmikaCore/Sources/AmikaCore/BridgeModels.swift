@@ -119,6 +119,43 @@ public struct TalkResponse: Codable, Sendable, Equatable {
     public var audio: Data? { audioBase64.flatMap { Data(base64Encoded: $0) } }
 }
 
+/// One whole utterance from the Watch, reassembled by the iPhone (spec 5.2 POST /audio).
+public struct AudioRequest: Codable, Sendable, Equatable {
+    public var sessionId: String
+    public var audioBase64: String
+    public var audioFormat: String
+    public var context: TalkContext
+
+    enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id", audioBase64 = "audio_base64", audioFormat = "audio_format", context
+    }
+
+    public init(sessionId: String, pcm: Data, context: TalkContext) {
+        self.sessionId = sessionId
+        self.audioBase64 = pcm.base64EncodedString()
+        self.audioFormat = "pcm16_24k_mono"
+        self.context = context
+    }
+}
+
+/// Her reply to an utterance, plus what the Bridge heard.
+public struct AudioResponse: Decodable, Sendable, Equatable {
+    public var reply: TalkResponse
+    public var transcript: String
+
+    enum CodingKeys: String, CodingKey { case transcript }
+
+    public init(reply: TalkResponse, transcript: String) {
+        self.reply = reply
+        self.transcript = transcript
+    }
+
+    public init(from decoder: Decoder) throws {
+        reply = try TalkResponse(from: decoder)
+        transcript = try decoder.container(keyedBy: CodingKeys.self).decodeIfPresent(String.self, forKey: .transcript) ?? ""
+    }
+}
+
 public struct DigestItem: Codable, Sendable, Equatable, Identifiable {
     public var id: String
     public var senderName: String

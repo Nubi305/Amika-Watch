@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import binascii
 import logging
 import time
 from datetime import datetime
@@ -17,11 +19,14 @@ from . import __version__
 from .auth import AuthFailure, AuthGuard
 from .config import Settings
 from .logging_setup import hash_ip, log_event, setup_logging
-from .openamika import FALLBACK_TEXT, THINKING_TEXT, MockOpenAmika, OpenAmikaClient, OpenAmikaDown, build_context_line
-from .schemas import (DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
+from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, MockOpenAmika, OpenAmikaClient, OpenAmikaDown, build_context_line
+from .schemas import (AudioRequest, AudioResponse, DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
                       TalkRequest, TalkResponse)
 from .triage import MockInbox, build_digest
 from .vision import COULD_NOT_SEE, DARK_THRESHOLD, TOO_DARK, Describer, PhotoError, make_describer, photo_in_memory, prepare, wipe
+
+
+MAX_AUDIO_BYTES = 15 * 48_000 + 48_000  # 15 s cap (spec 4.6) plus 1 s of slack
 
 
 def create_app(
@@ -92,6 +97,34 @@ def create_app(
             reply, kind = TalkResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down"), "down"
         log_event(logger, "talk fallback", logging.WARNING, event="talk_fallback", session_id=body.session_id, error_kind=kind)
         return JSONResponse({**reply.model_dump(), "fallbackText": reply.text}, status_code=503)
+
+    @app.post("/audio", response_model=AudioResponse, dependencies=authed)
+    async def audio(body: AudioRequest):
+        """Spec 5.2: the Watch's utterance -> speech to text -> her reply. The PCM stays in RAM and is wiped."""
+        try:
+            pcm = bytearray(base64.b64decode(body.audio_base64, validate=True))
+        except (binascii.Error, ValueError):
+            return JSONResponse({"error": "audio_not_base64"}, status_code=400)
+        try:
+            if not pcm or len(pcm) % 2:
+                return JSONResponse({"error": "audio_not_pcm16"}, status_code=400)
+            if len(pcm) > MAX_AUDIO_BYTES:
+                return JSONResponse({"error": "audio_too_long"}, status_code=413)
+            try:
+                transcript = await asyncio.wait_for(openamika.transcribe(pcm), settings.talk_timeout_s)
+            except (OpenAmikaDown, asyncio.TimeoutError):
+                reply = AudioResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down")
+                log_event(logger, "audio fallback", logging.WARNING, event="talk_fallback", session_id=body.session_id, error_kind="stt")
+                return JSONResponse({**reply.model_dump(), "fallbackText": reply.text}, status_code=503)
+        finally:
+            pcm[:] = bytes(len(pcm))
+            pcm.clear()
+        if not transcript.strip():
+            return AudioResponse(text=DID_NOT_HEAR, avatar_state="idle", fallback=True, error="stt_empty")
+        result = await talk(TalkRequest(session_id=body.session_id, text=transcript, context=body.context))
+        if isinstance(result, JSONResponse):  # the brain-down / timeout fallback, already a 503
+            return result
+        return AudioResponse(**result.model_dump(), transcript=transcript)
 
     @app.get("/hourly-digest", response_model=DigestResponse, dependencies=authed)
     async def hourly_digest(request: Request, device: Literal["watch", "phone"] = Query("watch"), force_refresh: bool = False):

@@ -101,6 +101,13 @@ public final class BridgeClient: Sendable {
         return try Self.decode(TalkResponse.self, response.body)
     }
 
+    /// The Watch's spoken turn: speech to text, then her reply. A 503 still carries her fallback line.
+    public func audio(_ request: AudioRequest) async throws -> AudioResponse {
+        let response = try await send("POST", "audio", body: try Self.encode(request))
+        try Self.check(response, allow: [200, 503])
+        return try Self.decode(AudioResponse.self, response.body)
+    }
+
     public func digest(device: BridgeDevice, etag: String? = nil, forceRefresh: Bool = false) async throws -> DigestFetch {
         var path = "hourly-digest?device=\(device.rawValue)"
         if forceRefresh { path += "&force_refresh=true" }

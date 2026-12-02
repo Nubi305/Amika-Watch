@@ -44,6 +44,21 @@ class TalkResponse(BaseModel):
     error: str = ""
 
 
+MAX_AUDIO_B64 = 1_100_000  # 15 s = 720,000 bytes = 960,000 base64 chars; the app gives a clear 413 above 16 s
+
+
+class AudioRequest(BaseModel):
+    """One whole utterance from the Watch, reassembled by the iPhone (spec 5.2 POST /audio, 22.3)."""
+    session_id: str = Field(min_length=1, max_length=128)
+    audio_base64: str = Field(min_length=1, max_length=MAX_AUDIO_B64)
+    audio_format: Literal["pcm16_24k_mono"] = "pcm16_24k_mono"
+    context: TalkContext
+
+
+class AudioResponse(TalkResponse):
+    transcript: str = ""
+
+
 class DigestItem(BaseModel):
     id: str
     sender_name: str

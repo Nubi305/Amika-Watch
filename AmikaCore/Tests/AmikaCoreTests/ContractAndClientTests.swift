@@ -48,6 +48,25 @@ struct ContractTests {
         #expect(reply.success && reply.error.isEmpty)
     }
 
+    @Test func decodesAudioReply() throws {
+        let reply = try JSONDecoder().decode(AudioResponse.self, from: try fixture("audio_response.json"))
+        #expect(reply.transcript == "(mock transcript of 1.0 s of audio)" && reply.reply.text.contains("mock transcript"))
+        #expect(!reply.reply.fallback && (reply.reply.audio?.count ?? 0) > 0)
+    }
+
+    @Test func audioRequestMatchesTheBridge() throws {
+        let data = try fixture("audio_request.json")
+        let decoded = try JSONDecoder().decode(AudioRequest.self, from: data)
+        let rebuilt = AudioRequest(sessionId: decoded.sessionId, pcm: Data(base64Encoded: decoded.audioBase64)!, context: decoded.context)
+        let mine = try jsonObject(try JSONEncoder().encode(rebuilt)).mutableCopy() as! NSMutableDictionary
+        let theirs = try jsonObject(data).mutableCopy() as! NSMutableDictionary
+        // The Bridge's example spells out null context fields; Swift leaves nil fields out. Same meaning to pydantic.
+        let theirContext = (theirs["context"] as! NSDictionary).mutableCopy() as! NSMutableDictionary
+        for (key, value) in theirContext where value is NSNull { theirContext.removeObject(forKey: key) }
+        theirs["context"] = theirContext
+        #expect(mine == theirs)
+    }
+
     @Test(arguments: ["talk_request.json", "reply_request.json", "look_request.json"])
     func requestsEncodeExactlyAsTheBridgeExpects(name: String) throws {
         let data = try fixture(name)
@@ -100,6 +119,16 @@ struct BridgeClientTests {
         #expect(request.url.absoluteString == "http://192.168.1.10:8000/talk" && request.method == "POST")
         #expect(request.headers["X-API-Key"] == "KEY" && request.headers["Content-Type"] == "application/json")
         #expect(request.timeout == 10)
+    }
+
+    @Test func audioPostsTheUtteranceAndReadsTheTranscript() async throws {
+        let transport = FakeTransport([HTTPResponse(status: 200, body: try fixture("audio_response.json"))])
+        let client = try BridgeClient(baseURL: base, apiKey: "KEY", transport: transport)
+        let reply = try await client.audio(AudioRequest(sessionId: "s", pcm: Data([1, 0, 1, 0]), context: context))
+        #expect(reply.transcript.contains("mock transcript"))
+        let sent = try JSONSerialization.jsonObject(with: try #require(transport.sent.first?.body)) as? [String: Any]
+        #expect(sent?["audio_base64"] as? String == "AQABAA==" && sent?["audio_format"] as? String == "pcm16_24k_mono")
+        #expect(transport.sent.first?.url.path == "/audio")
     }
 
     @Test func healthIsSentWithoutTheKey() async throws {
