@@ -182,3 +182,14 @@ def test_ci_yml_is_left_alone_and_the_bridge_job_runs_these_tests():
     ci = (ROOT / ".github/workflows/ci.yml").read_text()
     assert "ipa.yml" not in ci and "check_ipa" not in ci and "Amika-unsigned" not in ci
     assert "python -m pytest .github/scripts" in ci
+
+
+def test_ipa_workflow_is_valid_yaml_with_the_expected_jobs():
+    # A YAML error makes GitHub fail the run with no jobs at all (it happened: a ": " in a plain `run:` scalar).
+    yaml = pytest.importorskip("yaml")
+    data = yaml.safe_load(WORKFLOW)
+    assert set(data["jobs"]) == {"gate", "ipa"}
+    on = data[True] if True in data else data["on"]  # YAML 1.1 reads the key `on` as True
+    assert "workflow_dispatch" in on and "push" in on
+    for step in data["jobs"]["ipa"]["steps"]:
+        assert isinstance(step.get("run", ""), str)

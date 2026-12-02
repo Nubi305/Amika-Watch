@@ -101,4 +101,5 @@ jobs:
           if-no-files-found: error
       - name: Archive log on failure
         if: failure()
-        run: grep -E "error:|warning: .*(sign|embed)|\*\* ARCHIVE" build/archive.log | head -80 || true
+        run: |
+          grep -E "error:|warning: .*(sign|embed)|\*\* ARCHIVE" build/archive.log | head -80 || true
