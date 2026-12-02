@@ -143,4 +143,19 @@ public enum Honesty {
         let rest = kept(reply)
         return (rest.isEmpty ? honestLine : honestLine + " " + rest, true)
     }
+
+    /// Whether a reply to `text` is held until it is whole: no denying first sentence is shown while the rest is
+    /// still being written (amika-brain holds a streamed reply for the same reason).
+    public static func holdsReply(to text: String?, earlier: [String] = []) -> Bool { asks(text, earlier: earlier) }
+
+    /// What he is told for a reply made on the iPhone (Amika Lite): `reply` as it is, unless he sincerely asked
+    /// whether she is an AI and it does not say so. `earlier`: his messages before this one, oldest first.
+    public static func said(_ reply: String, to userText: String?, earlier: [String] = []) -> String {
+        asks(userText, earlier: earlier) ? repaired(reply).text : reply
+    }
+}
+
+public extension LiteHistory {
+    /// His messages in this lite conversation so far, oldest first: what `Honesty.asks` reads for a role-play.
+    func userTexts(sessionId: String) -> [String] { pending.filter { $0.sessionId == sessionId }.map(\.user) }
 }

@@ -15,6 +15,20 @@ final class DesignUITests: XCTestCase {
         }
     }
 
+    /// Scrolls a list until the element is on screen. On the Ultra (CI run 46986745974) eight centre swipes never
+    /// reached Settings' "Amika at :00" row, while the 40 mm Watch got there: a swipe that starts on a control
+    /// (Settings has a volume Slider) can move the control instead of the list. So the drags alternate between the
+    /// centre and a column near the leading edge, top to bottom of the list.
+    private func scrollUntilHittable(_ element: XCUIElement, in app: XCUIApplication, tries: Int = 12) -> Bool {
+        for attempt in 0..<tries where !(element.exists && element.isHittable) {
+            let column = attempt.isMultiple(of: 2) ? 0.5 : 0.12
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: column, dy: 0.85))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: column, dy: 0.2))
+            from.press(forDuration: 0.05, thenDragTo: to)
+        }
+        return element.exists && element.isHittable
+    }
+
     func testEveryWatchScreen() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest"]
@@ -31,7 +45,10 @@ final class DesignUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Talk, double-tap to talk to Amika"].firstMatch.waitForExistence(timeout: 10))
         shot("home-top")
         try audit(app, "home")
-        app.swipeUp()
+        // Swipe up on Home opens Settings when Home is already at its end (HomeRoutes, spec 19.2), which a taller
+        // Watch can be from the start: only scroll when the bottom row isn't on screen yet.
+        let settingsButton = app.buttons["Settings"].firstMatch
+        if !(settingsButton.exists && settingsButton.isHittable) { app.swipeUp() }
         shot("home-bottom")
 
         let digest = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Digest'")).firstMatch
@@ -54,7 +71,10 @@ final class DesignUITests: XCTestCase {
         app.buttons["Settings"].firstMatch.tap()
         let voiceRow = app.buttons["voiceAtHourRow"].firstMatch
         _ = voiceRow.waitForExistence(timeout: 5)
-        for _ in 0..<8 where !(voiceRow.exists && voiceRow.isHittable) { app.swipeUp() }
+        if !scrollUntilHittable(voiceRow, in: app) {
+            shot("settings-row-not-reached")
+            print("WATCH-HIERARCHY [voiceAtHourRow not reached, width \(width)]\n\(app.debugDescription)")
+        }
         XCTAssertTrue(voiceRow.exists, "missing Amika at :00 row")
         voiceRow.tap()
         let start = app.buttons["companionStartButton"].firstMatch

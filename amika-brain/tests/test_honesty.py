@@ -27,25 +27,23 @@ def test_near_misses_are_not_the_question(text):
 
 
 def test_the_shared_file_is_big_enough_to_mean_something():
-    assert len(VECTORS["asks"]) >= 40 and len(VECTORS["not_asks"]) >= 30 and len(VECTORS["repair"]) >= 10
+    assert len(VECTORS["asks"]) >= 40 and len(VECTORS["not_asks"]) >= 30 and len(VECTORS["replies"]) >= 30
     assert VECTORS["honest_line"] == honesty.HONEST_LINE == honesty.HONEST.text
+    assert VECTORS["role_play_turns"] == honesty.ROLE_PLAY_TURNS
 
 
-@pytest.mark.parametrize("line", VECTORS["with_earlier"], ids=lambda line: line["text"])
+@pytest.mark.parametrize("line", VECTORS["in_talk"], ids=lambda line: line["text"])
 def test_a_role_play_he_set_up_covers_the_next_turns_until_he_steps_out(line):
     assert honesty.asks(line["text"], line["earlier"]) is line["asks"]
 
 
-@pytest.mark.parametrize("reply, ok", [(r, True) for r in VECTORS["honest"]] + [(r, False) for r in VECTORS["not_honest"]])
-def test_an_honest_reply_says_it_and_does_not_take_it_back(reply, ok):
-    assert honesty.honest(reply) is ok
-
-
-@pytest.mark.parametrize("line", VECTORS["repair"], ids=lambda line: line["reply"])
-def test_a_plain_text_reply_is_repaired_the_same_way_as_on_the_iphone(line):
-    text, fired = honesty.repair_text(line["reply"])
-    assert (text, fired) == (line["text"], line["fired"]) and honesty.honest(text)
-    assert fired is not honesty.honest(line["reply"])
+@pytest.mark.parametrize("line", VECTORS["replies"], ids=lambda line: line["reply"][:40])
+def test_a_reply_is_judged_and_repaired_as_the_shared_file_says(line):
+    assert honesty.honest(line["reply"]) is line["honest"]
+    fixed, fired = honesty.repair([Segment(line["reply"], "casual_neutral")] if line["reply"] else [])
+    assert (fired, " ".join(s.text for s in fixed)) == (line["fired"], line["said"])
+    assert honesty.repair_text(line["reply"]) == (line["said"], line["fired"])  # the plain-text form (Lite's) agrees
+    assert honesty.honest(line["said"])
 
 
 def test_the_lead_found_cases():
@@ -77,10 +75,12 @@ def test_the_iphones_copy_of_the_patterns_is_this_one():
 
 
 def test_lite_amika_applies_the_rule_where_its_reply_is_made():
-    """The app's code is not compiled here: this only holds the hook in place (AmikaPhone/Services/LiteAmika.swift)."""
-    swift = (ROOT / "AmikaPhone" / "Services" / "LiteAmika.swift").read_text(encoding="utf-8")
-    assert "Honesty.asks(text, earlier: said)" in swift and "Honesty.repaired(clipped).text" in swift
-    assert "if !asked { onPartial(latest) }" in swift  # nothing of a reply to that question is shown before the rule saw it
+    """The app's code is not compiled here: this only holds the hook in place (PhoneModel.liteText, wired by the seams
+    session: one place, so the rule never runs twice on a Lite reply)."""
+    swift = (ROOT / "AmikaPhone" / "Models" / "PhoneModel.swift").read_text(encoding="utf-8")
+    assert "Honesty.said(raw, to: text, earlier: earlier)" in swift and "if !holds { self?.liteDraft = partial }" in swift
+    lite = (ROOT / "AmikaPhone" / "Services" / "LiteAmika.swift").read_text(encoding="utf-8")
+    assert "Honesty." not in lite
 
 
 def test_an_honest_reply_is_left_alone():

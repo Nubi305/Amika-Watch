@@ -24,9 +24,6 @@ enum LiteError: Error {
 @MainActor
 final class LiteAmika {
     private var budget = LiteBudget()
-    /// What he said in this lite conversation, newest last (in memory only; cleared with the session). The honesty
-    /// rule reads it to know a role-play he set up himself (AmikaCore Honesty, decision D-65).
-    private var said: [String] = []
     #if canImport(FoundationModels)
     private var session: LanguageModelSession?
     #endif
@@ -61,12 +58,7 @@ final class LiteAmika {
         let fresh = budget.beginTurn(sessionId: sessionId, now: Date().timeIntervalSince1970)
         if fresh || session == nil {
             session = LanguageModelSession(instructions: LitePrompt.build(persona: persona, context: context))
-            said = []
         }
-        // D-65: sincerely asked whether she is an AI, she never denies it. Her reply to that question is not shown
-        // while it is being written, and is made honest if the model was not.
-        let asked = Honesty.asks(text, earlier: said)
-        said = Array((said + [text]).suffix(12))
         guard let session else { throw LiteError.failed }
         let options = GenerationOptions(sampling: nil, temperature: nil, maximumResponseTokens: LiteBudget.maxReplyTokens)
         let prompt = LitePrompt.turn(text, time: context.time)
@@ -74,10 +66,9 @@ final class LiteAmika {
             var latest = ""
             for try await snapshot in session.streamResponse(to: prompt, options: options) {
                 latest = snapshot.content
-                if !asked { onPartial(latest) }
+                onPartial(latest)
             }
             let clipped = LiteBudget.clip(latest)
-            if asked { return Honesty.repaired(clipped).text }  // an empty reply becomes the honest line too
             guard !clipped.isEmpty else { throw LiteError.failed }
             return clipped
         } catch let error as LanguageModelSession.GenerationError {
@@ -100,7 +91,6 @@ final class LiteAmika {
     /// Ends the conversation (Delete All, or the Bridge is back).
     func reset() {
         budget = LiteBudget()
-        said = []
         #if canImport(FoundationModels)
         session = nil
         #endif

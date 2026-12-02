@@ -23,6 +23,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-02)
 - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-02)
 - F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, safety, 2026-12-02)
+- F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, mail, 2026-12-02)
+- F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm) (finding, mac, 2026-12-02)
+- F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app (finding, mac, 2026-12-02)
+- F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most (finding, mac, 2026-12-02)
+- F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
+- F-journal-01 Journal grounding still keeps recombined count facts (finding, journal, 2026-12-02)
 
 ## Every entry
 
@@ -82,6 +88,27 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-03 The user's iPhone is an iPhone 17 Pro Max on iOS 27 (he wrote 27.2.1, 24B156)
   - F-mac-04 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
+  - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
+- `findings/crisis.md`: 1 finding
+  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
+- `findings/heart.md`: 1 finding
+  - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
+- `findings/hourly.md`: 1 finding
+  - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
+- `findings/install.md`: 1 finding
+  - F-install-01 No-Mac install: AltStore/SideStore can't install Watch apps; CI-built app has no private art
+- `findings/installer.md`: 1 finding
+  - F-installer-01 Bridge needs Python 3.12+, not 3.11
+- `findings/journal.md`: 1 finding
+  - F-journal-01 Journal grounding still keeps recombined count facts
+- `findings/listening.md`: 1 finding
+  - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
+- `findings/mac.md`: 3 findings
+  - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
+  - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
+  - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
+- `findings/mail.md`: 1 finding
+  - F-mail-01 Instruction regex misses 18 of 25 rewrites
 - `findings/merge.md`: 2 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
@@ -109,3 +136,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
 - `ARCHIVE.md`: 7 superseded or retired entries
+- `ARCHIVE.md`: 6 superseded or retired entries

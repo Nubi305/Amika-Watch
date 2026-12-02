@@ -46,6 +46,7 @@ UPSTREAM_RATE = 16_000
 IDLE_S = 30.0                 # no frame from the client for this long: the session ends and her seat is freed
 RESUME_WINDOW_S = 4.0         # speech this soon after an early stop, before her voice: he had not finished
 THRESHOLD_STEP = 0.1
+INTERRUPTED_MARK = "[User interrupted]"  # spec 18.2, as bridge/streaming.py writes it
 THRESHOLD_MAX = 0.9
 HEARD_MAX_BYTES = 8 * UPSTREAM_RATE * 2   # what Smart Turn listens to: the last 8 seconds
 TEXT_MAX = 2_000
@@ -128,7 +129,11 @@ class LiveRelay:
                  smart_turn: Any = None, threshold: Optional[float] = None,
                  clock: Callable[[], float] = time.monotonic,
                  run: Optional[Callable[..., Awaitable[float]]] = None,
-                 crisis: Any = None, is_medical: Optional[Callable[[str], bool]] = None) -> None:
+                 crisis: Any = None, is_medical: Optional[Callable[[str], bool]] = None,
+                 remember: Optional[Callable[[str, str], None]] = None) -> None:
+        # Chat history (bridge/chat_history.py), as on /talk and /talk/stream: `remember(role, text)` gets his line
+        # and hers when the turn ends. None: nothing is kept.
+        self._remember, self._words, self._said = remember, "", []
         # Crisis care (bridge/crisis.py, when that module is loaded): his words of each turn are screened while she
         # answers; the `care` object rides on the turn's `done` (or brain `error`). None: nothing is screened.
         self._crisis, self._is_medical, self._screening = crisis, is_medical, None
@@ -201,6 +206,7 @@ class LiveRelay:
             return
         self._stopped, self._turn_open, self._speaking = turn, False, False
         log_event(self._logger, "live turn stopped", event="live_stopped", session_id=self._session, turn_id=turn)
+        self._keep_turn(interrupted=True)
         await self._client(await self._with_care({"type": "done", "turn_id": turn, "interrupted": True}))
 
     # MARK: OpenAmika's side
@@ -229,6 +235,7 @@ class LiveRelay:
             text = clean_untrusted(str(message.get("text") or ""), TEXT_MAX)
             if text:
                 self._screen(text)
+                self._words, self._said = text, []
                 await self._client({"type": "transcript", "text": text, "turn_id": str(message.get("turn_id") or "")})
             else:
                 await self._client({"type": "cancel"})   # nothing was heard after all
@@ -252,11 +259,13 @@ class LiveRelay:
                 return                       # the client already got this turn's `done` at Stop
             if turn == self._turn:
                 self._turn_open, self._speaking = False, False
+            self._keep_turn()
             await self._client(await self._with_care({"type": "done", "turn_id": turn, "interrupted": False}))
         elif kind == "ai_error":
             log_event(self._logger, "live brain error", logging.WARNING, event="live_error", session_id=self._session,
                       error_kind="brain_error")
             self._turn_open = False
+            self._keep_turn()
             await self._client(await self._with_care(
                 {"type": "error", "error": "brain_error", "message": "Amika could not answer. Try again."}))
         # Everything else (ai_surface_*, ai_deep_*, receipts, timelines, sound effects) stays on the PC.
@@ -296,7 +305,24 @@ class LiveRelay:
             self._unfinished[index] = turn_id
         else:
             await self._upstream({"type": "tts_finished", "turn_id": turn_id, "idx": index})
+        if out["text"]:
+            self._said.append(out["text"])
         await self._client(out)
+
+    def _keep_turn(self, interrupted: bool = False) -> None:
+        """The turn that just ended goes into the chat history: his line, and hers as far as it was sent (with the
+        mark when he stopped her; nothing of hers when her brain failed before a sentence). Never fails the turn."""
+        words, said = self._words, " ".join(self._said)
+        self._words, self._said = "", []
+        if self._remember is None or not words:
+            return
+        try:
+            self._remember("user", words)
+            if said:
+                self._remember("amika", f"{said} {INTERRUPTED_MARK}" if interrupted else said)
+        except Exception as exc:
+            log_event(self._logger, "live turn not kept", logging.WARNING, event="live_error",
+                      session_id=self._session, error_kind=type(exc).__name__)
 
     # MARK: Smart Turn
 
@@ -450,9 +476,14 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             async def to_upstream(message: Any) -> None:
                 await upstream.send(message if isinstance(message, (bytes, bytearray)) else json.dumps(message))
 
+            def remember(role: str, text: str) -> None:
+                history = state.get("chat_history")  # bridge/chat_history.py; absent: nothing is kept
+                if history is not None:
+                    history.add(session_id or "live", role, text)
+
             relay = LiveRelay(ws.send_json, to_upstream, logger=logger, session_id=session_id,
                               smart_turn=state.get("smart_turn"), clock=clock,
-                              crisis=state.get("crisis_screen"), is_medical=medical_rule())
+                              crisis=state.get("crisis_screen"), is_medical=medical_rule(), remember=remember)
             log_event(logger, "live started", event="live_started", session_id=session_id)
             await ws.send_json({"type": "ready", "sample_rate": CLIENT_RATE, "format": "pcm_s16le_mono",
                                 "voice": bool(first.get("tts", True)), "smart_turn": state.get("smart_turn") is not None,

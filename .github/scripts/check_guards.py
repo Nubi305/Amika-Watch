@@ -1,0 +1,454 @@
+"""Static guards: the spec's "true by inspection" rules as checks that fail CI (docs/TESTING.md, SPEC_STATUS 2.18).
+
+Each check reads the repository (or a copy of it) and returns a list of problems as "path:line: what". The tests in
+test_check_guards.py plant one violation per check in a temp copy and expect it caught, and expect the real repository
+to pass. Run: `python3 .github/scripts/check_guards.py [root]` (exit 1 on any problem).
+
+What these guards can't see: code reached at run time through a string (NSClassFromString, dlopen), a framework a
+remote package brings in, and Swift source the lexer below misreads (it handles comments, strings, raw strings,
+multi-line strings and interpolation; not regex literals). They read source, not the built binary.
+"""
+from __future__ import annotations
+
+import re
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+# The Watch app, its complication, and the Shared folder compiled into both (project.yml `sources`).
+WATCH_DIRS = ["AmikaWatch", "AmikaComplication", "Shared"]
+APP_DIRS = ["AmikaPhone", "AmikaWatch", "AmikaComplication", "AmikaWidgets", "Shared"]
+SWIFT_DIRS = APP_DIRS + ["AmikaCore/Sources"]
+
+# Remote Swift packages allowed by name (spec 17.2: pinned, reviewed). Empty today; lite may add FluidAudio later.
+# Remote packages by URL, each pinned with `exact:` (spec 17.2). FluidAudio: Lite's voice and VAD, behind the
+# AmikaVoiceKit wrapper (docs/LITE.md, docs/REUSE.md).
+ALLOWED_REMOTE_PACKAGES: set[str] = {"https://github.com/FluidInference/FluidAudio.git"}
+
+# docs/LITE.md: Lite Amika's on-device prompt is the one documented exception to "no own persona prompt" (spec 18.2).
+PERSONA_PROMPT_FILES = {"AmikaCore/Sources/AmikaCore/LiteMode.swift", "AmikaPhone/Services/LiteAmika.swift",
+                        "amika-watch-bridge/bridge/persona_cache.py"}
+
+# Spec 16.16: only Gmail and Outlook in v1 (iMessage is spec 6.3, behind a Mac Bridge). DM sources are v2.
+MAIL_SOURCES = {"gmail", "outlook"}
+DM_NAMES = re.compile(r"whatsapp|telegram|instagram|fb_?messenger|facebook_?messenger|discord|wechat|snapchat", re.I)
+
+ANALYTICS = re.compile(
+    r"\b(Firebase\w*|Crashlytics|Sentry|Bugsnag|Mixpanel|Amplitude\w*|AppCenter\w*|Datadog\w*|NewRelic|Instabug|"
+    r"Flurry|PostHog|TelemetryDeck|Rollbar|Countly|Segment(Analytics)?|AppsFlyer|Adjust(Sdk)?|Heap(Analytics)?)\b")
+PY_ANALYTICS = re.compile(
+    r"^\s*(sentry[-_]sdk|posthog|mixpanel|segment[-_]analytics[-_]python|analytics[-_]python|newrelic|ddtrace|"
+    r"datadog|bugsnag|rollbar|amplitude[-_]analytics|opentelemetry[-_]exporter\S*)\b", re.I | re.M)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# A small Swift lexer: splits source into code and string-literal text, drops comments, keeps line numbers.
+
+@dataclass
+class Lexed:
+    code: str  # comments and string contents replaced by spaces (newlines kept), quotes kept
+    strings: list[tuple[int, str]]  # (line, literal contents)
+
+
+def lex_swift(src: str) -> Lexed:
+    out: list[str] = []
+    strings: list[tuple[int, str]] = []
+    i, n = 0, len(src)
+
+    def line_at(pos: int) -> int:
+        return src.count("\n", 0, pos) + 1
+
+    def blank(text: str) -> str:
+        return "".join("\n" if c == "\n" else " " for c in text)
+
+    def read_string(start: int) -> int:
+        """At a string opener (optional #s, then " or \"\"\"). Appends code/strings; returns the index after it."""
+        j = start
+        hashes = 0
+        while j < n and src[j] == "#":
+            hashes += 1
+            j += 1
+        multi = src.startswith('"""', j)
+        quote = '"""' if multi else '"'
+        j += len(quote)
+        close = quote + "#" * hashes
+        escape = "\\" + "#" * hashes
+        out.append(src[start:j])
+        buf: list[str] = []
+        first_line = line_at(j)
+        while j < n:
+            if src.startswith(close, j):
+                strings.append((first_line, "".join(buf)))
+                out.append(blank("".join(buf)) + close)
+                return j + len(close)
+            if src.startswith(escape + "(", j):  # interpolation: lex the inside as code
+                out.append(blank("".join(buf)) + escape + "(")
+                buf = []
+                j = read_code(j + len(escape) + 1, stop_at_paren=True)
+                continue
+            if src.startswith(escape, j) and j + len(escape) < n:
+                buf.append(src[j:j + len(escape) + 1])
+                j += len(escape) + 1
+                continue
+            if not multi and src[j] == "\n":  # unterminated: stop at the line end
+                break
+            buf.append(src[j])
+            j += 1
+        strings.append((first_line, "".join(buf)))
+        out.append(blank("".join(buf)))
+        return j
+
+    def read_code(j: int, stop_at_paren: bool = False) -> int:
+        depth = 0
+        while j < n:
+            c = src[j]
+            if src.startswith("//", j):
+                end = src.find("\n", j)
+                end = n if end < 0 else end
+                out.append(blank(src[j:end]))
+                j = end
+                continue
+            if src.startswith("/*", j):
+                level, k = 1, j + 2
+                while k < n and level:
+                    if src.startswith("/*", k):
+                        level, k = level + 1, k + 2
+                    elif src.startswith("*/", k):
+                        level, k = level - 1, k + 2
+                    else:
+                        k += 1
+                out.append(blank(src[j:k]))
+                j = k
+                continue
+            if c == '"' or (c == "#" and re.match(r'#+"', src[j:j + 8])):
+                j = read_string(j)
+                continue
+            if stop_at_paren:
+                if c == "(":
+                    depth += 1
+                elif c == ")":
+                    if depth == 0:
+                        out.append(")")
+                        return j + 1
+                    depth -= 1
+            out.append(c)
+            j += 1
+        return j
+
+    read_code(0)
+    return Lexed("".join(out), strings)
+
+
+def swift_files(root: Path, dirs: list[str]) -> list[Path]:
+    files: list[Path] = []
+    for d in dirs:
+        if (root / d).is_dir():
+            files += sorted(p for p in (root / d).rglob("*.swift") if ".build" not in p.parts)
+    return files
+
+
+def rel(root: Path, p: Path) -> str:
+    return p.relative_to(root).as_posix()
+
+
+def line_of(text: str, pos: int) -> int:
+    return text.count("\n", 0, pos) + 1
+
+
+def scan_code(root: Path, dirs: list[str], pattern: re.Pattern, why: str) -> list[str]:
+    problems = []
+    for f in swift_files(root, dirs):
+        code = lex_swift(f.read_text()).code
+        for m in pattern.finditer(code):
+            problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: {m.group(0)} ({why})")
+    return problems
+
+
+def scan_strings(root: Path, dirs: list[str], pattern: re.Pattern, why: str, skip: set[str] = frozenset()) -> list[str]:
+    problems = []
+    for f in swift_files(root, dirs):
+        if rel(root, f) in skip:
+            continue
+        for line, s in lex_swift(f.read_text()).strings:
+            if pattern.search(s):
+                problems.append(f"{rel(root, f)}:{line}: \"{s[:60]}\" ({why})")
+    return problems
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The checks
+
+def no_camera_on_watch(root: Path) -> list[str]:
+    """Spec 2.1, 1.4, 16.16: the Watch has no camera; Look runs on the iPhone."""
+    return scan_code(root, WATCH_DIRS, re.compile(r"\bAVCapture\w*|\bUIImagePickerController\b|\bDataScannerViewController\b"),
+                     "camera API in a Watch target; Look uses the iPhone camera (spec 2.1)")
+
+
+# NWPathMonitor is allowed: it only reports whether the device is online and opens no connection (SPEC_STATUS 2.9,
+# Shared/NetworkMonitor.swift: the Watch shows how it is online).
+NETWORK = re.compile(r"\b(URLSession\w*|NWConnection|NWBrowser|NWListener|URLSessionWebSocketTask|"
+                     r"webSocketTask|BridgeClient|URLSessionTransport|Pairer|CFStream\w*)\b")
+
+
+def no_network_on_watch(root: Path) -> list[str]:
+    """Spec 2.2, 22.1-a: the Watch talks only through WatchConnectivity; no direct network, no Bridge URL."""
+    return (scan_code(root, WATCH_DIRS, NETWORK, "network API in a Watch target; use WatchConnectivity (spec 2.2)")
+            + scan_strings(root, WATCH_DIRS, re.compile(r"https?://"), "URL literal in a Watch target (spec 2.2)"))
+
+
+def no_keys_on_watch(root: Path) -> list[str]:
+    """Spec 7, 13.12b, 20.4: no API key on the Watch: no key strings, no Keychain, no X-API-Key header."""
+    pattern = re.compile(r"\bSecItem\w*|\bkSec\w*|\bKeychain\w*|\bapiKey\b|\bapi_key\b|X-API-Key", re.I)
+    return (scan_code(root, WATCH_DIRS, pattern, "key or Keychain in a Watch target (spec 7)")
+            + scan_strings(root, WATCH_DIRS, pattern, "key in a Watch target string (spec 7)"))
+
+
+SECRET_FIELD = re.compile(r"api_?key|token|secret|password|passcode|credential|bearer|cookie", re.I)
+
+
+def struct_bodies(root: Path) -> dict[str, tuple[str, str]]:
+    """Every struct/enum/class in AmikaCore: name -> (file, body code)."""
+    found: dict[str, tuple[str, str]] = {}
+    for f in swift_files(root, ["AmikaCore/Sources"]):
+        code = lex_swift(f.read_text()).code
+        for m in re.finditer(r"\b(?:struct|enum|class)\s+(\w+)[^{]*\{", code):
+            depth, k = 1, m.end()
+            while k < len(code) and depth:
+                depth += {"{": 1, "}": -1}.get(code[k], 0)
+                k += 1
+            found.setdefault(m.group(1), (rel(root, f), code[m.end():k - 1]))
+    return found
+
+
+def no_keys_in_wc_messages(root: Path) -> list[str]:
+    """Spec 7, 20.4: no WCMessage case carries a key or token (the Watch must never receive one).
+
+    Walks WCMessage's associated types and every AmikaCore type they hold, and checks their stored property names and
+    the wire keys in WCMessage.swift's string literals."""
+    types = struct_bodies(root)
+    if "WCMessage" not in types:
+        return ["AmikaCore: enum WCMessage not found (guard needs updating)"]
+    problems = []
+    seen: set[str] = set()
+    todo = ["WCMessage"]
+    while todo:
+        name = todo.pop()
+        if name in seen or name not in types:
+            continue
+        seen.add(name)
+        path, body = types[name]
+        # associated values: case foo(Type) / case foo(id: String, ...)
+        for m in re.finditer(r"\bcase\s+\w+\(([^)]*)\)", body):
+            for part in m.group(1).split(","):
+                label, _, typ = part.rpartition(":")
+                if label.strip() and SECRET_FIELD.search(label):
+                    problems.append(f"{path}: {name} case value '{label.strip()}' looks like a secret (spec 7)")
+                todo += re.findall(r"\b([A-Z]\w+)", typ or part)
+        # stored properties at the top level of the body
+        top = re.sub(r"\{[^{}]*\}", "", re.sub(r"\{[^{}]*\}", "", re.sub(r"\{[^{}]*\}", "", body)))
+        for m in re.finditer(r"\b(?:var|let)\s+(\w+)\s*:\s*([^=\n]+)", top):
+            if SECRET_FIELD.search(m.group(1)):
+                problems.append(f"{path}: {name}.{m.group(1)} looks like a secret in a WatchConnectivity message (spec 7)")
+            todo += re.findall(r"\b([A-Z]\w+)", m.group(2))
+    wc = root / "AmikaCore/Sources/AmikaCore/WCMessage.swift"
+    for line, s in lex_swift(wc.read_text()).strings:
+        if re.fullmatch(r"[a-z_]+", s) and SECRET_FIELD.search(s):
+            problems.append(f"{rel(root, wc)}:{line}: wire key \"{s}\" looks like a secret (spec 7)")
+    return problems
+
+
+def no_remote_packages_or_analytics(root: Path) -> list[str]:
+    """Spec 17.2, 16.12-c: no remote Swift package outside the allowlist; no analytics or crash SDK anywhere."""
+    problems = []
+    project = root / "project.yml"
+    if project.exists():
+        text = project.read_text()
+        block = re.search(r"^packages:\n((?:[ \t]+.*\n|\n)*)", text, re.M)
+        if block:
+            for m in re.finditer(r"^  (\w[\w-]*):\n((?:    .*\n)*)", block.group(1), re.M):
+                url = re.search(r"^\s+url:\s*(\S+)", m.group(2), re.M)
+                if url and url.group(1) not in ALLOWED_REMOTE_PACKAGES:
+                    problems.append(f"project.yml: remote package {m.group(1)} is not in ALLOWED_REMOTE_PACKAGES (spec 17.2)")
+        for m in ANALYTICS.finditer(text):
+            problems.append(f"project.yml:{line_of(text, m.start())}: {m.group(0)} (no analytics or crash SDK, spec 16.12-c)")
+    for pkg in sorted(root.rglob("Package.swift")):
+        if ".build" in pkg.parts:
+            continue
+        code = lex_swift(pkg.read_text()).code
+        raw = pkg.read_text()
+        for m in re.finditer(r"\.package\(\s*(?:name:\s*\"\w+\"\s*,\s*)?url:\s*\"([^\"]*)\"([^)]*)", raw):
+            where = f"{rel(root, pkg)}:{line_of(raw, m.start())}"
+            if m.group(1) not in ALLOWED_REMOTE_PACKAGES:
+                problems.append(f"{where}: remote package {m.group(1)} is not in ALLOWED_REMOTE_PACKAGES (spec 17.2)")
+            elif not re.match(r"\s*,\s*exact:", m.group(2)):
+                problems.append(f"{where}: remote package {m.group(1)} must be pinned with exact: (spec 17.2)")
+        for m in ANALYTICS.finditer(code):
+            problems.append(f"{rel(root, pkg)}:{line_of(code, m.start())}: {m.group(0)} (spec 16.12-c)")
+    for f in swift_files(root, SWIFT_DIRS):
+        code = lex_swift(f.read_text()).code
+        for m in re.finditer(r"^\s*(?:@\w+\s+)?import\s+(?:\w+\s+)?(\w+)", code, re.M):
+            if ANALYTICS.fullmatch(m.group(1)):
+                problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: import {m.group(1)} (spec 16.12-c)")
+    for req in sorted((root / "amika-watch-bridge").glob("requirements*.txt")):
+        text = req.read_text()
+        for m in PY_ANALYTICS.finditer(text):
+            problems.append(f"{rel(root, req)}:{line_of(text, m.start())}: {m.group(1)} (spec 16.12-c)")
+    return problems
+
+
+def no_push_entitlement(root: Path) -> list[str]:
+    """Spec 18.6, D-005: free Apple ID, local notifications only: no aps-environment in any entitlements file."""
+    problems = []
+    for f in sorted(root.rglob("*.entitlements")):
+        if "aps-environment" in f.read_text():
+            problems.append(f"{rel(root, f)}: aps-environment (APNs needs a paid account; spec 18.6, D-005)")
+    project = root / "project.yml"
+    if project.exists() and "aps-environment" in project.read_text():
+        problems.append("project.yml: aps-environment (spec 18.6, D-005)")
+    return problems
+
+
+def call_spans(code: str, start: int) -> tuple[str, str]:
+    """From the '(' at `start`: (the argument text, the trailing closure text or '')."""
+    depth, k = 0, start
+    while k < len(code):
+        depth += {"(": 1, ")": -1}.get(code[k], 0)
+        k += 1
+        if depth == 0:
+            break
+    args = code[start + 1:k - 1]
+    rest = code[k:]
+    trailing = ""
+    m = re.match(r"\s*\{", rest)
+    if m:
+        depth, j = 0, m.end() - 1
+        while j < len(rest):
+            depth += {"{": 1, "}": -1}.get(rest[j], 0)
+            j += 1
+            if depth == 0:
+                break
+        trailing = rest[m.end() - 1:j]
+    return args, trailing
+
+
+def closure_is_empty(closure: str) -> bool:
+    body = closure.strip()[1:-1]
+    body = re.sub(r"^\s*\[[^\]]*\]", "", body)  # capture list
+    body = re.sub(r"^\s*\(?[\w\s,:]*\)?\s+in\b", "", body, count=1)  # parameters
+    return body.strip() == ""
+
+
+def wc_send_has_error_handler(root: Path) -> list[str]:
+    """Spec 22.5-g: 'Every sendMessage MUST have errorHandler.' Nil, missing or empty `{ _ in }` all fail."""
+    problems = []
+    for f in swift_files(root, APP_DIRS):
+        code = lex_swift(f.read_text()).code
+        for m in re.finditer(r"\.(sendMessage|sendMessageData)\(", code):
+            args, trailing = call_spans(code, m.end() - 1)
+            where = f"{rel(root, f)}:{line_of(code, m.start())}"
+            labelled = re.search(r"errorHandler:\s*", args)
+            if labelled:
+                value = args[labelled.end():].strip()
+                if value.startswith("nil"):
+                    problems.append(f"{where}: {m.group(1)} with errorHandler: nil (spec 22.5-g)")
+                elif value.startswith("{") and closure_is_empty(value):
+                    problems.append(f"{where}: {m.group(1)} with an empty errorHandler (spec 22.5-g)")
+            elif not trailing:
+                problems.append(f"{where}: {m.group(1)} without an errorHandler (spec 22.5-g)")
+            elif closure_is_empty(trailing):
+                problems.append(f"{where}: {m.group(1)} with an empty errorHandler closure (spec 22.5-g)")
+    return problems
+
+
+def wc_channels(root: Path) -> list[str]:
+    """Spec 22.1-d/e: digest by transferUserInfo (queued), settings by updateApplicationContext (latest wins).
+
+    A statement line that builds the message and hands it to a WatchConnectivity send must use the given channel,
+    and the iPhone must send each at least once that way (so the rule can't pass by the send moving out of sight)."""
+    sends = re.compile(r"\b(sendMessage|sendMessageData|transferUserInfo|updateApplicationContext|transferFile|"
+                       r"transferCurrentComplicationUserInfo|sendOrQueue|send)\(")
+    rules = [("digest_push", re.compile(r"\.digestPush\("), "transferUserInfo", "22.1-d"),
+             ("settings", re.compile(r"WCMessage\.settings\(|\(\s*\.settings\("), "updateApplicationContext", "22.1-e")]
+    problems = []
+    used = {name: False for name, *_ in rules}
+    for f in swift_files(root, APP_DIRS):
+        code = lex_swift(f.read_text()).code
+        for i, line in enumerate(code.splitlines(), 1):
+            channels = {m.group(1) for m in sends.finditer(line)}
+            for name, pattern, channel, spec in rules:
+                if not pattern.search(line) or not channels:
+                    continue
+                if channels - {channel}:
+                    problems.append(f"{rel(root, f)}:{i}: {name} sent by {sorted(channels - {channel})}, "
+                                    f"spec {spec} says {channel}")
+                elif f.parts[len(root.parts)] == "AmikaPhone":
+                    used[name] = True
+            if "updateApplicationContext(" in line and not rules[1][1].search(line):
+                problems.append(f"{rel(root, f)}:{i}: updateApplicationContext carries settings only (22.1-e)")
+    for name, _, channel, spec in rules:
+        if not used[name]:
+            problems.append(f"AmikaPhone: no {channel}(... {name} ...) send found (spec {spec}); guard needs updating?")
+    return problems
+
+
+def refuses_desk_mode(bridge: Path) -> bool:
+    """True when the Bridge's /look answers any mode but "single" with not_in_v1 (spec 24.1)."""
+    app = bridge / "bridge" / "app.py"
+    text = app.read_text() if app.exists() else ""
+    return bool(re.search(r"mode\s*!=\s*['\"]single['\"].*\n.*not_in_v1", text))
+
+
+def non_goals(root: Path) -> list[str]:
+    """Spec 1.4, 16.16-b, 26 'never' list: no DM sources (v2), no Desk Mode (v2), no second persona prompt."""
+    problems = scan_code(root, SWIFT_DIRS, re.compile(DM_NAMES.pattern, re.I), "DM source is v2 (spec 16.16)")
+    problems += scan_strings(root, SWIFT_DIRS, DM_NAMES, "DM source is v2 (spec 16.16)")
+    # Spec 24.1 wants a disabled "Desk Mode" placeholder, so the name is fine; what is banned is Desk Mode itself:
+    # the "continuous" look mode or a desk_mode wire key.
+    problems += scan_strings(root, SWIFT_DIRS, re.compile(r"^(continuous|desk_mode)$", re.I), "Desk Mode is v2 (spec 1.4)")
+    persona = re.compile(r"\byou are amika\b|\bAmika'?s personality\b|\byour personality\b", re.I)
+    problems += scan_strings(root, SWIFT_DIRS, persona, "persona prompt outside Lite (spec 18.2, docs/LITE.md)",
+                             skip=PERSONA_PROMPT_FILES)
+    problems += scan_code(root, SWIFT_DIRS, re.compile(r"\bLanguageModelSession\b"),
+                          "on-device LLM session outside Lite (spec 18.2)")
+    problems = [p for p in problems if not any(p.startswith(f + ":") for f in PERSONA_PROMPT_FILES)
+                or "DM source" in p or "Desk Mode" in p]
+    bridge = root / "amika-watch-bridge"
+    for py in sorted(list((bridge / "bridge").rglob("*.py")) + [bridge / "main.py"]):
+        if not py.exists():
+            continue
+        text = py.read_text()
+        code = re.sub(r"#.*", "", text)
+        for m in DM_NAMES.finditer(code):
+            problems.append(f"{rel(root, py)}:{line_of(code, m.start())}: {m.group(0)} (DM source is v2, spec 16.16)")
+        for m in re.finditer(r"\bdesk_mode\b", code, re.I):
+            problems.append(f"{rel(root, py)}:{line_of(code, m.start())}: {m.group(0)} (Desk Mode is v2, spec 1.4)")
+        # Spec 24.1: the Bridge may name "continuous" only to refuse it (400 not_in_v1) in /look.
+        if re.search(r"['\"]continuous['\"]", code) and not refuses_desk_mode(bridge):
+            m = re.search(r"['\"]continuous['\"]", code)
+            problems.append(f"{rel(root, py)}:{line_of(code, m.start())}: \"continuous\" without /look refusing it "
+                            "400 not_in_v1 (Desk Mode is v2, spec 1.4, 24.1)")
+        for m in re.finditer(r"you are amika", code if rel(root, py) not in PERSONA_PROMPT_FILES else "", re.I):
+            problems.append(f"{rel(root, py)}:{line_of(code, m.start())}: persona prompt in the Bridge (spec 18.2)")
+        for m in re.finditer(r"Literal\[([^\]]*['\"](?:gmail|outlook)['\"][^\]]*)\]", code):
+            extra = set(re.findall(r"['\"](\w+)['\"]", m.group(1))) - MAIL_SOURCES
+            if extra:
+                problems.append(f"{rel(root, py)}:{line_of(code, m.start())}: mail source {sorted(extra)} (v1 is Gmail + "
+                                "Outlook, spec 16.16)")
+    return problems
+
+
+CHECKS = [no_camera_on_watch, no_network_on_watch, no_keys_on_watch, no_keys_in_wc_messages,
+          no_remote_packages_or_analytics, no_push_entitlement, wc_send_has_error_handler, wc_channels, non_goals]
+
+
+def run(root: Path) -> list[str]:
+    problems = []
+    for check in CHECKS:
+        problems += [f"[{check.__name__}] {p}" for p in check(root)]
+    return problems
+
+
+if __name__ == "__main__":
+    found = run(Path(sys.argv[1] if len(sys.argv) > 1 else "."))
+    print("\n".join(found) or f"check_guards: {len(CHECKS)} guards, no problems")
+    sys.exit(1 if found else 0)
