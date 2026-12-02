@@ -10,6 +10,7 @@ final class PhoneLabUITests: XCTestCase {
         "digest_fetch", "look_end_to_end",
         "battery_watch", "battery_phone", "battery_watch_extra_4h", "battery_phone_extra_4h", "battery_watch_8h",
         "wake_word_test", "wake_false", "mcp_read",
+        "voice_at_hour", "battery_companion",
         "snippets_per_hour_ungated", "snippets_per_hour_gated", "speech_gate_chunk_ms", "speech_gate_cpu_ms",
         "wake_false_analyzer", "wake_false_sfspeech",
         "kokoro_synthesis_ms",
@@ -72,8 +73,8 @@ final class PhoneLabUITests: XCTestCase {
     func testLabPassesTheAccessibilityAudit() throws {
         let app = openLab()
         AuditRules.settle(app)
-        // Lab is pushed inside Settings, so the tab bar is still on screen (AuditRules.swift).
-        let tabBar = app.tabBars.firstMatch.frame
+        // Lab hides the tab bar (LabView), so this is .zero and the under-the-bar rule never applies.
+        let tabBar = AuditRules.tabBarFrame(app)
         try app.performAccessibilityAudit { issue in
             AuditRules.handle(issue, prefix: "AUDIT", screen: "Lab", tabBar: tabBar)
         }

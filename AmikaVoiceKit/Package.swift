@@ -8,7 +8,7 @@ import PackageDescription
 
 let package = Package(
     name: "AmikaVoiceKit",
-    platforms: [.iOS("26.5"), .macOS("15.0")],
+    platforms: [.iOS("26.0"), .macOS("15.0")],
     products: [.library(name: "AmikaVoiceKit", targets: ["AmikaVoiceKit"])],
     dependencies: [
         .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.5", traits: ["TTS"]),

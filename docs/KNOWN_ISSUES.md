@@ -15,6 +15,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   the Mac path needs a Mac, and the Windows candidate (WatchBridge) has never been tried with Amika. A CI-built `.ipa`
   for Windows and Amika's art loaded from your PC are in progress. A CI-built app has no private art (D-009), so until
   then it shows the drawn face.
+- **Your Mac (D-61):** a 15-inch 2019 MacBook Pro cannot run macOS Tahoe, so Xcode 26.3 is the newest Xcode it runs.
+  The apps now build with it (CI uses the same Xcode), but whether it can install them on an iPhone or Watch that
+  runs iOS/watchOS 26.4 or later, or 27, is not measured. Her brain on an Intel Mac runs on the CPU only (Ollama has no
+  GPU support there): reply speed is not measured.
 - **Lock screens:** sender names on the Smart Stack card, the rectangular complication and the iPhone widgets are
   marked privacy-sensitive, so they should be hidden while the device is locked; not measured on a device.
 - **Hourly:** the tap and chime at :00; whether a background refresh at :45 happens with Amika on the watch face;

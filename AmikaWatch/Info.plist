@@ -25,7 +25,7 @@
 	<key>NSHealthShareUsageDescription</key>
 	<string>Amika reads your heart rate, steps, active energy, workouts and (if you allow it) sleep, to notice when you might like a breathing minute and to say how you slept. It stays on your devices and your PC. Not medical advice.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Amika does not write health data; watchOS asks for this text alongside reading.</string>
+	<string>Companion Mode starts a Mind &amp; Body workout session so Amika can speak every hour. Amika never saves workouts or writes other health data.</string>
 	<key>WKApplication</key>
 	<true/>
 	<key>WKCompanionAppBundleIdentifier</key>
@@ -33,6 +33,7 @@
 	<key>WKBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>workout-processing</string>
 		<string>mindfulness</string>
 	</array>
 	<key>AmikaAppGroup</key>
