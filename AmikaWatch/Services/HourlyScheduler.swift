@@ -146,15 +146,16 @@ final class HourlyScheduler: NSObject {
         let device = WKInterfaceDevice.current()
         let charging = device.batteryState == .charging || device.batteryState == .full
         let level = device.batteryLevel >= 0 ? Double(device.batteryLevel) : nil
-        let report = WatchStateReport(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, charging: charging,
-                                      batteryLevel: level, mute: mute).dictionary()
+        let state = WatchStateReport(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, charging: charging,
+                                     batteryLevel: level, mute: mute)
+        let report = state.dictionary()
         let session = WCSession.default
         guard session.activationState == .activated else { return }
         if session.isReachable {
-            session.sendMessage(report, replyHandler: nil) { error in
-                AmikaLog.link.error("watch state sendMessage failed (queued instead): code \((error as NSError).code, privacy: .public)")
-                WCSession.default.transferUserInfo(report)
-            }
+            // The handler runs on WatchConnectivity's queue, so it is built outside the main actor (AmikaLog.sendFailed).
+            session.sendMessage(report, replyHandler: nil, errorHandler: AmikaLog.sendFailed("watch_state (queued instead)") { _ in
+                WCSession.default.transferUserInfo(state.dictionary())
+            })
         } else {
             session.transferUserInfo(report)
         }

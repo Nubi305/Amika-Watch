@@ -51,11 +51,8 @@ final class WatchConnectivityManager: NSObject {
             onError(WCError(code))
             return
         }
-        session.sendMessage(wire, replyHandler: nil, errorHandler: { error in
-            // Spec 22.5: every errorHandler logs (the type and WCError code only), then tells the caller.
-            AmikaLog.link.error("sendMessage \(type, privacy: .public) failed: code \((error as NSError).code, privacy: .public)")
-            onError(error)
-        })
+        // Spec 22.5: every errorHandler logs (the type and WCError code only), then tells the caller.
+        session.sendMessage(wire, replyHandler: nil, errorHandler: AmikaLog.sendFailed(type, then: onError))
     }
 
     /// Sends now if the iPhone is reachable, else queues it. Returns false when queued. A send that fails is queued
@@ -122,21 +119,30 @@ final class WatchConnectivityManager: NSObject {
         if case .ping = wire {
             // A ping asks for a reply: the iPhone answers inside the same exchange (its pong), so the round trip
             // does not depend on the iPhone seeing the Watch as reachable for a message of its own.
-            session.sendMessage(wire.dictionary(), replyHandler: { [weak self] reply in
-                labTrace("reply type=\(reply["type"] as? String ?? "?") seq=\(reply["seq"] as? Int ?? -1)")
-                guard let pong = LabWire(dictionary: reply) else { return }
-                Task { @MainActor in self?.onLab?(pong) }
-            }, errorHandler: { [weak self] error in
-                let code = (error as NSError).code
-                labTrace("ping error=\(code)")
-                Task { @MainActor in self?.lastLabErrorCode = code }
-            })
+            session.sendMessage(wire.dictionary(), replyHandler: Self.labPingReply(self),
+                                errorHandler: AmikaLog.sendFailed("lab ping", then: Self.labPingError(self)))
         } else {
-            session.sendMessage(wire.dictionary(), replyHandler: nil) { error in
-                AmikaLog.link.error("lab sendMessage failed: code \((error as NSError).code, privacy: .public)")
-            }
+            session.sendMessage(wire.dictionary(), replyHandler: nil, errorHandler: AmikaLog.sendFailed("lab"))
         }
         return true
+    }
+
+    // WCSession calls these on a background queue: built outside the main actor so Swift 6 puts no main-actor check
+    // in them (review v15-resilience B1); each hops to the main actor for the manager's state.
+    nonisolated private static func labPingReply(_ manager: WatchConnectivityManager) -> @Sendable ([String: Any]) -> Void {
+        { [weak manager] reply in
+            labTrace("reply type=\(reply["type"] as? String ?? "?") seq=\(reply["seq"] as? Int ?? -1)")
+            guard let pong = LabWire(dictionary: reply) else { return }
+            Task { @MainActor in manager?.onLab?(pong) }
+        }
+    }
+
+    nonisolated private static func labPingError(_ manager: WatchConnectivityManager) -> @Sendable (Error) -> Void {
+        { [weak manager] error in
+            let code = (error as NSError).code
+            labTrace("ping error=\(code)")
+            Task { @MainActor in manager?.lastLabErrorCode = code }
+        }
     }
 
     /// The last WCError code a Lab ping got (counts only; for the CI self-test line).

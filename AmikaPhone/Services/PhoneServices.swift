@@ -45,9 +45,7 @@ final class PhoneConnectivityManager: NSObject {
             AmikaLog.link.debug("not sent, Watch not reachable: \(type, privacy: .public)")
             return
         }
-        session.sendMessage(wire, replyHandler: nil) { error in
-            AmikaLog.link.error("sendMessage \(type, privacy: .public) failed: code \((error as NSError).code, privacy: .public)")
-        }
+        session.sendMessage(wire, replyHandler: nil, errorHandler: AmikaLog.sendFailed(type))
     }
 
     /// Spec 22.1: digest goes with transferUserInfo (queued, delivered in order, survives the Watch app being closed).
@@ -81,9 +79,7 @@ final class PhoneConnectivityManager: NSObject {
         session.outstandingFileTransfers.forEach { $0.cancel() }
         let wire = message.dictionary()
         if session.isReachable {
-            session.sendMessage(wire, replyHandler: nil) { error in
-                AmikaLog.link.error("delete_all sendMessage failed (the queued copy follows): code \((error as NSError).code, privacy: .public)")
-            }
+            session.sendMessage(wire, replyHandler: nil, errorHandler: AmikaLog.sendFailed("delete_all (the queued copy follows)"))
         }
         session.transferUserInfo(wire)
     }
@@ -92,9 +88,7 @@ final class PhoneConnectivityManager: NSObject {
     func sendLab(_ wire: LabWire) {
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else { return }
-        session.sendMessage(wire.dictionary(), replyHandler: nil) { error in
-            AmikaLog.link.error("lab sendMessage failed: code \((error as NSError).code, privacy: .public)")
-        }
+        session.sendMessage(wire.dictionary(), replyHandler: nil, errorHandler: AmikaLog.sendFailed("lab"))
     }
 
     /// The iPhone's link report to the Watch: now when it is there, else queued, and only the newest one waits.
@@ -104,9 +98,7 @@ final class PhoneConnectivityManager: NSObject {
         let dictionary = wire.dictionary()
         let type = dictionary["type"] as? String ?? "?"
         if session.isReachable {
-            session.sendMessage(dictionary, replyHandler: nil) { error in
-                AmikaLog.link.error("sendMessage \(type, privacy: .public) failed: code \((error as NSError).code, privacy: .public)")
-            }
+            session.sendMessage(dictionary, replyHandler: nil, errorHandler: AmikaLog.sendFailed(type))
         } else {
             session.outstandingUserInfoTransfers.filter { $0.userInfo["type"] as? String == type }.forEach { $0.cancel() }
             session.transferUserInfo(dictionary)

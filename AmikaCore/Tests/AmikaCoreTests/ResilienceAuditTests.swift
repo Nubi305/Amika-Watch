@@ -63,7 +63,13 @@ struct ResilienceAuditTests {
                 calls += 1
                 let call = lines[index..<min(index + 14, lines.count)].joined(separator: "\n")
                 #expect(!line.contains("{ _ in }"), "\(path):\(index + 1) drops the error")
-                #expect(call.contains("errorHandler") || line.contains("error in"), "\(path):\(index + 1) has no errorHandler")
+                #expect(call.contains("errorHandler: AmikaLog.sendFailed("), "\(path):\(index + 1) has no logging errorHandler")
+                // Review B1: WCSession calls its handlers on a background queue; a closure literal written in a
+                // @MainActor class is main-actor code to Swift 6 and traps there. Handlers are built by nonisolated
+                // helpers (AmikaLog.sendFailed, labPingReply); a trailing `then` closure is @Sendable, never isolated.
+                let head = lines[index..<min(index + 2, lines.count)].joined(separator: "\n")
+                #expect(!head.contains("error in") && !head.contains("reply in") && !line.hasSuffix("{"),
+                        "\(path):\(index + 1) passes a closure literal to sendMessage")
             }
         }
         #expect(calls >= 5)

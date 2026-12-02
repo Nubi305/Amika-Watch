@@ -15,4 +15,14 @@ enum AmikaLog {
     static let bridge = Logger(subsystem: subsystem, category: "bridge")
     /// Launch, crash marker, storage.
     static let app = Logger(subsystem: subsystem, category: "app")
+
+    /// The errorHandler for WCSession.sendMessage (spec 22.5: every one logs). Built here, outside any actor, on
+    /// purpose: WCSession calls it on a background queue, and a closure literal written inside a @MainActor class is
+    /// taken as main-actor code by Swift 6 and traps there (review v15-resilience B1). `then` runs on that queue too.
+    nonisolated static func sendFailed(_ what: String, then: (@Sendable (Error) -> Void)? = nil) -> @Sendable (Error) -> Void {
+        { error in
+            link.error("sendMessage \(what, privacy: .public) failed: code \((error as NSError).code, privacy: .public)")
+            then?(error)
+        }
+    }
 }
