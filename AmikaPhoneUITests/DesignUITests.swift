@@ -52,7 +52,8 @@ final class DesignUITests: XCTestCase {
     func testThemePickerOffersThreeThemes() {
         let app = launch(scheme: "light")
         app.tabBars.buttons["Settings"].tap()
-        let picker = app.buttons["Theme"].firstMatch
+        let picker = app.buttons["themePicker"].firstMatch
+        for _ in 0..<6 where !picker.exists { app.swipeUp() }
         XCTAssertTrue(picker.waitForExistence(timeout: 5), "no Theme picker")
         picker.tap()
         for title in ["Amika Pink", "Dark", "Light"] {

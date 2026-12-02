@@ -117,7 +117,10 @@ extension TypeToken.Weight {
     }
 }
 
-/// Spec 19.1's exact point size at the default text size, scaled with Dynamic Type (spec 16.9).
+/// Dynamic Type (spec 16.9). iPhone: the system text style itself (its default size is spec 19.1's, within 2 pt
+/// for the 36 pt time), because Apple's accessibility audit only accepts text styles as Dynamic Type support (it
+/// flagged @ScaledMetric sizes on CI). Watch: spec 19.1's exact size, scaled with @ScaledMetric (the Watch audit
+/// passes with it, and watchOS text style sizes differ from spec 19.1's).
 private struct AmikaFont: ViewModifier {
     let token: TypeToken
     @ScaledMetric private var size: CGFloat
@@ -128,7 +131,11 @@ private struct AmikaFont: ViewModifier {
     }
 
     func body(content: Content) -> some View {
+        #if os(watchOS)
         content.font(.system(size: size, weight: token.weight.swiftUI, design: .rounded))
+        #else
+        content.font(.system(token.relativeTo.swiftUI, design: .rounded, weight: token.weight.swiftUI))
+        #endif
     }
 }
 

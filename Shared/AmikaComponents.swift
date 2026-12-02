@@ -150,6 +150,9 @@ struct AmikaPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .amikaFont(amikaOnWatch ? AmikaType.watchDigestName : AmikaType.phoneHeadline)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, AmikaSpacing.s)
             .foregroundStyle(Color(palette.onAccent))
             .padding(.horizontal, AmikaSpacing.l)
             .frame(minHeight: minHeight)

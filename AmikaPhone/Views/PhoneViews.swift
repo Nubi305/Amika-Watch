@@ -116,7 +116,7 @@ struct ChatView: View {
                 .padding(.horizontal, AmikaSpacing.l)
                 .padding(.vertical, AmikaSpacing.s)
             }
-            .defaultScrollAnchor(.bottom)
+            .defaultScrollAnchor(model.chat.isEmpty ? .center : .bottom)
             .amikaScreenBackground()
             .navigationTitle("Chat")
         }
@@ -127,6 +127,7 @@ struct ChatView: View {
 struct PhoneDigestView: View {
     @Bindable var model: PhoneModel
     @Environment(\.amikaPalette) var palette
+    @State var loadingTooLong = false
 
     var body: some View {
         NavigationStack {
@@ -138,8 +139,15 @@ struct PhoneDigestView: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                 }
+                if model.digest == nil && model.digestError == nil && loadingTooLong {
+                    Banner(.warning, title: "Still waiting for the Bridge", message: "Check the PC is on.", actionTitle: "Retry") {
+                        Task { await model.refreshDigest(force: true) }
+                    }
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                }
                 if model.digest == nil && model.digestError == nil {
-                    // Loading (spec 19.4): three skeleton rows, not a spinner.
+                    // Loading (spec 19.4): three skeleton rows, not a spinner; after 10 s the banner above offers Retry.
                     ForEach(0..<3, id: \.self) { _ in
                         SkeletonRow().listRowSeparator(.hidden).listRowBackground(Color.clear)
                     }
@@ -158,6 +166,10 @@ struct PhoneDigestView: View {
             .searchable(text: $model.digestSearch, prompt: "Name, subject or text")
             .refreshable { await model.refreshDigest(force: true) }
             .task { await model.refreshDigest() }
+            .task {
+                try? await Task.sleep(for: .seconds(10))
+                loadingTooLong = true
+            }
             .navigationTitle(model.digest.map { "\($0.needsReplyCount) need you" } ?? "Digest")
         }
     }
@@ -233,8 +245,7 @@ struct CameraView: View {
                             Text(look.at, style: .time).amikaFont(AmikaType.phoneCaption).foregroundStyle(Color(palette.textSecondary))
                         }
                     } else {
-                        EmptyState(symbol: AmikaSymbol.look, title: "Amika hasn't looked yet - Tap Look Now",
-                                   message: "She describes what the camera sees. The photo is deleted right after.")
+                        EmptyState(symbol: AmikaSymbol.look, title: "Amika hasn't looked yet - Tap Look Now")
                     }
                     AmikaButton(looking ? "Amika is looking..." : "Look Now", systemImage: AmikaSymbol.camera) {
                         looking = true
@@ -274,14 +285,8 @@ struct PhoneSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Appearance") {
-                    // Steal list #38: Amika Pink (follows light/dark) / Dark / Light. Applied by .amikaTheme().
-                    Picker("Theme", selection: $theme) {
-                        ForEach(AmikaTheme.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
-                    }
-                }
                 Section("Bridge") {
-                    TextField("http://192.168.1.10:8000", text: $model.bridgeURL)
+                    TextField("http://192.168.1.10:8000", text: $model.bridgeURL, axis: .vertical)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     SecureField("Bridge API key", text: $model.apiKey)
                     Button("Save & Test Connection") {
@@ -291,7 +296,7 @@ struct PhoneSettingsView: View {
                     LabeledContent("Bridge", value: model.bridgeStatus)
                     LabeledContent("OpenAmika", value: model.openAmikaStatus)
                     if let warning = model.urlWarning {
-                        Label { Text(warning).font(.footnote).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                        Banner(.warning, title: warning)  // scales with Dynamic Type and wraps (the audit flagged the old Label)
                     }
                 }
                 Section("Hourly") {
@@ -316,6 +321,13 @@ struct PhoneSettingsView: View {
                     Toggle("Gmail", isOn: $model.settings.gmail)
                     Toggle("Outlook", isOn: $model.settings.outlook)
                     Toggle("iMessage (requires Mac Bridge)", isOn: $model.settings.iMessage)
+                }
+                Section("Appearance") {
+                    // Steal list #38: Amika Pink (follows light/dark) / Dark / Light. Applied by .amikaTheme().
+                    Picker("Theme", selection: $theme) {
+                        ForEach(AmikaTheme.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                    }
+                    .accessibilityIdentifier("themePicker")
                 }
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")

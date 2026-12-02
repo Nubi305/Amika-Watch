@@ -75,7 +75,7 @@ backgrounds), **Dark** (always dark, neutral), **Light** (always light, neutral)
 ## Type
 
 SF Rounded everywhere. Sizes are spec 19.1's at the default text size and scale with Dynamic Type
-(`@ScaledMetric` relative to a system text style, spec 16.9). Long text wraps (`fixedSize(horizontal: false,
+(spec 16.9: on iPhone the system text style itself, which is what Apple's audit accepts; on the Watch spec 19.1's size through `@ScaledMetric`). Long text wraps (`fixedSize(horizontal: false,
 vertical: true)`); the Watch time shrinks to fit at the largest sizes instead of clipping.
 
 | Token | Size / weight | Scales like |
