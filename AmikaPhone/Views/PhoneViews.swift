@@ -2,7 +2,13 @@
 import SwiftUI
 import AmikaCore
 
-private let pink = Color(red: 1, green: 0x6F / 255, blue: 0xAE / 255)
+/// Amika pink, readable as text: bright #FF6FAE on dark backgrounds, deep rose #B3125A (6.4:1 on white) on light ones.
+/// The bright pink alone is 2.4:1 on white and failed the accessibility audit (spec 16.9, 19.1).
+private let pink = Color(uiColor: UIColor { traits in
+    traits.userInterfaceStyle == .dark
+        ? UIColor(red: 1, green: 0x6F / 255, blue: 0xAE / 255, alpha: 1)
+        : UIColor(red: 0xB3 / 255, green: 0x12 / 255, blue: 0x5A / 255, alpha: 1)
+})
 
 struct PhoneRootView: View {
     @Bindable var model: PhoneModel
@@ -28,8 +34,9 @@ struct HomeView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 24).fill(pink.opacity(0.15))
                 VStack {
-                    Image(systemName: "person.crop.circle.fill").font(.system(size: 120)).foregroundStyle(pink)
-                    Text("Live2D Amika arrives in M4").font(.footnote).foregroundStyle(.secondary)
+                    Image(systemName: "person.crop.circle.fill").resizable().scaledToFit().frame(maxWidth: 140)
+                        .foregroundStyle(pink).accessibilityHidden(true)
+                    Text("Live2D Amika arrives in M4").font(.footnote).foregroundStyle(.primary)
                 }
             }
             .frame(maxHeight: 420)
@@ -71,7 +78,7 @@ struct PhoneDigestView: View {
         NavigationStack {
             List {
                 if let error = model.digestError {
-                    Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                    Label { Text(error) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red) }
                 }
                 if model.searchedDigest.isEmpty { Text(DigestText.allCaughtUp) }
                 ForEach(model.searchedDigest) { item in
@@ -183,7 +190,9 @@ struct PhoneSettingsView: View {
                     }
                     LabeledContent("Bridge", value: model.bridgeStatus)
                     LabeledContent("OpenAmika", value: model.openAmikaStatus)
-                    if let warning = model.urlWarning { Text(warning).font(.footnote).foregroundStyle(.orange) }
+                    if let warning = model.urlWarning {
+                        Label { Text(warning).font(.footnote) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                    }
                 }
                 Section("Hourly") {
                     Toggle("Hourly Time Voice", isOn: $model.settings.hourlyTimeVoice)

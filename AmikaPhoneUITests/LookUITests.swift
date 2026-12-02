@@ -33,7 +33,12 @@ final class LookUITests: XCTestCase {
         app.launch()
         for tab in tabs {
             app.tabBars.buttons[tab].tap()
-            try app.performAccessibilityAudit()
+            // Print every issue with its element, so the CI log says exactly what to fix (artifacts aren't readable).
+            try app.performAccessibilityAudit { issue in
+                let element = issue.element
+                print("AUDIT [\(tab)] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' type=\(element?.elementType.rawValue ?? 0) frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)")
+                return false  // false = still a failure
+            }
         }
     }
 }

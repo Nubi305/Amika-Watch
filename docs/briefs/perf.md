@@ -1,0 +1,33 @@
+# Brief: perf (branch claude/v15-perf)
+
+You are one of several Claude Code sessions building Amika Watch v1.5 in parallel: an AI companion (Amika, from OpenAmika) on Apple Watch + iPhone through a Python Bridge on the user's PC. A lead session integrates every branch: session_01E2Fzvjg9MPV57DYBrUApSA.
+
+YOUR PIECE: Latency lab: simulate the whole chain, measure time-to-first-voice, make it fast, and guard it in CI — docs/V15_DESIGN.md section(s) 1 (streaming), and spec 16.4 (latency budget), 16.11, 18.8, 22.3 is your contract; docs/STEAL_LIST.md items #2, #4 (speed side).
+
+Read first: AMIKA_WATCH_SPEC.md section 26 and the spec sections your piece names, docs/V15_DESIGN.md (whole), docs/DECISIONS.md, docs/PLAN.md, docs/OPENAMIKA_API.md, docs/BUILD_ON_MAC.md, amika-watch-bridge/README.md. OpenAmika's source (read-only reference, commit eaf2a641): clone it with `GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/zeekk0/openamika /tmp/openamika` if your piece talks to OpenAmika.
+
+The user's standing rules (memory/rules.md; the session-start brief repeats them):
+- R-001 "No paid models, only free models." No paid APIs or services. LLMs = local Ollama only.
+- R-002 "Don't claim anything you haven't checked. Say 'not measured' where you haven't measured."
+- R-003 "Every change gets tests, and they pass before you push."
+- R-004 Work only on your branch claude/v15-perf. Never push to main or any other branch. Never force-push.
+- R-005 Don't change context-librarian (the tool in .context-librarian/). When it gets something wrong, record it with `node .context-librarian/cli.mjs flag <what happened>` and keep going.
+- R-006 Ask the user only when a decision is theirs. Otherwise decide, and put what you chose and why in your report.
+Decisions already made by the user: D-005 (free Apple ID: no APNs/PushKit/CallKit yet; Bark self-hosted/public/off), D-006 (code-drawn vector Amika, no image generation), D-07 (Swift logic in AmikaCore tested on Linux; app code judged by macOS CI).
+
+Environment: the setup script should have installed Swift 6.2.4 at /opt/swift and the Bridge venv at amika-watch-bridge/.venv. If not: `cd amika-watch-bridge && python3 -m venv .venv && .venv/bin/pip install -q -r requirements-dev.txt`; Swift from download.swift.org (verify the .sig with https://www.swift.org/keys/all-keys.asc fetched with curl --compressed). No Xcode here.
+
+Judges (all must pass before you call your piece done):
+1. `cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q` (every new behaviour has a test that fails without it; no external network: fake every service).
+2. `cd AmikaCore && /opt/swift/usr/bin/swift test`.
+3. The macOS GitHub Actions CI, which runs on every push to claude/** branches (.github/workflows/ci.yml): AmikaCore swift test on macOS, xcodegen, xcodebuild test for the AmikaPhone and AmikaWatch schemes on simulators (UI tests, accessibility audit, screenshots). Read it with `gh api "repos/Nubi305/Amika-Watch/actions/runs?branch=claude/v15-perf&per_page=3"` and job logs via `gh api repos/Nubi305/Amika-Watch/actions/jobs/<id>/logs`. Your Apple code is done only when that CI is green on your branch. Push early to get CI feedback; fix and push again (normal pushes only).
+
+Architecture you must follow: Bridge features are their own modules with `register(app, ctx)` listed in bridge/features.py FEATURES; tables via ctx.storage.register(StoreSpec(...)) with purge + wipe hooks; logs only via log_event with whitelisted field names (never content); untrusted text via bridge/sanitize.py; snake_case JSON; contract fixtures in tests/test_contract.py (UPDATE_FIXTURES=1) decoded by AmikaCore tests. Swift: plain logic in AmikaCore with swift-testing tests; app targets stay thin; Swift 6 strict concurrency; new targets via project.yml (XcodeGen).
+Ownership: you own AmikaCore Sources/AmikaSim (a new executable target, Linux-runnable) that drives the REAL Bridge over HTTP with AmikaCore's own message, chunking and client code, simulating the Watch<->iPhone link (configurable latency, throughput, loss) and the iPhone<->Bridge LAN; amika-watch-bridge/tests/fakes/slow_openamika.py (a fake OpenAmika with realistic, configurable STT/brain/TTS delays); tools/latency_report.py; docs/PERF.md; a CI job in .github/workflows/ci.yml (Ubuntu) that runs the simulation and fails on regression past a stored budget. Shared files (bridge code only where you speed something up (keep every behaviour and test), PhoneModel.swift relay code only for measured wins, .github/workflows/ci.yml (add one job, touch nothing else)) only additively, appended at the end of the relevant section/file, because other sessions edit them at the same time. Never rename or remove existing fields, files or tests.
+
+When done (or when blocked and you have done all you can): make sure your branch is pushed and CI's result is known, then send ONE message to the lead with the claude-code-remote send_message tool (session_id session_01E2Fzvjg9MPV57DYBrUApSA) containing: branch, final commit, pytest and swift test counts, the CI run id and result, decisions (what, why, rejected), what is not measured, open issues. Do not open a pull request.
+
+BASE NOTE: the base app code compiles and passes its UI tests on macOS CI; main is fast-forwarded only to fully green CI commits (decision D-010). Merge claude/epic-brown-wgr4lg before each CI round (merge, never rebase). In parallel: sessions for approvals/jobs, QR pairing, Amika Pet, Watch interaction, Always Listening, plus the lead's M3-M6 agents (live OpenAmika client, Gmail/Outlook triage, settings/data lifecycle, AmikaCore M3 logic) and later streaming voice and alerts. Use their pieces once merged; never build a second copy.
+
+PIECE SPECIFICS:
+Musts: (1) Baseline first: p50/p95/max time from 'user stops speaking' to 'first audio sample plays on the Watch', for 1, 3, 10 and 15 s utterances, over 50 runs each, with the link model stated; report the breakdown per hop. (2) Find the biggest contributor and fix it; re-measure; repeat while there is a win over 10% (e.g. sending the reply's first sentence's audio before the rest, chunk size, HTTP keep-alive, avoiding base64 round-trips, overlapping upload with recording). Each change keeps all tests green. (3) The spec target is speaking within 2.5 s on LAN (16.4): state honestly how close the simulation gets, with the fake services' assumed delays printed next to every number ('simulated, not measured on devices'). (4) When the streaming session's /talk/stream lands in claude/epic-brown-wgr4lg, measure it too. (5) The CI regression gate uses deterministic simulated delays so it is not flaky (state its tolerance).
