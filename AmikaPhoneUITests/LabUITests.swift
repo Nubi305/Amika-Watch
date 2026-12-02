@@ -52,6 +52,20 @@ final class PhoneLabUITests: XCTestCase {
         screenshot(app, "lab-bottom")
     }
 
+    /// The false-wake comparison (wake_false_analyzer / wake_false_sfspeech) starts and stops from the Lab.
+    func testWakeComparisonStartsAndStops() {
+        let app = openLab()
+        let start = app.buttons["Start comparing"], stop = app.buttons["Stop comparing"]
+        for _ in 0..<12 where !start.exists && !stop.exists { app.swipeUp() }
+        if stop.exists { stop.tap() }  // left running by an earlier run on this simulator
+        XCTAssertTrue(start.waitForExistence(timeout: 5), "no Start comparing in the Lab")
+        start.tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 5), "Start comparing did not start the comparison")
+        XCTAssertTrue(app.staticTexts["lab.wakeTally"].label.hasPrefix("0 snippets"))
+        stop.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+    }
+
     func testLabPassesTheAccessibilityAudit() throws {
         let app = openLab()
         try app.performAccessibilityAudit { issue in

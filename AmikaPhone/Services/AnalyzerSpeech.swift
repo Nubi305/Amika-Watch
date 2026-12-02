@@ -144,10 +144,12 @@ private final class OneShotInput: @unchecked Sendable {
 }
 
 /// The wake check's transcriber (WakeVerifier): SpeechAnalyzer first, SFSpeechRecognizer when it can't run.
-/// `compare`, when set (Amika Lab, wake_false_*), also runs the SFSpeechRecognizer path on the same snippet and
-/// hands both engines' texts over, so false wakes can be counted per engine. Never stored or logged.
+/// While the Lab comparison runs (`comparing` says yes; Amika Lab, wake_false_*), the SFSpeechRecognizer path also
+/// runs on the same snippet and both engines' texts go to `compare`, so false wakes are counted per engine.
+/// Texts are never stored or logged.
 struct AnalyzerWakeTranscriber: WakeTranscriber {
     var fallback = OnDeviceTranscriber()
+    var comparing: (@Sendable () async -> Bool)?
     var compare: (@Sendable (_ analyzer: [String]?, _ sfSpeech: [String]?) async -> Void)?
 
     func transcripts(pcm: Data, sampleRate: Int, contextualStrings: [String]) async throws -> [String] {
@@ -158,7 +160,7 @@ struct AnalyzerWakeTranscriber: WakeTranscriber {
         } catch {
             analyzerTexts = nil  // unavailable, model not installed, or failed: SFSpeechRecognizer decides
         }
-        if let compare {
+        if let compare, await comparing?() == true {
             let legacy = try? await fallback.transcripts(pcm: pcm, sampleRate: sampleRate, contextualStrings: contextualStrings)
             await compare(analyzerTexts, legacy)
             if let analyzerTexts { return analyzerTexts }
@@ -166,5 +168,54 @@ struct AnalyzerWakeTranscriber: WakeTranscriber {
         }
         if let analyzerTexts { return analyzerTexts }
         return try await fallback.transcripts(pcm: pcm, sampleRate: sampleRate, contextualStrings: contextualStrings)
+    }
+}
+
+/// The Lab's false-wake comparison (wake_false_analyzer / wake_false_sfspeech): counts, per engine, the snippets
+/// that would have woken her. Started and stopped from the iPhone Lab; the tally survives a relaunch.
+@MainActor
+@Observable
+final class WakeComparison {
+    static let shared = WakeComparison()
+    private static let key = "amika.lab.wakeTally"
+
+    private(set) var tally: WakeEngineTally
+    /// Gets the two Lab rows after each snippet and on stop (PhoneLab).
+    @ObservationIgnored var publish: (@MainActor ([LabResult]) -> Void)?
+
+    private init() {
+        tally = UserDefaults.standard.data(forKey: Self.key)
+            .flatMap { try? JSONDecoder().decode(WakeEngineTally.self, from: $0) } ?? WakeEngineTally()
+    }
+
+    var running: Bool { tally.running }
+
+    func start() { tally.start(); save() }
+
+    func stop() {
+        tally.stop()
+        save()
+        publish?(tally.results(at: Date().timeIntervalSince1970))
+    }
+
+    /// One snippet's texts from each engine, judged with the same phrase matcher the wake uses.
+    func record(analyzer: [String]?, sfSpeech: [String]?, phrase: String) {
+        let matcher = WakePhraseMatcher(phrase: phrase)
+        tally.record(analyzer: analyzer.map(matcher.matchesAny), sfSpeech: sfSpeech.map(matcher.matchesAny))
+        save()
+        publish?(tally.results(at: Date().timeIntervalSince1970))
+    }
+
+    /// The transcriber the wake check uses on a device.
+    func transcriber(phrase: @escaping @MainActor @Sendable () -> String) -> AnalyzerWakeTranscriber {
+        AnalyzerWakeTranscriber(
+            comparing: { await MainActor.run { WakeComparison.shared.running } },
+            compare: { analyzer, sfSpeech in
+                await MainActor.run { WakeComparison.shared.record(analyzer: analyzer, sfSpeech: sfSpeech, phrase: phrase()) }
+            })
+    }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(tally) { UserDefaults.standard.set(data, forKey: Self.key) }
     }
 }
