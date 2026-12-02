@@ -72,10 +72,12 @@ def test_log_rotates_at_10mb_keeping_three_files(tmp_path):
     assert handler.maxBytes == MAX_BYTES == 10 * 1024 * 1024 and handler.backupCount == BACKUP_COUNT == 2
 
 
-def test_port_check_reports_a_taken_port(monkeypatch):
+def test_port_check_reports_a_taken_port(monkeypatch, tmp_path):
     import socket
 
     monkeypatch.setenv("BRIDGE_API_KEY", "k" * 40)
+    monkeypatch.setenv("BRIDGE_DB_PATH", str(tmp_path / "bridge.db"))
+    monkeypatch.setenv("BRIDGE_LOG_DIR", str(tmp_path / "logs"))
     import main
 
     with socket.socket() as held:

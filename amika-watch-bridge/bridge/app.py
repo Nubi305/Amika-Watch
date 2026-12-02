@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import importlib
 import binascii
 import logging
 import time
@@ -18,6 +19,8 @@ from fastapi.responses import JSONResponse, Response
 from . import __version__
 from .auth import AuthFailure, AuthGuard
 from .config import Settings
+from .features import FEATURES, AppContext
+from .storage import Storage
 from .logging_setup import hash_ip, log_event, setup_logging
 from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, MockOpenAmika, OpenAmikaClient, OpenAmikaDown, build_context_line
 from .schemas import (AudioRequest, AudioResponse, DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
@@ -36,6 +39,8 @@ def create_app(
     logger: logging.Logger | None = None,
     clock: Callable[[], float] = time.monotonic,
     now: Callable[[], datetime] | None = None,
+    storage: Storage | None = None,
+    features: list[str] | None = None,
 ) -> FastAPI:
     logger = logger or setup_logging(settings.log_dir, [settings.api_key])
     tz = ZoneInfo(settings.timezone)
@@ -45,8 +50,8 @@ def create_app(
                                             vision_model=settings.vision_model, openamika_base_url=settings.openamika_base_url,
                                             openamika_vision_url=settings.openamika_vision_url)
     guard = AuthGuard(settings.api_key, logger, clock)
+    storage = storage or Storage(settings.db_path)
     inbox = MockInbox(now=now())
-    health_in_prompt = False  # Health Context is opt-in (spec 2.7); the setting arrives with /settings in M6.
 
     app = FastAPI(title="Amika Watch Bridge", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
     # Spec 25.5: "CORS: allow * on LAN, but auth required". The apps use native HTTP, not a browser.
@@ -76,6 +81,9 @@ def create_app(
         guard.check(request.client.host if request.client else "?", request.headers.get("X-API-Key"), request.url.path)
 
     authed = [Depends(require_key)]
+    ctx = AppContext(settings=settings, logger=logger, storage=storage, now=now, authed=authed, openamika=openamika,
+                     describer=describer, state={"inbox": inbox, "health_opt_in": False})
+    app.state.ctx = ctx
 
     @app.get("/health", response_model=HealthResponse)
     async def health() -> HealthResponse:
@@ -88,7 +96,8 @@ def create_app(
 
     @app.post("/talk", response_model=TalkResponse, dependencies=authed)
     async def talk(body: TalkRequest):
-        context_line = build_context_line(body.context, include_health=health_in_prompt)
+        # Health Context is opt-in (spec 2.7); a feature module flips ctx.state["health_opt_in"].
+        context_line = build_context_line(body.context, include_health=bool(ctx.state.get("health_opt_in")))
         try:
             return await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id), settings.talk_timeout_s)
         except asyncio.TimeoutError:
@@ -169,5 +178,8 @@ def create_app(
             return JSONResponse(LookResponse(description="", timestamp=stamp, photo_taken=False, error=exc.error).model_dump(), status_code=exc.status)
         log_event(logger, "look", event="look", source=body.source, photo_deleted=True, error_kind=error or None)
         return LookResponse(description=description, timestamp=stamp, error=error)
+
+    for module_path in (FEATURES if features is None else features):
+        importlib.import_module(module_path).register(app, ctx)
 
     return app

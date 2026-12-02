@@ -53,6 +53,7 @@ class Settings:
     vision_model: str = "qwen2.5vl:7b"
     timezone: str = "America/New_York"
     log_dir: Path = field(default_factory=default_log_dir)
+    db_path: Path | None = None  # None: in memory (tests). load_settings defaults it to bridge.db next to the code.
     talk_timeout_s: float = 10.0
     max_photo_bytes: int = 1_000_000
 
@@ -131,5 +132,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         vision_model=(env.get("VISION_MODEL") or "qwen2.5vl:7b").strip(),
         timezone=tz,
         log_dir=log_dir,
+        db_path=Path(env["BRIDGE_DB_PATH"]) if env.get("BRIDGE_DB_PATH") else Path(__file__).resolve().parent.parent / "bridge.db",
         talk_timeout_s=float(timeout),
     )

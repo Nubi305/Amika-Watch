@@ -45,6 +45,9 @@ def clock() -> FakeClock:
 def make_client(settings, log_dir, clock):
     def make(**overrides) -> TestClient:
         logger = setup_logging(log_dir, [settings.api_key], to_stdout=False)
+        from bridge.storage import Storage
+
+        overrides.setdefault("storage", Storage(None))
         app = create_app(overrides.pop("settings", settings), logger=logger, clock=clock, now=lambda: NOW, **overrides)
         return TestClient(app)
 
