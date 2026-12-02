@@ -386,6 +386,7 @@ final class WatchViewModel {
         if let id = Bundle.main.bundleIdentifier, let domain = UserDefaults.standard.persistentDomain(forName: id) {
             for key in DeleteAll.keysToRemove(from: domain.keys) { UserDefaults.standard.removeObject(forKey: key) }
         }
+        WatchFirstRunStore.shared.deletedAll()  // spec 20.2: first run starts again (Views/WatchFirstRunView.swift)
     }
 
     private var now: TimeInterval { Date().timeIntervalSince1970 }
@@ -581,7 +582,9 @@ extension WatchViewModel {
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
         scheduler.scheduleNextRefresh()
         Task {
-            await scheduler.requestPermission()
+            // Not while first run is on screen: its Notifications step asks, with why (spec 16.2), then replans.
+            // Afterwards this is the fallback for a skipped step.
+            if WatchFirstRunStore.shared.mayAskInContext { await scheduler.requestPermission() }
             await scheduler.replan()
         }
     }

@@ -99,12 +99,14 @@ struct OnboardingFlowTests {
     @Test func theWholeFirstRunInTheSpecsOrder() {
         var flow = OnboardingFlow()
         #expect(flow.step == .checks && !flow.canUseDemoMode)
-        let steps = drive(&flow, [.next, .next, .answered(granted: true), .answered(granted: true), .answered(granted: true),
+        // The iPhone's flow: the microphone is the Watch's prompt, so its screen explains and goes on (.later).
+        let steps = drive(&flow, [.next, .next, .next, .answered(granted: true), .next, .answered(granted: true),
                                   .skip, .skip, .tested(okTest), .next, .tried(.talk), .next, .next])
-        #expect(steps == [.welcome, .permission(.notifications), .permission(.microphone), .permission(.health),
+        #expect(steps == [.welcome, .disclaimer, .permission(.notifications), .permission(.microphone), .permission(.health),
                           .permission(.camera), .permission(.mail), .bridgeSetup, .bridgeSetup, .demo, .demo, .defaults, .done])
         #expect(flow.mode == .live && flow.tried == [.talk])
-        #expect(flow.answers == [.notifications: .granted, .microphone: .granted, .health: .granted, .camera: .skipped, .mail: .skipped])
+        #expect(flow.answers == [.notifications: .granted, .microphone: .later, .health: .granted, .camera: .skipped, .mail: .skipped])
+        #expect(flow.settings.healthContext, "allowing Health turns Health Context on")
     }
 
     @Test func permissionsAreAskedInOrderWithWhy() {
@@ -119,35 +121,45 @@ struct OnboardingFlowTests {
     }
 
     @Test func notificationsAndMicrophoneHaveNoSkipButADenialMovesOn() {
-        var flow = OnboardingFlow()
-        _ = drive(&flow, [.next, .next])
+        var flow = OnboardingFlow(device: .watch)
+        _ = drive(&flow, [.next, .next, .next])
+        #expect(flow.step == .permission(.notifications) && !flow.asksHere(.notifications) && flow.canGoNext)
+        _ = drive(&flow, [.next])
+        #expect(flow.step == .permission(.microphone) && flow.answers[.notifications] == .later)
         let skipped = flow.handle(.skip)
-        #expect(!flow.canSkip && !skipped && flow.step == .permission(.notifications))
+        #expect(!flow.canSkip && !skipped && flow.step == .permission(.microphone))
         let continued = flow.handle(.next)
-        #expect(!continued && flow.step == .permission(.notifications), "Continue needs the prompt's answer")
+        #expect(!continued && !flow.canGoNext && flow.step == .permission(.microphone), "Continue needs the prompt's answer")
         _ = drive(&flow, [.answered(granted: false)])
-        #expect(flow.step == .permission(.microphone) && flow.answers[.notifications] == .denied)
-        _ = drive(&flow, [.answered(granted: false)])
-        #expect(flow.step == .permission(.health) && flow.canSkip)
+        #expect(flow.step == .permission(.health) && flow.answers[.microphone] == .denied && flow.canSkip)
+        // On the iPhone it is the notifications prompt that needs an answer, and the microphone that is explained.
+        var phone = OnboardingFlow()
+        _ = drive(&phone, [.next, .next, .next])
+        let phoneSkipped = phone.handle(.skip), phoneContinued = phone.handle(.next)
+        #expect(!phoneSkipped && !phoneContinued && phone.step == .permission(.notifications))
+        _ = drive(&phone, [.answered(granted: false)])
+        #expect(phone.step == .permission(.microphone) && phone.answers[.notifications] == .denied)
+        let answeredElsewhere = phone.handle(.answered(granted: true))
+        #expect(!answeredElsewhere && phone.step == .permission(.microphone), "the iPhone cannot answer the Watch's prompt")
     }
 
     @Test func demoModeFromAnyStepAfterWelcome() {
         var reached: [OnboardingStep] = []
         var probe = OnboardingFlow()
-        for event in [OnboardingEvent.next, .next, .answered(granted: true), .answered(granted: true), .skip, .skip, .skip,
-                      .tested(okTest), .next, .next] {
+        let events: [OnboardingEvent] = [.next, .next, .next, .answered(granted: true), .next, .skip, .skip, .skip,
+                                         .tested(okTest), .next, .next]
+        for event in events {
             reached.append(probe.step)
             probe.handle(event)
         }
         reached.append(probe.step)
-        #expect(reached.count == 11 && reached.last == .defaults)
+        #expect(reached.count == 12 && reached.last == .defaults)
         for (i, _) in reached.enumerated() {
             var flow = OnboardingFlow()
-            for event in [OnboardingEvent.next, .next, .answered(granted: true), .answered(granted: true), .skip, .skip, .skip,
-                          .tested(okTest), .next, .next].prefix(i) { flow.handle(event) }
+            for event in events.prefix(i) { flow.handle(event) }
             let before = flow.step
             let accepted = flow.handle(.useDemoMode)
-            let allowed = before != .checks && before != .welcome
+            let allowed = before != .checks && before != .welcome && before != .disclaimer
             #expect(accepted == allowed, "\(before)")
             #expect(flow.step == (allowed ? .done : before) && flow.mode == (allowed ? .demo : nil))
         }
@@ -157,7 +169,7 @@ struct OnboardingFlowTests {
     @Test func bridgeSetupNeedsAPassingTestToContinue() {
         var flow = OnboardingFlow(known: [.notifications: .granted, .microphone: .granted, .health: .skipped, .camera: .skipped,
                                           .mail: .skipped])
-        _ = drive(&flow, [.next, .next])
+        _ = drive(&flow, [.next, .next, .next])
         let untested = flow.handle(.next)
         #expect(flow.step == .bridgeSetup && !flow.canGoNext && !untested)
         let failed = ConnectionTest.evaluate(health: .failure(.unreachable("timed out")), keyCheck: .failure(.unreachable("timed out")))
@@ -183,15 +195,15 @@ struct OnboardingFlowTests {
 
     @Test func knownPermissionsAreNotAskedAgain() {
         var flow = OnboardingFlow(known: [.notifications: .granted, .microphone: .denied, .camera: .granted])
-        _ = drive(&flow, [.next, .next])
-        #expect(flow.step == .permission(.health))
+        _ = drive(&flow, [.next, .next, .next])
+        #expect(flow.step == .permission(.health) && flow.shown == [.health, .mail])
         _ = drive(&flow, [.skip])
         #expect(flow.step == .permission(.mail))
     }
 
     @Test func defaultsAreTheSpecsAndCanBeChanged() {
         var flow = OnboardingFlow(known: Dictionary(uniqueKeysWithValues: OnboardingPermission.allCases.map { ($0, .skipped) }))
-        _ = drive(&flow, [.next, .next, .tested(okTest), .next, .next])
+        _ = drive(&flow, [.next, .next, .next, .tested(okTest), .next, .next])
         #expect(flow.step == .defaults)
         let s = flow.settings
         #expect(s.voice && s.hourlyTimeVoice && s.manualLook && !s.autoLook)
@@ -212,7 +224,7 @@ struct OnboardingFlowTests {
 
     @Test func resumesAfterTheAppIsKilled() throws {
         var flow = OnboardingFlow()
-        _ = drive(&flow, [.next, .next, .answered(granted: true)])
+        _ = drive(&flow, [.next, .next, .next, .answered(granted: true)])
         let restored = try JSONDecoder().decode(OnboardingFlow.self, from: try JSONEncoder().encode(flow))
         #expect(restored == flow && restored.step == .permission(.microphone))
     }

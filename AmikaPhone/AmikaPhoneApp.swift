@@ -14,6 +14,7 @@ struct AmikaPhoneApp: App {
         AmikaNotifications.shared.attach(model)
         AlertsFetcher.shared.attach(model)
         HourlyClipRenderer.shared.attach(model)  // hourly: her line as a clip for the Watch (docs/HOURLY.md)
+        PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         _model = State(initialValue: model)
     }
 
@@ -22,7 +23,7 @@ struct AmikaPhoneApp: App {
             if ProcessInfo.processInfo.arguments.contains("-AmikaDesignShowcase") {
                 DesignShowcase().amikaTheme()
             } else {
-                PhoneRootView(model: model)
+                PhoneFirstRunGate(model: model) { PhoneRootView(model: model) }
                     .onOpenURL { AppNavigator.shared.open($0) }  // the amika:// scheme (Info.plist CFBundleURLTypes)
                     // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
                     .onChange(of: scenePhase) { _, phase in if phase == .active { model.publishPet() } }

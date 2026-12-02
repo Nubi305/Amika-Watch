@@ -33,10 +33,12 @@ public enum OnboardingPermission: String, Sendable, Codable, CaseIterable {
         }
     }
 
-    /// Shown under the why: the health disclaimer (spec 16.15), the photo promise (16.2), "later in Settings".
+    /// Shown under the why: the recording promise (spec 20.3), the health disclaimer (16.15), the photo promise
+    /// (16.2), "later in Settings".
     public var note: String? {
         switch self {
-        case .notifications, .microphone: nil
+        case .notifications: nil
+        case .microphone: "Amika listens when you tap Talk. Audio is processed and deleted, never stored."
         case .health: "Amika's health comments are not medical advice."
         case .camera: "Each photo is deleted right after Amika looks. Nothing goes to your Photos."
         case .mail: "You can connect later in Settings."
@@ -63,6 +65,8 @@ public enum OnboardingPermission: String, Sendable, Codable, CaseIterable {
 
 public enum PermissionAnswer: String, Sendable, Codable {
     case granted, denied, skipped
+    /// Explained here, asked on the other device the first time it is needed (the microphone is the Watch's).
+    case later
 }
 
 /// Step 0's three checks. The spec's "iPhone on the same Wi-Fi as the PC" cannot be seen from the iPhone on its own;
@@ -154,7 +158,8 @@ public struct ConnectionTest: Sendable, Equatable, Codable {
 }
 
 public enum OnboardingStep: Sendable, Equatable, Codable {
-    case checks, welcome, permission(OnboardingPermission), bridgeSetup, demo, defaults, done
+    /// `disclaimer`: "Amika is an AI companion, not a medical professional" and the terms (spec 16.15), after Welcome.
+    case checks, welcome, disclaimer, permission(OnboardingPermission), bridgeSetup, demo, defaults, done
 }
 
 public enum OnboardingReason: String, Sendable, Codable {
@@ -193,8 +198,12 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
     public static let demoButton = "Skip Setup, Use Demo Mode"
 
     public private(set) var step: OnboardingStep
+    /// The device showing this flow: a permission of the other device is explained here and asked there.
+    public private(set) var device: OnboardingDevice
     public private(set) var reason: OnboardingReason
     public private(set) var answers: [OnboardingPermission: PermissionAnswer]
+    /// The permission screens this flow shows: those the system had no answer for when it started.
+    public private(set) var shown: Set<OnboardingPermission>
     public private(set) var checks: [OnboardingCheck: CheckStatus]
     public private(set) var connection: ConnectionTest?
     public private(set) var tried: Set<DemoTry> = []
@@ -206,10 +215,13 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
 
     /// First run. `known`: permissions the system already has an answer for; their steps are not shown again
     /// (iOS shows its prompt only once).
-    public init(known: [OnboardingPermission: PermissionAnswer] = [:], settings: AmikaSettings = AmikaSettings()) {
+    public init(known: [OnboardingPermission: PermissionAnswer] = [:], settings: AmikaSettings = AmikaSettings(),
+                device: OnboardingDevice = .phone) {
         step = .checks
+        self.device = device
         reason = .firstRun
         answers = known
+        shown = Set(OnboardingPermission.allCases.filter { known[$0] == nil })
         checks = Dictionary(uniqueKeysWithValues: OnboardingCheck.allCases.map { ($0, .unknown) })
         self.settings = settings
     }
@@ -224,8 +236,8 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
 
     public var canGoNext: Bool {
         switch step {
-        case .checks, .welcome, .demo, .defaults: true
-        case .permission: false
+        case .checks, .welcome, .disclaimer, .demo, .defaults: true
+        case .permission(let permission): !asksHere(permission)
         case .bridgeSetup: connection?.bridgeOK == true
         case .done: false
         }
@@ -236,10 +248,16 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
         return false
     }
 
-    /// Spec: "Skip Setup, Use Demo Mode" from any step after Welcome.
+    /// True when this device shows the system prompt (or, for Health, the switch that leads to it) for `permission`.
+    /// Health is the Watch's prompt but the iPhone's switch (Health Context, off by default), so it is answered here.
+    public func asksHere(_ permission: OnboardingPermission) -> Bool {
+        permission.device == device || permission == .health
+    }
+
+    /// Spec: "Skip Setup, Use Demo Mode" from any step after Welcome. Not from the disclaimer: it is always read.
     public var canUseDemoMode: Bool {
         switch step {
-        case .checks, .welcome, .done: false
+        case .checks, .welcome, .disclaimer, .done: false
         case .permission, .bridgeSetup, .demo, .defaults: true
         }
     }
@@ -262,9 +280,15 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
         case (.checks, .next):
             step = .welcome
         case (.welcome, .next):
+            step = .disclaimer
+        case (.disclaimer, .next):
             step = nextPermission(after: nil)
-        case (.permission(let permission), .answered(let granted)):
+        case (.permission(let permission), .answered(let granted)) where asksHere(permission):
             answers[permission] = granted ? .granted : .denied
+            if permission == .health { settings.healthContext = granted }  // opt-in (spec 2.7): on only when allowed
+            step = nextPermission(after: permission)
+        case (.permission(let permission), .next) where !asksHere(permission):
+            answers[permission] = .later
             step = nextPermission(after: permission)
         case (.permission(let permission), .skip) where permission.canSkip:
             answers[permission] = .skipped

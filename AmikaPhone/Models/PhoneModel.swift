@@ -138,9 +138,10 @@ final class PhoneModel {
         }
     }
 
-    var searchedDigest: [DigestItem] { DigestText.search(digest?.items ?? [], query: digestSearch) }
+    var searchedDigest: [DigestItem] { DigestText.search(shownDigest?.items ?? [], query: digestSearch) }
 
     func sendReply(_ item: DigestItem, text: String) async -> String {
+        if DemoMode.isDemo(item) { return DemoMode.replyNotSent }  // a made-up thread (Demo Mode, spec 16.2)
         do {
             let result = try await client().reply(ReplyRequest(threadId: item.id, source: item.source, text: text, confirmed: true))
             if result.success { await refreshDigest(force: true) }
@@ -625,6 +626,7 @@ extension PhoneModel {
         }
         await wipeThisPhone()
         connectivity.sendDeleteAll(.deleteAll(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
+        PhoneOnboarding.shared.deletedAll()  // spec 20.2: first-run starts again (Onboarding/PhoneOnboarding.swift)
         return outcome
     }
 
@@ -708,6 +710,15 @@ extension PhoneModel {
     var isDemoMode: Bool {
         let reachable: Bool? = bridgeStatus == "Not checked" ? nil : bridgeStatus.hasPrefix("Connected")
         return DemoMode.shouldUse(bridgeConfigured: !apiKey.isEmpty, bridgeReachable: reachable, hasRealDigest: digest != nil)
+    }
+
+    /// Demo Mode's "say hi" in Chat: a mock exchange from AmikaCore's Demo data. Returns her line (spoken by the view).
+    @discardableResult
+    func addDemoExchange() -> String {
+        let reply = DemoMode.reply(to: DemoMode.sayHi).text
+        chat.append(ChatLine(fromAmika: false, text: DemoMode.sayHi, at: Date()))
+        chat.append(ChatLine(fromAmika: true, text: reply, at: Date()))
+        return reply
     }
 }
 

@@ -11,6 +11,7 @@ struct AmikaWatchApp: App {
         WatchConnectivityManager.shared.activate()
         // Hourly (docs/HOURLY.md): the notification delegate must be set before launch finishes, for action taps.
         HourlyScheduler.shared.configure()
+        WatchFirstRunStore.shared.attach()  // first run (spec 16.2): Amika says hi, then the Watch's two prompts with why
         let model = WatchViewModel()
         model.wireMoments()  // heart: HealthKit observers at launch, not from a view (docs/MOMENTS.md)
         _model = State(initialValue: model)
@@ -27,7 +28,7 @@ struct AmikaWatchApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("-AmikaUITestMorning") {
                 NavigationStack { MorningView() }.amikaWatchStyle()
             } else {
-                AmikaHomeView(model: model).amikaWatchStyle()
+                WatchFirstRunGate { AmikaHomeView(model: model) }.amikaWatchStyle()
                     // Hourly start-up once launch has finished: it books a background refresh through
                     // WKApplication.shared(), which must not be touched from App.init.
                     .task { model.startHourly() }

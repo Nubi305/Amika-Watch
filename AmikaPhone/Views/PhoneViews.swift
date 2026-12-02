@@ -69,7 +69,7 @@ struct HomeView: View {
                            actionTitle: "Retry") {
                         Task { await model.refreshDigest(force: true) }
                     }
-                } else if model.digest == nil {
+                } else if model.shownDigest == nil {
                     SkeletonRow(lines: 1)  // Home loading: the digest count is on its way
                 }
                 ViewThatFits {
@@ -96,7 +96,7 @@ struct HomeView: View {
     @ViewBuilder private var homeChips: some View {
         StatusChip(model.watchReachable ? "Watch connected" : "Watch not connected", symbol: AmikaSymbol.watch,
                    tone: model.watchReachable ? .success : .neutral)
-        if let digest = model.digest {
+        if let digest = model.shownDigest {  // in Demo Mode the mock digest (labelled on the Digest tab)
             StatusChip(digest.needsReplyCount == 0 ? "All caught up" : "\(digest.needsReplyCount) need you",
                        symbol: digest.needsReplyCount == 0 ? AmikaSymbol.done : AmikaSymbol.needsReply,
                        tone: digest.needsReplyCount == 0 ? .success : .danger)
@@ -115,6 +115,7 @@ struct ChatView: View {
                     if model.chat.isEmpty {
                         EmptyState(symbol: AmikaSymbol.chat, title: "Say Hi to Amika to start",
                                    message: "Talk to her on your Watch. Your conversation shows up here.")
+                        if model.isDemoMode { DemoChatTry(model: model) }  // Demo Mode's mock reply (spec 16.2)
                     }
                     ForEach(model.chat) { line in
                         ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
@@ -156,7 +157,9 @@ struct PhoneDigestView: View {
                         .accessibilityLabel("Search messages")
                 }
                 .listRowBackground(Color(palette.surface))
-                if let error = model.digestError {
+                if model.showsDemoDigest {
+                    DemoDigestHeader().listRowSeparator(.hidden).listRowBackground(Color.clear)  // spec 16.2: labelled Demo
+                } else if let error = model.digestError {
                     Banner(.error, title: "Couldn't load messages", message: error, actionTitle: "Retry") {
                         Task { await model.refreshDigest(force: true) }
                     }
@@ -164,7 +167,8 @@ struct PhoneDigestView: View {
                     .listRowBackground(Color.clear)
                 }
                 // Spec 19.4, decided in AmikaCore (ListScreenState, tested): an error is never an "All caught up".
-                switch ListScreenState.digest(hasDigest: model.digest != nil, error: model.digestError,
+                switch ListScreenState.digest(hasDigest: model.shownDigest != nil,
+                                              error: model.showsDemoDigest ? nil : model.digestError,
                                               visibleCount: model.searchedDigest.count, loadingTooLong: loadingTooLong) {
                 case .loading(let slow):
                     if slow {
@@ -208,6 +212,8 @@ struct PhoneDigestView: View {
 struct PhoneDigestRow: View {
     let item: DigestItem
     @Environment(\.amikaPalette) var palette
+    /// At the accessibility text sizes the snippet is not cut to two lines (the audit's "Text clipped").
+    @Environment(\.dynamicTypeSize) var typeSize
 
     var body: some View {
         let colors = palette.colors
@@ -218,7 +224,9 @@ struct PhoneDigestRow: View {
                 Text(item.source.rawValue.capitalized).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
             }
             Text(item.subject).amikaFont(AmikaType.phoneCallout).foregroundStyle(colors.text)
-            Text(item.snippet).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary).lineLimit(2)
+            Text(item.snippet).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                .fixedSize(horizontal: false, vertical: true)
             StatusChip(item.urgency).padding(.top, AmikaSpacing.xxs)
         }
         .padding(.vertical, AmikaSpacing.xs)
@@ -395,6 +403,7 @@ struct PhoneSettingsView: View {
                 }
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
+                    ShowSetupAgainRow()  // spec 16.2: first-run again (Onboarding/OnboardingViews.swift)
                     SideloadExpiryRow()
                 }
                 Section("Debug") {
