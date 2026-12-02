@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T18:14:36.804Z"
+updated: "2026-12-02T18:51:06.805Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 1,220 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 1,150 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Weekly usage limit stops Opus sessions until Dec 5 01:00 UTC; Fable 5.2 works. Restarted all stopped work as -b branches on Fable (docs/briefs/CONTINUATIONS.md), started phone-wiring, onboarding, watch-screens, resilience, streaming, and a new end-to-end piece: a day with Amika (docs/briefs/dayinlife.md).
+- **Last step**: OpenAmika-on-Mac study done (docs/OPENAMIKA_ON_MAC.md). D-53/D-54 from the day-in-life simulation. Duplicates stopped (perf-b, alive-b, context-b, crisis-b, alive-art-b, companion-web paused).
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -23,9 +23,8 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - (none)
 
 ## Next
-- [ ] T-014 15 Fable sessions running (tag fable): perf-b, voice-b, alive-b, alive-art-b, context-b, crisis-b, bridge-ops-b, talkloop-b, heart-b, phone-wiring, onboarding, watch-screens, resilience, streaming, dayinlife; review workflow wddgmqjmj (Fable) on story, lite, watch-interaction, studio
-- [ ] T-009 Merge as reviews pass; perf-b before streaming's Watch side; read lead CI on 419bea4+ and fast-forward main when fully green
-- [ ] T-015 Old Opus sessions told to push local commits as-is and stop when they resume (Dec 5)
+- [ ] T-017 Waiting on: user's Mac chip/memory; reviews wf1zaex8u (perf, alive, context) and wxlvah2o0 (voice vs voice-b, crisis, alive-art); heart-b D-54 and bridge-ops-b D-53 follow-ups; context-b push; then merge in order perf, voice, alive, context(-b), crisis, alive-art, heart-b, bridge-ops-b
+- [ ] T-014 New Fable sessions: mac-brain, mac-setup; desktop = native Mac app
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._

@@ -44,4 +44,5 @@ Config/Local.xcconfig
 .tools/
 
 # Smart Turn model, fetched at install time (bridge/smart_turn.py)
+# Lite Amika voice/VAD models the Bridge fetched (bridge/model_files.py): ~96 MB, re-fetched on demand
 amika-watch-bridge/models/

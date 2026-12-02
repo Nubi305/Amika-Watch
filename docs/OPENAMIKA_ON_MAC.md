@@ -1,0 +1,67 @@
+# OpenAmika on the user's Mac laptop
+
+Study by a research agent, 2026-12-02, reading OpenAmika at commit eaf2a641 (zeekk0/openamika). Nothing was run on a Mac;
+see "Verified vs not measured" at the end. The user has a Mac laptop and no Windows PC (D-52); spec 17.4 ("Windows +
+NVIDIA only") and the header of docs/OPENAMIKA_API.md are out of date.
+
+## Short answer
+- OpenAmika very probably runs on an Apple Silicon Mac: its setup scripts and voice server already have Apple Silicon
+  paths, 205 of its 209 Python pins have macOS 14 arm64 wheels (checked), and no code is CUDA-only. Its authors call
+  macOS untested.
+- The limit is memory: OpenAmika's own parts need an estimated 7-9 GB, and its persona only holds on a 26B+ language
+  model (another ~16-19 GB). Real OpenAmika needs a Mac with 32 GB or more (36/48 GB comfortable).
+- 16-24 GB Mac (the likely case): **B-hybrid**: OpenAmika's own voice server (her exact voice) plus the project's
+  OpenAmika-protocol brain (from testkit/openamika_standin) on Ollama with a small model and persistent memory.
+- 8 GB Mac: **B-lite** (small Ollama model + Kokoro voice, not her voice). Intel Mac: OpenAmika's torch pins have no
+  Intel-Mac wheels (vendor/tts-engine/README.md:342-345), so B-lite only.
+- The Bridge, Watch and iPhone don't change between A and B: same protocol, same ports.
+
+## Findings (component | needs | macOS status | evidence)
+| Component | Needs | macOS | Evidence |
+|---|---|---|---|
+| Platform | Windows + NVIDIA 8 GB | "Linux / macOS: untested", paths exist | README.md:15, 209; vendor/tts-engine/README.md:24-25 |
+| Core setup | Python 3.11, envs brain/speech/embed | has a "mac" device (PyPI torch 2.10.0) | scripts/setup_core.py:82, 466, 831; **bug**: settings.json is rewritten only for "cpu" (657-660), so a Mac keeps speech "cuda:0" and embedder "cuda"/fp16 |
+| Voice setup | Python 3.11/3.12, macOS 14+, arm64 | explicit Mac path with preflight | scripts/setup_tts.py:89, 122, 595-636 |
+| Launcher | one console | Windows bits guarded by os.name; POSIX branches | launch.py:101, 194, 354, 430-436 |
+| LLM | default OpenRouter (**paid**, breaks R-001); free: Ollama, any OpenAI-compatible local server | Ollama runs on Apple Silicon | brain/f_ollama.py:26-28, brain/f_compat.py; 27B floor README.md:232-236; ~8,000-token Chinese prompts |
+| STT | SenseVoiceSmall (funasr), 0.94 GB | CPU fallback, accepts "mps" (read in funasr 1.4.29) | speech/api.py:171, 179 |
+| Memory embedder | bge-m3, 2.3 GB | set device cpu / fp32 by hand | brain/embed_server.py:85-87, 223 |
+| TTS (her voice) | GPT-SoVITS (MekaHime build), torch 2.9.1, numpy 1.26.4 | "auto" = cuda > mps > cpu | vendor/tts-engine/main.py:954-969; upstream lists Apple silicon as tested |
+| Her voice + Live2D files | Hugging Face MekaHime/MekaHime_Amika, 473 MB | platform-neutral; public, not gated; personal-use license (setup asks for "yes") | scripts/MekaHime_Amika.manifest.json |
+| Live2D web UI | browser page | nothing OS-specific found; not measured on a Mac | ui/live2d-engine.js |
+| Desktop pet | pywebview + Win32 | Windows only, optional | pet.py:186-331 |
+| Vision | Qwen3-VL-2B | skipped without CUDA; not needed (the Bridge has its own vision route) | vision/vlm_service.py:121 |
+| Memory/persona | plain files | platform-neutral | memory_f/, brain/*.txt |
+| CUDA-only libraries | none found (no flash-attn, xformers, bitsandbytes, TensorRT, onnxruntime-gpu) | no blocker | grep |
+
+## Memory (estimates from file sizes and OpenAmika's own figures; not measured on a Mac)
+STT ~1.2-1.5 GB; embedder ~2.5-3 GB; voice server ~3-4 GB at fp32; processes ~0.5 GB: OpenAmika's own parts ~7-9 GB.
+macOS ~4-6 GB. Language model: gemma4:26b QAT ~16 GB + ~1.5 GB context; an 8B at 4-bit ~5 GB; a 4B ~3 GB.
+8 GB Mac: B-lite only. 16 GB: B-hybrid (~10 GB). 32 GB: real OpenAmika on paper (~30 GB), tight; 36/48 GB comfortable.
+Speed on a Mac: not measured anywhere; a 26B model re-reading 8,000-token prompts may take tens of seconds per turn.
+
+## Recommendation
+Ship **B-hybrid** as the default Mac route; document **A** (real OpenAmika) as the upgrade for 32 GB+.
+- B-hybrid keeps: her exact voice, her emotion tags, her character in a shorter form, the Watch/iPhone talk loop,
+  free and fully local. Loses vs A: OpenAmika's evidence-memory recall (bge-m3), the surface/deep/reflection tiers, her
+  speaking first when it is quiet, the browser Live2D stage (the apps draw their own avatar), tools, messengers.
+- A needs only configuration (no source patches by reading): setup_core.py without --cpu (the Mac path uses PyPI;
+  "--cpu" asks the PyTorch index for +cpu wheels that likely don't exist for macOS: not checked), speech and embedder
+  set to cpu/fp32 in settings.json, the voice server with "--device cpu" first (then try mps), Ollama with a 26B
+  model, brain/.env without an OpenRouter key (R-001). Risk: untested by its authors on macOS; slow on a laptop.
+- Not recommended: real OpenAmika with a small model on 16 GB (her authors say she breaks character and format);
+  OpenRouter's free tier (an account, her text in a cloud, daily limits).
+
+## When the laptop sleeps
+Bridge, brain and voice stop; the Watch and iPhone fall back to Lite Amika; hourly clips must be pre-rendered while
+the Mac is awake. After wake, Ollama may have unloaded the model (keep_alive 30 min): the first reply is slow (not
+measured). On the charger: System Settings > Battery > Options > "Prevent automatic sleeping on power adapter when the
+display is off", or `caffeinate -s`.
+
+## Verified vs not measured
+Verified: the clone at eaf2a641 and every path/line above; macOS 14 arm64 / Python 3.11 wheels for 205 of 209 pins
+(the 5 source-only packages need no compiler by reading their sdists); upstream GPT-SoVITS TTS.py matches OpenAmika's
+pinned SHA-256; funasr's CPU fallback (read in the wheel); the voice repository is public and not gated today.
+Read only: OpenAmika's VRAM/model figures and 27B floor; upstream's Apple silicon claim; that --cpu fails on a Mac.
+Not measured: anything running on macOS (setup, launcher, gateway, embedder, voice server), MPS correctness and voice
+quality, all memory and latency on Apple Silicon, the Live2D page in a Mac browser, Ollama tags and sizes.

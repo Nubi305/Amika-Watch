@@ -495,6 +495,27 @@ extension BridgeClient {
     }
 }
 
+// MARK: - Lite Amika's model files (bridge/model_files.py, docs/LITE.md)
+
+extension BridgeClient {
+    /// The pinned Kokoro and Silero VAD files the Bridge serves (GET /models/manifest).
+    public func modelManifest() async throws -> LiteModelManifest {
+        let response = try await send("GET", "models/manifest")
+        try Self.check(response, allow: [200])
+        return try Self.decode(LiteModelManifest.self, response.body)
+    }
+
+    /// One file's bytes (GET /models/files/{sha256}). The Bridge may fetch it from Hugging Face first, so the timeout
+    /// is long. The caller checks the SHA-256 again before keeping it.
+    public func modelFile(_ file: LiteModelFile, timeout: TimeInterval = 300) async throws -> Data {
+        guard file.sha256.count == 64, file.sha256.allSatisfy(\.isHexDigit) else { throw BridgeError.invalidResponse }
+        let response = try await send("GET", "models/files/\(file.sha256)", timeout: timeout)
+        try Self.check(response, allow: [200])
+        guard response.body.count == file.size else { throw BridgeError.invalidResponse }
+        return response.body
+    }
+}
+
 // MARK: - v1.5 alerts and scheduled tasks (docs/V15_DESIGN.md sections 5, 6), appended by the alerts piece
 
 extension BridgeClient {
