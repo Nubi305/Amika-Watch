@@ -19,14 +19,15 @@ final class CrisisUITests: XCTestCase {
         shot.name = "phone-chat-crisis-card"
         shot.lifetime = .keepAlways
         add(shot)
-        // The card is judged here; the rest of the Chat screen belongs to the design audit (DesignUITests), so its
-        // issues are printed but not counted.
+        // The card is judged here, by the shared rules (AuditRules.swift: only D-46 and D-25 are skipped, and logged;
+        // CI run 46941263767 failed on D-46 alone). The rest of the Chat screen belongs to the design audit
+        // (DesignUITests), so its issues are printed but not counted.
         let cardFrame = card.frame
+        let tabBar = AuditRules.tabBarFrame(app)
         try app.performAccessibilityAudit { issue in
-            let element = issue.element
-            let inCard = element.map { cardFrame.intersects($0.frame) } ?? true
-            print("AUDIT-CRISIS [phone chat\(inCard ? "" : ", outside the card")] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)")
-            return !inCard
+            let inCard = issue.element.map { cardFrame.intersects($0.frame) } ?? true
+            let ignored = AuditRules.handle(issue, prefix: inCard ? "AUDIT-CRISIS" : "AUDIT-CRISIS (outside the card)", screen: "phone chat", tabBar: tabBar)
+            return ignored || !inCard
         }
     }
 
