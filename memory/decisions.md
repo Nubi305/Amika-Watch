@@ -107,3 +107,8 @@ Away-from-home access (D-34) uses tailscale serve --bg <port>: the Bridge has no
 Per the lead's CI rule (2026-12-02, macOS runners are the bottleneck): ipa.yml triggers are workflow_dispatch and push to main only, never claude/**; the gate job is gone. One branch run (e8c4be0) was already queued when the rule arrived and was left to finish as the only evidence before main.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-023 setup-mac.sh: one command sets up Amika on the Mac (B-hybrid default, A only on request)
+setup-mac.sh (repo root, branch claude/v15-mac-setup, 2026-12-02) picks by chip/memory/macOS: Option A real OpenAmika only with --tier a on Apple Silicon 32 GB+ (macOS 14+); B-hybrid at 16 GB+ (her own voice via OpenAmika's setup_tts.py at eaf2a641, the user types yes to the license, never --accept-voice-license); B-lite under 16 GB, on macOS 13 or on Intel. Models follow amika-brain's hardware.py: <12 GB gemma3:4b, <20 GB qwen3:8b, else gemma3:12b; A gemma3:27b. Login items com.amika.bridge/.brain/.voice/.openamika/.awake; keep-awake is opt-in caffeinate -s (no pmset, no sudo). It never installs Ollama (prints the download steps). Bridge .env goes mock->live once. Tests: amika-watch-bridge/tests/test_setup_mac_sh.py (fakes on Linux). Rejected: making A the default at 32 GB (untested on macOS by its authors), pmset (needs sudo, changes system settings), installing Ollama with brew. Not measured: any run on a real Mac.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
