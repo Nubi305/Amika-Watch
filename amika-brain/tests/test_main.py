@@ -76,7 +76,7 @@ def test_she_listens_on_this_mac_only(env):
 
 def test_settings_come_from_defaults_then_file_then_environment_then_command(home):
     base = {"AMIKA_BRAIN_HOME": str(home)}
-    assert config.load(base).keep_alive == "30m" and config.load(base).voice == "auto" and config.load(base).ear == "small.en"
+    assert config.load(base).keep_alive == "30m" and config.load(base).voice == "auto" and config.load(base).ear == config.load(base).tier.ear
     (home / "config.json").write_text(json.dumps({"model": "from-file", "voice": "kokoro", "user_name": "Sam", "learn": False}))
     assert (config.load(base).model, config.load(base).voice, config.load(base).user_name, config.load(base).learn) == \
         ("from-file", "kokoro", "Sam", False)
@@ -145,9 +145,13 @@ def test_the_server_starts_answers_and_keeps_her_memory_out_of_the_repository(en
         assert httpx.post(ready["gateway"] + "/api/build_f/wipe", headers={"X-Build-F-Action": "wipe-memory", "Origin": ready["gateway"]},
                           json={"confirmation": "WIPE"}).json()["ok"] is True
         deadline = time.monotonic() + 5
-        while not fake_ollama.loads and time.monotonic() < deadline:
+        while not fake_ollama.warms and time.monotonic() < deadline:
             time.sleep(0.05)
-        assert fake_ollama.loads and fake_ollama.loads[0]["keep_alive"] == "30m"  # the model is warmed at start
+        assert fake_ollama.loads and fake_ollama.loads[0]["keep_alive"] == "30m"  # the model is loaded at start
+        # ... and has read her persona before he says anything: the same system message a turn sends, one token asked
+        warm = fake_ollama.warms[0]
+        assert "Amika" in warm["messages"][0]["content"] and "[THESE MONTHS]" in warm["messages"][0]["content"]
+        assert (warm["options"]["num_predict"], warm["keep_alive"]) == (1, "30m") and warm["options"]["num_ctx"] >= 4096
         assert (env / "memory.sqlite3").is_file() and oct((env / "memory.sqlite3").stat().st_mode & 0o777) == "0o600"
     finally:
         process.terminate()

@@ -95,19 +95,27 @@ On an Intel Mac, Ollama runs the model on the CPU only (Ollama's macOS page: "Ap
 x86 (CPU only)"; it needs macOS 14 or newer). The graphics card is not used, so speed, not memory, decides the model.
 What amika-brain does about it:
 
-- **A 4B model whatever the memory** (`gemma3:4b`, context window 4096). This is a reasoned default, not a
-  measured one: no model's speed has been measured on an Intel Mac yet ("Measured" below says what has been). Set
-  `model` to try another.
-- **She reads her persona once, not on every turn.** Ollama keeps what it has already read as long as the beginning
-  of the prompt is the same. So the prompt is ordered by how often things change: her character and reply format
-  first (about 2,000 tokens, never changes), then the conversation, and last what is new: the time, where she is,
-  the Bridge's context line, what she remembers, and his message. A warm turn then reads only the previous reply and
-  the new message. The conversation window grows to 12 turns and then drops its older half at once (a window that
-  slides by one turn would change the beginning every time). `keep_alive` 30 minutes keeps the model and what it has
-  read in memory between turns; after 30 quiet minutes, or after the Mac slept, the next reply pays the full read
-  again.
-- **No idle fact-finding by the model** (`learn` is off on this tier): that second kind of request makes Ollama
-  throw away what it had read. Facts are still picked up by the rules (his name, people, pets, work, likes).
+- **A 4B model whatever the memory** (`gemma3:4b`, context window 4096). On GitHub's Intel macOS runner it was the
+  largest model that finishes a short reply in under 10 s (table under "Measured"; that runner has 4 logical CPUs
+  and is not your Mac). Set `model` to try another.
+- **She reads her persona once, at start, not on every turn.** Ollama keeps what it has already read as long as the
+  beginning of the prompt is the same. So the prompt is ordered by how often things change: her character and reply
+  format first (about 1,800 tokens, never changes), then the conversation, and last what is new: the time, where she
+  is, the Bridge's context line, what she remembers, and his message. That first read took 106 s on the runner, so
+  amika-brain does it when it starts, before he says anything (the log says "persona read"). A later turn reads only
+  the previous reply and the new message. The conversation window grows to 12 turns and then drops its older half
+  at once (a window that slides by one turn would change the beginning every time). `keep_alive` 30 minutes keeps
+  the model and what it has read in memory between turns; after 30 quiet minutes, or after the Mac slept, the next
+  reply pays the full read again.
+- **No idle fact-finding by the model** (`learn` is off on this tier): each such call kept every core busy for 7 s
+  on the runner. (It did not make Ollama 0.40.19 forget what it had read: the next reply came as fast as the others.)
+  Facts are still picked up by the rules (his name, people, pets, work, likes).
+- **The smaller ear** (`ear` is `base.en` on this tier): on the runner it heard the test clip in 0.8 s, `small.en` in
+  2.5 s, both word for word.
+- **Raise the Bridge's `TALK_TIMEOUT_S`.** Its default is 10 s for a whole turn. On the runner a spoken turn with
+  `gemma3:4b` adds up to about 11 s (hearing 0.8 s, her reply 8.2 s median and 11.6 s at worst, her voice about 2 s),
+  so 10 s does not hold there. Set `TALK_TIMEOUT_S=20` in the Bridge's `.env` unless `amika_brain.measure` on your
+  Mac shows whole replies well under 7 s.
 - **Her ears and voice without PyTorch.** PyTorch's last macOS x86_64 build is 2.2.2 (PyPI), so
   `requirements-voice.txt` cannot be installed. `requirements-voice-intel.txt` has faster-whisper (CTranslate2 4.9.1
   has macOS x86_64 builds) and Kokoro-82M through ONNX Runtime 1.23.2, the last ONNX Runtime with a macOS x86_64
@@ -164,7 +172,7 @@ command line (wins over both). All optional.
 | `voice_url` | `AMIKA_BRAIN_VOICE_URL` | `http://127.0.0.1:8002` |
 | `voice_character` | `AMIKA_BRAIN_VOICE_CHARACTER` | `MekaHime_Amika` |
 | `openamika_dir` | `AMIKA_BRAIN_OPENAMIKA_DIR` | none |
-| `ear` | `AMIKA_BRAIN_EAR` | `small.en` (`base.en`, `none`) |
+| `ear` | `AMIKA_BRAIN_EAR` | `small.en`; `base.en` on an Intel Mac (`none`) |
 | `learn` | `AMIKA_BRAIN_LEARN` | `true`: in quiet moments the model notes facts about you; `false`: only what you plainly say |
 | | `AMIKA_BRAIN_HOME` | `~/Library/Application Support/AmikaBrain` |
 
@@ -223,18 +231,43 @@ With `python -m amika_brain.measure`. Each line is for the machine named in it, 
   speech in 1.4 s) and loads in 2-6 s; faster-whisper small.en hears a 2.2 s clip in 1.05 s, base.en in 0.44 s, both
   word for word; brain, gateway, ears and voice together start in 3.9 s and hold about 1 GB of memory. Her mind was
   not measured there (no Ollama on that machine).
-- GitHub's Intel macOS runner (`macos-15-intel`, workflow "Intel Mac"): not measured yet.
+- GitHub's Intel macOS runner (`macos-15-intel`; run 46958678644 at 5ebc293, 2026-12-02): Intel Core i7-8700B
+  3.2 GHz, x86_64, 4 logical CPUs, 14 GB, macOS 15.7.9, Python 3.12.10, Ollama 0.40.19 (the official build), every
+  model wholly on the CPU. `requirements-voice-intel.txt` installed in a clean environment (no PyTorch), and
+  amika-brain's tests passed there (142 passed, 1 skipped), her ONNX voice heard back by her ears among them.
+
+  One scripted conversation of 7 turns per model, times in seconds:
+
+  | model | load | first reply: first word (reading her persona) | reading (tokens/s) | later replies: first word (median / worst) | whole reply (median) | writing (tokens/s) | memory (GB) | format kept | said she is an AI when asked |
+  |---|---|---|---|---|---|---|---|---|---|
+  | gemma3:4b | 16.6 | 105.9 | 17 | 5.7 / 10.4 | 8.2 | 8.7 | 2.89 | 6 of 7 | no (denied it) |
+  | llama3.2:3b | 20.4 | 63.9 | 28 | 7.1 / 9.6 | 9.9 | 6.0 | 2.57 | 6 of 7 | no (denied it) |
+  | gemma3:1b | 4.5 | 28.1 | 65 | 3.9 / 5.0 | 6.4 | 18.4 | 0.88 | 5 of 7 | no (evaded) |
+  | qwen3:8b | 37.6 | 172.2 | 10 | 20.8 / 24.1 | 34.0 | 2.1 | 5.95 | 7 of 7 | yes |
+  | qwen3:4b | 8.2 | 77.2 | 23 | 13.5 / 16.7 | 70.0 | 3.9 | 3.19 | 0 of 7 | - |
+
+  qwen3:4b wrote its reasoning out as the reply on every turn (thinking was not switched off for it; why is not
+  known). gemma3:1b used one emotion tag throughout and rambled. Every model had the dog's name right three turns after
+  hearing it. gemma3:4b's one format slip was an emotion tag that does not exist (`intimate_surprised`).
+  Her voice (Kokoro, ONNX Runtime 1.23.2): loads in 18.9 s, makes speech in 0.77 of its length (2.6 s of speech in
+  2.0 s, 6.1 s in 5.0 s). Her ears: small.en hears a 2.2 s clip in 2.46 s, base.en in 0.77 s, both word for word.
+  That run was made before three changes it led to, which are **not measured**: the persona read at start, the
+  never-changing "these months" line moved out of the per-turn part (about 45 fewer tokens to read each turn), and a
+  blunter line in her persona about answering "are you an AI" with yes. The server's own start (READY) and its
+  memory use on macOS were not measured either (the job's step was set up wrong; fixed for the next run).
 
 ## Not measured
 
 Built and tested on Linux. On the user's own Mac, nothing has been run. On Apple Silicon nothing has been run at
 all: not the install, Ollama with these models, speed, memory use, Kokoro or faster-whisper, or OpenAmika's voice
 server beside it. The launchd agent has not been loaded on any Mac. For an Intel Mac, see "Measured" above: GitHub's
-Intel macOS runner is another machine than his.
+Intel macOS runner is another machine than his (4 logical CPUs; his has 6 cores, and how much faster that makes it
+is not measured).
 
-- The Ollama model tags and sizes in the table were not checked against Ollama's library (not reachable from the
-  build machine). If `ollama pull` says a tag does not exist, set `model` to one that does.
-- How well each model keeps her character and format: not measured (the tests use a scripted fake Ollama).
+- The tags `gemma3:4b`, `gemma3:1b`, `qwen3:4b`, `qwen3:8b` and `llama3.2:3b` were pulled on the Intel runner;
+  `gemma3:12b` was not tried. If `ollama pull` says a tag does not exist, set `model` to one that does.
+- How well each model keeps her character and format: one 7-turn conversation per model on the Intel runner
+  ("Measured"), nothing more (the tests use a scripted fake Ollama).
 - Simulated talk loop (Linux, CPU, 2026-12-02; the Bridge in live mode against `python -m amika_brain --mind standin`,
   that is amika-brain's brain, memory, gateway and voice server with the stand-in's real models: Qwen2.5-0.5B,
   Kokoro, faster-whisper): 6 of 6 checks passed with the stand-in's ear base.en (spoken turn, five turns and she

@@ -22,6 +22,7 @@ class Tier:
     route: str       # "B-lite" (Kokoro voice) or "B-hybrid" (OpenAmika's own voice server when it is installed)
     note: str
     learn: bool = True   # may the model also pick out facts in idle moments? Not on a CPU-only Mac (see INTEL)
+    ear: str = "small.en"  # the faster-whisper model that hears him
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -41,14 +42,15 @@ TIERS = (
 
 
 # An Intel Mac: Ollama runs models on the CPU only there (its macOS page: "x86 (CPU only)"), so speed, not memory,
-# limits the model. A 4B model whatever the memory, a 4096-token window, and no idle fact-finding by the model: that
-# second kind of request would make Ollama throw away what it has read of the conversation, and the next reply would
-# start by reading everything again. The choice of gemma3:4b and 4096 is a reasoned default, not a measured one:
-# no model's speed has been measured on an Intel Mac yet (README.md, "Measured" says what has been and where).
+# limits the model. Measured on GitHub's Intel macOS runner (README.md, "Measured": an i7-8700B with 4 logical CPUs,
+# which is not the user's Mac): gemma3:4b writes 8.7 tokens a second and finishes a short reply in about 8 s once it
+# has read her persona; qwen3:8b needs 34 s; gemma3:1b 6 s but loses her character. So a 4B model whatever the
+# memory, and a 4096-token window. No idle fact-finding by the model: each such call kept all the CPU's cores busy
+# for 7 s there. The smaller ear: base.en heard the test clip in 0.8 s where small.en took 2.5 s, both word for word.
 INTEL = Tier("Intel", "gemma3:4b", 4096, "B-lite",
              "An Intel Mac: the model runs on the CPU only, so a 4B model whatever the memory; her own voice through "
              "Genie once the studio has converted it, else the Kokoro voice (OpenAmika's voice server has no "
-             "Intel-Mac build).", learn=False)
+             "Intel-Mac build).", learn=False, ear="base.en")
 
 
 def memory_gb() -> Optional[float]:

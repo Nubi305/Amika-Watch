@@ -63,13 +63,15 @@ class Persona:
                 return name
         return "night"
 
-    def moment(self, now: datetime) -> str:
-        """Her day so far and where she is right now, for this date and time of day (the same all through one slot)."""
+    def moment(self, now: datetime, mood: bool = True) -> str:
+        """Her day so far and where she is right now, for this date and time of day (the same all through one slot).
+        `mood` False leaves out the line about these months, which never changes (`stable_prompt` carries it)."""
         key = f"{'weekend' if now.weekday() >= 5 else 'weekday'}/{self.period(now)}"
         options = self.scenes["today"][key]
         today = options[now.toordinal() % len(options)]
-        return (f"It is {now.strftime('%A')}, {now.strftime('%H:%M')}. {self.scenes['mood']}\n{today} "
-                f"{self.scenes['scene'][key]}")
+        clock = f"It is {now.strftime('%A')}, {now.strftime('%H:%M')}."
+        return f"{clock} {self.scenes['mood']}\n{today} {self.scenes['scene'][key]}" if mood else \
+            f"{clock} {today} {self.scenes['scene'][key]}"
 
     def system_prompt(self, now: datetime, context: str = "", user_name: Optional[str] = None) -> str:
         """Everything in one system message: her character, this moment, the context, the format. (The Ollama mind
@@ -84,12 +86,12 @@ class Persona:
         """Her character and her reply format: the same text on every turn. A model on a CPU reads about 2,000 tokens
         of it once and keeps them (Ollama reuses the part of a prompt that did not change); anything that changes
         from turn to turn would make it read everything after that point again."""
-        return self._fill(self.character + "\n\n" + self.format, user_name)
+        return self._fill(self.character + "\n\n[THESE MONTHS]\n" + self.scenes["mood"] + "\n\n" + self.format, user_name)
 
     def now_block(self, now: datetime, context: str = "", user_name: Optional[str] = None) -> str:
         """What changes from turn to turn: the time, where she is, the Bridge's context line, what she remembers.
         It goes in front of his newest message, after everything the model has already read."""
-        parts = ["[Context for this moment; you simply know it, he did not say it]", self.moment(now)]
+        parts = ["[Context for this moment; you simply know it, he did not say it]", self.moment(now, mood=False)]
         if context.strip():
             parts.append(context.strip())
         parts.append("[End of context]")

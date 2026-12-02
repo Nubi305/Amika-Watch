@@ -163,5 +163,5 @@ def test_tiers_follow_the_study():
     assert "real OpenAmika" in TIERS[3].note and "Option A" in TIERS[3].note
     assert TIERS[0].num_ctx == 4096 and all(t.num_ctx == 8192 for t in TIERS[1:])
     intel = tier_for(16, "x86_64")
-    assert (intel.model, intel.num_ctx, intel.learn) == ("gemma3:4b", 4096, False) and "CPU only" in intel.note
-    assert all(t.learn for t in TIERS)
+    assert (intel.model, intel.num_ctx, intel.learn, intel.ear) == ("gemma3:4b", 4096, False, "base.en") and "CPU only" in intel.note
+    assert all(t.learn and t.ear == "small.en" for t in TIERS)

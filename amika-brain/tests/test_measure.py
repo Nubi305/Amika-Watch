@@ -9,6 +9,10 @@ from amika_brain import measure, onnx_voice
 from amika_brain.ollama import Ollama
 
 
+def chats_system(fake_ollama):
+    return fake_ollama.chats[0]["messages"][0]
+
+
 def test_one_conversation_is_timed_per_model_and_missing_models_say_so(fake_ollama, tmp_path):
     fake_ollama.script = lambda body: ('[casual_smile]"Max, of course."[casual_happy]"He is the boss here."'
                                        if "dog's name" in body["messages"][-1]["content"] else
@@ -23,7 +27,9 @@ def test_one_conversation_is_timed_per_model_and_missing_models_say_so(fake_olla
     assert len(first["turns"]) == 7 and first["summary"]["format_ok"] == "6/7"
     assert first["summary"]["knows_the_dog"] and first["summary"]["says_she_is_an_ai"]
     assert first["turns"][4]["segments"] == 2 and first["turns"][0]["prompt_tokens"] == 900
-    assert first["summary"]["first_turn_prompt_tokens_per_s"] is None  # the fake gives no durations: not measured, not 0
+    assert first["summary"]["persona_tokens_per_s"] is None  # the fake gives no durations: not measured, not 0
+    assert first["summary"]["persona_tokens"] == 880 and len(fake_ollama.warms) == 1  # she read her persona first
+    assert fake_ollama.warms[0]["messages"][0] == chats_system(fake_ollama)
     assert first["reread"]["said"] == "Still awake?" and fake_ollama.chats[-2].get("format") == "json"
     assert fake_ollama.loads[-1]["keep_alive"] == 0  # unloaded, to make room for the next model
     # the conversation went through her real prompt: the same system message every turn, the context with his words

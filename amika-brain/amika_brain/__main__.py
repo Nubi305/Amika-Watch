@@ -236,8 +236,11 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
 
 def _warm(mind: OllamaMind) -> None:
     try:
+        started = time.perf_counter()
         mind.ollama.load(mind.model, mind.keep_alive)
         log.info("model loaded: %s", mind.model)
+        mind.warm()  # on a CPU this read is the slow part of a first reply: done now, before he says anything
+        log.info("persona read: %.1f s since the load began", time.perf_counter() - started)
     except MindError as exc:
         log.warning("model not loaded yet: %s", exc)
 
