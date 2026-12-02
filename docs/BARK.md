@@ -40,6 +40,8 @@ BARK_ENCRYPTION_KEY=<16, 24 or 32 characters>
 BARK_ENCRYPTION_MODE=cbc               # or gcm
 ```
 
+Write the public server as `public` or by its name (`https://api.day.app`). The Bridge recognizes it by host name, so an IP address or another DNS name for the same server would be treated as self-hosted and get the full text in clear (review docs/reviews/v15-alerts-r2.md, re-review note 1). Whether the public server answers on its IP is not measured.
+
 With a key set, everything (title, body, level, group, `call`, the deep link) is inside the ciphertext: the request
 is `POST {server}/push` with `{"device_key", "ciphertext", "iv"}` only. ECB is not offered (it leaks patterns).
 
