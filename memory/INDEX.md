@@ -11,6 +11,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, setup, 2026-12-02)
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, setup, 2026-12-02)
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, openamika, 2026-12-02)
+- F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-02)
 - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
 - F-installer-01 Bridge needs Python 3.12+, not 3.11 (finding, installer, 2026-12-02)
 - F-install-01 No-Mac install: AltStore/SideStore can't install Watch apps; CI-built app has no private art (finding, install, 2026-12-02)
@@ -64,6 +65,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
 - `findings/listening.md`: 1 finding
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
+- `findings/merge.md`: 1 finding
+  - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
 - `findings/openamika.md`: 1 finding
   - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
 - `findings/setup.md`: 2 findings
