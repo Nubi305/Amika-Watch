@@ -97,7 +97,13 @@ extension PhoneConnectivityManager: WCSessionDelegate {
             self.reachability(reachable)
             if activated, let pending = self.pendingDeleteAll { self.sendDeleteAll(pending) }
             if activated { ArtPackSync.shared.sessionActivated() }  // an art delete owed to the Watch goes now
+            BedtimePhone.plan()  // heart (D-62): now it is known whether a Watch app is there
         }
+    }
+
+    /// The Watch was paired or unpaired, or its app installed or removed: the bedtime wind-down has one sender (D-62).
+    nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
+        Task { @MainActor in BedtimePhone.plan() }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}

@@ -421,6 +421,7 @@ final class WatchViewModel {
             Task { await HourlyScheduler.shared.replan() }  // hourly: quiet hours and toggles may have changed
             voiceRoutesRefresh()  // voice at :00: switches and guards may have changed
             HealthKitManager.shared.start()  // heart: a Health toggle may have just come on (no-op once started)
+            MomentsWatch.shared.planBedtime(settingsKnown: true)  // heart: quiet hours or the bedtime switch may have changed (D-62)
         case .replyResult(let r):
             Haptics.play(r.success ? .success : .failure, enabled: settings.haptics)
             banner = r.success ? "Sent" : "Not sent - \(r.error)"
@@ -784,6 +785,7 @@ extension WatchViewModel {
         health.settingsKnown = { UserDefaults.standard.dictionary(forKey: Keys.settings) != nil }
         health.onStressPattern = { MomentsWatch.shared.stressPatternSeen() }
         health.launch()
+        MomentsWatch.shared.planBedtime(settingsKnown: UserDefaults.standard.dictionary(forKey: Keys.settings) != nil)  // D-62
     }
 
     /// From the home view's task: may ask for Health (once the user's settings are known).

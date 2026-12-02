@@ -170,6 +170,7 @@ final class PhoneModel {
         connectivity.pushSettings(SettingsSync(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, settings: settings,
                                                bridgeURL: bridgeURL, bridgeConnected: bridgeStatus.hasPrefix("Connected")))
         Task { await syncBridgeSettings() }
+        BedtimePhone.plan(settings: settings)  // heart (D-62): quiet hours or the bedtime switch may have changed
     }
 
     /// POST /settings when the Bridge's copy is behind: one at a time, newest last; a failure waits for the next change

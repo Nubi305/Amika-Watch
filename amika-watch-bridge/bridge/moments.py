@@ -13,9 +13,9 @@ Timed work is plain functions that take `now`, so tests drive them with an injec
 - `morning_brief(ctx, now, sleep_minutes)`: time, last night's sleep (Health Context on only), the digest summary,
   the next event and the weather (bridge/day_context.py `brief()`, each only while its switch is on), the first approval. Through her own voice when the live client can `inject` (OpenAmika's `inject`, a note that makes
   her speak first), else the Bridge's template.
-- `bedtime_winddown(ctx, now)`: the built-in scheduled task (bridge/scheduler.py `builtin-heart-bedtime`) at
-  quiet-hours start: it claims the cap (quiet_exempt) and returns a `notify` Alert with `quiet_exempt=True` (quiet
-  hours do not lower it; Focus still does) and `proactive=False` (already counted), or None.
+- `bedtime_winddown(ctx, now)`: the built-in scheduled task (bridge/scheduler.py `builtin-heart-bedtime`). Since
+  D-62 it sends nothing (always None, no claim): the devices schedule the wind-down themselves as a local
+  notification. The task stays registered so the task list and "Run now" keep answering.
 - `bedtime_cron(ctx)`: the task's `cron_from`, read by the scheduler on every tick, so it follows quiet_start.
 - `bedtime_due(ctx, now)` / `next_bedtime(ctx, now)`: the start minute, and the next quiet-hours start (DST-aware).
 
@@ -28,9 +28,8 @@ from __future__ import annotations
 
 import asyncio
 import re
-from dataclasses import dataclass, field
 from datetime import datetime, time as dtime, timedelta
-from typing import Any, Literal, Optional
+from typing import Literal, Optional
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, Query
@@ -53,7 +52,6 @@ INJECT_TIMEOUT_S = 6.0
 DIGEST_TIMEOUT_S = 3.0
 # Opening Morning refreshes a stale forecast beside the digest, never after it, and never in a claim (docs/CONTEXT.md).
 WEATHER_WAIT_S = 2.0
-BEDTIME_EXPIRY = timedelta(minutes=30)  # data["expires_at"]: the alerts piece's poster drops a late wind-down
 CLAIM_MEMORY = timedelta(hours=24)
 _ID = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 MORNING_NOTE = ("It is morning and he just raised his wrist for the first time today. Greet him warmly and give him a "
@@ -92,18 +90,6 @@ class MorningBrief(BaseModel):
     first_item: Optional[str] = None
     first_approval: Optional[str] = None
     voiced: bool = False  # true when OpenAmika said it in her own words
-
-
-@dataclass(frozen=True)
-class MomentAlert:
-    """The alert fields of docs/V15_DESIGN.md section 5, used until bridge/alerts.py's Alert is importable here."""
-    kind: str
-    title: str
-    body: str
-    deep_link: str
-    data: dict = field(default_factory=dict)
-    proactive: bool = False
-    quiet_exempt: bool = False
 
 
 # --- settings and time ---
@@ -455,27 +441,13 @@ async def _decide(ctx: AppContext, body: MomentClaim, now: datetime) -> MomentCl
     return result
 
 
-def make_alert(**fields: Any):
-    try:
-        from .alerts import Alert  # the alerts piece (docs/V15_DESIGN.md section 5), once merged
-    except ImportError:
-        return MomentAlert(**fields)
-    return Alert(**fields)
-
-
 async def bedtime_winddown(ctx: AppContext, now: datetime):
-    """The built-in scheduled task at quiet-hours start: an Alert, or None (toggle off, not bedtime, the cap said no).
-    Counted by its claim, so the Alert goes with proactive=False; quiet_exempt so quiet hours don't silence it."""
-    if not enabled(ctx, "bedtime") or not bedtime_due(ctx, now):
-        return None
-    if not claim_cap(ctx, now, "bedtime"):
-        log_event(ctx.logger, "bedtime wind-down skipped", event="moment", mode="bedtime", decision="cap_reached")
-        return None
-    log_event(ctx.logger, "bedtime wind-down", event="moment", mode="bedtime", decision="allowed")
-    start = bedtime_start(ctx, now) or now.astimezone(UTC)
-    expires = (start + BEDTIME_EXPIRY).astimezone(UTC).isoformat(timespec="seconds")
-    return make_alert(kind="notify", title="Amika", body=BEDTIME_TEXT, deep_link=BEDTIME_DEEP_LINK,
-                      data={"expires_at": expires}, proactive=False, quiet_exempt=True)
+    """The built-in scheduled task `builtin-heart-bedtime`. Since D-62 it sends nothing: the wind-down is the devices'
+    own local notification at quiet-hours start (the Watch's, or the iPhone's with no Watch app; AmikaCore
+    BedtimeSchedule), so it comes with the PC asleep, and there is one sender. Always None: no claim on the shared
+    cap, no Alert, no log line. The task stays registered, so /scheduled-tasks still lists it and "Run now" still
+    answers (`nothing_to_send`) for apps that show it; a moment missed while the PC slept is never sent late."""
+    return None
 
 
 def register_with_scheduler(ctx: AppContext) -> bool:
