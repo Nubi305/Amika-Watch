@@ -63,6 +63,7 @@ FEATURES: list[str] = [
     "bridge.openamika_tools", "bridge.approvals", "bridge.jobs",
     "bridge.diagnostics",  # Amika Lab reports (docs/LAB.md)
     "bridge.pairing",  # v1.5: GET /pair (QR, this PC only), POST /pair/verify
+    "bridge.hourly_voice",  # POST /hourly/clip (docs/HOURLY.md)
 ]
 # Lite Amika (docs/LITE.md): the short persona summary the iPhone caches for its on-device fallback.
 FEATURES.append("bridge.persona_cache")

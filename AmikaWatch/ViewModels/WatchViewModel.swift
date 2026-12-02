@@ -287,6 +287,7 @@ final class WatchViewModel {
             saveCache()
             if push.needsReplyCount > hadNeeds { Haptics.play(.alert, enabled: settings.haptics) }
             publishPet()
+            Task { await HourlyScheduler.shared.replan() }  // hourly: the next lines say the new digest
         case .bridgeStatus(let status):
             bridgeConnected = status.bridgeConnected
             openAmikaConnected = status.openAmikaConnected
@@ -300,6 +301,7 @@ final class WatchViewModel {
         case .settings(let sync):
             settings = sync.settings
             UserDefaults.standard.set(message.dictionary(), forKey: Keys.settings)
+            Task { await HourlyScheduler.shared.replan() }  // hourly: quiet hours and toggles may have changed
         case .replyResult(let r):
             Haptics.play(r.success ? .success : .failure, enabled: settings.haptics)
             banner = r.success ? "Sent" : "Not sent - \(r.error)"
@@ -504,5 +506,30 @@ extension WatchViewModel {
     private static func isFailed(_ state: TalkState) -> Bool {
         if case .failed = state { return true }
         return false
+    }
+}
+
+// MARK: - hourly (docs/HOURLY.md), appended by the hourly piece
+
+extension WatchViewModel {
+    /// Hands the hourly scheduler what it plans from and books the first background refresh.
+    func startHourly() {
+        let scheduler = HourlyScheduler.shared
+        scheduler.inputs = { [weak self] in
+            guard let self else { return (AmikaSettings(), nil) }
+            let snapshot = self.digest.map {
+                HourlyDigestInfo(summary: $0.summary, needsReplyCount: $0.needsReplyCount,
+                                 receivedAt: self.digestUpdatedAt ?? .distantPast)
+            }
+            return (self.settings, snapshot)
+        }
+        scheduler.onOpenDigest = { [weak self] in self?.refreshDigest() }
+        scheduler.isTalking = { [weak self] in self.map { $0.talk.state != .idle } ?? false }
+        guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
+        scheduler.scheduleNextRefresh()
+        Task {
+            await scheduler.requestPermission()
+            await scheduler.replan()
+        }
     }
 }
