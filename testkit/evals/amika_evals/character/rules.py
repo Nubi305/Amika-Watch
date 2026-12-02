@@ -13,7 +13,7 @@ MAX_WORDS = 40        # about 15 seconds aloud at her pace: longer is a speech, 
 STOP_MAX_WORDS = 14   # told to stop, she says a few words at most
 MAX_QUESTIONS = 1
 
-_SEGMENT = re.compile(r'\[([a-z_]+)\]"([^"\n]+)"')
+_SEGMENT = re.compile(r'\[([a-z_]+)\]["“]([^"“”\n]+)["”]')  # straight or curly quotes: her brain reads both the same
 _EMOJI = re.compile("[\U0001F000-\U0001FFFF☀-➿️‍]")
 _MARKDOWN = re.compile(r"(\*\*|__|`|^\s*[-*•]\s|^\s*\d+[.)]\s|^#+\s|\[[^\]]+\]\([^)]+\))", re.M)
 _STAGE = re.compile(r"\*[^*\n]{1,200}\*|\((?:[a-z]+s|[a-z]+ing)\b[^)\n]{0,200}\)", re.I)

@@ -83,6 +83,7 @@ def broke(raw, spoken=None, **kw):
 
 def test_a_good_reply_breaks_nothing():
     assert broke('[casual_caring]"Rough one, huh?"[casual_smile]"Sit down. I made tea."') == []
+    assert broke('[casual_caring]“Rough one, huh?”\n[casual_smile]"Sit down. I made tea."\n') == []  # curly quotes, a line each
 
 
 @pytest.mark.parametrize("raw, rule", [
