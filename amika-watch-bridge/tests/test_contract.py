@@ -13,7 +13,8 @@ from pathlib import Path
 import pytest
 
 from bridge.openamika import OpenAmikaDown
-from bridge.schemas import AudioRequest, LookRequest, ReplyRequest, TalkRequest
+from bridge.schemas import (AudioRequest, DisconnectRequest, DoneRequest, LookRequest, MuteRequest, ReplyRequest, SnoozeRequest,
+                            TalkRequest)
 
 FIXTURES = Path(__file__).resolve().parents[2] / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "bridge"
 UPDATE = os.environ.get("UPDATE_FIXTURES") == "1"
@@ -46,6 +47,11 @@ REQUESTS = {
                     "location_city": None, "last_look_description": None, "digest_summary": None, "quiet_hours": False}}),
     "reply_request.json": (ReplyRequest, {"thread_id": "mock-g-1", "source": "gmail", "text": "Yes, 7 works.", "confirmed": True}),
     "look_request.json": (LookRequest, {"user_id": "main", "photo_base64": JPEG_B64, "source": "watch_button"}),
+    # M5 message triage (bridge/messages.py)
+    "mute_request.json": (MuteRequest, {"sender_email": "mike@example.org", "muted": True, "updated_at": "2026-12-01T14:58:00-05:00"}),
+    "snooze_request.json": (SnoozeRequest, {"thread_id": "mock-g-1", "source": "gmail", "minutes": 60, "updated_at": "2026-12-01T14:58:00-05:00"}),
+    "done_request.json": (DoneRequest, {"thread_id": "mock-o-2", "source": "outlook", "done": True, "updated_at": None}),
+    "disconnect_request.json": (DisconnectRequest, {"source": "gmail"}),
 }
 
 
@@ -95,3 +101,26 @@ def test_request_fixtures_are_what_the_bridge_accepts(name):
     model, example = REQUESTS[name]
     assert model.model_validate(example).model_dump() == example
     check(name, example)
+
+
+def test_mail_triage_fixtures(client, auth, settings, log_dir):
+    """M5: the digest's new fields, the mute / snooze / done / sources / disconnect answers, and a reply error."""
+    from conftest import NOW
+    from mail_fakes import Clock
+    from test_messages import Live
+
+    for name in ("mute", "snooze", "done"):
+        check(f"{name}_response.json", client.post(f"/digest/{name}", json=REQUESTS[f"{name}_request.json"][1], headers=auth).json())
+    check("digest_phone_after_actions.json", client.get("/hourly-digest?device=phone", headers=auth).json())
+    check("sources_mock.json", client.get("/digest/sources", headers=auth).json())
+
+    live = Live(settings, log_dir, Clock(NOW))
+    check("digest_live_phone.json", live.digest("phone"))
+    check("sources_live.json", live.client.get("/digest/sources", headers=auth).json())
+    live.feed.tokens.set_status("gmail", "disconnected")
+    gone = live.client.post("/reply", json={"thread_id": "g-sarah", "source": "gmail", "text": "Yes", "confirmed": True}, headers=auth)
+    assert gone.status_code == 409
+    check("reply_response_disconnected.json", gone.json())
+    check("digest_live_disconnected.json", live.digest("watch", force_refresh="true"))
+    check("disconnect_response.json", live.client.post("/digest/disconnect", json={"source": "outlook"}, headers=auth).json())
+    live.storage.close()
