@@ -1,12 +1,12 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T18:08:20.272Z"
+updated: "2026-12-02T18:28:44.848Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 1,180 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 1,290 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
@@ -39,6 +39,13 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-010 Act on docs/SPEC_STATUS.md when the completeness-audit workflow finishes: route gaps to owners; lead owns M7 docs (README, PRIVACY, CHANGELOG, KNOWN_ISSUES)
 - [ ] T-011 Avatar: user saw v3 (lip-sync + body movement), wants a real full-body animated character: studio (PC GPU motion library), alive-art (See-through), alive runtime (uLipSync, rig) are on it; private preview scripts live in the lead's private scratch folder only (D-009)
 - [ ] T-012 Round 3 reviews running (workflow wsthn5cwa): alive 9bc6189, artpack b2d6101 (base 9bc6189), alive-art 55e45d9, installer f0e1001, lite, listening, lab, watch-interaction, pairing; then crisis and studio when they report
+
+## Tasks (the agent's own list)
+_Copied from the agent's task tool calls in session 3d2a3f25, 2026-12-02._
+- [done] #2 B1 pause wake detection during HourVoice playback (+tail), test wake-phrase line starts nothing
+- [done] #3 B2 record every planned hour as spoken/late/missed; didStart timeout
+- [done] #4 B3 smart alarm re-check at fire time + disarm on mute/settings/charging; N1 N2 N3 N4 N9 N13 N11
+- … 1 done earlier
 
 ## Files
 - (none)
