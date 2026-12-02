@@ -291,7 +291,8 @@ final class MomentsWatch {
         UserDefaults.standard.removeObject(forKey: Keys.ledger)
         UserDefaults.standard.removeObject(forKey: Keys.disclaimer)
         UserDefaults.standard.removeObject(forKey: Keys.askIds)
-        UserDefaults.standard.removeObject(forKey: Keys.bedtime)
+        // Keys.bedtime stays (review r7 B-N2): Forget moments must not bring a second wind-down tonight. Delete All
+        // removes it with every other key (WatchViewModel.wipeThisWatch) and plans from an empty memory.
         // The moment notifications carry its text (a stress check-in's too): delivered and pending go.
         let center = UNUserNotificationCenter.current()
         Task {
