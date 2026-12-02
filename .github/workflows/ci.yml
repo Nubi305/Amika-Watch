@@ -22,6 +22,8 @@ jobs:
       - run: pip install -r amika-watch-bridge/requirements-dev.txt
       - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main --cov-fail-under=80
       - run: python3 .github/scripts/lint_plists.py
+      - name: "Art tests (no models; torch and diffusers are stubbed)"
+        run: pip install pillow==13.0.0 pytest==9.1.1 && python -m pytest art -q
 
   apple:
     runs-on: macos-26

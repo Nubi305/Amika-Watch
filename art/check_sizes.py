@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check Watch state images against spec 4.5: 240x240, transparent PNG
-(RGBA), all files together under 200 KB.
+(RGBA with transparent pixels), all files together under 200 KB.
 
     python art/check_sizes.py art/out/states/*.png
 Exit code 0 when everything passes, 1 otherwise.
@@ -34,6 +34,8 @@ def check(paths: list[Path], size: tuple[int, int] = SIZE,
                     problems.append(f"{p}: size {im.size[0]}x{im.size[1]}, want {size[0]}x{size[1]}")
                 if im.mode != "RGBA":
                     problems.append(f"{p}: mode {im.mode}, want RGBA")
+                elif im.getchannel("A").getextrema()[0] == 255:
+                    problems.append(f"{p}: no transparent pixels (background not removed)")
         except OSError as e:
             problems.append(f"{p}: not an image ({e})")
     if total >= budget:

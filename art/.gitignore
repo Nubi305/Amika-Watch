@@ -1,8 +1,13 @@
-# The reference photo and every generated image stay on the machine that made them.
-# The repository is public: no faces of real people go into it.
+# The repository is public: no reference photo, no generated image, no description of a
+# real person goes into it (D-009). Everything in art/ is ignored except the listed sources.
+*
+!.gitignore
+!generate.py
+!check_sizes.py
+!test_art.py
+!README.md
+!PIPELINE.md
+!requirements.txt
+# Belt and braces: never these, even if a rule above is changed.
 private/
 out/
-*.png
-*.jpg
-*.jpeg
-*.webp
