@@ -1,16 +1,13 @@
-# Amika Studio on a Mac (docs/STUDIO.md): do the documented installs work there? `intel` is the user's kind of Mac
-# (D-61: x86_64); `mac` is Apple Silicon. Two macOS jobs, run only when the studio's Mac requirements or this file change (macOS runners are scarce), or by hand.
-# It installs the voice venv and the Mac motion venv exactly as docs/STUDIO.md says, checks that mlx-gen's Wan command
-# has every flag studio/motion.py passes, and runs the dry run. No model is downloaded, nothing is generated, and the
-# user's look and voice are never involved (D-009).
+# Amika Studio on the user's kind of Mac (docs/STUDIO.md, D-61: Intel, x86_64): do the documented installs work there?
+# One macOS job, run only when the Intel voice requirements or this file change (macOS minutes are scarce), or by hand.
+# No model is downloaded, nothing is generated, and the user's look and voice are never involved (D-009).
+# The Apple Silicon job was dropped (the user has no such Mac); studio-mac-measure.yml measures the CPU voice.
 name: Studio on a Mac
 on:
   push:
     branches: [main, "claude/**"]
     paths:
-      - "amika-watch-bridge/studio/requirements-voice.txt"
       - "amika-watch-bridge/studio/requirements-voice-intel-mac.txt"
-      - "amika-watch-bridge/studio/requirements-motion-mac.txt"
       - ".github/workflows/studio-mac.yml"
   workflow_dispatch:
 
@@ -67,59 +64,3 @@ jobs:
           rc=$?
           cat "$RUNNER_TEMP/intel.txt"
           test $rc -eq 2 && grep -q "cannot run on this Mac: it is an Intel Mac" "$RUNNER_TEMP/intel.txt"
-  mac:
-    runs-on: macos-15
-    timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: amika-watch-bridge
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: This runner
-        run: uname -m && sw_vers && sysctl -n machdep.cpu.brand_string hw.memsize
-      - name: Voice venv (studio/requirements-voice.txt)
-        run: |
-          python -m venv studio/.venv-voice
-          studio/.venv-voice/bin/pip install -q -r studio/requirements-voice.txt
-          studio/.venv-voice/bin/python - <<'PY'
-          import importlib.metadata as m, platform
-          import onnxruntime, torch, soxr, numpy, jieba_fast, pyopenjtalk
-          print("genie-tts", m.version("genie-tts"), "onnxruntime", onnxruntime.__version__, "torch", torch.__version__,
-                platform.machine(), "mps available:", torch.backends.mps.is_available())
-          assert m.version("genie-tts") == "2.0.2" and platform.machine() == "arm64"
-          PY
-      - name: Mac motion venv (studio/requirements-motion-mac.txt)
-        run: |
-          python -m venv studio/.venv-motion
-          studio/.venv-motion/bin/pip install -q -r studio/requirements-motion-mac.txt
-          studio/.venv-motion/bin/pip list 2>/dev/null | grep -i -E "^(mlx|mlx-gen|torch|numpy) "
-      - name: mlx-gen's Wan command has every flag the studio passes
-        run: |
-          studio/.venv-motion/bin/mlxgen-generate-wan --help > "$RUNNER_TEMP/wan-help.txt" 2>&1 || { cat "$RUNNER_TEMP/wan-help.txt"; exit 1; }
-          for flag in --model --image-path --prompt --negative-prompt --width --height --frames --fps --steps --guidance --seed --output --quantize --low-ram; do
-            grep -q -- "$flag" "$RUNNER_TEMP/wan-help.txt" || { echo "missing flag $flag"; exit 1; }
-          done
-          echo "all flags present"
-      - name: The preflight sees this Mac
-        run: |
-          studio/.venv-motion/bin/python - <<'PY'
-          from studio import preflight
-          mac = preflight.query_mac()
-          print(mac, preflight.accelerator())
-          assert mac is not None and mac.memory_gib > 1 and preflight.accelerator() == "apple"
-          PY
-      - run: brew install ffmpeg
-      - name: amika-studio --dry-run all (the launcher uses studio/.venv-motion)
-        run: |
-          ./amika-studio --out "$RUNNER_TEMP/studio" --dry-run all --clips idle_breath,nod_yes --targets watch-40,phone
-          test -f "$RUNNER_TEMP/studio/dry-run/motion/phone/motion_manifest.json"
-      - name: The real motion job stops plainly on this small Mac, before any download
-        run: |
-          set +e
-          ./amika-studio --out "$RUNNER_TEMP/studio" motion --look "$RUNNER_TEMP/studio/dry-run/motion/phone/rest.png" > "$RUNNER_TEMP/small.txt" 2>&1
-          rc=$?
-          cat "$RUNNER_TEMP/small.txt"
-          test $rc -eq 2 && grep -q "needs an Apple Silicon Mac with 64 GiB of memory" "$RUNNER_TEMP/small.txt"
