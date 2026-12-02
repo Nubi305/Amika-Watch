@@ -26,7 +26,7 @@ it also expects the real repository to pass. A guard that fails names the file, 
 | `no_keys_in_wc_messages` | 7, 20.4 | Any `WCMessage` case, or any AmikaCore type it carries (walked recursively), has a field or wire key named like a key, token, secret, password, credential, bearer or cookie |
 | `no_remote_packages_or_analytics` | 17.2, 16.12-c | A `url:` package in `project.yml` or `.package(url:` in a `Package.swift` not in `ALLOWED_REMOTE_PACKAGES` (by URL: FluidAudio only, Lite's voice behind `AmikaVoiceKit`, docs/LITE.md) or not pinned with `exact:`, an analytics or crash SDK name (Firebase, Crashlytics, Sentry, Mixpanel, ...) in project.yml, Package.swift or a Swift `import`, or one in the Bridge's requirements |
 | `no_push_entitlement` | 18.6, D-005 | `aps-environment` in any `.entitlements` file or project.yml |
-| `wc_send_has_error_handler` | 22.5-g | A `.sendMessage(` / `.sendMessageData(` call with no error handler, `errorHandler: nil`, or an empty one (`{ _ in }`) |
+| `wc_send_has_error_handler` | 22.5-g | A `.sendMessage(` / `.sendMessageData(` call with no error handler, `errorHandler: nil`, or an empty one (`{ _ in }`); an empty `onError` to the Watch's `connectivity.send` (it goes straight to `sendMessage`; log with `AmikaLog.sendFailed`) |
 | `wc_channels` | 22.1-d/e | `digest_push` handed to anything but `transferUserInfo`, settings to anything but `updateApplicationContext`, `updateApplicationContext` carrying anything but settings, or the iPhone's digest/settings send no longer found |
 | `non_goals` | 1.4, 16.16-b, 18.2, 26 "never" | A DM source (WhatsApp, Telegram, Instagram, Messenger, Discord, WeChat, Snapchat) in Swift or the Bridge, a mail `Literal[...]` with more than gmail/outlook, Desk Mode itself (a `desk_mode` key; a `"continuous"` mode string in Swift, or in the Bridge unless `/look` still refuses it 400 `not_in_v1`; spec 24.1's disabled "Desk Mode" placeholder is fine), or a persona prompt ("You are Amika", `LanguageModelSession`) outside Lite's documented files (`LiteMode.swift`, `LiteAmika.swift`, the Bridge's `persona_cache.py`; docs/LITE.md) |
 
@@ -67,10 +67,10 @@ naming the SPEC_STATUS row, not a red test; the skip text says what is missing.
 
 | File | Flow | Spec | State |
 |---|---|---|---|
-| `AmikaPhoneUITests/DigestReplyUITests.swift` | Digest -> thread -> Reply -> Send asks for a confirmation; Cancel sends nothing | 23.1-j, 13.4, 18.3 | Skips: no digest rows without a Bridge (no mock digest on screen, no mock Bridge in CI) |
+| `AmikaPhoneUITests/DigestReplyUITests.swift` | Demo Mode digest -> thread -> Send asks for a confirmation; Cancel sends nothing; Send Reply on a Demo thread says "Demo Mode - nothing was sent" | 23.1-j, 13.4, 18.3, 16.2 | Runs (Demo Mode: no Bridge key under `-AmikaUITest`) |
 | `AmikaPhoneUITests/DynamicTypeUITests.swift` | (design's, D-46, replaced ci-guards' version) every screen's key text reachable at default and largest text size; Apple's text-clipped audit fails on any issue | 16.9, 21.7, 23.1-k | Runs |
 | `AmikaPhoneUITests/ReduceMotionUITests.swift` | With Reduce Motion on, two pictures of Amika 1.5 s apart are identical | 21.7 | Skips unless the simulator has Reduce Motion on (no launch argument turns it on) |
-| `AmikaWatchUITests/WatchReplyUITests.swift` | Digest -> thread -> Send -> "Yes" -> queued for the iPhone | 23.1-j, 13.4, 18.3 | Skips: the Watch gets its digest only from the iPhone |
+| `AmikaWatchUITests/WatchReplyUITests.swift` | Digest -> thread -> suggested reply -> Send -> "Yes" -> "Queued - will send when iPhone connects" | 23.1-j, 13.4, 18.3 | Runs with `-AmikaSeedDigest` (DEBUG only: AmikaCore's Demo digest; the Watch otherwise gets its digest only from the iPhone) |
 | `AmikaWatchUITests/TalkStopUITests.swift` | Talk -> Listening -> Stop -> "Tap to Talk" -> Back -> Home | 13.10, 4.6 | Runs |
 | `AmikaWatchUITests/PhoneUnreachableUITests.swift` | Without `-AmikaUITest` (no iPhone): Look Now says the phone is needed | 16.10, 22.5 | Skips: without `-AmikaUITest` the Watch first run (16.2) covers Home and no launch argument skips only it |
 | `AmikaWatchUITests/AccessibilityOrderUITests.swift` | VoiceOver order on Home: time, Talk, Digest, Look, Settings; Home at the largest text size, scrolled with the Digital Crown (a swipe from mid-screen lands on the hold-to-talk area) | 16.9, 19.5, 21.7 | Runs |

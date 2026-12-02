@@ -518,3 +518,20 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
         #expect(ReplySuggestion.shown(for: item(suggestion: "  ")) == nil)
     }
 }
+
+@Suite("Demo Mode replies (ci-guards)")
+struct DemoReplyTests {
+    @Test func aReplyToADemoThreadIsNeverSentAndSaysSo() throws {
+        let digest = DemoMode.digest(now: t0, timeZone: TimeZone(identifier: "UTC")!)
+        for item in digest.items {
+            let outcome = try #require(ReplyOutcome.demo(item))
+            #expect(!outcome.sent && outcome.message == DemoMode.replyNotSent && outcome.keepDraft && !outcome.offerRetry)
+        }
+    }
+
+    @Test func aRealThreadGoesToTheBridge() {
+        let item = DigestItem(id: "thread-1", senderName: "A", senderEmail: "a@example.com", subject: "s", snippet: "x",
+                              urgency: .needsReply, urgencyReason: "", suggestedReply: nil, receivedAt: "", source: .gmail)
+        #expect(ReplyOutcome.demo(item) == nil)
+    }
+}

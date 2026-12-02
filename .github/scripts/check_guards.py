@@ -357,6 +357,15 @@ def wc_send_has_error_handler(root: Path) -> list[str]:
                 problems.append(f"{where}: {m.group(1)} without an errorHandler (spec 22.5-g)")
             elif closure_is_empty(trailing):
                 problems.append(f"{where}: {m.group(1)} with an empty errorHandler closure (spec 22.5-g)")
+        # The Watch's WatchConnectivityManager.send(_:onError:) hands onError to sendMessage: an empty one is the same
+        # silent failure one call away (lead, ci-guards issue 4). The iPhone's send(_:) logs by itself.
+        for m in re.finditer(r"\bconnectivity\.send\(", code):
+            args, trailing = call_spans(code, m.end() - 1)
+            labelled = re.search(r"onError:\s*", args)
+            handler = args[labelled.end():].strip() if labelled else trailing
+            if handler and handler.startswith("{") and closure_is_empty(handler):
+                problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: connectivity.send with an empty onError "
+                                "(log it: AmikaLog.sendFailed; spec 22.5-g)")
     return problems
 
 
