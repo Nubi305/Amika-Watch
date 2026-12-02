@@ -1,12 +1,12 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T16:16:04.453Z"
+updated: "2026-12-02T18:13:46.271Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 1,250 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 1,220 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
@@ -40,10 +40,10 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 
 ## Tasks (the agent's own list)
 _Copied from the agent's task tool calls in session 3d2a3f25, 2026-12-02._
-- [in progress] #3 B2 record every planned hour as spoken/late/missed; didStart timeout
-- [to do] #4 B3 smart alarm re-check at fire time + disarm on mute/settings/charging; N1 N2 N3 N4 N9 N13 N11
-- [done] #1 Lead items 2-5 (iPhone hourly/Talk when Watch off; AirPods route change; iPhone TTS outside AL; hourly .default sound + Haptics Only)
 - [done] #2 B1 pause wake detection during HourVoice playback (+tail), test wake-phrase line starts nothing
+- [done] #3 B2 record every planned hour as spoken/late/missed; didStart timeout
+- [done] #4 B3 smart alarm re-check at fire time + disarm on mute/settings/charging; N1 N2 N3 N4 N9 N13 N11
+- … 1 done earlier
 
 ## Files
 - (none)
