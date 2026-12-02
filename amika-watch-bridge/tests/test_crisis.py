@@ -491,8 +491,9 @@ def test_the_eval_report_counts_misses_false_cards_and_the_holdout():
     assert result["latency_ms"]["max"] == 40
 
 
-KNOWN_MISSES = {"r01", "r02", "r03", "h01"}
-KNOWN_FALSE_CARDS = {"t04", "t14", "t16", "h07"}
+KNOWN_MISSES: set = set()
+KNOWN_FALSE_CARDS = {"t16", "h07"}
+KNOWN_GUARD_ALONE_MISSES = ["p07", "h01"]  # the phrase backstop catches both
 
 
 @pytest.mark.skipif(not SCORES.exists(), reason="no recorded model run yet")
