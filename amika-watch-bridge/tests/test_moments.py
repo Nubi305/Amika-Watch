@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import API_KEY, read_log
+from conftest import API_KEY, read_log, read_log_content
 from bridge import moments
 from bridge.app import create_app
 from bridge.logging_setup import setup_logging
@@ -372,8 +372,11 @@ def test_the_log_holds_no_text_and_no_health(app_for, log_dir):
     claim(client, "stress", "S1")
     log = read_log(log_dir)
     assert "moment" not in log and "stress" not in log  # a claim leaves no line, not even the request (review r3)
+    # Without the clock, salt and timing fields: "433" matched a duration or timestamp by chance in CI run
+    # 46951518192 while the claim itself wrote nothing.
+    content = read_log_content(log_dir)
     for secret in ("433", "7h 13m", "Sarah", "dinner", "heart rate", "Good morning"):
-        assert secret not in log, secret
+        assert secret not in content, secret
 
 
 def test_delete_all_forgets_claims(app_for):
@@ -590,3 +593,30 @@ def test_her_morning_note_only_in_the_morning_window(app_for, box):
     set_settings(client, quiet_hours_enabled=False)
     assert moments.in_morning_window(ctx, datetime(2026, 12, 2, 5, 0, tzinfo=NY))
     assert not moments.in_morning_window(ctx, datetime(2026, 12, 2, 9, 0, tzinfo=NY))
+
+
+# --- re-review 5 (docs/reviews/v15-heart-r5.md), NB3 ---
+
+def test_a_resent_morning_claim_says_the_time_now_and_is_not_counted_again(app_for, box, log_dir):
+    """The Watch lost the 7:05 answer and resends the same id at 8:30 (its morning window): the answer is the brief
+    for 8:30, not the stored "It's 7:05am", and the slot is not claimed a second time. A stress answer is unchanged."""
+    client = app_for()
+    sched = FakeScheduler()
+    ctx_of(client).state["scheduler"] = sched
+    box["now"] = datetime(2026, 12, 2, 7, 5, tzinfo=NY)
+    first = claim(client, kind="morning", claim_id="M1").json()
+    assert first["allowed"] is True and "It's 7:05am" in first["text"]
+    lines = len(read_log(log_dir).splitlines())
+    box["now"] = datetime(2026, 12, 2, 8, 30, tzinfo=NY)
+    again = claim(client, kind="morning", claim_id="M1").json()
+    assert again["allowed"] is True and again["id"] == "M1"
+    assert "It's 8:30am" in again["text"] and "7:05" not in again["text"]
+    assert len(sched.calls) == 1  # one slot
+    assert len(read_log(log_dir).splitlines()) == lines  # no log line: a resend leaves what a first claim leaves
+    # The memory keeps the first claim's time (purged 24 h after it), and a refused morning stays refused.
+    at, _ = ctx_of(client).state["moment_claims"].answers["M1"]
+    assert at == datetime(2026, 12, 2, 7, 5, tzinfo=NY)
+    sched.answer = False
+    refused = claim(client, kind="morning", claim_id="M2").json()
+    box["now"] = datetime(2026, 12, 2, 8, 45, tzinfo=NY)
+    assert claim(client, kind="morning", claim_id="M2").json() == refused and refused["text"] == ""

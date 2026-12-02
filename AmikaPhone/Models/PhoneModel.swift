@@ -211,6 +211,7 @@ final class PhoneModel {
     private func handle(_ message: WCMessage) {
         switch message {
         case .talkRequest(let chunk):
+            PhoneTalkVoice.shared.noteTurn(id: chunk.id, charging: chunk.context.charging)
             var entry = assemblers[chunk.id] ?? (ChunkAssembler(startedAt: Date().timeIntervalSince1970), chunk.sessionId)
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
                                 at: Date().timeIntervalSince1970)
@@ -229,6 +230,7 @@ final class PhoneModel {
             petAudioArrived()
             checkAssemblers()
         case .textRequest(let request):
+            PhoneTalkVoice.shared.noteTurn(id: request.id, charging: request.context.charging)
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date()))
             if request.streams { streamingIds.insert(request.id) }  // v1.5 streaming
             Task {
@@ -412,6 +414,10 @@ final class PhoneModel {
         defer { lab.talkRelayed(id) }
         petReplied(mood: AvatarState(bridge: reply.avatarState),
                    speakingFor: Double(reply.audio?.count ?? 0) / Double(AudioFormat.bytesPerSecond))
+        // D-57 (docs/VOICE.md, spec 13.8): the iPhone says the reply only while the Watch is on its charger; the Watch
+        // shows it. Otherwise the Watch that made the turn speaks it.
+        let onPhone = PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
+        if onPhone { PhoneTalkVoice.shared.say(reply, speed: settings.voiceSpeed) }
         let chunks = AudioChunker.split(reply.audio ?? Data())
         let total = chunks.count
         let now = Date().timeIntervalSince1970
@@ -420,6 +426,7 @@ final class PhoneModel {
                                       audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true,
                                       avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error, timestamp: now)
             only.mode = mode
+            only.spokenOnPhone = onPhone
             connectivity.send(.talkReply(only))
             return
         }
@@ -429,6 +436,7 @@ final class PhoneModel {
                                       audioTotalChunks: total, audioIsFinal: index == total - 1,
                                       avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error,
                                       timestamp: now)
+            part.spokenOnPhone = onPhone
             part.mode = mode
             if index == 0 { part.mouth = mouth }
             connectivity.send(.talkReply(part))
