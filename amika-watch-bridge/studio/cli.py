@@ -1,7 +1,8 @@
 """amika-studio voice|lipsync|motion|all (docs/STUDIO.md).
 
-Each job checks the GPU (nvidia-smi), free VRAM and free disk before it starts, resumes after an interruption (a rerun
-skips finished steps whose files are intact), and prints time estimates measured on this PC. `--dry-run` runs every
+Each job checks the computer (an NVIDIA GPU and its free VRAM through nvidia-smi, or an Apple Silicon Mac and its
+memory) and free disk before it starts, resumes after an interruption (a rerun skips finished steps whose files are
+intact), and prints time estimates measured on this computer. `--dry-run` runs every
 job end to end with the fake or tiny stand-ins (no model download, no GPU): what CI runs.
 """
 from __future__ import annotations
@@ -19,7 +20,16 @@ from .pins import GENIE_DATA, WAN22_TI2V_5B
 GIB = 1024 ** 3
 WAN_REFERENCE = ("Wan's own table: a 5 s 720P clip with TI2V-5B takes about 525 s on an RTX 4090 (22.8 GB peak "
                  "VRAM, with offloading)")
-WAN_VRAM_GIB = 22.0  # Wan 2.2's published peak for TI2V-5B at 720P on a 24 GB card; not measured here
+# Free VRAM asked for on an NVIDIA card. Wan's table: 22.8 GB peak at 1280x704 on a 24 GB card. With the whole model on
+# the GPU (--no-offload) the job asks for 22 GiB; with model CPU offload (the default, at 704x704) for 20 GiB, which a
+# 24 GB card still has with a desktop running. Neither figure is measured by this project.
+WAN_VRAM_GIB = 22.0
+WAN_VRAM_OFFLOAD_GIB = 20.0
+# Memory asked for on an Apple Silicon Mac (MLX): the published TI2V-5B runs were on 64 GiB and 128 GiB Macs; one model
+# card says "32 GB+ recommended" without a measurement. Not measured by this project (docs/STUDIO.md).
+WAN_MAC_MEMORY_GIB = 64.0
+MLX_REFERENCE = ("a model card's figure for an 8-bit TI2V-5B with MLX on a 64 GB Mac: 1280x704, 41 frames, 20 steps "
+                 "in about 15 min")
 VOICE_SERVER = "http://127.0.0.1:8002"
 
 
@@ -28,7 +38,8 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--out", type=Path, default=DEFAULT_OUT, help=f"output folder (default {DEFAULT_OUT}); keep it "
                    "outside the repository: everything in it is private")
     p.add_argument("--dry-run", action="store_true", help="check and run with fake/tiny stand-ins: no download, no GPU")
-    p.add_argument("--force-vram", action="store_true", help="start even when free VRAM is below the job's need")
+    p.add_argument("--force-vram", "--force-memory", dest="force_vram", action="store_true",
+                   help="start even when free VRAM (NVIDIA) or the Mac's memory is below the job's need")
     sub = p.add_subparsers(dest="job", required=True)
 
     def voice_args(s: argparse.ArgumentParser) -> None:
@@ -36,13 +47,15 @@ def _parser() -> argparse.ArgumentParser:
         s.add_argument("--character", default="MekaHime_Amika")
         s.add_argument("--allow-unpinned-voice", action="store_true",
                        help="convert weights OpenAmika's manifest does not list (they are unpickled: trust them first)")
-        s.add_argument("--voice-python", help="python of the voice venv (genie-tts, torch); default: this python")
+        s.add_argument("--voice-python", help="python of the voice venv (genie-tts, torch); default: studio/.venv-voice when it "
+                                                "exists, else this python")
         s.add_argument("--compare-gpu-voice", nargs="?", const=VOICE_SERVER, default=None, metavar="URL",
                        help=f"also measure her GPU voice server (default {VOICE_SERVER}) for comparison")
 
     def lipsync_args(s: argparse.ArgumentParser) -> None:
         s.add_argument("--source", default=f"server:{VOICE_SERVER}",
-                       help="where her vowels come from: server[:URL] (her voice server), files:DIR (a.wav i.wav ...), "
+                       help="where her vowels come from: server[:URL] (her voice server), fallback[:DIR] (the CPU "
+                            "voice `amika-studio voice` made, default <out>/voice), files:DIR (a.wav i.wav ...), "
                             "synthetic (the stand-in)")
         s.add_argument("--name", default="amika")
 
@@ -57,7 +70,12 @@ def _parser() -> argparse.ArgumentParser:
         s.add_argument("--size", type=int, default=704, help="generation size (square, a multiple of 32)")
         s.add_argument("--watch-budget", type=int, default=motion.WATCH_BUDGET,
                        help=f"bytes for all clips of one Watch target (default {motion.WATCH_BUDGET}, spec 4.5)")
-        s.add_argument("--no-offload", action="store_true", help="keep the whole model on the GPU (faster, more VRAM)")
+        s.add_argument("--no-offload", action="store_true", help="NVIDIA: keep the whole model on the GPU (faster, more VRAM)")
+        s.add_argument("--backend", choices=("auto", "wan22", "mlx"), default="auto",
+                       help="auto: wan22 (diffusers, CUDA) on an NVIDIA GPU, mlx (mlx-gen) on an Apple Silicon Mac")
+        s.add_argument("--mlx-quantize", type=int, choices=(0, 4, 5, 6, 8), default=8,
+                       help="mlx: quantize the model's weights to this many bits when loading (0: keep bf16; default 8)")
+        s.add_argument("--low-ram", action="store_true", help="mlx: mlx-gen's low-RAM mode (slower, less memory)")
 
     voice_args(sub.add_parser("voice", help="her voice as ONNX on the CPU (Genie-TTS), the Bridge's fallback"))
     lipsync_args(sub.add_parser("lipsync", help="the uLipSync vowel profile from her voice"))
@@ -71,8 +89,10 @@ def _parser() -> argparse.ArgumentParser:
     return p
 
 
-def _check(needs: preflight.Needs, args, out: Out, run_cmd=preflight.run_command, free_of=preflight.disk_free) -> None:
-    rep = preflight.check(needs, run=run_cmd, free_of=free_of, dry_run=args.dry_run, force_vram=args.force_vram)
+def _check(needs: preflight.Needs, args, out: Out, run_cmd=preflight.run_command, free_of=preflight.disk_free,
+           system=None) -> None:
+    rep = preflight.check(needs, run=run_cmd, free_of=free_of, dry_run=args.dry_run, force_vram=args.force_vram,
+                          system=system)
     out.say(f"== {needs.job} ==")
     for line in rep.lines():
         out.say(line)
@@ -88,7 +108,9 @@ def job_voice(args, out: Out, *, worker_cmd: Optional[list[str]] = None, **pf) -
     folder = out_dir / "voice"
     need = 0 if args.dry_run else missing_bytes(GENIE_DATA, folder) + 2 * GIB  # resource pack + ONNX (~0.3 GB) + headroom
     _check(preflight.Needs("voice", 0.0, {folder: need}), args, out, **pf)
-    cmd = worker_cmd or voice.default_worker_cmd(args.voice_python or sys.executable)
+    cmd = worker_cmd or voice.default_worker_cmd(args.voice_python)
+    if not args.dry_run and worker_cmd is None:
+        out.say(f"Genie runs with: {cmd[0]}")
     gpu = lipsync.voice_server_voice(args.compare_gpu_voice, args.character) if args.compare_gpu_voice else None
     openamika, allow = args.openamika, args.allow_unpinned_voice
     if args.dry_run and openamika is None:
@@ -126,14 +148,21 @@ def job_lipsync(args, out: Out, **pf) -> dict:
     elif src.startswith("files:"):
         speak, found = lipsync.files_voice(Path(src[len("files:"):]).expanduser())
         lines = found
+    elif src.startswith("fallback"):
+        folder = Path(src.split(":", 1)[1]).expanduser() if ":" in src else out_dir / "voice"
+        speak = lipsync.fallback_voice(folder, voice.default_worker_cmd(getattr(args, "voice_python", None)))
+        src = "fallback"
     elif src.startswith("server"):
         url = src.split(":", 1)[1] if ":" in src else VOICE_SERVER
         speak = lipsync.voice_server_voice(url, getattr(args, "character", "MekaHime_Amika"))
         src = "server"
     else:
-        raise StudioError(f"Unknown --source {src!r}: use server[:URL], files:DIR or synthetic.")
+        raise StudioError(f"Unknown --source {src!r}: use server[:URL], fallback[:DIR], files:DIR or synthetic.")
     out.say(f"Calibrating from: {src.split(':')[0]}")
-    res = lipsync.run(out_dir, speak, out, name=args.name, lines=lines, source=src.split(":")[0])
+    try:
+        res = lipsync.run(out_dir, speak, out, name=args.name, lines=lines, source=src.split(":")[0])
+    finally:
+        getattr(speak, "close", lambda: None)()
     return res.report
 
 
@@ -149,7 +178,7 @@ def _face_box(text: Optional[str]):
     return box
 
 
-def job_motion(args, out: Out, *, encoder=None, **pf) -> dict:
+def job_motion(args, out: Out, *, encoder=None, fetcher=fetch, mlx_runner=None, **pf) -> dict:
     out_dir = _out_dir(args)
     if getattr(args, "list", False):
         out.say(motion.describe_clips())
@@ -163,17 +192,32 @@ def job_motion(args, out: Out, *, encoder=None, **pf) -> dict:
         look = motion.load_look(alive_dir=args.alive, look=args.look, face_box=_face_box(args.face_box), size=256) \
             if (args.alive or args.look) else _dry_look()
         out.say("dry run: the fake backend stands in for Wan 2.2 (nothing downloaded)")
+        reference = None
     else:
+        kind = args.backend
+        if kind == "auto":
+            found = preflight.accelerator(pf.get("run_cmd", preflight.run_command), pf.get("system"))
+            kind = "mlx" if found == "apple" else "wan22"
         need = missing_bytes(WAN22_TI2V_5B, model_dir) + 3 * GIB  # the model + frames and clips
-        _check(preflight.Needs("motion", WAN_VRAM_GIB, {model_dir: need}), args, out, **pf)
+        vram = WAN_VRAM_GIB if args.no_offload else WAN_VRAM_OFFLOAD_GIB
+        _check(preflight.Needs("motion", vram, {model_dir: need}, mac_memory_gib=WAN_MAC_MEMORY_GIB if kind == "mlx" else 0.0),
+               args, out, **pf)
         look = motion.load_look(alive_dir=args.alive, look=args.look, face_box=_face_box(args.face_box))
         out.say(f"Model: {WAN22_TI2V_5B.repo} @ {WAN22_TI2V_5B.revision[:10]} ({WAN22_TI2V_5B.license}, "
                 f"{WAN22_TI2V_5B.total_bytes / 1e9:.1f} GB)")
-        fetch(WAN22_TI2V_5B, model_dir, out)
-        backend = motion.Wan22Backend(model_dir, width=args.size, height=args.size, steps=args.steps,
-                                      offload=not args.no_offload)
+        fetcher(WAN22_TI2V_5B, model_dir, out)
+        if kind == "mlx":
+            backend = motion.MlxGenBackend(model_dir, out_dir / "motion" / "mlx", width=args.size, height=args.size,
+                                           steps=args.steps, quantize=args.mlx_quantize, low_ram=args.low_ram,
+                                           runner=mlx_runner)
+            reference = MLX_REFERENCE
+            out.say("Backend: mlx-gen (MLX, Apple Silicon). Not run by this project on any Mac: the first clip measures it.")
+        else:
+            backend = motion.Wan22Backend(model_dir, width=args.size, height=args.size, steps=args.steps,
+                                          offload=not args.no_offload)
+            reference = WAN_REFERENCE
     res = motion.run(out_dir, out, look, backend=backend, clips=clips, targets=targets, seed=args.seed,
-                     encoder=encoder, watch_budget=args.watch_budget, reference=None if args.dry_run else WAN_REFERENCE)
+                     encoder=encoder, watch_budget=args.watch_budget, reference=reference)
     return res.report
 
 
@@ -201,11 +245,12 @@ def main(argv: Optional[Sequence[str]] = None, out: Optional[Out] = None, **hook
     try:
         _inside_repo_guard(out_dir)
         if args.job in ("voice", "all"):
-            job_voice(args, out, **{k: v for k, v in hooks.items() if k in ("worker_cmd", "run_cmd", "free_of")})
+            job_voice(args, out, **{k: v for k, v in hooks.items() if k in ("worker_cmd", "run_cmd", "free_of", "system")})
         if args.job in ("lipsync", "all"):
-            job_lipsync(args, out, **{k: v for k, v in hooks.items() if k in ("run_cmd", "free_of")})
+            job_lipsync(args, out, **{k: v for k, v in hooks.items() if k in ("run_cmd", "free_of", "system")})
         if args.job in ("motion", "all"):
-            job_motion(args, out, **{k: v for k, v in hooks.items() if k in ("encoder", "run_cmd", "free_of")})
+            job_motion(args, out, **{k: v for k, v in hooks.items()
+                                     if k in ("encoder", "run_cmd", "free_of", "system", "fetcher", "mlx_runner")})
     except StudioError as exc:
         out.say(f"amika-studio: {exc}")
         return 2

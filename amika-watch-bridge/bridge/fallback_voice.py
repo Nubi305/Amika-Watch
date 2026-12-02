@@ -41,9 +41,12 @@ def default_dir() -> Path:
     return Path.home() / "AmikaStudio" / "voice"
 
 
+VOICE_VENV_PYTHONS = ("studio/.venv-voice/Scripts/python.exe", "studio/.venv-voice/bin/python")  # = studio/common.py
+
+
 def default_python() -> str:
     """The studio's voice venv if the installer made one, else this Python (which then needs genie-tts)."""
-    for rel in ("studio/.venv-voice/Scripts/python.exe", "studio/.venv-voice/bin/python"):
+    for rel in VOICE_VENV_PYTHONS:
         p = BRIDGE_DIR / rel
         if p.is_file():
             return str(p)

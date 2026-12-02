@@ -166,7 +166,7 @@ def test_estimate_says_not_measured_until_a_step_is_measured():
     est.skip()  # resumed steps say nothing about speed
     assert "not measured yet" in est.line()
     est.record(100)
-    assert est.line() == "8 steps left, about 13 min 20 s (measured: 1 min 40 s per step over 1 step on this PC)."
+    assert est.line() == "8 steps left, about 13 min 20 s (measured: 1 min 40 s per step over 1 step on this computer)."
     assert fmt_duration(3725) == "1 h 02 min"
 
 

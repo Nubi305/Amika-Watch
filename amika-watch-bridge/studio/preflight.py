@@ -1,10 +1,12 @@
-"""Checks before a job starts: the GPU (nvidia-smi), its free VRAM, and free disk space (studio brief point 4).
+"""Checks before a job starts: the GPU (nvidia-smi) and its free VRAM, or an Apple Silicon Mac and its memory (sysctl),
+and free disk space (studio brief point 4; the user's computer is a Mac, D-52).
 
 A job states what it needs (`Needs`); `check` returns a report and raises StudioError listing every problem, so the
 user fixes them in one pass. Everything external (nvidia-smi, disk usage) is injectable for the tests.
 """
 from __future__ import annotations
 
+import platform
 import shutil
 import subprocess
 from dataclasses import dataclass, field
@@ -28,11 +30,21 @@ class Gpu:
 
 
 @dataclass(frozen=True)
+class Mac:
+    """An Apple Silicon Mac: its GPU shares the computer's memory, so the whole memory is the figure that matters."""
+    chip: str
+    memory_gib: float
+
+
+@dataclass(frozen=True)
 class Needs:
-    """What a job needs. `vram_gib` 0 = no GPU needed. `disk` = bytes per folder (summed when folders share a disk)."""
+    """What a job needs. `vram_gib` 0 = no GPU needed. `mac_memory_gib` > 0 = the job can also run on an Apple Silicon
+    Mac with that much memory (0 = it cannot run on a Mac). `disk` = bytes per folder (summed when folders share a
+    disk)."""
     job: str
     vram_gib: float = 0.0
     disk: dict[Path, int] = field(default_factory=dict)
+    mac_memory_gib: float = 0.0
 
 
 @dataclass
@@ -41,10 +53,13 @@ class Report:
     disk_free: dict[Path, int]
     problems: list[str]
     notes: list[str]
+    mac: Optional[Mac] = None
 
     def lines(self) -> list[str]:
         out = []
-        if self.gpus:
+        if self.mac:
+            out.append(f"Mac: {self.mac.chip}, {self.mac.memory_gib:.0f} GiB memory (shared with its GPU)")
+        elif self.gpus:
             for g in self.gpus:
                 out.append(f"GPU: {g.name}, {g.free_mib / 1024:.1f} of {g.total_mib / 1024:.1f} GiB free, driver {g.driver}")
         else:
@@ -84,6 +99,29 @@ def query_gpus(run: Runner = run_command) -> list[Gpu]:
     return gpus
 
 
+def query_mac(run: Runner = run_command, system: Optional[tuple[str, str]] = None) -> Optional[Mac]:
+    """This computer if it is an Apple Silicon Mac (macOS on arm64), else None. Memory and chip name from sysctl."""
+    name, machine = system or (platform.system(), platform.machine())
+    if name != "Darwin" or machine != "arm64":
+        return None
+    try:
+        memory = int(run(["sysctl", "-n", "hw.memsize"]).strip()) / GIB
+    except (OSError, subprocess.SubprocessError, ValueError):
+        memory = 0.0
+    try:
+        chip = run(["sysctl", "-n", "machdep.cpu.brand_string"]).strip() or "Apple Silicon"
+    except (OSError, subprocess.SubprocessError):
+        chip = "Apple Silicon"
+    return Mac(chip, memory)
+
+
+def accelerator(run: Runner = run_command, system: Optional[tuple[str, str]] = None) -> str:
+    """What this computer can generate video with: "nvidia", "apple" or "none"."""
+    if query_gpus(run):
+        return "nvidia"
+    return "apple" if query_mac(run, system) else "none"
+
+
 def _same_disk_groups(paths: dict[Path, int], free_of: DiskFree) -> list[tuple[list[Path], int, int]]:
     """Folders on the same disk share its free space: group them by the free bytes reported and their anchor."""
     groups: dict[tuple[str, int], tuple[list[Path], int]] = {}
@@ -97,15 +135,29 @@ def _same_disk_groups(paths: dict[Path, int], free_of: DiskFree) -> list[tuple[l
 
 
 def check(needs: Needs, *, run: Runner = run_command, free_of: DiskFree = disk_free, dry_run: bool = False,
-          force_vram: bool = False) -> Report:
+          force_vram: bool = False, system: Optional[tuple[str, str]] = None) -> Report:
     gpus = query_gpus(run)
+    mac = None if gpus else query_mac(run, system)
     problems: list[str] = []
     notes: list[str] = []
     if needs.vram_gib > 0:
         best: Optional[Gpu] = max(gpus, key=lambda g: g.free_mib, default=None)
-        if best is None:
+        if best is None and mac is not None and needs.mac_memory_gib > 0:
+            if mac.memory_gib < needs.mac_memory_gib:
+                msg = (f"{needs.job} needs an Apple Silicon Mac with {needs.mac_memory_gib:g} GiB of memory (the size "
+                       f"published runs used; not measured by this project); this Mac has {mac.memory_gib:.0f} GiB. "
+                       "Nothing else is missing: without the motion library Amika uses her layered stills. "
+                       "--force-memory tries anyway (it may be very slow or run out of memory).")
+                if dry_run or force_vram:
+                    notes.append(("dry run: " if dry_run else "--force-memory: ") + msg)
+                else:
+                    problems.append(msg)
+        elif best is None and mac is not None:
+            msg = (f"{needs.job} needs an NVIDIA GPU with {needs.vram_gib:g} GiB free, which a Mac does not have.")
+            (notes if dry_run else problems).append(("dry run: " if dry_run else "") + msg)
+        elif best is None:
             msg = (f"{needs.job} needs an NVIDIA GPU with {needs.vram_gib:g} GiB free; nvidia-smi found none. "
-                   "Install the NVIDIA driver, or run on the PC with the GPU.")
+                   "Install the NVIDIA driver, or run it on an Apple Silicon Mac (docs/STUDIO.md).")
             (notes if dry_run else problems).append(("dry run: " if dry_run else "") + msg)
         elif best.free_mib / 1024 < needs.vram_gib:
             msg = (f"{needs.job} needs {needs.vram_gib:g} GiB of free VRAM; {best.name} has "
@@ -122,7 +174,7 @@ def check(needs: Needs, *, run: Runner = run_command, free_of: DiskFree = disk_f
         if need > free:
             where = ", ".join(str(p) for p in listed)
             problems.append(f"{needs.job} needs {need / GIB:.1f} GiB free at {where}; {free / GIB:.1f} GiB is free.")
-    report = Report(gpus, free_map, problems, notes)
+    report = Report(gpus, free_map, problems, notes, mac)
     if problems:
         raise StudioError("Cannot start:\n- " + "\n- ".join(problems))
     return report

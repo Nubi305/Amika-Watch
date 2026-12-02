@@ -11,6 +11,20 @@ from typing import Any, Callable, TextIO
 DEFAULT_OUT = Path.home() / "AmikaStudio"
 
 
+BRIDGE_DIR = Path(__file__).resolve().parent.parent
+VOICE_VENV_PYTHONS = ("studio/.venv-voice/Scripts/python.exe", "studio/.venv-voice/bin/python")
+
+
+def voice_venv_python(bridge_dir: Path = BRIDGE_DIR) -> str | None:
+    """The python of the studio's voice venv (genie-tts, torch) when it has been made, else None. The Bridge's
+    fallback voice looks in the same places (bridge/fallback_voice.py default_python)."""
+    for rel in VOICE_VENV_PYTHONS:
+        p = Path(bridge_dir) / rel
+        if p.is_file():
+            return str(p)
+    return None
+
+
 class StudioError(Exception):
     """A problem the user can fix; printed without a traceback, exit code 2."""
 

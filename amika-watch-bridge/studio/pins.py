@@ -72,4 +72,5 @@ HER_VOICE_FILES = {
     "MekaHime_Amika.pth": (172764966, "651759b6c5f37004ad93159018edc658d1161b639de9c24463a8cdc8f491fe50"),
 }
 
-GENIE_TTS_VERSION = "2.0.2"  # PyPI, MIT (High-Logic/Genie-TTS LICENSE); wheel sha256 in requirements-voice.txt
+GENIE_TTS_VERSION = "2.0.2"  # PyPI, MIT (High-Logic/Genie-TTS LICENSE); pinned by version in requirements-voice.txt
+GENIE_TTS_WHEEL_SHA256 = "36f4ece00281a89450aa0c0d00325852056baeff0dded42ab3465190b79ec30c"  # genie_tts-2.0.2-py3-none-any.whl

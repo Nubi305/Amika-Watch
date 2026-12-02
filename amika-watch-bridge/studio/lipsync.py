@@ -297,12 +297,56 @@ def files_voice(folder: Path) -> tuple[Speak, dict[str, list[str]]]:
     return speak, found
 
 
+# The calibration lines are Japanese kana. Her voice server names languages "English" / "Japanese" / "Chinese"
+# (docs/OPENAMIKA_API.md), the way the Bridge sends them (bridge/openamika_live.py).
+SERVER_LANGUAGE = "Japanese"
+
+
+class FallbackSpeak:
+    """Her CPU voice made by `amika-studio voice` (Genie, in the voice venv) as the source of her vowels: no voice
+    server and no GPU needed. The worker starts on the first line and is closed by `close()`."""
+
+    def __init__(self, folder: Path, worker_cmd: Sequence[str], timeout_s: float = 300.0) -> None:
+        self.voice_json = Path(folder) / "voice.json"
+        self.worker_cmd, self.timeout_s = list(worker_cmd), timeout_s
+        self.client = None
+        if not self.voice_json.is_file():
+            raise StudioError(f"No voice.json in {folder}: run `amika-studio voice` first, or give fallback:DIR.")
+
+    def __call__(self, line: str) -> bytes:
+        import base64
+
+        from .voice import WorkerClient
+
+        if self.client is None:
+            self.client = WorkerClient(self.worker_cmd, self.voice_json, self.timeout_s)
+        said = self.client.ask(cmd="say", text=line)
+        if not said.get("ok"):
+            raise StudioError("the fallback voice could not say a calibration line")
+        return wav_bytes_to_pcm24(base64.b64decode(said["wav_base64"]))
+
+    def close(self) -> None:
+        if self.client is not None:
+            self.client.close()
+            self.client = None
+
+
+def fallback_voice(folder: Path, worker_cmd: Sequence[str]) -> Speak:
+    return FallbackSpeak(folder, worker_cmd)
+
+
 def voice_server_voice(url: str, character: str, timeout_s: float = 60.0) -> Speak:
     """Her voice server (OpenAmika, GPU) over Socket.IO, called the way bridge/openamika_live.py calls it: one
     `tts_request_gateway`, then `audio_ready` with a WAV (possibly in chunks)."""
 
     async def one(line: str) -> bytes:
-        import socketio
+        try:
+            import socketio
+        except ImportError as exc:
+            raise StudioError("Talking to her voice server needs python-socketio, which this python does not have. "
+                              "Install the studio's requirements (studio/requirements-motion.txt or "
+                              "requirements-motion-mac.txt both include it), or use --source fallback or "
+                              "--source files:DIR.") from exc
 
         sio = socketio.AsyncClient(reconnection=False, logger=False, engineio_logger=False)
         task_id = str(uuid.uuid4())
@@ -338,7 +382,7 @@ def voice_server_voice(url: str, character: str, timeout_s: float = 60.0) -> Spe
         try:
             await sio.emit("tts_request_gateway", {"task_id": task_id, "turn_id": f"studio-{task_id[:8]}-0",
                                                    "text": f"【neutral1】.{line}", "character_id": character,
-                                                   "audio_format": "wav", "language": "ja"})
+                                                   "audio_format": "wav", "language": SERVER_LANGUAGE})
             wav = await asyncio.wait_for(done, timeout_s)
         finally:
             await sio.disconnect()

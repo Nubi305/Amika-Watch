@@ -6,7 +6,8 @@ The face box (`regions.face`) and the mouth layer come from the same manifest. O
 
 Per clip (CLIPS), each step resumable (<out>/motion/state.json):
  1. generate: an image-to-video model animates the rest image (over a flat key colour) with the clip's prompt.
-    Backends: `wan22` (Wan 2.2 TI2V-5B, Apache-2.0, pinned in pins.py, through diffusers), `fake` (tests, dry runs);
+    Backends: `wan22` (Wan 2.2 TI2V-5B, Apache-2.0, pinned in pins.py, through diffusers on an NVIDIA GPU), `mlx`
+    (the same pinned weights through mlx-gen on an Apple Silicon Mac), `fake` (tests, dry runs);
  2. close the loop: cut where the clip comes back nearest the rest pose, cross-fade the last frames into it, and make
     the first and last frames the rest image exactly; the jump left at the seam is measured (`rest_seam`);
  3. measure: the face is tracked (normalised cross-correlation) and compared with the rest face (SSIM):
@@ -21,8 +22,10 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import shutil
 import subprocess
+import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -38,6 +41,9 @@ from .state import JobState
 
 SCHEMA = "amika-motion/1"
 KEY = (0, 177, 64)  # chroma green behind the rest image while generating; keyed out again for alpha
+# When the look itself has colours near the green (hair, eyes, clothes), another key is chosen (choose_key).
+KEY_CANDIDATES = (KEY, (255, 0, 255), (0, 71, 187), (0, 255, 255), (255, 255, 0))
+KEY_NEAR, KEY_FAR = 40.0, 110.0  # key_alpha's ramp: transparent within NEAR of the key, opaque beyond FAR
 PHONE = "phone"
 TARGETS = {"watch-40": 240, "watch-41": 260, "watch-42": 276, "watch-44": 272, "watch-45": 294, "watch-46": 308,
            "watch-49": 304, PHONE: 1024}  # art/MANIFEST.md amika-alive/1: square canvases
@@ -148,10 +154,46 @@ def over(rgba: np.ndarray, colour: Sequence[int]) -> np.ndarray:
     return np.clip(np.round(out), 0, 255).astype(np.uint8)
 
 
-def key_alpha(rgb: np.ndarray, key: Sequence[int] = KEY, near: float = 40.0, far: float = 110.0) -> np.ndarray:
+def key_alpha(rgb: np.ndarray, key: Sequence[int] = KEY, near: float = KEY_NEAR, far: float = KEY_FAR) -> np.ndarray:
     """Alpha from distance to the key colour: 0 within `near`, 255 beyond `far`, a ramp between (soft edges)."""
     d = np.sqrt(((rgb.astype(np.float32) - np.array(key, np.float32)) ** 2).sum(axis=-1))
     return np.clip((d - near) / (far - near) * 255, 0, 255).astype(np.uint8)
+
+
+def key_clearance(rest_rgba: np.ndarray, key: Sequence[int]) -> float:
+    """How far the look's own colours stay from `key`: the distance below which only 0.1 % of its opaque pixels fall.
+    Under KEY_FAR, parts of the look itself would be keyed out (holes)."""
+    solid = rest_rgba[..., :3][rest_rgba[..., 3] >= 128].astype(np.float32)
+    if len(solid) == 0:
+        return 441.0
+    if len(solid) > 200_000:
+        solid = solid[:: len(solid) // 200_000]
+    d = np.sqrt(((solid - np.array(key, np.float32)) ** 2).sum(axis=-1))
+    return float(np.percentile(d, 0.1))
+
+
+def choose_key(rest_rgba: np.ndarray, candidates: Sequence[Sequence[int]] = KEY_CANDIDATES,
+               margin: float = 30.0) -> tuple[tuple[int, int, int], float]:
+    """The key colour to put behind this look: the usual green when the look stays clear of it, else the candidate
+    the look's colours are farthest from. Returns (key, clearance)."""
+    first = key_clearance(rest_rgba, candidates[0])
+    if first >= KEY_FAR + margin:
+        return tuple(int(v) for v in candidates[0]), first  # type: ignore[return-value]
+    scored = [(key_clearance(rest_rgba, c), -i, c) for i, c in enumerate(candidates)]
+    clearance, _, best = max(scored)
+    return tuple(int(v) for v in best), clearance  # type: ignore[return-value]
+
+
+def despill(rgb: np.ndarray, alpha: np.ndarray, key: Sequence[int]) -> np.ndarray:
+    """Takes the key colour out of the colour of half-transparent edge pixels (a pixel seen as a mix of the look and
+    the key: colour = (seen - (1 - a) * key) / a, with a kept above 0.25 so noise is not blown up) and blanks fully
+    transparent pixels, so no key colour is left in the colour half of a packed-alpha clip."""
+    a = (alpha.astype(np.float32) / 255)[..., None]
+    k = np.array(key, np.float32)
+    seen = rgb.astype(np.float32)
+    clean = (seen - (1 - a) * k) / np.maximum(a, 0.25)
+    out = np.where(a >= 1, seen, np.where(a <= 0, 0.0, clean))
+    return np.clip(np.round(out), 0, 255).astype(np.uint8)
 
 
 def resize_frames(frames: np.ndarray, size: int) -> np.ndarray:
@@ -182,6 +224,7 @@ class FakeBackend:
 
     def __init__(self, size: int = 128) -> None:
         self.size = size
+        self.settings = {"size": size}
 
     def generate(self, image: np.ndarray, clip: Clip, num_frames: int, seed: int) -> np.ndarray:
         rng = np.random.default_rng(seed + sum(map(ord, clip.id)))
@@ -208,6 +251,7 @@ class Wan22Backend:
         self.model_dir = Path(model_dir)
         self.width, self.height, self.steps, self.guidance, self.offload = width, height, steps, guidance, offload
         self.model = {"id": WAN22_TI2V_5B.repo, "revision": WAN22_TI2V_5B.revision, "license": WAN22_TI2V_5B.license}
+        self.settings = {"width": width, "height": height, "steps": steps, "guidance": guidance}
         self._pipe = None
 
     def _load(self):
@@ -235,6 +279,111 @@ class Wan22Backend:
                       output_type="np")
         frames = np.asarray(result.frames[0])
         return np.clip(np.round(frames * 255), 0, 255).astype(np.uint8)
+
+
+MLX_GEN_VERSION = "0.41.1"  # studio/requirements-motion-mac.txt; the flags below were read from this version's source
+MLX_GEN_TOOL = "mlxgen-generate-wan"
+MlxRunner = Callable[[list[str], dict[str, str]], None]
+
+
+def read_video_frames(path: Path, width: int, height: int) -> np.ndarray:
+    """Every frame of a video as RGB (N, height, width, 3), through ffmpeg."""
+    if not has_ffmpeg():
+        raise StudioError("ffmpeg is needed to read the generated clip (Mac: brew install ffmpeg).")
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(path), "-f", "rawvideo",
+                        "-pix_fmt", "rgb24", "-s", f"{width}x{height}", "-"], capture_output=True)
+    frame = width * height * 3
+    if r.returncode != 0 or len(r.stdout) < frame:
+        raise StudioError(f"ffmpeg could not read {Path(path).name}: {r.stderr.decode(errors='replace')[-300:]}")
+    n = len(r.stdout) // frame
+    return np.frombuffer(r.stdout[: n * frame], np.uint8).reshape(n, height, width, 3).copy()
+
+
+class MlxGenBackend:
+    """Wan 2.2 TI2V-5B on an Apple Silicon Mac through mlx-gen (MIT, PyPI; MLX is Apple's array framework), from the
+    same pinned weights the NVIDIA backend uses. mlx-gen is run as its own program (`mlxgen-generate-wan`, in the
+    motion venv), one clip per run, and told to stay offline: it finds the weights through a Hugging Face cache folder
+    this backend builds as a link to the pinned copy, so it either uses the files this project hashed or stops.
+
+    Written from mlx-gen 0.41.1's source; never run by this project (no Mac in its build environment): not measured."""
+
+    name = "mlx-gen-wan22-ti2v-5b"
+
+    def __init__(self, model_dir: Path, work_dir: Path, width: int = 704, height: int = 704, steps: int = 40,
+                 guidance: float = 5.0, quantize: int = 8, low_ram: bool = False,
+                 runner: Optional[MlxRunner] = None, tool: Optional[str] = None) -> None:
+        self.model_dir, self.work_dir = Path(model_dir), Path(work_dir)
+        self.width, self.height, self.steps, self.guidance = width, height, steps, guidance
+        self.quantize, self.low_ram = quantize, low_ram
+        self.runner = runner or self._run
+        self.tool = tool
+        self.model = {"id": WAN22_TI2V_5B.repo, "revision": WAN22_TI2V_5B.revision, "license": WAN22_TI2V_5B.license}
+        self.settings = {"width": width, "height": height, "steps": steps, "guidance": guidance,
+                         "quantize": quantize, "mlx_gen": MLX_GEN_VERSION}
+
+    def find_tool(self) -> str:
+        if self.tool:
+            return self.tool
+        beside = Path(sys.executable).parent / MLX_GEN_TOOL
+        found = str(beside) if beside.is_file() else shutil.which(MLX_GEN_TOOL)
+        if not found:
+            raise StudioError(f"{MLX_GEN_TOOL} was not found. Make the motion venv on the Mac (docs/STUDIO.md): "
+                              "python3 -m venv studio/.venv-motion && studio/.venv-motion/bin/pip install -r "
+                              "studio/requirements-motion-mac.txt")
+        return found
+
+    def cache_dir(self) -> Path:
+        """A Hugging Face cache holding one snapshot: the pinned revision, as a link to the pinned copy."""
+        cache = self.model_dir.parent / "hf-cache"
+        repo = cache / ("models--" + WAN22_TI2V_5B.repo.replace("/", "--"))
+        snap = repo / "snapshots" / WAN22_TI2V_5B.revision
+        (repo / "refs").mkdir(parents=True, exist_ok=True)
+        (repo / "refs" / "main").write_text(WAN22_TI2V_5B.revision)
+        snap.parent.mkdir(parents=True, exist_ok=True)
+        if snap.is_symlink() and snap.resolve() != self.model_dir.resolve():
+            snap.unlink()
+        if not snap.exists():
+            os.symlink(self.model_dir.resolve(), snap, target_is_directory=True)
+        return cache
+
+    def command(self, image: Path, clip: Clip, num_frames: int, seed: int, output: Path) -> list[str]:
+        cmd = [self.find_tool(), "--model", "wan2.2-ti2v-5b", "--image-path", str(image),
+               "--prompt", f"{clip.prompt}, {STYLE}", "--negative-prompt", NEGATIVE,
+               "--width", str(self.width), "--height", str(self.height), "--frames", str(num_frames),
+               "--fps", str(GEN_FPS), "--steps", str(self.steps), "--guidance", f"{self.guidance:g}",
+               "--seed", str(seed), "--output", str(output)]
+        if self.quantize:
+            cmd += ["--quantize", str(self.quantize)]
+        if self.low_ram:
+            cmd.append("--low-ram")
+        return cmd
+
+    def environment(self) -> dict[str, str]:
+        env = dict(os.environ)
+        env["HF_HUB_CACHE"] = str(self.cache_dir())
+        env["HF_HUB_OFFLINE"] = "1"  # never an unpinned download: the pinned copy or nothing
+        return env
+
+    @staticmethod
+    def _run(cmd: list[str], env: dict[str, str]) -> None:
+        r = subprocess.run(cmd, env=env)  # its progress goes straight to the terminal
+        if r.returncode != 0:
+            raise StudioError(f"mlx-gen stopped with code {r.returncode} (its own message is above). If it ran out of "
+                              "memory, try --low-ram, a smaller --size, or fewer --steps.")
+
+    def generate(self, image: np.ndarray, clip: Clip, num_frames: int, seed: int) -> np.ndarray:
+        self.work_dir.mkdir(parents=True, exist_ok=True)
+        start = self.work_dir / f"{clip.id}.png"
+        Image.fromarray(image).resize((self.width, self.height), Image.LANCZOS).save(start)
+        output = self.work_dir / f"{clip.id}.mp4"
+        output.unlink(missing_ok=True)
+        self.runner(self.command(start, clip, num_frames, seed, output), self.environment())
+        if not output.is_file():
+            raise StudioError(f"mlx-gen wrote no video for {clip.id}.")
+        frames = read_video_frames(output, self.width, self.height)
+        start.unlink(missing_ok=True)
+        output.unlink(missing_ok=True)
+        return frames
 
 
 # ------------------------------------------------------------------------------------------- loop closure
@@ -332,9 +481,21 @@ def track_face(frames: np.ndarray, face: tuple[int, int, int, int], search: floa
 
 
 def face_scores(frames: np.ndarray, face: tuple[int, int, int, int], offsets: list[tuple[int, int]]) -> list[float]:
+    """SSIM of the tracked face against the rest face. A face box pushed partly off the canvas is compared on the part
+    that is still inside (the same part of the rest face); less than 8 px left scores 0."""
     x, y, w, h = face
+    size_y, size_x = frames[0].shape[:2]
     ref = _gray(frames[0][y:y + h, x:x + w])
-    return [ssim(_gray(f[y + oy:y + oy + h, x + ox:x + ox + w]), ref) for f, (ox, oy) in zip(frames, offsets)]
+    scores = []
+    for f, (ox, oy) in zip(frames, offsets):
+        x0, y0 = max(0, x + ox), max(0, y + oy)
+        x1, y1 = min(size_x, x + ox + w), min(size_y, y + oy + h)
+        if x1 - x0 < 8 or y1 - y0 < 8:
+            scores.append(0.0)
+            continue
+        part = ref[y0 - (y + oy):y1 - (y + oy), x0 - (x + ox):x1 - (x + ox)]
+        scores.append(ssim(_gray(f[y0:y1, x0:x1]), part))
+    return scores
 
 
 def resample(seq: Sequence, src_fps: float, dst_fps: float) -> list:
@@ -426,17 +587,24 @@ def run(out_dir: Path, out: Out, look: Look, *, backend: Backend, clips: Sequenc
         raise StudioError(f"Unknown target(s): {', '.join(bad)}. Targets: {', '.join(TARGETS)}.")
     if encoder is None:
         if not has_ffmpeg():
-            raise StudioError("ffmpeg is needed to encode the clips (https://ffmpeg.org; on Windows: winget install ffmpeg).")
+            raise StudioError("ffmpeg is needed to encode the clips (Mac: brew install ffmpeg; Windows: winget install "
+                              "ffmpeg; https://ffmpeg.org).")
         encoder = ffmpeg_encoder
     size = look.rest_rgba.shape[0]
-    rest = over(look.rest_rgba, KEY)
+    key_colour, clearance = choose_key(look.rest_rgba)
+    if key_colour != KEY:
+        out.say(f"The look has colours near chroma green: keying on {key_colour} instead.")
+    if clearance < KEY_FAR:
+        out.say(f"  warning: the look comes within {clearance:.0f} of every key colour tried (under {KEY_FAR:.0f}): "
+                "parts of it may turn transparent in the clips. Check the first clip.")
+    rest = over(look.rest_rgba, key_colour)
     est = Estimator(len(chosen), reference)
     results: list[ClipResult] = []
     for n, clip in enumerate(chosen, 1):
         out.say(f"Clip {n}/{len(chosen)}: {clip.id} ({clip.seconds:g} s)")
         npz = folder / "frames" / f"{clip.id}.npz"
         key = {"backend": backend.name, "model": backend.model, "seed": seed, "prompt": clip.prompt, "style": STYLE,
-               "seconds": clip.seconds, "rest": state_digest(rest)}
+               "seconds": clip.seconds, "rest": state_digest(rest), "settings": getattr(backend, "settings", None)}
         rec = state.done(f"generate:{clip.id}", key)
         if rec:
             raw = np.load(npz)["frames"]
@@ -461,9 +629,10 @@ def run(out_dir: Path, out: Out, look: Look, *, backend: Backend, clips: Sequenc
         results.append(ClipResult(clip, closed.frames, closed, offsets, scores, took))
     result = MotionResult()
     for target in targets:
-        result.manifests[target] = encode_target(folder, target, look, results, backend, encoder, watch_budget, out)
+        result.manifests[target] = encode_target(folder, target, look, results, backend, encoder, watch_budget, out,
+                                                 key_colour)
     report = {"schema": "amika-motion-report/1", "backend": backend.name, "model": backend.model, "seed": seed,
-              "look_source": look.source,
+              "look_source": look.source, "key_colour": list(key_colour), "key_clearance": round(clearance, 1),
               "clips": [{"id": r.clip.id, "frames": int(len(r.frames)), "generate_s": round(r.seconds_generating, 1),
                          "cut": r.closed.cut, "end_diff_before": r.closed.end_diff_before,
                          "rest_seam": r.closed.rest_seam, "face_similarity_min": round(min(r.scores), 4),
@@ -483,7 +652,7 @@ def state_digest(a: np.ndarray) -> str:
 
 
 def encode_target(folder: Path, target: str, look: Look, results: list[ClipResult], backend: Backend,
-                  encoder: Encoder, watch_budget: int, out: Out) -> Path:
+                  encoder: Encoder, watch_budget: int, out: Out, key_colour: Sequence[int] = KEY) -> Path:
     size = TARGETS[target]
     tdir = folder / target
     tdir.mkdir(parents=True, exist_ok=True)
@@ -497,7 +666,8 @@ def encode_target(folder: Path, target: str, look: Look, results: list[ClipResul
             frames = resample(list(r.frames), GEN_FPS, fps)
             offs = resample(r.offsets, GEN_FPS, fps)
             small = resize_frames(np.stack(frames), size)
-            alpha = key_alpha(small)
+            alpha = key_alpha(small, key_colour)
+            small = np.stack([despill(f, a, key_colour) for f, a in zip(small, alpha)])
             if watch:
                 shown = [over(np.concatenate([f, a[..., None]], axis=-1), (0, 0, 0)) for f, a in zip(small, alpha)]
                 alpha_mode = "none"

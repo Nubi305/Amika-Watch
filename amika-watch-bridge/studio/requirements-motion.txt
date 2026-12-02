@@ -1,4 +1,5 @@
-# Amika Studio motion venv (docs/STUDIO.md): Wan 2.2 TI2V-5B (Apache-2.0) through diffusers, on an NVIDIA GPU.
+# Amika Studio motion venv on a PC with an NVIDIA GPU (docs/STUDIO.md): Wan 2.2 TI2V-5B (Apache-2.0) through diffusers.
+# On a Mac use studio/requirements-motion-mac.txt instead (diffusers on a Mac's GPU ran out of memory in published tests).
 # Its own venv (studio/.venv-motion). Install torch with CUDA first, from https://pytorch.org (pick your CUDA), e.g.
 #   python -m venv studio/.venv-motion
 #   studio/.venv-motion/bin/pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cu128
@@ -14,3 +15,7 @@ sentencepiece==0.2.3
 numpy==2.5.5
 scipy==1.18.1
 pillow==13.0.0
+# The launcher runs every job in this venv once it exists: lipsync's default source (her voice server) and
+# `amika-studio all` need the Bridge's Socket.IO client, at the Bridge's own pins (requirements.txt).
+python-socketio==5.17.0
+aiohttp==3.14.5

@@ -1,11 +1,18 @@
 # Amika Studio voice venv (docs/STUDIO.md): Genie-TTS converts and speaks her GPT-SoVITS model on the CPU.
 # Its own venv (studio/.venv-voice), never the Bridge's: onnxruntime and torch stay out of the Bridge.
-#   python -m venv studio/.venv-voice && studio/.venv-voice/bin/pip install -r studio/requirements-voice.txt
+#   python3 -m venv studio/.venv-voice && studio/.venv-voice/bin/pip install -r studio/requirements-voice.txt
+# Python 3.11 to 3.13 (torch 2.15 needs 3.11+). Runs on the CPU: Mac (Apple Silicon), Linux, Windows; no GPU.
 # genie-tts 2.0.2 (MIT, 2025-12-12) pins onnxruntime==1.22.1 itself. torch is needed only for the one-time conversion
-# (Genie's converter reads the .ckpt/.pth); the CPU wheel is enough: https://download.pytorch.org/whl/cpu
-# Installed and imported in this repo's cloud container (Python 3.13, Linux); a conversion of her model: not run here.
-genie-tts==2.0.2 \
-    --hash=sha256:36f4ece00281a89450aa0c0d00325852056baeff0dded42ab3465190b79ec30c
+# (Genie's converter reads the .ckpt/.pth); the CPU build is enough (on a Mac, PyPI's torch is that build).
+# Pinned by version, without --hash: one hashed line makes pip demand a hash for every package, Genie's own
+# dependencies included, and their files differ per platform. The wheel's SHA-256 is kept in studio/pins.py
+# (GENIE_TTS_WHEEL_SHA256) for anyone who wants to check it by hand.
+# Mac: genie-tts needs jieba_fast, which has no ready-made build for any platform and is compiled during install:
+# that needs Apple's command line tools (they come with Xcode; or `xcode-select --install`).
+# Checked: the file resolves with pip on Linux, and every other package has an Apple Silicon wheel for Python 3.13
+# (pip --platform macosx_15_0_arm64, 2026-12-02). Installed and imported on Linux only (an earlier version of this
+# file); the install on a Mac: not run by this project.
+genie-tts==2.0.2
 torch==2.15.0
 numpy==2.5.5
 soxr==1.2.0

@@ -1,4 +1,4 @@
-"""Honest time estimates (studio brief point 4): only from steps measured on this PC in this run or an earlier one.
+"""Honest time estimates (studio brief point 4): only from steps measured on this computer in this run or an earlier one.
 
 Before anything is measured the estimate says so, and may quote a published reference figure labelled as such.
 """
@@ -43,4 +43,4 @@ class Estimator:
         per = sum(self.measured) / len(self.measured)
         n = len(self.measured)
         return (f"{left} steps left, about {fmt_duration(per * left)} "
-                f"(measured: {fmt_duration(per)} per step over {n} step{'s' if n != 1 else ''} on this PC).")
+                f"(measured: {fmt_duration(per)} per step over {n} step{'s' if n != 1 else ''} on this computer).")

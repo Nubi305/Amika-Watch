@@ -1,18 +1,60 @@
 # Amika Studio
 
-The heavy, private jobs that run on the user's own PC (the one with the NVIDIA GPU that runs OpenAmika), decisions
-D-27 (Amika fully alive) and D-32 (her real voice files used on the PC only). Code: `amika-watch-bridge/studio/`.
+The heavy, private jobs that run on the user's own computer, decisions D-27 (Amika fully alive) and D-32 (her real
+voice files used on that computer only). Code: `amika-watch-bridge/studio/`.
+
+The user's computer is a Mac laptop (D-52: Apple Silicon assumed, not confirmed; no Windows PC, no NVIDIA GPU). So:
+
+| Job | On an Apple Silicon Mac | What it needs |
+| --- | --- | --- |
+| `voice`: her voice as ONNX on the CPU (Genie-TTS) | **Yes.** CPU only, no GPU. | Her voice files from an OpenAmika install (`--openamika`), 3 GB free disk, Apple's command line tools for one package. |
+| `lipsync`: her vowel profile | **Yes.** numpy only, seconds. | Her vowels: from the CPU voice above (`--source fallback`), from her voice server if one is running, or from WAV files. |
+| `motion`: the motion library (Wan 2.2 TI2V-5B) | **Only on a Mac with a lot of memory.** The job asks for 64 GB. With less, this job needs hardware the user does not have (a 64 GB Mac, or a PC with a 24 GB NVIDIA card). | 40 GB free disk, ffmpeg, the Mac motion venv (mlx-gen). |
+
+Nothing here was run on a Mac by this project (its build environment is Linux without a GPU): every Mac figure below
+is someone else's published number, labelled so, or "not measured". An Intel Mac can run `voice` and `lipsync`
+(untested) but not `motion` (MLX needs Apple Silicon). Without the motion library Amika still moves: the apps use her
+layered stills (blink, mouth, breathing) and a clip is only played when its manifest is there.
+
+## Install on the Mac
+
+Once, in Terminal (Homebrew from https://brew.sh; Xcode is already installed for the apps, docs/BUILD_ON_MAC.md):
 
 ```
+xcode-select --install          # only if Xcode's command line tools are missing: one voice package is compiled
+brew install python@3.13 ffmpeg
 cd amika-watch-bridge
-./amika-studio voice   --openamika "C:\path\to\OpenAmika"     # her voice as ONNX on the CPU: the Bridge's fallback
-./amika-studio lipsync                                       # her vowel profile, from her running voice server
-./amika-studio motion  --alive ..\art\out\alive\layers        # the motion library and its manifests
-./amika-studio all     --openamika ... --alive ...            # all three, in that order
-./amika-studio --dry-run all                                  # every job end to end on stand-ins (what CI runs)
+python3.13 -m venv .venv && .venv/bin/pip install -r requirements.txt              # the Bridge's venv, if not made yet
+
+python3.13 -m venv studio/.venv-voice                                              # for `voice` (and `lipsync --source fallback`)
+studio/.venv-voice/bin/pip install -r studio/requirements-voice.txt
+
+python3.13 -m venv studio/.venv-motion                                             # only for `motion`, only on a 64 GB Mac
+studio/.venv-motion/bin/pip install -r studio/requirements-motion-mac.txt
 ```
 
-(`amika-studio.cmd` on Windows, `./amika-studio` elsewhere, or `python -m studio ...` from `amika-watch-bridge/`.)
+Then:
+
+```
+./amika-studio voice   --openamika ~/OpenAmika             # her voice as ONNX on the CPU: the Bridge's fallback
+./amika-studio lipsync --source fallback                   # her vowel profile, spoken by that CPU voice
+./amika-studio motion  --alive ../art/out/alive/layers     # the motion library and its manifests (64 GB Mac)
+./amika-studio all     --openamika ... --source fallback --alive ...   # all three, in that order
+./amika-studio --dry-run all                               # every job end to end on stand-ins (what CI runs)
+```
+
+`./amika-studio` runs the jobs with `studio/.venv-motion` when it exists, else the Bridge's `.venv` (enough for
+`voice`, `lipsync` and `--dry-run`); the voice job starts Genie in `studio/.venv-voice` by itself (`--voice-python`
+names another python). `python -m studio ...` from `amika-watch-bridge/` does the same.
+
+Where her voice files come from: OpenAmika's own `setup_tts.py` downloads them into
+`vendor/tts-engine/Speakers/MekaHime_Amika` of its install. Whether OpenAmika itself runs on the Mac is still open
+(D-52's feasibility study); the voice job only needs that folder to exist, not OpenAmika running. If OpenAmika's voice
+server cannot run on the Mac at all, this CPU voice is the only way to hear her own voice there: the lead decides
+whether the Bridge should then use it as her main voice (today it is a fallback only).
+
+On a PC with an NVIDIA GPU (not the user's setup; kept working): `amika-studio.cmd`, `python -m venv`, and
+`studio/requirements-motion.txt` (its header has the CUDA torch line) instead of the Mac file.
 
 ## Privacy (D-009, absolute)
 
@@ -27,13 +69,14 @@ cd amika-watch-bridge
 
 ## Before a job starts, resuming, estimates
 
-- **Checks**: `nvidia-smi` (GPU name, free VRAM, driver), free disk at every folder the job writes (folders on one
-  disk add up). Every problem is listed at once and the job does not start. `--force-vram` starts anyway; `--dry-run`
-  turns GPU problems into notes.
+- **Checks**: the computer (`nvidia-smi`: GPU name, free VRAM, driver; on a Mac `sysctl`: chip and memory), free disk
+  at every folder the job writes (folders on one disk add up). Every problem is listed at once and the job does not
+  start. `--force-memory` (the same switch as `--force-vram`) starts anyway; `--dry-run` turns them into notes.
+  `voice` and `lipsync` ask for no GPU and no particular memory.
 - **Resume**: each job keeps `<out>/<job>/state.json`: each finished step with its settings and the SHA-256 of every
   file it wrote. A rerun skips a step only when its settings match and its files are intact. Files are written as
   `.part` and renamed; downloads resume with HTTP Range and are re-hashed. Ctrl+C prints how to resume.
-- **Estimates**: measured on this PC only (the average of the steps this run timed). Before the first step finishes
+- **Estimates**: measured on this computer only (the average of the steps this run timed). Before the first step finishes
   the estimate says "not measured yet" and may quote a published figure, labelled "Reference only (not measured here)".
 
 ## 1. Voice fallback (D-32)
@@ -45,10 +88,13 @@ cd amika-watch-bridge
 1. checks both weight files against the size and SHA-256 in OpenAmika's own manifest (MekaHime/MekaHime_Amika
    revision a3934e5a). Genie's converter loads the `.pth` with `torch.load(weights_only=False)`, which can run code,
    so a file that does not match is refused unless the user passes `--allow-unpinned-voice` for a voice they trust;
-2. downloads Genie's resource pack (High-Logic/Genie, 17 files, 411 MB, pinned);
-3. converts with Genie-TTS 2.0.2 (`genie_worker convert`, in the voice venv) into `voice/onnx/`;
+2. downloads Genie's resource pack (High-Logic/Genie, 17 files, 411 MB, pinned). Three of its files are pickles
+   (`polyphonic.pickle`, `engdict_cache.pickle`, `namedict_cache.pickle`) that genie_tts loads with `pickle.load`,
+   which can run code like the `.pth` does: they are accepted only with the pinned SHA-256;
+3. converts with Genie-TTS 2.0.2 (`genie_worker convert`) into `voice/onnx/`. Genie runs in `studio/.venv-voice`
+   when that venv exists (the job prints which python it uses); without it the job stops and says how to make it;
 4. copies her `neutral1` reference clip and its line and writes `voice/voice.json`;
-5. measures on this PC: model load, time to first audio, real-time factor, and speaker similarity (cosine of Genie's
+5. measures on this computer: model load, time to first audio, real-time factor, and speaker similarity (cosine of Genie's
    own speaker-encoder embeddings) of three test lines to her reference; `--compare-gpu-voice` also measures the same
    lines from her GPU voice server.
 
@@ -64,8 +110,18 @@ studio's voice venv), so onnxruntime and torch never enter the Bridge and a cras
 - `GET /voice/fallback` (authed): available, language, running, uses, failures and the measured means. No text, no
   audio, nothing in the logs but `event=fallback_voice` / `mode` / `error_kind`.
 
-Install (its own venv): `python -m venv studio/.venv-voice` then
-`studio/.venv-voice/bin/pip install -r studio/requirements-voice.txt` (Windows: `studio\.venv-voice\Scripts\pip`).
+What the fallback does not cover: when OpenAmika is off altogether, Lite Amika answers on the iPhone or Watch in its
+own on-device voice (Kokoro, docs/LITE.md); nothing on the Bridge speaks Lite's replies, so this voice is not used
+then. (The brief's "Lite on the PC" has no Bridge-side reply path to attach it to.)
+
+A Chinese-language voice: Genie's optional RoBERTa model (`GenieData(Optional)/RoBERTa` in High-Logic/Genie) is not
+pinned or fetched by this project; without it Genie feeds empty BERT features, which changes Chinese prosody. The job
+says so when the voice is Chinese. Japanese and English do not use it.
+
+Install: "Install on the Mac" above. The requirements file is pinned by version without `--hash` (one hashed line
+makes pip demand hashes for every package, which is what broke the first version of this file); the genie-tts wheel's
+SHA-256 is recorded in `studio/pins.py`. A worker that stops answering during the measurements is stopped after
+5 minutes instead of blocking the job.
 
 ## 2. Lip-sync profile
 
@@ -80,9 +136,12 @@ line means no phoneme alignment is needed. Frames within 12 dB of the line's pea
 (`lipsync_report.json`) gives held-out accuracy (calibrate on one line of each vowel, classify the other) and the
 confusions.
 
-Sources: `--source server[:URL]` her voice server (default `http://127.0.0.1:8002`, Socket.IO
-`tts_request_gateway` as the Bridge calls it), `files:DIR` her own recordings (`a.wav`, `a_2.wav`, ... `n.wav`),
-`synthetic` the stand-in. The runtime loads the profile as the private data asset `amika_lipsync_profile` (the alive
+Sources: `--source server[:URL]` her voice server (the default, `http://127.0.0.1:8002`, Socket.IO
+`tts_request_gateway` as the Bridge calls it, language `Japanese`: the lines are kana), `fallback[:DIR]` the CPU voice
+`amika-studio voice` made (default `<out>/voice`; no voice server and no GPU needed: the choice on a Mac where
+OpenAmika's voice server is not running), `files:DIR` her own recordings (`a.wav`, `a_2.wav`, ... `n.wav`),
+`synthetic` the stand-in. A profile calibrated on the CPU voice fits the CPU voice best; how well it fits her GPU
+voice is not measured. The runtime loads the profile as the private data asset `amika_lipsync_profile` (the alive
 runtime's choice, its commit 7fc20d0).
 
 ## 3. Motion library (D-27)
@@ -108,11 +167,14 @@ union, padded). Its base IS the rest pose, so the runtime can cut between the al
 without a jump. Or `--look IMAGE --face-box x,y,w,h` (without a box the upper middle is assumed, and the manifest's
 report says so).
 
-Per clip: **generate** (the rest image over chroma green, the clip's prompt, a fixed seed); **close the loop** (cut at
+Per clip: **generate** (the rest image over a flat key colour, the clip's prompt, a fixed seed; the key is chroma
+green unless the look itself has colours near it (green hair, eyes, clothes), in which case the candidate farthest
+from the look's colours is used and the job says so; if none is far enough it warns that parts may turn transparent); **close the loop** (cut at
 the frame after 60 % of the clip nearest the rest pose, smoothstep cross-fade of the last frames into it, first and last
 frames exactly the rest image; `rest_seam` = the largest step between neighbouring frames in that tail, 0..1);
 **measure** (the face is tracked by normalised cross-correlation and compared with the rest face by SSIM:
-`face_similarity` min and mean; the tracked offset is `mouth_track`); **encode** per target.
+`face_similarity` min and mean; the tracked offset is `mouth_track`); **encode** per target (the key colour is taken
+out of soft edge pixels first, so the packed-alpha colour half carries no green fringe).
 
 | Target | Size | Encoding | Why |
 | --- | --- | --- | --- |
@@ -127,10 +189,39 @@ encoded again at CRF 34, then 38, and `within_budget` says whether it fits. Meas
 ### The model
 
 **Wan 2.2 TI2V-5B** (Wan-AI/Wan2.2-TI2V-5B-Diffusers, revision b8fff73, **Apache-2.0**, 34.2 GB, 20 files pinned
-by SHA-256), through diffusers' `WanImageToVideoPipeline` with model CPU offload, 704 x 704, 40 steps, guidance 5.0,
-24 fps, 4k+1 frames. Wan's own table: a 5 s 720P clip takes about 525 s on an RTX 4090 with 22.8 GB peak VRAM
-(published, not measured here). The job asks for 22 GiB free (`--force-vram` to try with less; close OpenAmika first:
-its LLM and voice use the GPU).
+by SHA-256), 704 x 704, 40 steps, guidance 5.0, 24 fps, 4k+1 frames. One pinned copy of the weights, two ways to run
+it (`--backend auto` picks by the computer):
+
+**On an Apple Silicon Mac: `mlx`**, through **mlx-gen 0.41.1** (MIT, PyPI; it runs the model with MLX, Apple's array
+framework, and reads this same Diffusers repository). The studio starts mlx-gen's `mlxgen-generate-wan` once per clip
+with the rest image as the first frame, offline (`HF_HUB_OFFLINE=1`) and pointed at a Hugging Face cache folder that
+is only a link to the pinned copy, so mlx-gen uses the hashed files or stops; the weights are quantized to 8 bits as
+they load (`--mlx-quantize`), `--low-ram` passes mlx-gen's low-memory mode. The studio then reads the video's frames
+back with ffmpeg and carries on as for any backend.
+
+- Written from mlx-gen 0.41.1's source (the CI job "Studio on a Mac" checks the flags against the installed tool's
+  `--help`); **never run by this project** to generate anything.
+  Whether mlx-gen accepts the linked cache folder, its speed, its memory, and the quality at 704 x 704: not measured.
+- Memory, published by others, not verified here: a model card for an 8-bit MLX conversion says a **64 GB** Mac runs
+  1280 x 704, 41 frames, 20 steps in about 15 min and "32 GB+ recommended" (no measurement given for 32 GB)
+  (huggingface.co/Anes1032/Wan2.2-TI2V-5B-mlx-q8); mlx-gen's own 8-bit package reports 216 to 262 s for 17 frames at
+  1280 x 704, 20 steps on an M5 Max with 128 GB, MLX peak about 54 GiB
+  (huggingface.co/AbstractFramework/wan2.2-ti2v-5b-diffusers-8bit). The job therefore asks for 64 GiB and says so
+  plainly on a smaller Mac; `--force-memory --low-ram --size 480` is the thing to try there, with no promise.
+- Ten clips at 40 steps: by those figures, hours on a 64 GB Mac. The first clip measures the real time.
+- Not chosen on a Mac: **diffusers on the Mac's GPU (PyTorch MPS)**. Community tests report it running out of memory
+  on this model (about 75 GB peak; a run killed on an M3 Max), and PyTorch 2.15 only just fixed a 270 GiB peak in the
+  Wan VAE decode (huggingface.co/blog/mps-pytorch-2-15); not verified here. **Blaizzy/mlx-video** (MIT) also runs
+  TI2V-5B but is not on PyPI under that name (the PyPI package `mlx-video` is a different project) and its docs
+  disagree on the module path.
+
+**On a PC with an NVIDIA GPU: `wan22`**, through diffusers' `WanImageToVideoPipeline` with model CPU offload. Wan's own
+table: a 5 s 720P clip takes about 525 s on an RTX 4090 with 22.8 GB peak VRAM (published, not measured here). The job
+asks for 20 GiB of free VRAM with offload on and 22 GiB with `--no-offload` (neither measured; `--force-vram` to try
+with less; close OpenAmika first: its LLM and voice use the GPU). The user has no such PC.
+
+A rerun reuses a clip's frames only when the backend, seed, prompt, size, steps, guidance and quantization are all
+the same.
 
 Checked and not chosen:
 
@@ -176,8 +267,9 @@ maps time to frame (loops wrap, skipping the duplicated rest frame; gestures hol
  "credits": ["Motion: Wan-AI/Wan2.2-TI2V-5B-Diffusers (Apache-2.0)"]}
 ```
 
-Install (its own venv, CUDA torch first): see the header of `studio/requirements-motion.txt`. ffmpeg (with libx265 and
-libx264) must be on PATH.
+Install: "Install on the Mac" above (`studio/requirements-motion-mac.txt`); on an NVIDIA PC the header of
+`studio/requirements-motion.txt` (CUDA torch first). ffmpeg with libx265 and libx264 must be on PATH (Homebrew's has
+both).
 
 ## Licences
 
@@ -187,7 +279,8 @@ libx264) must be on PATH.
 | Genie resource pack (High-Logic/Genie rev 52b1727) | MIT (the repository's tag) | `~/AmikaStudio/voice/GenieData` |
 | Her GPT-SoVITS model and reference clips (MekaHime) | personal use: no redistribution, no training other models | her OpenAmika install and `~/AmikaStudio/voice` only |
 | Wan 2.2 TI2V-5B weights | Apache-2.0 | `~/AmikaStudio/models` |
-| diffusers, transformers, accelerate | Apache-2.0 | the motion venv |
+| mlx-gen 0.41.1 (PyPI) and MLX | MIT | the motion venv on the Mac |
+| diffusers, transformers, accelerate | Apache-2.0 | the motion venv on an NVIDIA PC |
 | ffmpeg with libx264/libx265 | GPL (as built by most distributions) | a tool the user installs; not shipped |
 | GPT-SoVITS v2ProPlus base (lj1995/GPT-SoVITS rev 8f88575) | MIT | used only as the stand-in voice when this code was measured |
 
@@ -207,13 +300,23 @@ Measured in this repository's cloud container (Linux, 4 CPU cores, no GPU), on s
 - Python MFCC = AmikaCore Swift MFCC to 3.7e-13 on 7 frames.
 - Motion job on the fake backend and a drawn stand-in: loop closure, face tracking (a known 2-6 px shift is recovered
   exactly), SSIM, encodes (ffprobe checks codec, `hvc1` tag, size and frame count), manifests, resume.
+- The Mac path, on Linux with stand-ins: the preflight on a faked Apple Silicon Mac (16, 64, 128 GiB), the mlx
+  backend against a fake `mlxgen-generate-wan` (the command line, offline mode, the linked cache, frames read back
+  from a real H.264 file), the whole motion job through it.
+- Packages: both voice and NVIDIA motion requirements files resolve with pip on Linux; every package of the voice
+  file except `jieba_fast` (compiled on install on every platform) and mlx, torch, opencv, av for the Mac motion file
+  have Apple Silicon wheels for Python 3.13 on PyPI (pip `--platform macosx_15_0_arm64`, 2026-12-02).
 
 Not measured:
 
-- anything on her voice: conversion of her model, its speed on the user's PC, similarity to her reference, quality
+- **anything on a Mac**: installing either venv there (CI job "Studio on a Mac" tries the voice venv, mlx-gen's
+  install and the dry run on a GitHub Apple Silicon runner; see its last run), Genie's speed on Apple Silicon, mlx-gen
+  generating a single frame, the user's Mac's chip and memory (not known);
+- anything on her voice: conversion of her model, its speed on the user's Mac, similarity to her reference, quality
   compared with her GPU voice; lip-sync accuracy on her voice; mouth timing on a device;
-- Wan 2.2 TI2V-5B: never run here (no GPU): its time and VRAM on the user's card, motion quality, whether 704 x 704
+- Wan 2.2 TI2V-5B: never run here (no GPU, no Mac): its time and memory, motion quality, whether 704 x 704
   works as well as its 1280 x 704 training size, how well clips return to the rest pose, face similarity on real
   output, Watch bytes of real clips against the 200 KB budget;
 - packed-alpha playback and HEVC playback on a real iPhone and Watch (the player is the runtime piece's);
-- the Windows wrapper `amika-studio.cmd` (not run).
+- the Windows wrapper `amika-studio.cmd` (not run); the key-colour choice and edge clean-up on real model output
+  (tested on drawn shapes only).

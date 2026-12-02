@@ -11,7 +11,7 @@ Steps (each resumable, state in <out>/voice/state.json):
  2. download Genie's resource pack, pinned (pins.GENIE_DATA);
  3. convert (genie_worker convert, in the voice venv);
  4. copy her neutral reference clip and its line, write voice.json (what the Bridge loads);
- 5. measure on this PC: time to first audio, real-time factor, and speaker similarity (cosine of Genie's own
+ 5. measure on this computer: time to first audio, real-time factor, and speaker similarity (cosine of Genie's own
     speaker-encoder embeddings) of the fallback's lines to her reference clip; when her voice server answers, the
     same lines in her GPU voice are measured too, for comparison.
 
@@ -24,15 +24,17 @@ import base64
 import json
 import math
 import os
+import queue
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional, Sequence
 
-from .common import Out, StudioError, atomic_write_json, sha256_file
+from .common import Out, StudioError, atomic_write_json, sha256_file, voice_venv_python
 from .download import PinnedRepo, fetch, missing_bytes
 from .estimate import Estimator
 from .pins import GENIE_DATA, GENIE_TTS_VERSION, HER_VOICE_FILES
@@ -109,11 +111,21 @@ def check_pinned(files: SpeakerFiles, allow_unpinned: bool) -> dict[str, str]:
 
 
 # ------------------------------------------------------------------------------------------- the worker
-def default_worker_cmd(python: str) -> list[str]:
-    return [python, "-m", "studio.genie_worker"]
+VENV_HELP = ("Make the voice venv (docs/STUDIO.md): python3 -m venv studio/.venv-voice && "
+             "studio/.venv-voice/bin/pip install -r studio/requirements-voice.txt, run from amika-watch-bridge/ "
+             "(Windows: studio\\.venv-voice\\Scripts\\pip). Or give --voice-python.")
 
 
-BRIDGE_DIR = Path(__file__).resolve().parent.parent
+def default_python(explicit: Optional[str] = None) -> str:
+    """--voice-python when given, else the studio's voice venv when it exists, else this python."""
+    return explicit or voice_venv_python() or sys.executable
+
+
+def default_worker_cmd(python: Optional[str] = None) -> list[str]:
+    return [default_python(python), "-m", "studio.genie_worker"]
+
+
+from .common import BRIDGE_DIR  # noqa: E402
 
 
 def worker_env() -> dict[str, str]:
@@ -133,17 +145,38 @@ class WorkerClient:
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         self.timeout_s = timeout_s
         self.n = 0
-        first = self._read()
+        self._lines: queue.Queue = queue.Queue()
+        threading.Thread(target=self._pump, daemon=True).start()
+        try:
+            first = self._read()
+        except StudioError as exc:
+            self.close()
+            raise StudioError(f"the Genie worker ({cmd[0]}) did not start: {exc}. {VENV_HELP}") from exc
         if not first.get("ready"):
             self.close()
-            raise StudioError("the Genie worker did not start (its venv: amika-watch-bridge/studio/requirements-voice.txt)")
+            raise StudioError(f"the Genie worker ({cmd[0]}) did not start. {VENV_HELP}")
+
+    def _pump(self) -> None:
+        """Reads the worker's lines on a thread, so a worker that hangs cannot block the job for ever."""
+        try:
+            for line in self.proc.stdout:  # type: ignore[union-attr]
+                self._lines.put(line)
+        except (OSError, ValueError):
+            pass
+        self._lines.put("")
 
     def _read(self) -> dict:
-        assert self.proc.stdout is not None
-        line = self.proc.stdout.readline()
+        try:
+            line = self._lines.get(timeout=self.timeout_s)
+        except queue.Empty:
+            self.proc.kill()
+            raise StudioError(f"the Genie worker did not answer within {self.timeout_s:g} s and was stopped") from None
         if not line:
             raise StudioError("the Genie worker stopped")
-        return json.loads(line)
+        try:
+            return json.loads(line)
+        except ValueError:
+            raise StudioError("the Genie worker answered something that is not JSON") from None
 
     def ask(self, **req) -> dict:
         self.n += 1
@@ -160,6 +193,7 @@ class WorkerClient:
                 self.proc.wait(10)
             except (subprocess.TimeoutExpired, OSError):
                 self.proc.kill()
+                self.proc.wait()
 
 
 def cosine(a: Sequence[float], b: Sequence[float]) -> float:
@@ -177,7 +211,7 @@ def run(out_dir: Path, out: Out, *, openamika_dir: Optional[Path], character: st
     folder = Path(out_dir) / "voice"
     folder.mkdir(parents=True, exist_ok=True)
     state = JobState(folder, "voice")
-    worker_cmd = list(worker_cmd or default_worker_cmd(sys.executable))
+    worker_cmd = list(worker_cmd or default_worker_cmd())
     est = Estimator(4)
 
     if speaker is None:
@@ -185,6 +219,10 @@ def run(out_dir: Path, out: Out, *, openamika_dir: Optional[Path], character: st
             raise StudioError("Give --openamika (the folder OpenAmika is installed in) so the studio can find her voice.")
         speaker = locate(openamika_dir, character)
     out.say(f"Her voice: {speaker.character} ({speaker.language}), reference '{speaker.reference_audio.name}'")
+    if speaker.language == "Chinese":
+        out.say("  note: Genie's optional RoBERTa model for Chinese is not fetched (not pinned by this project); "
+                "without it Genie feeds empty BERT features, which changes Chinese prosody. Japanese and English "
+                "do not use it.")
     digests = check_pinned(speaker, allow_unpinned)
     out.say("  weights match OpenAmika's manifest" if not allow_unpinned else "  --allow-unpinned-voice: hashes recorded")
 
@@ -221,8 +259,8 @@ def run(out_dir: Path, out: Out, *, openamika_dir: Optional[Path], character: st
         except ValueError:
             ok = False
         if r.returncode != 0 or not ok:
-            raise StudioError("Genie could not convert her model. Its venv must have genie-tts and torch "
-                              "(amika-watch-bridge/studio/requirements-voice.txt).")
+            raise StudioError(f"Genie could not convert her model with {worker_cmd[0]}: that python must have "
+                              f"genie-tts and torch. {VENV_HELP}")
         os.replace(tmp, onnx_dir)
         state.finish("convert", sorted(p for p in onnx_dir.rglob("*") if p.is_file()), key)
         est.record(time.monotonic() - t0)
@@ -239,7 +277,7 @@ def run(out_dir: Path, out: Out, *, openamika_dir: Optional[Path], character: st
     atomic_write_json(voice_json, voice)
     est.skip()
 
-    out.say("Step 4/4: measure speed and similarity on this PC")
+    out.say("Step 4/4: measure speed and similarity on this computer")
     report: dict = {"schema": "amika-voice-report/1", "language": speaker.language, "lines": []}
     if dry_run:
         report["note"] = "dry run: not measured"
