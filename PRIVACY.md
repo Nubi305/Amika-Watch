@@ -20,7 +20,7 @@ It describes the code on this branch. Where something is not built yet, it says 
 | Data | Where it lives | How long | How to delete |
 |---|---|---|---|
 | Your voice when you talk | Memory on the Watch, iPhone and Bridge; then OpenAmika's speech to text on your PC | One turn. The Bridge zeroes its copy after speech to text. | Nothing is kept. | <!-- bridge/app.py (/audio); AmikaWatch/Services/AudioManager.swift -->
-| "Hey Amika" snippets (Always Listening, off by default) | Memory: Watch to iPhone, checked by on-device speech recognition | The check only | Nothing is kept; only counters and your consent flag. | <!-- AmikaPhone/Services/WakeVerifier.swift; docs/ALWAYS_LISTENING.md -->
+| "Hey Amika" snippets (Always Listening, off by default) | Memory: Watch to iPhone, checked by on-device speech recognition | The check only | Nothing is kept; only counters, the speech gate's counts and timings, and your consent flag (Delete All clears them). | <!-- AmikaPhone/Services/WakeVerifier.swift; docs/ALWAYS_LISTENING.md -->
 | What you say and her replies | Bridge: `bridge.db` (text, session id, time). iPhone Chat: memory only. | The newest 500 lines | Delete All | <!-- bridge/chat_history.py; AmikaPhone/Models/PhoneModel.swift -->
 | Her memory of you | OpenAmika's own files on your PC | Until deleted | Delete All in live mode asks OpenAmika to wipe it. OpenAmika first copies it to `memory_f/backups/<id>`: delete that folder by hand. | <!-- bridge/openamika_wipe.py; bridge/data_lifecycle.py -->
 | Lite Amika turns (PC asleep) | iPhone (at most 50 turns), then the Bridge's chat history | Until sent to the Bridge | iPhone: Settings > Lite Amika > Delete Lite Data. Bridge: Delete All. | <!-- AmikaPhone/Models/PhoneModel.swift; bridge/lite_history.py -->
