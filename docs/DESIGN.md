@@ -160,7 +160,7 @@ CI screenshots always show the fallback.
 | iPhone Home | Amika's bubble "Say Hi to Amika to start" | a `SkeletonRow` until the first digest | `Banner` with the error, last digest time, Retry |
 | iPhone Chat | `EmptyState` "Say Hi to Amika to start" (no [Talk] button: Talk lives on the Watch; the iPhone types) | — (local) | — |
 | iPhone Digest | `EmptyState` "All caught up", only for a loaded empty digest | 3 `SkeletonRow`s, after 10 s a Retry banner | `Banner` + Retry, never with "All caught up" |
-| iPhone Camera | `EmptyState` "Amika hasn't looked yet - Tap Look Now" | button reads "Amika is looking..." | the answer text |
+| iPhone Camera | card "Amika hasn't looked yet - Tap Look Now" (a ScrollView of cards like Home, not a List: the audit flagged the List rows as clipped) | button reads "Amika is looking..." | the answer text |
 | Watch Home | Amika's last line | — | `Banner`, coloured by `BannerTone` (Sent green, Queued pink, offline yellow, failures red) |
 | Watch Digest | `EmptyState` "All caught up", only for a loaded empty digest | 2 `SkeletonRow`s on first run; else the cached digest + "Updated ... - Tap to retry" | `Banner` + Retry when nothing is cached and the problem is offline or a failure ("Queued" stays loading) |
 | Watch Talk | "Tap to Talk" | Listening / Thinking / Speaking labels (TalkMachine) | failure message |
@@ -186,6 +186,8 @@ CI (`.github/workflows/ci.yml`) attaches screenshots that the log carries as bas
   screen's key text (Home, Chat, Digest, Camera, Settings, Lab, Pair) must be reachable, and Apple's text-clipped
   audit runs on each screen with no ignore rules (AUDIT-DT-CLIPPED lines; failures say "not reachable" or
   "clipped").
+- Settings > Delete All draws palette danger on the palette surface (not system red on the system cell), so it
+  is covered by the "danger on surface" pair.
 - The Home helpers buttons use `AmikaCardButtonStyle` (palette text on the opaque palette surface), not
   `.bordered`, so their colours are palette values covered by the contrast proof
   (`homeBannerAndHelperButtonsPassAAInEveryPhoneTheme`).
