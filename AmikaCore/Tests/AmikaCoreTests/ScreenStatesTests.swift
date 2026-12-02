@@ -6,8 +6,8 @@ import Testing
 struct ScreenStatesTests {
     /// Review B1: Bridge offline on first open. The old view logic showed the error AND "All caught up".
     @Test func errorWithNothingLoadedIsAnErrorNeverAnAllClear() {
-        let state = ListScreenState.digest(hasDigest: false, error: "Bridge offline - Check PC is on", visibleCount: 0)
-        #expect(state == .error("Bridge offline - Check PC is on"))
+        let state = ListScreenState.digest(hasDigest: false, error: "Bridge offline - Check Mac is on", visibleCount: 0)
+        #expect(state == .error("Bridge offline - Check Mac is on"))
         #expect(state != .empty)
         // Same with an old (empty) digest cached: the failure still wins over an all-clear.
         #expect(ListScreenState.digest(hasDigest: true, error: "Gmail disconnected", visibleCount: 0) == .error("Gmail disconnected"))
@@ -35,7 +35,7 @@ struct ScreenStatesTests {
         #expect(BannerTone.of("Mic not available") == .error)
         #expect(BannerTone.of("Watch not paired - Check iPhone") == .error)
         #expect(BannerTone.of("iPhone not connected") == .warning)
-        #expect(BannerTone.of("Bridge offline - Check PC is on") == .warning)
+        #expect(BannerTone.of("Bridge offline - Check Mac is on") == .warning)
         #expect(BannerTone.of("Amika is sleeping - her brain is down") == .warning)
     }
 
@@ -46,10 +46,10 @@ struct ScreenStatesTests {
         #expect(queued == .loading(slow: false))
         let sent = ListScreenState.watchDigest(hasDigest: false, banner: "Sent", visibleCount: 0)
         #expect(sent == .loading(slow: false))
-        let offline = ListScreenState.watchDigest(hasDigest: false, banner: "Bridge offline - Check PC is on", visibleCount: 0)
-        #expect(offline == .error("Bridge offline - Check PC is on"))
+        let offline = ListScreenState.watchDigest(hasDigest: false, banner: "Bridge offline - Check Mac is on", visibleCount: 0)
+        #expect(offline == .error("Bridge offline - Check Mac is on"))
         // A cached digest is shown with its "Updated ... - Tap to retry" line instead of an error.
-        let cached = ListScreenState.watchDigest(hasDigest: true, banner: "Bridge offline - Check PC is on", visibleCount: 0)
+        let cached = ListScreenState.watchDigest(hasDigest: true, banner: "Bridge offline - Check Mac is on", visibleCount: 0)
         #expect(cached == .empty)
     }
 

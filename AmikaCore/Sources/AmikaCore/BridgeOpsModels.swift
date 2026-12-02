@@ -280,11 +280,11 @@ public struct DeleteDataResponse: Codable, Sendable, Equatable {
     public var userMessage: String {
         if deleted { return "All Amika data deleted" }
         // RT-09: a backup program had the database open; the Bridge finishes on its own as soon as it lets go.
-        if error == "finishing" { return "Almost done - the PC is finishing the last step on its own" }
+        if error == "finishing" { return "Almost done - the Mac is finishing the last step on its own" }
         switch openamikaMemory {
         case "busy": return "Amika is busy - try again in a few seconds, or delete anyway"
-        case "unreachable": return "OpenAmika is not running - start it on the PC, then delete again"
-        case "unconfirmed": return "OpenAmika did not confirm the wipe - check her memory on the PC, then delete again"
+        case "unreachable": return "OpenAmika is not running - start it on the Mac, then delete again"
+        case "unconfirmed": return "OpenAmika did not confirm the wipe - check her memory on the Mac, then delete again"
         default:
             return error == "confirmation_required" ? "Type DELETE to confirm" : "Not everything was deleted - try again"
         }
@@ -354,7 +354,7 @@ public struct DebugInfo: Codable, Sendable, Equatable {
 
     /// Spec 21.2: back up weekly. nil when no backup is due.
     public var backupWarning: String? {
-        guard let age = backupAgeDays else { return "No Bridge backup found - run backup on the PC" }
-        return age > 7 ? "Last Bridge backup is \(Int(age)) days old - run backup on the PC" : nil
+        guard let age = backupAgeDays else { return "No Bridge backup found - run backup on the Mac" }
+        return age > 7 ? "Last Bridge backup is \(Int(age)) days old - run backup on the Mac" : nil
     }
 }

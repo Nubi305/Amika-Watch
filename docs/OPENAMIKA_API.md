@@ -1,5 +1,12 @@
 # OpenAmika API — M0 Discovery (spec 5.3, 18.1)
 
+> **Update, 2026-12-02.** Where this document says OpenAmika "needs Windows + an NVIDIA GPU" and that M0-2/M0-4 "run on
+> the user's PC", read it with docs/OPENAMIKA_ON_MAC.md: the user has a Mac laptop and no Windows PC (D-52), OpenAmika at
+> this same commit has Apple Silicon paths its authors call untested, and `setup-mac.sh` (docs/INSTALL.md) installs
+> either real OpenAmika (32 GB or more) or this project's brain speaking the protocol below on the same ports, with
+> OpenAmika's own voice server. The protocol, ports and events described here are unchanged. Still not measured: any of
+> it against a running OpenAmika, on any machine.
+
 **Source:** https://github.com/zeekk0/OpenAmika, pinned at commit
 `eaf2a641ca4e324a7617e4ee5f0f3e134b306402` (2026-11-29). Do not float on `main` (spec 17.2).
 

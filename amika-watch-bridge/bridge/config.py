@@ -21,7 +21,7 @@ OPENAMIKA_MODES = ("mock", "live")
 VISION_PROVIDERS = ("mock", "ollama", "openamika")
 # M5 message triage: mock = MockInbox (default); live = Gmail/Outlook through tokens the Bridge holds, encrypted.
 DIGEST_MODES = ("mock", "live")
-TOKEN_KEY_HELP = ("BRIDGE_TOKEN_KEY encrypts the Gmail/Outlook tokens on this PC. Generate one: "
+TOKEN_KEY_HELP = ("BRIDGE_TOKEN_KEY encrypts the Gmail/Outlook tokens on this Mac. Generate one: "
                   "python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\"")
 
 

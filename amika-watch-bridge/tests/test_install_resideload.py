@@ -222,3 +222,34 @@ def test_install_agent_works_before_xcode_is_installed_but_says_runs_will_stop(m
     assert "Xcode is missing" in result.stderr and "each run will stop" in result.stdout
     assert agent_plist(mac).exists()
     assert run(mac, "--install-agent", AMIKA_RESIDELOAD_OS="Linux").returncode == 1  # not a Mac: no agent
+
+
+def test_it_prints_the_xcode_and_iphone_versions_before_building(mac):
+    device = phone()
+    device["deviceProperties"]["osVersionNumber"] = "26.4"
+    write_devices(mac["devices"], [device])
+    result = run(mac)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Xcode 26.5; the iPhone runs iOS 26.4" in result.stdout
+
+
+def test_an_install_that_xcode_refuses_is_never_silent(mac):
+    device = phone()
+    device["deviceProperties"]["osVersionNumber"] = "27.0"
+    write_devices(mac["devices"], [device])
+    fake(mac["bin"], "xcrun", f'''if [ "$2" = list ]; then while [ $# -gt 0 ]; do [ "$1" = --json-output ] && cp "{mac["devices"]}" "$2"; shift; done; exit 0; fi
+echo "error: The device's iOS is not supported by this version of Xcode" >&2; exit 1''')
+    result = run(mac)
+    assert result.returncode == 1
+    assert "PROBLEM  Xcode did not install Amika for this iPhone" in result.stderr
+    assert "iPhone on iOS 27.0" in result.stderr and "not measured" in result.stderr
+    assert "When Xcode refuses your iPhone or Watch" in result.stderr
+    assert "Installed." not in result.stdout
+
+
+def test_a_build_that_xcode_refuses_is_never_silent(mac):
+    fake(mac["bin"], "xcodebuild", '[ "$1" = -version ] && { echo "Xcode 26.3"; exit 0; }; echo "error: no platform" >&2; exit 65')
+    result = run(mac)
+    assert result.returncode == 1
+    assert "PROBLEM  Xcode did not build Amika for this iPhone" in result.stderr and "Xcode 26.3" in result.stderr
+    assert not any(c.startswith("xcrun devicectl device install") for c in calls(mac))

@@ -202,7 +202,7 @@ struct WeatherAndHomeTests {
         s.configured = true
         #expect(s.line.hasPrefix("Add Home Assistant"))
         s.openamika = "down"
-        #expect(s.line == "Amika's PC is not answering.")
+        #expect(s.line == "Amika's Mac is not answering.")
     }
 
     @Test func everySwitchSaysWhatLeavesTheDevice() {

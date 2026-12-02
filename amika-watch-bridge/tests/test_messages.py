@@ -603,12 +603,12 @@ def test_a_disconnected_account_is_named_not_reported_as_never_connected(live, w
     env.feed.tokens.save("gmail", record(wall(), expires_in=-5))
     d = env.digest("watch")
     assert d["source_status"] == {"gmail": "disconnected", "outlook": "not_connected"}
-    assert d["summary"] == "Gmail is disconnected. Reconnect it on the PC." != NOTHING_CONNECTED
+    assert d["summary"] == "Gmail is disconnected. Reconnect it on the Mac." != NOTHING_CONNECTED
     both = live()
     both.google.token_answer = (400, {"error": "invalid_grant"})
     both.feed.tokens.save("gmail", record(wall(), expires_in=-5))
     d = both.digest("watch")
-    assert d["summary"].startswith("You have 3 that need you") and d["summary"].endswith(" Gmail is disconnected. Reconnect it on the PC.")
+    assert d["summary"].startswith("You have 3 that need you") and d["summary"].endswith(" Gmail is disconnected. Reconnect it on the Mac.")
 
 
 @pytest.mark.parametrize("changes", [{"ollama_model": "gpt-oss:120b-cloud"}, {"ollama_model": "deepseek-v3.1:671B-CLOUD"},

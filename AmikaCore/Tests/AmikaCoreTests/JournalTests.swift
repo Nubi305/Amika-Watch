@@ -42,7 +42,7 @@ struct JournalTests {
 
     @Test func sourceAndPostcardLines() {
         var entry = JournalEntry.sample
-        #expect(JournalText.sourceLine(entry) == "Written on your PC from what happened that day")
+        #expect(JournalText.sourceLine(entry) == "Written on your Mac from what happened that day")
         #expect(JournalText.emptyMessage.contains("around 9 pm"))
         entry.writtenBy = "plain"
         #expect(JournalText.sourceLine(entry).hasPrefix("Just the facts"))
