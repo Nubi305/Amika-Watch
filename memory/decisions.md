@@ -52,3 +52,9 @@ Why: the user's answer replaces D-003's 'main waits for the user's own xcodebuil
 Quick Ideas (#17) are kept in an IdeaOutbox (AmikaCore Ideas.swift, capacity 200, persisted) on the Watch until the iPhone sends quick_idea_ack, and on the iPhone until the Bridge answers POST /ideas 200/201. The Watch sends each idea with WCSession.transferUserInfo (system-queued, delivered in the background when the iPhone returns). The idea id makes resends idempotent (Bridge returns duplicate: true). Why: OfflineQueue holds 5 items in memory and drops the oldest, so an idea could be lost to a relaunch or a burst of digest requests. Rejected: OfflineQueue (brief's suggestion) and a 30-minute WKApplicationRefresh retry timer (transferUserInfo already retries in the background).
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-011 Spec-audit decisions: complication ID, no heart rate in logs, no extended session for Talk, bridge_status polling
+2026-12-02, from a read-only spec traceability audit. (1) Complication bundle ID = <prefix>.amikawatch.watchkitapp.complication (Apple requires the containing app's prefix; spec 17.1's form would be rejected). (2) Heart rate never in bridge.log; spec 8.2's log check is done via authed /debug and the Lab report (spec 16.12/25.5 forbid health in logs; privacy wins). (3) Talk starts no WKExtendedRuntimeSession; foreground-started recording continues via the audio background mode. (4) iPhone polls /health every 5 min and pushes bridge_status to the Watch. docs/DECISIONS.md D-20..D-23.
+Why: the spec audit found these as spec conflicts or likely device failures; each choice follows Apple's rules or the spec's privacy sections.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->

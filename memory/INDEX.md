@@ -10,6 +10,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, openamika, 2026-12-02)
 - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
+- D-011 Spec-audit decisions: complication ID, no heart rate in logs, no extended session for Talk, bridge_status polling (decision, 2026-12-02)
 - D-011 Quick Ideas use an ack-based IdeaOutbox + transferUserInfo, not OfflineQueue (decision, 2026-12-02)
 - D-010 A green macOS CI run counts as the user's Mac: main fast-forwards to green commits (decision, 2026-12-02)
 - D-009 Amika's look follows a private reference photo; the likeness never enters the public repo (decision, 2026-12-02)
@@ -37,6 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-008 Amika art: generated with free local open models, one image first; vector Amika stays for complications
   - D-009 Amika's look follows a private reference photo; the likeness never enters the public repo
   - D-010 A green macOS CI run counts as the user's Mac: main fast-forwards to green commits
+  - D-011 Spec-audit decisions: complication ID, no heart rate in logs, no extended session for Talk, bridge_status polling
   - D-011 Quick Ideas use an ack-based IdeaOutbox + transferUserInfo, not OfflineQueue
 - `findings/listening.md`: 1 finding
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
