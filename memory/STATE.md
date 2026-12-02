@@ -10,7 +10,7 @@ newest: 2026-12-02
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Lead at 34b5b005: mouth compile fix, crisis-b, mac-setup art pack and voice check, approval card, honesty rule merged; crisis card wired through streamed turns (D-68); Intel voice numbers and D-69. context-librarian updated to 0.2.0+ae86f7dd27, home branch set to the lead. Five workers started with handoff briefs (docs/briefs): art-proof, seams, character, presence, motion. alive-art-b's cba91c32 duplicates 6db33461 already on the lead: not to be merged or redone.
+- **Last step**: I'm still trying to reproduce the lead's intermittent failure. That test is `test_delete_all_with_a_reader_held_answers_fast_and_does_not_hold_up_other_requests`, and I haven't found the cause yet. So far: - **Merged the lead's branch** (`ff7c595`); the only conflict was `memory/STATE.md`, and I kept the lead's version. - **No reproduction yet.** The test file passed 5 times on its own and 25 times with 6 extra CPU hogs running. - **What I've ruled out by reading:** neither the storage nor the Delete All code changed in the lead's merge. `GET /ideas` reads entirely under the storage lock. No store's wipe step contains a sleep, a join or a timed wait. - **What I've ruled out by testing:** a small SQLite experiment with a reader held showed no wait for delete, VACUUM or the zero-wait checkpoint. - **Not ruled out:** the lead's two times are equal (both 6.2 s). That suggests the GET was queued behind the DELETE, which held the storage lock for about 5 s plus load. So something inside the wipe likely did hit SQLite's 5 s busy wait (the lead's case a), but I haven't seen which statement. - **Test now names the statement that waited.** On failure it lists every SQL statement slower than 0.25 s and dumps every thread's stack at 1.5 s. I checked this by putting the old bug back for one run: the failure named `PRAGMA wal_checkpoint(TRUNCATE)` at 5.01 s, with the stack from Delete All down to the checkpoint. The test change isn't committed yet. - **Running now:** the whole Bridge suite, 8 times in a row, with 4 CPU hogs running. A monitor will tell me when the first results are in. If a run fails, the new failure message should show which statement waited, and I'll fix that. If all 8 pass, I'll report case (a) or (b) as not measured to the lead. I'd still push the instrumented test, so the next failure, on the lead or in CI, points at the cause. Before pushing I'll run the judges (pytest, Swift, bandit).
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -43,18 +43,8 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Tasks (the agent's own list)
-_Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
-- [in progress] #5 Get macOS CI green (xcodebuild iOS + watchOS + UI tests)
-- [in progress] #9 Alive Amika: blink/breath/sway preview from the locked look, then the full living set
-- [in progress] #10 Integrate session branches (review each, merge, CI green, ff main)
-- [in progress] #13 Mac install path: build/install with Xcode on the user's Mac; OpenAmika on Mac
-- [in progress] #15 Merge open branches as reviews pass (desktop, ci-guards, design, alive-art-b); fast-forward main on green
-- [in progress] #16 New wave: art-proof, seams, character, presence, motion (review and merge each)
-- [in progress] #17 Her real art: rebuild the private pack with the fixed exporter and show one preview
-- [done] #12 M7 handoff docs: README, PRIVACY, CHANGELOG, KNOWN_ISSUES
-- [done] #14 Start the app-screen pieces after design/pairing/redteam/perf merge
-- [done] #11 Launch dependent sessions after merges: streaming, alerts, installer, moments, red team
-- … 7 done earlier
+_Copied from the agent's task tool calls in session 0f3b7068, 2026-12-02._
+- [in progress] #1 RT fixes round 2
 
 ## Files
 - (none)
