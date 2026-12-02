@@ -37,6 +37,7 @@ struct AmikaPhoneApp: App {
             PhoneResilience.shared.sceneChanged(phase)  // resilience: the crash marker follows the app in and out of the front
             if phase == .active, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
                 Task { await HourlyClipRenderer.shared.prepareNextHour() }
+                BedtimePhone.plan()  // heart (D-62, review r7 B-N4): a night left out of the plan comes back on a later day
                 // v1.5 alerts: the Watch's pending Look (after its notification was tapped) and the queued alerts.
                 Task {
                     // Only a tap on "Amika wants to look" takes the photo, never opening the app by hand (review).
