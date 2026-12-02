@@ -10,8 +10,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, openamika, 2026-12-02)
 - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
-- D-012 Amika Lab: lab_* messages outside WCMessage; timings judged on the mean; clock offset from pings (decision, 2026-12-02)
 - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign (finding, hourly, 2026-12-02)
+- D-012 Amika Lab: lab_* messages outside WCMessage; timings judged on the mean; clock offset from pings (decision, 2026-12-02)
 - D-011 Spec-audit decisions: complication ID, no heart rate in logs, no extended session for Talk, bridge_status polling (decision, 2026-12-02)
 - D-010 A green macOS CI run counts as the user's Mac: main fast-forwards to green commits (decision, 2026-12-02)
 - D-009 Amika's look follows a private reference photo; the likeness never enters the public repo (decision, 2026-12-02)
