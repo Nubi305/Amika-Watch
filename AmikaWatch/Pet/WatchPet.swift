@@ -10,7 +10,8 @@ extension WatchViewModel {
         _ = petClock  // re-read after the 10 s outcome window ends
         let now = Date()
         return PetState.derive(talk: talk.state, jobs: petJobs, approvals: petApprovals,
-                               quietHours: settings.quietHours.contains(now, calendar: .current), lastOutcome: petOutcome, now: now)
+                               quietHours: settings.quietHours.contains(now, calendar: .current), lastOutcome: petOutcome, now: now,
+                               wakeWordArmed: AlwaysListeningEngine.shared.isListening)  // D-007: listening for her name
     }
 
     /// Call when Talk, the digest, jobs or approvals change: records how a turn ended and refreshes the complication
