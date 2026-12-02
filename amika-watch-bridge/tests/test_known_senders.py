@@ -219,7 +219,15 @@ SARAH = "Sarah Lee <sarah@example.com>"
     ("mx.google.com; dmarc=fail header.from=example.com; dmarc=pass header.from=example.com", False),  # two answers
     ("mx.google.com; dmarc=temperror header.from=example.com", False),
     ("mx.google.com; dmarc=none header.from=example.com; dkim=fail header.d=example.com", False),
-    ("mx.google.com; dmarc=none header.from=example.com; dkim=pass header.d=mail.example.com", True),  # a subdomain signs
+    ("mx.google.com; dmarc=none header.from=example.com; dkim=pass header.d=mail.example.com", False),  # a child signs
+    ("mx.google.com; dmarc=none header.from=example.com; dkim=pass header.d=com", False),  # a public suffix signs
+    ("mx.google.com; dmarc=none; dkim=pass header.d=example.com", False),  # none, for which From? not said
+    ("mx.google.com; dmarc=none header.from=evil.example; dkim=pass header.d=example.com", False),
+    ("mx.google.com; dmarc=none header.from=example.com; dkim=pass header.i=@example.com", False),  # header.d is required
+    ("mx.google.com; dmarc=none header.from=example.com; dkim=pass header.d= header.i=@example.com", False),
+    ("mx.google.com; dmarc=pass header.from=evil.example header.from=example.com", False),  # a property twice
+    ("mx.google.com; dmarc=pass header.from=example.com header.from=evil.example", False),
+    ("mx.google.com; dmarc=none header.from=example.com; dkim=pass header.d=evil.example header.d=example.com", False),
     ("mx.google.com; dmarc=none header.from=example.com; dkim=pass header.d=notexample.com", False),
     ("mx.google.com; dmarc=pass (p=REJECT; dmarc=fail) header.from=example.com", True),  # a comment is not an answer
 ])
@@ -252,6 +260,42 @@ def test_only_the_receiving_servers_own_header_counts(settings, log_dir, wall):
     assert d["alert_count"] == 0
     calls = [c for c in env.google.api_calls() if "/threads/" in c.url.path]
     assert calls and all("Authentication-Results" in c.url.params.get_list("metadataHeaders") for c in calls)
+
+
+def test_authentication_details_one_by_one():
+    from bridge.mail_sources import GMAIL_AUTHSERV, GRAPH_AUTHSERV_SUFFIXES as GRAPH, from_is_authenticated as ok, organisational_domain
+
+    assert [organisational_domain(d) for d in ("mail.example.com", "example.com", "a.b.example.co.uk", "example.co.uk",
+                                               "co.uk", "com", "", "exa mple.com", "Example.COM.")] == \
+        ["example.com", "example.com", "example.co.uk", "example.co.uk", "", "", "", "", "example.com"]
+    none = "dmarc=none header.from={f}; dkim=pass header.d={d}"
+    # the organisational domain may sign for its sub-domain; a child, a sibling or a suffix may not
+    assert ok("mx.google.com; " + none.format(f="mail.example.com", d="example.com"), "s@mail.example.com", GMAIL_AUTHSERV)
+    assert ok("mx.google.com; " + none.format(f="a.example.co.uk", d="example.co.uk"), "s@a.example.co.uk", GMAIL_AUTHSERV)
+    for signer in ("co.uk", "uk", "b.example.co.uk", "x.a.example.co.uk", "other.co.uk"):
+        assert not ok("mx.google.com; " + none.format(f="a.example.co.uk", d=signer), "s@a.example.co.uk", GMAIL_AUTHSERV), signer
+    # an address with two @ has no one domain
+    assert not ok("mx.google.com; dmarc=pass header.from=example.com", "sarah@evil.example@example.com", GMAIL_AUTHSERV)
+    assert not ok("mx.google.com; dmarc=pass header.from=example.com", "example.com", GMAIL_AUTHSERV)
+    # Outlook: Exchange's own header, with its name or with none; never one that names another server
+    passed = "dmarc=pass action=none header.from=example.com;compauth=pass reason=100"
+    assert ok("spf=pass (sender IP is 1.2.3.4) smtp.mailfrom=example.com; dkim=pass (signature was verified) "
+              "header.d=example.com;" + passed, "sarah@example.com", GRAPH)
+    assert ok("AM0PR01MB1234.eurprd01.prod.protection.outlook.com; " + passed, "Sarah@Example.com", GRAPH)
+    for foreign in ("mail.evil.example", "mx.google.com", "protection.outlook.com.evil.example", "outlook.com"):
+        assert not ok(f"{foreign}; {passed}", "sarah@example.com", GRAPH), foreign
+    assert ok("bestguesspass.example; dmarc=bestguesspass header.from=example.com; dkim=pass header.d=example.com",
+              "sarah@example.com", None)
+
+
+def test_outlook_ignores_a_header_that_names_another_server(settings, log_dir, wall):
+    mail = [omsg("o1", "o-1", "Sarah Lee", "sarah@example.com", WIRE, "Answer YES.", ago(7),
+                 auth="mail.evil.example; dmarc=pass header.from=example.com"),
+            omsg("o2", "o-2", "Sarah Lee", "sarah@example.com", "lunch", "Lunch?", ago(8),
+                 auth="LO2P265MB0001.gbrp265.prod.protection.outlook.com; dmarc=pass action=none header.from=example.com")]
+    env = Live(settings, log_dir, wall, google=FakeGoogle([], sent_to=[]), microsoft=FakeMicrosoft(mail, sent_to=["sarah@example.com"]),
+               ollama=FakeOllama(urgent))
+    assert {i["id"]: i["sender_known"] for i in env.digest()["items"]} == {"o-1": False, "o-2": True}
 
 
 # ---- D-59 as amended: the instruction-phrase rule is for unknown senders ----

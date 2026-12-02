@@ -68,8 +68,8 @@ def auth_results(address: str, auth: str | None, authserv: str = "mx.google.com;
                 f"x@{domain} designates 1.2.3.4 as permitted sender) smtp.mailfrom=x@{domain}; dmarc=pass (p=NONE sp=NONE "
                 f"dis=NONE) header.from={domain}",
         "fail": f"{authserv}spf=softfail smtp.mailfrom=x@elsewhere.example; dmarc=fail (p=NONE) header.from={domain}",
-        "none-dkim": f"{authserv}dkim=pass header.i=@{domain} header.s=s1; spf=pass smtp.mailfrom=x@{domain}; dmarc=none header.from={domain}",
-        "none": f"{authserv}dkim=pass header.i=@elsewhere.example; spf=pass smtp.mailfrom=x@elsewhere.example; dmarc=none header.from={domain}",
+        "none-dkim": f"{authserv}dkim=pass header.d={domain} header.i=@{domain} header.s=s1; spf=pass smtp.mailfrom=x@{domain}; dmarc=none header.from={domain}",
+        "none": f"{authserv}dkim=pass header.d=elsewhere.example; spf=pass smtp.mailfrom=x@elsewhere.example; dmarc=none header.from={domain}",
     }
     return auth if auth is None else known.get(auth, auth)
 

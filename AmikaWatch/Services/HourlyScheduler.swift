@@ -180,6 +180,8 @@ final class HourlyScheduler: NSObject {
         guard HourlyRuntime.speaksAt(hour, calendar: .current, settings: settings, mute: arrived ? mute : nil,
                                      conditions: conditions),
               isTalking?() != true else { return }
+        // Spec 23.5 (watch-screens): at 5% battery the hourly is text and a haptic, no voice.
+        guard !LowBattery.textOnly(batteryLevel: DeviceState.batteryLevel) else { return }
         // Voice at :00 (docs/VOICE.md): Companion Mode or the smart alarm may have said this hour already.
         guard HourlyRuntime.shouldSpeak(hour: hour, onArrival: arrived, spokenHours: HourVoice.shared.spokenHours) else { return }
         HourVoice.shared.markSpoken(hour)

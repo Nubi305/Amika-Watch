@@ -50,6 +50,24 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 - Say "Amika, look" to start a Look. A Look asked during Talk waits for Talk to end.
 - Talk does not start in Water Lock or below 5% battery, and the Watch says why.
 
+### Watch screens
+
+- Talk: Replay plays her last answer again (kept in memory for 5 minutes, never on disk). A failed turn shows
+  Retry; with the mic not allowed it shows "Type instead", which sends what you type.
+- Thread: the reply shows Sending / Sent / Not sent with Retry, and there are Mark Done and Open on iPhone.
+- Home: Retry on the "Bridge offline" and "iPhone not connected" banners; Digest, Look, Settings and Quick Idea
+  in two rows (44 pt on every Watch); avatar 120 pt; swipe left opens the Digest, swipe up at the end of the page
+  opens Settings; "Open Digest" on the hourly opens the Digest.
+- Digest: rows show the sender's initial, the source and a one-line snippet, the name bold when it needs a reply;
+  the loading rows give up after 10 s with "Couldn't load messages" and Retry; "All caught up" shows her happy.
+- Look: "Amika is looking...", Try Again / Cancel after a failed Look, the last description kept for 7 days.
+- Settings on the Watch: Health Context, Gmail, Outlook, voice speed, a volume slider, About.
+- At 5% battery Look and the hourly are text only. A reply that arrives with the app in the background gives a
+  haptic and a notification. The hourly clips, the cached digest, the last Look and her last line together stay
+  under 5 MB on the Watch ("Storage full - clearing old digest"); its other small stores are not counted.
+- The complication shows the approvals waiting in the circular and corner families.
+- Not measured on a device: the swipes, the volume, the background notification, the complication badge.
+
 ### Always Listening ("Hey Amika")
 - An opt-in switch, off by default, behind a consent screen.
 - The Watch notices speech and sends a short snippet to the iPhone, which checks the phrase on the device.

@@ -78,6 +78,20 @@ final class WatchConnectivityManager: NSObject {
         WCSession.default.outstandingUserInfoTransfers.forEach { $0.cancel() }
     }
 
+    /// Retry on "iPhone not connected" (watch-screens): activates the session if it never did, reads reachability
+    /// again and tells the model. True when the iPhone is reachable now.
+    @discardableResult
+    func recheck() -> Bool {
+        guard WCSession.isSupported() else { return false }
+        let session = WCSession.default
+        if session.activationState != .activated {
+            session.delegate = self
+            session.activate()  // the answer comes through activationDidCompleteWith
+        }
+        reachabilityChanged(session.activationState == .activated && session.isReachable)
+        return isReachable
+    }
+
     private func flushQueue() {
         guard !queue.isEmpty else { return }
         let due = queue.takeDue(now: Date().timeIntervalSince1970)

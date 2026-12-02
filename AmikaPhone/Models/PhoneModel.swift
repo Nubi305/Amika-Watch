@@ -290,7 +290,7 @@ final class PhoneModel {
             finishedTalks.insert(id)
             replyRelays.removeAll { $0.id == id }
             LiteVoice.shared.stopListening()  // you stopped her on the Watch: no barge-in needed
-            PhoneTalkVoice.shared.stop()  // and if the iPhone is saying the reply (Watch on its charger), it stops
+            PhoneTalkVoice.shared.stop(turnId: id)  // and if the iPhone is saying the reply (Watch on its charger), it stops
             speechEnds[id] = nil
             petCancelled()
         case .chunkMissing(let id, let index, _):
@@ -339,6 +339,7 @@ final class PhoneModel {
             }
         default:
             if HeartRelay.handle(message, model: self) { return }  // v1.5 heart & rituals (HeartRelay.swift)
+            if WatchThreadRelay.handle(message, model: self) { return }  // watch-screens: Mark Done, Open on iPhone
             SparksModel.shared.attach(self)  // v1.5 approvals and jobs (SparksView.swift)
             SparksModel.shared.handle(message)
         }
@@ -473,8 +474,9 @@ final class PhoneModel {
                    speakingFor: Double(reply.audio?.count ?? 0) / Double(AudioFormat.replyBytesPerSecond))
         // D-57 (docs/VOICE.md, spec 13.8): the iPhone says the reply only while the Watch is on its charger; the Watch
         // shows it. Otherwise the Watch that made the turn speaks it. Every message (and every resend) carries it.
-        let onPhone = PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
-        if onPhone { PhoneTalkVoice.shared.say(reply, speed: settings.voiceSpeed) }
+        // A turn already stopped on the Watch (Stop arrived before her reply did) is not said here.
+        let onPhone = !finishedTalks.contains(id) && PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
+        if onPhone { PhoneTalkVoice.shared.say(reply, turnId: id, speed: settings.voiceSpeed) }
         let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970, mode: mode,
                                mouth: mouth, spokenOnPhone: onPhone)
         replyRelays.append((id, relay))
@@ -771,6 +773,7 @@ extension PhoneModel {
         // After the reset, so its switches read off: the day's status lines, location and widget events go, and a
         // refresh under way keeps nothing (docs/CONTEXT.md).
         DayContextRelay.shared.wipe()
+        BedtimePhone.planAfterDeleteAll()  // heart (D-62, review NB2): the defaults (bedtime on) take effect at once
     }
 
     /// -AmikaUITest -AmikaSeedLite: one lite exchange in Chat, so the UI test can see the label.

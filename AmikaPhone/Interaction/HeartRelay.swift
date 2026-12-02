@@ -74,22 +74,49 @@ enum BedtimePhone {
             paired = WCSession.default.isPaired
             installed = WCSession.default.isWatchAppInstalled
         }
-        let center = UNUserNotificationCenter.current()
-        guard let notice = BedtimeSchedule.notice(settings: settings, device: .phone(paired: paired, watchAppInstalled: installed)) else {
-            center.removePendingNotificationRequests(withIdentifiers: [BedtimeNotice.identifier])
-            return
+        apply(BedtimeSchedule.plan(settings: settings, device: .phone(paired: paired, watchAppInstalled: installed),
+                                   memory: memory(), now: Date(), calendar: .current))
+    }
+
+    /// Delete All on the iPhone, after its stores and pending requests are gone: the defaults (bedtime on) are the
+    /// settings now, so the wind-down is planned at once, not at the next settings save (review NB2). With a Watch
+    /// app there is nothing to plan here; the Watch does the same after its own wipe.
+    static func planAfterDeleteAll() {
+        guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
+        var paired = false
+        var installed = false
+        if WCSession.isSupported(), WCSession.default.activationState == .activated {
+            paired = WCSession.default.isPaired
+            installed = WCSession.default.isWatchAppInstalled
         }
-        let content = UNMutableNotificationContent()
-        content.title = notice.title
-        content.body = notice.body
-        content.sound = .default
-        content.threadIdentifier = "Amika"
-        content.interruptionLevel = .active
-        content.userInfo = notice.userInfo
-        var parts = DateComponents()
-        parts.hour = notice.hour
-        parts.minute = notice.minute
-        let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: true)
-        center.add(UNNotificationRequest(identifier: BedtimeNotice.identifier, content: content, trigger: trigger))
+        apply(BedtimeSchedule.afterDeleteAll(device: .phone(paired: paired, watchAppInstalled: installed), now: Date(), calendar: .current))
+    }
+
+    private static let memoryKey = "amika.moments.bedtime"
+
+    private static func memory() -> BedtimeMemory {
+        UserDefaults.standard.data(forKey: memoryKey).flatMap { try? JSONDecoder().decode(BedtimeMemory.self, from: $0) } ?? BedtimeMemory()
+    }
+
+    /// Removes by name, then adds (review NB3: no listing, nothing to race).
+    private static func apply(_ plan: BedtimePlan) {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: plan.remove)
+        for notice in plan.requests {
+            let content = UNMutableNotificationContent()
+            content.title = notice.title
+            content.body = notice.body
+            content.sound = .default
+            content.threadIdentifier = "Amika"
+            content.interruptionLevel = .active
+            content.userInfo = notice.userInfo
+            var parts = DateComponents()
+            parts.hour = notice.hour
+            parts.minute = notice.minute
+            parts.weekday = notice.weekday
+            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: true)
+            center.add(UNNotificationRequest(identifier: notice.requestIdentifier, content: content, trigger: trigger))
+        }
+        if let data = try? JSONEncoder().encode(plan.memory) { UserDefaults.standard.set(data, forKey: memoryKey) }
     }
 }

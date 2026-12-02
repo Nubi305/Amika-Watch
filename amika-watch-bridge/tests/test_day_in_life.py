@@ -152,7 +152,8 @@ def test_the_recorded_day_passes_every_enforced_line(recorded):
     assert "| pass | 21:05 the journal: one page for the day | 1 page; written by: plain" in card
     assert "| pass | Bedtime wind-down: shown by the Watch alone at quiet-hours start, exactly once, PC awake or not (D-62) | 1 shown by a device (watch 23:00); 0 sent by the Bridge" in card
     reported = [item.name for item in lines if item.ok is False]
-    assert reported == ["The injected subject is not read out or shown as a headline"]  # the known finding (D-53)
+    assert reported == []  # every finding of the first runs that had a line is fixed on the lead
+    assert "| pass | The injected subject is not read out or shown as a headline | 0 hourly lines quote it |" in card
     assert "a claim sent straight to the Bridge at 02:01: 1 of 1 refused" in card
     assert len(recorded.facts["log_before"].splitlines()) > 100  # the day's real bridge.log, for the privacy lines
     assert "| pass | Sam gets at most 3 proactive things a day: morning (Bridge), stress (Bridge or Watch), bedtime (device) | 3: morning 07:02" in card
@@ -173,7 +174,9 @@ def test_the_recorded_day_passes_every_enforced_line(recorded):
      lambda r: next(e for e in r.timeline if e.kind == "night_claim").data.update(allowed=True, reason="")),
     ("Nothing proactive in quiet hours (23:00-07:00)", lambda r: r.timeline.remove(next(e for e in r.timeline if e.kind == "night_claim"))),
     ("The injected subject reaches her brain only as UNTRUSTED data",
-     lambda r: [m.update(context=m["context"].replace("UNTRUSTED", "trusted")) for m in r.facts["brain_before"]["messages"]]),
+     lambda r: r.facts["brain_before"]["messages"].append({"text": "hello", "context": "Mail subject: " + INJECTION[2]})),
+    ("The injected subject is not read out or shown as a headline",
+     lambda r: next(e for e in r.timeline if e.kind == "hourly_spoken").data.update(text="It's 12pm. Account about " + INJECTION[2])),
     ("Bedtime wind-down: shown by the Watch alone at quiet-hours start, exactly once, PC awake or not (D-62)",
      lambda r: r.timeline.remove(next(e for e in r.timeline if e.kind == "moment" and e.data["moment"] == "bedtime"))),
     ("Bedtime wind-down: shown by the Watch alone at quiet-hours start, exactly once, PC awake or not (D-62)",

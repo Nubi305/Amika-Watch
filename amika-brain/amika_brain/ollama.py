@@ -185,6 +185,14 @@ class OllamaMind:
         messages.append({"role": "user", "content": self.persona.now_block(self.clock(), context) + "\n\n" + text})
         return messages
 
+    def warm(self, stop: Optional[threading.Event] = None, stats: Optional[dict] = None) -> None:
+        """Have the model read her character and format now (a chat that writes one token and is thrown away), so
+        that his first message does not wait for it: on a CPU that read takes a minute or more. Ollama keeps what it
+        read for as long as it keeps the model (`keep_alive`). Raises MindError."""
+        messages = [{"role": "system", "content": self.persona.stable_prompt()}, {"role": "user", "content": "..."}]
+        for _ in self.ollama.chat(self.body(messages, num_predict=1), stop, stats):
+            pass
+
     def stream(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,
                stats: Optional[dict] = None) -> Iterator[str]:
         yield from self.ollama.chat(self.body(self.messages(history, text, context)), stop, stats)

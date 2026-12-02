@@ -161,20 +161,31 @@ final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
         speech.delegate = self
     }
 
+    /// Which playback is current, so a finished / cancelled callback that lands late cannot end the next one.
+    private var generation = PlaybackGeneration()
+    /// The playback each player or utterance belongs to. Callbacks arrive off the main actor with the object only:
+    /// they read its number at once, while the object is alive (after the hop its address could be another's).
+    private nonisolated let numbers = PlaybackNumbers()
+
     func say(text: String, audio: Data?, speed: VoiceSpeed) async {
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            done?.resume()  // never leave an earlier caller waiting
             done = c
+            let number = generation.begin()
+            numbers.reset()
             if let audio, !audio.isEmpty, let p = try? AVAudioPlayer(data: WAV.wrap(pcm: audio)) {
                 player = p
                 p.delegate = self
+                numbers.set(number, for: p)
                 Self.startMouth(audio, player: p)
                 if p.play() { return }
                 VoiceMouth.shared.stop()
             }
-            guard !text.isEmpty else { finish(); return }
+            guard !text.isEmpty else { finish(number); return }
             let utterance = AVSpeechUtterance(string: text)
             utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
             utterance.rate = speed.speechRate
+            numbers.set(number, for: utterance)
             speech.speak(utterance)
         }
     }
@@ -193,30 +204,38 @@ final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
         }
     }
 
-    private func finish() {
+    /// Playback `number` is over. Ignored unless it is the current one (a late callback of a stopped playback).
+    private func finish(_ number: Int?) {
+        guard let number, generation.ends(number) else { return }
         VoiceMouth.shared.stop()
         player = nil
+        numbers.reset()
         done?.resume()
         done = nil
     }
 
     /// Stop on the Watch: she falls silent here at once; `say` returns.
     func stop() {
+        guard player != nil || speech.isSpeaking || speech.isPaused || done != nil else { return }  // nothing playing
+        let number = generation.current
         player?.stop()
         if speech.isSpeaking || speech.isPaused { speech.stopSpeaking(at: .immediate) }
-        finish()
+        finish(number)
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        Task { @MainActor in self.finish() }
+        let number = numbers.number(for: player)
+        Task { @MainActor in self.finish(number) }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.finish() }
+        let number = numbers.number(for: utterance)
+        Task { @MainActor in self.finish(number) }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.finish() }
+        let number = numbers.number(for: utterance)
+        Task { @MainActor in self.finish(number) }
     }
 }
 
