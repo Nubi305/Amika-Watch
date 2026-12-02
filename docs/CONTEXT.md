@@ -107,10 +107,31 @@ Tools page. The Settings footer says so.
 
 `ctx.state["day_context"].brief(now)` → `{"parts": [...], "lines": [...]}`: `parts` for her context (untrusted text
 labelled), `lines` plain for the screen ("Next: 4pm Lunch with Sarah", "Light rain at 3pm, 14C"). Only the parts that
-are switched on; `{"parts": [], "lines": []}` when none is. Not wired into the morning brief on this branch: whichever of
-this branch and the heart branch merges second wires `bridge/moments.py` to it. Any other path that builds her context
-(alerts' inject, heart's moments) must call `ctx.state["context_line_hooks"]` to know the day; only `/talk` (and
-`/audio` through it) does now.
+are switched on; `{"parts": [], "lines": []}` when none is.
+
+`bridge/moments.py` `morning_brief` reads it (tests/test_moments_day.py): the lines go into the template as sentences
+("Good morning. It's 7:05am. Nothing needs you yet. Next: 9:30am Dentist. Light rain at 3pm, 14C."), the parts into
+her inject context, with the UNTRUSTED rule when a part carries untrusted text (calendar titles do). The event title
+then appears in `brief.text`, like the sender's name already does.
+- GET /moments/morning (he opened it) refreshes a stale forecast beside the digest and waits at most 2 s
+  (`WEATHER_WAIT_S`) for it; a slower fetch goes on and serves the next turn. With Weather off nothing is fetched.
+- A moment claim (POST /moments/claim) never calls Open-Meteo: held values only, so a morning claim takes no longer
+  than a stress claim (D-49). At 7am after a night with no talk and the iPhone app closed, a claimed brief has no
+  weather (the forecast is older than 3 h) and no events older than 6 h; opening Morning on the Watch has the weather.
+
+The other paths that build her context (alerts' inject, the scheduler's daily summary) know the day only if they
+read `ctx.state["context_line_hooks"]`; only `/talk` (and `/audio` through it) does now.
+
+## Delete All on the devices
+
+- Watch (`WatchViewModel.wipeThisWatch`): `DayStore.clear()`, then every key of the App Group but
+  `DeleteAll.keptKeys` (`DeleteAll.keysToRemove`), so the event titles and the complication's line go.
+- A `calendar_push` made before the Delete All the Watch last carried out is dropped
+  (`CalendarPush.isAccepted(storedAt:wipedAt:)`, `DeleteAll.handledAtKey`): one still in transfer cannot put titles back.
+- iPhone (`PhoneModel.wipeThisPhone`): after the settings reset, `DayContextRelay.shared.wipe()` clears the status
+  lines, the location and the widget's events. The relay asks `keeps(switch, since:)` after every `await`
+  (AmikaCore `DayContextGate`), so a refresh under way keeps and sends nothing.
+- Checked by AmikaCore `DayContextWipeTests` (the rule, and the app sources read for the calls). Not run on a device.
 
 ## Files
 

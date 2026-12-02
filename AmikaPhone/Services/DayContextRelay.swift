@@ -158,8 +158,35 @@ final class DayContextRelay {
     /// The switches as they are now: every step reads them again after each wait, never a copy from the start.
     private var settings: AmikaSettings? { model?.settings }
 
+    /// Counts Delete Alls (AmikaCore DayContextGate), so an answer asked for before one is never kept after it.
+    private var gate = DayContextGate()
+
+    /// Asked after every `await`, before anything is kept or sent: the switch is still on and no Delete All happened
+    /// since `started`. AmikaCore's DayContextWipeTests reads this file and fails when a line keeps something after an
+    /// `await` without this check.
+    private func keeps(_ switchOn: KeyPath<AmikaSettings, Bool>, since started: Int) -> Bool {
+        gate.keeps(switchOn: settings?[keyPath: switchOn], since: started)
+    }
+
+    /// Delete All on this iPhone (PhoneModel.wipeThisPhone, after the settings are reset): the status lines (event
+    /// titles, the forecast), the location and what was sent when, and the events kept for a widget. A refresh under
+    /// way finds its switch off and the gate moved at its next check and keeps nothing. No calendar_push goes to the
+    /// Watch from here: it gets its own Delete All (WatchViewModel.wipeThisWatch).
+    func wipe() {
+        gate.wipe()
+        again = false
+        calendarLine = nil
+        weatherLine = nil
+        homeLine = nil
+        weatherSentAt = nil
+        location = nil
+        watchHasEvents = false
+        DayStore.clear()
+    }
+
     private func refreshCalendar(asked: Bool = false) async {
         guard let model, let settings else { return }
+        let started = gate.epoch
         switch CalendarContext.plan(settings: settings, source: calendarSource, now: Date()) {
         case .off:
             calendarLine = nil
@@ -175,21 +202,23 @@ final class DayContextRelay {
             _ = try? await model.client().sendCalendarContext(CalendarContextRequest(events: []))
         case .send(let events):
             let request = CalendarContext.request(events, timeZone: .current)
+            var problem: String?
             do {
                 var answer = try await model.client().sendCalendarContext(request)
                 if answer.bridgeHasCalendarOff {  // the Bridge may have missed the switch: resend the current settings
                     await model.resendBridgeSettings()
-                    guard self.settings?.calendarContext == true else { return }  // turned off meanwhile
+                    guard keeps(\.calendarContext, since: started) else { return }  // turned off meanwhile
                     answer = try await model.client().sendCalendarContext(request)
                 }
-                calendarLine = answer.ok ? nil : "Not sent to the Bridge"
+                problem = answer.ok ? nil : "Not sent to the Bridge"
             } catch {
-                calendarLine = "Bridge offline - events not sent"
+                problem = "Bridge offline - events not sent"
             }
-            guard self.settings?.calendarContext == true else { return }  // turned off while sending: .off clears it
+            // Turned off, or everything deleted, while sending: nothing is kept or sent to the Watch.
+            guard keeps(\.calendarContext, since: started) else { return }
             let now = Date()
             let first = events.first.map { NextEventText.line($0, now: now, calendar: .current, clock: .preferred()) }
-            calendarLine = calendarLine ?? first ?? "No events in the next 24 hours"
+            calendarLine = problem ?? first ?? "No events in the next 24 hours"
             PhoneConnectivityManager.shared.sendOrQueue(.calendarPush(CalendarPush(id: UUID().uuidString,
                                                                                    timestamp: now.timeIntervalSince1970,
                                                                                    events: events)))
@@ -212,27 +241,31 @@ final class DayContextRelay {
             location = nil
             return
         }
+        let started = gate.epoch
         // The Bridge caches for 30 minutes; a new fix more often than that changes nothing.
         if let sent = weatherSentAt, Date().timeIntervalSince(sent) < 30 * 60 { return }
         let locator = location ?? LocationOnce()
         location = locator
-        guard let fix = await locator.fix() else {
+        let found = await locator.fix()
+        guard keeps(\.weatherContext, since: started) else { return }  // turned off during the fix: send nothing
+        guard let fix = found else {
             weatherLine = locator.denied ? DayContextCopy.locationDenied : "No location yet"
             return
         }
-        guard settings?.weatherContext == true else { return }  // turned off during the fix: send nothing
         do {
             let request = WeatherLocationRequest(latitude: fix.0, longitude: fix.1)  // rounded to ~1 km here
             var answer = try await model.client().sendWeatherLocation(request)
             if answer.bridgeHasWeatherOff {
                 await model.resendBridgeSettings()
-                guard settings?.weatherContext == true else { return }
+                guard keeps(\.weatherContext, since: started) else { return }
                 answer = try await model.client().sendWeatherLocation(request)
             }
+            guard keeps(\.weatherContext, since: started) else { return }  // off or deleted meanwhile: keep no forecast
             weatherSentAt = answer.ok ? Date() : nil
             let summary = answer.weather?.summary ?? ""
             weatherLine = summary.isEmpty ? "Weather unavailable right now" : summary
         } catch {
+            guard keeps(\.weatherContext, since: started) else { return }
             weatherLine = "Bridge offline - weather not updated"
         }
     }
@@ -242,9 +275,13 @@ final class DayContextRelay {
             homeLine = nil
             return
         }
+        let started = gate.epoch
         do {
-            homeLine = try await model.client().homeStatus().line
+            let line = try await model.client().homeStatus().line
+            guard keeps(\.homeContext, since: started) else { return }
+            homeLine = line
         } catch {
+            guard keeps(\.homeContext, since: started) else { return }
             homeLine = "Bridge offline"
         }
     }

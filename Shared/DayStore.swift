@@ -5,16 +5,19 @@ import WidgetKit
 import AmikaCore
 
 enum DayStore {
-    static let eventsKey = "amika.day.events"
+    static let eventsKey = DayContextKeys.events
     static let complicationKind = "AmikaNextEventComplication"
 
-    /// The newest push wins: an older one arriving late (transferUserInfo queues) is ignored.
+    /// The newest push wins: an older one arriving late (transferUserInfo queues) is ignored, and so is one made
+    /// before the Delete All this Watch last carried out (CalendarPush.isAccepted). Called by the Watch app only:
+    /// the wipe's time is in its own defaults (WatchViewModel.handle), not in the App Group.
     static func write(_ push: CalendarPush) {
         let defaults = PetStore.shared ?? .standard
-        let stamp = defaults.double(forKey: eventsKey + ".at")
-        guard push.timestamp >= stamp else { return }
+        let stamp = defaults.double(forKey: DayContextKeys.eventsAt)
+        let wipedAt = UserDefaults.standard.object(forKey: DeleteAll.handledAtKey) as? TimeInterval
+        guard push.isAccepted(storedAt: stamp, wipedAt: wipedAt) else { return }
         defaults.set(try? JSONEncoder().encode(push.events), forKey: eventsKey)
-        defaults.set(push.timestamp, forKey: eventsKey + ".at")
+        defaults.set(push.timestamp, forKey: DayContextKeys.eventsAt)
         WidgetCenter.shared.reloadTimelines(ofKind: complicationKind)
     }
 
@@ -28,7 +31,7 @@ enum DayStore {
     static func clear() {
         for defaults in [PetStore.shared, .standard].compactMap({ $0 }) {
             defaults.removeObject(forKey: eventsKey)
-            defaults.removeObject(forKey: eventsKey + ".at")
+            defaults.removeObject(forKey: DayContextKeys.eventsAt)
         }
         WidgetCenter.shared.reloadTimelines(ofKind: complicationKind)
     }

@@ -238,6 +238,15 @@ public struct CalendarPush: Sendable, Equatable {
         WCMessage.calendarPush(self).dictionary()
     }
 
+    /// Whether the Watch stores this push (Shared/DayStore.swift). `storedAt`: the timestamp of the push it holds, 0
+    /// for none. `wipedAt`: when the Delete All it last carried out was asked for (`DeleteAll.handledAtKey`), nil for
+    /// never. The newest push wins, and one made before that Delete All is dropped: it may still have been in
+    /// transfer (transferUserInfo queues) when the Watch wiped, and the wipe removed the stored timestamp, so "newest
+    /// wins" alone would put the event titles back. All three are the iPhone's clock.
+    public func isAccepted(storedAt: TimeInterval, wipedAt: TimeInterval?) -> Bool {
+        timestamp >= storedAt && !DeleteAll.isFromBeforeWipe(timestamp, wipedAt: wipedAt)
+    }
+
     var fields: [String: Any] {
         ["id": id, "timestamp": timestamp, "events": events.map { event -> [String: Any] in
             var d: [String: Any] = ["title": event.title, "start": event.start.timeIntervalSince1970, "all_day": event.isAllDay]
@@ -256,6 +265,30 @@ public struct CalendarPush: Sendable, Equatable {
                                  end: er.double("end").map(Date.init(timeIntervalSince1970:)), isAllDay: er.bool("all_day") ?? false)
         }
         self.init(id: r.string("id") ?? "", timestamp: r.double("timestamp") ?? 0, events: events)
+    }
+}
+
+/// The App Group keys the Watch keeps the next events under (Shared/DayStore.swift). Not in `DeleteAll.keptKeys`: the
+/// Watch's Delete All sweeps the group with `DeleteAll.keysToRemove`.
+public enum DayContextKeys {
+    public static let events = "amika.day.events"
+    public static let eventsAt = "amika.day.events.at"
+}
+
+/// What the iPhone's relay (AmikaPhone/Services/DayContextRelay.swift) asks after every `await` before it keeps or
+/// sends anything: is the switch still on, and has no Delete All happened since this step started? A refresh under
+/// way when a switch goes off, or when everything is deleted, then leaves nothing behind, even when the switch is
+/// turned on again before the old answer arrives.
+public struct DayContextGate: Sendable, Equatable {
+    public private(set) var epoch = 0
+
+    public init() {}
+
+    /// Delete All: nothing started before this is kept.
+    public mutating func wipe() { epoch += 1 }
+
+    public func keeps(switchOn: Bool?, since started: Int) -> Bool {
+        switchOn == true && started == epoch
     }
 }
 

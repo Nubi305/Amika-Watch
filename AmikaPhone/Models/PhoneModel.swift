@@ -717,6 +717,9 @@ extension PhoneModel {
         digest = nil
         digestETag = nil
         settings = AmikaSettings()
+        // After the reset, so its switches read off: the day's status lines, location and widget events go, and a
+        // refresh under way keeps nothing (docs/CONTEXT.md).
+        DayContextRelay.shared.wipe()
     }
 
     /// -AmikaUITest -AmikaSeedLite: one lite exchange in Chat, so the UI test can see the label.
