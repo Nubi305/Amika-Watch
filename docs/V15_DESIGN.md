@@ -71,6 +71,16 @@ Approval = {id, source: "bridge"|"openamika_call"|"openamika_job", title, detail
   approval stays pending in the inbox until its source expires it.
 - Complication: a badge with the pending-approvals count. Notification category `amika-approval` with Approve
   (`.authenticationRequired` on iPhone) and Deny.
+- As built (branch claude/v15-approvals, all additive): `GET /approvals` also returns `openamika: "up"|"down"|"mock"`;
+  with the brain down it still lists Bridge approvals (200). Ids: `oc-<pending id>`, `oj-<server>-<job>-<pending id>`
+  (a decision on a stale job approval is 404), `br-<random>`. Decision errors: 404 `unknown_approval`, 409
+  `already_decided` (br-) or `iot_not_accepted`, 502 `openamika_down`/`brain_refused`. A job `pending` of kind
+  `question` is not an approval: it shows on the job (`question`) and is answered with `/jobs/.../answer`.
+  Bridge approvals: `ctx.state["approvals"].create(kind, title, detail, payload, risk, ttl_s)` with a handler per
+  kind (`register_handler`); built in: `reply`. Rows (payload included) are purged after 24 h. AmikaCore
+  `ApprovalsSummary` (pending count, badge) is what the complication reads.
+- WatchConnectivity (AmikaCore `WCMessage`): `approvals_request` (Watch), `approvals_push` (iPhone: open approvals +
+  jobs line), `approval_decision` and `job_stop` (Watch, sent now, never queued), `action_result` (iPhone).
 
 ## 3. Jobs (#9, #10, #25, #32)
 
@@ -81,6 +91,10 @@ POST /jobs/{server}/{job}/answer {text}  -> {ok, result}
 Job = {id, server, task, state: "running"|"waiting"|"done"|"failed", step, started, updated, result?, error?,
        needs_you: bool}
 ```
+
+As built: `GET /jobs` also returns `helpers: [{name, enabled, connected, kind}]` (agent helpers only, for the
+#8 helpers row) and `openamika`; a `Job` also has `question` (the helper's question when it waits for an answer).
+OpenAmika's `stopped` shows as `failed` with error "Stopped.".
 
 The Bridge maps OpenAmika job states onto the four above. A job is `waiting` with `needs_you` when it has
 `pending`. The iPhone's Sparks screen is a board with columns Running / Waiting for you / Done / Failed. The Watch shows "3 jobs,
