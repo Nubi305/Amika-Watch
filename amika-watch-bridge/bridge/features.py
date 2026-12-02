@@ -29,4 +29,7 @@ class AppContext:
 
 
 # Module paths, imported lazily by bridge.app. Example: "bridge.chat_history".
-FEATURES: list[str] = []
+FEATURES: list[str] = [
+    "bridge.chat_history",  # GET /chat/history; records every turn (spec 18.2, 25.3)
+    "bridge.openamika_link",  # Server-Timing on /talk and /audio; OpenAmika link at startup and shutdown
+]

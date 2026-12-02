@@ -12,8 +12,8 @@ MIN_KEY_LENGTH = 32
 PLACEHOLDER_MARKERS = ("CHANGE_ME", "PASTE", "YOUR_KEY")
 # Project rule: "No paid models, only free models." Ollama runs locally at no cost (docs/DECISIONS.md D-01).
 FREE_TRIAGE_PROVIDERS = ("ollama",)
-# M1 serves mock data only; "live" arrives with the real OpenAmika client in M4.
-OPENAMIKA_MODES = ("mock",)
+# mock = canned replies (M1, M2); live = the real OpenAmika on this PC (M4, bridge/openamika_live.py).
+OPENAMIKA_MODES = ("mock", "live")
 # The user asked to try both real vision routes (docs/DECISIONS.md D-06); both are free and local.
 VISION_PROVIDERS = ("mock", "ollama", "openamika")
 
@@ -46,6 +46,8 @@ class Settings:
     openamika_base_url: str = "http://127.0.0.1:53000"
     openamika_brain_url: str = "http://127.0.0.1:5202"
     openamika_vision_url: str = "http://127.0.0.1:8014"
+    openamika_tts_url: str = "http://127.0.0.1:8002"  # her voice server (OpenAmika settings.json `tts_url`)
+    openamika_tts_character: str = "MekaHime_Amika"  # used when OpenAmika's voice adapter is off (`tts_character`)
     triage_provider: str = "ollama"
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen2.5:7b"
@@ -95,7 +97,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
 
     mode = (env.get("OPENAMIKA_MODE") or "mock").strip().lower()
     if mode not in OPENAMIKA_MODES:
-        problems.append(f"OPENAMIKA_MODE={mode!r} is not available yet; this Bridge version supports: {', '.join(OPENAMIKA_MODES)}.")
+        problems.append(f"OPENAMIKA_MODE={mode!r} is not one of: {', '.join(OPENAMIKA_MODES)}.")
 
     provider = (env.get("TRIAGE_PROVIDER") or "ollama").strip().lower()
     if provider not in FREE_TRIAGE_PROVIDERS:
@@ -125,6 +127,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         openamika_base_url=(env.get("OPENAMIKA_BASE_URL") or "http://127.0.0.1:53000").rstrip("/"),
         openamika_brain_url=(env.get("OPENAMIKA_BRAIN_URL") or "http://127.0.0.1:5202").rstrip("/"),
         openamika_vision_url=(env.get("OPENAMIKA_VISION_URL") or "http://127.0.0.1:8014").rstrip("/"),
+        openamika_tts_url=(env.get("OPENAMIKA_TTS_URL") or "http://127.0.0.1:8002").rstrip("/"),
+        openamika_tts_character=(env.get("OPENAMIKA_TTS_CHARACTER") or "MekaHime_Amika").strip(),
         triage_provider=provider,
         ollama_base_url=(env.get("OLLAMA_BASE_URL") or "http://127.0.0.1:11434").rstrip("/"),
         ollama_model=(env.get("OLLAMA_MODEL") or "qwen2.5:7b").strip(),

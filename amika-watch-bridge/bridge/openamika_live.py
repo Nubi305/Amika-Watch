@@ -1,0 +1,476 @@
+"""The live OpenAmika client (M4, spec 25.6). Contract: docs/OPENAMIKA_API.md, read from OpenAmika at eaf2a641.
+
+- Talk: one persistent Socket.IO link to her brain (`OPENAMIKA_BRAIN_URL`), the contract her own messengers
+  service and speech gateway use (`brain/PROTOCOL.md`, `messengers/service.py` BrainLink). One turn at a time:
+  `message` -> `begin` -> `surface_done` (mode say | think | say+think) -> [`deep_done`] -> `end`. Once her reply
+  is complete the Bridge sends `protect` (keep the turn in her history), and `speech_done` once the reply is ready
+  to hand back (the brain archives a turn into long-term memory only after both, `brain/f_bridge.py`).
+- Speech to text: `POST {OPENAMIKA_BASE_URL}/api/v1/asr`, the Watch's PCM wrapped as a WAV file.
+- Her voice: her voice server (`OPENAMIKA_TTS_URL`, default :8002) over Socket.IO, called the way the speech
+  gateway's TTSClient calls it (`speech/api.py`): one `tts_request_gateway` per sentence, text `【tag】.sentence`,
+  the tag mapped by the gateway's voice adapter (read from `GET /api/voice_map`). The answer (WAV) is resampled to
+  24 kHz mono 16-bit and long lead-in silence trimmed. If her voice fails, the reply goes out without audio and
+  the Watch speaks it with the system voice (spec 4.6).
+
+Nothing here has run against a real OpenAmika: it is tested against fakes that follow its source (not measured).
+"""
+from __future__ import annotations
+
+import asyncio
+import base64
+import io
+import logging
+import re
+import time
+import unicodedata
+import uuid
+from dataclasses import dataclass, field
+from typing import Any, Callable, Optional
+
+import httpx
+import socketio
+
+from . import timing
+from .audio import load_dsp, trim_leading_silence, wav_to_pcm16_24k_mono, wav_wrap
+from .emotion import (Segment, avatar_state_for, clean_spoken, dominant_emotion, drop_repeated_opening, parse_tagged,
+                      resolve_emotion, segments_from_brain, split_sentences, tts_language)
+from .logging_setup import log_event
+from .openamika import OpenAmikaDown
+from .schemas import TalkResponse
+
+NO_REPLY_TEXT = "Amika didn't say anything - try again"
+BRAIN_EVENTS = ("begin", "surface_done", "deep_done", "error", "end")
+VOICE_MAP_TTL_S = 60.0
+VOICE_MAP_RETRY_S = 10.0
+_SR_TAG_RE = re.compile(r"<\|[^|>]*\|>")  # SenseVoice tags such as <|en|><|NEUTRAL|>
+
+
+class SocketLink:
+    """One persistent Socket.IO link per event loop, kept open across turns. When it is down (never made, or
+    dropped), the next call that needs it reconnects at once, with a fresh client. python-socketio's own background
+    reconnection is not used: it waits out a back-off, and does not reconnect at all after a server-sent disconnect."""
+
+    def __init__(self, url: str, name: str, logger: logging.Logger, handlers: dict[str, Callable[[str, dict], None]],
+                 on_drop: Callable[[], None], connect_timeout_s: float = 2.0):
+        self.url, self.name, self.logger = url, name, logger
+        self.handlers, self.on_drop = handlers, on_drop
+        self.connect_timeout_s = connect_timeout_s
+        self.connects = 0  # successful connections so far (1 = never dropped)
+        self._sio: Optional[socketio.AsyncClient] = None
+        self._loop: Optional[asyncio.AbstractEventLoop] = None
+        self._lock: Optional[asyncio.Lock] = None
+
+    @property
+    def connected(self) -> bool:
+        return bool(self._sio is not None and self._sio.connected)
+
+    def _fresh(self) -> socketio.AsyncClient:
+        sio = socketio.AsyncClient(reconnection=False, logger=False, engineio_logger=False)
+
+        async def disconnect(*_reason: Any) -> None:
+            if self._sio is sio:
+                log_event(self.logger, f"{self.name} link lost", logging.WARNING, event="openamika_link",
+                          source=self.name, openamika="down")
+                self.on_drop()
+
+        sio.on("disconnect", disconnect)
+        for event, handler in self.handlers.items():
+            # Handlers never await before recording, so events are applied in the order they arrived.
+            async def on_event(data: Any = None, _event: str = event, _handler=handler) -> None:
+                if self._sio is sio:
+                    _handler(_event, data if isinstance(data, dict) else {})
+            sio.on(event, on_event)
+        return sio
+
+    async def ensure(self) -> socketio.AsyncClient:
+        """The connected client, or OpenAmikaDown."""
+        loop = asyncio.get_running_loop()
+        if self._loop is not loop:  # a new event loop (tests; a restarted server): start over on this one
+            self._sio, self._loop, self._lock = None, loop, asyncio.Lock()
+        if self._sio is not None and self._sio.connected:
+            return self._sio
+        assert self._lock is not None
+        async with self._lock:
+            if self._sio is not None and self._sio.connected:
+                return self._sio
+            old, sio = self._sio, self._fresh()
+            self._sio = sio
+            if old is not None:
+                await _quietly_close(old)
+            try:
+                await asyncio.wait_for(sio.connect(self.url, transports=["websocket"], wait_timeout=self.connect_timeout_s),
+                                       self.connect_timeout_s + 1.0)
+            except Exception as exc:  # connection refused, timeout, bad handshake
+                self._sio = None
+                await _quietly_close(sio)
+                log_event(self.logger, f"{self.name} unreachable", logging.WARNING, event="openamika_link",
+                          source=self.name, openamika="down")
+                raise OpenAmikaDown(f"{self.name} unreachable") from exc
+            self.connects += 1
+            log_event(self.logger, f"{self.name} linked", event="openamika_link", source=self.name, openamika="up",
+                      count=self.connects)
+            return sio
+
+    async def close(self) -> None:
+        sio, loop = self._sio, self._loop
+        self._sio, self._loop, self._lock = None, None, None
+        if sio is not None and loop is asyncio.get_running_loop():
+            await _quietly_close(sio)
+
+
+async def _quietly_close(sio: socketio.AsyncClient) -> None:
+    try:
+        await asyncio.wait_for(sio.shutdown(), 2.0)
+    except Exception:
+        pass
+    http = getattr(sio.eio, "http", None)  # a failed connect can leave engineio's aiohttp session open
+    if http is not None and not http.closed:
+        try:
+            await http.close()
+        except Exception:
+            pass
+
+
+@dataclass
+class _Turn:
+    turn_id: str
+    deadline: float  # loop time by which the reply has to be ready (the app's TALK_TIMEOUT_S, minus a margin)
+    surface: Optional[dict] = None
+    deep: Optional[dict] = None
+    error: Optional[str] = None
+    done: asyncio.Event = field(default_factory=asyncio.Event)
+    segments: list[Segment] = field(default_factory=list)
+    voice_tasks: list[asyncio.Task] = field(default_factory=list)
+    voice_started: Optional[float] = None
+
+
+class _VoiceRequest:
+    def __init__(self, task_id: str):
+        self.task_id = task_id
+        self.chunks: dict[int, bytes] = {}
+        self.count = 1
+        self.future: asyncio.Future = asyncio.get_running_loop().create_future()
+
+
+class LiveOpenAmika:
+    mode = "live"
+
+    def __init__(self, base_url: str, brain_url: str, tts_url: str, tts_character: str, logger: logging.Logger,
+                 talk_timeout_s: float = 10.0, connect_timeout_s: float = 2.0, stt_timeout_s: float = 8.0,
+                 http_transport: Optional[httpx.AsyncBaseTransport] = None, margin_s: float = 0.4):
+        self.base_url = base_url.rstrip("/")
+        self.tts_character = tts_character
+        self.logger = logger
+        self.talk_budget_s = max(0.2, talk_timeout_s - margin_s)
+        self.stt_timeout_s = stt_timeout_s
+        self.http_transport = http_transport
+        self._turns: dict[str, _Turn] = {}
+        self._voice: dict[str, _VoiceRequest] = {}
+        self._turn_lock: Optional[asyncio.Lock] = None
+        self._lock_loop: Optional[asyncio.AbstractEventLoop] = None
+        self._voice_map: Optional[tuple[float, bool, str, dict]] = None
+        self.brain = SocketLink(brain_url.rstrip("/"), "brain", logger, {e: self._on_brain for e in BRAIN_EVENTS},
+                                self._brain_dropped, connect_timeout_s)
+        self.voice = SocketLink(tts_url.rstrip("/"), "voice", logger, {"audio_ready": self._on_voice, "error": self._on_voice},
+                                self._voice_dropped, connect_timeout_s)
+
+    @classmethod
+    def from_settings(cls, settings, logger: logging.Logger) -> "LiveOpenAmika":
+        return cls(settings.openamika_base_url, settings.openamika_brain_url, settings.openamika_tts_url,
+                   settings.openamika_tts_character, logger, talk_timeout_s=settings.talk_timeout_s)
+
+    # ------------------------------------------------------------------------------------------- health
+    async def health(self) -> str:
+        """"up" when the speech gateway answers /health and the brain link is up; else "down"."""
+        async def gateway_ok() -> bool:
+            try:
+                async with self._http(2.0) as http:
+                    r = await http.get(f"{self.base_url}/health")
+                return r.status_code == 200 and r.json().get("status") == "ok"
+            except Exception:
+                return False
+
+        async def brain_ok() -> bool:
+            try:
+                await self.brain.ensure()
+                return True
+            except OpenAmikaDown:
+                return False
+
+        gateway, brain = await asyncio.gather(gateway_ok(), brain_ok())
+        return "up" if gateway and brain else "down"
+
+    async def warm_up(self) -> str:
+        """At startup: load the audio libraries and open both links, so the first turn does not pay for them.
+        Returns health(); a voice server that is down only means the system voice."""
+        await asyncio.to_thread(load_dsp)
+        try:
+            await self.voice.ensure()
+        except OpenAmikaDown:
+            pass
+        return await self.health()
+
+    # ------------------------------------------------------------------------------------------- talk
+    async def talk(self, text: str, context_line: str, session_id: str) -> TalkResponse:
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + self.talk_budget_s
+        async with self._one_turn_at_a_time():
+            sio = await self.brain.ensure()
+            turn = _Turn(f"watch-{uuid.uuid4().hex[:12]}", deadline)
+            self._turns[turn.turn_id] = turn
+            try:
+                with timing.measure("brain"):
+                    try:
+                        await sio.emit("message", {"text": text, "turn_id": turn.turn_id, "context": context_line,
+                                                   "channel": "", "voice": True})
+                    except Exception as exc:  # the link went down between the check and the send
+                        raise OpenAmikaDown("brain link failed") from exc
+                    await turn.done.wait()
+            except BaseException:
+                self._cancel_voice(turn)
+                raise
+            finally:
+                self._turns.pop(turn.turn_id, None)
+            if turn.error:
+                self._cancel_voice(turn)
+                log_event(self.logger, "brain turn failed", logging.WARNING, event="talk", session_id=session_id,
+                          turn_id=turn.turn_id, error_kind=turn.error)
+                raise OpenAmikaDown(turn.error)
+            if not turn.segments:
+                self._cancel_voice(turn)
+                log_event(self.logger, "brain gave no words", logging.WARNING, event="talk", session_id=session_id,
+                          turn_id=turn.turn_id, error_kind="empty_reply")
+                return TalkResponse(text=NO_REPLY_TEXT, avatar_state="idle", fallback=True, error="empty_reply")
+            await self._protect(sio, turn)
+            try:
+                audio = await self._voice_result(turn)
+            except BaseException:
+                self._cancel_voice(turn)
+                raise
+            emotion = dominant_emotion(turn.segments)
+            reply = TalkResponse(text=" ".join(seg.text for seg in turn.segments),
+                                 audio_base64=base64.b64encode(audio).decode() if audio else None,
+                                 avatar_state=avatar_state_for(emotion), emotion=emotion,
+                                 error="" if audio else "tts_failed")
+            await self._speech_done(sio, turn)
+            log_event(self.logger, "brain turn", event="talk", session_id=session_id, turn_id=turn.turn_id,
+                      mode=(turn.surface or {}).get("mode"), count=len(turn.segments),
+                      error_kind=None if audio else "tts_failed")
+            return reply
+
+    def _one_turn_at_a_time(self) -> asyncio.Lock:
+        """A new `message` cancels any unprotected turn in flight (brain/PROTOCOL.md 1.3), so the Bridge never
+        sends a second one before the first is answered."""
+        loop = asyncio.get_running_loop()
+        if self._lock_loop is not loop:
+            self._turn_lock, self._lock_loop = asyncio.Lock(), loop
+        assert self._turn_lock is not None
+        return self._turn_lock
+
+    def _on_brain(self, event: str, data: dict) -> None:
+        turn = self._turns.get(str(data.get("turn_id") or ""))
+        if turn is None:
+            if event == "begin" and data.get("proactive"):
+                # She started a turn herself and the Bridge was the last client to talk to her; there is no way
+                # to push it to the Watch in v1, so it is not delivered (docs/OPENAMIKA_API.md §11).
+                log_event(self.logger, "her own turn not delivered", event="talk", error_kind="proactive_turn_dropped")
+            return
+        if event == "surface_done":
+            turn.surface = data
+            reply = clean_spoken(str(data.get("reply") or ""))
+            # The quick line is spoken in every mode it is present: say, say+think, and a think-mode filler
+            # (OpenAmika CONTRACT §4.6, speech/api.py _arm_deep_blurt). Her voice for it starts now.
+            if reply:
+                self._add_segments(turn, [Segment(reply, resolve_emotion(str(data.get("tone") or "")))])
+        elif event == "deep_done":
+            turn.deep = data
+            segments = segments_from_brain(data.get("segments"))
+            if not segments:
+                said = turn.segments[0].text if turn.segments else ""
+                segments = drop_repeated_opening(parse_tagged(str(data.get("raw") or "")), said)
+            if not segments and data.get("speech"):
+                segments = [Segment(clean_spoken(str(data["speech"])), resolve_emotion(None))]
+            self._add_segments(turn, [s for s in segments if s.text])
+        elif event == "error":
+            turn.error = "brain_error"
+            turn.done.set()
+        elif event == "end":
+            turn.done.set()
+
+    def _brain_dropped(self) -> None:
+        for turn in list(self._turns.values()):
+            turn.error = turn.error or "brain_disconnected"
+            turn.done.set()
+
+    async def _protect(self, sio: socketio.AsyncClient, turn: _Turn) -> None:
+        """Her reply is complete and about to be played: keep this turn in her history."""
+        loop = asyncio.get_running_loop()
+        try:
+            ack = await sio.call("protect", {}, timeout=max(0.2, min(5.0, turn.deadline - loop.time())))
+            ok = not (isinstance(ack, dict) and ack.get("ok") is False)
+        except Exception:
+            ok = False
+        if not ok:
+            log_event(self.logger, "protect failed", logging.WARNING, event="talk", turn_id=turn.turn_id,
+                      error_kind="protect_failed")
+
+    async def _speech_done(self, sio: socketio.AsyncClient, turn: _Turn) -> None:
+        """The reply is handed back: the brain may archive the turn into her long-term memory now. The Bridge cannot
+        know when the Watch finished playing it, so this is as close as it gets."""
+        try:
+            await sio.emit("speech_done", {"turn_id": turn.turn_id})
+        except Exception:
+            log_event(self.logger, "speech_done failed", logging.WARNING, event="talk", turn_id=turn.turn_id,
+                      error_kind="speech_done_failed")
+
+    # ------------------------------------------------------------------------------------------- her voice
+    def _add_segments(self, turn: _Turn, segments: list[Segment]) -> None:
+        if not segments:
+            return
+        first_index = sum(len(split_sentences(s.text)) for s in turn.segments)
+        turn.segments.extend(segments)
+        if turn.voice_started is None:
+            turn.voice_started = time.perf_counter()
+        sentences = [(sentence, seg.emotion) for seg in segments for sentence in split_sentences(seg.text)]
+        turn.voice_tasks.append(asyncio.ensure_future(self._speak(turn.turn_id, first_index, sentences)))
+
+    def _cancel_voice(self, turn: _Turn) -> None:
+        for task in turn.voice_tasks:
+            task.cancel()
+
+    async def _voice_result(self, turn: _Turn) -> Optional[bytes]:
+        """All of her sentences as one 24 kHz mono PCM, or None (any sentence failed, or no time left)."""
+        loop = asyncio.get_running_loop()
+        remaining = turn.deadline - loop.time()
+        try:
+            if remaining <= 0:
+                raise asyncio.TimeoutError
+            parts = await asyncio.wait_for(asyncio.gather(*turn.voice_tasks), remaining)
+        except asyncio.TimeoutError:
+            self._cancel_voice(turn)
+            parts = None
+        finally:
+            if turn.voice_started is not None:
+                timing.record("tts", (time.perf_counter() - turn.voice_started) * 1000)
+        if not parts or any(p is None for p in parts):
+            log_event(self.logger, "her voice failed", logging.WARNING, event="tts", turn_id=turn.turn_id,
+                      error_kind="tts_failed")
+            return None
+        return b"".join(b"".join(p) for p in parts)
+
+    async def _speak(self, turn_id: str, first_index: int, sentences: list[tuple[str, str]]) -> Optional[list[bytes]]:
+        """One request per sentence, sent at once (the voice server speaks them in arrival order)."""
+        if not sentences:
+            return []
+        try:
+            sio = await self.voice.ensure()
+            enabled, voice_id, mapping = await self._adapter()
+            requests = []
+            for offset, (sentence, emotion) in enumerate(sentences):
+                request = _VoiceRequest(str(uuid.uuid4()))
+                self._voice[request.task_id] = request
+                requests.append(request)
+                tag = (mapping.get(emotion) or "neutral1") if enabled else emotion
+                payload = {"task_id": request.task_id, "turn_id": f"{turn_id}-{first_index + offset}",
+                           "text": f"【{tag}】.{sentence}", "character_id": voice_id if enabled else self.tts_character,
+                           "audio_format": "wav"}
+                language = tts_language(sentence)
+                if language:
+                    payload["language"] = language
+                await sio.emit("tts_request_gateway", payload)
+            try:
+                clips = [await request.future for request in requests]
+            finally:
+                for request in requests:
+                    self._voice.pop(request.task_id, None)
+            return [trim_leading_silence(wav_to_pcm16_24k_mono(clip)) for clip in clips]
+        except Exception:  # unreachable, a voice-server error, audio it could not decode: no voice, text still goes out
+            return None
+
+    def _on_voice(self, event: str, data: dict) -> None:
+        request = self._voice.get(str(data.get("task_id") or ""))  # the server may broadcast: filter by task_id
+        if request is None or request.future.done():
+            return
+        if event == "error":
+            request.future.set_exception(RuntimeError("voice server error"))
+            return
+        audio = data.get("audio")
+        if isinstance(audio, str):
+            try:
+                audio = base64.b64decode(audio)
+            except ValueError:
+                audio = None
+        if not isinstance(audio, (bytes, bytearray)) or str(data.get("audio_format") or "wav").lower() != "wav":
+            request.future.set_exception(RuntimeError("voice server sent no WAV audio"))
+            return
+        try:
+            index, count = int(data.get("chunk_index") or 0), max(1, int(data.get("chunk_count") or 1))
+        except (TypeError, ValueError):
+            index, count = 0, 1
+        request.chunks[index], request.count = bytes(audio), count
+        if len(request.chunks) >= request.count:  # audio over 3 MiB comes as consecutive chunks of one file
+            request.future.set_result(b"".join(request.chunks[i] for i in sorted(request.chunks)))
+
+    def _voice_dropped(self) -> None:
+        for request in list(self._voice.values()):
+            if not request.future.done():
+                request.future.set_exception(RuntimeError("voice server disconnected"))
+
+    async def _adapter(self) -> tuple[bool, str, dict]:
+        """OpenAmika's voice adapter (speech/voice_adapter.py, on by default): which voice id speaks and how her 69
+        emotion keys map onto its tags. Read from the gateway's `GET /api/voice_map`, cached for a minute. When it
+        cannot be read, the key goes as it is and the voice server falls back to its neutral tag."""
+        now = time.monotonic()
+        if self._voice_map is not None and now < self._voice_map[0]:
+            return self._voice_map[1:]
+        try:
+            async with self._http(2.0) as http:
+                r = await http.get(f"{self.base_url}/api/voice_map")
+            body = r.json() if r.status_code == 200 else {}
+            mapping = body.get("map") if isinstance(body.get("map"), dict) else {}
+            state = (bool(body.get("enabled")), str(body.get("voice") or self.tts_character), mapping)
+            self._voice_map = (now + VOICE_MAP_TTL_S, *state) if r.status_code == 200 else (now + VOICE_MAP_RETRY_S, False, self.tts_character, {})
+        except Exception:
+            self._voice_map = (now + VOICE_MAP_RETRY_S, False, self.tts_character, {})
+        return self._voice_map[1:]
+
+    # ------------------------------------------------------------------------------------------- speech to text
+    async def transcribe(self, pcm: bytearray) -> str:
+        """OpenAmika's SenseVoice: the Watch's 24 kHz mono 16-bit PCM as a WAV file, English."""
+        wav = wav_wrap(pcm)
+        upload = io.BytesIO(wav)
+        try:
+            with timing.measure("stt"):
+                async with self._http(self.stt_timeout_s) as http:
+                    r = await http.post(f"{self.base_url}/api/v1/asr", files={"files": ("watch.wav", upload, "audio/wav")},
+                                        data={"keys": "watch", "lang": "en", "use_itn": "true"})
+        except httpx.HTTPError as exc:
+            raise OpenAmikaDown("speech to text unreachable") from exc
+        finally:
+            view = upload.getbuffer()
+            view[:] = bytes(len(view))
+            view.release()
+            wav[:] = bytes(len(wav))
+        if r.status_code != 200:
+            raise OpenAmikaDown(f"speech to text answered {r.status_code}")
+        try:
+            results = r.json().get("result") or []
+            first = results[0] if results else {}
+            text = str(first.get("clean_text") or first.get("text") or "")
+        except (ValueError, AttributeError, TypeError) as exc:
+            raise OpenAmikaDown("speech to text answered something unexpected") from exc
+        return _plain_transcript(text)
+
+    def _http(self, timeout: float) -> httpx.AsyncClient:
+        return httpx.AsyncClient(timeout=timeout, transport=self.http_transport)
+
+    async def aclose(self) -> None:
+        await self.brain.close()
+        await self.voice.close()
+
+
+def _plain_transcript(text: str) -> str:
+    """SenseVoice text without its <|tags|> and the emoji `rich_transcription_postprocess` adds for mood/events."""
+    text = _SR_TAG_RE.sub("", text)
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "So")
+    return " ".join(text.split())

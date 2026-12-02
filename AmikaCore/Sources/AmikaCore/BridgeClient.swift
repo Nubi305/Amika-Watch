@@ -126,6 +126,13 @@ public final class BridgeClient: Sendable {
         return try Self.decode(ReplyResponse.self, response.body)
     }
 
+    /// The newest `limit` lines of the conversation (1...500), oldest first, for the Chat view.
+    public func chatHistory(limit: Int = 50) async throws -> ChatHistory {
+        let response = try await send("GET", "chat/history?limit=\(min(max(limit, 1), 500))")
+        try Self.check(response, allow: [200])
+        return try Self.decode(ChatHistory.self, response.body)
+    }
+
     public func look(_ request: LookRequest) async throws -> LookResponse {
         let response = try await send("POST", "look", body: try Self.encode(request))
         try Self.check(response, allow: [200, 400, 413])

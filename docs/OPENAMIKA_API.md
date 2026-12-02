@@ -9,6 +9,11 @@
 Windows + an NVIDIA GPU, which this build container does not have. Every latency or behaviour below that is
 not a direct quote of the code is **not measured**. M0-2/M0-4 run on the user's PC at M4.
 
+**M4 status (Bridge side):** the live client (`OPENAMIKA_MODE=live`, `amika-watch-bridge/bridge/openamika_live.py`)
+is built from this document and tested against fakes of the brain, the speech gateway and the voice server
+(`amika-watch-bridge/tests/fakes/`). **None of it has run against a real OpenAmika: every behaviour, latency and
+audio format below is not measured against the real thing.** Section 11 says what the Bridge does.
+
 ## 1. What OpenAmika actually is (processes and ports)
 
 From `settings.example.json` and `docs/ARCHITECTURE.md`. All bind to `127.0.0.1` unless the user changes it,
@@ -75,16 +80,57 @@ Multipart form: `files` (one or more audio files that `soundfile` can read, e.g.
 (comma-separated names), `lang` (`auto` default; v1 sends `en`), `use_itn` (bool). No auth, no origin check.
 The Bridge wraps the Watch's raw PCM (24 kHz mono 16-bit) in a WAV header before sending.
 
-## 5. TTS — two routes, decision deferred to M4
+**Response** (`speech/api.py:326-409`): `{"result": [{"key", "text", "raw_text", "clean_text", ...}], "meta":
+{"inference_time", "total_time", "audio_duration"}}`, one `result` item per file; `[]` when nothing came back.
+`text` is after funasr's `rich_transcription_postprocess` (it may carry emoji for mood and events), `clean_text`
+is the raw SenseVoice text with its `<|...|>` tags removed (line 392). The Bridge reads `clean_text` (falling back to
+`text` without tags and emoji). The gateway resamples to 16 kHz itself (`TARGET_FS`, line 154).
+
+## 5. TTS — the route chosen at M4: her voice server, the way the speech gateway calls it
+
+**Chosen: the voice server directly over Socket.IO**, exactly as the speech gateway's own `TTSClient` does
+(`speech/api.py:1576-1648`; contract in `docs/TTS.md` and `vendor/tts-engine/main.py:1-40`):
+
+- Connect a Socket.IO client to `tts_url` (`speech/api.py:1567`, default `http://127.0.0.1:8002`), transport websocket.
+- Per sentence, `emit("tts_request_gateway", {task_id, turn_id: "<brain turn>-<index>", text: "【tag】.<sentence>",
+  character_id, audio_format: "wav", language?})` (`speech/api.py:1626-1644`). The `.` after the tag is OpenAmika's
+  own start anchor (`speech/api.py:3843`, `speech/tts_emotion.py:50`). `language` is `English` / `Japanese` /
+  `Chinese` when the sentence is clearly one of them (`speech/api.py:4182-4212` `_detect_lang`), else left out.
+- Answer: `audio_ready {task_id, turn_id, audio: <WAV bytes>, audio_format, audio_duration, sample_rate, is_final,
+  chunk_index, chunk_count}` or `error {task_id, turn_id, error}`. Events may be broadcast, so the Bridge matches
+  `task_id`. A non-empty `turn_id` asks for one audio per request ("turn mode", `vendor/tts-engine/README.md:194`).
+- **Tags and voice:** OpenAmika's voice adapter is on by default (`speech/voice_adapter.py:90`); it rewrites the
+  leading 69-key tag into the voice's own tag (`casual_happy` → `happy2`) and swaps `character_id`
+  (`remap_leading_tag`, line 151; `speech/api.py:1637-1643`). The Bridge reads the adapter's live state from the
+  gateway's `GET /api/voice_map` (`speech/api.py:1678`, no origin check; `{enabled, voice, map}`), cached for 60 s,
+  and does the same rewrite (a key not in the map → `neutral1`, as the adapter does). With the adapter off it sends
+  the 69-key tag and `OPENAMIKA_TTS_CHARACTER` (OpenAmika's `tts_character`). If the map cannot be read it sends the
+  69-key tag; the voice server then falls back to its neutral tag (`docs/TTS.md`, "A tag without a recording falls
+  back to neutral1").
+- **Output:** WAV, 16-bit PCM mono at the model's 32 kHz according to `vendor/tts-engine/README.md:199` (**not
+  measured** here). The Bridge decodes any WAV (any rate, channel count, sample width), averages to mono,
+  resamples to 24 kHz with `scipy.signal.resample_poly` and cuts a lead-in of silence over 1 s down to 0.1 s
+  (spec 18.8). Tested with 44.1 kHz stereo from the fake.
+- **Not done the same way:** the gateway also applies the user's word map (`config/word_replace.json`,
+  `apply_wordmap(..., "tts")`, e.g. how her voice says his name) and plays 【SFX】 cues from local files. The Bridge
+  does neither: it removes 【SFX】 markers, and a name with a pronunciation guide is spoken as written.
+
+**Rejected:** `POST /api/tts_say` (`speech/api.py:1304`). It checks that `Origin` equals the gateway's own origin
+(line 1309-1311, "Use the OpenAmika page for this action"); sending that header from the Bridge would get around
+OpenAmika's guard against other sites using it, so the Bridge does not. It is also limited to 400 characters and
+opens a new Socket.IO connection per call (`_tts_say_once`, line 1264).
+
+Earlier notes on the two candidates (M0):
 
 - `POST http://127.0.0.1:53000/api/tts_say {text, emotion, raw?}` → `{audio (base64), audio_format, duration,
   spoken, emotion, language}`. Text is limited to 1–400 characters. **It checks that the `Origin` header equals the
   gateway's own origin** ("Use the OpenAmika page for this action"). A server-side client could send that
   header, but that would get around OpenAmika's CSRF guard, so the Bridge will not do it without the user's OK.
 - The voice server itself at `http://127.0.0.1:8002` (GPT-SoVITS gateway). Its request shape is in
-  `vendor/tts-engine` and the speech gateway's TTS client — **to read at M4**.
+  `vendor/tts-engine` and the speech gateway's TTS client — read at M4, above.
 
-The output sample rate is **not measured**; the Bridge resamples to 24 kHz mono either way (spec 18.8).
+The output sample rate of a real voice server is **not measured**; the Bridge resamples to 24 kHz mono either way
+(spec 18.8).
 
 ## 6. Vision — no single-photo endpoint (fallback needs approval)
 
@@ -107,7 +153,12 @@ Both routes are built (the user chose "try both", D-06). `VISION_PROVIDER` picks
 - Speech gateway: `GET http://127.0.0.1:53000/health` → `{status: "ok", app, model, device, cuda_available, gpu_name}`.
 - Messengers: `GET http://127.0.0.1:5215/health` → `{app, ok, brain, bots, light}` (`brain` = linked to brain).
 - Vision: `GET http://127.0.0.1:8014/api/health` → `{ok, model_loaded, running, feed_connected, ...}`.
-- Brain: no HTTP health route found; "up" = the Socket.IO connect succeeds.
+- Brain: `GET http://127.0.0.1:5202/api/evo/health` → `{app, component: "brain", status: "ok"}`
+  (`brain/webui.py:3651`; missed at M0). The Bridge does not use it: "brain up" = its Socket.IO link is connected
+  (or connects now), which is what a turn needs.
+- Voice server: `GET http://127.0.0.1:8002/ping` → `ok` (503 `loading` while the model loads).
+- **The Bridge's `/health` `openamika`** in live mode: `up` when the gateway's `/health` says `ok` AND the brain link
+  is up; else `down`. The voice server is not part of it: without it she still answers, in the system voice.
 
 ## 8. Persona, memory, models
 
@@ -125,7 +176,8 @@ Both routes are built (the user chose "try both", D-06). `VISION_PROVIDER` picks
 ## 9. Decision (M0-3)
 
 **Option A** for Talk (brain Socket.IO, the same documented contract as OpenAmika's own messengers) and STT
-(`/api/v1/asr`). TTS route chosen at M4 (section 5). **Vision has no API → fallback V1 or V2, pending the
+(`/api/v1/asr`). TTS (chosen at M4, section 5): the voice server's Socket.IO contract, as the speech gateway calls it;
+not `/api/tts_say`. **Vision has no API → fallback V1 or V2, pending the
 user's approval** (section 6). **Option D (fork OpenAmika) is not used.**
 
 **Bridge `.env` keys from M0** (replacing the spec's `OPENAMIKA_API_KEY`): `OPENAMIKA_BASE_URL`
@@ -150,3 +202,58 @@ tid = f"watch-{uuid.uuid4().hex[:12]}"
 sio.on("deep_done", lambda d: print(d["speech"]) if d.get("turn_id") == tid else None)
 sio.emit("message", {"text": "Hi Amika", "turn_id": tid, "context": "[Context: Time 3pm, on the Watch]", "channel": ""})
 ```
+
+## 11. What the Bridge does in live mode (M4) — tested against fakes only
+
+`OPENAMIKA_MODE=live`. Keys: `OPENAMIKA_BASE_URL` (gateway), `OPENAMIKA_BRAIN_URL`, `OPENAMIKA_TTS_URL` (her voice
+server, OpenAmika's `tts_url`), `OPENAMIKA_TTS_CHARACTER` (OpenAmika's `tts_character`, used when the voice adapter
+is off), `TALK_TIMEOUT_S`. Code: `amika-watch-bridge/bridge/openamika_live.py`, `bridge/emotion.py`, `bridge/audio.py`.
+
+**Brain link.** One Socket.IO client, kept open across turns (like `messengers/service.py` BrainLink). It connects
+when a call first needs it; after a drop the next call reconnects at once with a fresh client (python-socketio's own
+reconnection waits out a back-off, and never reconnects after a server-sent disconnect). If the link drops during a
+turn, the turn fails at once (503 "Amika is sleeping…") instead of waiting for the timeout.
+
+**One turn.**
+1. `message {text, turn_id: "watch-<12 hex>", context: <the context line>, channel: "", voice: true}`. One turn at a
+   time: a second `message` before the first is protected would make the brain drop the first (PROTOCOL 1.3).
+2. `surface_done.reply`, when not empty, is spoken in every mode (say, say+think, and a think-mode filler: OpenAmika
+   CONTRACT §4.6, `speech/api.py:3665-3684`). `deep_done.segments` (`[{text, tone}]`, already parsed and deduplicated
+   by the brain, `brain/webui.py:3188`) follow. Without `segments`, the Bridge parses `deep_done.raw` itself
+   (`[tag]"…"` and `[tag] text`, rules 1-2 of `po_contract.extract_deep`). `thought` and anything after 我心想 are
+   never used. 【SFX】 and control markers are removed.
+3. Her voice for each part starts as soon as the part arrives (the quick line is synthesized while the deep reply
+   is still being written).
+4. On `end`: `protect` (with ack, at most 5 s). Then the reply is built: `text`, `audio_base64` (all sentences
+   joined, 24 kHz mono 16-bit), `emotion` (the 69-key emotion of most of what she said) and `avatar_state`.
+5. `speech_done {turn_id}` just before the reply is handed back. OpenAmika archives a turn into long-term memory
+   only when it is protected, complete and speech_done (`brain/f_bridge.py:966-993`, `1040-1052`). The Bridge
+   cannot know when the Watch finished playing, so a reply the Watch failed to play is still archived.
+
+**When it goes wrong.** `error` → 503 "Amika is sleeping…" (nothing protected). No words at all → 200 "Amika didn't
+say anything - try again" with `fallback: true`. Slower than `TALK_TIMEOUT_S` → the app's 503 "Amika is thinking…";
+that turn was never protected, so the brain drops it at the next `message`. Her voice failing, or not ready by
+`TALK_TIMEOUT_S` minus 0.4 s → the text goes out without audio (`error: "tts_failed"`) and the Watch uses the
+system voice. Speech-to-text down or answering an error → 503; nothing heard → "I didn't catch that".
+
+**Emotion → avatar (spec 4.5),** by the emotion part of the key: neutral, mumbling, embarrassed → `talking`;
+smile, happy, very_happy, playful, laughing, relieved, caring, very_caring, shy, very_shy → `happy`; sad, very_sad,
+tearful, disappointed, tired, sleepy, worried → `sad`; angry, very_angry, frustrated, cold, jealous, protective,
+fear, anxious → `alert`; surprise → `surprised`. Table test: `tests/test_emotion.py`.
+
+**Timing.** `/talk` and `/audio` answer with `Server-Timing: stt;dur=…, brain;dur=…, tts;dur=…` (ms, numbers
+only); `tts` runs from her first voice request to the last audio, so it overlaps `brain`. The same numbers go to
+`bridge.log` (`stt_ms`, `brain_ms`, `tts_ms`).
+
+**Known gaps and risks — not measured:**
+- Real latency. With OpenAmika's roles on local Ollama models (rule: free models only), a say+think or think turn
+  may take longer than 10 s, and then the Watch gets "Amika is thinking…" instead of her reply.
+- The brain sends her speak-first turns (idle reflection) to the last client that connected or sent a message
+  (`_LAST_SID`, `brain/webui.py:3543-3547`, `3578`, `1928`). After a Watch turn that is the Bridge, which cannot
+  push to the Watch in v1: such a turn is not delivered anywhere (logged as `proactive_turn_dropped`) until the PC
+  stage sends a message again.
+- A Watch turn cancels a PC-stage turn that is not yet protected, and a PC message cancels a Watch turn in flight
+  (which then ends as "Amika is thinking…" at the timeout): one brain, one conversation.
+- Her word map (`config/word_replace.json`, e.g. how she pronounces his name) and her 【SFX】 sounds are not applied
+  to Watch audio.
+- Interrupting her (spec 18.2 Stop → `my_partial`) is not built.

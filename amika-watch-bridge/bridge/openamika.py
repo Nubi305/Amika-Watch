@@ -1,13 +1,15 @@
 """Client to OpenAmika (spec 25.6). Real endpoints are in docs/OPENAMIKA_API.md (M0).
 
-M1 ships the mock client and the parts that do not need OpenAmika running: the per-turn context line and the
-"brain is down" fallback. The live client (brain Socket.IO, STT, TTS) is M4.
+This module holds the protocol, the mock client and the parts that do not need OpenAmika running: the per-turn
+context line and the "brain is down" fallback. The live client (brain Socket.IO, STT, TTS) is
+`bridge/openamika_live.py` (M4); `OPENAMIKA_MODE` picks one (`make_openamika`).
 """
 from __future__ import annotations
 
 import base64
 from typing import Protocol
 
+from . import timing
 from .audio import tone_pcm16
 from .sanitize import UNTRUSTED_RULE, clean_untrusted, untrusted
 from .schemas import TalkContext, TalkResponse
@@ -76,10 +78,22 @@ class MockOpenAmika:
         return "mock"
 
     async def talk(self, text: str, context_line: str, session_id: str) -> TalkResponse:
-        heard = clean_untrusted(text, 80)
-        audio = base64.b64encode(tone_pcm16()).decode()
-        return TalkResponse(text=f"Hi, it's Amika (mock Bridge). I heard: {heard}", audio_base64=audio, avatar_state="talking")
+        with timing.measure("brain"):
+            reply = f"Hi, it's Amika (mock Bridge). I heard: {clean_untrusted(text, 80)}"
+        with timing.measure("tts"):
+            audio = base64.b64encode(tone_pcm16()).decode()
+        return TalkResponse(text=reply, audio_base64=audio, avatar_state="talking", emotion="casual_neutral")
 
     async def transcribe(self, pcm: bytearray) -> str:
-        seconds = len(pcm) / 48_000
-        return f"(mock transcript of {seconds:.1f} s of audio)" if seconds >= 0.3 else ""
+        with timing.measure("stt"):
+            seconds = len(pcm) / 48_000
+            return f"(mock transcript of {seconds:.1f} s of audio)" if seconds >= 0.3 else ""
+
+
+def make_openamika(settings, logger) -> OpenAmikaClient:
+    """`OPENAMIKA_MODE`: "mock" (canned replies) or "live" (the real OpenAmika on this PC)."""
+    if settings.openamika_mode == "live":
+        from .openamika_live import LiveOpenAmika
+
+        return LiveOpenAmika.from_settings(settings, logger)
+    return MockOpenAmika()

@@ -95,3 +95,8 @@ def test_request_fixtures_are_what_the_bridge_accepts(name):
     model, example = REQUESTS[name]
     assert model.model_validate(example).model_dump() == example
     check(name, example)
+
+
+def test_chat_history_fixture(client, auth):
+    client.post("/talk", json=REQUESTS["talk_request.json"][1], headers=auth)
+    check("chat_history.json", client.get("/chat/history?limit=50", headers=auth).json())
