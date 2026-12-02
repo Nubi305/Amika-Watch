@@ -162,10 +162,13 @@ class OllamaMind:
         self._think: Optional[bool] = None  # can this model think? asked once (then thinking is switched off)
         self.num_thread: Optional[int] = None  # None: Ollama's own choice (the measuring tool tries others)
 
-    def body(self, messages: list[dict], num_predict: int = ANSWER_TOKENS, json_format: bool = False) -> dict:
+    def body(self, messages: list[dict], num_predict: Optional[int] = None, json_format: bool = False) -> dict:
+        """`num_predict` None: a reply of hers, with the sampling her persona was tuned with (persona/sampling.json);
+        a number: another kind of call (the one-token warm-up, the fact finder), which keeps its own length."""
+        sampling = dict(getattr(self.persona, "sampling", None) or {}) if num_predict is None and not json_format else {}
         body = {"model": self.model, "messages": messages, "stream": True, "keep_alive": self.keep_alive,
-                "options": {"num_ctx": int(self.num_ctx), "num_predict": int(num_predict),
-                            "temperature": 0.0 if json_format else float(self.temperature)}}
+                "options": {"num_ctx": int(self.num_ctx), "num_predict": int(ANSWER_TOKENS if num_predict is None else num_predict),
+                            "temperature": 0.0 if json_format else float(self.temperature), **sampling}}
         if self.num_thread:
             body["options"]["num_thread"] = int(self.num_thread)
         if self._think is None:
@@ -183,17 +186,24 @@ class OllamaMind:
         """Ordered so that a model on a CPU reads as little as possible each turn: first what never changes (her
         character and format), then the conversation so far, and only then what is new: this moment's context and his
         message. Ollama keeps what it has already read while the beginning of the prompt stays the same."""
-        messages = [{"role": "system", "content": self.persona.stable_prompt()}]
+        messages = self._stable()
         for user, amika in history:
             messages += [{"role": "user", "content": user}, {"role": "assistant", "content": amika}]
         messages.append({"role": "user", "content": self.persona.now_block(self.clock(), context) + "\n\n" + text})
+        return messages
+
+    def _stable(self) -> list[dict]:
+        """What never changes: her character and format, then the persona's example exchanges (persona/examples.json)."""
+        messages = [{"role": "system", "content": self.persona.stable_prompt()}]
+        for he, she in getattr(self.persona, "examples", None) or []:
+            messages += [{"role": "user", "content": he}, {"role": "assistant", "content": she}]
         return messages
 
     def warm(self, stop: Optional[threading.Event] = None, stats: Optional[dict] = None) -> None:
         """Have the model read her character and format now (a chat that writes one token and is thrown away), so
         that his first message does not wait for it: on a CPU that read takes a minute or more. Ollama keeps what it
         read for as long as it keeps the model (`keep_alive`). Raises MindError."""
-        messages = [{"role": "system", "content": self.persona.stable_prompt()}, {"role": "user", "content": "..."}]
+        messages = self._stable() + [{"role": "user", "content": "..."}]
         for _ in self.ollama.chat(self.body(messages, num_predict=1), stop, stats):
             pass
 

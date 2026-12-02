@@ -114,7 +114,7 @@ def load_variant(name: str, work: Path) -> Variant:
 
     folder = work / f"persona-{name}"
     shutil.copytree(PERSONA_DIR, folder)
-    for extra in ("examples.json", "sampling.json"):  # a variant starts without the shipped ones unless it has its own
+    for extra in ("examples.json", "sampling.json", "now.md"):  # a variant has these only when it brings its own
         (folder / extra).unlink(missing_ok=True)
     options: dict = {}
     for file in source.iterdir():
@@ -140,9 +140,9 @@ def make_mind(ollama, model: str, persona, variant: Variant, num_ctx: int):
             self.record: dict = {}
 
         def body(self, messages: list[dict], num_predict: Optional[int] = None, json_format: bool = False) -> dict:
-            body = super().body(messages, **({} if num_predict is None else {"num_predict": num_predict}),
-                                json_format=json_format)
-            body["options"].update(variant.options)
+            body = super().body(messages, num_predict, json_format)
+            if num_predict is None and not json_format:
+                body["options"].update(variant.options)
             body["options"]["seed"] = self.seed
             return body
 

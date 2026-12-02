@@ -307,3 +307,19 @@ def test_the_baseline_variant_is_the_persona_before_tuning_and_a_variant_overrid
 def test_finish_scores_merged_parts():
     result = finish({"set": "tune"}, a_run())
     assert [c["id"] for c in result["conversations"]] == ["greet-t1", "mem-t3"] and len(result["worst"]) == 2
+
+
+@pytest.mark.parametrize("name", sorted(p.name for p in harness.VARIANTS_DIR.iterdir() if p.is_dir()))
+def test_every_variant_loads_as_her_persona_and_its_examples_keep_her_own_rules(name, tmp_path):
+    from datetime import datetime
+
+    from amika_brain.persona import Persona, parse_reply
+
+    variant = harness.load_variant(name, tmp_path)
+    persona = Persona(variant.folder, user_name="Sam", city="Portland")
+    assert "{" not in persona.stable_prompt() and "{" not in persona.now_block(datetime(2026, 11, 18, 19, 40), "")
+    assert persona.simple()["story"][0]["text"]  # the Bridge's Lite summary still finds who she is
+    assert set(variant.options) <= {"temperature", "top_p", "top_k", "min_p", "repeat_penalty", "repeat_last_n", "num_predict"}
+    for he, she in persona.examples:
+        spoken = " ".join(s.text for s in parse_reply(she))
+        assert rules.check(she, spoken, valid_tags=VALID_EMOTIONS) == [], (he, she)

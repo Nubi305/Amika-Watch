@@ -165,3 +165,26 @@ def test_tiers_follow_the_study():
     intel = tier_for(16, "x86_64")
     assert (intel.model, intel.num_ctx, intel.learn, intel.ear) == ("gemma3:4b", 4096, False, "base.en") and "CPU only" in intel.note
     assert all(t.learn and t.ear == "small.en" for t in TIERS)
+
+
+def test_her_personas_examples_and_sampling_go_into_her_replies_only(fake_ollama, tmp_path):
+    import shutil
+
+    from amika_brain.persona import PERSONA_DIR, Persona
+
+    folder = tmp_path / "persona"
+    shutil.copytree(PERSONA_DIR, folder)
+    (folder / "examples.json").write_text('[["I\'m home.", "[casual_happy]\\"Welcome back.\\""]]', encoding="utf-8")
+    (folder / "sampling.json").write_text('{"temperature": 0.6, "top_p": 0.9, "num_predict": 120}', encoding="utf-8")
+    mind = mind_for(fake_ollama)
+    mind.persona = Persona(folder)
+    mind.reply([("Hi.", '[casual_smile]"Hi."')], "How are you?", "", threading.Event())
+    body = fake_ollama.chats[-1]
+    assert [m["role"] for m in body["messages"]] == ["system", "user", "assistant", "user", "assistant", "user"]
+    assert body["messages"][1]["content"] == "I'm home." and body["messages"][3]["content"] == "Hi."  # examples, then history
+    assert (body["options"]["temperature"], body["options"]["top_p"], body["options"]["num_predict"]) == (0.6, 0.9, 120)
+    warm = mind.body(mind._stable() + [{"role": "user", "content": "..."}], num_predict=1)  # what warm() sends
+    assert warm["options"]["num_predict"] == 1 and "top_p" not in warm["options"]
+    assert [m["content"] for m in warm["messages"][:3]] == [m["content"] for m in body["messages"][:3]]  # the same beginning: read once
+    facts = mind.body([{"role": "user", "content": "x"}], num_predict=200, json_format=True)  # what facts() sends
+    assert facts["options"]["temperature"] == 0.0 and facts["options"]["num_predict"] == 200 and "top_p" not in facts["options"]
