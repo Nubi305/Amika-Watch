@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T18:25:23.350Z"
+updated: "2026-12-02T18:14:36.804Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 1,180 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 1,220 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Account hit its weekly usage limit at ~17:40 UTC Dec 2 (resets Dec 5 01:00 UTC): six sessions failed mid-work and three reviewers died. Lead alone merged heart (D-49 verified; B5 follow-up), design f248378 + pairing 22904fb (lead review; Pair audit on AuditRules), installer c8870e9 (lead review), lab 698eb8f. Lead at 419bea4 holds talkloop, alerts, redteam, listening, lab, heart, design, pairing, installer. Runner probe: macos-15 has only the 26.2 SDK (apps target 26.5), so the apple job stays on macos-26 (F-ci-01).
+- **Last step**: Weekly usage limit stops Opus sessions until Dec 5 01:00 UTC; Fable 5.2 works. Restarted all stopped work as -b branches on Fable (docs/briefs/CONTINUATIONS.md), started phone-wiring, onboarding, watch-screens, resilience, streaming, and a new end-to-end piece: a day with Amika (docs/briefs/dayinlife.md).
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -23,9 +23,9 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - (none)
 
 ## Next
-- [ ] T-009 Read the lead CI run on 419bea4 (first full Apple build of the merged pieces); if fully green, fast-forward main (D-019); main then builds the unsigned .ipa (ipa.yml)
-- [ ] T-007 After the usage reset (Dec 5 01:00 UTC): re-review story (3144dae) and lite (3133679) whose reviewers died; alive pushes 96c9aa5+26e582f; perf (skip clock + D-47), voice (3 blocking), context, alive-art, watch-interaction, crisis, studio, bridge-ops, ci-guards report; heart B5 follow-up; talkloop name-memory failure on the lead
-- [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
+- [ ] T-014 15 Fable sessions running (tag fable): perf-b, voice-b, alive-b, alive-art-b, context-b, crisis-b, bridge-ops-b, talkloop-b, heart-b, phone-wiring, onboarding, watch-screens, resilience, streaming, dayinlife; review workflow wddgmqjmj (Fable) on story, lite, watch-interaction, studio
+- [ ] T-009 Merge as reviews pass; perf-b before streaming's Watch side; read lead CI on 419bea4+ and fast-forward main when fully green
+- [ ] T-015 Old Opus sessions told to push local commits as-is and stop when they resume (Dec 5)
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -39,6 +39,8 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-010 Act on docs/SPEC_STATUS.md when the completeness-audit workflow finishes: route gaps to owners; lead owns M7 docs (README, PRIVACY, CHANGELOG, KNOWN_ISSUES)
 - [ ] T-011 Avatar: user saw v3 (lip-sync + body movement), wants a real full-body animated character: studio (PC GPU motion library), alive-art (See-through), alive runtime (uLipSync, rig) are on it; private preview scripts live in the lead's private scratch folder only (D-009)
 - [ ] T-012 Round 3 reviews running (workflow wsthn5cwa): alive 9bc6189, artpack b2d6101 (base 9bc6189), alive-art 55e45d9, installer f0e1001, lite, listening, lab, watch-interaction, pairing; then crisis and studio when they report
+- [ ] T-007 After the usage reset (Dec 5 01:00 UTC): re-review story (3144dae) and lite (3133679) whose reviewers died; alive pushes 96c9aa5+26e582f; perf (skip clock + D-47), voice (3 blocking), context, alive-art, watch-interaction, crisis, studio, bridge-ops, ci-guards report; heart B5 follow-up; talkloop name-memory failure on the lead
+- [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
 - (none)
