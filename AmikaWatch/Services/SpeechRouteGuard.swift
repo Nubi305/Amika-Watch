@@ -26,7 +26,7 @@ final class SpeechRouteGuard {
         guard observer == nil else { return }
         // Posted on a secondary thread (Apple: routeChangeNotification): read the values there, decide on the main actor.
         observer = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil,
-                                                          queue: nil) { note in
+                                                          queue: nil) { @Sendable note in
             let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
             let lost = raw.flatMap(AVAudioSession.RouteChangeReason.init(rawValue:)) == .oldDeviceUnavailable
             let previous = note.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription

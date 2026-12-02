@@ -101,7 +101,7 @@ Why: the spec audit (docs/SPEC_STATUS.md 2.19) listed deviations with no D-numbe
 ## D-020 Tailscale via tailscale serve, not tailscale cert
 Away-from-home access (D-34) uses tailscale serve --bg <port>: the Bridge has no TLS; serve terminates and renews HTTPS itself and sets X-Forwarded-For to the tailnet caller (tailscale ipn/ipnlocal/serve.go), which uvicorn trusts only from 127.0.0.1, so the LAN guard (100.64.0.0/10) judges the real caller. Opt-in: install.sh --tailscale / install.ps1 -Tailscale; never installs Tailscale. Rejected: tailscale cert (Bridge TLS code + manual 90-day renewal).
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 ## D-022 ipa.yml runs only by hand and on main
 Per the lead's CI rule (2026-12-02, macOS runners are the bottleneck): ipa.yml triggers are workflow_dispatch and push to main only, never claude/**; the gate job is gone. One branch run (e8c4be0) was already queued when the rule arrived and was left to finish as the only evidence before main.
@@ -110,5 +110,10 @@ Per the lead's CI rule (2026-12-02, macOS runners are the bottleneck): ipa.yml t
 
 ## D-023 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
 2026-12-02, branch claude/v15-voice-b. (1) AmikaWatch/Info.plist keeps mindfulness, drops alarm: SmartAlarmPlan.inThisBuild=false, the chain never arms, Settings say 'Not in this build'; WatchSessionTypeTests ties plist and flag. Rejected: keeping alarm (breaks heart's breathing session), listing both (Apple: one type; behaviour not measured). Needs the lead's D-number; user may reverse. (2) B1: ListeningMachine .ownVoice(until)/.ownVoiceEnded, tail 3 s, cap 60 s; Watch and iPhone captures drop audio while her voice plays. (3) B2: VoiceHourLedger + VoiceLab.unaccounted record every Companion/smart-alarm hour as spoken, late (>10 s) or missed when the app next runs. (4) B3: SmartAlarmPlan.disarmReason re-checked on mute, settings, foreground, session start and :00. (5) AudioDisruptionPolicy named in the brief does not exist on the lead; SpeechRouteChange stays the one policy.
+
+<!-- librarian {"since":"2026-12-02","evidence":[]} -->
+
+## D-024 Our Story grounding v3: a sentence restates count facts in their own order or quotes the user whole
+bridge/journal.py grounded(): a kept sentence is only (1) count facts restated: the fact's words in the fact's order from its first word, whole, or stopped at the fact's own 'and N ...', or without a last 'in 1 conversation'; allowed differences are singular/plural, number words, 'her' for Amika, 'no' for 0, and the added words a/an/the/today/also/too/your; clauses need and/but/punctuation between them; after a you-clause the next may drop 'you'; (2) the user's quotes whole, in quotation marks, after 'you said|mentioned|told amika' / 'idea' / '... ideas:'; before the introduction only restated facts, after the quote only a separator and a clause that itself starts with 'you'. Rejected: in-order subsequence with skips (lets 'You asked Amika 2 times' through); be-forms as free words (passive flips roles). Limits: joining true clauses with 'but' or by order can suggest a link; a true quote can mislead. Price: nearly every free retelling is dropped; on the r3 review's listed true sentences 9 of 25 are kept. Real Ollama: not measured.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->

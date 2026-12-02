@@ -9,8 +9,8 @@ import AmikaCore
 /// workout, cooldown); then one moment_request goes to the iPhone, which asks the Bridge's scheduler (the only
 /// proactive counter). With Health Context off a stress check-in is not asked at all: the Watch shows it itself,
 /// once a day (D-49). Only an allowed moment_push shows anything. No iPhone, no Bridge, no answer within 30 s:
-/// no moment, except a stress check-in, which then falls back to the Watch's own (D-54). Bedtime is not started here: the Bridge's scheduler sends it at quiet-hours start (an iPhone
-/// notification the Watch mirrors), and the Breathe button is always there.
+/// no moment, except a stress check-in, which then falls back to the Watch's own (D-54). Bedtime is the Watch's own
+/// nightly local notification at quiet-hours start (D-62, planBedtime), and the Breathe button is always there.
 @MainActor
 @Observable
 final class MomentsWatch {
@@ -82,7 +82,7 @@ final class MomentsWatch {
         guard MomentPolicy.localBlock(kind, conditions, ledger: ledger) == nil else { return }
         // D-49: with Health Context off a stress check-in stays on the Watch (once a day, MomentPolicy): nothing is sent.
         if MomentPolicy.watchOnly(kind, conditions.settings), let push = MomentPolicy.watchOnlyPush(kind, at: now) {
-            ledger.record(kind, at: now)
+            ledger.recordWatchOwn(kind, at: now)
             saveLedger()
             askIds.markShownByWatch(kind)  // an ask still out (Health Context was on then): its answer is not shown on top
             saveAskIds()
@@ -139,7 +139,7 @@ final class MomentsWatch {
         let conditions = MomentConditions(now: now, calendar: .current, settings: settings(), focus: false,
                                           workoutActive: health.exercising, lastWorkoutEnded: health.lastWorkoutEnded)
         guard let push = MomentPolicy.watchFallback(kind, conditions, ledger: ledger) else { return }
-        ledger.record(kind, at: now)
+        ledger.recordWatchOwn(kind, at: now)
         saveLedger()
         askIds.markShownByWatch(kind)  // the ask this stands in for: a late answer is not shown on top
         saveAskIds()
@@ -209,7 +209,34 @@ final class MomentsWatch {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: MomentNotifications.identifier(for: push.id), content: content, trigger: nil))
     }
 
-    /// amika://moment/bedtime (the wind-down notification, mirrored from the iPhone): her line and Breathe.
+    // MARK: - bedtime (D-62): the Watch's own nightly local notification
+
+    /// Plans (or removes) the bedtime wind-down: one repeating local notification at the start of quiet hours, with
+    /// the fixed text and the Breathe link. Called at launch and whenever settings arrive from the iPhone. Before the
+    /// user's settings are known, nothing is planned. wipe() removes it with the other amika-moment-* requests.
+    func planBedtime(settingsKnown: Bool) {
+        guard !uiTest, settingsKnown else { return }
+        let center = UNUserNotificationCenter.current()
+        guard let notice = BedtimeSchedule.notice(settings: settings(), device: .watch) else {
+            center.removePendingNotificationRequests(withIdentifiers: [BedtimeNotice.identifier])
+            return
+        }
+        let content = UNMutableNotificationContent()
+        content.title = notice.title
+        content.body = notice.body
+        content.sound = .default
+        content.threadIdentifier = "Amika"
+        content.interruptionLevel = .active
+        content.userInfo = notice.userInfo
+        var parts = DateComponents()
+        parts.hour = notice.hour
+        parts.minute = notice.minute
+        let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: true)
+        // The same identifier: a new request replaces the pending one (quiet hours moved).
+        center.add(UNNotificationRequest(identifier: BedtimeNotice.identifier, content: content, trigger: trigger))
+    }
+
+    /// amika://moment/bedtime (the wind-down notification, the Watch's own since D-62): her line and Breathe.
     func open(_ url: URL) {
         guard let kind = MomentLink.kind(for: url) else { return }
         if kind == .morning { return }  // Morning is its own screen on the home row

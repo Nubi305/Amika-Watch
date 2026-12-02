@@ -316,6 +316,11 @@ final class WatchLab {
         save()
     }
 
+    /// Alive Amika (D-27): the frame interval and CPU results of a run (Shared/AliveLabRunner.swift).
+    func recordAlive(_ list: [LabResult]) {
+        for result in list { record(result) }
+    }
+
     // MARK: - speech gate (snippets per hour with and without it, time per chunk)
 
     /// What the gate has counted since the last reset; nil when there is no listening engine (UI tests).
@@ -520,6 +525,8 @@ struct WatchLabCheckView: View {
             Text("Recorded by itself each hour Companion Mode or the smart alarm speaks (Settings > Amika at :00).").font(.caption2)
         case .batteryCompanion:
             batteryControls
+        case .aliveFrameWatch, .aliveCPUWatch:
+            AliveLabRunner(device: .watch, size: 90) { lab.recordAlive($0) }
         case .snippetsPerHourUngated, .snippetsPerHourGated, .speechGateChunkMs, .speechGateCpuMs:
             if let stats = lab.gateStats {
                 Text("\(Int(stats.listeningSeconds / 60)) min listening · \(stats.snippetsPassed) of \(stats.snippetsHeard) snippets kept · \(stats.chunkWallMs.count) chunks timed")

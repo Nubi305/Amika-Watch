@@ -1,6 +1,7 @@
 """Amika Watch Bridge entry point.
 
-    uvicorn main:app --host 0.0.0.0 --port 8000     (spec 6.2)
+    uvicorn main:app --host 0.0.0.0 --port 8000 --no-access-log   (spec 6.2; uvicorn's own access log would print
+                                                                  request paths, e.g. art file names)
     python main.py                                  (same, plus a clear message when the port is taken, spec 17.3)
     python main.py --pair                           (also prints the pairing QR code in this terminal)
 
