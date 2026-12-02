@@ -21,6 +21,26 @@ final class DesignUITests: XCTestCase {
         add(shot)
     }
 
+    /// Our text really scales with Dynamic Type (spec 16.9): the Camera empty line is taller at the largest
+    /// accessibility size than at the default size.
+    func testTextGrowsAtLargestAccessibilitySize() {
+        func height(_ extra: [String]) -> CGFloat {
+            let app = XCUIApplication()
+            app.launchArguments = extra
+            app.launch()
+            app.tabBars.buttons["Camera"].tap()
+            let text = app.staticTexts["Amika hasn't looked yet - Tap Look Now"]
+            XCTAssertTrue(text.waitForExistence(timeout: 10))
+            let h = text.frame.height
+            app.terminate()
+            return h
+        }
+        let normal = height([])
+        let large = height(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        print("AUDIT-DT-SCALE default=\(normal) accessibilityXXXL=\(large)")
+        XCTAssertGreaterThan(large, normal * 1.5)
+    }
+
     func testEveryScreenInLightAndDark() {
         for scheme in ["light", "dark"] {
             let app = launch(scheme: scheme)
