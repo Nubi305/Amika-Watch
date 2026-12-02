@@ -17,6 +17,7 @@
 !MANIFEST.md
 !seethrough.py
 !test_seethrough.py
+!test_groups.py
 !requirements-seethrough.txt
 # Belt and braces: never these, even if a rule above is changed.
 private/

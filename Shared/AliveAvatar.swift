@@ -78,14 +78,36 @@ final class VoiceMouth {
     }
 }
 
+/// Cues other code gives her face, one line each. `AliveCue.nod()`: she has heard you (call it on the main actor when
+/// your words are in); every face on screen nods once. A face that is a calm still (Reduce Motion, Always On, Low
+/// Power, asleep) does not, and a cue older than a second is not acted on later.
+@MainActor
+enum AliveCue {
+    private(set) static var nodSerial = 0
+    private(set) static var nodDate = Date.distantPast
+
+    static func nod(at date: Date = Date()) {
+        nodSerial += 1
+        nodDate = date
+    }
+}
+
 /// Holds one face's director across frames (a TimelineView body is re-evaluated, the director must persist).
 @MainActor
 final class AliveDirectorBox {
     var director = AliveDirector(start: Date().timeIntervalSinceReferenceDate)
     /// Set by the Lab while it measures; every drawn frame is recorded.
     var onFrame: (@MainActor (TimeInterval) -> Void)?
+    /// The last AliveCue.nod this face has acted on (a new face does not nod for an old cue).
+    private var nodSeen = AliveCue.nodSerial
 
     func frame(at date: Date, state: PetState, conditions: AliveConditions) -> AliveFrame {
+        if nodSeen != AliveCue.nodSerial {
+            nodSeen = AliveCue.nodSerial
+            if date.timeIntervalSince(AliveCue.nodDate) < 1 {
+                director.nod(at: AliveCue.nodDate.timeIntervalSinceReferenceDate)
+            }
+        }
         // Her voice moves her mouth whenever it plays (the iPhone answers Always Listening without a talking state).
         let speech = state == .talking || VoiceMouth.shared.speaking ? VoiceMouth.shared.shape(at: date) : nil
         var frame = director.frame(at: date.timeIntervalSinceReferenceDate, state: state, speech: speech, conditions: conditions)

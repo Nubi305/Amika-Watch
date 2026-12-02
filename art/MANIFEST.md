@@ -66,6 +66,7 @@ Lip-sync uses mouth states `a i u e o` and `closed`; a blink is `open -> half ->
 | `emotions` | object | avatar state -> `{layer: state}` |
 | `sequences` | object, optional | name -> `{fps, loop, frames: [patch + optional head]}` |
 | `sequences.<n>.frames[i].head` | `{yaw, pitch, roll}`, optional | numbers in [-1, 1] |
+| `groups`, `head` | optional | the picture in pieces, so her head moves on her shoulders: see "Groups" below |
 | `bytes_total` | int | all files of the target together |
 | `budget_bytes` | int or null | 200000 for Watch targets (spec 4.5: under 200 KB, read as decimal), null for the iPhone |
 | `credits` | [string] | attributions to show (THA3's CC BY 4.0 for `pose`) |
@@ -83,6 +84,88 @@ as `amika_alive_<target>_<file stem>` images plus a data asset `amika_alive_<tar
 brow names `worried` -> `sad`, `focused` -> `raised`.
 
 Keys are snake_case. Unknown keys are ignored by readers, so fields can be added without a new schema.
+
+## Groups (optional): her head moves on her shoulders
+
+Added 2026-12-02 (branch `claude/v15-motion`), additive: a manifest without `groups` is drawn as above, and a
+grouped folder still holds `base` and patches an older runtime draws as before (flat, turning the whole picture).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `groups` | list, bottom to top | the picture in pieces: `body`, then optional `back_hair`, `head`, optional `front_hair` (this order, each at most once; `body` and `head` required) |
+| `groups[i]` | `{name, file, x, y, width, height, follow}` | an RGBA image drawn with its top-left at (`x`, `y`), canvas px. `body` is the whole canvas: the head cut out and what was behind it filled in. The others may reach up to 10 % of the canvas side beyond it (negative `x`/`y`): what the canvas cropped, such as the top of her hair, comes into view when her head moves. |
+| `groups[i].follow` | number in [0, 2] | the share of the head's movement this group takes: `body` 0, `back_hair` 0.7, `head` 1, `front_hair` 1.15 |
+| `head.pivot` | `{x, y}`, canvas px | the neck: the head turns about it (required with `groups`) |
+| `head.jaw` | `{cx, cy, rx, ry, drop}`, canvas px, optional | the chin: an ellipse centred on it whose top is just under the mouth; at a wide-open mouth the head's pixels inside it are drawn `drop` px lower (full at the centre, fading to nothing at the ellipse's edge) |
+
+How the runtime draws a grouped frame:
+
+1. Each group in order, in place. The head's movement is a turn of `roll` degrees (clockwise) about `head.pivot`
+   and then a shift of (`x`, `y`); a group with `follow` f turns by f x roll and shifts by f x (x, y). The body
+   does not take the head's movement; it breathes (a scale about `pivot`), and the neck's rise is added to every
+   other group's shift.
+2. Right after `head`: the selected state of each layer (eyes, brows, mouth, blush), with the head's own
+   movement, so a patch stays on the head at every pose. Patches of a grouped folder are cut against the head
+   layer: they lie wholly on its opaque part, and where front hair covers them they are transparent.
+3. The result is clipped to the canvas.
+
+Drawn in place with no movement, the groups give `base` back to within 2 levels of 255 (the tool measures it:
+`rest_error`). `base` plus patches stays a valid still.
+
+Making them (CPU only, numpy and Pillow): `art/alive.py export(..., groups=GroupMasks(...))`, or on a set that is
+already exported:
+
+```
+python art/alive.py group <set folder>... --face x,y,w,h --portrait <portrait RGBA>
+       [--head-mask <image>] [--front-hair-mask <image>] [--back-hair-mask <image>] [--pivot x,y] [--quantize-watch]
+```
+
+`<set folder>` holds `<target>/manifest.json` (what `layers.py` or `pose.py` wrote); it is changed in place.
+`--face`, `--pivot` and every mask are in the px of the portrait the set was made from, and each mask is an image
+of the portrait's size: white (or, if it has transparency, opaque) is the layer. With no `--head-mask` the head is
+everything drawn above the neck line under the face box; hair hanging below that line then stays with the
+shoulders. With no `--portrait` the head layers end at the canvas, and a head whose hair touches the canvas edge
+shows that edge as a straight cut when it moves (the command says so). It prints, per target, `rest_error`,
+`dropped_patch_pixels` (patch pixels that lay off the head and were dropped; none is the aim), the margin and the
+bytes before and after, and exits 1 if a target is more than 2 levels off its base.
+
+What it costs: a grouped folder holds `base` and also `body` and `head`, about twice the bytes of the flat
+folder (on the synthetic test set: 86 KB to 186 KB at `watch-40`; not measured on real art). `bytes_total`
+counts them all and `validate` still checks it against `budget_bytes`.
+
+```json
+{
+  "schema": "amika-alive/1",
+  "target": "watch-41",
+  "method": "layers",
+  "canvas": {"width": 260, "height": 260},
+  "base": "base.png",
+  "pivot": {"x": 0.5, "y": 0.92},
+  "regions": {"face": {"x": 69, "y": 37, "width": 122, "height": 122}},
+  "groups": [
+    {"name": "body", "file": "body.png", "x": 0, "y": 0, "width": 260, "height": 260, "follow": 0.0},
+    {"name": "back_hair", "file": "back_hair.png", "x": 30, "y": 60, "width": 200, "height": 150, "follow": 0.7},
+    {"name": "head", "file": "head.png", "x": 22, "y": -26, "width": 216, "height": 196, "follow": 1.0},
+    {"name": "front_hair", "file": "front_hair.png", "x": 60, "y": 20, "width": 140, "height": 60, "follow": 1.15}
+  ],
+  "head": {
+    "pivot": {"x": 130.0, "y": 162.7},
+    "jaw": {"cx": 130.0, "cy": 154.1, "rx": 36.6, "ry": 31.9, "drop": 2.7}
+  },
+  "layers": {
+    "eyes": {"default": "open", "states": {
+      "open": {"file": null},
+      "closed": {"file": "eyes_closed.png", "x": 86, "y": 96, "width": 88, "height": 30}}},
+    "mouth": {"default": "closed", "states": {
+      "closed": {"file": null},
+      "a": {"file": "mouth_a.png", "x": 116, "y": 108, "width": 28, "height": 18}}}
+  },
+  "emotions": {"idle": {"eyes": "open", "mouth": "closed"}, "talking": {"eyes": "open", "mouth": "a"}},
+  "bytes_total": 121000,
+  "budget_bytes": 200000,
+  "credits": []
+}
+```
 
 ## Example
 
