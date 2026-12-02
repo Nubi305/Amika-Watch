@@ -30,8 +30,8 @@ struct MorningView: View {
                 }
                 .buttonStyle(AmikaPrimaryButtonStyle())
                 .accessibilityIdentifier("morningBreathe")
-                // Until the Watch has a Delete All (which must call MomentsWatch.wipe() too): when moments were shown
-                // and the health note's "seen" flag, cleared here.
+                // The moments alone (the Watch's Delete All, WatchViewModel.wipeThisWatch, clears them with everything
+                // else): when moments were shown, asks still out and the health note's "seen" flag.
                 Button("Forget moments", role: .destructive) { confirmingForget = true }
                     .frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap)
                     .accessibilityIdentifier("forgetMoments")
