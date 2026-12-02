@@ -249,6 +249,7 @@ final class WatchViewModel {
             digestUpdatedAt = Date()
             saveCache()
             if push.needsReplyCount > hadNeeds { Haptics.play(.alert, enabled: settings.haptics) }
+            publishPet()
         case .settings(let sync):
             settings = sync.settings
             UserDefaults.standard.set(message.dictionary(), forKey: Keys.settings)
@@ -287,4 +288,14 @@ final class WatchViewModel {
     }
 
     private var now: TimeInterval { Date().timeIntervalSince1970 }
+
+    // MARK: - Amika Pet (pet piece; logic in Pet/WatchPet.swift)
+
+    /// Helper jobs and pending approvals, set by the jobs/approvals piece once it lands.
+    var petJobs = PetJobs()
+    var petApprovals = 0
+    var petOutcome: PetOutcome?
+    var petClock = Date()
+    @ObservationIgnored var petPreviousTalk: PetTalkPhase = .none
+    @ObservationIgnored var petReloadGate = PetReloadGate()
 }

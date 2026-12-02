@@ -28,7 +28,8 @@ struct HomeView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 24).fill(pink.opacity(0.15))
                 VStack {
-                    Image(systemName: "person.crop.circle.fill").font(.system(size: 120)).foregroundStyle(pink)
+                    AmikaFace(state: model.petState, size: 220)
+                        .onChange(of: model.petState, initial: true) { model.publishPet() }
                     Text("Live2D Amika arrives in M4").font(.footnote).foregroundStyle(.secondary)
                 }
             }

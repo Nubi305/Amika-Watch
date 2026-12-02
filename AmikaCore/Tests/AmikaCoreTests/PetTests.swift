@@ -36,6 +36,15 @@ struct PetStateTests {
         #expect(PetState.outcomeWindow == 10)
     }
 
+    @Test func turnOutcomes() {
+        #expect(PetOutcome.after(previous: .talking, now: .idle, at: now) == PetOutcome(success: true, at: now))
+        #expect(PetOutcome.after(previous: .thinking, now: .failed(.tooSlow), at: now) == PetOutcome(success: false, at: now))
+        #expect(PetOutcome.after(previous: .talking, now: .replayOffered(text: "x"), at: now) == PetOutcome(success: false, at: now))
+        #expect(PetOutcome.after(previous: .listening, now: .idle, at: now) == nil)  // the user stopped: no outcome
+        #expect(PetOutcome.after(previous: .none, now: .failed(.micDenied), at: now) == nil)  // already shown once
+        #expect(PetOutcome.after(previous: .talking, now: .speaking(text: "", fallback: false), at: now) == nil)
+    }
+
     @Test func talkStateMapsOntoPhases() {
         #expect(PetTalkPhase(TalkState.listening(startedAt: 0)) == .listening)
         #expect(PetTalkPhase(TalkState.thinking(since: 0, slow: true)) == .thinking)

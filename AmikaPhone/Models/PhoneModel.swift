@@ -1,4 +1,5 @@
 // NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Verify with xcodebuild on a Mac.
+import ActivityKit
 import AVFoundation
 import Foundation
 import Observation
@@ -79,6 +80,7 @@ final class PhoneModel {
                 digest = fresh
                 digestETag = etag
                 digestError = nil
+                publishPet()
                 connectivity.pushDigest(DigestPush(id: UUID().uuidString, digest: fresh, timestamp: Date().timeIntervalSince1970))
             case .notModified:
                 break
@@ -150,6 +152,7 @@ final class PhoneModel {
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
                                 at: Date().timeIntervalSince1970)
             assemblers[chunk.id] = entry
+            if petTalk != .listening { petTalkChanged(.listening) }
             checkAssemblers()
         case .textRequest(let request):
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date()))
@@ -212,6 +215,7 @@ final class PhoneModel {
     }
 
     private func answerAudio(id: String, sessionId: String, pcm: Data) async {
+        petTalkChanged(.thinking)
         do {
             let response = try await client().audio(AudioRequest(sessionId: sessionId, pcm: pcm, context: context()))
             if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
@@ -234,6 +238,7 @@ final class PhoneModel {
     /// Her reply to the Watch as talk_reply messages: the text with the first audio chunk, then the rest (spec 22.2, 22.3).
     private func relay(_ reply: TalkResponse, id: String, sessionId: String) {
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date()))
+        petTalkChanged(.talking, success: reply.error.isEmpty, speakingFor: Double(reply.audio?.count ?? 0) / 48_000)
         let chunks = AudioChunker.split(reply.audio ?? Data())
         let total = chunks.count
         let now = Date().timeIntervalSince1970
@@ -251,4 +256,17 @@ final class PhoneModel {
                                                         timestamp: now)))
         }
     }
+
+    // MARK: - Amika Pet (pet piece; logic in Pet/PhonePet.swift)
+
+    /// Helper jobs and pending approvals, set by the jobs/approvals piece once it lands.
+    var petJobs = PetJobs()
+    var petApprovals = 0
+    var petTalk: PetTalkPhase = .none
+    var petOutcome: PetOutcome?
+    var petClock = Date()
+    @ObservationIgnored var petTurn = UUID()
+    @ObservationIgnored var petReloadGate = PetReloadGate()
+    @ObservationIgnored var petActivity: Activity<AmikaPetAttributes>?
+    @ObservationIgnored var petActivityContent: PetActivityContent?
 }

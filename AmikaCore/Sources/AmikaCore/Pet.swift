@@ -113,6 +113,15 @@ public struct PetOutcome: Codable, Sendable, Equatable {
         self.at = at
     }
 
+    /// How a Talk turn ended, from the phase before and the state now: a reply that was spoken is happy, a failure
+    /// is sad, a turn the user stopped (or one still going) is no outcome.
+    public static func after(previous: PetTalkPhase, now talk: TalkState, at date: Date) -> PetOutcome? {
+        if case .failed = talk { return previous == .none ? nil : PetOutcome(success: false, at: date) }
+        guard previous == .talking, PetTalkPhase(talk) == .none else { return nil }
+        if case .replayOffered = talk { return PetOutcome(success: false, at: date) }
+        return PetOutcome(success: true, at: date)
+    }
+
     /// Inside [at, at + 10 s). A clock that went backwards (at in the future) does not count as fresh.
     public func isFresh(at now: Date) -> Bool {
         let age = now.timeIntervalSince(at)

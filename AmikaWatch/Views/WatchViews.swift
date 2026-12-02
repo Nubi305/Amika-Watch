@@ -52,7 +52,10 @@ struct AmikaHomeView: View {
                     if let banner = model.banner {
                         Text(banner).font(.footnote).foregroundStyle(.yellow).multilineTextAlignment(.center)
                     }
-                    NavigationLink { TalkView(model: model) } label: { AvatarView(state: model.talk.state.avatar) }
+                    NavigationLink { TalkView(model: model) } label: {
+                        AmikaFace(state: model.petState, size: 110)
+                            .onChange(of: model.petState, initial: true) { model.publishPet() }
+                    }
                         .buttonStyle(.plain)
                     Text(model.lastAmikaText).font(.system(size: 14, design: .rounded)).lineLimit(2)
                     NavigationLink { TalkView(model: model) } label: {
@@ -88,7 +91,8 @@ struct TalkView: View {
                     Text(line).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            AvatarView(state: model.talk.state.avatar, size: 60)
+            AmikaFace(state: model.petState, size: 60)
+                .onChange(of: model.petState) { model.publishPet() }
             Text(model.talk.state.label).font(.headline).multilineTextAlignment(.center)
                 .accessibilityIdentifier("talkStateLabel")
             Button { model.tapTalk() } label: {
