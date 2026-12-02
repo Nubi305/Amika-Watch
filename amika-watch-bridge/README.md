@@ -80,6 +80,12 @@ All need `X-API-Key`. Field names are snake_case (spec 25.4 style, docs/DECISION
 - **Your backups** (`BACKUP_DIR`, below) hold copies of bridge.db and `.env`.
 - **bridge.log** holds no message text, but does hold times, thread ids and session ids. It rotates at 10 MB.
 - In mock mode there is no OpenAmika memory to wipe (`openamika_memory: "skipped_mock"`).
+- **Old disk blocks.** Delete All (and the daily purge) deletes the rows, vacuums bridge.db and truncates its
+  write-ahead log (`bridge.db-wal`) to 0 bytes, so neither file still holds the deleted text (checked in the tests by
+  reading both files' raw bytes). If another program has bridge.db open at that moment (a backup running), the log
+  cannot be truncated yet: bridge.log says `wal_busy` and the next purge (03:00) does it; run Delete All again after
+  the backup to have it at once. Whether the disk or SSD still keeps the old blocks, and copies the OS made (File
+  History, Time Machine, shadow copies), is up to the system: **not measured**.
 
 The OpenAmika wipe is the request OpenAmika's own launcher sends (`launch.py --wipe-memory`): `POST /api/build_f/wipe`
 on the speech gateway with the gateway's own `Origin`, `X-Build-F-Action: wipe-memory` and
@@ -90,7 +96,8 @@ against fakes only: **not measured** against a real OpenAmika.
 
 The purge runs when the Bridge starts and then every day at 03:00 in `TIMEZONE` (computed in UTC, so DST nights are
 right). If the PC was asleep at 3am, it runs when the PC wakes. Each feature registers its tables with a purge rule
-(feedback: 30 days; health context: dropped once stale) and a wipe; the purge vacuums bridge.db and logs counts per
+(feedback: 30 days; health context: dropped once stale) and a wipe; the purge vacuums bridge.db, truncates its
+write-ahead log (`bridge.db-wal`, where deleted rows would otherwise stay until a checkpoint) and logs counts per
 store, never content. A store whose hook fails is logged and the others still run.
 
 On Mac/Linux the Bridge makes bridge.db readable by its owner only (600) at start, and warns in the log if `.env` can be
@@ -117,7 +124,9 @@ the table. Folders are owner-only (700/600 on Mac/Linux, `icacls` on Windows). T
 memory (`memory_f`, `brain/memories`); stop OpenAmika first. The Bridge warns in its log (event `backup_reminder`)
 and `/debug` shows `backup_age_days` when the newest backup is older than 7 days.
 
-Restore: stop the Bridge, copy `.env` and `bridge.db` from a backup folder back into `amika-watch-bridge/`, start it.
+Restore: stop the Bridge, delete `bridge.db-wal` and `bridge.db-shm` next to `bridge.db` if they are there (after a
+crash they can hold an old write-ahead log, which SQLite would replay onto the restored file), copy `.env` and
+`bridge.db` from a backup folder back into `amika-watch-bridge/`, start it.
 
 `backup.sh` is tested here in a temp folder; `backup.bat` is not run here (no Windows): **not measured**.
 
@@ -177,8 +186,12 @@ If the iPhone cannot reach the Bridge:
    allow `python3`.
 4. From the iPhone, open `http://<PC-IP>:8000/health` in Safari. If that fails: same Wi-Fi (some routers separate the
    2.4 and 5 GHz bands), no VPN on the phone, router "client isolation" off.
-5. Never port-forward the Bridge on your router; away from home, use Tailscale. The Bridge refuses requests from
-   public IP addresses (`BRIDGE_LAN_ONLY=on`); LAN, loopback and Tailscale addresses are allowed.
+5. Never port-forward the Bridge on your router; away from home, use Tailscale. The Bridge refuses requests and
+   socket connections from public IP addresses (`BRIDGE_LAN_ONLY=on`); LAN, loopback and Tailscale addresses are
+   allowed. "Not public" follows Python's `is_private`, which also lets through the documentation and benchmark
+   ranges (e.g. 203.0.113.0/24, 198.18.0.0/15) and, with IPv6, unique-local and NAT64-local addresses; none of them
+   is routed on the internet. 2001::/23 (Teredo, AMT: internet hosts tunnelled over IPv6) is refused even though
+   Python counts it as private. The guard is a second line: it cannot replace a router that does not forward the port.
 
 ## Rotating the API key (spec 20.1 threat 5)
 
@@ -191,6 +204,9 @@ The Bridge re-reads the keys in `.env` every 3 seconds; no restart is needed.
   iPhone; the log says `api_key_next_used` when the phone first uses it. Then move it to `BRIDGE_API_KEY`, empty
   `BRIDGE_API_KEY_NEXT` and save: the old key stops working.
 
-A key that is too short or still the placeholder is not applied (the old keys stay; the log says why). If
+A key that is too short or still the placeholder is not applied (the old keys stay; the log says why). Save `.env` in
+one go (most editors write a temporary file and rename it): if a read catches the file half-written and the cut key
+is still 32 characters or more, that cut key applies until the next read 3 seconds later, and the phone gets 401s
+meanwhile. If
 `BRIDGE_API_KEY` is set in the system environment instead of `.env`, the file is not watched: change it there and
 restart. The Watch never holds the key (spec 2.7), so a lost Watch needs no key change.

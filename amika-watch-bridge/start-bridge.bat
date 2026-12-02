@@ -11,11 +11,12 @@ setlocal EnableExtensions
 cd /d "%~dp0"
 title Amika Bridge
 set "PY=.venv\Scripts\python.exe"
-if not exist "%PY%" (
-    echo No .venv in %CD%. Set it up first: see README.md, "Run".
-    pause
-    exit /b 1
-)
+rem No path is echoed inside a ( ... ) block: a ")" in it (C:\Program Files (x86)\...) would end the block early.
+if exist "%PY%" goto venv_ok
+echo No .venv in "%CD%". Set it up first: see README.md, "Run".
+pause
+exit /b 1
+:venv_ok
 set /a TRIES=0
 
 :run

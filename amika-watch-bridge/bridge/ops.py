@@ -3,8 +3,8 @@
 - GET /debug (authed): what the iPhone's Debug screen and bug report show. Times, counts, statuses and error kinds
   only, gathered by watching the Bridge's own log records (ActivityTracker): no message text, no photo, no audio, no
   health value, no key, no IP.
-- LAN only (threat 1, BRIDGE_LAN_ONLY=on by default): a request from a public IP address is refused with 403 before
-  the key is even checked. Loopback, private LAN ranges, link-local and Tailscale (100.64.0.0/10, fd7a:115c:a1e0::/48)
+- LAN only (threat 1, BRIDGE_LAN_ONLY=on by default): a request or socket from a public IP address is refused (403,
+  or close code 1008 for a websocket) before the key is even checked. Loopback, private LAN ranges, link-local and Tailscale (100.64.0.0/10, fd7a:115c:a1e0::/48)
   are allowed. The Bridge must never be port-forwarded to the internet (spec 17.5).
 - File permissions (threat 6), on Mac/Linux: bridge.db is set to owner-only (600) at start; a .env that other users
   can read gets a warning in the log (it is the user's file, so it is not changed). On Windows: README (icacls).
@@ -23,8 +23,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.websockets import WebSocketClose
 
 from . import __version__
 from .config import ENV_PATH
@@ -35,6 +37,9 @@ from .logging_setup import hash_ip, log_event
 from .schemas import DebugResponse
 
 TAILSCALE_V4 = ipaddress.ip_network("100.64.0.0/10")  # CGNAT range Tailscale hands out
+# IETF protocol assignments. Python's is_private counts all of it as private, but it holds Teredo (2001::/32) and AMT
+# (2001:3::/32), which carry internet hosts over IPv6, and no LAN address at all.
+IETF_PROTOCOL_V6 = ipaddress.ip_network("2001::/23")
 BENIGN_ERROR_KINDS = frozenset({"too_dark", "stt_empty"})  # answers, not failures
 DAY = timedelta(hours=24)
 MAX_TRACKED = 10_000
@@ -53,7 +58,36 @@ def is_local_address(host: str | None) -> bool:
         ip = ip.ipv4_mapped
     if isinstance(ip, ipaddress.IPv4Address) and ip in TAILSCALE_V4:
         return True
+    if isinstance(ip, ipaddress.IPv6Address) and ip in IETF_PROTOCOL_V6:
+        return False
     return ip.is_private or ip.is_loopback or ip.is_link_local
+
+
+class LanOnlyMiddleware:
+    """Threat 1: refuses a client from a public address before anything else runs (so before the key check, and it
+    never counts toward an IP block). Plain ASGI, so it covers HTTP and WebSocket scopes alike: an
+    `@app.middleware("http")` never sees a websocket, and socket routes (M4) must not slip past it."""
+
+    def __init__(self, app: ASGIApp, logger: logging.Logger):
+        self.app = app
+        self.logger = logger
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] not in ("http", "websocket"):
+            await self.app(scope, receive, send)
+            return
+        client = scope.get("client")
+        host = client[0] if client else None
+        if is_local_address(host):
+            await self.app(scope, receive, send)
+            return
+        log_event(self.logger, "refused a client from a public address (the Bridge is LAN/Tailscale only)",
+                  logging.WARNING, event="lan_only_refused", ip_hash=hash_ip(host), path=scope.get("path", ""),
+                  error_kind="public_ip")
+        if scope["type"] == "http":
+            await JSONResponse({"error": "forbidden"}, status_code=403)(scope, receive, send)
+        else:  # closed before accept: the ASGI spec has the server answer the upgrade with HTTP 403 (not measured here)
+            await WebSocketClose(code=1008)(scope, receive, send)
 
 
 def _utc(at: datetime) -> datetime:
@@ -127,15 +161,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     check_permissions(ctx, ctx.state.get("env_path", ENV_PATH))
 
     if settings.lan_only:
-        @app.middleware("http")
-        async def lan_only(request: Request, call_next):
-            host = request.client.host if request.client else None
-            if not is_local_address(host):
-                log_event(ctx.logger, "refused a client from a public address (the Bridge is LAN/Tailscale only)",
-                          logging.WARNING, event="lan_only_refused", ip_hash=hash_ip(host), path=request.url.path,
-                          error_kind="public_ip")
-                return JSONResponse({"error": "forbidden"}, status_code=403)
-            return await call_next(request)
+        app.add_middleware(LanOnlyMiddleware, logger=ctx.logger)
 
     @app.get("/debug", response_model=DebugResponse, dependencies=ctx.authed)
     async def debug() -> DebugResponse:

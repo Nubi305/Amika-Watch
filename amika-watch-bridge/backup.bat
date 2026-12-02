@@ -29,10 +29,12 @@ if "%DB%"=="" if exist "%ENV_FILE%" for /f "usebackq eol=# tokens=1,* delims==" 
 if "%DB%"=="" set "DB=%HERE%bridge.db"
 if not defined KEEP set "KEEP=8"
 
-if not exist "%ENV_FILE%" if not exist "%DB%" (
-    echo Nothing to back up: no .env and no bridge.db in %HERE%
-    exit /b 1
-)
+rem No path is echoed inside a ( ... ) block: a ")" in it (C:\Program Files (x86)\...) would end the block early.
+if exist "%ENV_FILE%" goto have_input
+if exist "%DB%" goto have_input
+echo Nothing to back up: no .env and no bridge.db in "%HERE%" 1>&2
+exit /b 1
+:have_input
 
 set "PY=%HERE%.venv\Scripts\python.exe"
 if not exist "%PY%" set "PY=python"

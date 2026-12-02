@@ -45,6 +45,26 @@ struct BridgeOpsContractTests {
         #expect(app.quietHours.start == ClockTime(hour: 23, minute: 0) && app.voiceSpeed == .normal)
     }
 
+    @Test func anOlderBridgeMissingNewerKeysStillDecodes() throws {
+        // A newer iPhone may know a key that an older Bridge does not send: the missing key takes the app's default.
+        let full = try #require(try JSONSerialization.jsonObject(with: try fixture("settings_response.json")) as? [String: Any])
+        var older = full
+        older.removeValue(forKey: "quiet_start")
+        older.removeValue(forKey: "voice_during_workout")
+        let data = try JSONSerialization.data(withJSONObject: older)
+        let response = try JSONDecoder().decode(SettingsResponse.self, from: data)
+        let defaults = AmikaSettings().bridgeSettings
+        #expect(response.settings.quietStart == defaults.quietStart && response.settings.quietStart != "22:30")
+        #expect(response.settings.voiceDuringWorkout == defaults.voiceDuringWorkout)
+        #expect(response.settings.healthContextEnabled && response.settings.quietEnd == "06:45")  // the rest as sent
+        #expect(try JSONDecoder().decode(BridgeSettings.self, from: Data("{}".utf8)) == defaults)
+        // A key that is there with the wrong type is still an error, not a silent default.
+        var wrong = full
+        wrong["voice_enabled"] = "yes"
+        let wrongData = try JSONSerialization.data(withJSONObject: wrong)
+        #expect(throws: DecodingError.self) { _ = try JSONDecoder().decode(BridgeSettings.self, from: wrongData) }
+    }
+
     @Test func healthContextRoundTrip() throws {
         let data = try fixture("health_context_request.json")
         let mine = HealthContextRequest(heartRate: 92, stepsToday: 6500, workoutActive: true, workoutType: "Running")
@@ -131,6 +151,18 @@ struct BridgeOpsClientTests {
         #expect(request.method == "DELETE" && request.url.path == "/data" && request.timeout == BridgeClient.deleteTimeout)
         let body = try jsonObject(try #require(request.body))
         #expect(body["confirm"] as? String == "DELETE" && body["force"] as? Bool == true)
+    }
+
+    @Test func deleteAllWithoutAJSONBodyIsATypedStatusError() async throws {
+        // An unhandled Bridge exception (or a proxy) answers in plain text: that is "Bridge error 500", not "update".
+        for status in [500, 502, 503] {
+            let transport = FakeTransport([HTTPResponse(status: status, body: Data("Internal Server Error".utf8))])
+            let client = try BridgeClient(baseURL: base, apiKey: "K", transport: transport)
+            await #expect(throws: BridgeError.badStatus(status)) { _ = try await client.deleteAllData() }
+        }
+        let garbled = FakeTransport([HTTPResponse(status: 200, body: Data("<html>".utf8))])
+        let client = try BridgeClient(baseURL: base, apiKey: "K", transport: garbled)
+        await #expect(throws: BridgeError.invalidResponse) { _ = try await client.deleteAllData() }
     }
 
     @Test func otherCallsKeepTheNormalTimeout() async throws {

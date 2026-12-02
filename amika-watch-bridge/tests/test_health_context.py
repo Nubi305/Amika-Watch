@@ -6,7 +6,8 @@ import pytest
 from bridge.feedback import export
 from bridge.openamika import MockOpenAmika
 from bridge.storage import Storage
-from conftest import NOW, read_log
+from bridge import logging_setup
+from conftest import NOW, read_log, read_log_content
 
 READING = {"heart_rate": 92, "steps_today": 6500, "workout_active": True, "workout_type": "Running"}
 TALK = {"session_id": "s-1", "text": "How am I doing?", "context": {"time": "2026-12-01T15:00:00-05:00"}}
@@ -105,12 +106,28 @@ def test_the_requests_own_health_values_win_and_are_not_mixed(opted_in, brain, a
     assert "heart rate 70" in brain.lines[-1] and "6500" not in brain.lines[-1] and "workout" not in brain.lines[-1]
 
 
-def test_values_never_reach_the_log(opted_in, auth, log_dir):
+def test_values_never_reach_the_log(opted_in, auth, log_dir, monkeypatch):
+    # A salt whose hash of the test client's address contains "187": the ip_hash is noise, not a leak.
+    monkeypatch.setattr(logging_setup, "_IP_SALT", (1325).to_bytes(4, "big"))
+    assert "187" in logging_setup.hash_ip("testclient")
     opted_in.post("/health-context", json={"heart_rate": 187, "steps_today": 43210, "workout_active": True,
                                            "workout_type": "Secret Sport"}, headers=auth)
     opted_in.post("/talk", json=TALK, headers=auth)
-    log = read_log(log_dir)
+    assert "187" in read_log(log_dir)  # the raw log holds "187" (in ip_hash): a check on it would fail at random
+    log = read_log_content(log_dir)
     assert "187" not in log and "43210" not in log and "Secret Sport" not in log
+
+
+def test_log_content_drops_only_the_noise_fields(log_dir):
+    log_dir.mkdir(parents=True, exist_ok=True)
+    (log_dir / "bridge.log").write_text(
+        '{"ts": "2026-12-02T21:45:07", "level": "INFO", "msg": "request", "ip_hash": "a93f3ee4187f", "duration_ms": 187}\n'
+        '{"ts": "2026-12-02T09:00:00", "level": "INFO", "msg": "leaked 187 at 21:45"}\n'
+        'not json 43210\n', encoding="utf-8")
+    content = read_log_content(log_dir).splitlines()
+    assert "187" not in content[0] and "21:45" not in content[0] and '"msg": "request"' in content[0]
+    assert "187" in content[1] and "21:45" in content[1]  # a value in any other field is still caught
+    assert content[2] == "not json 43210"
 
 
 def test_purge_drops_a_stale_value_and_delete_all_drops_any(opted_in, auth):

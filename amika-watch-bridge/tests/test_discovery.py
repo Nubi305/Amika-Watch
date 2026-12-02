@@ -61,6 +61,26 @@ def test_primary_address_never_is_loopback():
     socket.inet_aton(address or "0.0.0.0")
 
 
+def test_no_socket_at_all_means_no_address(monkeypatch):
+    def no_sockets(*args, **kwargs):
+        raise OSError("socket limit reached")
+
+    monkeypatch.setattr(socket, "socket", no_sockets)
+    assert primary_ipv4() is None
+
+
+def test_an_address_lookup_that_raises_is_a_logged_failure_not_a_dead_task(bonjour_ctx, log_dir):
+    client, ctx = bonjour_ctx
+    made = []
+
+    def broken():
+        raise OSError("no route")
+
+    asyncio.run(BonjourAdvertiser(ctx, factory=lambda: made.append(1), primary=broken).start())
+    assert made == [] and ctx.state["bonjour"] == "failed"  # not stuck on "starting" in /debug
+    assert '"status": "failed"' in read_log(log_dir) and '"error_kind": "OSError"' in read_log(log_dir)
+
+
 def test_advertises_on_start_and_withdraws_on_stop(bonjour_ctx, log_dir):
     client, ctx = bonjour_ctx
     fake = FakeZeroconf()

@@ -191,9 +191,10 @@ class FeedbackResponse(BaseModel):
 
 class DeleteRequest(BaseModel):
     """DELETE /data (spec 20.2 Delete All). `confirm` must be exactly "DELETE". `force`: if OpenAmika is busy
-    (speaking, listening), stop her and wipe anyway, as OpenAmika's own page offers."""
+    (speaking, listening), stop her and wipe anyway, as OpenAmika's own page offers. Strict: only JSON true/false
+    (a "yes" is refused with 422, not read as true)."""
     confirm: str = Field(default="", max_length=16)
-    force: bool = False
+    force: bool = Field(default=False, strict=True)
 
 
 class DeleteResponse(BaseModel):

@@ -94,6 +94,8 @@ def test_debug_says_when_the_next_key_is_set_and_in_use(make_client, settings):
     ("8.8.8.8", False), ("93.184.216.34", False), ("172.32.0.1", False), ("2001:4860:4860::8888", False),
     ("203.0.113.7", True),  # a documentation range: Python counts it as private, and it never comes from the internet
     ("::ffff:8.8.8.8", False), ("testclient", True), (None, True),
+    # Teredo (2001::/32) tunnels internet hosts over IPv6; Python counts all of 2001::/23 as private.
+    ("2001:0:4136:e378:8000:63bf:3fff:fdd2", False), ("2001::1", False),
 ])
 def test_which_addresses_count_as_local(host, local):
     assert is_local_address(host) is local
@@ -113,6 +115,32 @@ def test_public_clients_are_refused_before_the_key_check(settings, log_dir):
     log = read_log(log_dir)
     assert '"event": "lan_only_refused"' in log and "93.184.216.34" not in log
     assert '"auth_failed"' not in log  # never reached the key check, so it cannot count toward a block
+
+
+def test_public_clients_are_refused_on_websockets_too(settings, log_dir):
+    # A socket route (M4) must get the same threat-1 guard: an @app.middleware("http") never sees websocket scopes.
+    from starlette.websockets import WebSocket, WebSocketDisconnect
+
+    from bridge.app import create_app
+    from bridge.logging_setup import setup_logging
+
+    app = create_app(settings, logger=setup_logging(log_dir, [API_KEY], to_stdout=False), storage=Storage(None),
+                     now=lambda: NOW)
+
+    async def echo(websocket: WebSocket):
+        await websocket.accept()
+        await websocket.send_text("hello")
+        await websocket.close()
+
+    app.add_api_websocket_route("/socket-probe", echo)
+    with TestClient(app, client=("192.168.1.20", 50000)).websocket_connect("/socket-probe") as ws:
+        assert ws.receive_text() == "hello"
+    with pytest.raises(WebSocketDisconnect) as refused:
+        with TestClient(app, client=("93.184.216.34", 50000)).websocket_connect("/socket-probe") as ws:
+            ws.receive_text()
+    assert refused.value.code == 1008  # policy violation (a real server turns a close before accept into HTTP 403)
+    log = read_log(log_dir)
+    assert '"event": "lan_only_refused"' in log and '"path": "/socket-probe"' in log and "93.184.216.34" not in log
 
 
 def test_lan_only_can_be_turned_off(settings, log_dir):

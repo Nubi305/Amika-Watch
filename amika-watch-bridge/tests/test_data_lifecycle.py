@@ -85,6 +85,66 @@ def test_delete_all_reaches_a_store_added_by_another_feature(client, auth):
     assert client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth).json()["counts"]["chat_history"] == 1
 
 
+def disk_bytes(db):
+    """Every file SQLite keeps for `db` (the database, its WAL and the WAL index), as raw bytes."""
+    return {f.name: f.read_bytes() for f in db.parent.iterdir() if f.name.startswith(db.name)}
+
+
+def test_delete_all_leaves_no_deleted_text_in_the_files_on_disk(make_client, auth, tmp_path):
+    # bridge.db runs in WAL mode: a DELETE alone leaves the old rows in bridge.db-wal until a checkpoint (threat 6).
+    from bridge.storage import Storage
+
+    db = tmp_path / "data" / "bridge.db"
+    client = make_client(storage=Storage(db))
+    for i in range(3):
+        assert client.post("/feedback", json={"said": f"QQWIPEDSAID{i}", "should_say": f"QQWIPEDSHOULD{i}"},
+                           headers=auth).status_code == 200
+    assert any(b"QQWIPEDSAID0" in data for data in disk_bytes(db).values())  # the probe sees text that is there
+    r = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth)
+    assert r.status_code == 200 and r.json()["counts"]["feedback"] == 3
+    files = disk_bytes(db)
+    assert "bridge.db" in files
+    leftovers = {name for name, data in files.items() if b"QQWIPED" in data}
+    assert leftovers == set(), leftovers
+    assert len(files.get("bridge.db-wal", b"")) == 0  # truncated, not just marked reusable
+
+
+def test_a_reader_that_blocks_the_wal_truncation_is_logged_and_the_next_purge_finishes_it(make_client, auth, tmp_path,
+                                                                                            log_dir):
+    # e.g. backup.sh copying bridge.db at that moment: its read snapshot keeps the WAL from being truncated.
+    import sqlite3
+
+    from bridge.storage import Storage
+
+    db = tmp_path / "bridge.db"
+    storage = Storage(db)
+    storage.execute("PRAGMA busy_timeout = 50")  # the default 5 s wait, shortened for the test
+    client = make_client(storage=storage)
+    client.post("/feedback", json={"said": "QQHELDSAID"}, headers=auth)
+    reader = sqlite3.connect(db)
+    reader.execute("BEGIN")
+    reader.execute("SELECT COUNT(*) FROM feedback").fetchall()
+    r = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth)
+    assert r.status_code == 200 and storage.wal_left is True
+    assert '"event": "wal_checkpoint", "error_kind": "wal_busy"' in read_log(log_dir)
+    reader.close()
+    DailyPurge(client.app.state.ctx).run_once()
+    assert storage.wal_left is False
+    assert {name for name, data in disk_bytes(db).items() if b"QQHELD" in data} == set()
+
+
+def test_the_daily_purge_leaves_no_purged_text_in_the_files_on_disk(make_client, auth, tmp_path):
+    from bridge.storage import Storage
+
+    db = tmp_path / "bridge.db"
+    client = make_client(storage=Storage(db))
+    client.post("/feedback", json={"said": "QQPURGEDSAID"}, headers=auth)
+    ctx = client.app.state.ctx
+    ctx.now = lambda: NOW + timedelta(days=31)
+    assert DailyPurge(ctx).run_once()["feedback"] == 1
+    assert {name for name, data in disk_bytes(db).items() if b"QQPURGED" in data} == set()
+
+
 class FakeWiper:
     def __init__(self, result):
         self.result, self.calls = result, []
@@ -122,6 +182,16 @@ def test_when_openamika_is_not_wiped_the_answer_says_so(live, auth, status, code
     body = r.json()
     assert body["deleted"] is False and body["openamika_memory"] == status and body["error"] == f"openamika_{status}"
     assert body["counts"]["feedback"] == 1  # the Bridge's own data is gone anyway; a retry is safe
+
+
+@pytest.mark.parametrize("force", ["yes", "true", 1, "1", "on"])
+def test_a_malformed_force_is_refused_and_nothing_is_deleted(live, auth, force):
+    # force stops OpenAmika mid-conversation: only a real JSON true may ask for it (strict, as /settings is).
+    client, wiper = live(WipeResult("wiped", "b"))
+    client.post("/feedback", json={"said": "x"}, headers=auth)
+    r = client.request("DELETE", "/data", json={"confirm": "DELETE", "force": force}, headers=auth)
+    assert r.status_code == 422
+    assert wiper.calls == [] and client.app.state.ctx.storage.count_all()["feedback"] == 1
 
 
 def test_mock_mode_never_calls_openamika(client, auth):

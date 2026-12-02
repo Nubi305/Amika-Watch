@@ -41,6 +41,7 @@ class Storage:
         self._conn.execute("PRAGMA journal_mode=WAL" if path is not None else "PRAGMA journal_mode=MEMORY")
         self._lock = threading.RLock()
         self._stores: dict[str, StoreSpec] = {}
+        self.wal_left = False  # True when the last purge/wipe could not truncate bridge.db-wal (see _each)
 
     def register(self, spec: StoreSpec) -> None:
         with self._lock:
@@ -78,6 +79,12 @@ class Storage:
                         raise
                     on_error(name, exc)
             self._conn.execute("VACUUM")
+            # In WAL mode the deleted rows (and VACUUM's rebuild) sit in bridge.db-wal until a checkpoint, and a
+            # crash leaves them there: copy the WAL into bridge.db and truncate it to 0 bytes (no-op on :memory:).
+            # Another reader (backup.sh at that moment) can hold it past the busy timeout: then `wal_left` says so,
+            # and the next purge or wipe truncates it.
+            busy = self._conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+            self.wal_left = bool(busy)
             return counts
 
     def count_all(self) -> dict[str, int | None]:

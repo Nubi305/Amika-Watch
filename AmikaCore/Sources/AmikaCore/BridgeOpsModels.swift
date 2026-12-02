@@ -35,6 +35,33 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         case voiceDuringWorkout = "voice_during_workout"
     }
 
+    /// Every key is optional on the way in (spec 22.2 forward compatibility): an older Bridge does not send a key a
+    /// newer app added, and that key takes the app's default. A key sent with the wrong type is still an error.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = BridgeSettings(AmikaSettings())
+        func value<T: Decodable>(_ key: CodingKeys, _ fallback: T) throws -> T {
+            try c.decodeIfPresent(T.self, forKey: key) ?? fallback
+        }
+        quietHoursEnabled = try value(.quietHoursEnabled, d.quietHoursEnabled)
+        quietStart = try value(.quietStart, d.quietStart)
+        quietEnd = try value(.quietEnd, d.quietEnd)
+        hourlyEnabled = try value(.hourlyEnabled, d.hourlyEnabled)
+        hourlyDigestEnabled = try value(.hourlyDigestEnabled, d.hourlyDigestEnabled)
+        autoLookEnabled = try value(.autoLookEnabled, d.autoLookEnabled)
+        manualLookEnabled = try value(.manualLookEnabled, d.manualLookEnabled)
+        voiceEnabled = try value(.voiceEnabled, d.voiceEnabled)
+        hapticsEnabled = try value(.hapticsEnabled, d.hapticsEnabled)
+        hapticsOnly = try value(.hapticsOnly, d.hapticsOnly)
+        healthContextEnabled = try value(.healthContextEnabled, d.healthContextEnabled)
+        voiceSpeed = try value(.voiceSpeed, d.voiceSpeed)
+        gmailEnabled = try value(.gmailEnabled, d.gmailEnabled)
+        outlookEnabled = try value(.outlookEnabled, d.outlookEnabled)
+        imessageEnabled = try value(.imessageEnabled, d.imessageEnabled)
+        voiceWithVoiceover = try value(.voiceWithVoiceover, d.voiceWithVoiceover)
+        voiceDuringWorkout = try value(.voiceDuringWorkout, d.voiceDuringWorkout)
+    }
+
     /// The Bridge's copy of `settings`: what the iPhone POSTs (spec 16.8: the iPhone is the source of truth).
     public init(_ settings: AmikaSettings) {
         quietHoursEnabled = settings.quietHours.enabled

@@ -33,12 +33,12 @@ WILDCARD_HOSTS = {"", "0.0.0.0", "::"}
 
 def primary_ipv4() -> str | None:
     """The address of the interface that holds the default route. A UDP connect sends no packet."""
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-        try:
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
             probe.connect(("10.254.254.254", 1))
             address = probe.getsockname()[0]
-        except OSError:
-            return None
+    except OSError:  # no route, or no socket at all (e.g. the process is out of file handles)
+        return None
     return None if address.startswith("127.") or address == "0.0.0.0" else address
 
 
@@ -92,7 +92,11 @@ class BonjourAdvertiser:
         if not settings.bonjour:
             self.ctx.state["bonjour"] = "off"
             return
-        addresses = advertised_addresses(settings.host, self.primary)
+        try:
+            addresses = advertised_addresses(settings.host, self.primary)
+        except Exception as exc:  # a raising lookup must not end the task silently and leave /debug on "starting"
+            self._status("failed", logging.WARNING, error_kind=type(exc).__name__)
+            return
         if not addresses:
             self._status("local_only")  # loopback-only Bridge, or no LAN: nothing the iPhone could reach
             return

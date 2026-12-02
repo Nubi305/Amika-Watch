@@ -64,6 +64,14 @@ def check_backups(ctx: AppContext) -> float | None:
     return age
 
 
+def report_wal_left(ctx: AppContext) -> None:
+    """After a purge or wipe: the deleted rows are still in bridge.db-wal when another program (backup.sh at that
+    moment) kept the write-ahead log from being truncated. Logged; the next purge or wipe truncates it."""
+    if getattr(ctx.storage, "wal_left", False):
+        log_event(ctx.logger, "bridge.db-wal not truncated: another program had bridge.db open; the next purge does it",
+                  logging.WARNING, event="wal_checkpoint", error_kind="wal_busy")
+
+
 class DailyPurge:
     def __init__(self, ctx: AppContext, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep, hour: int = PURGE_HOUR):
         self.ctx = ctx
@@ -89,6 +97,7 @@ class DailyPurge:
             total = sum(counts.values())
             self.ctx.state["last_purge"] = (now, total)
             log_event(self.ctx.logger, "purge", event="purge", count=total, store_counts=counts, stores=failed or None)
+            report_wal_left(self.ctx)
         check_backups(self.ctx)
         return counts
 
@@ -112,6 +121,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                                                error="confirmation_required").model_dump(), status_code=400)
         failed: list[str] = []
         counts = ctx.storage.wipe_all(on_error=lambda store, exc: failed.append(store))
+        report_wal_left(ctx)
         if settings.openamika_mode == "live":
             wiper = ctx.state.get("openamika_wiper") or OpenAmikaWiper(settings.openamika_base_url, settings.openamika_brain_url)
             result = await wiper.wipe(force=body.force)

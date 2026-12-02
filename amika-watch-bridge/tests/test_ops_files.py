@@ -1,7 +1,9 @@
 """The operations files (spec 17.3, 21.2): backup.sh is run for real in a temp folder; the plist is parsed; the Windows
 batch files cannot run here (Linux), so only their key lines are checked (their behaviour on Windows: not measured)."""
+import fnmatch
 import os
 import plistlib
+import re
 import shutil
 import sqlite3
 import stat
@@ -99,9 +101,18 @@ def test_an_existing_destination_keeps_its_permissions(bridge_dir, tmp_path):
 
 @posix_only
 def test_two_backups_in_the_same_second_do_not_overwrite(bridge_dir, tmp_path):
-    for _ in range(3):
-        assert run_backup(bridge_dir, str(tmp_path / "out")).returncode == 0
-    assert len(backups(tmp_path / "out")) >= 2  # at least two distinct folders even if the clock did not tick
+    # A `date` stuck on one second, so every run collides with the one before (a real clock may tick between runs).
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    (fake_bin / "date").write_text("#!/bin/sh\necho 20261202-030000\n")
+    (fake_bin / "date").chmod(0o755)
+    path = f"{fake_bin}{os.pathsep}{os.environ.get('PATH', '')}"
+    for run in range(3):
+        (bridge_dir / ".env").write_text(f"BRIDGE_API_KEY={'k' * 40}\nRUN={run}\n", encoding="utf-8")
+        assert run_backup(bridge_dir, str(tmp_path / "out"), PATH=path).returncode == 0
+    names = [p.name for p in backups(tmp_path / "out")]
+    assert names == ["20261202-030000", "20261202-030000-1", "20261202-030000-2"]
+    assert [(tmp_path / "out" / n / ".env").read_text().splitlines()[-1] for n in names] == ["RUN=0", "RUN=1", "RUN=2"]
 
 
 @posix_only
@@ -152,3 +163,23 @@ def test_windows_scripts_have_their_key_steps():
     assert "BACKUP_DIR" in backup and "AmikaBackups" in backup and "KEEP" in backup
     attributes = (BRIDGE / ".gitattributes").read_text(encoding="utf-8")
     assert "*.bat text eol=crlf" in attributes and "*.sh text eol=lf" in attributes
+
+
+@pytest.mark.parametrize("script", ["backup.bat", "start-bridge.bat"])
+def test_windows_scripts_echo_no_path_inside_a_block(script):
+    # cmd expands a ( ... ) block before running it: a ")" in a path (C:\Program Files (x86)\...) would end it early.
+    depth = 0
+    for line in (BRIDGE / script).read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if depth > 0 and re.match(r"(?i)echo\b", stripped):
+            assert not re.search(r"%(HERE|DEST|DEST_ROOT|DB|ENV_FILE|OPENAMIKA_DIR|CD|PY|USERPROFILE)%", stripped), line
+        depth += stripped.endswith("(") - stripped.startswith(")")
+    assert depth == 0
+
+
+def test_the_database_its_wal_and_the_env_are_git_ignored():
+    # bridge.db-wal holds recent rows (messages, feedback) until a checkpoint: it must never be committed.
+    patterns = [line.strip() for line in (BRIDGE / ".gitignore").read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.startswith("#")]
+    for name in ("bridge.db", "bridge.db-wal", "bridge.db-shm", "bridge.db-journal", ".env"):
+        assert any(fnmatch.fnmatch(name, pattern) for pattern in patterns), name

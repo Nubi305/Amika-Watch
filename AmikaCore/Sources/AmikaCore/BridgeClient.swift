@@ -174,7 +174,12 @@ public final class BridgeClient: Sendable {
         let response = try await send("DELETE", "data", body: try Self.encode(DeleteDataRequest(force: force)),
                                       timeout: Self.deleteTimeout)
         try Self.check(response, allow: [200, 400, 409, 500, 502, 503])
-        return try Self.decode(DeleteDataResponse.self, response.body)
+        do {
+            return try Self.decode(DeleteDataResponse.self, response.body)
+        } catch where response.status != 200 {
+            // No Delete All body (an unhandled Bridge error or a proxy answered in plain text): the status is the news.
+            throw BridgeError.badStatus(response.status)
+        }
     }
 
     public func debugInfo() async throws -> DebugInfo {

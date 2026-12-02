@@ -1,7 +1,7 @@
 """GET/POST /settings (spec 25.3, 16.8): validated, stored in bridge.db, Health Context opt-in wired to /talk."""
 from bridge.schemas import BridgeSettings
 from bridge.storage import Storage
-from conftest import read_log
+from conftest import read_log, read_log_content
 
 DEFAULTS = BridgeSettings().model_dump()
 
@@ -88,9 +88,16 @@ def test_a_damaged_row_falls_back_to_defaults_with_health_off(make_client, auth,
     assert "settings_unreadable" in read_log(log_dir)
 
 
-def test_log_names_the_changed_settings_never_their_values(client, auth, log_dir):
+def test_log_names_the_changed_settings_never_their_values(client, auth, log_dir, monkeypatch):
+    # The log's clock reads 21:45:07, as it does once a day: "21:45" in "ts" is the clock, not the setting.
+    import time
+
+    from bridge import logging_setup
+
+    monkeypatch.setattr(logging_setup.time, "localtime", lambda secs=None: time.struct_time((2026, 12, 2, 21, 45, 7, 2, 336, 0)))
     client.post("/settings", json={"quiet_start": "21:45", "voice_enabled": False}, headers=auth)
-    log = read_log(log_dir)
+    assert "21:45" in read_log(log_dir)  # in "ts": a check on the raw log would fail once a day
+    log = read_log_content(log_dir)
     assert '"changed": ["quiet_start", "voice_enabled"]' in log
     assert "21:45" not in log
 
