@@ -327,14 +327,14 @@ public enum LookScheduling {
 }
 
 /// What to do with a finished user turn: a Talk, or a Look ("Amika, look", "What do you see?", "Look at me").
-public enum TurnRoute: Sendable, Equatable {
+public enum SpokenRequest: Sendable, Equatable {
     case talk
     case look(CameraSide)
 
     /// The whole request must be a Look command ("Amika, look", "What do you see?", "Look at me"), optionally with
     /// "hey", "Amika", "please" around it. A sentence that only contains one ("Can you take a look at my calendar?",
     /// "Should I post a selfie?") stays a Talk: a photo nobody asked for is worse than a Look asked for twice.
-    public static func route(_ utterance: String) -> TurnRoute {
+    public static func route(_ utterance: String) -> SpokenRequest {
         let words = utterance.lowercased()
             .components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "'")).inverted)
             .filter { !$0.isEmpty }

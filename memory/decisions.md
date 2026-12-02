@@ -34,7 +34,7 @@ Why: the user asked for it directly.
 User, 2026-12-02, sent a verified list of truly free local alternatives to Higgsfield (Wan2GP, ComfyUI, Freefield, FLUX/Wan/LTX open weights; avoid 'fake-free' wrappers that bill Muapi/Higgsfield). Art is generated with free open-weight models only (first: Animagine XL 4.0, OpenRAIL++, with IP-Adapter using OpenAmika's official portrait docs/images/amika-avatar.png as the identity reference), in a dedicated cloud session, reproducible (script, seed, model revisions, licenses committed). ONE image first, shown to the user, then wait for the verdict before any more (user's standing preference). The code-drawn vector Amika stays for complications, widgets and as fallback. Video loops (Wan 2.2 / FramePack) need a GPU: they run on the user's PC later. Hugging Face download hosts were added to the Amika Watch environment (user approved).
 Why: the user's new direction replaces D-006's vector-only choice.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
 
 ## D-009 Amika's look follows a private reference photo; the likeness never enters the public repo
 User, 2026-12-02: Amika's art should resemble a real private person from a photo the user provided. The photo and every image in that likeness stay out of git (the repository is public): generated only in the lead session's private scratch space, shown to the user directly, and added to the Xcode project by the user through a git-ignored private asset folder. Default style: Amika's anime illustration style with the reference's features (not photoreal), one small cherry-blossom hairpin kept as Amika's signature. ONE image first, then the user's verdict. Agents and briefs never receive the photo.
@@ -46,15 +46,20 @@ Why: the user's request; privacy of a real person in a public repository.
 User, 2026-12-02: "yes, let CI count as my Mac". The GitHub Actions macOS job (xcodegen, AmikaCore swift test on macOS, xcodebuild test for AmikaPhone and AmikaWatch with UI tests) plus the Ubuntu Bridge pytest job, all green on a commit, is the gate for fast-forwarding main to that commit (rule R-004). App code is still pushed to the work branch first; real-device checks (speaker, haptics, battery, WatchConnectivity between real devices) remain not measured until the user runs them.
 Why: the user's answer replaces D-003's 'main waits for the user's own xcodebuild run'.
 
-<!-- librarian {"since":"2026-12-02","evidence":[]} -->
-
-## D-011 Quick Ideas use an ack-based IdeaOutbox + transferUserInfo, not OfflineQueue
-Quick Ideas (#17) are kept in an IdeaOutbox (AmikaCore Ideas.swift, capacity 200, persisted) on the Watch until the iPhone sends quick_idea_ack, and on the iPhone until the Bridge answers POST /ideas 200/201. The Watch sends each idea with WCSession.transferUserInfo (system-queued, delivered in the background when the iPhone returns). The idea id makes resends idempotent (Bridge returns duplicate: true). Why: OfflineQueue holds 5 items in memory and drops the oldest, so an idea could be lost to a relaunch or a burst of digest requests. Rejected: OfflineQueue (brief's suggestion) and a 30-minute WKApplicationRefresh retry timer (transferUserInfo already retries in the background).
-
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
 
-## D-012 Spec-audit decisions: complication ID, no heart rate in logs, no extended session for Talk, bridge_status polling
+## D-011 Spec-audit decisions: complication ID, no heart rate in logs, no extended session for Talk, bridge_status polling
 2026-12-02, from a read-only spec traceability audit. (1) Complication bundle ID = <prefix>.amikawatch.watchkitapp.complication (Apple requires the containing app's prefix; spec 17.1's form would be rejected). (2) Heart rate never in bridge.log; spec 8.2's log check is done via authed /debug and the Lab report (spec 16.12/25.5 forbid health in logs; privacy wins). (3) Talk starts no WKExtendedRuntimeSession; foreground-started recording continues via the audio background mode. (4) iPhone polls /health every 5 min and pushes bridge_status to the Watch. docs/DECISIONS.md D-20..D-23.
 Why: the spec audit found these as spec conflicts or likely device failures; each choice follows Apple's rules or the spec's privacy sections.
 
-<!-- librarian {"since":"2026-12-02","evidence":[]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+## D-012 Amika Lab: lab_* messages outside WCMessage; timings judged on the mean; clock offset from pings
+Branch claude/v15-lab. Lab WC messages (lab_ping, lab_pong, lab_arm_talk, lab_talk_marks, lab_result) are a separate LabWire enum appended to WCMessage.swift; the connectivity managers hand lab_* to the Lab first. Timings judged on the mean (spec 23.2 '10 trials, average'), p95 shown. Cross-device Talk legs use an NTP-style offset from the tightest ping (error <= RTT/2); the total uses the Watch clock only. Battery drain = least-squares slope, >= 2 samples over >= 30 min, a charge => not measured; samples only while the app is in front, plus manual readings. Mic pass threshold -30 dBFS peak is ours, not the spec's. Rejected: new WCMessage cases (merge conflicts); estimates without samples.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-013 Quick Ideas use an ack-based IdeaOutbox + transferUserInfo, not OfflineQueue
+Chose: Quick Ideas (#17) go Watch -> iPhone -> Bridge, each hop keeping the idea in an IdeaOutbox (capacity 200, persisted) until the next hop acknowledges it (quick_idea_ack, then the Bridge's 200/201). The Watch sends with WCSession.transferUserInfo (system-queued, delivered in the background). Why: the brief requires Quick Idea to work offline; transferUserInfo survives the iPhone being away and the app being suspended; ids make resends harmless (iPhone and Bridge drop duplicates). Rejected: OfflineQueue (5 items, memory only: would drop ideas) and a 30-minute refresh timer. Accepted by the lead (decisions 1-9).
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->

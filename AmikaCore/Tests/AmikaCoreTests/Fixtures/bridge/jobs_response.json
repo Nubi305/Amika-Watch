@@ -1,0 +1,71 @@
+{
+  "helpers": [
+    {
+      "connected": true,
+      "enabled": true,
+      "kind": "agent",
+      "name": "hermes"
+    },
+    {
+      "connected": false,
+      "enabled": true,
+      "kind": "agent",
+      "name": "nanomuse"
+    }
+  ],
+  "jobs": [
+    {
+      "error": null,
+      "id": "j-run",
+      "needs_you": false,
+      "question": null,
+      "result": null,
+      "server": "hermes",
+      "started": "2026-12-01T14:55:00-05:00",
+      "state": "running",
+      "step": "Reading reviews",
+      "task": "Find three quiet cafes near the office",
+      "updated": "2026-12-01T14:59:50-05:00"
+    },
+    {
+      "error": null,
+      "id": "j-ok",
+      "needs_you": true,
+      "question": null,
+      "result": null,
+      "server": "hermes",
+      "started": "2026-12-01T14:50:00-05:00",
+      "state": "waiting",
+      "step": "Ready to book",
+      "task": "Book a table for two at 7pm",
+      "updated": "2026-12-01T14:59:30-05:00"
+    },
+    {
+      "error": null,
+      "id": "j-done",
+      "needs_you": false,
+      "question": null,
+      "result": "Three notes: groceries, call mom, gym.",
+      "server": "nanomuse",
+      "started": "2026-12-01T14:00:00-05:00",
+      "state": "done",
+      "step": "",
+      "task": "Summarise today's notes",
+      "updated": "2026-12-01T14:10:00-05:00"
+    },
+    {
+      "error": "The site did not answer.",
+      "id": "j-fail",
+      "needs_you": false,
+      "question": null,
+      "result": null,
+      "server": "hermes",
+      "started": "2026-12-01T13:00:00-05:00",
+      "state": "failed",
+      "step": "",
+      "task": "Check the train times",
+      "updated": "2026-12-01T13:03:20-05:00"
+    }
+  ],
+  "openamika": "mock"
+}

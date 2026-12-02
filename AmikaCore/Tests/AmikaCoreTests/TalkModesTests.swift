@@ -218,10 +218,10 @@ struct TalkEdgeCaseTests {
     }
 
     @Test func spokenLookRequestsBecomeLooks() {
-        #expect(TurnRoute.route("Amika, look") == .look(.back))
-        #expect(TurnRoute.route("What do you see?") == .look(.back))
-        #expect(TurnRoute.route("Look at me") == .look(.front))
-        #expect(TurnRoute.route("What's the weather?") == .talk)
+        #expect(SpokenRequest.route("Amika, look") == .look(.back))
+        #expect(SpokenRequest.route("What do you see?") == .look(.back))
+        #expect(SpokenRequest.route("Look at me") == .look(.front))
+        #expect(SpokenRequest.route("What's the weather?") == .talk)
     }
 }
 
@@ -307,12 +307,12 @@ struct ReviewFixTests {
         for line in ["Can you take a look at my calendar for tomorrow?", "Look at this email from my boss, what should I say?",
                      "Should I post a selfie for her birthday?", "What do you see as the best option here?",
                      "Remind me to look around for a cheaper flight", "Don't look at me like that, I just want the weather"] {
-            #expect(TurnRoute.route(line) == .talk, "\(line)")
+            #expect(SpokenRequest.route(line) == .talk, "\(line)")
         }
-        #expect(TurnRoute.route("Amika, look") == .look(.back))
-        #expect(TurnRoute.route("Hey Amika, what do you see?") == .look(.back))
-        #expect(TurnRoute.route("Look at me, please") == .look(.front))
-        #expect(TurnRoute.route("Amika, take a selfie") == .look(.front))
+        #expect(SpokenRequest.route("Amika, look") == .look(.back))
+        #expect(SpokenRequest.route("Hey Amika, what do you see?") == .look(.back))
+        #expect(SpokenRequest.route("Look at me, please") == .look(.front))
+        #expect(SpokenRequest.route("Amika, take a selfie") == .look(.front))
     }
 
     @Test func b4_ideasAreCutInCodePointsLikeTheBridge() throws {

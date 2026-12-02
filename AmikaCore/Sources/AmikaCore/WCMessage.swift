@@ -27,6 +27,12 @@ public enum WCMessage: Sendable, Equatable {
     case sendToPhone(PhoneHandoff)
     case quickIdea(QuickIdea)
     case quickIdeaAck(id: String, timestamp: TimeInterval)
+    // v1.5 approvals and helper jobs (Approvals.swift)
+    case approvalsRequest(id: String, timestamp: TimeInterval)
+    case approvalsPush(ApprovalsPush)
+    case approvalDecision(ApprovalDecisionAsk)
+    case jobStop(JobStopAsk)
+    case actionResult(ActionResultPush)
     case unknown(type: String)
 
     public var type: String {
@@ -49,6 +55,11 @@ public enum WCMessage: Sendable, Equatable {
         case .sendToPhone: "send_to_phone"
         case .quickIdea: "quick_idea"
         case .quickIdeaAck: "quick_idea_ack"
+        case .approvalsRequest: "approvals_request"
+        case .approvalsPush: "approvals_push"
+        case .approvalDecision: "approval_decision"
+        case .jobStop: "job_stop"
+        case .actionResult: "action_result"
         case .unknown(let type): type
         }
     }
@@ -129,6 +140,8 @@ public struct TalkReplyChunk: Sendable, Equatable {
     public var fallback: Bool
     public var error: String
     public var timestamp: TimeInterval
+    /// Lite Amika (docs/LITE.md): the optional `mode` key, "full" when absent. Written only for lite replies.
+    public var mode: ReplyMode = .full
 
     public init(id: String, sessionId: String, textChunk: String, textIsFinal: Bool, audioChunk: Data?, audioChunkIndex: Int,
                 audioTotalChunks: Int, audioIsFinal: Bool, avatarState: String, fallback: Bool, error: String, timestamp: TimeInterval) {
@@ -314,6 +327,7 @@ extension WCMessage {
                   "audio_is_final": m.audioIsFinal, "avatar_state": m.avatarState, "fallback": m.fallback, "error": m.error,
                   "timestamp": m.timestamp]
             if let chunk = m.audioChunk { d["audio_chunk"] = chunk }
+            if m.mode != .full { d["mode"] = m.mode.rawValue }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
         case .lookReply(let m):
@@ -351,6 +365,8 @@ extension WCMessage {
                   "timestamp": m.createdAt.timeIntervalSince1970]
         case .quickIdeaAck(let id, let timestamp):
             d += ["id": id, "timestamp": timestamp]
+        case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
+            d += approvalsDictionary() ?? [:]
         case .unknown:
             break
         }
@@ -381,6 +397,10 @@ extension WCMessage {
                 audioTotalChunks: r.int("audio_total_chunks") ?? -1, audioIsFinal: r.bool("audio_is_final") ?? false,
                 avatarState: r.string("avatar_state") ?? "idle", fallback: r.bool("fallback") ?? false,
                 error: r.string("error") ?? "", timestamp: ts))
+            if case .talkReply(var reply) = self, let mode = r.string("mode").flatMap(ReplyMode.init(rawValue:)) {
+                reply.mode = mode
+                self = .talkReply(reply)
+            }
         case "look_request":
             self = .lookRequest(LookAsk(id: id, timestamp: ts, source: LookSource(rawValue: r.string("source") ?? "") ?? .watchButton,
                                         camera: CameraSide(rawValue: r.string("camera") ?? "") ?? .back))
@@ -429,6 +449,11 @@ extension WCMessage {
             guard !id.isEmpty else { return nil }
             self = .quickIdeaAck(id: id, timestamp: ts)
         default:
+            if let decoded = WCMessage.approvalsMessage(type: type, d) {
+                guard let message = decoded else { return nil }
+                self = message
+                return
+            }
             self = .unknown(type: type)
         }
     }
@@ -519,4 +544,79 @@ struct Reader {
 
 func += (lhs: inout [String: Any], rhs: [String: Any]) {
     lhs.merge(rhs) { _, new in new }
+}
+
+// MARK: - Amika Lab messages (docs/LAB.md)
+
+// Kept out of `WCMessage` so the shared enum is not edited: WCMessage decodes these as `.unknown` and ignores them,
+// and the connectivity managers hand them to the Lab first. Same envelope as every message (type, id, timestamp,
+// protocol_version). Only numbers and ids travel: no audio, no text.
+public enum LabWire: Sendable, Equatable {
+    /// Watch -> iPhone. `sentAt` on the Watch clock.
+    case ping(id: String, seq: Int, sentAt: TimeInterval)
+    /// iPhone -> Watch, echoing the ping. `phoneAt` on the iPhone clock.
+    case pong(id: String, seq: Int, sentAt: TimeInterval, phoneAt: TimeInterval)
+    /// Watch -> iPhone: send (or stop sending) the iPhone's Talk timing marks after each turn.
+    case armTalk(id: String, on: Bool)
+    /// iPhone -> Watch: the iPhone's marks for one Talk turn (iPhone clock).
+    case talkMarks(LabTalkPhoneMarks)
+    /// Watch -> iPhone: a finished Watch check, for the report on the iPhone. JSON of `LabResult`.
+    case result(id: String, json: Data)
+
+    public var type: String {
+        switch self {
+        case .ping: "lab_ping"
+        case .pong: "lab_pong"
+        case .armTalk: "lab_arm_talk"
+        case .talkMarks: "lab_talk_marks"
+        case .result: "lab_result"
+        }
+    }
+
+    public func dictionary(now: TimeInterval = Date().timeIntervalSince1970) -> [String: Any] {
+        var d: [String: Any] = ["type": type, "protocol_version": wcProtocolVersion, "timestamp": now]
+        switch self {
+        case .ping(let id, let seq, let sentAt):
+            d += ["id": id, "seq": seq, "sent_at": sentAt]
+        case .pong(let id, let seq, let sentAt, let phoneAt):
+            d += ["id": id, "seq": seq, "sent_at": sentAt, "phone_at": phoneAt]
+        case .armTalk(let id, let on):
+            d += ["id": id, "on": on]
+        case .talkMarks(let m):
+            d += ["id": m.talkId, "received": m.received, "bridge_sent": m.bridgeSent, "bridge_replied": m.bridgeReplied,
+                  "reply_sent": m.replySent]
+            for (stage, ms) in m.serverTiming { d["server_\(stage)_ms"] = ms }
+        case .result(let id, let json):
+            d += ["id": id, "result": json]
+        }
+        return d
+    }
+
+    /// nil for anything that is not a Lab message (or one missing a required key).
+    public init?(dictionary d: [String: Any]) {
+        let r = Reader(d)
+        guard let type = r.string("type"), type.hasPrefix("lab_"), let id = r.string("id") else { return nil }
+        switch type {
+        case "lab_ping":
+            guard let seq = r.int("seq"), let sent = r.double("sent_at") else { return nil }
+            self = .ping(id: id, seq: seq, sentAt: sent)
+        case "lab_pong":
+            guard let seq = r.int("seq"), let sent = r.double("sent_at"), let phone = r.double("phone_at") else { return nil }
+            self = .pong(id: id, seq: seq, sentAt: sent, phoneAt: phone)
+        case "lab_arm_talk":
+            self = .armTalk(id: id, on: r.bool("on") ?? false)
+        case "lab_talk_marks":
+            guard let received = r.double("received"), let sent = r.double("bridge_sent"), let replied = r.double("bridge_replied"),
+                  let replySent = r.double("reply_sent") else { return nil }
+            var timing: [String: Double] = [:]
+            for stage in ServerTiming.stages { timing[stage] = r.double("server_\(stage)_ms") }
+            self = .talkMarks(LabTalkPhoneMarks(talkId: id, received: received, bridgeSent: sent, bridgeReplied: replied, replySent: replySent,
+                                                serverTiming: timing))
+        case "lab_result":
+            guard let json = d["result"] as? Data else { return nil }
+            self = .result(id: id, json: json)
+        default:
+            return nil
+        }
+    }
 }
