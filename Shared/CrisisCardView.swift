@@ -36,6 +36,7 @@ struct CrisisCardView: View {
                 .foregroundStyle(Color(palette.textSecondary))
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .contain)  // each row stays its own button, with its own identifier
         .accessibilityIdentifier("crisisCard")
     }
 }
