@@ -1,5 +1,5 @@
-"""The Intel Mac workflow takes a macOS runner and pulls several GB of models: it must stay sparing (nightly, on
-demand, and on a push only for its own few files, never on every claude/** branch)."""
+"""The Intel Mac workflow takes a macOS runner and pulls several GB of models: it must stay sparing (nightly and on
+demand; never on a push)."""
 from pathlib import Path
 
 import yaml
@@ -14,11 +14,8 @@ def load() -> dict:
     return data
 
 
-def test_push_runs_only_for_its_own_files_on_named_branches():
-    push = load()["on"]["push"]
-    assert not any("*" in branch for branch in push["branches"])
-    assert push["paths"] and all("*" not in path and (ROOT / path).is_file() for path in push["paths"])
-    assert ".github/workflows/intel-mac.yml" in push["paths"]
+def test_it_never_runs_on_a_push():
+    assert set(load()["on"]) == {"schedule", "workflow_dispatch"}
 
 
 def test_nightly_off_the_hour_and_on_demand():

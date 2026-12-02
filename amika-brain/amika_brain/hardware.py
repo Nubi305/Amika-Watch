@@ -45,8 +45,9 @@ TIERS = (
 # second kind of request would make Ollama throw away what it has read of the conversation, and the next reply would
 # start by reading everything again. Measured on GitHub's Intel macOS runner, not on his Mac: README.md, "Intel Mac".
 INTEL = Tier("Intel", "gemma3:4b", 4096, "B-lite",
-             "An Intel Mac: the model runs on the CPU only, so a 4B model whatever the memory, and the Kokoro voice "
-             "(OpenAmika's voice server has no Intel-Mac build).", learn=False)
+             "An Intel Mac: the model runs on the CPU only, so a 4B model whatever the memory; her own voice through "
+             "Genie once the studio has converted it, else the Kokoro voice (OpenAmika's voice server has no "
+             "Intel-Mac build).", learn=False)
 
 
 def memory_gb() -> Optional[float]:

@@ -2,17 +2,10 @@
 # It installs amika-brain's PyTorch-free set (requirements-voice-intel.txt) on macOS x86_64, runs its tests, and times
 # her mind (Ollama, CPU only), her Kokoro voice and her ears with amika-brain/amika_brain/measure.py. The report is the
 # job summary and is printed in the log. It is not the user's Mac: another CPU, fewer cores.
-# Sparing: one macOS runner, no Xcode; nightly and on demand, and on a push only when one of its own files changed.
+# Sparing: one macOS runner, no Xcode; nightly and on demand only, never on a push (macOS runners are the scarce
+# part: one runs at a time).
 name: Intel Mac
 on:
-  push:
-    branches: [main, claude/epic-brown-wgr4lg, claude/v15-mac-brain]
-    paths:
-      - ".github/workflows/intel-mac.yml"
-      - "amika-brain/requirements-voice-intel.txt"
-      - "amika-brain/amika_brain/measure.py"
-      - "amika-brain/amika_brain/onnx_voice.py"
-      - "amika-brain/amika_brain/hardware.py"
   schedule:
     - cron: "23 9 * * *"
   workflow_dispatch:
