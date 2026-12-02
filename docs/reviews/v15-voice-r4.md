@@ -24,3 +24,10 @@ after the generation guard. (Not merged into the lead.)
 - A-N6: stop() with nothing playing "ends" a playback that never began (harmless).
 
 Tests at 243cb9f: AmikaCore 900; Bridge 1714 passed, 9 skipped; bandit clean; lint_isolation passes on the merge.
+
+## Lead's check of the fix (ff97bcc, merged e12d4d8f)
+
+A-B1: PhoneAlwaysListening.swift again has the six VoiceMouth / startMouth lines (same count as the lead before the
+merge), and a new AmikaCore source-scan test (theIPhonesVoiceStillFeedsHerMouth) fails without the startMouth call.
+A-N2, A-N3, A-N4 and A-N6 are done with tests in AmikaCore. On the merged lead: AmikaCore 1037 tests pass, the
+isolation lint passes, the touched iPhone files parse. Not compiled.
