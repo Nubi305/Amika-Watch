@@ -31,7 +31,7 @@ packages are pinned in `testkit/requirements.txt`. Everything runs on CPU.
 | Stand-in protocol tests with stub models (normal suite) | `amika-watch-bridge/tests/test_talk_loop_standin.py` |
 | Swift: AmikaCore's real `BridgeClient` + `URLSessionTransport` against the running Bridge | `testkit/TalkLoopSwift/` |
 | Conversation-quality evals (DeepEval, local judge) | `testkit/evals/` |
-| CI jobs | `.github/workflows/talkloop.yml`: `talk-loop` and `talk-evals` (Ubuntu only, their own workflow) |
+| CI jobs | `.github/workflows/talkloop.yml`: `talk-loop`, `talk-evals` and `day-in-life` (Ubuntu only, their own workflow) |
 
 ## The checks
 
@@ -204,3 +204,8 @@ is not OpenAmika. Only say mode (no think / say+think, no deep_done), one emotio
 long-term memory beyond the last 12 protected turns, one conversation for everyone (her brain link carries no session
 id), a canned vision description, and her voice server answers 24 kHz WAV (hers answers 32 kHz). The Bridge's
 handling of the other modes is covered by the fakes in `amika-watch-bridge/tests/fakes/`.
+
+For the simulated day (docs/DAY_IN_LIFE.md) it also has the brain's `inject` event (a scheduled note: `begin` with
+`proactive`, then `deep_done`), her memory wipe (`POST /api/build_f/wipe` on the gateway and the brain, with the
+header and the confirmation hers asks for), `GET /standin/seen` on the brain (what she was told, for the day's
+checks), and `lines OUT SCRIPT.json` to speak another script in the user's voice.
