@@ -183,7 +183,7 @@ final class OnboardingUITests: XCTestCase {
         waitForTitle(app, "Connect the Bridge")
         tap(app, "onboardingTest")
         XCTAssertTrue(labelled(app, "Bridge offline - Check PC is on").waitForExistence(timeout: 10), "the exact error")
-        XCTAssertTrue(labelled(app, "PC asleep?").exists, "how to fix")
+        XCTAssertTrue(labelled(app, "Mac asleep?").exists, "how to fix")
         XCTAssertFalse(app.buttons["onboardingNext"].exists)
         shot(app, "bridge-failed")
         try audit(app, "bridge-failed")

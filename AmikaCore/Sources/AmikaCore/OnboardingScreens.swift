@@ -19,7 +19,7 @@ public enum OnboardingText {
         "Amika is an AI. She is not a human, a therapist or a doctor.",
         "Nothing she says is medical advice.",
         "For personal adult use only, not for children.",
-        "Your data stays on your devices and your PC. Delete it any time in Settings > Delete All My Amika Data.",
+        "Your data stays on your devices and your Mac. Delete it any time in Settings > Delete All My Amika Data.",
     ]
     public static let agree = "I understand"
     public static let allow = "Allow"
@@ -47,17 +47,17 @@ public enum OnboardingText {
         switch permission {
         case .microphone where device == .phone: "Your Watch asks the first time you talk to her."
         case .health where device == .phone: "Off unless you turn it on. Your Watch then asks which Health data she may read."
-        case .mail: "Mail is connected on the PC, next to the Bridge: run its connect command (Bridge README), then turn on live mail."
+        case .mail: "Mail is connected on the Mac, next to the Bridge: run its connect command (Bridge README), then turn on live mail."
         default: nil
         }
     }
 
     public static let bridgeTitle = "Connect the Bridge"
-    public static let bridgeWhy = "The Bridge is the small program on your PC that connects Amika to this iPhone."
+    public static let bridgeWhy = "The Bridge is the small program on your Mac that connects Amika to this iPhone."
     /// Local network, asked in context (spec 16.2 step 3, 17.5): iOS shows its prompt when the search starts.
     public static let localNetworkWhy =
-        "iOS will ask to find devices on your local network. That is how this iPhone finds the Bridge on your PC."
-    public static let pairByCode = "Scan the code on the PC"
+        "iOS will ask to find devices on your local network. That is how this iPhone finds the Bridge on your Mac."
+    public static let pairByCode = "Scan the code on the Mac"
     public static let testConnection = "Test Connection"
     public static let testing = "Testing..."
     public static let demoTitle = "Try her out"

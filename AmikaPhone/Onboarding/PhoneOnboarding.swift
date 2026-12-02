@@ -147,7 +147,7 @@ final class PhoneOnboarding {
         case .health:
             send(.answered(granted: true))  // the switch; HealthKit's own prompt is the Watch's
         case .mail:
-            send(.skip)  // connected on the PC (OnboardingText.askedLater)
+            send(.skip)  // connected on the Mac (OnboardingText.askedLater)
         case .microphone:
             send(.next)
         }

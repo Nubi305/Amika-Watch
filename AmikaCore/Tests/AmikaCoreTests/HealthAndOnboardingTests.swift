@@ -253,7 +253,7 @@ struct ConnectionAndDemoTests {
         let test = ConnectionTest.evaluate(health: .failure(.unreachable("Could not connect")), keyCheck: .success(()))
         #expect(test.bridge == .failed && test.openAmika == .unknown && !test.bridgeOK)
         #expect(test.error == "Bridge offline - Check PC is on")
-        for word in ["Firewall", "PC asleep", "Wrong IP"] { #expect(test.hints.contains { $0.contains(word) }, "\(word)") }
+        for word in ["Firewall", "Mac asleep", "Wrong IP"] { #expect(test.hints.contains { $0.contains(word) }, "\(word)") }
     }
 
     @Test func aWrongKeyFailsEvenThoughHealthAnswers() throws {

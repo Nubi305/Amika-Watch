@@ -175,3 +175,23 @@ struct OnboardingScreensTests {
         #expect(DemoTry.allCases.allSatisfy { !OnboardingText.tryTitle($0).isEmpty })
     }
 }
+
+@Suite("Onboarding texts: the computer is a Mac")
+struct OnboardingMacTextTests {
+    @Test("No first-run text says PC")
+    func noPC() {
+        var texts = OnboardingText.terms + [
+            OnboardingText.bridgeWhy, OnboardingText.localNetworkWhy, OnboardingText.pairByCode, OnboardingText.welcomeBody,
+            DemoMode.digestNote, DemoMode.lookLine, DemoMode.watchLine, WatchFirstRun.setupHint,
+        ]
+        texts += ConnectionTest.hints(for: .unreachable("x"))
+        texts += OnboardingCheck.allCases.map(\.fix)
+        for permission in OnboardingPermission.allCases {
+            texts += [permission.why, permission.note, OnboardingText.askedLater(permission, on: .phone)].compactMap { $0 }
+        }
+        for text in texts {
+            #expect(text.range(of: #"\bPC\b"#, options: .regularExpression) == nil, "\(text)")
+        }
+        #expect(OnboardingText.pairByCode.contains("Mac"))
+    }
+}

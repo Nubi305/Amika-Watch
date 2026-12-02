@@ -44,7 +44,7 @@ it has no digest and no Bridge: the mock digest and a canned line in the system 
   consent screen).
 - **Local network is not a screen of its own.** iOS has no call that asks for it; the prompt appears when the Bonjour
   search starts. The why is on the Bridge screen, right before that search.
-- **Mail has no Allow.** Gmail/Outlook are connected on the PC (Bridge README); the screen says so and goes on.
+- **Mail has no Allow.** Gmail/Outlook are connected on the Mac (Bridge README); the screen says so and goes on.
 - **Her voice is a button, not automatic.** A phone or Watch that talks by itself on first launch can startle. With
   the Bridge connected, "Say hi" plays her real voice when the Bridge sends audio.
 - **Nothing asks before its why.** The two asks that ran at launch (hourly booking on the iPhone and on the Watch)
@@ -64,3 +64,10 @@ it has no digest and no Bridge: the mock digest and a canned line in the system 
 - VoiceOver: Apple's accessibility audit runs on every step in CI; a pass with VoiceOver itself is not done.
 - A reply to a mock thread ("Demo Mode - nothing was sent") has no UI test (the rule is tested in AmikaCore).
 - "Bridge moved? Re-scan" in Settings is not in this piece (SPEC_STATUS 2.6).
+
+## The computer is a Mac (lead D-52)
+
+Every first-run text says "Mac" where it said "PC" (terms, Bridge step, pairing, mail, the connection hints), and the
+"Bridge running?" hint points to `./install.sh` (launchd). A test (`OnboardingMacTextTests`) keeps "PC" out of them.
+Not changed here, because other pieces own and test them: the spec's error strings ("Bridge offline - Check PC is on",
+"PC asleep - Wake PC to talk to Amika"), pairing errors, lite mode, backup warnings, the Lab.

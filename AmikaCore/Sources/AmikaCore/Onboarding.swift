@@ -86,7 +86,7 @@ public enum OnboardingCheck: String, Sendable, Codable, CaseIterable {
     public var fix: String {
         switch self {
         case .watchPaired: "Pair your Watch in the iPhone's Watch app"
-        case .bridgeReachable: "Is the PC awake with the Bridge running, on the same Wi-Fi as this iPhone? Right IP?"
+        case .bridgeReachable: "Is the Mac awake with the Bridge running, on the same Wi-Fi as this iPhone? Right IP?"
         case .openAmikaUp: "OpenAmika down - Restart OpenAmika"
         }
     }
@@ -138,16 +138,16 @@ public struct ConnectionTest: Sendable, Equatable, Codable {
         }
     }
 
-    /// Spec 16.2: "If fails, show exact error + How to fix (Firewall? PC asleep? Wrong IP?)".
+    /// Spec 16.2: "If fails, show exact error + How to fix (Firewall? PC asleep? Wrong IP?)". The computer is a Mac (lead D-52), so the hints say Mac.
     public static func hints(for error: BridgeError) -> [String] {
         switch error {
         case .unreachable:
             [
-                "PC asleep? Wake it, and set it to never sleep while you use Amika",
-                "Bridge running? Start it on the PC (python main.py)",
-                "Wrong IP? Use the PC's current address, or Re-scan",
+                "Mac asleep? Wake it, and set it to never sleep while you use Amika",
+                "Bridge running? On the Mac, run ./install.sh in amika-watch-bridge (it then starts at login)",
+                "Wrong IP? Use the Mac's current address, or Re-scan",
                 "Firewall? Allow the Bridge's port (8000) on private networks",
-                "Same Wi-Fi? The iPhone must be on the PC's network, or use Tailscale",
+                "Same Wi-Fi? The iPhone must be on the Mac's network, or use Tailscale",
             ]
         case .unauthorized: ["Copy BRIDGE_API_KEY from the Bridge's .env into Settings"]
         case .rateLimited: ["Wait 10 minutes, then enter the right API key"]
