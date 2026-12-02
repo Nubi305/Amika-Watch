@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T20:25:08.785Z"
+updated: "2026-12-02T20:34:34.967Z"
 newest: 2026-12-02
 ---
 # State
