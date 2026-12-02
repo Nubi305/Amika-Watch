@@ -437,3 +437,16 @@ def test_a_failing_cron_from_is_logged_once_not_every_minute(tmp_path):
         assert logged == ["built-in cron_from failed"] * 2
     finally:
         sched.log_event = real
+
+
+def test_ran_since_never_raises_on_a_bad_stamp():
+    """A hand-edited last_run_at (no offset, or garbage) must not stop the tick (lead, alerts follow-up review)."""
+    from datetime import datetime, timezone
+    from bridge.scheduler import _ran_since
+    since = datetime(2026, 11, 1, 5, 30, tzinfo=timezone.utc)
+    assert _ran_since("2026-11-01T05:31:00+00:00", since) is True
+    assert _ran_since("2026-11-01T05:29:00+00:00", since) is False
+    assert _ran_since("2026-11-01T05:31:00", since) is False  # naive: was a TypeError
+    assert _ran_since("not a time", since) is False
+    assert _ran_since(None, since) is False
+

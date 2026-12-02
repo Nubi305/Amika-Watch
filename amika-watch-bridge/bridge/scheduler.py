@@ -563,7 +563,7 @@ def _ran_since(last_run_at: Optional[str], since: datetime) -> bool:
         return False
     try:
         return datetime.fromisoformat(last_run_at) >= since
-    except ValueError:
+    except (ValueError, TypeError):  # unreadable, or a stamp without an offset (hand-edited): never stop the tick
         return False
 
 
