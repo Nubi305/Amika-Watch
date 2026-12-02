@@ -40,6 +40,8 @@ public enum WCMessage: Sendable, Equatable {
     case actionResult(ActionResultPush)
     case momentRequest(MomentAsk)  // heart & rituals (Moments.swift)
     case momentPush(MomentPush)
+    case threadAction(ThreadActionAsk)  // watch-screens: Mark Done, Open on iPhone (WatchScreens.swift)
+    case threadActionResult(ThreadActionResult)
     case unknown(type: String)
 
     public var type: String {
@@ -71,6 +73,8 @@ public enum WCMessage: Sendable, Equatable {
         case .actionResult: "action_result"
         case .momentRequest: "moment_request"
         case .momentPush: "moment_push"
+        case .threadAction: "thread_action"
+        case .threadActionResult: "thread_action_result"
         case .unknown(let type): type
         }
     }
@@ -396,6 +400,8 @@ extension WCMessage {
             d += approvalsDictionary() ?? [:]
         case .momentRequest, .momentPush:
             d += momentsDictionary() ?? [:]
+        case .threadAction, .threadActionResult:
+            d += threadActionDictionary() ?? [:]
         case .unknown:
             break
         }
@@ -484,6 +490,11 @@ extension WCMessage {
             self = .deleteAll(id: id, timestamp: ts)
         default:
             if let decoded = WCMessage.momentsMessage(type: type, d) {
+                guard let message = decoded else { return nil }
+                self = message
+                return
+            }
+            if let decoded = WCMessage.threadActionMessage(type: type, d) {
                 guard let message = decoded else { return nil }
                 self = message
                 return

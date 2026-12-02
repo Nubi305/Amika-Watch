@@ -257,8 +257,8 @@ public enum AmikaSpacing {
     public static let phonePadding: Double = 20
     /// Apple HIG minimum control size on iPhone and Watch, and spec 19.1.
     public static let minTap: Double = 44
-    /// The Watch's main action (Talk) is bigger than the minimum.
-    public static let watchPrimaryTap: Double = 56
+    /// The Watch's main action (Talk) is bigger than the minimum: spec 4.1 "'Tap to Talk' button (big, 60pt)".
+    public static let watchPrimaryTap: Double = 60
 }
 
 /// Corner radii (continuous corners in SwiftUI).

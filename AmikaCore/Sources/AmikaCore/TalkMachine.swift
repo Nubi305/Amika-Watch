@@ -69,6 +69,10 @@ public enum TalkEvent: Sendable, Equatable {
     case timeoutFromPhone
     case interrupted(reason: String)
     case tick
+    /// "Tap to replay audio" (watch-screens): her last reply plays again. `fallback`: with the system voice.
+    case replay(text: String, fallback: Bool)
+    /// A typed line went to the iPhone as `text_request` (the mic-denied fallback): wait for her like a spoken turn.
+    case typedSent
 }
 
 public struct TalkMachine: Sendable {
@@ -111,6 +115,11 @@ public struct TalkMachine: Sendable {
             state = .idle
         case (.speaking, .interrupted(let reason)):
             state = .paused(reason: reason)
+        case (.idle, .replay(let text, let fallback)), (.replayOffered, .replay(let text, let fallback)),
+             (.failed, .replay(let text, let fallback)), (.paused, .replay(let text, let fallback)):
+            state = .speaking(text: text, fallback: fallback)
+        case (.idle, .typedSent), (.replayOffered, .typedSent), (.failed, .typedSent), (.paused, .typedSent):
+            state = .thinking(since: now, slow: false)
         default:
             break
         }
