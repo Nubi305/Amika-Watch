@@ -346,21 +346,27 @@ class AlertHub:
             " + (SELECT COUNT(*) FROM proactive_claims WHERE local_day = ?) AS n", (day, day))
         return int(rows[0]["n"]) if rows else 0
 
-    def claim_proactive(self, kind: str, now: Optional[datetime] = None, *, quiet_exempt: bool = False) -> bool:
+    def claim_proactive(self, kind: str, now: Optional[datetime] = None, *, quiet_exempt: bool = False,
+                        private: bool = False) -> bool:
         """One of the day's 2 proactive slots for something that is not an Alert sent here (a Watch moment), or that
         is sent later with proactive=False. True = counted and allowed. False = the cap is spent, or quiet hours
-        (unless quiet_exempt) or Focus. Synchronous, so two claims on the event loop cannot both take the last slot."""
+        (unless quiet_exempt) or Focus. Synchronous, so two claims on the event loop cannot both take the last slot.
+        `private` (heart's moments, whose timing could tell a stress check-in apart: lead decision, review r3 of
+        heart): no log line, and the row's created_at is the local day's start, never the time of the claim."""
         local = (now or self.now()).astimezone(self.tz)
         s = self.ctx.state.get("bridge_settings")
         quiet = in_quiet_hours(local, True, "23:00", "07:00") if s is None else \
             in_quiet_hours(local, s.quiet_hours_enabled, s.quiet_start, s.quiet_end)
         day = local.date().isoformat()
         if (quiet and not quiet_exempt) or self.focus_now() or self._proactive_on(day) >= PROACTIVE_DAILY_CAP:
-            log_event(self.ctx.logger, "proactive claim refused", event="alert", status="refused", mode=kind[:32])
+            if not private:
+                log_event(self.ctx.logger, "proactive claim refused", event="alert", status="refused", mode=kind[:32])
             return False
+        stamp = local.replace(hour=0, minute=0, second=0, microsecond=0) if private else local
         self.ctx.storage.execute("INSERT INTO proactive_claims (id, kind, local_day, created_at) VALUES (?, ?, ?, ?)",
-                                 (f"pc-{uuid.uuid4().hex[:16]}", kind[:32], day, received_stamp(local)))
-        log_event(self.ctx.logger, "proactive claim", event="alert", status="claimed", mode=kind[:32])
+                                 (f"pc-{uuid.uuid4().hex[:16]}", kind[:32], day, received_stamp(stamp)))
+        if not private:
+            log_event(self.ctx.logger, "proactive claim", event="alert", status="claimed", mode=kind[:32])
         return True
 
     def proactive_left(self) -> int:

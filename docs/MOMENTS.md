@@ -25,10 +25,14 @@ the one counter, shared with proactive alerts: 2 a local day in the Bridge's TIM
 (unless `quiet_exempt`, bedtime only) and in Focus. A refusal comes back as `cap_reached` (the scheduler does not
 say which). Without the scheduler the answer is `no_scheduler`: a missed moment is better than a second count.
 
-Every moment, whatever its kind, is claimed as `moment`, and the claim's log line names no kind. A morning claim
-logs nothing more (its brief is the template, logged only when opened on demand). So nothing a stress check-in
-leaves, in `proactive_claims` or in the log, tells it apart from a morning greeting: no record says "heart rate high
-while still at T" (lead decision; tested by comparing every table and log line after each).
+Every moment, whatever its kind, is claimed as `moment` with `private=True`: the hub writes no log line for it, and
+its `proactive_claims` row holds the local day (created_at is the day's start), never the time. `/moments/claim` is
+left out of the request log (`bridge/app.py` UNLOGGED_PATHS), and the claim writes no line of its own. A morning
+claim reads only the cached digest (`cached()`: no mail fetch, no triage), so it takes no longer than a stress
+claim. On the Watch, a stress check-in the Bridge refused is not asked again that local day (no 5-minute cadence).
+So nothing a stress check-in leaves, by content, time of day, cadence or duration, tells it apart from a morning
+greeting: no record says "heart rate high while still at T" (lead decision; tested by comparing every table and log
+line after a 07:30 morning claim and a 14:03 stress claim, with a slow mail refresh).
 
 A resent claim id (the Watch lost the answer) gets the same answer from a RAM memory kept for 24 h. It is not counted
 again, even when the two copies arrive together: the id is taken before anything is awaited. Delete All clears that
@@ -68,7 +72,9 @@ the time alone. A refused morning is recorded in the Watch's ledger, so it is no
 
 An ask that got no answer (the moment_push was lost, the wrist went down) keeps its id: the next ask of that kind
 within its window (morning: the morning window; stress: 30 min) resends it, and the Bridge answers from its memory
-without counting again (AmikaCore `MomentAskIds`). A push that arrives after the Watch's 30 s wait is still taken.
+without counting again (AmikaCore `MomentAskIds`). A push that arrives after the Watch's 30 s wait is still taken,
+but only within that window: a push hours late is dropped. With no Bridge, the Watch's own fallback says good
+morning only in the morning window ("Hi. It's 9:05pm." otherwise).
 
 **Bedtime wind-down.** This is the scheduler's built-in task `builtin-heart-bedtime`. Its schedule comes from
 `cron_from`, which the scheduler reads on every tick, so it follows the user's quiet-hours start. At quiet-hours start
@@ -79,8 +85,9 @@ exist (02:30) is skipped by the scheduler, so there is no bedtime that night. Th
 
 The Alert carries `data["expires_at"]` (UTC, quiet-hours start + 30 min): the alerts piece's poster drops a wind-down
 fetched later, so "Quiet hours are starting" never sounds at 01:40. Its deep link is `amika://moment/bedtime`
-(AmikaCore `MomentLink`): on the Watch it opens her line and Breathe (`onOpenURL`), on the iPhone Amika's tab (the
-alerts piece's `DeepLink`).
+(AmikaCore `MomentLink`): on the Watch it opens her line and Breathe (`onOpenURL`, and a tapped notification's
+`deep_link` in the notification delegate, `HourlyScheduler.swift`), on the iPhone Amika's tab (the alerts piece's
+`DeepLink`).
 
 In /scheduled-tasks, bedtime behaves unlike the other tasks: "Run now" outside the start minute returns
 `nothing_to_send`; a spent cap also shows `nothing_to_send` (not `capped`); an edit of its cron is stored but
@@ -105,13 +112,13 @@ Read only. Exactly these types: heart rate, step count, active energy, workouts,
 Authorization is asked once, never again. HealthKit hides denial: a denied type returns no samples, so it looks like
 no data, and nothing crashes. Observer queries on heart rate and workouts use background delivery `.hourly`; each
 calls HealthKit's completion once its work is done. They are set up at app launch (`AmikaWatchApp.init`, no prompt)
-when Health was asked on an earlier run. The one Health prompt waits until the user's settings have arrived from the
+when Health was asked on an earlier run and a Health toggle is on. The one Health prompt waits until the user's settings have arrived from the
 iPhone and a Health toggle is on; turning one on later (a settings sync) starts it without a relaunch. A saved workout always moves the 30-minute block, however late delivery saw it;
 only one that ended in the last 15 minutes is sent to the iPhone.
 
 Delete All on the Watch: `MomentsWatch.wipe()` clears the ledger, the disclaimer flag and any ask still out. Until the
 Watch has an app-wide Delete All (which must call it, like `HourlyScheduler.wipe()`), Morning > "Forget moments"
-(after a confirmation) calls it.
+(after a confirmation) calls it. It also removes the Watch's delivered and pending `amika-moment-*` notifications.
 
 `health_update` goes to the iPhone, per `HealthSamplingPolicy`, only with Health Context on. The iPhone sends it on to
 `/health-context`. There is no public API for another app's running workout, so `workoutActive` stays false. The stress

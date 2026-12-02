@@ -518,15 +518,69 @@ struct MomentsTests {
         func make() -> String { made += 1; return "id\(made)" }
         let first = ids.id(for: .morning, now: t, make: make)
         #expect(ids.id(for: .morning, now: t.addingTimeInterval(600), make: make) == first)
-        #expect(ids.pending(first) == .morning)
+        #expect(ids.pending(first, now: t) == .morning)
         #expect(ids.id(for: .stress, now: t, make: make) != first)  // per kind
         ids.answered(first)
-        #expect(ids.pending(first) == nil)
+        #expect(ids.pending(first, now: t) == nil)
         #expect(ids.id(for: .morning, now: t.addingTimeInterval(700), make: make) != first)
         // Past the window, a new id.
         let late = ids.id(for: .stress, now: t.addingTimeInterval(MomentPolicy.resendWindow(.stress) + 1), make: make)
         #expect(late == "id4")
         #expect(MomentPolicy.resendWindow(.morning) == MomentPolicy.morningWindow)
+    }
+
+    // MARK: - re-review 3 of 947180f (docs/reviews/v15-heart-r3.md)
+
+    /// B1(a): a stress check-in the Bridge refused (the cap, quiet hours, Focus) is not asked again that local day: a
+    /// claim every 5 minutes would tell by its cadence when the heart rate was high. Unreachable may be asked again.
+    @Test func aRefusedStressCheckInWaitsForTomorrow() {
+        let refusedAt = at(2026, 12, 2, 14, 3)
+        var ledger = MomentLedger()
+        let refused = MomentPush(id: "s", kind: .stress, allowed: false, reason: "cap_reached", text: "", timestamp: 0)
+        #expect(MomentPolicy.recordsRefusal(refused))
+        #expect(!MomentPolicy.recordsRefusal(MomentPush(id: "s", kind: .stress, allowed: false, reason: "unreachable", text: "", timestamp: 0)))
+        #expect(!MomentPolicy.recordsRefusal(MomentPush(id: "s", kind: .stress, allowed: true, reason: "", text: "x", timestamp: 0)))
+        ledger.refuse(.stress, at: refusedAt)
+        func block(_ now: Date) -> MomentBlock? {
+            MomentPolicy.localBlock(.stress, MomentConditions(now: now, calendar: ny, settings: AmikaSettings()), ledger: ledger)
+        }
+        #expect(block(refusedAt.addingTimeInterval(5 * 60)) == .capReached)
+        #expect(block(at(2026, 12, 2, 23, 59)) == .capReached)
+        #expect(block(at(2026, 12, 3, 9, 0)) == nil)  // a new local day
+        // Codable with the old ledger: a saved one without refusals still decodes.
+        let old = try? JSONDecoder().decode(MomentLedger.self, from: Data(#"{"last":{"stress":0}}"#.utf8))
+        #expect(old != nil)
+    }
+
+    /// B2: a push that comes back long after its ask (the wrist was down for hours) is not shown: only within the
+    /// moment's resend window. A stress push 5 h late is dropped.
+    @Test func aLatePushIsTakenOnlyWithinItsWindow() {
+        let asked = at(2026, 12, 2, 14, 3)
+        var ids = MomentAskIds()
+        let id = ids.id(for: .stress, now: asked, make: { "s1" })
+        #expect(ids.pending(id, now: asked.addingTimeInterval(60)) == .stress)
+        #expect(ids.pending(id, now: asked.addingTimeInterval(5 * 3600)) == nil)
+        let morning = ids.id(for: .morning, now: asked, make: { "m1" })
+        #expect(ids.pending(morning, now: asked.addingTimeInterval(3 * 3600)) == .morning)
+        #expect(ids.pending(morning, now: asked.addingTimeInterval(5 * 3600)) == nil)
+    }
+
+    /// r3 N1: the Watch's own fallback says good morning only in the morning window.
+    @Test func theFallbackSaysGoodMorningOnlyInTheMorning() {
+        let s = AmikaSettings()  // quiet hours 23:00-07:00: morning is 07:00-11:00
+        #expect(MomentText.briefFallback(at: at(2026, 12, 2, 7, 5), calendar: ny, clock: .twelve, settings: s) == "Good morning. It's 7:05am.")
+        #expect(MomentText.briefFallback(at: at(2026, 12, 2, 21, 5), calendar: ny, clock: .twelve, settings: s) == "Hi. It's 9:05pm.")
+    }
+
+    /// r3 N3 and the bedtime link from a notification tap: the Watch's moment notifications are found by id for
+    /// Forget moments; a tapped notification's deep_link opens the moment.
+    @Test func momentNotificationsAndTheirLinks() {
+        #expect(MomentNotifications.identifier(for: "abc") == "amika-moment-abc")
+        #expect(MomentNotifications.ours(["amika-moment-abc", "amika-hourly-9", "amika-moment-x"]) == ["amika-moment-abc", "amika-moment-x"])
+        #expect(MomentLink.url(fromUserInfo: ["deep_link": "amika://moment/bedtime"]).flatMap(MomentLink.kind(for:)) == .bedtime)
+        #expect(MomentLink.url(fromUserInfo: ["deep_link": "amika://chat"]).flatMap(MomentLink.kind(for:)) == nil)
+        #expect(MomentLink.url(fromUserInfo: ["deep_link": 3]) == nil)
+        #expect(MomentLink.url(fromUserInfo: [:]) == nil)
     }
 
     @Test func aRefusedMorningIsNotAskedAgainToday() {

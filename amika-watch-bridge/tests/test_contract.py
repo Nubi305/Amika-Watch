@@ -265,7 +265,7 @@ MOMENT_CLAIM_REQUEST = {"id": "7A0E1C2B-0000-4000-8000-0000000000B1", "kind": "m
 class FixtureScheduler:
     """bridge/scheduler.py's claim_proactive (docs/V15_DESIGN.md section 6a), always allowing."""
 
-    def claim_proactive(self, now, kind, *, quiet_exempt=False):
+    def claim_proactive(self, now, kind, *, quiet_exempt=False, private=False):
         return True
 
 

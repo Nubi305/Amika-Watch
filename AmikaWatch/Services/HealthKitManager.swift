@@ -61,7 +61,7 @@ final class HealthKitManager {
     /// At app launch (AmikaWatchApp.init), before any view: when Health was asked on an earlier run, the observer
     /// queries are set up at once, so a background launch by HealthKit's delivery finds them. Never prompts.
     func launch() {
-        guard !uiTest, authorized else { return }
+        guard !uiTest, authorized, needed else { return }  // both Health toggles off: no background delivery
         beginObserving()
     }
 

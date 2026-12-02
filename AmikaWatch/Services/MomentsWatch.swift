@@ -109,7 +109,7 @@ final class MomentsWatch {
         guard let request = waiting.removeValue(forKey: id) else { return }
         if request.onDemand {
             morningLoading = false
-            morningText = MomentText.morningFallback(at: Date(), calendar: .current, clock: HourClock.preferred())
+            morningText = MomentText.briefFallback(at: Date(), calendar: .current, clock: HourClock.preferred(), settings: settings())
         }
     }
 
@@ -118,20 +118,24 @@ final class MomentsWatch {
     func handle(_ message: WCMessage) {
         guard case .momentPush(let push) = message else { return }
         let request = waiting.removeValue(forKey: push.id)
-        let late = request == nil && askIds.pending(push.id) != nil  // came after the 30 s wait: still ours
+        // Came after the 30 s wait: still ours, but only within the moment's window (never hours later).
+        let late = request == nil && askIds.pending(push.id, now: Date()) != nil
         guard request != nil || late else { return }
         // "unreachable" (the iPhone gave up on the Bridge, which may still have counted it): keep the id for a resend.
         if push.reason != MomentBlock.unreachable.rawValue { askIds.answered(push.id) }
         if request?.onDemand == true {
             morningLoading = false
             morningText = push.allowed && !push.text.isEmpty
-                ? push.text : MomentText.morningFallback(at: Date(), calendar: .current, clock: HourClock.preferred())
+                ? push.text : MomentText.briefFallback(at: Date(), calendar: .current, clock: HourClock.preferred(), settings: settings())
             return
         }
         if MomentPolicy.recordsAnswer(push) {  // a refused morning too: not asked again on every foreground
             ledger.record(push.kind, at: Date())
-            if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: Keys.ledger) }
         }
+        if MomentPolicy.recordsRefusal(push) {  // a refused stress check-in: not asked again today (no cadence)
+            ledger.refuse(push.kind, at: Date())
+        }
+        if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: Keys.ledger) }
         guard push.allowed else { return }  // cap reached, off, no scheduler: nothing shows
         if push.kind == .morning { morningText = push.text }
         present(push)
@@ -152,7 +156,7 @@ final class MomentsWatch {
         content.body = push.kind == .stress && !disclaimerShown ? "\(push.text) \(MomentText.healthDisclaimer)" : push.text
         content.threadIdentifier = "Amika"
         content.interruptionLevel = .active
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "amika-moment-\(push.id)", content: content, trigger: nil))
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: MomentNotifications.identifier(for: push.id), content: content, trigger: nil))
     }
 
     /// amika://moment/bedtime (the wind-down notification, mirrored from the iPhone): her line and Breathe.
@@ -184,5 +188,13 @@ final class MomentsWatch {
         morningLoading = false
         UserDefaults.standard.removeObject(forKey: Keys.ledger)
         UserDefaults.standard.removeObject(forKey: Keys.disclaimer)
+        // The moment notifications carry its text (a stress check-in's too): delivered and pending go.
+        let center = UNUserNotificationCenter.current()
+        Task {
+            let delivered = await center.deliveredNotifications().map(\.request.identifier)
+            let pending = await center.pendingNotificationRequests().map(\.identifier)
+            center.removeDeliveredNotifications(withIdentifiers: MomentNotifications.ours(delivered))
+            center.removePendingNotificationRequests(withIdentifiers: MomentNotifications.ours(pending))
+        }
     }
 }

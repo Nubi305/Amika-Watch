@@ -31,6 +31,11 @@ from .vision import COULD_NOT_SEE, DARK_THRESHOLD, TOO_DARK, Describer, PhotoErr
 MAX_AUDIO_BYTES = 15 * 48_000 + 48_000  # 15 s cap (spec 4.6) plus 1 s of slack
 
 
+# Requests whose time alone says something private: a /moments/claim at 14:03 outside the morning window is a stress
+# check-in (heart rate high while still). Not in the request log (lead decision, heart review r3).
+UNLOGGED_PATHS = frozenset({"/moments/claim"})
+
+
 def create_app(
     settings: Settings,
     openamika: OpenAmikaClient | None = None,
@@ -62,6 +67,8 @@ def create_app(
         started = time.perf_counter()
         response = await call_next(request)
         response.headers["X-Server-Time"] = now().isoformat(timespec="seconds")  # spec 18.7 clock drift check
+        if request.url.path in UNLOGGED_PATHS:
+            return response
         log_event(logger, "request", method=request.method, path=request.url.path, status=response.status_code,
                   duration_ms=round((time.perf_counter() - started) * 1000, 1),
                   ip_hash=hash_ip(request.client.host if request.client else None))

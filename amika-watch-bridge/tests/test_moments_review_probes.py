@@ -230,21 +230,81 @@ def _all_records(client, log_dir) -> tuple[dict, list]:
 
 
 def test_a_stress_claim_leaves_nothing_a_morning_claim_does_not(settings, clock, tmp_path):
-    """Re-review of 7b73e91, blocking B1: Health Context off; one stress claim on one Bridge, one morning claim on
-    another, the same clock. Every table and every log line is the same."""
-    seen = {}
-    for kind in ("stress", "morning"):
+    """Re-reviews 2 and 3, blocking B1: Health Context off; a morning claim at 07:30 on one Bridge, a stress claim at
+    14:03 on another, with a mail refresh that takes 1.5 s. Every table and every log line is the same, times
+    included (the claim row holds the local day only), and both claims take the same short time."""
+    seen, took = {}, {}
+    for kind, at in (("morning", (7, 30)), ("stress", (14, 3))):
         folder = tmp_path / kind
         folder.mkdir()
         logger = setup_logging(folder, [settings.api_key], to_stdout=False)
-        now = datetime(2026, 12, 2, 9, 0, tzinfo=NY)
-        client = TestClient(create_app(settings, logger=logger, clock=clock, now=lambda: now, storage=Storage(None)))
-        assert not client.app.state.ctx.state.get("health_opt_in")
+        when = {"now": datetime(2026, 12, 2, 0, 5, tzinfo=NY)}  # both Bridges start at the same moment
+        client = TestClient(create_app(settings, logger=logger, clock=clock, now=lambda: when["now"],
+                                       storage=Storage(None)))
+        ctx = client.app.state.ctx
+        assert not ctx.state.get("health_opt_in")
+        when["now"] = datetime(2026, 12, 2, *at, tzinfo=NY)
+        feed = ctx.state["digest_feed"]
+        slow_refresh = feed.digest
+
+        async def digest(device, force_refresh=False):
+            await asyncio.sleep(1.5)
+            return await slow_refresh(device)
+
+        feed.digest = digest
+        start = time.perf_counter()
         r = client.post("/moments/claim", json={"id": "C1", "kind": kind}, headers=H).json()
+        took[kind] = time.perf_counter() - start
         assert r["allowed"], r
         seen[kind] = _all_records(client, folder)
     import re
+
     def same(x):  # random row ids (pc-<hex>) differ run to run
         return re.sub(r"\b([a-z]+)-[0-9a-f]{12,}\b", r"\1-<id>", str(x))
     assert same(seen["stress"]) == same(seen["morning"])
-    assert "stress" not in str(seen["stress"])
+    assert "stress" not in str(seen["stress"]) and "14:03" not in str(seen["stress"])
+    assert took["morning"] < 0.3 and took["stress"] < 0.3, took
+
+
+# --- re-review 3 of 947180f (docs/reviews/v15-heart-r3.md), blocking B1: timing ---
+
+def test_a_claim_leaves_no_log_line_and_no_time_of_day(make, box, log_dir):
+    """Health Context off. Claims at 07:30 (morning) and 14:03, 14:08 (stress, the second refused): not one log line,
+    and the claim rows carry the local day, never the time: nothing says when a stress check-in happened."""
+    client = make()
+    ctx = client.app.state.ctx
+    before = len(read_log(log_dir).splitlines())
+    for at, kind, cid in [((7, 30), "morning", "M1"), ((14, 3), "stress", "S1"), ((14, 8), "stress", "S2"),
+                          ((14, 13), "stress", "S3")]:
+        box["now"] = datetime(2026, 12, 2, *at, tzinfo=NY)
+        client.post("/moments/claim", json={"id": cid, "kind": kind}, headers=H)
+    assert read_log(log_dir).splitlines()[before:] == []
+    rows = [dict(r) for r in ctx.storage.query("SELECT kind, local_day, created_at FROM proactive_claims")]
+    midnight = datetime(2026, 12, 2, tzinfo=NY).astimezone(ZoneInfo("UTC")).isoformat(timespec="microseconds")
+    assert rows == [{"kind": "moment", "local_day": "2026-12-02", "created_at": midnight}] * 2
+
+
+def test_a_morning_claim_reads_only_the_cached_digest(make, box):
+    """B1(d): a morning claim never refreshes or triages mail (that took 1.5 s, and only morning did it)."""
+    client = make()
+    ctx = client.app.state.ctx
+    saved = asyncio.run(ctx.state["digest_feed"].digest("watch"))  # what the last refresh left
+    refreshed = []
+
+    class CachedOnly:
+        mode = "live"
+
+        async def digest(self, device, force_refresh=False):
+            refreshed.append(device)
+            await asyncio.sleep(1.5)
+            return saved
+
+        def cached(self, device):
+            return saved
+
+    ctx.state["digest_feed"] = CachedOnly()
+    box["now"] = datetime(2026, 12, 2, 7, 30, tzinfo=NY)
+    t = time.perf_counter()
+    r = client.post("/moments/claim", json={"id": "M1", "kind": "morning"}, headers=H).json()
+    assert r["allowed"] and time.perf_counter() - t < 0.5 and refreshed == []
+    assert r["text"].startswith("Good morning. It's 7:30am. 2 messages need you")

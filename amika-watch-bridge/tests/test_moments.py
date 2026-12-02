@@ -32,7 +32,7 @@ class FakeScheduler:
         self.calls: list[tuple[datetime, str, bool]] = []
         self.builtins: list = []
 
-    def claim_proactive(self, now, kind, *, quiet_exempt=False):
+    def claim_proactive(self, now, kind, *, quiet_exempt=False, private=False):
         self.calls.append((now, kind, quiet_exempt))
         return self.answer
 
@@ -367,8 +367,7 @@ def test_the_log_holds_no_text_and_no_health(app_for, log_dir):
     claim(client, "morning", "M1", sleep_minutes=433)
     claim(client, "stress", "S1")
     log = read_log(log_dir)
-    assert '"event": "moment"' in log
-    assert "stress" not in log and '"mode"' not in log  # the log never says which moment it was
+    assert "moment" not in log and "stress" not in log  # a claim leaves no line, not even the request (review r3)
     for secret in ("433", "7h 13m", "Sarah", "dinner", "heart rate", "Good morning"):
         assert secret not in log, secret
 
@@ -564,8 +563,7 @@ def test_a_stress_claim_leaves_the_same_records_as_any_other_moment(settings, lo
         seen[name] = ([k for _, k, _ in sched.calls], _records(folder))
     assert seen["stress"][0] == seen[kind][0] == ["moment"]
     if kind == "morning":  # every log line, start-up to the claim, the same
-        assert any(r.get("message", r.get("msg")) == "moment claim" or "moment claim" in _json.dumps(r)
-                   for r in seen["stress"][1])
+        assert "/moments/claim" not in _json.dumps(seen["stress"][1])  # not even the request line
         assert seen["stress"][1] == seen["morning"][1]
 
 

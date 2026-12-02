@@ -200,7 +200,8 @@ def claim_cap(ctx: AppContext, now: datetime, kind: str) -> bool | None:
     claim = getattr(scheduler, "claim_proactive", None)
     if claim is None:
         return None
-    return bool(claim(now, CLAIM_KIND, quiet_exempt=(kind == "bedtime")))
+    # private: no log line, and the row's time is the local day only (lead decision, heart review r3)
+    return bool(claim(now, CLAIM_KIND, quiet_exempt=(kind == "bedtime"), private=True))
 
 
 # The one kind every moment is recorded under (the scheduler's proactive_claims, its log): a stress check-in is
@@ -212,9 +213,17 @@ CLAIM_KIND = "moment"
 # --- the morning brief ---
 
 async def _digest(ctx: AppContext, log: bool = True):
+    """`log=False` is a claim's: only the cached digest (no fetch, no triage, no log line), so a morning claim takes
+    the same time and leaves the same lines as a stress claim."""
     feed = ctx.state.get("digest_feed")
     if feed is None:
         return None
+    if not log:
+        cached = getattr(feed, "cached", None)
+        try:
+            return cached("watch") if cached is not None else None
+        except Exception:  # noqa: BLE001
+            return None
     try:
         return await asyncio.wait_for(feed.digest("watch"), DIGEST_TIMEOUT_S)
     except Exception:  # the brief still comes without the digest  # noqa: BLE001
@@ -374,7 +383,6 @@ async def claim(ctx: AppContext, body: MomentClaim, now: datetime) -> MomentClai
             del memory.inflight[body.id]
     memory.put(now, result)
     future.set_result(result)
-    log_event(ctx.logger, "moment claim", event="moment", decision=result.reason or "allowed")  # no kind: CLAIM_KIND
     return result
 
 

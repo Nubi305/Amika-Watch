@@ -113,6 +113,16 @@ public struct MomentLedger: Sendable, Equatable, Codable {
     public mutating func record(_ kind: MomentKind, at date: Date) {
         last[kind.rawValue] = date
     }
+
+    /// The Bridge refused this moment (the cap, quiet hours, Focus): not asked again that local day (stress).
+    public mutating func refuse(_ kind: MomentKind, at date: Date) {
+        last["\(kind.rawValue)_refused"] = date
+    }
+
+    public func refused(_ kind: MomentKind, sameDayAs now: Date, calendar: Calendar) -> Bool {
+        guard let at = last["\(kind.rawValue)_refused"] else { return false }
+        return at <= now && calendar.isDate(at, inSameDayAs: now)
+    }
 }
 
 public enum MomentPolicy {
@@ -147,6 +157,18 @@ public enum MomentPolicy {
         }
     }
 
+    /// A refused stress check-in (not "unreachable": the Bridge never answered) is held until the end of the local
+    /// day: asking every 5 minutes would tell by its cadence when the heart rate was high (heart review r3, B1).
+    public static func recordsRefusal(_ push: MomentPush) -> Bool {
+        !push.allowed && push.kind == .stress && push.reason != MomentBlock.unreachable.rawValue
+    }
+
+    /// In the 4 hours after quiet hours end (05:00 with quiet hours off): the morning greeting's window.
+    public static func inMorningWindow(_ c: MomentConditions) -> Bool {
+        guard let start = morningStart(before: c.now, c) else { return false }
+        return c.now.timeIntervalSince(start) < morningWindow
+    }
+
     /// Whether the Watch's ledger records this answer (so the moment is not asked again in its window). Allowed: yes.
     /// A refused morning: yes, the Bridge answered for today (else every foreground would ask again). "unreachable"
     /// (the Bridge was never asked) and a refused stress check-in (the next pattern may be let through): no.
@@ -161,6 +183,7 @@ public enum MomentPolicy {
         if c.focus { return .focus }
         switch kind {
         case .stress:
+            if ledger.refused(.stress, sameDayAs: c.now, calendar: c.calendar) { return .capReached }
             if c.workoutActive { return .workout }
             if let ended = c.lastWorkoutEnded, c.now >= ended, c.now.timeIntervalSince(ended) < afterWorkout { return .workout }
             if c.settings.quietHours.contains(c.now, calendar: c.calendar) { return .quietHours }
@@ -240,6 +263,13 @@ public enum MomentText {
     /// The morning line when the Bridge can't be reached: the time only, from the Watch.
     public static func morningFallback(at date: Date, calendar: Calendar, clock: HourClock) -> String {
         "Good morning. It's \(TimeText.spoken(date, calendar: calendar, clock: clock))."
+    }
+
+    /// The Watch's own brief with no Bridge: good morning only in the morning window, else "Hi." (as the Bridge's).
+    public static func briefFallback(at date: Date, calendar: Calendar, clock: HourClock, settings: AmikaSettings) -> String {
+        let morning = MomentPolicy.inMorningWindow(MomentConditions(now: date, calendar: calendar, settings: settings))
+        return morning ? morningFallback(at: date, calendar: calendar, clock: clock)
+            : "Hi. It's \(TimeText.spoken(date, calendar: calendar, clock: clock))."
     }
 
     /// Words a stress check-in must never use (tested): she notices, she does not diagnose.
@@ -650,9 +680,11 @@ public struct MomentAskIds: Sendable, Equatable {
         return fresh
     }
 
-    /// The kind of a pending (unanswered) id, or nil.
-    public func pending(_ id: String) -> MomentKind? {
-        open.first { $0.value.id == id }?.key
+    /// The kind of a pending (unanswered) id still within its resend window at `now`, or nil: a push that comes back
+    /// hours later is not shown (heart review r3, B2).
+    public func pending(_ id: String, now: Date) -> MomentKind? {
+        guard let (kind, ask) = open.first(where: { $0.value.id == id }).map({ ($0.key, $0.value) }) else { return nil }
+        return now >= ask.at && now.timeIntervalSince(ask.at) <= MomentPolicy.resendWindow(kind) ? kind : nil
     }
 
     public mutating func answered(_ id: String) {
@@ -674,6 +706,11 @@ public enum MomentLink {
         return MomentKind(rawValue: url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased())
     }
 
+    /// The deep link of a tapped notification (`userInfo["deep_link"]`, as the alerts piece posts it), if any.
+    public static func url(fromUserInfo info: [AnyHashable: Any]) -> URL? {
+        (info["deep_link"] as? String).flatMap(URL.init(string:))
+    }
+
     /// What the Watch shows for an opened link: bedtime or morning, never a stress check-in (only the Watch's own rule
     /// starts one). The user opened it, so it is allowed and not counted.
     public static func push(for kind: MomentKind, at timestamp: TimeInterval) -> MomentPush? {
@@ -684,4 +721,14 @@ public enum MomentLink {
             nil
         }
     }
+}
+
+/// The Watch's own moment notifications (posted when a moment comes with the app in the background).
+public enum MomentNotifications {
+    public static let prefix = "amika-moment-"
+
+    public static func identifier(for id: String) -> String { prefix + id }
+
+    /// Forget moments removes these, delivered or pending: they carry the moment's text.
+    public static func ours(_ identifiers: [String]) -> [String] { identifiers.filter { $0.hasPrefix(prefix) } }
 }
