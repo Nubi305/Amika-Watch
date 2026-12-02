@@ -28,16 +28,19 @@ struct VoiceAtHourWatchView: View {
                 Text("Runs a Mind & Body workout session so she can speak every hour on the Watch speaker. While it runs, the Watch shows a workout in progress (Mind & Body) and your Activity rings move as during any workout (DTS; how much: not measured). Battery: not measured yet (Lab). Amika saves no workout to Health or the Workout app history; what the Watch itself records during the session (heart rate, active energy) is not measured. Ends at bedtime, on the charger, in Low Power Mode or below your battery floor.")
                     .font(.footnote)
             }
-            Section {
-                Text(smartAlarmLine)
-                    .font(.footnote)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("smartAlarmStatus")
-            } header: {
-                Text("Smart alarm (experiment)")
-            } footer: {
-                Text("Arms the next hour each time you open Amika (watchOS arms it only from the app in front). Shows the system alarm screen at :00.")
-                    .font(.footnote)
+            // D-55: not in this build (one extended-runtime type per app; the breathing minute keeps it): not shown.
+            if SmartAlarmChain.inThisBuild {
+                Section {
+                    Text(smartAlarmLine)
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("smartAlarmStatus")
+                } header: {
+                    Text("Smart alarm (experiment)")
+                } footer: {
+                    Text("Arms the next hour each time you open Amika (watchOS arms it only from the app in front). Shows the system alarm screen at :00.")
+                        .font(.footnote)
+                }
             }
             if let next = companion.nextRoute {
                 Section("Next hour") {

@@ -334,6 +334,43 @@ struct TalkVoiceTests {
         #expect(!TalkVoice.phoneSpeaks(speaker: .phone, settings: s, now: noon, calendar: cal))
     }
 
+    @Test func aTalkTurnMadeOnTheWatchIsSpokenOnTheWatchUnlessItCharges() {
+        // D-57, the reviewer's probe: report {charging: false, 7500 s old}, Watch paired and installed, Voice on,
+        // outside quiet hours. The hourly's rule gives the iPhone; the Talk rule must not.
+        let cal = newYork()
+        let noon = at(2026, 12, 1, 12, 0)
+        let s = AmikaSettings()
+        let old = WatchStateReport(id: "r", timestamp: noon.timeIntervalSince1970 - 7500, charging: false, batteryLevel: 0.5)
+        #expect(HourlyRuntime.speaker(watchPaired: true, watchAppInstalled: true, lastReport: old, now: noon) == .phone)
+        #expect(TalkVoice.speaker(turnCharging: nil, lastReport: old) == .watch)
+        let onPhone = TalkVoice.phoneSpeaks(turnCharging: nil, lastReport: old, settings: s, now: noon, calendar: cal)
+        #expect(!onPhone)
+        #expect(ReplyVoice(voiceSetting: true, spokenOnPhone: onPhone).speaks)
+        // No report at all: the Watch.
+        #expect(!TalkVoice.phoneSpeaks(turnCharging: nil, lastReport: nil, settings: s, now: noon, calendar: cal))
+        // The last report says charging: the iPhone, however old the report.
+        var charging = old
+        charging.charging = true
+        #expect(TalkVoice.phoneSpeaks(turnCharging: nil, lastReport: charging, settings: s, now: noon, calendar: cal))
+        // What the turn itself says wins over the report, both ways.
+        #expect(!TalkVoice.phoneSpeaks(turnCharging: false, lastReport: charging, settings: s, now: noon, calendar: cal))
+        #expect(TalkVoice.phoneSpeaks(turnCharging: true, lastReport: old, settings: s, now: noon, calendar: cal))
+        // Quiet hours and Voice off still silence the iPhone.
+        #expect(!TalkVoice.phoneSpeaks(turnCharging: true, lastReport: nil, settings: s, now: at(2026, 12, 1, 23, 30), calendar: cal))
+    }
+
+    @Test func aTurnSaysWhetherTheWatchIsOnItsCharger() {
+        for charging in [true, false, nil] as [Bool?] {
+            let chunk = TalkChunk(id: "t", sessionId: "s", audioData: Data([1, 2]), chunkIndex: 0, totalChunks: 1, isFinal: true,
+                                  timestamp: 5, context: WatchContext(charging: charging))
+            guard case .talkRequest(let back)? = WCMessage(dictionary: WCMessage.talkRequest(chunk).dictionary()) else {
+                Issue.record("talk_request did not round-trip")
+                return
+            }
+            #expect(back.context.charging == charging)
+        }
+    }
+
     @Test func aWatchOnItsChargerMakesTheIPhoneTheSpeaker() {
         let now = at(2026, 12, 1, 12, 0)
         let charging = WatchStateReport(id: "r", timestamp: now.timeIntervalSince1970 - 60, charging: true, batteryLevel: 0.5)
@@ -445,11 +482,50 @@ struct OwnVoiceTests {
         _ = m.handle(.ownVoice(until: 100 + 600), now: 100)  // length unknown: a far guess
         #expect(m.isDeaf(at: 100 + m.policy.ownVoiceMax))  // capped at ownVoiceMax + tail, not 600 s
         #expect(!m.isDeaf(at: 100 + m.policy.ownVoiceMax + m.policy.ownVoiceTail + 0.1))
-        _ = m.handle(.ownVoiceEnded, now: 105)
+        _ = m.handle(.ownVoiceEnded(), now: 105)
         #expect(m.isDeaf(at: 105 + m.policy.ownVoiceTail - 0.1) && !m.isDeaf(at: 105 + m.policy.ownVoiceTail + 0.1))
         // An "ended" with nothing playing changes nothing.
-        _ = m.handle(.ownVoiceEnded, now: 200)
+        _ = m.handle(.ownVoiceEnded(), now: 200)
         #expect(!m.isDeaf(at: 200.1))
+    }
+
+    @Test func oneSourceEndingDoesNotCutAnotherThatStillPlays() {
+        // The reviewer's probe: her clip until 1030, a reply until 1005 that ends at 1005.
+        var m = listening()
+        _ = m.handle(.ownVoice(until: 1030, source: .hourlyClip), now: 1000)
+        _ = m.handle(.ownVoice(until: 1005, source: .reply), now: 1000)
+        _ = m.handle(.ownVoiceEnded(source: .reply), now: 1005)
+        #expect(m.isDeaf(at: 1010))
+        #expect(m.handle(.snippetReady(verifierReachable: true), now: 1010).isEmpty)
+        #expect(m.isDeaf(at: 1030 + m.policy.ownVoiceTail - 0.1) && !m.isDeaf(at: 1030 + m.policy.ownVoiceTail + 0.1))
+        // The last one ending early does shorten it.
+        _ = m.handle(.ownVoiceEnded(source: .hourlyClip), now: 1020)
+        #expect(m.isDeaf(at: 1020 + m.policy.ownVoiceTail - 0.1) && !m.isDeaf(at: 1020 + m.policy.ownVoiceTail + 0.1))
+        // An end for a source that never started changes nothing.
+        _ = m.handle(.ownVoice(until: 2030, source: .hourLine), now: 2000)
+        _ = m.handle(.ownVoiceEnded(source: .systemVoice), now: 2001)
+        #expect(m.isDeaf(at: 2029))
+    }
+
+    @Test func continuingAfterTheAirPodsAskMakesHerDeafAgain() {
+        // Paused at 103 (AirPods lost), "Continue" at 130: the first window (108 + tail) is long over, so the
+        // resume reports her voice again (HourVoice.resumeAfterRoute) and a snippet of her line is not sent.
+        var m = listening()
+        _ = m.handle(.ownVoice(until: 108), now: 100)
+        #expect(!m.isDeaf(at: 130))
+        _ = m.handle(.ownVoice(until: 135), now: 130)
+        #expect(m.handle(.snippetReady(verifierReachable: true), now: 132).isEmpty)
+        #expect(m.lastSkip == .ownVoice)
+    }
+
+    @Test func aWatchSnippetIsNotCheckedWhileHerClipPlays() {
+        let hour = at(2026, 12, 1, 16).timeIntervalSince1970
+        let clip = HourlyClipMeta(id: "c", timestamp: hour - 900, hourStart: hour, fileName: "x.wav", text: "", durationMs: 6000,
+                                  voice: "amika", digestId: "")
+        #expect(!OwnVoiceWindow.admitsWatchSnippet(now: hour + 3, clips: [clip]))
+        #expect(OwnVoiceWindow.admitsWatchSnippet(now: hour + 6 + OwnVoiceWindow.slack + 0.1, clips: [clip]))
+        #expect(OwnVoiceWindow.admitsWatchSnippet(now: hour - 60, clips: [clip]))
+        #expect(OwnVoiceWindow.admitsWatchSnippet(now: hour, clips: []))
     }
 
     @Test func theiPhoneIsDeafWhileItsHourlyNotificationPlaysHerClip() {

@@ -187,13 +187,20 @@ final class WatchViewModel {
         event(.recordingEnded(hadAudio: hadAudio))
     }
 
+    /// Sent with every chunk of a turn: whether the Watch is on its charger now, so the iPhone knows who says the
+    /// reply without waiting for a state report (D-57). nil when the battery state is unknown.
+    private var turnContext: WatchContext {
+        let state = WKInterfaceDevice.current().batteryState
+        return WatchContext(charging: state == .unknown ? nil : (state == .charging || state == .full))
+    }
+
     private func sendChunk(_ data: Data, isFinal: Bool) {
         guard !talkId.isEmpty else { return }
         let index = chunkIndex
         chunkIndex += 1
         sentChunks[index] = data
         let chunk = TalkChunk(id: talkId, sessionId: sessionId, audioData: data, chunkIndex: index,
-                              totalChunks: isFinal ? index + 1 : -1, isFinal: isFinal, timestamp: now, context: WatchContext())
+                              totalChunks: isFinal ? index + 1 : -1, isFinal: isFinal, timestamp: now, context: turnContext)
         connectivity.send(.talkRequest(chunk)) { [weak self] _ in
             Task { @MainActor in self?.banner = "iPhone not reachable - Open iPhone app" }
         }
@@ -300,7 +307,7 @@ final class WatchViewModel {
         case .chunkMissing(let id, let index, _) where id == talkId:
             if let data = sentChunks[index] {
                 let chunk = TalkChunk(id: talkId, sessionId: sessionId, audioData: data, chunkIndex: index, totalChunks: -1,
-                                      isFinal: false, timestamp: now, context: WatchContext())
+                                      isFinal: false, timestamp: now, context: turnContext)
                 connectivity.send(.talkRequest(chunk)) { _ in }
             }
         case .talkInterrupted(let id, _) where id == talkId:

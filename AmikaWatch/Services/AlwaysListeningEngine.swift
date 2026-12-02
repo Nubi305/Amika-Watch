@@ -445,8 +445,8 @@ final class AlwaysListeningEngine {
     /// Her own voice plays from this Watch until `until` (nil: it just ended). The hourly line can hold anyone's
     /// words (an email subject can be the wake phrase), so while it plays and for a tail after, nothing the mic
     /// hears, no check result and no wake heard by the iPhone starts a turn (ListeningMachine `.ownVoice`).
-    func ownVoice(until: TimeInterval?) {
-        run(until.map { .ownVoice(until: $0) } ?? .ownVoiceEnded)
+    func ownVoice(until: TimeInterval?, source: OwnVoiceSource) {
+        run(until.map { .ownVoice(until: $0, source: source) } ?? .ownVoiceEnded(source: source))
         capture.setDeaf(until: core.deafUntil)
         wipeSnippet()
     }

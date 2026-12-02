@@ -185,8 +185,11 @@ final class HourlyScheduler: NSObject {
             if planned.playedByTheWatch { HourVoice.shared.recordSpoken(hour: hour, route: planned) }
         }
         if HourlyVoiceClips.shared.play(hour: hour) { return }
-        // The system voice into an open wake mic: deaf for the line (its end is not reported here: the cap applies).
-        AlwaysListeningEngine.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax)
+        // The system voice into an open wake mic: deaf until the synthesizer says the line is over (the delegate
+        // below), for at most the cap.
+        AlwaysListeningEngine.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax,
+                                              source: .systemVoice)
+        speech.delegate = self
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
         utterance.rate = settings.voiceSpeed.speechRate
@@ -304,5 +307,15 @@ struct HourlyScheduleView: View {
                                       needsReplyCount: 2, receivedAt: now)
         return HourlyNotificationPlan.plan(after: now, hours: 12, calendar: calendar, clock: .twelve, settings: AmikaSettings(),
                                            mute: nil, digest: digest)
+    }
+}
+
+extension HourlyScheduler: AVSpeechSynthesizerDelegate {
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in AlwaysListeningEngine.shared.ownVoice(until: nil, source: .systemVoice) }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        Task { @MainActor in AlwaysListeningEngine.shared.ownVoice(until: nil, source: .systemVoice) }
     }
 }

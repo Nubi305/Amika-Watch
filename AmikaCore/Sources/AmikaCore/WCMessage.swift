@@ -129,9 +129,13 @@ public struct WatchContext: Sendable, Equatable {
     public var stepsToday: Int?
     public var locationCity: String?
     public var device: String
+    /// The Watch is on its charger right now (off the wrist): the iPhone says the reply to this turn (D-57).
+    /// Optional key "charging"; nil when absent (an older build): the Watch's last state report decides then.
+    public var charging: Bool?
 
     public init(heartRate: Int? = nil, workoutActive: Bool = false, workoutType: String? = nil, stepsToday: Int? = nil,
-                locationCity: String? = nil, device: String = "watch") {
+                locationCity: String? = nil, device: String = "watch", charging: Bool? = nil) {
+        self.charging = charging
         self.heartRate = heartRate
         self.workoutActive = workoutActive
         self.workoutType = workoutType
@@ -538,6 +542,7 @@ extension WatchContext {
         if let v = workoutType { d["workout_type"] = v }
         if let v = stepsToday { d["steps_today"] = v }
         if let v = locationCity { d["location_city"] = v }
+        if let v = charging { d["charging"] = v }
         return d
     }
 
@@ -545,7 +550,7 @@ extension WatchContext {
         let r = Reader(d)
         self.init(heartRate: r.int("heart_rate"), workoutActive: r.bool("workout_active") ?? false,
                   workoutType: r.string("workout_type"), stepsToday: r.int("steps_today"),
-                  locationCity: r.string("location_city"), device: r.string("device") ?? "watch")
+                  locationCity: r.string("location_city"), device: r.string("device") ?? "watch", charging: r.bool("charging"))
     }
 }
 

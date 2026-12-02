@@ -427,15 +427,29 @@ public enum VoiceLab {
 
 // MARK: - Talk and Look answers on the iPhone (spec 13.8, 22.4-d)
 
-/// Whether the iPhone says a reply out loud itself. The iPhone speaks the hourly when it is the speaker
-/// (`HourlyRuntime.speaker`: Watch on its charger, not paired, no Watch app, or silent for 2 h); a Talk reply that
-/// arrives then is said on the iPhone too, and the Watch only shows it (`TalkReplyChunk.spokenOnPhone`).
+/// Whether the iPhone says a Talk reply out loud itself (D-57). A Talk turn made on the Watch is spoken on the
+/// Watch: the user is at the Watch, whatever the hourly's speaker rule says. The iPhone speaks it only when the Watch
+/// is on its charger: the turn itself says so (`WatchContext.charging`, sent with every turn), else the Watch's last
+/// report does. A report that is merely old (the hourly's 2 h rule) never moves her voice: the Watch that just sent
+/// the turn is plainly there. The Watch is told with `TalkReplyChunk.spokenOnPhone` and only shows the text.
 /// Never with Voice off or in quiet hours ("no voice at night", spec 13), never in a quiet-hours wake turn.
 public enum TalkVoice {
+    /// Who says the reply to a turn that came from the Watch. `turnCharging`: what the turn said (nil: an older Watch
+    /// build, or a message without context); `lastReport`: the Watch's last state report, however old.
+    public static func speaker(turnCharging: Bool?, lastReport: WatchStateReport?) -> HourlySpeaker {
+        (turnCharging ?? lastReport?.charging ?? false) ? .phone : .watch
+    }
+
     public static func phoneSpeaks(speaker: HourlySpeaker, settings: AmikaSettings, now: Date, calendar: Calendar,
                                    quietWakeTurn: Bool = false) -> Bool {
         guard speaker == .phone, settings.voice, !quietWakeTurn else { return false }
         return !settings.quietHours.contains(now, calendar: calendar)
+    }
+
+    public static func phoneSpeaks(turnCharging: Bool?, lastReport: WatchStateReport?, settings: AmikaSettings, now: Date,
+                                   calendar: Calendar, quietWakeTurn: Bool = false) -> Bool {
+        phoneSpeaks(speaker: speaker(turnCharging: turnCharging, lastReport: lastReport), settings: settings, now: now,
+                    calendar: calendar, quietWakeTurn: quietWakeTurn)
     }
 }
 

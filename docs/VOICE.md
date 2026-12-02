@@ -70,12 +70,20 @@ She says an hour once: `HourVoice` remembers spoken hours, and the hourly arrivi
   so wake detection is deaf while her own voice plays and for 3 s after (`ListeningMachine` `.ownVoice(until:)` /
   `.ownVoiceEnded`, `AlwaysListeningPolicy.ownVoiceTail`): the Watch's capture drops what the mic hears instead of
   collecting it, a snippet already sent cannot wake her, and a wake the iPhone heard from the Watch's speaker is
-  ignored. The same on the iPhone: deaf while its hourly notification plays her clip (`OwnVoiceWindow`, from the
-  clip's hour and length; the system plays that sound, not the app) and while it says a Talk reply. The system
-  voice's length is not known ahead: deaf until it reports its end, 60 s at most. Tested in AmikaCore
-  (`OwnVoiceTests`). Whether the recognizer would in fact wake on her speaker: not measured, and now moot.
+  ignored (D-56). The same on the iPhone: deaf while its hourly notification plays her clip (`OwnVoiceWindow`, from
+  the clip's hour and length; the system plays that sound, not the app; only while the iPhone is the hourly's
+  speaker) and while it says a Talk reply. While her clip's window is open the iPhone also does not check a snippet
+  the Watch sent (`OwnVoiceWindow.admitsWatchSnippet`): the Watch's mic can hear either speaker. Each player reports
+  its own start and end (`OwnVoiceSource`: the :00 line, her clip, the system voice, a reply), and one ending does
+  not cut the window of another that still plays. The system voice's length is not known ahead: deaf until it
+  reports its end (HourVoice and HourlyScheduler both do), 60 s at most. "Continue" after the AirPods ask reports
+  her voice again before it plays. Tested in AmikaCore (`OwnVoiceTests`). Whether the recognizer would in fact wake
+  on her speaker: not measured, and now moot.
 - After each hour, HourVoice gives back the audio session it activated (`setActive(false,
-  .notifyOthersOnDeactivation)`), so the user's podcast or music can resume. Always Listening's session is left alone.
+  .notifyOthersOnDeactivation)`), so the user's podcast or music can resume. Always Listening's session is left
+  alone, and so is the session of a Talk turn that started while she spoke.
+- The system voice may never start in the background (not measured): no start within 5 s and the synthesizer is
+  stopped, the session given back, and the hour stays "missed" in the Lab.
 - Closed while running: the workout session goes with the app (whether the system keeps it: not measured, no
   recovery is tried). At the next launch the hours since are recorded as missed and the screen says "Stopped: Amika
   was closed. Tap Start."
@@ -96,8 +104,8 @@ in front) and she speaks. It **cannot chain by itself** (spike c2): between open
 **Not in this build.** Apple: "Each app can only support one type of extended runtime session." The breathing minute
 (heart, merged) uses `mindfulness`; the smart alarm needs `alarm`. The plist keeps `mindfulness`: breathing is a
 shipped feature, the smart alarm an experiment that shows a full-screen system alarm every hour and can only be armed
-by opening the app. So `SmartAlarmPlan.inThisBuild` is false, the Watch never arms a session, and both Settings
-screens say "Not in this build". To ship it instead: swap `mindfulness` for `alarm` in `AmikaWatch/Info.plist` and
+by opening the app (D-55). So `SmartAlarmPlan.inThisBuild` is false, the Watch never arms a session, and neither
+Settings screen shows the smart alarm. To ship it instead: swap `mindfulness` for `alarm` in `AmikaWatch/Info.plist` and
 flip the flag (`WatchSessionTypeTests` holds the two together and fails on two session types). The code below stays
 built and tested for that day.
 
@@ -127,11 +135,11 @@ built and tested for that day.
 
 ### Settings
 
-iPhone Settings > **Amika at :00**: Companion Mode, its battery floor, Smart alarm (experiment), Her voice on the
-iPhone. Watch-only sync keys (`companion_mode`, `companion_battery_floor`, `smart_alarm_chain`, `phone_voice`),
+iPhone Settings > **Amika at :00**: Companion Mode, its battery floor, Her voice on the iPhone (and Smart alarm
+(experiment), shown only in a build that has it). Watch-only sync keys (`companion_mode`, `companion_battery_floor`, `smart_alarm_chain`, `phone_voice`),
 sent to the Watch with the other settings, never stored by the Bridge (`AmikaSettings.watchOnlyKeys`). Old saved
-settings decode with the defaults. Watch Settings > **Amika at :00**: Start / Stop, status, the smart alarm's state,
-the next hour's route and why.
+settings decode with the defaults. Watch Settings > **Amika at :00**: Start / Stop, status, the next hour's route and why (and
+the smart alarm's state in a build that has it).
 
 Capabilities added: Watch `com.apple.developer.healthkit` (the entitlements file is the lead's, with heart's
 `healthkit.access` and `background-delivery`); `WKBackgroundModes` `workout-processing` (and `mindfulness` from
@@ -145,9 +153,11 @@ heart; `alarm` is left out, see the smart alarm above). Free account per spike b
   clips come back `voice: "amika"` (`HourlyRuntime.spokenVoice`): the iPhone hourly plays her clip, the Watch plays
   her clip copied from the iPhone. Mock mode has no `synthesize`: the tone, as before. The hourly is not a turn:
   nothing reaches her brain or memory. Tested against the fake voice server; against a real OpenAmika: not measured.
-- **Watch off the wrist / charging (13.8).** The iPhone hourly is her clip (above). Talk: AmikaCore
-  `TalkVoice.phoneSpeaks` (the iPhone is the speaker per `HourlyRuntime.speaker`, Voice on, outside quiet hours):
-  the iPhone says the reply (`PhoneTalkVoice`, her audio else the system voice) and marks each `talk_reply` chunk
+- **Watch off the wrist / charging (13.8).** The iPhone hourly is her clip (above). Talk (D-57): a turn made on the
+  Watch is spoken on the Watch. The iPhone says the reply only when the Watch is on its charger: the turn says so
+  itself (`WatchContext.charging`, optional key `charging` on every chunk), else the Watch's last state report does.
+  A report that is merely old (the hourly's 2 h rule) never moves her voice. AmikaCore `TalkVoice.phoneSpeaks`
+  (charging, Voice on, outside quiet hours; tested with the review's case): the iPhone says the reply (`PhoneTalkVoice`, her audio else the system voice) and marks each `talk_reply` chunk
   `spoken_on_phone`, so the Watch shows the text without playing it (`ReplyVoice.spokenOnPhone`). An older Watch
   ignores the key. Whether iOS lets the app, woken in the background by WatchConnectivity, start this audio: not
   measured (the `audio` background mode and a mixable, ducking session are what spike d2 points to).

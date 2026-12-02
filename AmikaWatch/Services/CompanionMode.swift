@@ -32,8 +32,10 @@ final class HourVoice: NSObject {
     /// Her line starts (the time it should be over, seconds since 1970) or has ended (nil): Always Listening must
     /// not hear its own speaker as the user (review B1).
     var onOwnVoice: (@MainActor (TimeInterval?) -> Void)?
-    /// Whether the voice rules let her speak at an hour (settings and mute as they are now).
+    /// Whether the voice rules let her speak at an hour (settings, mute and the device's conditions as they are now).
     var speaksProvider: (@MainActor (Date) -> Bool)?
+    /// A Talk turn is running: the audio session is the turn's, so the end of her line must not deactivate it.
+    var talkActive: (@MainActor () -> Bool)?
 
     override init() {
         super.init()
@@ -136,11 +138,23 @@ final class HourVoice: NSObject {
         utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
         utterance.rate = speed.speechRate
         speech.speak(utterance)
+        // The synthesizer may never start in the background (spike a2', not measured): no didStart within 5 s and
+        // the hour stays missed (its provisional sample), the synthesizer is stopped and the session given back.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(Self.startWatchdog))
+            guard let self, let pending = self.pendingSpeech, pending.hour == hour else { return }
+            self.pendingSpeech = nil
+            self.speech.stopSpeaking(at: .immediate)
+            self.finished()
+        }
         return true
     }
 
+    private static let startWatchdog: TimeInterval = 5
+
     /// Her line is over (played out, stopped, or never started): the wake mic hears again after its tail, and the
-    /// audio session this class activated is given back, so the user's own audio can resume (review N4).
+    /// audio session this class activated is given back, so the user's own audio can resume (review N4). Not under
+    /// a Talk turn that started during her line: the session is the turn's now, and the turn lets it go.
     private func finished() {
         if playing {
             playing = false
@@ -148,6 +162,7 @@ final class HourVoice: NSObject {
         }
         if ownsSession {
             ownsSession = false
+            guard talkActive?() != true else { return }
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
     }
@@ -177,9 +192,20 @@ final class HourVoice: NSObject {
         if speech.isSpeaking { speech.pauseSpeaking(at: .word) }
     }
 
+    /// "Continue" after the ask (up to 30 s later): the deaf window of the first start has run out by then, so the
+    /// wake mic is told again before a sample plays.
     func resumeAfterRoute() {
-        player?.play()
-        if speech.isPaused { speech.continueSpeaking() }
+        let now = Date().timeIntervalSince1970
+        if let player, !player.isPlaying {
+            playing = true
+            onOwnVoice?(now + max(0, player.duration - player.currentTime))
+            player.play()
+        }
+        if speech.isPaused {
+            playing = true
+            onOwnVoice?(now + AlwaysListeningPolicy().ownVoiceMax)
+            speech.continueSpeaking()
+        }
     }
 
     func stopAfterRoute() {
@@ -490,11 +516,14 @@ extension WatchViewModel {
             return HourlyRuntime.body(for: note, clips: HourlyVoiceClips.shared.clips)
         }
         HourVoice.shared.speaksProvider = { hour in
+            // The device as it is now (VoiceOver, Water Lock, Low Power), like tick(): an hour she was never to
+            // speak in is not counted as missed.
             HourlyRuntime.speaksAt(hour, calendar: .current, settings: provider(), mute: HourlyScheduler.shared.mute,
-                                   conditions: DeviceConditions())
+                                   conditions: uiTest ? DeviceConditions() : DeviceState.conditions())
         }
+        HourVoice.shared.talkActive = { [weak self] in self.map { $0.talk.state != .idle } ?? false }
         // Her line into an open wake mic: Always Listening is deaf while it plays and for a tail after (review B1).
-        HourVoice.shared.onOwnVoice = { until in AlwaysListeningEngine.shared.ownVoice(until: until) }
+        HourVoice.shared.onOwnVoice = { until in AlwaysListeningEngine.shared.ownVoice(until: until, source: .hourLine) }
         // Heart's Moments: Companion Mode's keep-awake session is never exercise (ExerciseSignal).
         HealthKitManager.shared.companionActive = { CompanionMode.shared.isActive }
         let companion = CompanionMode.shared

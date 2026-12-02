@@ -17,10 +17,14 @@ struct VoiceAtHourSettingsSection: View {
                         value: $model.settings.companionBatteryFloor, in: 0...80, step: 5)
                     .accessibilityIdentifier("companionFloorStepper")
             }
-            Toggle("Smart alarm (experiment)", isOn: $model.settings.smartAlarmChain)
-                .accessibilityIdentifier("smartAlarmToggle")
-            Text("The Watch arms the next hour each time you open Amika there; at :00 it shows the system alarm screen and she speaks. watchOS does not let it arm the hour after by itself.\(SmartAlarmPlan.inThisBuild ? "" : " Not in this build: the Watch app can have one kind of background session, and the breathing minute uses it.")")
-                .font(.footnote)
+            // D-55: not in this build (one extended-runtime type per Watch app; the breathing minute keeps it), so
+            // the switch is not shown. docs/VOICE.md says why.
+            if SmartAlarmPlan.inThisBuild {
+                Toggle("Smart alarm (experiment)", isOn: $model.settings.smartAlarmChain)
+                    .accessibilityIdentifier("smartAlarmToggle")
+                Text("The Watch arms the next hour each time you open Amika there; at :00 it shows the system alarm screen and she speaks. watchOS does not let it arm the hour after by itself.")
+                    .font(.footnote)
+            }
             Toggle("Her voice on the iPhone", isOn: $model.settings.phoneVoice)
                 .accessibilityIdentifier("phoneVoiceToggle")
             Text("When the Watch is on its charger or away, the iPhone's hourly plays her line. AirPods: iOS decides where a notification sound plays, and usually keeps it on the iPhone. To hear the line in AirPods, try Settings > Notifications > Announce Notifications for Amika (Siri would read it in Siri's voice; not checked on a device).")
