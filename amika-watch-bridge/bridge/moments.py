@@ -361,6 +361,10 @@ class ClaimMemory:
 
 
 async def claim(ctx: AppContext, body: MomentClaim, now: datetime) -> MomentClaimResponse:
+    if body.kind == "stress" and not ctx.state.get("health_opt_in"):
+        # D-49: with Health Context off a stress check-in stays on the Watch and never reaches the Bridge. One that
+        # does anyway (an old Watch or iPhone) is refused before anything is claimed, remembered or logged.
+        return MomentClaimResponse(id=body.id, kind=body.kind, allowed=False, reason="off", text="")
     memory: ClaimMemory = ctx.state["moment_claims"]
     known = memory.get(body.id)
     if known is not None and known.kind == body.kind:
@@ -451,8 +455,10 @@ def register_with_scheduler(ctx: AppContext) -> bool:
 def register(app: FastAPI, ctx: AppContext) -> None:
     memory = ClaimMemory()
     ctx.state["moment_claims"] = memory
-    ctx.storage.register(StoreSpec("moment_claims", "", purge=lambda conn, now: memory.purge(now),
-                                   wipe=lambda conn: memory.wipe(), count=lambda conn: len(memory.answers)))
+    # Its counts are never reported (0 in the purge and Delete All log lines and in /debug store_counts): how many
+    # moments were claimed today tells a stress check-in apart (heart review r4, B3).
+    ctx.storage.register(StoreSpec("moment_claims", "", purge=lambda conn, now: memory.purge(now) and 0,
+                                   wipe=lambda conn: memory.wipe() and 0, count=lambda conn: 0))
     ctx.state.setdefault("after_features", []).append(lambda: register_with_scheduler(ctx))
 
     @app.post("/moments/claim", response_model=MomentClaimResponse, dependencies=ctx.authed)

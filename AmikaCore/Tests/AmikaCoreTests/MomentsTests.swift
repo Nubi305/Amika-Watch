@@ -7,6 +7,8 @@ import Testing
 @Suite("Moments: stress check-in, morning, bedtime, breathing")
 struct MomentsTests {
     let ny = m3Cal("America/New_York")
+    /// Health Context on: a stress check-in is claimed through the Bridge (D-49).
+    var healthOn: AmikaSettings { var s = AmikaSettings(); s.healthContext = true; return s }
 
     func at(_ y: Int, _ mo: Int, _ d: Int, _ h: Int, _ mi: Int, cal: Calendar? = nil) -> Date {
         let c = cal ?? ny
@@ -88,8 +90,10 @@ struct MomentsTests {
         #expect(MomentPolicy.localBlock(.stress, conditions(at(2026, 12, 1, 23, 30)), ledger: ledger) == .quietHours)
         #expect(MomentPolicy.localBlock(.stress, conditions(at(2026, 12, 2, 6, 59)), ledger: ledger) == .quietHours)
         ledger.record(.stress, at: now)
-        #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(3600)), ledger: ledger) == .cooldown)
-        #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(3 * 3600)), ledger: ledger) == nil)
+        // Health Context on (claimed through the Bridge): a 3-hour cooldown. Off: one a day (D-49, tested below).
+        #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(3600), settings: healthOn), ledger: ledger) == .cooldown)
+        #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(3 * 3600), settings: healthOn), ledger: ledger) == nil)
+        #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(3 * 3600)), ledger: ledger) == .capReached)
         // Recovery after a workout is not a reason to ask.
         let afterRun = MomentConditions(now: now, calendar: ny, settings: AmikaSettings(), lastWorkoutEnded: now.addingTimeInterval(-600))
         #expect(MomentPolicy.localBlock(.stress, afterRun, ledger: MomentLedger()) == .workout)
@@ -413,14 +417,14 @@ struct MomentsTests {
         let ask = MomentAsk(id: "m-1", kind: .stress, timestamp: now.timeIntervalSince1970)
         let brief = try JSONDecoder().decode(MorningBrief.self, from: try fixture("morning_brief.json"))
         var sent: MomentClaimRequest?
-        let yes = await MomentRelay.answer(ask, now: now, claim: { request in
+        let yes = await MomentRelay.answer(ask, now: now, settings: healthOn, claim: { request in
             sent = request
             return MomentClaimResponse(id: request.id, kind: "stress", allowed: true, reason: "", text: MomentText.stressCheckIn)
         }, morning: { brief })
         #expect(sent == MomentClaimRequest(ask))
         #expect(yes.allowed && yes.text == MomentText.stressCheckIn && yes.kind == .stress)
         // Cap reached: not allowed, and no text reaches the Watch.
-        let no = await MomentRelay.answer(ask, now: now, claim: { _ in
+        let no = await MomentRelay.answer(ask, now: now, settings: healthOn, claim: { _ in
             MomentClaimResponse(id: "m-1", kind: "stress", allowed: false, reason: "cap_reached", text: "something")
         }, morning: { brief })
         #expect(!no.allowed && no.text.isEmpty && no.block == .capReached)
@@ -430,7 +434,7 @@ struct MomentsTests {
             { _ in MomentClaimResponse(id: "other", kind: "stress", allowed: true, reason: "", text: "x") },
             { _ in MomentClaimResponse(id: "m-1", kind: "morning", allowed: true, reason: "", text: "x") },
         ] {
-            let down = await MomentRelay.answer(ask, now: now, claim: claim, morning: { brief })
+            let down = await MomentRelay.answer(ask, now: now, settings: healthOn, claim: claim, morning: { brief })
             #expect(!down.allowed && down.block == .unreachable && down.text.isEmpty)
         }
     }
@@ -440,13 +444,13 @@ struct MomentsTests {
         let brief = try JSONDecoder().decode(MorningBrief.self, from: try fixture("morning_brief.json"))
         let ask = MomentAsk(id: "m-2", kind: .morning, timestamp: now.timeIntervalSince1970, sleepMinutes: 432, onDemand: true)
         var claimed = false
-        let push = await MomentRelay.answer(ask, now: now, claim: { _ in
+        let push = await MomentRelay.answer(ask, now: now, settings: healthOn, claim: { _ in
             claimed = true
             throw Down()
         }, morning: { brief })
         #expect(!claimed)
         #expect(push.allowed && push.text == brief.text)
-        let down = await MomentRelay.answer(ask, now: now, claim: { _ in throw Down() }, morning: { throw Down() })
+        let down = await MomentRelay.answer(ask, now: now, settings: healthOn, claim: { _ in throw Down() }, morning: { throw Down() })
         #expect(!down.allowed && down.block == .unreachable)
     }
 
@@ -598,5 +602,87 @@ struct MomentsTests {
         ledger.record(.morning, at: now)
         let later = MomentConditions(now: now.addingTimeInterval(600), calendar: ny, settings: AmikaSettings())
         #expect(MomentPolicy.localBlock(.morning, later, ledger: ledger) != nil)
+    }
+
+    // MARK: - re-review 4 (docs/reviews/v15-heart-r4.md, D-49)
+
+    /// D-49: with Health Context off a stress check-in stays on the Watch: the fixed text, once a local day, and the
+    /// iPhone sends nothing to the Bridge. With it on, it is claimed as before.
+    @Test func withHealthContextOffAStressCheckInNeverReachesTheBridge() async {
+        var off = AmikaSettings()
+        off.healthContext = false
+        #expect(MomentPolicy.watchOnly(.stress, off))
+        #expect(!MomentPolicy.watchOnly(.stress, healthOn))
+        #expect(!MomentPolicy.watchOnly(.morning, off) && !MomentPolicy.watchOnly(.bedtime, off))
+        let push = MomentPolicy.watchOnlyPush(.stress, at: at(2026, 12, 2, 14, 3))
+        #expect(push?.allowed == true && push?.text == MomentText.stressCheckIn && push?.kind == .stress)
+        #expect(MomentPolicy.watchOnlyPush(.morning, at: Date()) == nil)
+        // The iPhone relays nothing for it, even from a Watch that asks.
+        let ask = MomentAsk(id: "s", kind: .stress, timestamp: 0)
+        var claimed = false
+        let answer = await MomentRelay.answer(ask, now: Date(), settings: off, claim: { _ in
+            claimed = true
+            throw Down()
+        }, morning: { throw Down() })
+        #expect(!claimed && !answer.allowed && answer.block == .off && answer.text.isEmpty)
+        let on = await MomentRelay.answer(ask, now: Date(), settings: healthOn, claim: { request in
+            claimed = true
+            return MomentClaimResponse(id: request.id, kind: "stress", allowed: true, reason: "", text: MomentText.stressCheckIn)
+        }, morning: { throw Down() })
+        #expect(claimed && on.allowed)
+    }
+
+    @Test func aWatchOnlyStressCheckInHasItsOwnLimitOfOneADay() {
+        var off = AmikaSettings()
+        off.healthContext = false
+        var ledger = MomentLedger()
+        func block(_ now: Date, _ s: AmikaSettings) -> MomentBlock? {
+            MomentPolicy.localBlock(.stress, MomentConditions(now: now, calendar: ny, settings: s), ledger: ledger)
+        }
+        #expect(block(at(2026, 12, 2, 10, 0), off) == nil)
+        ledger.record(.stress, at: at(2026, 12, 2, 10, 0))
+        #expect(block(at(2026, 12, 2, 14, 0), off) == .capReached)  // past the 3 h cooldown, same day: no
+        #expect(block(at(2026, 12, 2, 22, 59), off) == .capReached)
+        #expect(block(at(2026, 12, 3, 10, 0), off) == nil)  // the next local day
+        // Health Context on: the 3 h cooldown, then the Bridge's shared count decides.
+        #expect(block(at(2026, 12, 2, 14, 0), healthOn) == nil)
+    }
+
+    /// r4 note 1: a refusal is recorded for any id the Watch asked, however late (not shown); note 3: a morning push is
+    /// shown at most 10 minutes after its ask (its text says the time it was claimed).
+    @Test func aLateAnswerIsRecordedButShownOnlyInTime() {
+        let asked = at(2026, 12, 2, 7, 30)
+        var ids = MomentAskIds()
+        let s = ids.id(for: .stress, now: asked, make: { "s1" })
+        let m = ids.id(for: .morning, now: asked, make: { "m1" })
+        #expect(ids.asked(s)?.kind == .stress && ids.asked(m)?.at == asked)
+        #expect(ids.asked("never") == nil)
+        let refused = MomentPush(id: s, kind: .stress, allowed: false, reason: "cap_reached", text: "", timestamp: 0)
+        let hoursLater = asked.addingTimeInterval(6 * 3600)
+        #expect(ids.pending(s, now: hoursLater) == nil)  // past its window, yet still known as asked
+        let late = MomentPolicy.handling(refused, askedAt: ids.asked(s)?.at, waiting: false, now: hoursLater)
+        #expect(late?.refuse == true && late?.present == false)
+        #expect(MomentPolicy.handling(refused, askedAt: nil, waiting: false, now: hoursLater) == nil)
+        let morning = MomentPush(id: m, kind: .morning, allowed: true, reason: "", text: "Good morning. It's 7:30am.", timestamp: 0)
+        let soon = MomentPolicy.handling(morning, askedAt: asked, waiting: false, now: asked.addingTimeInterval(9 * 60))
+        #expect(soon?.present == true && soon?.record == true)
+        let lateMorning = MomentPolicy.handling(morning, askedAt: asked, waiting: false, now: asked.addingTimeInterval(11 * 60))
+        #expect(lateMorning?.present == false && lateMorning?.record == true)  // the slot is spent: not asked again
+        #expect(MomentPolicy.handling(morning, askedAt: asked, waiting: true, now: asked.addingTimeInterval(20))?.present == true)
+        ids.answered(s)
+        #expect(ids.asked(s) == nil)  // a second copy of the answer does nothing
+        // Bounded memory.
+        var many = MomentAskIds()
+        var n = 0
+        for i in 0..<40 { _ = many.id(for: .stress, now: asked.addingTimeInterval(Double(i) * 3600), make: { n += 1; return "x\(n)" }) }
+        #expect(many.asked("x1") == nil && many.asked("x40") != nil)
+    }
+
+    /// The Watch's app-wide Delete All wipes the moments (RT-13): ledger, disclaimer, asks, amika-moment-* notifications.
+    @Test func theWatchDeleteAllWipesTheMoments() throws {
+        let source = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/ViewModels/WatchViewModel.swift"),
+                                encoding: .utf8)
+        let body = try #require(source.range(of: "private func wipeThisWatch()"))
+        #expect(source[body.lowerBound...].prefix(2500).contains("MomentsWatch.shared.wipe()"))
     }
 }

@@ -15,7 +15,7 @@ enum HeartRelay {
         case .momentRequest(let ask):
             Task {
                 let client = try? model.client()
-                let push = await MomentRelay.answer(ask, now: Date(), claim: { request in
+                let push = await MomentRelay.answer(ask, now: Date(), settings: model.settings, claim: { request in
                     guard let client else { throw BridgeError.unreachable("no Bridge set up") }
                     return try await client.claimMoment(request)
                 }, morning: {

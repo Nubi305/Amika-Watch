@@ -3,6 +3,7 @@ scheduler and AlertHub: skipped until claude/v15-alerts is merged (bridge.schedu
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -90,6 +91,7 @@ def test_real_cap_one_count_each(make, box):
     client = make()
     ctx = client.app.state.ctx
     hub = ctx.state["alerts"]
+    ctx.state["health_opt_in"] = True  # D-49: only then is a stress check-in claimed
     box["now"] = datetime(2026, 12, 2, 9, 0, tzinfo=NY)
     r1 = client.post("/moments/claim", json={"id": "S1", "kind": "stress"}, headers=H).json()
     r1b = client.post("/moments/claim", json={"id": "S1", "kind": "stress"}, headers=H).json()
@@ -163,22 +165,25 @@ def test_concurrent_resend_same_id_counts_twice(make, box):
     assert hub.proactive_today() == 1
 
 
-def test_stress_logged_and_stored_with_health_context_off(make, box, log_dir):
+def test_with_health_context_off_a_stress_claim_leaves_nothing(make, box, log_dir):
+    """D-49: with Health Context off a stress check-in stays on the Watch. One that reaches the Bridge anyway (an old
+    Watch) is refused "off": no slot, no row, no memory, no log line."""
     client = make()
     ctx = client.app.state.ctx
     assert not ctx.state.get("health_opt_in")
     box["now"] = datetime(2026, 12, 2, 14, 3, tzinfo=NY)
-    client.post("/moments/claim", json={"id": "S1", "kind": "stress"}, headers=H)
-    log = read_log(log_dir)
-    rows = ctx.storage.query("SELECT kind, local_day, created_at FROM proactive_claims")
-    lines = [l for l in log.splitlines() if "stress" in l]
-    assert lines == []  # lead decision: neutral kind with Health Context off
-    assert [r["kind"] for r in rows] == ["moment"]
+    before = read_log(log_dir)
+    r = client.post("/moments/claim", json={"id": "S1", "kind": "stress"}, headers=H).json()
+    assert r == {"id": "S1", "kind": "stress", "allowed": False, "reason": "off", "text": ""}
+    assert read_log(log_dir) == before
+    assert ctx.storage.query("SELECT COUNT(*) AS n FROM proactive_claims")[0]["n"] == 0
+    assert not ctx.state["moment_claims"].answers and ctx.state["alerts"].proactive_today() == 0
 
 
 def test_delete_all_clears_claims_and_moment_memory(make, box):
     client = make()
     ctx = client.app.state.ctx
+    ctx.state["health_opt_in"] = True
     box["now"] = datetime(2026, 12, 2, 14, 3, tzinfo=NY)
     client.post("/moments/claim", json={"id": "S1", "kind": "stress"}, headers=H)
     r = client.request("DELETE", "/data", json={"confirm": "DELETE", "force": True}, headers=H)
@@ -230,7 +235,8 @@ def _all_records(client, log_dir) -> tuple[dict, list]:
 
 
 def test_a_stress_claim_leaves_nothing_a_morning_claim_does_not(settings, clock, tmp_path):
-    """Re-reviews 2 and 3, blocking B1: Health Context off; a morning claim at 07:30 on one Bridge, a stress claim at
+    """Re-reviews 2 and 3, blocking B1: Health Context on (off, a stress check-in never reaches the Bridge, D-49); a
+    morning claim at 07:30 on one Bridge, a stress claim at
     14:03 on another, with a mail refresh that takes 1.5 s. Every table and every log line is the same, times
     included (the claim row holds the local day only), and both claims take the same short time."""
     seen, took = {}, {}
@@ -242,7 +248,7 @@ def test_a_stress_claim_leaves_nothing_a_morning_claim_does_not(settings, clock,
         client = TestClient(create_app(settings, logger=logger, clock=clock, now=lambda: when["now"],
                                        storage=Storage(None)))
         ctx = client.app.state.ctx
-        assert not ctx.state.get("health_opt_in")
+        ctx.state["health_opt_in"] = True
         when["now"] = datetime(2026, 12, 2, *at, tzinfo=NY)
         feed = ctx.state["digest_feed"]
         slow_refresh = feed.digest
@@ -268,11 +274,14 @@ def test_a_stress_claim_leaves_nothing_a_morning_claim_does_not(settings, clock,
 
 # --- re-review 3 of 947180f (docs/reviews/v15-heart-r3.md), blocking B1: timing ---
 
-def test_a_claim_leaves_no_log_line_and_no_time_of_day(make, box, log_dir):
-    """Health Context off. Claims at 07:30 (morning) and 14:03, 14:08 (stress, the second refused): not one log line,
-    and the claim rows carry the local day, never the time: nothing says when a stress check-in happened."""
+@pytest.mark.parametrize("health_context", [True, False])
+def test_a_claim_leaves_no_log_line_and_no_time_of_day(make, box, log_dir, health_context):
+    """Claims at 07:30 (morning) and 14:03, 14:08 (stress, the second refused): not one log line, and the claim rows
+    carry the local day, never the time: nothing says when a stress check-in happened. Health Context off: the stress
+    claims leave no row at all (D-49)."""
     client = make()
     ctx = client.app.state.ctx
+    ctx.state["health_opt_in"] = health_context
     before = len(read_log(log_dir).splitlines())
     for at, kind, cid in [((7, 30), "morning", "M1"), ((14, 3), "stress", "S1"), ((14, 8), "stress", "S2"),
                           ((14, 13), "stress", "S3")]:
@@ -281,7 +290,7 @@ def test_a_claim_leaves_no_log_line_and_no_time_of_day(make, box, log_dir):
     assert read_log(log_dir).splitlines()[before:] == []
     rows = [dict(r) for r in ctx.storage.query("SELECT kind, local_day, created_at FROM proactive_claims")]
     midnight = datetime(2026, 12, 2, tzinfo=NY).astimezone(ZoneInfo("UTC")).isoformat(timespec="microseconds")
-    assert rows == [{"kind": "moment", "local_day": "2026-12-02", "created_at": midnight}] * 2
+    assert rows == [{"kind": "moment", "local_day": "2026-12-02", "created_at": midnight}] * (2 if health_context else 1)
 
 
 def test_a_morning_claim_reads_only_the_cached_digest(make, box):
@@ -308,3 +317,47 @@ def test_a_morning_claim_reads_only_the_cached_digest(make, box):
     r = client.post("/moments/claim", json={"id": "M1", "kind": "morning"}, headers=H).json()
     assert r["allowed"] and time.perf_counter() - t < 0.5 and refreshed == []
     assert r["text"].startswith("Good morning. It's 7:30am. 2 messages need you")
+
+
+# --- re-review 4 (docs/reviews/v15-heart-r4.md), blocking B3 (a)(b): no count of claims anywhere ---
+
+def test_no_count_of_moment_claims_is_reported(make, box, log_dir):
+    """How many moments were claimed on a day tells a stress check-in apart: the nightly purge line, the Delete All
+    line and /debug store_counts report 0 for moment_claims, whatever the memory holds."""
+    from bridge.data_lifecycle import DailyPurge
+
+    client = make()
+    ctx = client.app.state.ctx
+    ctx.state["health_opt_in"] = True
+    box["now"] = datetime(2026, 12, 2, 7, 30, tzinfo=NY)
+    for cid, kind in (("M1", "morning"), ("S1", "stress")):
+        assert client.post("/moments/claim", json={"id": cid, "kind": kind}, headers=H).json()["allowed"]
+    assert len(ctx.state["moment_claims"].answers) == 2
+    debug = client.get("/debug", headers=H).json()
+    assert debug["store_counts"].get("moment_claims", 0) == 0
+    box["now"] = datetime(2026, 12, 3, 9, 0, tzinfo=NY)  # past the memory's 24 h: the purge drops both
+    assert DailyPurge(ctx).run_once().get("moment_claims", 0) == 0
+    assert not ctx.state["moment_claims"].answers  # still purged, just not counted
+    client.post("/moments/claim", json={"id": "M2", "kind": "morning"}, headers=H)
+    r = client.request("DELETE", "/data", json={"confirm": "DELETE", "force": True}, headers=H)
+    assert r.status_code == 200, r.text
+    assert r.json()["counts"].get("moment_claims", 0) == 0 and not ctx.state["moment_claims"].answers
+    for line in read_log(log_dir).splitlines():
+        row = json.loads(line)
+        if "store_counts" in row:
+            assert row["store_counts"].get("moment_claims", 0) == 0, row
+
+
+def test_a_private_claim_in_the_repeated_hour_is_stamped_with_the_days_real_start(make):
+    """B4: on the fall-back night the hour after midnight comes twice in the Azores (01:00 -> 00:00). A claim at
+    00:30 on the second pass (fold=1) is stamped with the day's start, 00:00 local = 00:00Z, not 01:00Z."""
+    client = make()
+    ctx = client.app.state.ctx
+    hub = ctx.state["alerts"]
+    hub.tz = ZoneInfo("Atlantic/Azores")
+    second_pass = datetime(2026, 10, 25, 0, 30, fold=1, tzinfo=hub.tz)
+    assert second_pass.utcoffset() == timedelta(hours=-1)  # the repeated hour, winter time
+    assert hub.claim_proactive("moment", second_pass, quiet_exempt=True, private=True)
+    row = ctx.storage.query("SELECT local_day, created_at FROM proactive_claims")[0]
+    assert row["local_day"] == "2026-10-25"
+    assert datetime.fromisoformat(row["created_at"]) == datetime(2026, 10, 25, 0, 0, tzinfo=ZoneInfo("UTC"))

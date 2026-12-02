@@ -7,7 +7,8 @@ import AmikaCore
 
 /// Heart & rituals on the Watch (docs/MOMENTS.md). AmikaCore MomentPolicy decides locally (toggle, quiet hours,
 /// workout, cooldown); then one moment_request goes to the iPhone, which asks the Bridge's scheduler (the only
-/// proactive counter). Only an allowed moment_push shows anything. No iPhone, no Bridge, no answer within 30 s:
+/// proactive counter). With Health Context off a stress check-in is not asked at all: the Watch shows it itself,
+/// once a day (D-49). Only an allowed moment_push shows anything. No iPhone, no Bridge, no answer within 30 s:
 /// no moment. Bedtime is not started here: the Bridge's scheduler sends it at quiet-hours start (an iPhone
 /// notification the Watch mirrors), and the Breathe button is always there.
 @MainActor
@@ -73,6 +74,13 @@ final class MomentsWatch {
         let conditions = MomentConditions(now: now, calendar: .current, settings: settings(), focus: false,
                                           workoutActive: health.exercising, lastWorkoutEnded: health.lastWorkoutEnded)
         guard MomentPolicy.localBlock(kind, conditions, ledger: ledger) == nil else { return }
+        // D-49: with Health Context off a stress check-in stays on the Watch (once a day, MomentPolicy): nothing is sent.
+        if MomentPolicy.watchOnly(kind, conditions.settings), let push = MomentPolicy.watchOnlyPush(kind, at: now) {
+            ledger.record(kind, at: now)
+            saveLedger()
+            present(push)
+            return
+        }
         // Asked once per window: a second wrist raise while the first ask is out does not ask again.
         guard !waiting.values.contains(where: { $0.kind == kind && !$0.onDemand }) else { return }
         let sleep = kind == .morning ? await health.sleepLastNight(now: now) : nil
@@ -118,27 +126,27 @@ final class MomentsWatch {
     func handle(_ message: WCMessage) {
         guard case .momentPush(let push) = message else { return }
         let request = waiting.removeValue(forKey: push.id)
-        // Came after the 30 s wait: still ours, but only within the moment's window (never hours later).
-        let late = request == nil && askIds.pending(push.id, now: Date()) != nil
-        guard request != nil || late else { return }
-        // "unreachable" (the iPhone gave up on the Bridge, which may still have counted it): keep the id for a resend.
-        if push.reason != MomentBlock.unreachable.rawValue { askIds.answered(push.id) }
         if request?.onDemand == true {
             morningLoading = false
             morningText = push.allowed && !push.text.isEmpty
                 ? push.text : MomentText.briefFallback(at: Date(), calendar: .current, clock: HourClock.preferred(), settings: settings())
             return
         }
-        if MomentPolicy.recordsAnswer(push) {  // a refused morning too: not asked again on every foreground
-            ledger.record(push.kind, at: Date())
-        }
-        if MomentPolicy.recordsRefusal(push) {  // a refused stress check-in: not asked again today (no cadence)
-            ledger.refuse(push.kind, at: Date())
-        }
-        if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: Keys.ledger) }
-        guard push.allowed else { return }  // cap reached, off, no scheduler: nothing shows
+        // Any id this Watch asked, however late (r4 note 1): recorded; shown only in time (r4 note 3, MomentPolicy).
+        guard let what = MomentPolicy.handling(push, askedAt: askIds.asked(push.id)?.at, waiting: request != nil, now: Date())
+        else { return }
+        // "unreachable" (the iPhone gave up on the Bridge, which may still have counted it): keep the id for a resend.
+        if push.reason != MomentBlock.unreachable.rawValue { askIds.answered(push.id) }
+        if what.record { ledger.record(push.kind, at: Date()) }  // a refused morning too: not asked on every foreground
+        if what.refuse { ledger.refuse(push.kind, at: Date()) }  // a refused stress check-in: not asked again today
+        saveLedger()
+        guard what.present else { return }  // refused, or too late to show
         if push.kind == .morning { morningText = push.text }
         present(push)
+    }
+
+    private func saveLedger() {
+        if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: Keys.ledger) }
     }
 
     private func present(_ push: MomentPush, sound: Bool = true) {
@@ -177,7 +185,7 @@ final class MomentsWatch {
     }
 
     /// For the Watch's Delete All (like HourlyScheduler.wipe): when moments were shown, the disclaimer flag, the
-    /// moment on screen and any ask still out. The Watch's Delete All, when it lands, must call this.
+    /// moment on screen and any ask still out. Called by the Watch's Delete All (WatchViewModel.wipeThisWatch).
     func wipe() {
         ledger = MomentLedger()
         waiting = [:]

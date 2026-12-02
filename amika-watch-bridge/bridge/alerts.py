@@ -32,7 +32,7 @@ import sqlite3
 import string
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from typing import Any, Callable, Dict, List, Literal, Optional
 from zoneinfo import ZoneInfo
 
@@ -362,7 +362,8 @@ class AlertHub:
             if not private:
                 log_event(self.ctx.logger, "proactive claim refused", event="alert", status="refused", mode=kind[:32])
             return False
-        stamp = local.replace(hour=0, minute=0, second=0, microsecond=0) if private else local
+        # The day's real start (fold=0): a claim in the repeated fall-back hour (fold=1) must not move it an hour later.
+        stamp = datetime.combine(local.date(), time(0), tzinfo=self.tz) if private else local
         self.ctx.storage.execute("INSERT INTO proactive_claims (id, kind, local_day, created_at) VALUES (?, ?, ?, ?)",
                                  (f"pc-{uuid.uuid4().hex[:16]}", kind[:32], day, received_stamp(stamp)))
         if not private:

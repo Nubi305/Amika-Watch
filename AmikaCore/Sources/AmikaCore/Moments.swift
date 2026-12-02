@@ -157,6 +157,43 @@ public enum MomentPolicy {
         }
     }
 
+    /// D-49: with Health Context off, a stress check-in never reaches the Bridge. The Watch shows the fixed message
+    /// itself, at most once a local day (its own limit), and it takes none of the Bridge's 2 shared slots. With Health
+    /// Context on it is claimed like any moment.
+    public static func stressStaysOnWatch(_ settings: AmikaSettings) -> Bool { !settings.healthContext }
+
+    /// Whether this kind is decided on the Watch alone (nothing is asked): only a stress check-in with Health Context off.
+    public static func watchOnly(_ kind: MomentKind, _ settings: AmikaSettings) -> Bool {
+        kind == .stress && stressStaysOnWatch(settings)
+    }
+
+    /// The push the Watch makes for itself for a Watch-only moment (D-49): the fixed text, never generated.
+    public static func watchOnlyPush(_ kind: MomentKind, at now: Date) -> MomentPush? {
+        guard kind == .stress else { return nil }
+        let id = "watch-\(kind.rawValue)-\(Int(now.timeIntervalSince1970))"
+        return MomentPush(id: id, kind: .stress, allowed: true, reason: "", text: MomentText.stressCheckIn,
+                          timestamp: now.timeIntervalSince1970)
+    }
+
+    /// How late a proactive push may arrive (after its ask) and still be shown. The morning greeting says the time it
+    /// was claimed ("It's 7:05am"): 10 minutes at most (heart review r4, note 3). A stress check-in has no time in it:
+    /// its resend window. Bedtime is never asked by the Watch.
+    public static let morningPresentLate: TimeInterval = 10 * 60
+    public static func presentWindow(_ kind: MomentKind) -> TimeInterval {
+        kind == .morning ? morningPresentLate : resendWindow(kind)
+    }
+
+    /// What the Watch does with a moment_push for a proactive ask it made at `askedAt` (nil: not an ask of this Watch's,
+    /// so nothing). `waiting`: the push came within the Watch's 30 s wait. However late, an answer or a refusal is
+    /// recorded (heart review r4, note 1: else the Watch asks again under a new id); it is shown only if allowed and
+    /// within `presentWindow`.
+    public static func handling(_ push: MomentPush, askedAt: Date?, waiting: Bool, now: Date)
+        -> (record: Bool, refuse: Bool, present: Bool)? {
+        guard let askedAt else { return nil }
+        let inTime = waiting || (now >= askedAt && now.timeIntervalSince(askedAt) <= presentWindow(push.kind))
+        return (recordsAnswer(push), recordsRefusal(push), push.allowed && inTime)
+    }
+
     /// A refused stress check-in (not "unreachable": the Bridge never answered) is held until the end of the local
     /// day: asking every 5 minutes would tell by its cadence when the heart rate was high (heart review r3, B1).
     public static func recordsRefusal(_ push: MomentPush) -> Bool {
@@ -184,6 +221,9 @@ public enum MomentPolicy {
         switch kind {
         case .stress:
             if ledger.refused(.stress, sameDayAs: c.now, calendar: c.calendar) { return .capReached }
+            // D-49: Watch-only (Health Context off): one a local day, the Watch's own limit.
+            if stressStaysOnWatch(c.settings), let last = ledger.lastShown(.stress), last <= c.now,
+               c.calendar.isDate(last, inSameDayAs: c.now) { return .capReached }
             if c.workoutActive { return .workout }
             if let ended = c.lastWorkoutEnded, c.now >= ended, c.now.timeIntervalSince(ended) < afterWorkout { return .workout }
             if c.settings.quietHours.contains(c.now, calendar: c.calendar) { return .quietHours }
@@ -614,13 +654,19 @@ public enum MomentRelay {
     /// Otherwise the claim (POST /moments/claim: the Bridge's scheduler decides). Any failure answers "not allowed,
     /// unreachable": the Watch shows nothing (it fails closed), except the on-demand brief, which falls back to the time.
     /// Runs on the caller's actor (#isolation), so the iPhone's main-actor closures need not be Sendable.
-    public static func answer(_ ask: MomentAsk, now: Date,
+    public static func answer(_ ask: MomentAsk, now: Date, settings: AmikaSettings,
                               claim: (MomentClaimRequest) async throws -> MomentClaimResponse,
                               morning: () async throws -> MorningBrief,
                               isolation: isolated (any Actor)? = #isolation) async -> MomentPush {
         let stamp = now.timeIntervalSince1970
         let refused = MomentPush(id: ask.id, kind: ask.kind, allowed: false, reason: MomentBlock.unreachable.rawValue, text: "",
                                  timestamp: stamp)
+        // D-49: with Health Context off a stress check-in never reaches the Bridge (the Watch does not ask; an old
+        // Watch that does gets "off", and nothing is sent on).
+        if MomentPolicy.watchOnly(ask.kind, settings) {
+            return MomentPush(id: ask.id, kind: ask.kind, allowed: false, reason: MomentBlock.off.rawValue, text: "",
+                              timestamp: stamp)
+        }
         if ask.onDemand {
             guard ask.kind == .morning, let brief = try? await morning() else { return refused }
             return MomentPush(id: ask.id, kind: .morning, allowed: true, reason: "", text: brief.text, timestamp: stamp)
@@ -668,6 +714,10 @@ public enum ExerciseSignal {
 /// (ClaimMemory) and does not count it again. A push that comes late for a pending id is still taken.
 public struct MomentAskIds: Sendable, Equatable {
     private var open: [MomentKind: (id: String, at: Date)] = [:]
+    /// Every proactive id asked and not yet answered, however old (the last `askedLimit`): a refusal that comes back
+    /// hours late is still recorded (heart review r4, note 1).
+    private var asked: [(id: String, kind: MomentKind, at: Date)] = []
+    public static let askedLimit = 16
 
     public init() {}
 
@@ -677,7 +727,14 @@ public struct MomentAskIds: Sendable, Equatable {
         }
         let fresh = make()
         open[kind] = (fresh, now)
+        asked.append((fresh, kind, now))
+        if asked.count > Self.askedLimit { asked.removeFirst(asked.count - Self.askedLimit) }
         return fresh
+    }
+
+    /// The kind and ask time of an id this Watch asked and has no answer for yet, at any age.
+    public func asked(_ id: String) -> (kind: MomentKind, at: Date)? {
+        asked.last(where: { $0.id == id }).map { ($0.kind, $0.at) }
     }
 
     /// The kind of a pending (unanswered) id still within its resend window at `now`, or nil: a push that comes back
@@ -689,10 +746,12 @@ public struct MomentAskIds: Sendable, Equatable {
 
     public mutating func answered(_ id: String) {
         open = open.filter { $0.value.id != id }
+        asked.removeAll { $0.id == id }
     }
 
     public static func == (a: MomentAskIds, b: MomentAskIds) -> Bool {
         a.open.mapValues(\.id) == b.open.mapValues(\.id) && a.open.mapValues(\.at) == b.open.mapValues(\.at)
+            && a.asked.map(\.id) == b.asked.map(\.id) && a.asked.map(\.at) == b.asked.map(\.at)
     }
 }
 

@@ -77,6 +77,8 @@ def app_for(settings, log_dir, clock, box):
         logger = setup_logging(log_dir, [settings.api_key], to_stdout=False)
         app = create_app(settings, openamika=openamika, logger=logger, clock=clock, now=lambda: box["now"],
                          storage=Storage(None))
+        # Health Context on: a stress check-in is claimed through the Bridge. Off, it never reaches it (D-49, tested).
+        app.state.ctx.state["health_opt_in"] = True
         return TestClient(app)
 
     return make
@@ -130,11 +132,11 @@ def test_each_toggle_switches_off_only_its_moment(app_for):
     client = app_for()
     sched = FakeScheduler()
     ctx_of(client).state["scheduler"] = sched
-    set_settings(client, moment_stress_enabled=False)
+    set_settings(client, moment_stress_enabled=False, health_context_enabled=True)
     assert claim(client, "stress", "S1").json()["reason"] == "off"
     assert sched.calls == []  # an off moment never touches the cap
     assert claim(client, "morning", "M1").json()["allowed"] is True
-    set_settings(client, moment_morning_enabled=False, moment_stress_enabled=True)
+    set_settings(client, moment_morning_enabled=False, moment_stress_enabled=True, health_context_enabled=True)
     assert claim(client, "morning", "M2").json()["reason"] == "off"
     assert claim(client, "stress", "S2").json()["allowed"] is True
 
@@ -294,6 +296,7 @@ def test_morning_brief_template(app_for, box):
 
 def test_sleep_only_with_health_context_on(app_for, box):
     client = app_for()
+    ctx_of(client).state["health_opt_in"] = False
     box["now"] = datetime(2026, 12, 2, 7, 0, tzinfo=NY)
     off = client.get("/moments/morning?sleep_minutes=432", headers={"X-API-Key": API_KEY}).json()
     assert off["sleep_minutes"] is None and "slept" not in off["text"]
@@ -352,6 +355,7 @@ def test_morning_brief_falls_back_when_her_voice_fails(app_for):
 def test_morning_claim_carries_the_brief(app_for, box):
     client = app_for()
     ctx_of(client).state["scheduler"] = FakeScheduler()
+    ctx_of(client).state["health_opt_in"] = False
     box["now"] = datetime(2026, 12, 2, 7, 5, tzinfo=NY)
     answer = claim(client, "morning", "M1", sleep_minutes=400).json()
     assert answer["allowed"] is True and answer["text"].startswith("Good morning. It's 7:05am.")
@@ -381,6 +385,7 @@ def test_delete_all_forgets_claims(app_for):
     r = client.request("DELETE", "/data", json={"confirm": "DELETE", "force": True}, headers={"X-API-Key": API_KEY})
     assert r.status_code == 200, r.text
     assert not ctx_of(client).state["moment_claims"].answers
+    ctx_of(client).state["health_opt_in"] = True  # Delete All turned Health Context off with the settings
     claim(client)
     assert len(sched.calls) == 2
 
@@ -543,8 +548,8 @@ def _records(log_dir) -> list[dict]:
 
 @pytest.mark.parametrize("kind", ["morning", "bedtime"])
 def test_a_stress_claim_leaves_the_same_records_as_any_other_moment(settings, log_dir, clock, tmp_path, kind):
-    """Lead decision (r2 blocking B1): with Health Context off, nothing a stress check-in leaves (log, the
-    scheduler's claim kind) tells it apart from another moment. Two fresh Bridges, the same clock: one stress claim,
+    """Lead decision (r2 blocking B1): nothing a claimed stress check-in leaves (log, the scheduler's claim kind)
+    tells it apart from another moment. Claimed means Health Context on (D-49: off, it never reaches the Bridge). Two fresh Bridges, the same clock: one stress claim,
     one other claim (bedtime is the scheduler's own claim, so it goes through claim_cap directly)."""
     seen = {}
     for name in ("stress", kind):
@@ -556,6 +561,7 @@ def test_a_stress_claim_leaves_the_same_records_as_any_other_moment(settings, lo
         client = TestClient(app)
         sched = FakeScheduler()
         ctx_of(client).state["scheduler"] = sched
+        ctx_of(client).state["health_opt_in"] = True
         if name == "bedtime":
             moments.claim_cap(ctx_of(client), now, "bedtime")
         else:
