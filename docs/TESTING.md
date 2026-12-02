@@ -57,7 +57,7 @@ cd AmikaCore && swift test --enable-code-coverage
 python3 ../.github/scripts/swift_coverage.py "$(swift test --show-codecov-path)" --fail-under 60
 ```
 
-Measured 2026-12-02 on Linux, Swift 6.2.4, 511 tests: **95.2%** (5,504 of 5,781 lines). The app targets' own code
+Measured 2026-12-02 by `swift-coverage.yml` (run 46986651680, Linux, `swift:6.2`), 1,168 tests: **93.8%** (12,506 of 13,326 lines). The app targets' own code
 (AmikaPhone, AmikaWatch, Shared) has no coverage number: not measured.
 
 ## UI flows added by ci-guards
@@ -72,7 +72,7 @@ naming the SPEC_STATUS row, not a red test; the skip text says what is missing.
 | `AmikaPhoneUITests/ReduceMotionUITests.swift` | With Reduce Motion on, two pictures of Amika 1.5 s apart are identical | 21.7 | Skips unless the simulator has Reduce Motion on (no launch argument turns it on) |
 | `AmikaWatchUITests/WatchReplyUITests.swift` | Digest -> thread -> Send -> "Yes" -> queued for the iPhone | 23.1-j, 13.4, 18.3 | Skips: the Watch gets its digest only from the iPhone |
 | `AmikaWatchUITests/TalkStopUITests.swift` | Talk -> Listening -> Stop -> "Tap to Talk" -> Back -> Home | 13.10, 4.6 | Runs |
-| `AmikaWatchUITests/PhoneUnreachableUITests.swift` | Without `-AmikaUITest` (no iPhone): Look Now says the phone is needed | 16.10, 22.5 | Runs (skips if a system prompt hides Home) |
+| `AmikaWatchUITests/PhoneUnreachableUITests.swift` | Without `-AmikaUITest` (no iPhone): Look Now says the phone is needed | 16.10, 22.5 | Skips: without `-AmikaUITest` the Watch first run (16.2) covers Home and no launch argument skips only it |
 | `AmikaWatchUITests/AccessibilityOrderUITests.swift` | VoiceOver order on Home: time, Talk, Digest, Look, Settings; Home at the largest text size, scrolled with the Digital Crown (a swipe from mid-screen lands on the hold-to-talk area) | 16.9, 19.5, 21.7 | Runs |
 
 Not covered by a UI test yet: no internet and a hung Bridge (iPhone-side states with no launch seam), the

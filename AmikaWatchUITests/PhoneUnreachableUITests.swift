@@ -19,7 +19,8 @@ final class PhoneUnreachableUITests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
         let look = app.buttons["Look, double-tap to let Amika see"].firstMatch
         guard look.waitForExistence(timeout: 20), look.isHittable else {
-            throw XCTSkip("Not measured: Home didn't come up without -AmikaUITest (a system prompt may cover it).")
+            throw XCTSkip("Not measured: Home didn't come up without -AmikaUITest: the Watch first run (spec 16.2) shows "
+                          + "instead, and no launch argument skips only it (SPEC_STATUS 2.18).")
         }
         look.tap()
         let now = app.buttons["Look Now"].firstMatch
