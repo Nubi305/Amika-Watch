@@ -47,6 +47,12 @@ final class WatchConnectivityManager: NSObject {
         return false
     }
 
+    /// Delete All (review N8): drops what waits for the iPhone (the offline queue and transfers not yet sent).
+    func wipeOutgoing() {
+        _ = queue.drain()
+        WCSession.default.outstandingUserInfoTransfers.forEach { $0.cancel() }
+    }
+
     private func flushQueue() {
         for message in queue.drain() { sendOrQueue(message) }
     }

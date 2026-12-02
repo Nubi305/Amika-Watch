@@ -18,7 +18,18 @@ Gmail, Outlook, Ollama and the OpenAmika brain. Who attacks:
 | Web page in the user's own browser (or DNS rebinding) | Requests from the user's own IP | Locking the user out, any keyed action |
 | A local reverse proxy (tunnel) | Forwards outside requests as 127.0.0.1 | LAN-only routes |
 | Thief with the phone | Whatever the unlocked app shows | More than the phone itself has; a key that outlives rotation |
+| Holder of a stolen key (or an unlocked iPhone) | Any keyed route, including DELETE /data | A way to also destroy the recovery copy without the user knowing |
 | Reader of logs or backups | bridge.log, bridge.db, backups | Message text, transcripts, health values, keys |
+
+**Stolen key or unlocked iPhone, after D-29.** Delete All now deletes the backups too, so whoever holds the key (or
+the unlocked app) can wipe the Bridge, OpenAmika's memory *and* the backups that used to be the way back from a
+malicious wipe. Accepted with D-29 (the user asked for "everything gone"), and narrowed: the request needs the key
+plus the word DELETE; it is logged (`event=delete_all`, counts only); only stamped folders backup.sh / backup.bat
+made are deleted, so a copy kept elsewhere (another disk, a folder of another name, Time Machine / File History)
+survives; Delete All never turns off the iPhone's Face ID lock (`DeleteAll.keptKeys`, review N3), so a thief
+holding the phone still meets it if the user turned it on; rotating the key (`/keys/rotate`) stops a stolen one.
+What stays: with the key alone, nothing tells the user before the wipe. Keep one backup outside BACKUP_DIR if that
+matters to you.
 
 Out of scope: an attacker running code as the user on the PC (they can read `.env`), and a malicious OpenAmika
 brain (it is the user's own).
@@ -34,12 +45,13 @@ brain (it is the user's own).
 | RT-05 | Info | Bandit: 29 findings, all triaged (below); none real. | Baseline `amika-watch-bridge/bandit-baseline.json`, run in CI. |
 | RT-06 | Medium | pip-audit: known CVEs in pillow 12.0.0 (decodes the /look photo), starlette 0.46.2 (multipart, range), python-dotenv 1.1.1. | **Fixed**: pillow 13.0.0, starlette 1.10.0, fastapi 0.140.13, python-dotenv 1.2.2. pip-audit clean, run in CI. |
 | RT-07 | Low | A job `result` that was not a string was shown as `str(dict)`: a brain putting its config there would leak it. | **Fixed** in `bridge/jobs.py`: only str or number is shown, cleaned and cut; anything else is null. |
-| RT-09 | Low | Delete All while another reader (e.g. a backup) holds bridge.db open: the WAL cannot be truncated, text stays in `bridge.db-wal` until the next purge (start, or 03:00), though the answer says deleted. | **Open**, documented; the log says `wal_busy`. |
-| RT-10 | Medium | Delete All does not touch the backups folder (`backup.sh`, BACKUP_DIR): old copies of bridge.db keep text. | **Open**: the user's decision (wipe backups too, or say so in the confirmation). |
+| RT-09 | Low | Delete All while another reader (e.g. a backup) holds bridge.db open: the WAL could not be truncated, text stayed in `bridge.db-wal` until the next purge, though the answer said deleted. | **Fixed** (`bridge/data_lifecycle.py`): 3 quick retries; if the WAL is still held the answer is 202 `{"deleted": false, "error": "finishing"}`, never deleted, and a background task retries every 5 s for an hour (then the 03:00 purge). Those retries do not wait for the other reader (busy timeout 0, `Storage.checkpoint`), so they never hold the storage lock and stall other requests (the review measured 5 s per retry and a 21.6 s Delete All before; a test now checks the retry answers in under 1 s with sqlite's usual 5 s timeout). The finisher starts on every answer that leaves the WAL held (409 busy OpenAmika and 500 too), and stops with the Bridge. The one checkpoint inside the wipe itself still waits up to sqlite's 5 s (as the daily purge does). The iPhone shows "Almost done - the PC is finishing the last step on its own". Tested with a held reader. |
+| RT-10 | Medium | Delete All did not touch the backups folder (`backup.sh`, BACKUP_DIR): old copies of bridge.db and `.env` kept text and the key. | **Fixed** (D-29): Delete All deletes the folders backup.sh / backup.bat made (stamped name, holding bridge.db or .env; links and anything else in BACKUP_DIR are left alone; a failure answers 500, never deleted). The confirmation, Bridge README and iPhone alike: "This deletes everything Amika keeps, including backups. It cannot be undone." (a test keeps AmikaCore's `DeleteAll.confirmation` and the Bridge's equal). |
 | RT-11 | Low | The per-IP lockout can be dodged by rotating IPv6 addresses. Keys are 32+ characters and pairing tokens 128 bits, so guessing stays hopeless. | Open, accepted. |
-| RT-12 | Low | iPhone Keychain item uses `kSecAttrAccessibleAfterFirstUnlock`, not `…ThisDeviceOnly`: the key travels in encrypted backups to a new phone (`AmikaPhone/Services/PhoneServices.swift:109`). Rotation (below) is the remedy for a lost phone. | Open (app code, review only). |
-| RT-13 | Low | The iPhone keeps Lite chat history and the Watch keeps the last digest and Amika's last line in UserDefaults (`AmikaPhone/Models/PhoneModel.swift:428`, `AmikaWatch/ViewModels/WatchViewModel.swift:242,309`): readable on an unlocked device, not covered by the Bridge's Delete All. No keys there. | Open (app code, review only). |
-| RT-14 | Low | `/ideas` keeps format characters (Cf) in the user's own text (`bridge/ideas.py` `clean_idea`, on purpose for emoji and Indic scripts), so a right-to-left override can reorder how an idea is displayed. The text is the user's own dictation and reaches no model. | Open, accepted. |
+| RT-12 | Low | iPhone Keychain item used `kSecAttrAccessibleAfterFirstUnlock`, not `…ThisDeviceOnly`: the key travelled in backups to a new phone. | **Fixed** (`AmikaPhone/Services/PhoneServices.swift`): saved ThisDeviceOnly; an older item is changed in place with `SecItemUpdate` when read, never deleted. Checked by a source test only: on a device, **not measured**. A new phone pairs again. |
+| RT-13 | Low | The apps kept Lite history, the persona cache, the pet snapshot, hourly clips, idea outboxes, the digest cache and the last line on the devices, and had no Delete All of their own. | **Fixed**: Settings > Delete All My Amika Data (type DELETE) asks the Bridge, then wipes this iPhone whatever it answered (every key of the app's UserDefaults domain and App Group but the Bridge address, Library/Sounds, notifications, Lite session, chat), then sends the Watch WC `delete_all`, which wipes its digest, last line, what she saw, approval cards, ideas, its queue to the iPhone, clips, notifications, pet and defaults. Review fixes: the iPhone first stops and wipes what it would upload (idea outbox and a flush under way, lite turns and an upload under way) and only then asks the Bridge (N7); Bridge answers go through an ephemeral URLSession with no URLCache, and the wipe also clears `URLCache.shared` (N5); `delete_all` goes by sendMessage when the Watch is there **and** always by transferUserInfo, after cancelling outstanding WC transfers (digest pushes, hourly clips), and the Watch carries out each id once (N6); a busy OpenAmika offers "Delete anyway" with a warning, sending `force: true` (N4). AmikaCore's `DeleteAllTests` scans the app sources for every storing call (files, App Group, Keychain, notifications) and fails on one that `DeleteAll.knownStoringCalls` does not list. Kept on purpose: the Bridge address and its key, so deleting data does not unpair (spec 20.2 says onboarding restarts: a decision for the lead), and the Face ID lock setting (a wipe never lowers security). The iOS build failed on the first push (Swift 6 Sendable, fixed in 4f28f51); whether the macOS CI compiles the rest: see the CI run named in the branch's report. Run on a device: **not measured**. |
+| RT-14 | Low | `/ideas` keeps format characters (Cf) in the user's own text (on purpose for emoji and Indic scripts), so a right-to-left override could reorder how an idea is displayed. | **Helper only**: AmikaCore `IdeaRecord.displayText` drops bidi controls and keeps zero-width joiners (tested). No app screen lists ideas yet; the one that does must show `displayText`, not `text`. The Bridge still stores the words as dictated. |
+| RT-15 | Medium | Bark: the Bridge judged "public server" by an exact hostname, but httpx dials what it normalises. `BARK_SERVER=https://api.day.app.` (trailing dot) or ideographic full stops reached the public server while the Bridge sent title, body and link in clear (readable by the public server and APNs). | **Fixed** in `bridge/alerts.py` `is_public_bark`: judged by the host httpx dials (IDNA, lower case, no trailing dot); an unreadable host counts as public. After the merge with alerts it matches day.app and every subdomain. `tests/test_redteam_bark.py`: 12 spellings get only "Amika: <kind>"; with a key, only ciphertext. |
 
 ## Every attack tried (spec 20.4 and the brief)
 
@@ -82,7 +94,7 @@ brain (it is the user's own).
 
 ## Scanners (free; pinned in `requirements-dev.txt`, run in CI)
 
-- **bandit 1.9.4**, `bandit -r bridge main.py -b bandit-baseline.json`. The 29 baseline findings, triaged:
+- **bandit 1.9.4**, `bandit -r bridge main.py -b bandit-baseline.json`. The baseline findings, triaged:
   B608 (SQL by f-string): table and column names are module constants, every value is a `?` parameter. B104 (bind
   0.0.0.0): by design for the LAN; LAN-only routes check the peer. B105 (hard-coded password): names such as
   `token_type`, `"api_key"` field names, not secrets. B101 (assert): type narrowing only, never a security check.
@@ -95,7 +107,9 @@ brain (it is the user's own).
   (flagging, prompt, cleaning, UNTRUSTED marking) are checked, the model is not.
 - Real devices: Keychain behaviour, WatchConnectivity, the iPhone on public WiFi (plain HTTP on the LAN; anyone on the
   same network can read traffic, including the key; the app warns, see Settings).
-- Bark / alerts: `bridge/alerts.py` is not on the base branch yet; payload content without a key is not tested.
+- Bark: what the real public server and APNs do with a payload (the tests check what the Bridge sends).
 - uvicorn's own console tracebacks (outside `bridge.log`).
 - Memory use is measured as bytes pulled from the socket, not process RSS.
-- Backups (RT-10).
+- Backups copied outside BACKUP_DIR, and OS copies (Time Machine, File History).
+- Whether iOS would have cached Bridge answers in `URLCache.shared` (the fix makes it moot for the Bridge client).
+- WatchConnectivity delivery of `delete_all` and transfer cancellation on real devices.

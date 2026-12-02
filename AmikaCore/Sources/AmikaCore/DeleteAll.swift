@@ -1,0 +1,109 @@
+import Foundation
+
+// Delete All My Amika Data on the devices (spec 20.2, docs/DECISIONS.md D-29, red team RT-13 in docs/SECURITY.md).
+// The iPhone asks the Bridge to delete (DELETE /data, which also deletes the backups), then wipes every store it keeps
+// itself, then tells the Watch (WC `delete_all`) to do the same. Everything Amika keeps goes; only the way to reach
+// the Bridge stays (its address here, its key in the Keychain), so the user is not unpaired by deleting their data.
+
+public enum DeleteAll {
+    /// D-29, word for word: the Bridge's README and the iPhone's confirmation show this.
+    public static let confirmation = "This deletes everything Amika keeps, including backups. It cannot be undone."
+    /// Spec 20.2: "type DELETE to confirm"; the same word the Bridge checks.
+    public static let confirmWord = "DELETE"
+    /// UserDefaults keys that survive: how to reach the Bridge, the Face ID lock (a wipe never lowers security:
+    /// review N3; the Bridge key stays in the Keychain, so an unlocked app would still reach the Bridge), and which
+    /// Delete All the Watch already did (so the queued copy of the same one does not wipe again). None is Amika's data.
+    public static let keptKeys: Set<String> = ["amika.bridgeURL", "amika.faceIDLock", handledKey]
+    /// The Watch keeps the id of the last `delete_all` it carried out. The iPhone sends it twice (now and queued:
+    /// review N6), and a copy that arrives later must not wipe what came after.
+    public static let handledKey = "amika.watchDeleteAllID"
+
+    /// Review N4: OpenAmika was busy, so her memory was not wiped. The iPhone offers "Delete anyway" with this warning
+    /// (DELETE /data with force: the Bridge tells her to stop what she is doing and wipe now).
+    public static let forceButton = "Delete anyway"
+    public static let forceWarning = "Amika is in the middle of something. Delete anyway stops it and wipes her memory now."
+
+    /// What the iPhone shows after asking the Bridge, and whether to offer `forceButton`.
+    public struct Outcome: Sendable, Equatable {
+        public var line: String
+        public var offerForce: Bool
+        public init(line: String, offerForce: Bool = false) {
+            self.line = line
+            self.offerForce = offerForce
+        }
+    }
+
+    public static func outcome(of response: DeleteDataResponse) -> Outcome {
+        Outcome(line: response.userMessage, offerForce: !response.deleted && response.openamikaMemory == "busy")
+    }
+
+    /// The Bridge did not answer (the PC is off): this iPhone and the Watch are wiped all the same.
+    public static let bridgeUnreachable = Outcome(
+        line: "This iPhone and the Watch are wiped, but the Bridge could not be reached - delete again when the PC is on")
+
+    /// Every key of the app's own UserDefaults domain (and of its App Group) except `keptKeys`: whatever key a future
+    /// piece adds, it goes too, without being listed anywhere.
+    public static func keysToRemove(from domainKeys: some Sequence<String>) -> [String] {
+        domainKeys.filter { !keptKeys.contains($0) }.sorted()
+    }
+
+    /// Where the apps keep things besides their UserDefaults domain. `DeleteAllTests` scans the app sources for every
+    /// call that stores data (files, App Group, Keychain, notifications) and fails when one is not listed here, so a
+    /// new store cannot be forgotten: list it, and wipe it in the app's Delete All.
+    public enum Store: String, CaseIterable, Sendable {
+        /// The app's own UserDefaults domain: lite history and persona, settings, digest cache, last line, idea outboxes,
+        /// hourly clip index and mute, Lab results, listening counters, theme. Wiped by `keysToRemove`.
+        case defaults
+        /// The App Group's UserDefaults (Shared/PetStore.swift): the pet snapshot (counts, first names).
+        case appGroup
+        /// iPhone Library/Sounds: hourly clips in her voice (AmikaPhone/Services/HourlyClipRenderer.swift).
+        case phoneSounds
+        /// Watch Caches/HourlyClips: the clips the iPhone sent (AmikaWatch/Services/HourlyVoiceClips.swift).
+        case watchClips
+        /// Pending and delivered notifications: hourly lines, Send to Phone answers, listening paused, alerts
+        /// (AmikaNotifications.wipe, which also resets AlertsFetcher's cursor).
+        case notifications
+        /// The Bridge API key (AmikaPhone/Services/PhoneServices.swift). Kept: see the note at the top.
+        case keychain
+    }
+
+    /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
+    public static let knownStoringCalls: [String: Store] = [
+        "AmikaPhone/Services/HourlyClipRenderer.swift FileManager.default.urls(for:": .phoneSounds,
+        "AmikaPhone/Services/HourlyClipRenderer.swift .write(to:": .phoneSounds,
+        "AmikaPhone/Services/HourlyClipRenderer.swift center.add(": .notifications,
+        "AmikaWatch/Services/HourlyVoiceClips.swift FileManager.default.urls(for:": .watchClips,
+        "AmikaWatch/Services/HourlyScheduler.swift center.add(": .notifications,
+        "AmikaPhone/Interaction/IdeaRelay.swift center.add(": .notifications,
+        "AmikaPhone/Interaction/IdeaRelay.swift .add(UNNotificationRequest": .notifications,
+        "AmikaPhone/Services/HourlyClipRenderer.swift .add(UNNotificationRequest": .notifications,
+        "AmikaPhone/Services/PhoneAlwaysListening.swift .add(UNNotificationRequest": .notifications,
+        "AmikaPhone/Services/Notifications.swift center.add(": .notifications,
+        "AmikaPhone/Services/Notifications.swift .add(UNNotificationRequest": .notifications,
+        "AmikaPhone/Services/PhoneServices.swift SecItemAdd": .keychain,
+        "Shared/PetStore.swift UserDefaults(suiteName": .appGroup,
+    ]
+
+    /// The calls `DeleteAllTests` looks for. Anything that writes outside the UserDefaults domain uses one of them.
+    public static let storingCallPatterns = [
+        "FileManager.default.urls(for:", "containerURL", ".write(to:", "createFile(", "UserDefaults(suiteName",
+        "SecItemAdd", "center.add(", ".add(UNNotificationRequest", "NSUbiquitousKeyValueStore", "@SceneStorage",
+        "ModelContainer", "NSPersistentContainer", "sqlite3_open",
+    ]
+}
+
+extension IdeaRecord {
+    /// RT-14: the text without bidi controls (LRE/RLE/PDF/LRO/RLO, LRI/RLI/FSI/PDI, LRM/RLM/ALM), which could make an
+    /// idea read differently from what was said. Zero-width joiners stay: they hold emoji and Indic words together.
+    public var displayText: String { DisplayText.withoutBidiControls(text) }
+}
+
+public enum DisplayText {
+    static let bidiControls: Set<Unicode.Scalar> = Set(
+        [0x200E, 0x200F, 0x061C, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2066, 0x2067, 0x2068, 0x2069]
+            .compactMap(Unicode.Scalar.init))
+
+    public static func withoutBidiControls(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.filter { !bidiControls.contains($0) }))
+    }
+}
