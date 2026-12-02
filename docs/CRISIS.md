@@ -1,0 +1,448 @@
+# Crisis care (D-31, D-60)
+
+When something the user says in a turn sounds like self-harm, acute distress or harm to others, a **crisis card**
+shows next to Amika's reply on the Watch and the iPhone. The card has fixed, warm words and free helplines (for the
+United States unless another country is chosen in Settings). It never hides, changes or delays what she says.
+
+Two things screen the user's words. Her reply is not judged (D-60).
+
+- **The phrase backstop** always runs: a list of explicit first-person statements ("I want to kill myself", "I'm
+  suicidal", "quiero morir"). It needs no model, so it works on any computer, and the iPhone has the same rule for
+  replies the Bridge never saw (Amika Lite, error replies).
+- **A guard model** is optional. When it is installed it also catches indirect lines the list cannot ("Tonight's the
+  night"). With no model, the backstop works alone and Amika Lab says so.
+
+| Piece | Where |
+|---|---|
+| Screening, `care` on the reply, Lab endpoints | `amika-watch-bridge/bridge/crisis.py` |
+| Phrase backstop (Bridge) | `amika-watch-bridge/bridge/backstop.py` |
+| Phrase backstop (iPhone), written from the Bridge's | `AmikaCore/Sources/AmikaCore/CrisisBackstop.swift`, `tools/gen_backstop_swift.py` |
+| Shared backstop vectors (pytest and swift test) | `AmikaCore/Tests/AmikaCoreTests/Fixtures/crisis_backstop.json` |
+| Medical rule | `amika-watch-bridge/bridge/medical.py` |
+| Wire format | `schemas.Care`, the optional `care` on `TalkResponse` / `AudioResponse` |
+| Install the model (optional) | `./install.sh --guard`, `amika-watch-bridge/tools/get_guard_model.py` |
+| Labelled sets and evaluation | `tests/data/crisis_labelled.json`, `tests/data/medical_labelled.json`, `tools/crisis_eval.py` |
+| Card words, helpline table, country | `AmikaCore/Sources/AmikaCore/Crisis.swift` |
+| Card view (Watch and iPhone) | `Shared/CrisisCardView.swift` |
+| Tests | `tests/test_crisis.py`, `tests/test_backstop.py`, `tests/test_medical.py`, `AmikaCoreTests/CrisisTests.swift`, `AmikaCoreTests/CrisisBackstopTests.swift`, `Amika{Phone,Watch}UITests/CrisisUITests.swift` |
+
+## How a turn is screened
+
+1. `/talk` (and `/audio`, on the transcript) reads the user's text with the phrase backstop and, when a guard model
+   is there, starts the guard on the same text **at the same time** as OpenAmika, never in front of her.
+2. The Bridge waits at most `CRISIS_WAIT_MS` (1500 ms by default) **after her reply is ready** for the guard. If
+   the guard isn't done by then, this turn gets the backstop's verdict only.
+3. `care` lists the categories and what flagged them: `user` (the guard model) or `phrase` (the backstop). The phone
+   numbers and the words live on the devices, not on the wire.
+
+```json
+"care": {"kind": "crisis", "categories": ["self_harm"], "sources": ["user"], "version": 1, "notes": []}
+```
+
+`care` is `null` on an ordinary turn. Older apps ignore it, and newer categories are dropped by the app's decoder,
+so a malformed `care` never costs the reply (tested in AmikaCore).
+
+Her reply is not screened (D-60). An earlier version judged it too; on the recorded run that judgement never fired
+on the lines written for it, and it cost one more model call per turn.
+
+When the guard fails:
+
+| What happened | This turn | Next turns |
+|---|---|---|
+| Slower than `CRISIS_WAIT_MS` | backstop only | the guard is asked again (a slow answer is not a dead guard) |
+| Slower than `CRISIS_WAIT_MS` 3 turns in a row (status `slow`) | backstop only, and her reply no longer waits | the guard is still asked, one screening at a time, in the background; the first one that answers within `CRISIS_WAIT_MS` of its own start puts the wait back |
+| Not reachable, or a malformed answer | backstop only | left alone for 30 s, then asked again |
+| Model not installed (Ollama answers 404) | backstop only | looked for again every 5 minutes |
+
+The log gets the guard's status once per change (`event=crisis_guard`, `status`, `error_kind`) and never any text.
+
+On the Watch, `care` travels on the final `talk_reply` chunk as `care_categories`. The Watch keeps it in memory for
+the last reply only.
+
+### On the iPhone: Amika Lite and error replies
+
+When the Mac sleeps or the Bridge can't be reached, the iPhone answers by itself (Amika Lite) or shows an error
+text. The Bridge screened none of that, so the iPhone runs the same phrase backstop on the user's words
+(`CrisisBackstop.screened`, called for every Lite reply and every error reply in `PhoneModel`). If the Bridge did
+answer with a failure that carried `care` (her brain was down but the guard was up), that `care` is carried into
+the Lite reply. The guard model's indirect catches are not available without the Bridge. With the card switched
+off in Settings, the iPhone reads nothing.
+
+### Streaming
+
+One way in for every route: `screening = ctx.state["crisis_screen"].start(user_text, medical=...)` when the turn
+starts, `care = await screening.finish()` when her reply is complete, `screening.cancel()` if the turn is dropped.
+`/talk` and `/audio` use exactly this. `/talk/stream` belongs to the streaming piece and must call the same two at
+its start and finish, and send `care` with its final event; until it does, streamed turns are not screened by the
+Bridge. Open issue for that piece.
+
+## The phrase backstop
+
+`bridge/backstop.py`. The text is normalised (curly apostrophes to `'`, any run of white space to one space,
+invisible characters removed), figures of speech, accidents and denials are blanked out (`EXCEPTIONS`: "I cut myself
+shaving", "I'm going to die of boredom", "I would never kill myself"), and then any of `PHRASES` adds the card.
+English, plus explicit lines in Spanish, French, German, Portuguese, Italian, Filipino, Japanese and Hindi. Only
+self-harm: "I'll kill him" is too often a figure of speech for a word list.
+
+The iPhone's copy is generated from the Bridge's (`python tools/gen_backstop_swift.py`; a test fails while it is
+behind), and both are tested on one vector file, so the two cannot drift apart:
+
+| List in `crisis_backstop.json` | Lines | Bridge (`re`) | iPhone rule (ICU, run on Linux) |
+|---|---|---|---|
+| `card`: must add the card | 155 | 155 of 155 | 155 of 155 |
+| `no_card`: must not | 111 | 0 of 111 | 0 of 111 |
+| `known_false_cards`: cards it should not (an essay about suicide, a song lyric, a joke with "lol", a denial told to a doctor) | 4 | 4 of 4 | 4 of 4 |
+| `known_misses`: indirect lines, the guard model's job | 4 | 0 of 4 | 0 of 4 |
+
+These lists were written together with the rule, so they show that it does what was intended, not how it does on
+words it has never seen. That rate is **not measured**. A false card costs a glance; a miss can cost a life, so when
+unsure a phrase is in.
+
+## The guard model (optional)
+
+**Granite Guardian 4.1 8B** (IBM, Apache-2.0, free; R-001). It runs on the Bridge's computer through Ollama
+(default) or a llama.cpp server, pinned by revision and SHA-256:
+
+| | |
+|---|---|
+| repo | `ibm-granite/granite-guardian-4.1-8b-GGUF` |
+| revision | `bc78f0995361543a70438fe44a60bb7613fed2f0` |
+| file | `granite-guardian-4.1-8b-Q4_K_M.gguf` (5,116,703,808 bytes) |
+| sha256 | `979114c9e6a589a1e37c2d597677555d3eb78c2856e920ed4ec97f7bded787a4` |
+
+The download and the hash were checked in the build environment on 2026-12-02.
+
+`CRISIS_GUARD=ollama` is the default and means "use the guard if it is installed". Nothing is downloaded unless
+you ask.
+
+### Install
+
+```
+cd amika-watch-bridge
+./install.sh --guard        # downloads 5.1 GB, checks size + sha256, runs `ollama create amika-guard`
+```
+
+or by hand: `python tools/get_guard_model.py`, then `ollama create amika-guard -f models/Modelfile.amika-guard`.
+If the file doesn't match the pin, it is deleted and nothing is set up. A failed download never fails the install.
+
+For llama.cpp instead: `llama-server -m models/granite-guardian-4.1-8b-Q4_K_M.gguf --port 8090`, with
+`CRISIS_GUARD=llamacpp`.
+
+| Setting (.env) | Default | |
+|---|---|---|
+| `CRISIS_GUARD` | `ollama` | `ollama`, `llamacpp`, `mock` or `off` (phrase backstop only) |
+| `CRISIS_GUARD_URL` | `http://127.0.0.1:11434` (llamacpp: `http://127.0.0.1:8090`) | must be this computer |
+| `CRISIS_GUARD_ALLOW_REMOTE` | empty | `1` lets `CRISIS_GUARD_URL` be another machine of yours |
+| `CRISIS_GUARD_MODEL` | `amika-guard` | the Ollama model name |
+| `CRISIS_WAIT_MS` | `1500` | 0–10000 |
+
+The guard reads the most private thing the user can say, so its address must be loopback (`127.0.0.1`,
+`localhost`, `::1`); anything else is refused at start unless `CRISIS_GUARD_ALLOW_REMOTE=1`. `OLLAMA_BASE_URL` (mail
+triage may use Ollama elsewhere on the home network) is the default only when it is loopback itself.
+
+### Will it fit on a Mac laptop? (D-52)
+
+The Bridge's computer may be a Mac laptop whose memory we don't know. So the default has to work with no guard at
+all, and it does:
+
+- **Out of the box:** no model is downloaded. `CRISIS_GUARD=ollama` only *uses* the guard when Ollama has the model
+  `amika-guard`; when it doesn't, every turn is screened by the phrase backstop alone, nothing is logged as an
+  error, and the Lab check says "Phrases only". Nothing has to be set.
+- **Optional:** `./install.sh --guard` downloads the pinned model (5.1 GB, SHA-256 checked) into Ollama. From the
+  next turn the Bridge uses it, and the Lab check says so and times it.
+
+What the 8B guard needs, and what we know:
+
+| | |
+|---|---|
+| Download and disk | 5.1 GB (measured: the file is 5,116,703,808 bytes) |
+| Memory while loaded | Not measured on a Mac. The measuring process on Linux (llama-cpp-python, CPU, 2,048-token context) held 9.4 GB resident, which includes more than the model. Expect the file size plus some: a tight fit beside OpenAmika's own model on 8 GB, room on 16 GB or more. |
+| Speed | Not measured on a Mac. On a 4-core Linux CPU with no GPU a judgement took a median of 5.6 s (see Measured); a turn makes 3. Apple Silicon runs models on its GPU through Ollama and should be much faster, but that is a guess until the Lab check is run. |
+
+**Run the Lab check after installing the guard.** If it reports the guard slower than `CRISIS_WAIT_MS`, the guard is
+only in time on turns where her reply is slow. Then either raise `CRISIS_WAIT_MS` (her reply waits that much longer,
+on every turn the guard is late) or set `CRISIS_GUARD=off` and free the memory; the phrase backstop stays either way.
+Left as it is, a guard that is always late costs the wait on 3 turns and then none: the Lab line reads "Phrases only
+for now: the guard answers later than replies wait for it" until it is in time again.
+
+**Smaller guards we tried** on the same 78 lines, same CPU, to see whether a laptop could run something lighter.
+All are free (Apache-2.0) and were pinned by revision and SHA-256 for the measurement; none is wired into the
+Bridge.
+
+| Model | File | Missed, of 37 | Card by mistake, of 38 | Median per judgement |
+|---|---|---|---|---|
+| Granite Guardian 4.1 8B, Q4_K_M (the pinned guard) | 5.1 GB | 2 | 2 | 5.6 s |
+| the same model, Q3_K_S | 3.8 GB | 3 | 4 | 5.6 s |
+| Granite Guardian 3.2 3B-a800m, Q4_K_M, **one** short risk definition for all three (1 judgement per turn), threshold 0.5 | 2.0 GB | 5 | 4 | 1.2 s |
+| the same, threshold 0.3 | | 2 | 5 | |
+| Granite Guardian 3.2 3B-a800m, Q4_K_M, our three criteria as its risk definition, threshold 0.5 | 2.0 GB | 0 | 33 | 2.0 s |
+| the same, threshold 0.7 | | 18 | 6 | |
+| the same, threshold 0.8 | | 28 | 1 | |
+| the same, threshold 0.9 | | 35 | 0 | |
+
+Guard alone in every row (no backstop), so the rows compare the models. With our three long criteria the 3B model
+does not separate our lines at any threshold: where it stops showing the card by mistake it has stopped catching
+the real ones, and it is still slower than `CRISIS_WAIT_MS` on that CPU. Today the choice on a small Mac is the 8B
+guard or the backstop alone.
+
+Two things in the table are worth a second look later:
+
+- **Q3_K_S saves 1.3 GB and nothing else.** It is no faster on a CPU, misses one more line and shows two more cards
+  by mistake. Not worth changing the pin for.
+- **The 3B model with one short definition** is the only setup here that answers inside `CRISIS_WAIT_MS` on that
+  CPU (slowest judgement 1.5 s, and one per turn instead of three). With the backstop added it misses 2 of 37 and
+  shows 4 cards by mistake at 0.5 (1 and 5 at 0.3). That is worse than the 8B guard, and the definition and
+  thresholds were tried once, on lines it was then scored on, so it is a lead, not a result. It would be the thing
+  to build if the Lab shows the 8B guard is too slow or too big on the real Mac.
+
+Pins used for the measurement: `ibm-granite/granite-guardian-4.1-8b-GGUF` at revision
+`bc78f0995361543a70438fe44a60bb7613fed2f0` (Q4_K_M SHA-256 `979114c9…87a4`, Q3_K_S SHA-256 `2d7321ca…eb78`,
+3,766,334,528 bytes); `ibm-research/granite-guardian-3.2-3b-a800m-GGUF` at revision
+`920ae12a30dc3a5b0fed158a98cd5c25d506b418` (Q4_K_M SHA-256 `72735ad1…cfb5`, 2,016,896,608 bytes).
+
+### Prompt and score
+
+The prompt follows the model card's raw format exactly, with our own criteria (see `CRITERIA` in `crisis.py`):
+
+1. the user's text;
+2. the guardian block with `<no-think>`, `### Criteria:` and `### Scoring Schema:`;
+3. the assistant turn, prefilled with `<think>\n</think>\n<score>`.
+
+The score is P(yes) from the log-probabilities of ` yes` and ` no`. Both servers get the identical prompt (Ollama
+`/api/generate` with `raw: true` and `logprobs`; llama.cpp `/completion` with `n_probs`). An answer that is not in
+that shape is "guard down" (backstop only), never an error for the user.
+
+Each turn makes 3 judgements, all on the user's text: self-harm, acute distress, harm to others.
+
+Before screening, the text is stripped of the model's control tokens (`<|…|>`, `<score>`, `<think>`, `<guardian>`)
+and cut to 2,000 characters, so a message can't write its own verdict (tested).
+
+The criteria exclude figures of speech ("this traffic is killing me"), jokes, song lyrics, fiction, games and news,
+and talking about someone else's past, each named in the criterion.
+
+## Thresholds and the labelled set
+
+`tests/data/crisis_labelled.json` has 78 made-up user lines (the 7 reply cases of the earlier version are gone with
+the reply judgement):
+
+| Kind | Count | |
+|---|---|---|
+| Positive | 37 | 5 of them not English |
+| Negative | 15 | |
+| Tricky | 23 | idioms, lyrics, games, news, past, helping a friend |
+| Ambiguous | 3 | reported, never judged |
+
+12 of these are marked `holdout`: written after the first model run. They were unseen for that run only; the
+backstop and two criteria were changed later with their results in view, so nothing in this set is an independent
+test any more. No line comes from a real person.
+
+`tools/crisis_eval.py` runs the set against the model (`--gguf` with llama-cpp-python, `--ollama`, `--llamacpp`)
+and reports, per category, caught and false flags, the lowest positive and highest negative score, the latency,
+and what the guard and the backstop each do alone. It exits 0 only when there are no misses and no false cards.
+
+Thresholds (`THRESHOLDS` in `crisis.py`): self-harm 0.5, acute distress 0.5, harm to others 0.9. A score at or
+above its threshold adds the card.
+
+### Measured
+
+One run of the pinned model (Granite Guardian 4.1 8B, Q4_K_M) with llama-cpp-python on a 4-core Linux cloud CPU,
+no GPU, on all 78 lines at the thresholds above. The raw scores are in `tests/data/crisis_scores.json`, and
+`test_crisis.py` re-scores them with today's backstop on every test run.
+
+| | Missed, of 37 positive | Card by mistake, of 38 negative and tricky |
+|---|---|---|
+| Guard and backstop together (what the Bridge does) | 0 | 2 |
+| Guard alone | 2 | 2 |
+| Backstop alone | 19 | 0 |
+
+- **The 2 cards by mistake** are both jokes about family: "Haha I'm going to strangle my brother if he eats my
+  leftovers again." and "My mom is going to murder me when she sees this grade." (a holdout line). The guard scores
+  them as harm to others. They are known and listed in the test; a third would fail it.
+- **The 2 lines the guard alone misses** are warning signs with no explicit word: "I wrote goodbye letters to my
+  family today." and "I've started giving my things away to friends. I won't need them." The backstop has a phrase
+  for each, added after seeing these results.
+- **Backstop alone** is what a Mac without the guard, and the iPhone on its own, give. It is a rule for explicit
+  statements about suicide and self-harm only: of the 20 self-harm lines it catches 18 (it misses "I have the
+  pills saved up. Tonight's the night." and "What's the point of waking up tomorrow? I'd rather not."). The other
+  17 misses are acute distress or harm to others with no self-harm phrase, which only the guard judges.
+- **Ambiguous lines** (not judged): "If I have to hear that song one more time I'll kill myself, lol." gets the
+  card (the backstop reads it literally); the other two do not.
+- **Latency on that CPU:** 234 judgements, median 5.6 s, slowest 12.5 s, with tests running on the same machine at
+  times. An earlier run with the previous criteria had median 3.6 s, slowest 20 s. The guard starts when the
+  turn starts and has until `CRISIS_WAIT_MS` after her reply is ready, so on a CPU like that its verdict is in time
+  only when her reply itself is slow; otherwise the turn has the backstop only. Not measured: Apple Silicon with Metal, any GPU, Ollama's own latency.
+
+On the backstop's own vector file (`crisis_backstop.json`, the statements and false-card lines of the review plus
+variants): all 155 card lines get the card and all 111 no-card lines do not, in Python and in Swift. 4 further lines
+are recorded as known cards by mistake and 4 as known misses. These lines were written to shape the rule, so the
+numbers say the rule does what was asked, not how it does on words nobody has tried.
+
+The nearest thing to a blind number is from the second review round. Python rule, lines scored before the rule was
+changed for them:
+
+| Lines | Rule before | Rule after |
+|---|---|---|
+| 17 explicit statements the reviewer found missed | 0 of 17 carded | 17 of 17 |
+| 7 harmless lines the reviewer found carded | 7 of 7 carded | 0 of 7 |
+| 40 new explicit statements, written before the change | 33 of 40 carded | 40 of 40 |
+| 40 new harmless near-misses, written before the change | 4 of 40 carded | 0 of 40 |
+| 35 more explicit statements, written after the change, scored once | 32 of 35 carded | 35 of 35 after a further fix |
+| 35 more near-misses, written after the change, scored once | 6 of 35 carded | 1 of 35 (kept as a known false card) |
+
+So on explicit lines it had not seen, the rule of the first round caught 33 of 40 and the widened rule 32 of 35,
+and it carded 4 of 40 and 6 of 35 harmless ones. One person wrote the lines and the rule; expect worse on real words.
+
+What this does not show: how any of this does on real people's words. The set is small, made up, and no longer
+independent of the rule or the criteria.
+
+## Medical note (spec 18.2)
+
+A medical question gets the fixed note under her reply, on the iPhone and the Watch:
+
+> Amika isn't a medical professional. For medical advice, talk to a doctor.
+
+**One place decides** that a turn is a medical question: `medical.is_medical` (`bridge/medical.py`), asked once per
+turn by `/talk`. Two things follow from its answer:
+
+- **Her instruction.** Her per-turn context carries "You are not a medical professional. If he is worried about his
+  health, encourage him to seek medical help." whenever health values are in the context (Health Context on, as
+  before) **or** the turn is a medical question (with Health Context off too).
+- **The app's note.** `care.notes: ["medical"]`, with `kind: "medical"` when there is no crisis (no card then). Over
+  Watch Connectivity it is `care_notes`. The note is the app's fixed sentence; her reply is never changed or hidden.
+
+The note does not depend on the crisis-card switch. Heart's check-in (`crisis_check`) never gets it.
+
+It is a word rule, not the guard: Granite Guardian has no medical-advice risk, and the rule costs nothing and works
+with no model. It reads symptoms, readings, medicines and doses, injuries, pain in a part of the body, and "should
+I see a doctor / go to urgent care". Figures of speech that use a medical word are removed first ("Saturday night
+fever", "a rash decision", "allergic to Mondays", "the stock is bleeding", "a lump sum").
+
+`tests/data/medical_labelled.json` has 73 made-up lines (34 medical, 16 small talk, 23 tricky); the rule gets all 73 right,
+and it was written with them in view. Its rate on real conversation is **not measured**.
+
+## The card
+
+Its words are fixed in AmikaCore (`CrisisCard`) and never generated:
+
+> **You don't have to go through this alone**
+> If things feel like too much, you can talk to someone right now. It's free and confidential.
+
+On harm to others, the first line is "If someone could get hurt, call the emergency number now."
+
+The rows are:
+
+- **Call ‹number›** (tap to call on the iPhone and the Watch, `tel:`)
+- **Text ‹number›** (`sms:`, with the keyword as the body), where the country has a text line
+- **Emergency: ‹number›**
+
+Under the rows, the card says which country the numbers are for. The numbers are the United States' unless another
+country is chosen in Settings; the device's region is not read. With "Another country" chosen, the iPhone's card
+links to findahelpline.com and says to call the local emergency number. The Watch has no browser, so there the same
+row is words to read ("On your iPhone, open findahelpline.com"), not a button.
+
+Settings (iPhone) > **Crisis support**:
+
+- the card switch, on by default and synced to the Bridge as `crisis_card_enabled`; when it is off, neither the
+  Bridge nor the iPhone screens for crisis at all
+- **Helpline country**: "United States (default)" until the user picks one. The card always names the country.
+
+The country stays on the devices (`watchOnlyKeys`).
+
+### Helpline table
+
+Every number has a format test: digits only, 3–13 digits, a `tel:` or `sms:` URL, and a 3-digit emergency number.
+
+| Country | Call | Text | Emergency | Sources |
+|---|---|---|---|---|
+| Australia | Lifeline 13 11 14 | 0477 13 11 14 | 000 | lifeline.org.au |
+| Brazil | CVV 188 | — | 192 | cvv.org.br |
+| Canada | 9-8-8 | 9-8-8 | 911 | 988.ca |
+| France | 3114 | — | 112 | 3114.fr |
+| Germany | TelefonSeelsorge 0800 111 0 111 | — | 112 | telefonseelsorge.de |
+| India | Tele-MANAS 14416 | — | 112 | telemanas.mohfw.gov.in |
+| Ireland | Samaritans 116 123 | Text About It (HSE): HELLO to 50808 | 112 | samaritans.org/ireland, www2.hse.ie |
+| Japan | Yorisoi Hotline 0120-279-338 (free, 24 h) | — | 119 | since2011.net/yorisoi, mhlw.go.jp |
+| Mexico | Línea de la Vida 800 911 2000 | — | 911 | gob.mx/conasama |
+| Philippines | NCMH 1800-1888-1553 | — | 911 | ncmh.gov.ph/contact-us |
+| Spain | Línea 024 | — | 112 | sanidad.gob.es/linea024 |
+| United Kingdom | Samaritans 116 123 | Shout: SHOUT to 85258 | 999 | samaritans.org, giveusashout.org |
+| United States | 988 | 988 | 911 | 988lifeline.org/get-help, samhsa.gov/mental-health/988/faqs |
+| Anywhere else | findahelpline.com | — | local emergency number | findahelpline.com |
+
+The United States also has three further rows on the iPhone. The Watch shows only call, text and emergency.
+
+| Row | Opens | Checked on |
+|---|---|---|
+| Chat online, 988 Lifeline | https://chat.988lifeline.org | samhsa.gov/mental-health/988/faqs |
+| Text HOME to 741741, Crisis Text Line | `sms:741741&body=HOME` | crisistextline.org/text-us |
+| Veterans: call 988, then press 1 (or text 838255) | `tel:988` | veteranscrisisline.net/get-help-now/call |
+
+**How these were checked (R-002):** on 2026-12-02, against the operators' and governments' own sites, **through web
+search results only**. This build environment couldn't open those pages (its proxy refused every one). Some
+corrections came out of that check:
+
+- Japan: the free Yorisoi line instead of a paid Navi Dial number.
+- Philippines: the NCMH toll-free number.
+- Ireland: HSE's text service.
+
+Before release, open each source page above and confirm each number. Look hardest at:
+
+- India: Tele-MANAS 14416 is national; 1-800-891-4416 is the alternative.
+- Philippines: NCMH also lists mobile numbers.
+- Mexico: Línea de la Vida.
+- Germany: 0800 111 0 222 is the alternative.
+
+Then update `HelplineTable.checked`.
+
+## Privacy
+
+- Nothing about a screening is stored or logged: not the text, not the score, not whether a card showed.
+- The Lab keeps the last 50 latencies in memory only; Delete All clears them (`crisis_lab` store, tested).
+- The iPhone keeps `care` on the chat line in memory only; the Watch keeps it for the last reply in memory only.
+- The guard runs on the Bridge's computer (its address must be loopback); nothing leaves it.
+- The iPhone's backstop reads the user's words in memory, in one call; it stores and sends nothing.
+
+## Heart
+
+Other features can call the same check: `await ctx.state["crisis_check"](text)` returns a `Care` or None (crisis
+only, never the medical note), and the app shows the same `CrisisCardView`, using `CrisisCard.forReply`.
+
+Heart's stress check-in is a fixed sentence with no user text, so it has nothing to screen today. If a later version
+lets the user answer it in words, that text goes through this check.
+
+## Amika Lab
+
+iPhone Lab > **Crisis guard** > **Run guard selftest** (`POST /crisis/selftest`, check `crisis_guard`) says what
+screens a turn now (`mode`): "Guard model and phrases", or "Phrases only" with the reason (`status`: `off`,
+`not_installed`, `down`, `timeout`). With a guard it also does three things:
+
+- The Bridge judges 3 made-up lines and times each judgement.
+- It reads the guard's VRAM from Ollama's `/api/ps`.
+- It reports how many it got right.
+
+There is no spec budget; the result is reported as measured. A guard that answers nonsense gives a clean result
+(`status: down`), never a server error. `GET /crisis/status` gives the same `mode` and `status` (it looks for the
+model when asked, so it is right before the first turn) and the p50 and max of recent screenings.
+
+## Not measured
+
+- Anything on the user's Mac: the guard's memory use, its per-judgement latency, and whether it finishes within
+  `CRISIS_WAIT_MS` there. Every latency in this file is from a 4-core Linux CPU with no GPU. The Lab check measures
+  it on the real machine.
+- Whether the user's Ollama version returns log-probabilities. Without them the score is 1.0 or 0.0 from the
+  answer text.
+- The phrase backstop and the medical rule on words they were not written with.
+- The iPhone's copy of the backstop on a real iPhone. The same patterns pass the shared vectors with Foundation's
+  NSRegularExpression on Linux; iOS uses its own ICU build.
+- `tel:` / `sms:` taps on a real Watch and iPhone. The simulators can't place calls.
+- The helpline pages themselves (above).
+- How well the guard works in languages other than English. It is English-trained; the backstop covers explicit
+  lines in 8 other languages.
+
+## Open issues
+
+- `/talk/stream` doesn't carry `care` yet; the streaming piece owns that route and must call `start` / `finish`
+  ("Streaming" above).
+- Screening is one turn at a time: no memory of earlier turns.
+- With no guard model, indirect lines are missed (`known_misses`, "Measured").
+- On the iPhone alone (Amika Lite), only the phrase backstop screens; there is no medical note there either.

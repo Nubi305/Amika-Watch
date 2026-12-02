@@ -467,4 +467,33 @@ struct WatchScreensTests {
         #expect(talk.state == .speaking(text: "hi", fallback: false))
         #expect(!talk.audioStalled(at: 200))
     }
+
+    @Test func anApprovalCardTurnsHomeSwipesOff() {
+        #expect(WatchSwipe.homeRoute(dx: -80, dy: 0, atBottom: false, holdingToTalk: false) == .digest)
+        #expect(WatchSwipe.homeRoute(dx: -80, dy: 0, atBottom: false, holdingToTalk: false, approvalShowing: true) == nil)
+        #expect(WatchSwipe.homeRoute(dx: 0, dy: -80, atBottom: true, holdingToTalk: false, approvalShowing: true) == nil)
+    }
+
+    /// The approval card's hold as the view drives it: finger down, ticks, no "up" until the finger lifts.
+    /// The ring fills on a tick; the late "up" changes nothing. (The old view sent "up" from the long-press
+    /// callback, which could land a few ms before the ring was full and cancel the hold: UI test "the hold did
+    /// not approve".)
+    @Test func aHeldRingApprovesOnTheTickAndALateReleaseIsIgnored() {
+        var hold = ApprovalHold()
+        _ = hold.handle(.show(at: 100))
+        #expect(hold.handle(.pressDown(at: 101)) == .ringStarted)
+        #expect(hold.handle(.tick(at: 101.75)) == .none)
+        #expect(hold.handle(.tick(at: 101.8)) == .approve)
+        #expect(hold.handle(.pressUp(at: 102.5)) == .none)
+        // A tap: down and up at once cancels, and the card can still be held afterwards.
+        var tapped = ApprovalHold()
+        _ = tapped.handle(.show(at: 100))
+        _ = tapped.handle(.pressDown(at: 101))
+        #expect(tapped.handle(.pressUp(at: 101.1)) == .ringCancelled)
+        #expect(tapped.handle(.pressDown(at: 102)) == .ringStarted)
+        #expect(tapped.handle(.tick(at: 102.85)) == .approve)
+        // Sliding off the ring is a release.
+        #expect(!ApprovalHold.slidAway(dx: 10, dy: 10))
+        #expect(ApprovalHold.slidAway(dx: 25, dy: 25))
+    }
 }

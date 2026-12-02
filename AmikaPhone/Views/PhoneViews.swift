@@ -57,10 +57,15 @@ struct HomeView: View {
                 }
                 .onChange(of: model.petState, initial: true) { model.publishPet() }
                 PetCycleButton()
+                PhoneTalkButton(model: model)  // phone-wiring: Talk on the iPhone (HomeWiringViews.swift)
                 if let line = model.chat.last(where: \.fromAmika) {
                     ChatBubble(text: line.text, fromAmika: true, time: line.at)
+                    if line.care?.showsMedicalNote == true { MedicalNoteView() }
+                    if let card = CrisisCard.forReply(line.care, settings: model.settings) {
+                        CrisisCardView(card: card)
+                    }
                 } else {
-                    ChatBubble(text: "Say Hi to Amika to start", fromAmika: true)
+                    ChatBubble(text: HomeText.chatEmpty, fromAmika: true)
                 }
                 LinkBanners()  // resilience: Airplane Mode, No internet, PC asleep, public Wi-Fi, storage, Low Power
                 if let error = model.digestError {
@@ -71,7 +76,7 @@ struct HomeView: View {
                         Task { await model.refreshDigest(force: true) }
                     }
                 } else if model.shownDigest == nil {
-                    SkeletonRow(lines: 1)  // Home loading: the digest count is on its way
+                    HomeWaiting(model: model)  // Home loading; after 10 s "Tap to retry" (spec 19.4). Not in Demo Mode.
                 }
                 ViewThatFits {
                     HStack(spacing: AmikaSpacing.s) { homeChips }
@@ -111,23 +116,36 @@ struct ChatView: View {
     @Bindable var model: PhoneModel
 
     var body: some View {
+        // phone-wiring: the last 50 turns survive a relaunch, load from the Bridge, and can be searched.
+        @Bindable var wiring = model.wiring
+        let lines = wiring.visibleChat(model.chat)
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing: AmikaSpacing.s) {
                     if model.chat.isEmpty {
-                        EmptyState(symbol: AmikaSymbol.chat, title: "Say Hi to Amika to start",
-                                   message: "Talk to her on your Watch. Your conversation shows up here.")
+                        EmptyState(symbol: AmikaSymbol.chat, title: HomeText.chatEmpty, message: HomeText.chatEmptyMessage)
                         if model.isDemoMode { DemoChatTry(model: model) }  // Demo Mode's mock reply (spec 16.2)
+                    } else if lines.isEmpty {
+                        EmptyState(symbol: "magnifyingglass", title: HomeText.noChatMatches)
                     }
-                    ForEach(model.chat) { line in
+                    if let problem = wiring.chatProblem {
+                        Banner(.warning, title: problem)
+                    }
+                    ForEach(lines) { line in
                         ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
                         if line.mode == .lite && line.fromAmika {
                             LiteBadge().frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        if line.fromAmika, line.care?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
+                        // Crisis care (D-31): beside her reply, fixed words and the country's numbers.
+                        if line.fromAmika, let card = CrisisCard.forReply(line.care, settings: model.settings) {
+                            CrisisCardView(card: card)
                         }
                     }
                     if !model.liteDraft.isEmpty {
                         HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft) }
                     }
+                    StreamingDraftRow(model: model)  // v1.5 streaming: her words as they arrive
                     if model.showsLite, let reason = model.liteSwitch.reason {
                         Text(reason.banner).font(.footnote).fixedSize(horizontal: false, vertical: true)
                     }
@@ -136,6 +154,10 @@ struct ChatView: View {
                 .padding(.vertical, AmikaSpacing.s)
             }
             .defaultScrollAnchor(model.chat.isEmpty ? .center : .bottom)
+            .searchable(text: $wiring.chatSearch, prompt: "Search conversation")
+            .refreshable { await model.wiring.loadChatHistory(userAsked: true) }
+            .task { await model.wiring.loadChatHistory() }
+            .safeAreaInset(edge: .bottom) { ChatComposer(model: model) }  // v1.5 streaming: status bar, queue, type or Talk
             .amikaScreenBackground()
             .demoModeBanner(model.isDemoMode)
             .navigationTitle("Chat")
@@ -148,8 +170,11 @@ struct PhoneDigestView: View {
     @Bindable var model: PhoneModel
     @Environment(\.amikaPalette) var palette
     @State var loadingTooLong = false
+    @State private var reconnecting: MessageSource?
 
     var body: some View {
+        let visible = model.wiring.visibleDigest(model.searchedDigest)  // phone-wiring: the source filter
+        let filtered = !model.digestSearch.isEmpty || model.wiring.digestFilter != .all
         NavigationStack {
             List {
                 HStack(alignment: .firstTextBaseline) {
@@ -159,19 +184,17 @@ struct PhoneDigestView: View {
                         .accessibilityLabel("Search messages")
                 }
                 .listRowBackground(Color(palette.surface))
+                DigestSourcePicker(wiring: model.wiring).listRowBackground(Color(palette.surface))
                 if model.showsDemoDigest {
                     DemoDigestHeader().listRowSeparator(.hidden).listRowBackground(Color.clear)  // spec 16.2: labelled Demo
-                } else if let error = model.digestError {
-                    Banner(.error, title: "Couldn't load messages", message: error, actionTitle: "Retry") {
-                        Task { await model.refreshDigest(force: true) }
-                    }
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+                } else {
+                    // Spec 19.4 Digest Error: Reconnect when a sign-in expired, else Retry (DigestWiringViews.swift).
+                    DigestProblemBanners(model: model) { reconnecting = $0 }
                 }
                 // Spec 19.4, decided in AmikaCore (ListScreenState, tested): an error is never an "All caught up".
                 switch ListScreenState.digest(hasDigest: model.shownDigest != nil,
                                               error: model.showsDemoDigest ? nil : model.digestError,
-                                              visibleCount: model.searchedDigest.count, loadingTooLong: loadingTooLong) {
+                                              visibleCount: visible.count, loadingTooLong: loadingTooLong) {
                 case .loading(let slow):
                     if slow {
                         Banner(.warning, title: "Still waiting for the Bridge", message: "Check the Mac is on.", actionTitle: "Retry") {
@@ -185,32 +208,40 @@ struct PhoneDigestView: View {
                         SkeletonRow().listRowSeparator(.hidden).listRowBackground(Color.clear)
                     }
                 case .empty:
-                    EmptyState(symbol: AmikaSymbol.done, title: model.digestSearch.isEmpty ? DigestText.allCaughtUp : "No matches",
-                               message: model.digestSearch.isEmpty ? "Amika will tell you when someone needs you." : "No match for that search.")
+                    EmptyState(symbol: AmikaSymbol.done, title: filtered ? "No matches" : DigestText.allCaughtUp,
+                               message: filtered ? "No match for that search." : "Amika will tell you when someone needs you.")
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                 case .error, .items:
                     EmptyView()  // the error Banner is above; rows are below
                 }
-                ForEach(model.searchedDigest.suspiciousApart.regular) { item in
-                    NavigationLink { PhoneThreadView(model: model, item: item) } label: { PhoneDigestRow(item: item) }
+                ForEach(visible.suspiciousApart.regular) { item in
+                    NavigationLink { ThreadScreen(model: model, item: item) } label: { PhoneDigestRow(item: item) }
+                        .contextMenu { ThreadActionMenu(model: model, item: item) }
                         .listRowBackground(Color(palette.surface))
                 }
+                // The real mailbox's "N more" only: the Demo digest has no mailbox behind it.
+                DigestMoreRow(digest: model.showsDemoDigest ? nil : model.digest).listRowBackground(Color(palette.surface))
                 // D-53: messages that read like orders to an AI, apart and under a warning. Never counted or spoken.
-                if !model.searchedDigest.suspiciousApart.suspicious.isEmpty {
+                if !visible.suspiciousApart.suspicious.isEmpty {
                     Section {
                         Banner(.warning, title: DigestWarningText.suspiciousTitle, message: DigestWarningText.suspiciousMessage)
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
-                        ForEach(model.searchedDigest.suspiciousApart.suspicious) { item in
-                            NavigationLink { PhoneThreadView(model: model, item: item) } label: { PhoneDigestRow(item: item) }
+                        ForEach(visible.suspiciousApart.suspicious) { item in
+                            NavigationLink { ThreadScreen(model: model, item: item) } label: { PhoneDigestRow(item: item) }
+                                .contextMenu { ThreadActionMenu(model: model, item: item) }
                                 .listRowBackground(Color(palette.surface))
                         }
                     }
                 }
             }
             .amikaScreenBackground()
-            .refreshable { await model.refreshDigest(force: true) }
+            .sheet(item: $reconnecting) { source in ReconnectSheet(model: model, source: source) }
+            .refreshable {
+                await model.wiring.clearActionNote()
+                await model.refreshDigest(force: true)
+            }
             .task { await model.refreshDigest() }
             .task {
                 try? await Task.sleep(for: .seconds(10))
@@ -241,43 +272,14 @@ struct PhoneDigestRow: View {
             Text(item.snippet).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 .fixedSize(horizontal: false, vertical: true)
-            StatusChip(item.urgency).padding(.top, AmikaSpacing.xxs)
+            ViewThatFits {
+                HStack(spacing: AmikaSpacing.s) { StatusChip(item.urgency); ItemBadges(item: item) }
+                VStack(alignment: .leading, spacing: AmikaSpacing.xs) { StatusChip(item.urgency); ItemBadges(item: item) }
+            }
+            .padding(.top, AmikaSpacing.xxs)
         }
         .padding(.vertical, AmikaSpacing.xs)
         .accessibilityElement(children: .combine)
-    }
-}
-
-struct PhoneThreadView: View {
-    @Bindable var model: PhoneModel
-    let item: DigestItem
-    @State private var draft = ""
-    @State private var status = ""
-    @State private var confirming = false
-
-    var body: some View {
-        Form {
-            Section { Text(item.snippet) } header: { Text("\(item.senderName) - \(item.subject)") }
-            if let note = DigestWarningText.note(for: item) {  // D-53 suspicious / D-59 a sender never written to
-                Section { Label(note, systemImage: "exclamationmark.shield.fill") }
-            }
-            Section {
-                TextField("Reply", text: $draft, axis: .vertical)
-                if let suggestion = item.suggestedReply {
-                    Button(suggestion, systemImage: AmikaSymbol.amika) { draft = suggestion }  // a chip, never auto-sent (spec 19.3)
-                        .buttonStyle(.glass)
-                }
-                AmikaButton("Send", systemImage: AmikaSymbol.send) { confirming = true }
-                    .disabled(draft.isEmpty)
-                    .listRowBackground(Color.clear)
-                if !status.isEmpty { Text(status).font(.footnote) }
-            }
-        }
-        .amikaScreenBackground()
-        .confirmationDialog("Send reply to \(item.senderName)?", isPresented: $confirming) {
-            Button("Send") { Task { status = await model.sendReply(item, text: draft) } }
-            Button("Cancel", role: .cancel) {}
-        }
     }
 }
 
@@ -335,6 +337,13 @@ struct CameraView: View {
                             Toggle("Manual Look", isOn: $model.settings.manualLook)
                             Divider()
                             Toggle("Auto Look", isOn: $model.settings.autoLook)
+                            Divider()
+                            // phone-wiring (CameraWiringViews.swift): the permission row and the Desk Mode line.
+                            VStack(alignment: .leading, spacing: AmikaSpacing.s) {
+                                CameraPermissionRow(looking: looking)
+                                DeskModePlaceholder()
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .amikaFont(AmikaType.phoneBody)
                         .foregroundStyle(colors.text)
@@ -392,7 +401,8 @@ struct PhoneSettingsView: View {
                     // Title over value, so a long status never squeezes the title at large text sizes; no row
                     // icons here, which the audit flagged as only partly scaling (D-25).
                     StatusRow(title: "Bridge", value: model.bridgeStatus)
-                    StatusRow(title: "OpenAmika", value: model.openAmikaStatus)
+                    StatusRow(title: "OpenAmika", value: OpenAmikaStatus.text(model.openAmikaStatus))
+                    ConnectionHelpRows(model: model)  // phone-wiring: clock, hints, "Bridge moved?"
                     if let warning = model.urlWarning {
                         Text(warning).font(.footnote).foregroundStyle(.primary)
                     }
@@ -404,6 +414,7 @@ struct PhoneSettingsView: View {
                     Toggle("Hourly Time Voice", isOn: $model.settings.hourlyTimeVoice)
                     Toggle("Hourly Digest", isOn: $model.settings.hourlyDigest)
                     Toggle("Quiet Hours", isOn: $model.settings.quietHours.enabled)
+                    QuietHoursLink(model: model)
                     Toggle("Haptics only", isOn: $model.settings.hapticsOnly)
                 }
                 Section {
@@ -441,11 +452,20 @@ struct PhoneSettingsView: View {
                     Toggle("Health Context", isOn: $model.settings.healthContext)
                     FaceIDLockToggle()
                 }
+                Section {
+                    CrisisSettingsRows(settings: $model.settings)
+                } header: {
+                    Text("Crisis support")
+                } footer: {
+                    Text("If something you say sounds like you're in crisis, a card with free helplines shows beside her reply. Nothing about it is saved.")
+                }
                 DeleteAllSection(model: model)
                 Section("Message sources") {
                     Toggle("Gmail", isOn: $model.settings.gmail)
                     Toggle("Outlook", isOn: $model.settings.outlook)
-                    Toggle("iMessage (requires Mac Bridge)", isOn: $model.settings.iMessage)
+                    // D-45: no iMessage switch (it needs a Mac Bridge that v1 does not have).
+                    NavigationLink("Accounts") { MailAccountsScreen(model: model) }
+                        .accessibilityIdentifier("mailAccountsLink")
                 }
                 DayContextSettingsSection(model: model)  // calendar, weather, home (docs/CONTEXT.md)
                 LiteSettingsSection(model: model)
@@ -465,6 +485,10 @@ struct PhoneSettingsView: View {
                 Section("Debug") {
                     NavigationLink("Lab") { PhoneLabView(lab: model.lab) }
                         .accessibilityIdentifier("labLink")
+                    NavigationLink("Debug Info") { DebugScreen(model: model) }
+                        .accessibilityIdentifier("debugInfoLink")
+                    NavigationLink("Feedback & My Data") { FeedbackScreen(model: model) }
+                        .accessibilityIdentifier("feedbackLink")
                     WatchLinkRows()  // resilience: activation, paired, Watch app installed (spec 17.6)
                 }
                 AlwaysListeningSettingsSection(model: model)

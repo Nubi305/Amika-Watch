@@ -49,6 +49,127 @@ false), `sentence` audio → audio chunks in order, `done` → `text_is_final` t
 `talk_interrupted`. The iPhone closes the stream, and the Bridge cancels the turn: a new brain `message`, or
 `stop` on a helper job.
 
+### 1a. Streaming as built (streaming piece, additive)
+
+- Also `POST /audio/stream` (body of `/audio`; a `transcript {text}` event comes first) and
+  `POST /talk/stop {session_id, played_ms?}` → `{stopped, state: "in_flight" | "playing" | "none"}`.
+- `done.timing` also has `first_audio_ms`; `done.transcript` on `/audio/stream`; an interrupted turn ends with
+  `done` and `error: "interrupted"`. Lines starting with `:` are keep-alives every 5 s of silence.
+- Any new turn (`/talk`, `/audio`, either stream, a scheduled note) ends the turn in flight at once; the older
+  request gets `error: "interrupted"` (`/talk`: `fallback: true`, empty text). Closing the stream counts as Stop.
+- Chat history keeps what he had heard of a cut reply as `"<heard> [User interrupted]"`.
+- `tool` and `approval` events come from polling the brain's tools status once a second during a live turn.
+- AmikaCore: `BridgeClient.talkStream`, `audioStream` (`AsyncThrowingStream<StreamEvent, Error>`), `stopTalk`;
+  `StreamEventParser`; fixtures `talk_stream_*.sse`, `talk_stop_*.json`.
+- iPhone relay (AmikaCore `StreamRelay`, `AmikaPhone/Services/StreamingRelay.swift`): `text` → `talk_reply` with
+  `text_chunk`, `text_is_final` false; a sentence's voice → 9,600-byte audio chunks numbered across the whole reply,
+  `audio_total_chunks` -1; the last chunk of each sentence waits for the next event so that the reply's very last
+  message carries `audio_is_final` and `text_is_final` together (and the count in `audio_total_chunks`). No voice:
+  one closing message without audio. Stopped: closing message with `error: "interrupted"`. Stream lost after a
+  part went out: closing message with `error: "stream_broke"`. Nothing went out: the iPhone answers the old way
+  (whole reply, Lite Amika or the error line).
+- A Watch asks for a streamed reply with the optional key `streams: true` on `talk_request` / `text_request`; without
+  it the iPhone relays the whole reply as before. No Watch build sends it yet (Watch playback is the next step).
+- `talk_interrupted` from the Watch → `POST /talk/stop` with the turn's session.
+- iPhone Chat: input field, Talk button (answered on the iPhone, her voice sentence by sentence), status bar
+  (thinking / tool line / speaking / N queued) with Stop, up to 5 typed messages queued while she is busy (Send Now
+  stops her turn, Cancel removes one), "Call interrupted Amika" with Resume on an audio interruption.
+- The Watch asks for it: every `talk_request` chunk from this build carries `streams: true`. It plays a streamed
+  reply with the code it already had (`ReplyVoiceQueue`: voice chunk by chunk, text shown as it arrives with the
+  cursor). Two rules were added to `TalkMachine`: `replyProgress` (part of her text came: the 30 s "taking too long"
+  clock counts from the last part, so a long answer without voice is not cut off; 30 s of silence still gives up)
+  and `replyCancelled` (the end of a stopped turn, error "interrupted": whatever text had come is kept and shown,
+  nothing is spoken, her voice stops, Thinking or Speaking goes to idle; with nothing at all, no empty bubble).
+  Stop on the Watch while she is still thinking now ends the turn there (`(.thinking, .stop)` goes to idle). A resent
+  `talk_request` chunk carries `streams` too. Watch UI test: `AmikaWatchUITests/StreamingUITests.swift` with `-AmikaSeedStream`
+  (seeded text-only parts, no iPhone, no mic). Never run on a real Watch; the audio path of a streamed reply on the
+  Watch is the existing chunk player and has no streamed UI test (the simulator test is text only).
+- Not built yet: the app side of `WS /live` (1b is the Bridge only; no Watch `LiveVoice.swift`, no iPhone socket).
+- Stop on the iPhone: after Stop nothing more of that reply is shown or sent; the Bridge's own end of the turn is
+  awaited for 2 seconds (it carries what he had heard), then the turn is closed on the iPhone
+  (`StreamRelay.stoppedHere`), also for the Watch: when the 2 seconds run out the iPhone closes the stream itself
+  (the Bridge counts a closed stream as Stop), so a failed stop call no longer leaves the status bar busy.
+- Stop on the Watch after the stream ended, while the Watch still plays her voice: the iPhone keeps that turn's
+  session for the length of her voice plus 10 seconds and sends `POST /talk/stop` (no `played_ms`: the Watch does
+  not report how far it had played, so the Bridge's cut of her line is its own estimate).
+- Stop in the iPhone's status bar on a Watch turn also sends `talk_interrupted` to the Watch (her voice stops there
+  at once). A Watch Stop that arrives before the streamed turn started keeps it from starting. A turn that timed out
+  on the iPhone no longer leaves its id marked as streaming.
+- When the iPhone speaks a streamed reply and a sentence comes without her voice, the system voice reads that
+  sentence in its turn, at the Settings voice speed.
+- Chat history: the Bridge writes his line of a streamed turn when her answer starts (or the turn ends), not
+  before. A stream that fails with nothing sent leaves no line; the iPhone then asks again through `POST /talk` or
+  `/audio`, which writes it (before this, that fallback wrote his line twice).
+- Messages typed on the iPhone while a Watch turn streams are sent when that turn ends, oldest first.
+- D-57 in a streamed Watch turn: the same per-turn decision as the whole-reply path
+  (`PhoneTalkVoice.phoneSpeaks(turnId:)`). While the Watch is on its charger the iPhone says the reply sentence by
+  sentence and every `talk_reply` carries `spoken_on_phone`, so the Watch shows it and stays silent.
+
+- Crisis care on the streamed paths (prepared; `bridge/care_hook.py`): when the Bridge has a crisis screen
+  (`ctx.state["crisis_screen"]`, from the crisis piece; absent on this branch, and then nothing changes), his words
+  of each turn are screened while she answers, as on `/talk`: `start(user_text, medical=...)` at the start,
+  `finish()` at the end, `cancel()` when the turn is dropped. The `care` object rides on the last event: on `done`
+  and on `error` (her brain down) of `/talk/stream` and `/audio/stream`, and on `done` and the `brain_error` of
+  `WS /live` (his words there are the `commit` text). Her reply is never changed, a screen that fails costs nothing,
+  and the key is absent when nothing was flagged. AmikaCore reads it as `StreamCare` on `StreamDone` /
+  `StreamFailure`, and `StreamRelay.care` keeps it. Tested with a stand-in screen only. Left for the merge with the
+  crisis piece: putting it on the Watch's last `talk_reply` and beside the reply on the iPhone (those fields are the
+  crisis piece's), the medical instruction in her context line for streamed turns, and `care` on AmikaCore's live
+  `done` event.
+
+### 1b. Live voice as built (Bridge side only: `bridge/live_dialog.py`, `bridge/smart_turn.py`)
+
+`WS /live` (header `X-API-Key`, optional `?session_id=`) relays one live conversation to OpenAmika's `/ws/dialog`.
+The Bridge closes the client's socket last, after OpenAmika's socket is closed and the seat is free (1000 after
+`bye`, 1008 after an `error`), so a client that sees the close can connect again at once. OpenAmika's socket
+dropping without a close frame is `openamika_down`, like a clean close.
+A client that drops while OpenAmika's socket is slow to close never leaves the seat taken (the handler may be
+cancelled in the middle of that close; the seat is freed in a nested `finally`).
+Tested against a stand-in for `/ws/dialog` written from its source; never run against a real OpenAmika, and no app
+uses it yet. AmikaCore `LiveMessages.swift` holds the messages both ways (`LiveClientMessage`,
+`LiveServerEvent`), checked against the Bridge's own output in `Fixtures/bridge/live_*.jsonl`.
+
+Client to Bridge:
+
+| Frame | Meaning |
+|---|---|
+| binary | his microphone, 24 kHz mono 16-bit PCM, any piece size up to 64 KB (the Bridge makes it 16 kHz) |
+| `{"type":"playing","turn_id","index"}` / `finished` | a sentence of hers started / ended on the speaker (OpenAmika uses it to know where she was cut off) |
+| `{"type":"end_turn"}` | "I have finished": OpenAmika commits what it heard |
+| `{"type":"stop"}` | Stop her: answered with `stop_audio` and `done` (`interrupted: true`); the rest of that turn's voice is dropped |
+| `{"type":"text","text"}` | a typed line inside the live conversation |
+| `{"type":"ping"}` | keeps the session open (30 s without any frame ends it) |
+| `{"type":"bye"}` | end the session |
+
+Bridge to client: `ready {sample_rate: 24000, format, voice, smart_turn, idle_s}`, `speech_start`, `partial {text}`,
+`cancel`, `transcript {text, turn_id}`, `status {phase: thinking|speaking, turn_id}`,
+`sentence {turn_id, index, text, emotion, avatar_state, sample_rate, duration_ms, pause_after_ms, audio_base64}`
+(24 kHz PCM; empty when her voice could not be made or is not WAV), `sentence_failed {turn_id, index}`,
+`stop_audio`, `done {turn_id, interrupted}`, `end_of_turn {probability}`, `still_talking`,
+`error {error, message, owner?}` followed by close 1008. `error` values: `live_busy` (`owner`: `desktop` her
+desktop window, `browser` a tab on the PC, `phone` another /live client, `maintenance`), `openamika_down`, `idle`,
+`brain_error` (the session stays open), `live_failed`.
+
+Rules:
+- One /live client at a time. OpenAmika's socket is closed the moment the client leaves, says `bye`, goes silent
+  for 30 s or errors, so her seat on the PC is free again.
+- Her brain's events (`ai_surface_*`, `ai_deep_*`, receipts, timelines) are never passed on: they can carry her
+  reasoning. Her words reach the client only as the sentences she speaks.
+- Smart Turn v3.2 (optional: `pip install -r requirements-smartturn.txt`, `python -m bridge.smart_turn`; the model
+  file is checked against a pinned SHA-256 and is not in git): at each `partial` (a short pause) the model hears the
+  last 8 s; above the threshold (0.5) the Bridge sends OpenAmika `{"type":"stop"}` and the client `end_of_turn`. An
+  answer that arrives after he spoke again is dropped. When he speaks again within 4 s of such a stop and before her
+  voice, the stop was wrong: the client gets `still_talking`, the threshold rises by 0.1 (to 0.9 at most) for the
+  session, and OpenAmika joins the new speech to the same turn (its `continuation`). A model error switches Smart
+  Turn off for the session. Without the model, OpenAmika's own pause rule ends his turn.
+- Measured in the sandbox only (4-core Linux cloud CPU, the real model): 43-70 ms per answer. Not measured: the
+  user's computer (a Mac laptop, D-52),
+  how often it stops him too early in real speech, anything end to end.
+- Changes worth offering OpenAmika: a client message that stops her (today only her brain can; the Bridge tells
+  OpenAmika the dropped sentences were played, so her history holds the whole reply although he heard part of it);
+  a `kind` on the busy refusal for a browser tab (the Bridge matches the English sentence); a choice of audio format
+  per client (the relay needs WAV, the server-wide default).
+
 ## 2. Approvals (#3, #27, #29)
 
 ```
@@ -202,6 +323,7 @@ widgets. During quiet hours she sleeps, with no motion.
 | alerts-proactive | `bridge/alerts.py`, `bridge/scheduler.py`, Phone `Notifications.swift`, `HourlyScheduler.swift` | `project.yml` (none), `PhoneModel` |
 | pet-everywhere | AmikaCore `Pet.swift`; `AmikaFace.swift` (shared by Watch, complication, iPhone); `AmikaComplication/`; `AmikaWidgets/`; `AmikaLiveActivity/` | `project.yml` (new targets), the Watch home |
 | watch-interaction | AmikaCore `TalkModes.swift`, Watch `HoldToTalk.swift`, `AppIntents.swift`, `QuickIdea.swift`, HealthKit and background refresh; `bridge/ideas.py` | `WatchViews`, `Settings.swift` (new fields at the end) |
+| crisis (D-31, docs/CRISIS.md) | `bridge/crisis.py`, `tools/get_guard_model.py`, `tools/crisis_eval.py`, AmikaCore `Crisis.swift`, `Shared/CrisisCardView.swift` | `app.py` `/talk` (optional `care`), `PhoneModel`/`PhoneViews` (Chat, Home, Settings), `WatchViewModel`/`WatchViews`, `Settings.swift`, `WCMessage.swift` (`care_categories`), Lab |
 
 ## 5a. Alerts as built (alerts piece, additive)
 

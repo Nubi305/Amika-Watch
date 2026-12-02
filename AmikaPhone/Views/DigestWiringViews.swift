@@ -1,0 +1,211 @@
+// Written on Linux; judged by the macOS CI (docs/DECISIONS.md D-07).
+// phone-wiring: what the Digest tab shows of the Bridge's mail endpoints (spec 16.6, 19.2, 19.4, 4.9; D-42).
+// Rules and text: AmikaCore PhoneWiring.swift.
+import SwiftUI
+import UIKit
+import AmikaCore
+
+/// Spec 19.4 Digest Error: Reconnect when a sign-in expired, Retry otherwise. One list row per problem.
+struct DigestProblemBanners: View {
+    let model: PhoneModel
+    let reconnect: (MessageSource) -> Void
+
+    var body: some View {
+        ForEach(Array(model.wiring.digestProblems.enumerated()), id: \.offset) { _, problem in
+            Banner(problem.isWarning ? .warning : .error, title: problem.title, message: problem.message,
+                   actionTitle: problem.buttonTitle) {
+                let fix = problem.fix
+                switch fix {
+                case .retry: Task { await model.refreshDigest(force: true) }
+                case .reconnect(let source): reconnect(source)
+                }
+            }
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+        }
+    }
+}
+
+/// Spec 4.2 screen 3: filter by source. Also the line a thread action or a sent reply left behind.
+struct DigestSourcePicker: View {
+    @Bindable var wiring: PhoneWiring
+
+    var body: some View {
+        Picker("Show", selection: $wiring.digestFilter) {
+            ForEach(DigestSourceFilter.allCases) { Text($0.title).tag($0) }
+        }
+        .accessibilityIdentifier("digestSourceFilter")
+        if let note = wiring.actionNote {
+            Text(note).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("digestNote")
+        }
+    }
+}
+
+/// Spec 23.5: "98 more - Open Gmail to see all".
+struct DigestMoreRow: View {
+    let digest: DigestResponse?
+
+    var body: some View {
+        if let digest, let line = MailLinks.moreLine(count: digest.moreCount) {
+            VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                Text(line).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("digestMoreCount")
+                ForEach(MailLinks.openAll(for: digest)) { link in
+                    Link(link.title, destination: link.url)
+                }
+            }
+        }
+    }
+}
+
+/// Spec 16.6: paperclip and calendar-invite badges (a word with each icon, spec 16.9).
+struct ItemBadges: View {
+    let item: DigestItem
+
+    var body: some View {
+        if item.hasAttachment { StatusChip("Attachment", symbol: "paperclip", tone: .neutral) }
+        if item.isInvite { StatusChip("Invite", symbol: "calendar", tone: .neutral) }
+    }
+}
+
+/// Long-press on a digest row: Mark Done / Snooze 1h / Mute Sender (spec 19.2).
+struct ThreadActionMenu: View {
+    let model: PhoneModel
+    let item: DigestItem
+
+    var body: some View {
+        ForEach(ThreadAction.allCases) { action in
+            Button(action.title, systemImage: action.symbol) {
+                Task { await model.wiring.perform(action, on: item) }
+            }
+        }
+    }
+}
+
+/// One thread: read, reply (confirmed every time, spec 20.1), and the three actions. A reply that failed keeps
+/// its draft and offers Retry (spec 4.9).
+struct ThreadScreen: View {
+    let model: PhoneModel
+    let item: DigestItem
+    @State private var draft = ""
+    @State private var outcome: ReplyOutcome?
+    @State private var sending = false
+    @State private var confirming = false
+    @State private var reconnecting: MessageSource?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Form {
+            Section {
+                Text(item.snippet)
+                ItemBadges(item: item)
+            } header: {
+                Text("\(item.senderName) - \(item.subject)")
+            }
+            if let note = DigestWarningText.note(for: item) {  // D-53 suspicious / D-59 a sender never written to
+                Section { Label(note, systemImage: "exclamationmark.shield.fill").accessibilityIdentifier("threadWarning") }
+            }
+            Section {
+                TextField("Reply", text: $draft, axis: .vertical)
+                    .accessibilityIdentifier("replyField")
+                if let suggestion = ReplySuggestion.shown(for: item) {  // none for a stranger or a suspicious message (D-59)
+                    Button(suggestion, systemImage: AmikaSymbol.amika) { draft = suggestion }  // a chip, never auto-sent (spec 19.3)
+                        .buttonStyle(.glass)
+                        .accessibilityIdentifier("suggestedReplyChip")
+                }
+                AmikaButton(sending ? "Sending..." : "Send", systemImage: AmikaSymbol.send) { confirming = true }
+                    .disabled(draft.isEmpty || sending)
+                    .accessibilityIdentifier("replySendButton")
+                    .listRowBackground(Color.clear)
+                if let outcome {
+                    Text(outcome.message).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("replyStatus")
+                    if outcome.offerRetry {
+                        Button("Retry", systemImage: AmikaSymbol.retry) { confirming = true }
+                            .disabled(draft.isEmpty || sending)
+                            .accessibilityIdentifier("replyRetryButton")
+                    }
+                    if let source = outcome.reconnect {
+                        Button(MailReconnect.title(source)) { reconnecting = source }
+                    }
+                }
+            }
+            Section("Actions") {
+                ForEach(ThreadAction.allCases) { action in
+                    Button(action.title, systemImage: action.symbol) { run(action) }
+                        .accessibilityIdentifier("threadAction-\(action.rawValue)")
+                }
+            }
+        }
+        .amikaScreenBackground()
+        .confirmationDialog("Send reply to \(item.senderName)?", isPresented: $confirming, titleVisibility: .visible) {
+            Button("Send Reply") { send() }
+            Button("Cancel", role: .cancel) {}
+        }
+        .sheet(item: $reconnecting) { source in ReconnectSheet(model: model, source: source) }
+    }
+
+    private func send() {
+        let text = draft
+        sending = true
+        Task {
+            let result = await model.wiring.sendReply(item, text: text)
+            sending = false
+            outcome = result
+            if !result.keepDraft { draft = "" }
+            if result.sent { dismiss() }  // the Digest list shows "Reply sent to ..."
+        }
+    }
+
+    private func run(_ action: ThreadAction) {
+        Task {
+            await model.wiring.perform(action, on: item)
+            if model.digest?.items.contains(where: { $0.id == item.id }) != true { dismiss() }  // it left the digest
+        }
+    }
+}
+
+/// D-42: mail sign-in stays on the PC. Reconnect explains the PC step, then checks again.
+struct ReconnectSheet: View {
+    let model: PhoneModel
+    let source: MessageSource
+    @State private var checking = false
+    @State private var result = ""
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    ForEach(Array(MailReconnect.steps(source).enumerated()), id: \.offset) { index, step in
+                        Text("\(index + 1). \(step)")
+                    }
+                }
+                Section {
+                    Text(MailReconnect.command(source)).font(.body.monospaced()).textSelection(.enabled)
+                        .accessibilityIdentifier("reconnectCommand")
+                    Button("Copy Command", systemImage: "doc.on.doc") { UIPasteboard.general.string = MailReconnect.command(source) }
+                }
+                Section {
+                    Button(checking ? "Checking..." : "Check Again", systemImage: AmikaSymbol.retry) {
+                        checking = true
+                        Task {
+                            let connected = await model.wiring.checkAgain(source)
+                            result = MailReconnect.checked(source, connected: connected)
+                            checking = false
+                        }
+                    }
+                    .disabled(checking)
+                    .accessibilityIdentifier("reconnectCheckAgainButton")
+                    if !result.isEmpty {
+                        Text(result).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("reconnectResult")
+                    }
+                }
+            }
+            .amikaScreenBackground()
+            .navigationTitle(MailReconnect.title(source))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+    }
+}

@@ -4,6 +4,9 @@
   "backup_age_days": null,
   "blocked_ips": 0,
   "bonjour": "off",
+  "capabilities": [
+    "export"
+  ],
   "errors_24h": 0,
   "gmail": "not_connected",
   "gpu": {
@@ -62,6 +65,7 @@
     "avatar_state": 1,
     "bridge_settings": 0,
     "chat_history": 2,
+    "crisis_lab": 0,
     "day_context": 0,
     "digest_marks": 1,
     "feedback": 1,

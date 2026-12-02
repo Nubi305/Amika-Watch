@@ -576,6 +576,10 @@ path ("Re-signing every 7 days") is the fallback, with a borrowed or rented Mac.
    replies, `OPENAMIKA_MODE=mock`), so you can do the rest first.
 2. **Ollama** (free, optional, <https://ollama.com>) for sorting your mail. The installer only checks it and prints
    the `ollama pull` command; it never downloads a model by itself. Only free local models (no cloud models).
+   One optional model can be fetched on request, on a Mac or Linux: `cd amika-watch-bridge && ./install.sh --guard`
+   downloads the crisis guard model (5.1 GB, SHA-256 checked) into Ollama. The crisis card works without it, from a
+   list of explicit phrases; the model also catches indirect lines, and can be too slow to help on a laptop without
+   a graphics chip or much memory (docs/CRISIS.md, "Will it fit on a Mac laptop?").
 3. **Nothing to install for Python.** The installer downloads uv (<https://github.com/astral-sh/uv>, one pinned
    release, its SHA-256 checked, into `amika-watch-bridge/.tools/`), and uv installs its own Python (the version in
    `.python-version`, 3.12 or newer) without touching any Python you already have. You need `git` and an internet

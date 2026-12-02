@@ -27,17 +27,17 @@ import time
 import unicodedata
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
+from typing import Any, AsyncIterator, Callable, Optional
 
 import httpx
 import socketio
 
-from . import request_scope, timing
+from . import interruption, request_scope, timing
 from .audio import load_dsp, trim_leading_silence, wav_to_pcm16_24k_mono, wav_wrap
 from .emotion import (DEFAULT_EMOTION, Segment, avatar_state_for, clean_spoken, dominant_emotion, drop_repeated_opening, parse_tagged,
                       resolve_emotion, segments_from_brain, split_sentences, tts_language)
 from .logging_setup import log_event
-from .openamika import DID_NOT_HEAR, OpenAmikaDown
+from .openamika import DID_NOT_HEAR, THINKING_TEXT, OpenAmikaDown
 from .schemas import TalkResponse
 
 NO_REPLY_TEXT = "Amika didn't say anything - try again"
@@ -146,6 +146,43 @@ class _Turn:
     voice_tasks: list[asyncio.Task] = field(default_factory=list)
     voice_started: Optional[float] = None
     text_only: bool = False  # v1.5 inject and her own turns: words only, no voice requests (they go out as an alert)
+    # v1.5 streaming and barge-in (bridge/streaming.py)
+    session_id: str = ""
+    superseded: bool = False  # a newer turn or a Stop took over: nothing more of this one goes out
+    protected: bool = False
+    played_ms: Optional[int] = None  # from the Stop: how much of her voice the Watch had played
+    stream: Optional["_Stream"] = None  # set on a streamed turn: her sentences go out one by one
+
+    def poke(self) -> None:
+        if self.stream is not None:
+            self.stream.wake.set()
+
+
+@dataclass
+class _Sentence:
+    index: int
+    text: str
+    emotion: str
+    request: Optional["_VoiceRequest"]  # None: no voice was asked for (her voice had already failed this turn)
+    requested_at: float = 0.0
+    head_since: Optional[float] = None  # when it became the next sentence to go out
+
+
+@dataclass
+class _Stream:
+    """A streamed turn: her words and sentences in the order they became known, and what has gone out."""
+    wake: asyncio.Event = field(default_factory=asyncio.Event)
+    texts: list[str] = field(default_factory=list)  # one per segment, for `text` events
+    sentences: list[_Sentence] = field(default_factory=list)
+    chain: Optional[asyncio.Task] = None  # the last voice-request task; the next waits for it, so requests stay in order
+    voice_failed: bool = False
+    first_request_at: Optional[float] = None
+    last_audio_at: Optional[float] = None
+    spoken: list[interruption.Spoken] = field(default_factory=list)  # sentences that went out
+
+
+STREAM_BUDGET_S = 150.0  # as her messengers service waits for `end` (TURN_TIMEOUT_S)
+SENTENCE_VOICE_TIMEOUT_S = 8.0  # her voice for one sentence, from when it is the next to go out
 
 
 class _VoiceRequest:
@@ -179,6 +216,10 @@ class LiveOpenAmika:
         self._turn_lock: Optional[asyncio.Lock] = None
         self._lock_loop: Optional[asyncio.AbstractEventLoop] = None
         self._voice_map: Optional[tuple[float, bool, str, dict]] = None
+        self._in_flight: Optional[_Turn] = None  # the turn that holds the brain right now (barge-in: _preempt)
+        self._interrupted_partial: str = ""  # her last words when she was cut off; rides on the next `message`
+        self._last_stream: Optional[_Turn] = None  # the last streamed turn that went out whole (a Stop may still come)
+        self.last_cut: dict[str, str] = {}  # session_id -> what he had heard when a streamed reply was cut off
         self.brain = SocketLink(brain_url.rstrip("/"), "brain", logger, {e: self._on_brain for e in BRAIN_EVENTS},
                                 self._brain_dropped, connect_timeout_s)
         self.voice = SocketLink(tts_url.rstrip("/"), "voice", logger, {"audio_ready": self._on_voice, "error": self._on_voice},
@@ -228,39 +269,54 @@ class LiveOpenAmika:
         # TALK_TIMEOUT_S counts from when the request reached the Bridge, not from here: on /audio speech to text has
         # already used part of it. The reply (her voice included) has to be ready `margin_s` before it runs out.
         deadline = loop.time() + min(self.talk_budget_s, request_scope.remaining(self.talk_timeout_s) - self.margin_s)
+        self._preempt()  # he talks over her: the turn in flight gives way at once instead of being waited out
         async with self._one_turn_at_a_time():
             sio = await self.brain.ensure()
-            turn = _Turn(f"watch-{uuid.uuid4().hex[:12]}", deadline)
+            turn = _Turn(f"watch-{uuid.uuid4().hex[:12]}", deadline, session_id=session_id)
             self._turns[turn.turn_id] = turn
+            self._in_flight = turn
             try:
                 with timing.measure("brain"):
                     try:
-                        await sio.emit("message", {"text": text, "turn_id": turn.turn_id, "context": context_line,
-                                                   "channel": "", "voice": True})
+                        await sio.emit("message", self._message(text, turn, context_line))
                     except Exception as exc:  # the link went down between the check and the send
                         raise OpenAmikaDown("brain link failed") from exc
                     await turn.done.wait()
             except BaseException:
                 self._cancel_voice(turn)
+                self._release(turn)
                 raise
             finally:
                 self._turns.pop(turn.turn_id, None)
+            if turn.superseded:  # before protect: her brain drops this turn when the next `message` arrives
+                self._release(turn)
+                return self._interrupted_reply(turn, session_id)
             if turn.error:
                 self._cancel_voice(turn)
                 log_event(self.logger, "brain turn failed", logging.WARNING, event="talk", session_id=session_id,
                           turn_id=turn.turn_id, error_kind=turn.error)
+                self._release(turn)
                 raise OpenAmikaDown(turn.error)
             if not turn.segments:
                 self._cancel_voice(turn)
+                self._release(turn)
                 log_event(self.logger, "brain gave no words", logging.WARNING, event="talk", session_id=session_id,
                           turn_id=turn.turn_id, error_kind="empty_reply")
                 return TalkResponse(text=NO_REPLY_TEXT, avatar_state="idle", fallback=True, error="empty_reply")
-            await self._protect(sio, turn)
             try:
+                await self._protect(sio, turn)
+                turn.protected = True
                 audio = await self._voice_result(turn)
             except BaseException:
                 self._cancel_voice(turn)
                 raise
+            finally:
+                self._release(turn)
+            if turn.superseded:
+                # Protected, so it stays in her history, but none of it was heard: the next `message` tells her
+                # she was cut off as she began (`my_partial`), and it is not marked as said.
+                self._interrupted_partial = interruption.anchor(" ".join(seg.text for seg in turn.segments), 0.0)
+                return self._interrupted_reply(turn, session_id)
             emotion = dominant_emotion(turn.segments)
             reply = TalkResponse(text=" ".join(seg.text for seg in turn.segments),
                                  audio_base64=base64.b64encode(audio).decode() if audio else None,
@@ -281,6 +337,7 @@ class LiveOpenAmika:
             sio = await self.brain.ensure()
             turn = _Turn(f"watch-inject-{uuid.uuid4().hex[:12]}", asyncio.get_running_loop().time() + timeout_s, text_only=True)
             self._turns[turn.turn_id] = turn
+            self._in_flight = turn  # he may talk over a scheduled note too: it then fails as "superseded"
             try:
                 try:
                     ack = await sio.call("inject", {"text": note, "turn_id": turn.turn_id, "context": context_line}, timeout=5.0)
@@ -299,6 +356,9 @@ class LiveOpenAmika:
                     raise OpenAmikaDown("inject timed out") from exc
             finally:
                 self._turns.pop(turn.turn_id, None)
+                self._release(turn)
+            if turn.superseded:
+                raise OpenAmikaDown("superseded")
             if turn.error:
                 raise OpenAmikaDown(turn.error)
             text = " ".join(seg.text for seg in turn.segments).strip()
@@ -307,6 +367,286 @@ class LiveOpenAmika:
                 await self._speech_done(sio, turn)
             log_event(self.logger, "brain inject", event="scheduled_task", turn_id=turn.turn_id, count=len(turn.segments))
             return text
+
+    # ------------------------------------------------------------------------------------------- barge-in
+    def _message(self, text: str, turn: _Turn, context_line: str) -> dict:
+        """The brain `message` for a turn. When she was cut off mid-reply, her last words ride along once
+        (`my_partial`, brain/PROTOCOL.md): her brain marks that reply interrupted and tells her where."""
+        payload = {"text": text, "turn_id": turn.turn_id, "context": context_line, "channel": "", "voice": True}
+        if self._interrupted_partial:
+            payload["my_partial"], self._interrupted_partial = self._interrupted_partial, ""
+        return payload
+
+    def _release(self, turn: _Turn) -> None:
+        if self._in_flight is turn:
+            self._in_flight = None
+
+    def _preempt(self) -> bool:
+        """The turn in flight gives way now: its voice requests are dropped and whoever waits on it wakes up.
+        Her brain learns of it with the next `message` (a new one cancels an unprotected turn; `my_partial`
+        marks a protected one interrupted). True when there was one."""
+        turn = self._in_flight
+        if turn is None or turn.superseded:
+            return False
+        turn.superseded = True
+        self._cancel_voice(turn)
+        turn.done.set()
+        turn.poke()
+        return True
+
+    def give_way(self) -> bool:
+        """He is talking again (his words are still being read): the turn in flight ends now."""
+        return self._preempt()
+
+    def interrupt(self, session_id: str, played_ms: Optional[int] = None) -> str:
+        """Stop from the Watch (spec 18.2). `played_ms`: how much of her voice had been played, to place the cut.
+        "in_flight": `session_id`'s turn was still being made and ends now. "playing": the Bridge had sent her whole
+        reply but the Watch was still playing it; the cut is noted for her brain and `last_cut[session_id]` holds
+        what he had heard. "none": nothing of that session's to stop."""
+        turn = self._in_flight
+        if turn is not None and turn.session_id == session_id:
+            turn.played_ms = played_ms
+            return "in_flight" if self._preempt() else "none"
+        last = self._last_stream
+        if last is not None and last.session_id == session_id and last.stream is not None and last.stream.spoken:
+            spoken, now = last.stream.spoken, asyncio.get_running_loop().time()
+            total_ms = sum(item.seconds for item in spoken) * 1000
+            still_playing = played_ms < total_ms if played_ms is not None else now < interruption.playing_until(spoken)
+            self._last_stream = None
+            if still_playing:
+                last.played_ms = played_ms
+                self._note_interruption(last, now)
+                return "playing"
+        return "none"
+
+    def _interrupted_reply(self, turn: _Turn, session_id: str) -> TalkResponse:
+        log_event(self.logger, "turn interrupted", event="talk", session_id=session_id, turn_id=turn.turn_id,
+                  error_kind="interrupted")
+        return TalkResponse(text="", avatar_state="idle", fallback=True, error="interrupted")
+
+    # ------------------------------------------------------------------------------------------- streamed talk
+    async def talk_stream(self, text: str, context_line: str, session_id: str,
+                          budget_s: float = STREAM_BUDGET_S) -> AsyncIterator[tuple[str, dict]]:
+        """One turn as (event, data) pairs, in the order of docs/V15_DESIGN.md section 1: `status`, `text` (her
+        words as soon as her brain has them), `sentence` (one per sentence, with her voice for it, in order: the
+        first goes out as soon as it is ready, not when the whole reply is), then `done`. Raises OpenAmikaDown or
+        asyncio.TimeoutError when nothing of hers could go out. Close the generator (aclose) when the listener
+        is gone: that counts as an interruption.
+
+        `protect` is sent once her first sentence has gone out ("when her reply starts playing"), `speech_done`
+        after `done`. Never her private thoughts: only parsed speech segments are read (`_on_brain`)."""
+        if not text.strip():
+            yield "done", _done(TalkResponse(text=DID_NOT_HEAR, avatar_state="idle", fallback=True, error="empty_text"))
+            return
+        loop = asyncio.get_running_loop()
+        started = loop.time()
+        self._preempt()
+        async with self._one_turn_at_a_time():
+            sio = await self.brain.ensure()
+            self._last_stream = None
+            turn = _Turn(f"watch-{uuid.uuid4().hex[:12]}", started + budget_s, session_id=session_id, stream=_Stream())
+            stream = turn.stream
+            assert stream is not None
+            self._turns[turn.turn_id] = turn
+            self._in_flight = turn
+            brain_ms: Optional[float] = None
+            sent_text = sent_sentences = 0
+            finished = False
+            try:
+                try:
+                    await sio.emit("message", self._message(text, turn, context_line))
+                except Exception as exc:
+                    raise OpenAmikaDown("brain link failed") from exc
+                yield "status", {"phase": "thinking", "detail": ""}
+                notice_at: Optional[float] = started + self.talk_timeout_s  # spec 4.6: say so after 10 s
+                while True:
+                    while sent_text < len(stream.texts):
+                        delta = stream.texts[sent_text]
+                        sent_text += 1
+                        yield "text", {"delta": delta if sent_text == 1 else " " + delta}
+                    if turn.superseded:
+                        break
+                    now = loop.time()
+                    if turn.done.is_set() and brain_ms is None:
+                        brain_ms = (now - started) * 1000
+                    waits: set = set()
+                    if sent_sentences < len(stream.sentences):
+                        sentence = stream.sentences[sent_sentences]
+                        if sentence.head_since is None:
+                            sentence.head_since = now
+                        give_up_at = max(sentence.head_since, sentence.requested_at) + SENTENCE_VOICE_TIMEOUT_S
+                        request = sentence.request
+                        if request is None or stream.voice_failed or request.future.done() or now >= give_up_at:
+                            pcm = await self._sentence_pcm(turn, sentence)
+                            if turn.superseded:
+                                break
+                            if sent_sentences == 0:
+                                yield "status", {"phase": "speaking", "detail": ""}
+                            stream.spoken.append(interruption.Spoken(sentence.text, interruption.duration_of(sentence.text, len(pcm or b"")),
+                                                                     loop.time()))
+                            sent_sentences += 1
+                            data = {"index": sentence.index, "text": sentence.text, "emotion": sentence.emotion,
+                                    "avatar_state": avatar_state_for(sentence.emotion)}
+                            if pcm:
+                                data["audio_base64"] = base64.b64encode(pcm).decode()
+                            yield "sentence", data
+                            if not turn.protected:  # her reply has started playing: keep this turn in her history
+                                turn.protected = True
+                                await self._protect(sio, turn)
+                            continue
+                        waits.add(request.future)
+                        until = give_up_at
+                    elif turn.done.is_set():
+                        finished = True
+                        break
+                    else:
+                        until = turn.deadline
+                        if now >= turn.deadline:
+                            if not stream.spoken:
+                                raise asyncio.TimeoutError()
+                            finished = True  # what she said so far stands; her brain never finished the turn
+                            break
+                    if notice_at is not None and not stream.spoken:
+                        if now >= notice_at:
+                            notice_at = None
+                            yield "status", {"phase": "thinking", "detail": THINKING_TEXT}
+                            continue
+                        until = min(until, notice_at)
+                    stream.wake.clear()
+                    woke = asyncio.ensure_future(stream.wake.wait())
+                    try:
+                        await asyncio.wait({woke, *waits}, timeout=max(0.0, until - now), return_when=asyncio.FIRST_COMPLETED)
+                    finally:
+                        woke.cancel()
+                reply_text = " ".join(seg.text for seg in turn.segments)
+                emotion = dominant_emotion(turn.segments) if turn.segments else ""
+                timings = {"brain_ms": round(brain_ms if brain_ms is not None else (loop.time() - started) * 1000, 1)}
+                if stream.first_request_at is not None and stream.last_audio_at is not None:
+                    timings["tts_ms"] = round((stream.last_audio_at - stream.first_request_at) * 1000, 1)
+                if not finished:  # superseded: a Stop, or he talked over her
+                    self._note_interruption(turn, loop.time())
+                    said = self.last_cut.get(session_id, "") if turn.protected else ""
+                    log_event(self.logger, "turn interrupted", event="talk", session_id=session_id, turn_id=turn.turn_id,
+                              count=len(stream.spoken), error_kind="interrupted")
+                    yield "done", _done(TalkResponse(text=said, avatar_state="idle", fallback=not said, error="interrupted",
+                                                     emotion=emotion if said else ""), timings)
+                    return
+                if turn.error and not stream.spoken:
+                    log_event(self.logger, "brain turn failed", logging.WARNING, event="talk", session_id=session_id,
+                              turn_id=turn.turn_id, error_kind=turn.error)
+                    raise OpenAmikaDown(turn.error)
+                if not turn.segments:
+                    log_event(self.logger, "brain gave no words", logging.WARNING, event="talk", session_id=session_id,
+                              turn_id=turn.turn_id, error_kind="empty_reply")
+                    yield "done", _done(TalkResponse(text=NO_REPLY_TEXT, avatar_state="idle", fallback=True, error="empty_reply"), timings)
+                    return
+                if not turn.protected:  # words with nothing to voice ("..."): still hers, still kept
+                    turn.protected = True
+                    await self._protect(sio, turn)
+                voiced = stream.sentences and not stream.voice_failed
+                log_event(self.logger, "brain turn", event="talk", session_id=session_id, turn_id=turn.turn_id,
+                          mode=(turn.surface or {}).get("mode"), count=len(turn.segments),
+                          error_kind=None if voiced else "tts_failed")
+                finished = False  # until `done` has really gone out, leaving here is an interruption
+                yield "done", _done(TalkResponse(text=reply_text, avatar_state=avatar_state_for(emotion), emotion=emotion,
+                                                 error="" if voiced else "tts_failed"), timings)
+                finished = True
+                self._last_stream = turn
+                await self._speech_done(sio, turn)
+            except (asyncio.CancelledError, GeneratorExit):
+                # The listener went away mid-reply (the iPhone closed the stream on a Stop): an interruption.
+                if not finished and not turn.superseded:
+                    turn.superseded = True
+                    self._note_interruption(turn, loop.time())
+                raise
+            finally:
+                self._turns.pop(turn.turn_id, None)
+                if not finished or stream.voice_failed:
+                    self._cancel_voice(turn)
+                for sentence in stream.sentences:
+                    if sentence.request is not None:
+                        self._voice.pop(sentence.request.task_id, None)
+                self._release(turn)
+
+    def _note_interruption(self, turn: _Turn, now: float) -> None:
+        """She was cut off. If her reply had started (protected), her brain is told where with the next `message`;
+        if not, the next `message` simply drops the turn."""
+        self._cancel_voice(turn)
+        if turn.protected and turn.stream is not None:
+            self._interrupted_partial = interruption.anchor_at(turn.stream.spoken, now, turn.played_ms)
+            self.last_cut = {turn.session_id: interruption.heard(turn.stream.spoken, now, turn.played_ms)}
+
+    def _stream_segments(self, turn: _Turn, segments: list[Segment]) -> None:
+        """Her words for a streamed turn: text goes out at once, each sentence gets its own voice request."""
+        stream = turn.stream
+        assert stream is not None
+        loop = asyncio.get_running_loop()
+        first_index = len(stream.sentences)
+        turn.segments.extend(segments)
+        batch: list[_Sentence] = []
+        for seg in segments:
+            stream.texts.append(seg.text)
+            for sentence in _voiced(seg.text):
+                request = None
+                if not stream.voice_failed and not turn.superseded:
+                    request = _VoiceRequest(str(uuid.uuid4()))
+                    request.future.add_done_callback(_retrieved)
+                    self._voice[request.task_id] = request
+                batch.append(_Sentence(first_index + len(batch), sentence, seg.emotion, request, loop.time()))
+        stream.sentences.extend(batch)
+        if any(s.request is not None for s in batch):
+            if stream.first_request_at is None:
+                stream.first_request_at = loop.time()
+            stream.chain = asyncio.ensure_future(self._request_voices(turn.turn_id, batch, stream.chain))
+            turn.voice_tasks.append(stream.chain)
+        stream.wake.set()
+
+    async def _request_voices(self, turn_id: str, batch: list[_Sentence], previous: Optional[asyncio.Task]) -> None:
+        """Sends one voice request per sentence, after the batch before it (her voice server speaks them in the
+        order they arrive)."""
+        try:
+            if previous is not None:
+                await asyncio.wait({previous})
+            sio = await self.voice.ensure()
+            enabled, voice_id, mapping = await self._adapter()
+            for sentence in batch:
+                if sentence.request is not None:
+                    await sio.emit("tts_request_gateway", self._voice_payload(
+                        sentence.request.task_id, f"{turn_id}-{sentence.index}", sentence.text, sentence.emotion,
+                        enabled, voice_id, mapping))
+        except asyncio.CancelledError:
+            for sentence in batch:
+                if sentence.request is not None and not sentence.request.future.done():
+                    sentence.request.future.cancel()
+            raise
+        except Exception:  # her voice server is not there: these sentences go out as text
+            for sentence in batch:
+                if sentence.request is not None and not sentence.request.future.done():
+                    sentence.request.future.set_exception(RuntimeError("voice request failed"))
+
+    async def _sentence_pcm(self, turn: _Turn, sentence: _Sentence) -> Optional[bytes]:
+        """Her voice for one sentence as 24 kHz mono PCM, or None. The first failure turns her voice off for the
+        rest of the turn (the Watch reads those sentences with the system voice), so voices never alternate."""
+        stream = turn.stream
+        assert stream is not None
+        request = sentence.request
+        if request is None or stream.voice_failed:
+            return None
+        try:
+            if not request.future.done():
+                raise RuntimeError("voice timed out")
+            pcm = await asyncio.to_thread(lambda: trim_leading_silence(wav_to_pcm16_24k_mono(request.future.result())))
+            stream.last_audio_at = asyncio.get_running_loop().time()
+            return pcm
+        except asyncio.CancelledError:
+            if not request.future.cancelled():
+                raise
+        except Exception:
+            pass
+        stream.voice_failed = True
+        self._cancel_voice(turn)
+        log_event(self.logger, "her voice failed", logging.WARNING, event="tts", turn_id=turn.turn_id, error_kind="tts_failed")
+        return None
 
     def _one_turn_at_a_time(self) -> asyncio.Lock:
         """A new `message` cancels any unprotected turn in flight (brain/PROTOCOL.md 1.3), so the Bridge never
@@ -357,11 +697,13 @@ class LiveOpenAmika:
             turn.done.set()
         elif event == "end":
             turn.done.set()
+        turn.poke()
 
     def _brain_dropped(self) -> None:
         for turn in list(self._turns.values()):
             turn.error = turn.error or "brain_disconnected"
             turn.done.set()
+            turn.poke()
 
     async def _protect(self, sio: socketio.AsyncClient, turn: _Turn) -> None:
         """Her reply is complete and about to be played: keep this turn in her history."""
@@ -400,6 +742,9 @@ class LiveOpenAmika:
             return
         if turn.text_only:
             turn.segments.extend(segments)
+            return
+        if turn.stream is not None:
+            self._stream_segments(turn, segments)
             return
         first_index = sum(len(_voiced(s.text)) for s in turn.segments)
         turn.segments.extend(segments)
@@ -448,14 +793,8 @@ class LiveOpenAmika:
                 request = _VoiceRequest(str(uuid.uuid4()))
                 self._voice[request.task_id] = request
                 requests.append(request)
-                tag = (mapping.get(emotion) or "neutral1") if enabled else emotion
-                payload = {"task_id": request.task_id, "turn_id": f"{turn_id}-{first_index + offset}",
-                           "text": f"【{tag}】.{sentence}", "character_id": voice_id if enabled else self.tts_character,
-                           "audio_format": "wav"}
-                language = tts_language(sentence)
-                if language:
-                    payload["language"] = language
-                await sio.emit("tts_request_gateway", payload)
+                await sio.emit("tts_request_gateway", self._voice_payload(request.task_id, f"{turn_id}-{first_index + offset}",
+                                                                          sentence, emotion, enabled, voice_id, mapping))
             try:  # the first sentence that fails fails them all, at once
                 clips = await asyncio.gather(*(request.future for request in requests))
             finally:
@@ -479,6 +818,16 @@ class LiveOpenAmika:
         log_event(self.logger, "fallback voice used", event="tts", turn_id=turn_id, mode="fallback_voice",
                   count=len(parts))
         return parts
+
+    def _voice_payload(self, task_id: str, turn_id: str, sentence: str, emotion: str, enabled: bool, voice_id: str,
+                       mapping: dict) -> dict:
+        tag = (mapping.get(emotion) or "neutral1") if enabled else emotion
+        payload = {"task_id": task_id, "turn_id": turn_id, "text": f"【{tag}】.{sentence}",
+                   "character_id": voice_id if enabled else self.tts_character, "audio_format": "wav"}
+        language = tts_language(sentence)
+        if language:
+            payload["language"] = language
+        return payload
 
     async def synthesize(self, text: str) -> bytes:
         """Her voice for a line she did not answer in a turn: the hourly (bridge/hourly_voice.py, docs/VOICE.md).
@@ -594,6 +943,17 @@ def _voiced(text: str) -> list[str]:
     """Her sentences that go to her voice, one request each. Fragments with nothing to say ("...", a lone quote)
     are skipped, as the speech gateway skips them (speech/api.py:3831-3836): some voices never answer them."""
     return [sentence for sentence in split_sentences(text) if _READABLE_RE.search(sentence)]
+
+
+def _done(reply: TalkResponse, timings: Optional[dict] = None) -> dict:
+    """The `done` event: TalkResponse fields (no audio: the sentences carried it) + timing."""
+    return {**reply.model_dump(), "timing": dict(timings or {})}
+
+
+def _retrieved(future: asyncio.Future) -> None:
+    """A voice answer nobody waited for (the turn was interrupted) is not an "exception never retrieved"."""
+    if not future.cancelled():
+        future.exception()
 
 
 def _part(task: asyncio.Task) -> Optional[list[bytes]]:

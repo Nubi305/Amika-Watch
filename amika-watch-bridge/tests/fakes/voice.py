@@ -48,6 +48,7 @@ class FakeVoice:
     delay_s: float = 0.0
     drop_on_request: bool = False  # hang up on the client when a request arrives (the server crashed mid-line)
     requests: list = field(default_factory=list)
+    serial_s: float = 0.0  # > 0: one sentence at a time, each taking this long (as a real voice model does)
 
     def __post_init__(self) -> None:
         self.sio = socketio.AsyncServer(async_mode="aiohttp", logger=False, engineio_logger=False,
@@ -83,6 +84,11 @@ class FakeVoice:
         if self.mute:
             return
         await asyncio.sleep(self.delay_s)
+        if self.serial_s > 0:
+            if getattr(self, "_serial", None) is None:
+                self._serial = asyncio.Lock()
+            async with self._serial:
+                await asyncio.sleep(self.serial_s)
         if self.fail:
             await self.sio.emit("error", {**ids, "error": "RuntimeError: voice engine unavailable: loading"}, to=sid)
             return

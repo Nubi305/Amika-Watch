@@ -1,0 +1,11 @@
+{
+  "correct": 0,
+  "error": "guard_off",
+  "guard": "off",
+  "latency_ms": [],
+  "mode": "backstop_only",
+  "model": "",
+  "status": "off",
+  "tries": 0,
+  "vram_bytes": null
+}

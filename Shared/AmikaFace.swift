@@ -267,16 +267,9 @@ struct AmikaDrawing: View {
             }
             .fill(AmikaColor.mouth)
         case .open:
-            let open = max(0.15, frame.mouthOpen)
-            // Alive lip-sync: the vowel sets the mouth's width, her voice's loudness its height.
-            let width: CGFloat = switch alive?.mouth {
-            case .i?: 12
-            case .e?: 11
-            case .u?: 5.5
-            case .o?: 7
-            default: 9
-            }
-            UnitShape { p in p.addEllipse(in: CGRect(x: 50 - width / 2, y: 75 - 4 * open, width: width, height: 8 * open)) }
+            // Alive lip-sync: the vowel sets the mouth's width, her voice's loudness its height (AmikaCore DrawnMouth).
+            let rect = DrawnMouth.openRect(vowel: alive?.mouth, openness: frame.mouthOpen)
+            UnitShape { p in p.addEllipse(in: rect) }
                 .fill(AmikaColor.mouth)
         case .flat:
             UnitShape { p in

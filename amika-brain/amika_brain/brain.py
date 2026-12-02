@@ -28,6 +28,7 @@ from aiohttp import web
 
 from openamika_protocol.brain import Brain, Turn
 
+from . import honesty
 from .memory import MemoryStore
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, parse_reply, tagged
 
@@ -72,6 +73,7 @@ class AmikaBrain(Brain):
             self.seen = _Unkept()
         self._window_first: Optional[Turn] = None  # the oldest turn the model is given (see _history_for)
         self.epoch = 0  # goes up at every wipe: work started before a wipe must not write after it
+        self.honesty_fired = 0  # times the D-65 rule had to correct a reply (a count; no text is kept)
         self._to_learn: collections.deque[tuple[str, str]] = collections.deque(maxlen=5)
         self._learning: Optional[asyncio.Task] = None
         self._learn_stop = threading.Event()
@@ -238,22 +240,32 @@ class AmikaBrain(Brain):
             recall = await asyncio.to_thread(self.store.recall, turn.text, self.max_turns)
             full_context = "\n\n".join(part for part in (context.strip(), recall.block()) if part)
             text = (NOTE_LEAD + turn.text) if proactive else turn.text
+            # D-65: asked sincerely whether she is an AI, she never denies it. Her reply to that question is held
+            # until it is whole (no first sentence goes out early), and made honest if the model was not.
+            asked = not proactive and honesty.asks(turn.text, [t.text for t in self.history if t is not turn
+                                                               and getattr(t, "kind", "talk") == "talk"])
             async for fresh, more in self._segments(self._history_for(turn), text, full_context, turn.stop):
                 said += fresh
-                if said and (more or len(said) > 1) and not surfaced and not proactive:
+                if said and (more or len(said) > 1) and not surfaced and not proactive and not asked:
                     await surface("say+think")  # her first sentence, while the rest is still being written
             if turn.stop.is_set():
                 return  # dropped by a newer message: no `end` (PROTOCOL 1.3)
+            if asked:
+                said, fired = honesty.repair(said)
+                if fired:
+                    self.honesty_fired += 1
+                    log.info("honesty rule fired: her reply to 'are you an AI' was replaced by the fixed line")
             if not said:
                 raise EmptyReply()  # nothing to say aloud: an error for the Bridge, and not a turn she remembers
             turn.reply = " ".join(segment.text for segment in said)
             turn.raw = tagged(said)  # type: ignore[attr-defined]
             if proactive:
                 await emit("deep_done", self._deep(said))
-            elif not surfaced:
-                await surface("say")
-            elif said[1:]:
-                await emit("deep_done", self._deep(said[1:]))
+            else:
+                if not surfaced:  # one sentence, or a reply that was held back whole
+                    await surface("say" if len(said) == 1 else "say+think")
+                if said[1:]:
+                    await emit("deep_done", self._deep(said[1:]))
             turn.complete = True
             self._archive(turn)
             await emit("end")
