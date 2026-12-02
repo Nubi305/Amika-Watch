@@ -251,6 +251,18 @@ public struct BonjourBridge: Equatable, Hashable, Sendable, Identifiable {
         self.name = name.isEmpty ? serviceName : name
         self.urls = urls
     }
+
+    /// Whether picking this Bridge may keep the saved API key. The TXT record is untrusted (any device on the Wi-Fi
+    /// can advertise "_amika._tcp" with any name), so the key stays only when the picked address is the one already
+    /// saved (same scheme, host and port); otherwise the key is cleared and comes from the QR code or by hand.
+    public static func keepsKey(saved: String, picked: URL) -> Bool {
+        guard let old = URL(string: saved.trimmingCharacters(in: .whitespaces)), let oldHost = old.host(),
+              let newHost = picked.host() else { return false }
+        func port(_ url: URL) -> Int? { url.port ?? (url.scheme?.lowercased() == "https" ? 443 : 80) }
+        return old.scheme?.lowercased() == picked.scheme?.lowercased()
+            && oldHost.lowercased() == newHost.lowercased()
+            && port(old) == port(picked)
+    }
 }
 
 /// What the "Find your Bridge" section shows while browsing.

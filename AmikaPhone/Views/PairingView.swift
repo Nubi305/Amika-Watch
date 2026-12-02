@@ -87,6 +87,8 @@ struct PairingView: View {
             case .found(let bridges):
                 ForEach(bridges) { bridge in
                     Button {
+                        // The advertised name and address are untrusted: a different address gets no saved key.
+                        if !BonjourBridge.keepsKey(saved: model.bridgeURL, picked: bridge.urls[0]) { model.apiKey = "" }
                         model.bridgeURL = bridge.urls[0].absoluteString
                         model.saveConnection()
                         picked = bridge.name

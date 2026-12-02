@@ -61,10 +61,16 @@ final class AppLock {
             policy.didEnterBackground(at: Date())
         case .active:
             policy.didBecomeActive(at: Date())
-            if policy.locked { Task { await unlock() } }
+            // Only after a cold start or a background return: a cancelled Face ID sheet also ends in .active.
+            Task { await autoUnlockIfDue() }
         default:
             break
         }
+    }
+
+    /// Asks without a tap only after a cold start or a background return that locked (AppLockPolicy.takeAutoPrompt).
+    func autoUnlockIfDue() async {
+        if policy.takeAutoPrompt() { await unlock() }
     }
 
     func unlock() async {
@@ -102,7 +108,7 @@ struct AppLockModifier: ViewModifier {
                 }
             }
             .onChange(of: phase) { _, new in lock.phaseChanged(to: new) }
-            .task { if lock.locked { await lock.unlock() } }
+            .task { await lock.autoUnlockIfDue() }
     }
 }
 

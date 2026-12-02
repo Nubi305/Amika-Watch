@@ -36,7 +36,10 @@ settings = _build()
 app = create_app(settings)
 
 
-def pair_in_terminal(argv: list[str], running: bool, fetch=None, out=sys.stdout) -> bool:
+LOOPBACK_SERVING_HOSTS = {"", "0.0.0.0", "::", "127.0.0.1", "::1", "localhost"}
+
+
+def pair_in_terminal(argv: list[str], running: bool, fetch=None, out=sys.stdout, host: str | None = None) -> bool:
     """`--pair`: print the pairing QR code. If this process will serve, its own pairing service makes the code;
     if the Bridge is already running on the port, ask it (over loopback) for one. Returns False if it could not."""
     if "--pair" not in argv:
@@ -46,6 +49,12 @@ def pair_in_terminal(argv: list[str], running: bool, fetch=None, out=sys.stdout)
 
         print(terminal_block(app.state.ctx.state["pairing"]), file=out)
         return True
+    host = settings.host if host is None else host
+    if host not in LOOPBACK_SERVING_HOSTS:
+        # /pair answers only over loopback, and a Bridge bound to one LAN address does not listen on 127.0.0.1.
+        print(f"BRIDGE_HOST is {host}, so the pairing code (served only to this PC, on 127.0.0.1) cannot be reached. "
+              "Set BRIDGE_HOST=0.0.0.0, restart the Bridge and run --pair again.", file=sys.stderr)
+        return False
     if fetch is None:
         import httpx
 

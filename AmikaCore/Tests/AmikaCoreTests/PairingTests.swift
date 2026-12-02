@@ -235,6 +235,24 @@ struct AppLockTests {
         #expect(!lock.locked)
     }
 
+    // Review finding 2: cancelling the Face ID sheet goes inactive -> active without the background; that must not
+    // ask again on its own (a prompt loop). Only a cold start or a background return that locked asks without a tap.
+    @Test func autoPromptOncePerLockNotAfterACancel() {
+        var lock = AppLockPolicy(enabled: true)
+        var asked = lock.takeAutoPrompt()
+        #expect(asked)                           // cold start
+        lock.didBecomeActive(at: t0)             // the cancelled sheet returns the app to active
+        asked = lock.takeAutoPrompt()
+        #expect(lock.locked && !asked)
+        lock.unlocked()                          // Unlock button, then a long trip away
+        lock.didEnterBackground(at: t0)
+        lock.didBecomeActive(at: t0.addingTimeInterval(60))
+        asked = lock.takeAutoPrompt()
+        #expect(asked)
+        asked = lock.takeAutoPrompt()
+        #expect(!asked)
+        #expect(!AppLockPolicy(enabled: false).autoPromptPending)
+    }
 }
 
 @Suite("Bonjour discovery")
@@ -270,5 +288,17 @@ struct BonjourTests {
         #expect(BridgeDiscovery.state(found: [], elapsed: 0, failed: true, denied: true) == .denied)
         #expect(BridgeDiscovery.state(found: [b, a], elapsed: 9, failed: true, denied: true) == .found([a, b]))
         #expect(BridgeDiscovery.blockedHelp.contains("QR") && BridgeDiscovery.blockedHelp.contains("by hand"))
+    }
+
+    // Review finding 1: a spoofed advertiser with a familiar name must not receive the saved key.
+    @Test func pickingADifferentHostDropsTheKey() {
+        let picked = URL(string: "http://192.168.1.20:8000")!
+        #expect(BonjourBridge.keepsKey(saved: "http://192.168.1.20:8000", picked: picked))
+        #expect(BonjourBridge.keepsKey(saved: " HTTP://192.168.1.20:8000/ ", picked: picked))
+        #expect(!BonjourBridge.keepsKey(saved: "http://192.168.1.66:8000", picked: picked))
+        #expect(!BonjourBridge.keepsKey(saved: "http://192.168.1.20:9000", picked: picked))
+        #expect(!BonjourBridge.keepsKey(saved: "https://192.168.1.20:8000", picked: picked))
+        #expect(!BonjourBridge.keepsKey(saved: "", picked: picked))
+        #expect(BonjourBridge.keepsKey(saved: "https://pc.tail.ts.net", picked: URL(string: "https://pc.tail.ts.net:443")!))
     }
 }

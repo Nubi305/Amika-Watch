@@ -308,3 +308,20 @@ def test_pairing_hands_out_the_key_in_use_after_a_rotation(pair_app):
     guard.set_keys(new_key)
     body = phone.post("/pair/verify", json={"token": issue_token(client)}).json()
     assert body["api_key"] == new_key and API_KEY not in str(body)
+
+
+def test_main_pair_explains_a_bridge_bound_to_one_lan_address(monkeypatch, tmp_path, capsys):
+    """Review finding 5: with BRIDGE_HOST set to one LAN address, /pair (loopback only) cannot be reached; say so
+    instead of 'no Bridge answered', and do not try the fetch."""
+    monkeypatch.setenv("BRIDGE_API_KEY", "k" * 40)
+    monkeypatch.setenv("BRIDGE_DB_PATH", str(tmp_path / "bridge.db"))
+    monkeypatch.setenv("BRIDGE_LOG_DIR", str(tmp_path / "logs"))
+    import main
+
+    asked = []
+    ok = main.pair_in_terminal(["main.py", "--pair"], running=True, out=io.StringIO(), host="192.168.1.20",
+                               fetch=lambda url: asked.append(url) or "QR")
+    assert ok is False and asked == []
+    assert "BRIDGE_HOST is 192.168.1.20" in capsys.readouterr().err
+    assert main.pair_in_terminal(["main.py", "--pair"], running=True, out=io.StringIO(), host="0.0.0.0",
+                                 fetch=lambda url: "QR")

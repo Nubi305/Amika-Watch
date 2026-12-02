@@ -197,7 +197,7 @@ struct PhoneSettingsView: View {
                     if let warning = model.urlWarning {
                         Label { Text(warning).font(.footnote).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
                     }
-                    NavigationLink { PairingView(model: model) } label: { Text("Pair Bridge").font(.body) }
+                    NavigationLink { PairingView(model: model) } label: { Label("Pair Bridge", systemImage: "qrcode.viewfinder") }
                         .accessibilityIdentifier("pairBridgeButton")
                 }
                 Section("Hourly") {
