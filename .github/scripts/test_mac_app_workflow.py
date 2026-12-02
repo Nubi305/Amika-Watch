@@ -45,5 +45,5 @@ def test_the_mac_target_lists_the_alive_runtime_its_face_needs():
     """Shared/AmikaFace.swift draws with the alive runtime; the first Mac build failed without these files."""
     project = yaml.safe_load((WORKFLOW.parents[2] / "project.yml").read_text(encoding="utf-8"))
     sources = [s if isinstance(s, str) else s.get("path") for s in project["targets"]["AmikaMac"]["sources"]]
-    for name in ("AmikaFace", "AliveAvatar", "ArtPackDisplay", "LipSyncClock", "PetStore"):
+    for name in ("AmikaFace", "AliveAvatar", "ArtPackDisplay", "LipSyncClock", "PetStore", "CrisisCardView"):
         assert f"Shared/{name}.swift" in sources

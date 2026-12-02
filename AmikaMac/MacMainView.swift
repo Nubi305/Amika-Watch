@@ -95,7 +95,15 @@ struct MacHomeView: View {
                             EmptyState(symbol: "bubble.left.and.bubble.right", title: MacText.chatEmpty, message: MacText.comingLater)
                         }
                         ForEach(model.chat) { line in
-                            ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.time).id(line.id)
+                            if !line.text.isEmpty {
+                                ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.time)
+                            }
+                            // Crisis care (D-31, D-68): the card and the medical note sit under her line.
+                            if line.fromAmika, line.care?.showsMedicalNote == true { MedicalNoteView() }
+                            if line.fromAmika, let card = CrisisCard.forReply(line.care, settings: model.shared) {
+                                CrisisCardView(card: card)
+                            }
+                            Color.clear.frame(height: 0).id(line.id)
                         }
                     }
                     .padding(AmikaSpacing.l)

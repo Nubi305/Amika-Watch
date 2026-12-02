@@ -6,11 +6,9 @@ Sandbox on). It talks to the Bridge on the same Mac directly through AmikaCore's
 
 How to build and run it, for someone who has never used Xcode: [BUILD_ON_MAC.md](BUILD_ON_MAC.md), section 4.
 
-**State (2026-12-02): does not compile yet. The first Xcode build (run 46973143909, macos-15, Xcode 26.3) failed in
-`Shared/AmikaFace.swift`, which had started to use the alive runtime the Mac target did not list; that is fixed in
-the sources and waits for the next build. No UI test has run. The rules in AmikaCore are tested on Linux;
-`MacModel.swift` type-checks on Linux against stand-ins for the AppKit pieces; the windows, audio, hotkey and Keychain
-code is checked by reading only. Nothing here has run on the user's Mac.** See "Not measured" at the end.
+**State (2026-12-02): it compiles (run 46978598304: Xcode 26.3 on a macos-15 runner, macOS 15.8.2, "TEST BUILD
+SUCCEEDED" at dc5d5fe). No UI test has finished yet. The rules in AmikaCore are tested on Linux. Nothing here has
+run on the user's Mac.** See "Not measured" at the end.
 
 ## What it is
 
@@ -87,6 +85,15 @@ Clicking one opens the full window on the right section. Nothing is ever approve
 A reply is sent only from the "Yes, send" button of the confirmation that names the recipient and shows the text.
 "Not yet" sends nothing. An approval is decided only by its own Approve or Deny button. UI tests for both are written; they have not run yet.
 
+## Crisis care (D-31, D-68)
+
+The Mac talks through whole replies (`POST /talk` for typed words, `POST /audio` for spoken ones), not the stream.
+The Bridge's verdict is the reply's `care`: it goes on her chat line, and the full window shows the crisis card
+(`CrisisCard.forReply`, numbers as buttons) and the medical note under that line, as on the iPhone. When a typed turn
+fails before the Bridge answers, the phrase backstop reads the typed words on the Mac and the card sits under the
+error line. With the card switched off in the shared settings, no card shows and the words are not read. The desk
+window does not show the card: the full window does (not decided whether the desk should open it).
+
 ## Connecting
 
 - The Bridge is expected at `http://127.0.0.1:8000` (changeable in Status).
@@ -150,7 +157,8 @@ Messages in dark) and on the desk window, and attach screenshots.
 
 Nothing below has been tried; each needs the user's Mac, except the first, which needs a finished macOS CI run.
 
-- That the app compiles with Xcode 26.3 for macOS 15.0, and that its UI tests and accessibility audit pass.
+- That the UI tests and accessibility audit pass (the build is measured, see State).
+- What a `tel:` or `sms:` row of the crisis card opens on a Mac (FaceTime, Messages, or nothing).
 - How the windows look on macOS Sequoia (no Liquid Glass there), and how heavy the drawn face is on an Intel Mac.
 
 - The real microphone, the recording quality and the 24 kHz conversion by ear.

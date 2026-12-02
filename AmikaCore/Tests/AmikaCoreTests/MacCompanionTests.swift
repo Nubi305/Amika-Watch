@@ -603,3 +603,51 @@ private func digest(needing ids: [String], waiting: [String] = []) -> DigestResp
         #expect(MacDeleteAll.furnitureKeys.allSatisfy { $0.hasPrefix("amika.mac.") })
     }
 }
+
+/// D-68 on the Mac: it talks through whole replies (POST /talk, POST /audio), so the card rides on `reply.care`.
+@Suite struct MacCareTests {
+    private func reply(_ json: String) throws -> TalkResponse {
+        try JSONDecoder().decode(TalkResponse.self, from: Data(json.utf8))
+    }
+
+    @Test func aFlaggedReplyPutsTheCardAndTheNoteOnHerLine() throws {
+        let flagged = try reply(#"{"text":"I'm here with you.","care":{"kind":"crisis","categories":["distress"],"sources":["user"],"version":1,"notes":["medical"]}}"#)
+        let care = MacCare.forReply(flagged)
+        #expect(care?.showsMedicalNote == true)
+        let card = CrisisCard.forReply(care, settings: AmikaSettings())
+        #expect(card?.title == CrisisCard.title)
+        #expect(card?.rows.isEmpty == false)
+        #expect(MacCare.forReply(try reply(#"{"text":"Hello."}"#)) == nil)
+    }
+
+    @Test func theSpokenPathCarriesTheSameCare() throws {
+        let heard = try JSONDecoder().decode(AudioResponse.self, from: Data(
+            #"{"text":"I'm here.","transcript":"made-up words","care":{"kind":"crisis","categories":["self_harm"],"sources":["user"],"version":1}}"#.utf8))
+        #expect(CrisisCard.forReply(MacCare.forReply(heard.reply), settings: AmikaSettings()) != nil)
+    }
+
+    @Test func theCardSwitchedOffShowsNoCardAndReadsNoWords() throws {
+        var off = AmikaSettings()
+        off.crisisCard = false
+        let flagged = try reply(#"{"text":"","care":{"kind":"crisis","categories":["distress"],"sources":["user"],"version":1}}"#)
+        #expect(CrisisCard.forReply(MacCare.forReply(flagged), settings: off) == nil)
+        #expect(!MacCare.needsLine(text: "", care: flagged.care, settings: off))
+        #expect(MacCare.forFailure(typed: "I want to kill myself", settings: off) == nil)
+    }
+
+    @Test func aFailedTypedTurnIsReadByThePhraseBackstop() {
+        let care = MacCare.forFailure(typed: "I want to kill myself", settings: AmikaSettings())
+        #expect(care?.sources == ["phrase"])
+        #expect(CrisisCard.forReply(care, settings: AmikaSettings()) != nil)
+        #expect(MacCare.forFailure(typed: "What time is it?", settings: AmikaSettings()) == nil)
+        #expect(MacCare.forFailure(typed: nil, settings: AmikaSettings()) == nil)
+    }
+
+    @Test func aReplyWithNoWordsStillGetsALineForTheCard() throws {
+        let flagged = try reply(#"{"text":"","care":{"kind":"crisis","categories":["distress"],"sources":["user"],"version":1}}"#)
+        #expect(MacCare.needsLine(text: "", care: flagged.care, settings: AmikaSettings()))
+        #expect(MacCare.needsLine(text: "", care: .medicalOnly, settings: AmikaSettings()))
+        #expect(!MacCare.needsLine(text: "", care: nil, settings: AmikaSettings()))
+        #expect(MacCare.needsLine(text: "Hi", care: nil, settings: AmikaSettings()))
+    }
+}

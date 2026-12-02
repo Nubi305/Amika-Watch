@@ -445,6 +445,27 @@ public struct MacNoticePlanner: Sendable, Equatable {
     }
 }
 
+// MARK: Crisis care on the Mac (D-31, D-68)
+
+/// The Mac talks through whole replies (`POST /talk`, `POST /audio`), not the stream: the Bridge's verdict is the
+/// reply's `care`, and it goes on her chat line, where the window shows `CrisisCard.forReply` and the medical note.
+/// When the turn fails before the Bridge answers, the phrase backstop reads what he typed (never when the card is
+/// switched off). Spoken words that never reached the Bridge were never heard: nothing to read.
+public enum MacCare {
+    /// What her chat line carries for a reply the Bridge made.
+    public static func forReply(_ reply: TalkResponse) -> CareNotice? { reply.care }
+
+    /// What the error line carries when the turn failed: the backstop's verdict on the typed words, or nil.
+    public static func forFailure(typed: String?, settings: AmikaSettings) -> CareNotice? {
+        CrisisBackstop.care(forUserText: typed, bridge: nil, cardEnabled: settings.crisisCard)
+    }
+
+    /// A reply with no words still gets a chat line when there is a card or a note to show beside it.
+    public static func needsLine(text: String, care: CareNotice?, settings: AmikaSettings) -> Bool {
+        !text.isEmpty || CrisisCard.forReply(care, settings: settings) != nil || care?.showsMedicalNote == true
+    }
+}
+
 // MARK: Connecting to the Bridge on this Mac
 
 /// Pairing on the same computer: the app asks the Bridge at 127.0.0.1 for a one-time pairing link (`GET /pair/local`,

@@ -86,8 +86,8 @@ This is the app that lives on your Mac itself: a small Amika on the desk, a full
 7. **Keep it:** drag `Amika.app` from `build/dd/Build/Products/Debug` (or Xcode > Product > Show Build Folder in
    Finder) into Applications, open it from there, and turn on Settings > "Open Amika when I log in" if you want.
 
-What to try, and what to tell me (none of this has been tried on a real Mac yet, and the app has not been compiled by Xcode
-yet: no macOS CI run has finished):
+What to try, and what to tell me (none of this has been tried on a real Mac yet; the app compiles with Xcode 26.3 on
+GitHub's Mac runner, its UI tests have not finished yet):
 
 - Hold **Control+Space**, say something, let go. macOS asks for the microphone the first time. Expected: "Listening…",
   "Thinking…", then her voice and her words, with her mouth moving. If macOS switches the keyboard language instead,

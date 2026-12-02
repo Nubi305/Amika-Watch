@@ -10,6 +10,8 @@ struct MacChatLine: Identifiable, Equatable {
     var text: String
     var fromAmika: Bool
     var time: Date?
+    /// Crisis care (D-31): the Bridge flagged this turn; the window shows the card and the medical note after it.
+    var care: CareNotice?
 }
 
 @MainActor
@@ -351,6 +353,10 @@ final class MacModel {
             await say(try await client.talk(TalkRequest(sessionId: sessionId, text: text, context: context())))
         } catch {
             fail(error)
+            // The Bridge never screened these words: the phrase backstop reads them here (D-68).
+            if let care = MacCare.forFailure(typed: text, settings: shared) {
+                append(notice ?? "Amika could not answer. Try again.", fromAmika: true, care: care)
+            }
         }
     }
 
@@ -377,7 +383,8 @@ final class MacModel {
     private func say(_ reply: TalkResponse) async {
         notice = nil
         lastLine = reply.text
-        if !reply.text.isEmpty { append(reply.text, fromAmika: true) }
+        let care = MacCare.forReply(reply)
+        if MacCare.needsLine(text: reply.text, care: care, settings: shared) { append(reply.text, fromAmika: true, care: care) }
         guard let encoded = reply.audioBase64, let pcm = Data(base64Encoded: encoded), !pcm.isEmpty else {
             phase = .idle
             return
@@ -399,8 +406,8 @@ final class MacModel {
         }
     }
 
-    private func append(_ text: String, fromAmika: Bool) {
-        chat.append(MacChatLine(id: UUID().uuidString, text: text, fromAmika: fromAmika, time: Date()))
+    private func append(_ text: String, fromAmika: Bool, care: CareNotice? = nil) {
+        chat.append(MacChatLine(id: UUID().uuidString, text: text, fromAmika: fromAmika, time: Date(), care: care))
         if chat.count > 200 { chat.removeFirst(chat.count - 200) }
     }
 

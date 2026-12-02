@@ -162,6 +162,26 @@ final class AmikaMacUITests: XCTestCase {
         shoot(mainWindow(app), "mac-home-answer")
     }
 
+    /// D-68: the Mac talks through POST /talk, so the reply's `care` puts the crisis card and the medical note
+    /// under her line.
+    @MainActor
+    func testAFlaggedReplyShowsTheCrisisCardAndTheMedicalNote() throws {
+        let app = launch()
+        open("home", in: app)
+        let field = text("typeField", in: app)
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.click()
+        field.typeText("care card test\n")
+        XCTAssertTrue(says("I'm here with you.", in: app).waitForExistence(timeout: 10), "her answer did not appear")
+        let window = mainWindow(app)
+        XCTAssertTrue(window.descendants(matching: .any)["crisisCard"].firstMatch.waitForExistence(timeout: 10), "no crisis card")
+        XCTAssertTrue(window.descendants(matching: .any)["medicalNote"].firstMatch.exists, "no medical note")
+        XCTAssertTrue(window.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'crisisRow-'")).firstMatch.exists,
+                      "the card has no number to call")
+        try audit(app, "Mac home with the crisis card")
+        shoot(window, "mac-home-crisis-card")
+    }
+
     @MainActor
     func testTheTalkButtonListensThenSends() {
         let app = launch()

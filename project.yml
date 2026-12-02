@@ -129,6 +129,7 @@ targets:
       - Shared/ArtPackDisplay.swift
       - Shared/LipSyncClock.swift
       - Shared/PetStore.swift
+      - Shared/CrisisCardView.swift
     dependencies:
       - package: AmikaCore
     settings:
