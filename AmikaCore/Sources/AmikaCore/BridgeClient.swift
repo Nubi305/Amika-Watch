@@ -507,6 +507,9 @@ extension BridgeClient {
         if response.status == 404 { return nil }
         try Self.check(response, allow: [200])
         return response.body.starts(with: [0x89, 0x50, 0x4E, 0x47]) ? response.body : nil
+    }
+}
+
 // MARK: - heart & rituals (Moments.swift, bridge/moments.py), appended by the heart piece
 
 extension BridgeClient {

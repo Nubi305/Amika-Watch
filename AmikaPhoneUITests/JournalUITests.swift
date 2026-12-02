@@ -42,10 +42,11 @@ final class JournalUITests: XCTestCase {
         let app = launch(scheme: "light")
         openJournal(app)
         XCTAssertTrue(app.descendants(matching: .any)["journal-entry-2026-12-01"].firstMatch.waitForExistence(timeout: 10))
+        // Shared rules (AuditRules.swift, D-46). The journal is a sheet over the tab bar, so the under-the-tab-bar
+        // rule (D-25) is off here: tabBar is .zero.
+        AuditRules.settle(app)
         try app.performAccessibilityAudit { issue in
-            let element = issue.element
-            print("AUDIT [Journal] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)")
-            return false
+            AuditRules.handle(issue, prefix: "AUDIT", screen: "Journal", tabBar: .zero)
         }
     }
 
@@ -64,10 +65,9 @@ final class JournalUITests: XCTestCase {
         months.tap()
         XCTAssertTrue(months.isSelected && !year.isSelected)
         screenshot(app, "journal-retention-light")
+        AuditRules.settle(app)
         try app.performAccessibilityAudit { issue in
-            let element = issue.element
-            print("AUDIT [JournalRetention] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)")
-            return false
+            AuditRules.handle(issue, prefix: "AUDIT", screen: "JournalRetention", tabBar: .zero)
         }
     }
 }

@@ -28,26 +28,72 @@ written, the run saves nothing and queues no postcard (a wipe generation, as in 
 2. **Writer.** The local Ollama model (`OLLAMA_BASE_URL`, `OLLAMA_MODEL`; refused if not this PC or the home network,
    or a `-cloud` model, D-01/R-001) gets the facts, the user's words marked UNTRUSTED (bridge/sanitize.py), and must
    answer JSON sentences that each cite fact ids.
-3. **Check.** A sentence is kept only if it cites known facts; every content word in it (everything but a short
-   list of function words and neutral reporting verbs such as "said", "told", "saved", "went") appears, after a
-   crude stem, in the facts it cites; every number, as digits or a word ("twice", "five"), appears in them; it holds
-   no link and is under 240 characters. The title is always the date: the model's title is not used. If nothing
-   survives, or Ollama is down, the entry is the plain list of facts (`written_by: "plain"`), and the app says so. A
-   day with no facts is "A quiet day" and the model is not asked.
+3. **Check** (`grounded` in bridge/journal.py). The check reads the sentence after Unicode NFKC and casefolding,
+   so fullwidth letters, ligatures and words in any script are read like any other word, and the text that is
+   stored is the text that was checked. A sentence is kept only if all of this holds; otherwise it is dropped:
+   - it cites known facts, holds no link, and is at most 240 characters;
+   - **one fact per clause**: the sentence is split at "and", "but", "or" and punctuation, and each clause must
+     come from one of the cited facts. Every word in the clause that is not a free word must be in that fact, as
+     the same word or its regular singular / plural ("idea" / "ideas"; not verb forms: "reply" does not allow
+     "replied"). Every number, as digits or a word ("twice", "five"; "no" and "none" count as 0), must be in that
+     fact with the same thing after it: "3 times in 1 conversation" does not allow "1 time in 3 conversations";
+   - **free words** are only: a, an, the, and, or, but, also, too, to, of, in, at, with, on, this, that, these,
+     those, it, its, you, your, yours, yourself, today; the forms of "be" (not in a sentence that quotes the
+     user); and she / her / hers when the cited fact names Amika. Not free, so they must be in the fact:
+     negations ("not", "never"), action and reporting verbs ("went", "got", "made", "kept", "saved", "asked",
+     "said"), do / have, time words ("tonight", "before", "after", "yesterday"), quantity words ("all", "both",
+     "most", "over", "about", "several") and every name, including Amika's;
+   - **the user's own words** (a "You said" or "Idea" fact) can be used in one way only: the whole quote, word for
+     word, inside quotation marks, right after "you said" / "you mentioned" / "you told Amika" (a talk line) or
+     "idea" / "you saved the idea" (an idea), or joined by "and" to a quote of the same kind before it. After the
+     closing mark only the end of the sentence or a new clause starting with "you" may follow. A retelling,
+     however close, is dropped;
+   - any character that is not a letter, digit, space or plain punctuation (an emoji, a symbol, a combining mark)
+     must be in the cited fact.
 
-   What this stops: a sentence that names a person, place, thing, time, number or feeling that its facts do not
-   hold ("You flew to Paris and met your sister at the hospital", "five times", "several times", "every Sunday").
-   What it does not stop: a sentence built only from its facts' own words that still says something wrong ("Zelda
-   said your sister bakes plum cake" from "my sister Zelda bakes plum cake"), or a misleading order of true facts.
-   Both cases are tests in tests/test_journal.py.
+   The title is always the date: the model's title is not used. If nothing survives, or Ollama is down, the entry
+   is the plain list of facts (`written_by: "plain"`), and the app says so. A day with no facts is "A quiet day"
+   and the model is not asked.
+
+   **What this stops** (each is a test in tests/test_journal.py):
+   - a person, place, thing, feeling, time or number the cited fact does not hold ("You flew to Paris", "at the
+     hospital", "tonight", "five times", "several times"), in any script ("in Москва", a whole Russian or Japanese
+     sentence, fullwidth "Ｂｅｒｌｉｎ", an emoji);
+   - a negation of a fact ("You did not talk with Amika today", "You saved no ideas");
+   - an action built on the user's words: a wish told as done ("I want to go to Paris someday" does not give "You
+     went to Paris"), "You got a dog" from the idea "look at dog adoption", "You quit your job" from "I am not
+     going to quit my job", "You won the lottery" from a line that orders it. The page can only say `You said
+     "..."` with the line whole;
+   - the user's words given to someone else, denied, counted or continued (`Amika said "..."`, `You never said
+     "..."`, `You said "..." 3 times`, `You said "..." and you did`);
+   - a number moved to another thing, and two facts mixed into a third claim ("You saved 2 ideas in 1
+     conversation");
+   - look-alike word forms ("cars" does not allow "caring").
+
+   **What it does not stop**:
+   - a clause that puts one count fact's own words in another order: "Amika asked you to look 1 time" from "You
+     asked Amika to look 1 time", "You needed a reply" from the digest fact (the first is a test);
+   - a true quote that misleads on its own: the page shows what the user said, also when it was a joke, a wish or
+     an order to Amika. It is shown in quotation marks as said, never as an event;
+   - "today" for a line that was said the evening before (see "A page's date" below);
+   - a wrong fact: the check compares a sentence with the facts, not the facts with the world.
+
+   The price: many true sentences are dropped too ("You went running", "You chatted with Amika"), so a real
+   model's page may often be the plain list. How often is not measured.
+
+   **A page's date.** A new page starts where the last one stopped (within 48 h). If the PC was off at 21:05, the
+   evening before is on the next day's page under the next day's date. A later run rewrites the page from the
+   chat history and ideas as they are then: lines the 500-line cap has dropped since, or that the user deleted,
+   leave the page.
 
 It never sends anything proactive and keeps no counter: delivery belongs to the alerts piece's scheduler.
 
 ## Scheduling
 
 No timer of its own. When the alerts piece's scheduler is in `ctx.state["scheduler"]`, the journal registers
-`register_builtin(BuiltinTask(id="builtin-story-journal", title="Journal", cron="5 21 * * *", deliver="digest", run=journal_task))`, where `journal_task(now)` runs `run_nightly` and returns None (no alert, the proactive cap untouched). Agreed with the alerts session (V15_DESIGN 6a); its own `builtin-daily-summary` at 21:00 is her spoken sum-up, so the journal runs at 21:05
-(until the alerts branch is merged this runs only in tests). `POST /journal/run` writes or
+`register_builtin(BuiltinTask(id="builtin-story-journal", title="Journal", cron="5 21 * * *", deliver="digest", run=journal_task))`, where `journal_task(now)` runs `run_nightly` and returns None (no alert, the proactive cap untouched). Agreed with the alerts session (V15_DESIGN 6a); its own `builtin-daily-summary` at 21:00 is her spoken sum-up, so the journal runs at 21:05.
+The scheduler is merged (bridge/scheduler.py): `GET /scheduled-tasks` lists `builtin-story-journal`, and Delete All
+keeps it. `POST /journal/run` writes or
 extends today's page on demand (the empty state's "Write today's page"): it answers `202 {started, date}` at once and
 runs in the background, and the iPhone lists `/journal` every 5 seconds for up to a minute until that page is new.
 
@@ -109,14 +155,23 @@ Home > **Our Story** (`journalButton`) opens the journal: date, title, the postc
 line, and who wrote it. Below the pages, **Keep pages** opens the retention picker. It is a Home button and a sheet, not a sixth tab: on iPhone a sixth tab moves Settings into
 "More", which the five-tab UI and accessibility tests rely on. `-AmikaUITest` shows `JournalEntry.sample`;
 `JournalUITests` checks it in light and dark (screenshots), runs the accessibility audit on the journal and on the
-Keep pages picker, and checks that picking 3 months marks it.
+Keep pages picker with the shared rules (AuditRules.swift, D-46), and checks that picking 3 months marks it.
 
 ## Not measured
 
-- A real Ollama model's sentences: how many survive the stricter check (a model that paraphrases freely may often
-  fall back to the plain list), and how they read. Tested only with fakes.
+- A real Ollama model's sentences: how many survive the check (it is strict: a model that does not copy quotes
+  whole, or uses verbs the facts do not hold, falls back to the plain list), and how they read. Tested only with
+  fakes.
+- The journal sheet's accessibility audit after the Keep pages row was added: at 3144dae the test failed at app
+  launch in CI (run 46925114448), so the audit did not run; the picker's audit passed. The Home button "Our
+  Story" had a contrast issue ignored as "under the tab bar" in that run; not checked scrolled clear of the bar.
+- Whether the nightly run's wait for Ollama (up to 120 s) delays other built-in tasks due at the same minute.
 - ComfyUI's `POST /queue` and `POST /history` delete calls, and deleting files in a real output folder on Windows
   (a file ComfyUI holds open). Tested with fakes and a temp folder.
 - A real ComfyUI: the committed workflow's node names follow ComfyUI's API format but were not run; render time and
   VRAM are not measured.
-- The scheduler call: agreed with the alerts session and tested against a fake of its API only, until the alerts branch merges.
+- The scheduler: tested through the real bridge/scheduler.py in the Bridge tests (registration, Delete All keeps
+  the task); not run against a clock on a real PC.
+- Known and not fixed: `journal_postcard_jobs` rows (job ids and dates) stay until Delete All, because they are
+  what lets Delete All clear ComfyUI's history; Delete All's call to ComfyUI is synchronous (up to 2 s when
+  ComfyUI's PC is asleep); workout types stay in pages already written after Health Context is turned off.

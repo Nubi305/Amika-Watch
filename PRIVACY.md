@@ -117,7 +117,7 @@ words**: up to 6 things you said to her and up to 5 Quick Ideas you saved that d
 your workouts (only while Health Context is on) and how many messages needed a reply (counts only: never a sender or
 subject). Pages are kept in `bridge.db` for as long as the "Keep pages" setting says (1 year unless you change it, 1
 month to 10 years; Our Story > Keep pages), so your words stay that long even though the chat history itself keeps only
-its newest 500 lines. The page is written by Ollama on your PC, or is the plain list of facts when Ollama is off. The
+its newest 500 lines. Turning Health Context off stops new workouts from being written, but pages already written keep the workout types they name until the page is purged or you use Delete All. The page is written by Ollama on your PC, or is the plain list of facts when Ollama is off. The
 log never holds a page's words. Delete All deletes every page, its postcard, the day's counters and the setting.
 <!-- bridge/journal.py; AmikaPhone/Views/JournalView.swift -->
 
