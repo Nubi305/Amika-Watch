@@ -39,8 +39,13 @@ git-ignored (D-009): the lead copies the chosen set into the git-ignored private
    already shows it). Draw the state's PNG at (`x`, `y`) (top-left, canvas px) with normal alpha blending.
    Patches are feathered: their alpha falls to 0 at the edge, and every pixel outside a patch's mask is the base.
 4. `emotions` maps spec 4.5's avatar states to a state per layer; the runtime may override it.
-5. `sequences` (pose only, optional): ordered patches over the base at `fps`, e.g. a head sway. A runtime that
-   doesn't play them loses nothing but that motion.
+5. `sequences` (pose only, optional): ordered patches over the base at `fps`, e.g. a head sway. Frame
+   `floor(t * fps) mod count`; a frame with `file: null` is the base itself (it keeps its time slot). A frame
+   may carry `head: {yaw, pitch, roll}`, each in [-1, 1] of the method's own range (for `pose`: THA3's
+   `head_y`, `head_x`, `neck_z`; their angle in degrees is not measured), for a runtime or a later method
+   (a depth-based head turner) that moves the head itself. A runtime that doesn't play sequences loses nothing
+   but that motion. The layer patches are cut against the neutral head: drawn over a sway frame they can sit
+   off the moved eyes and mouth (how far is not measured), so the runtime should not combine them.
 
 Lip-sync uses mouth states `a i u e o` and `closed`; a blink is `open -> half -> closed -> half -> open`.
 
@@ -58,7 +63,8 @@ Lip-sync uses mouth states `a i u e o` and `closed`; a blink is `open -> half ->
 | `layers.<l>.default` | string or null | state shown when none is selected |
 | `layers.<l>.states.<s>` | patch | `{file, x, y, width, height}`; `{file: null}` = the base shows it |
 | `emotions` | object | avatar state -> `{layer: state}` |
-| `sequences` | object, optional | name -> `{fps, loop, frames: [patch]}` |
+| `sequences` | object, optional | name -> `{fps, loop, frames: [patch + optional head]}` |
+| `sequences.<n>.frames[i].head` | `{yaw, pitch, roll}`, optional | numbers in [-1, 1] |
 | `bytes_total` | int | all files of the target together |
 | `budget_bytes` | int or null | 204800 for Watch targets (spec 4.5: under 200 KB), null for the iPhone |
 | `credits` | [string] | attributions to show (THA3's CC BY 4.0 for `pose`) |
@@ -66,6 +72,14 @@ Lip-sync uses mouth states `a i u e o` and `closed`; a blink is `open -> half ->
 States: eyes `open half closed happy_closed surprised look_up`; mouth `closed a i u e o smile frown`;
 brows `raised sad`; blush `on`. A tool may leave out states it cannot make (the pose model makes no blush);
 `emotions` then names only states that exist.
+
+Keep-out circles (`keep_out` in a tool's `regions.json`, image px: `[{cx, cy, r}]`) never reach the manifest:
+the tools cut them out of every mask, hard-edged and after feathering, so a facial mark such as a mole always
+shows the base.
+
+The runtime (branch `claude/v15-alive`, `AmikaCore/Sources/AmikaCore/AliveManifest.swift`) bundles each target
+as `amika_alive_<target>_<file stem>` images plus a data asset `amika_alive_<target>_manifest`, and maps its
+brow names `worried` -> `sad`, `focused` -> `raised`.
 
 Keys are snake_case. Unknown keys are ignored by readers, so fields can be added without a new schema.
 

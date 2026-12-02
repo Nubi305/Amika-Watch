@@ -92,7 +92,7 @@ def masks_for(layer: str, regions: alive.Regions, shape: tuple[int, int],
     gen = alive.ellipse_mask(shape, [alive.Ellipse(e.cx, e.cy, e.rx * gen_margin, e.ry * gen_margin)
                                      for e in ells], 1e-6)
     keep = alive.ellipse_mask(shape, ells, FEATHER)
-    return gen, keep
+    return alive.apply_keep_out(gen, regions.keep_out), alive.apply_keep_out(keep, regions.keep_out)
 
 
 class DiffusersInpainter:

@@ -318,11 +318,16 @@ def test_export_keeps_eye_closure_at_watch_size(tmp_path):
 def test_export_writes_sequences(tmp_path):
     a = _alive_set()
     a.method = "pose"
-    a.sequences = {"sway": {"fps": 12, "loop": True,
-                            "frames": [a.states["eyes"]["closed"], a.states["mouth"]["a"]]}}
+    heads = [{"yaw": 0.1, "pitch": 0.0, "roll": -0.05}, {"yaw": 0.0, "pitch": 0.0, "roll": 0.0},
+             {"yaw": -0.1, "pitch": 0.02, "roll": 0.05}]
+    a.sequences = {"sway": {"fps": 12, "loop": True, "head": heads,
+                            "frames": [a.states["eyes"]["closed"], None, a.states["mouth"]["a"]]}}
     assert "sequences" not in alive.export(a, tmp_path / "w", {"watch-40": 240})["watch-40"]
     m = alive.export(a, tmp_path, {"watch-40": 240}, watch_sequences=True)["watch-40"]
-    assert [f["file"] for f in m["sequences"]["sway"]["frames"]] == ["seq_sway_00.png", "seq_sway_01.png"]
+    frames = m["sequences"]["sway"]["frames"]
+    # an unchanged frame keeps its time slot (file null) and every frame carries its head pose
+    assert [f["file"] for f in frames] == ["seq_sway_00.png", None, "seq_sway_02.png"]
+    assert [f["head"] for f in frames] == heads
     assert alive.validate_manifest(m, tmp_path / "watch-40") == []
     assert alive.measure(tmp_path / "watch-40")["sequence_drift_outside_face"] == 0.0
 
@@ -356,6 +361,8 @@ def _good_manifest():
     (lambda m: m["layers"]["eyes"].update(default="wide"), "default"),
     (lambda m: m.update(pivot={"x": 2, "y": 0}), "pivot"),
     (lambda m: m.update(sequences={"sway": {"fps": 0, "frames": []}}), "fps"),
+    (lambda m: m.update(sequences={"sway": {"fps": 8, "frames": [
+        {"file": None, "head": {"yaw": 2, "pitch": 0, "roll": 0}}]}}), "head"),
 ])
 def test_validate_manifest_catches(change, msg):
     m = _good_manifest()
@@ -417,3 +424,20 @@ def test_alive_outputs_are_git_ignored(rel):
                                  "art/test_alive.py", "art/test_layers_pose.py", "art/MANIFEST.md"])
 def test_alive_sources_are_not_ignored(rel):
     assert not _ignored(rel), rel
+
+
+def test_keep_out_round_trips_and_is_never_patched():
+    face = Box(100, 100, 200, 200)
+    d = alive.regions_from_face(face).to_dict()
+    assert "keep_out" not in d
+    d["keep_out"] = [{"cx": 160.0, "cy": 186.0, "r": 4.0}]
+    r = alive.Regions.from_dict(d)
+    assert r.keep_out == [Ellipse(160.0, 186.0, 4.0, 4.0)]
+    assert alive.Regions.from_dict(r.to_dict()) == r
+    assert r.scaled(0.5).keep_out == [Ellipse(80.0, 93.0, 2.0, 2.0)]
+    mask = alive.ellipse_mask((400, 400), r.layer_ellipses("eyes"), 0.35)
+    cut = alive.apply_keep_out(mask, [Ellipse(r.eye_left.cx, r.eye_left.cy, 5.0, 5.0)])
+    yy, xx = np.mgrid[0:400, 0:400]
+    inside = (xx + 0.5 - r.eye_left.cx) ** 2 + (yy + 0.5 - r.eye_left.cy) ** 2 <= 25
+    assert (cut[inside] == 0).all() and (cut[~inside] == mask[~inside]).all()
+    assert alive.apply_keep_out(mask, []) is mask

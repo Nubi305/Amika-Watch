@@ -307,6 +307,10 @@ def test_pose_build_meets_the_judges(portrait, tmp_path):
         assert m["method"] == "pose" and pose.CREDIT in m["credits"]
         if t == "phone":
             assert set(m["sequences"]) == {"sway", "breathing"}
+            sway = m["sequences"]["sway"]["frames"]
+            assert len(sway) == pose.SWAY_FRAMES   # unchanged frames keep their slot
+            assert {tuple(f["head"]) for f in sway} == {alive.HEAD_AXES}
+            assert max(abs(f["head"]["yaw"]) for f in sway) > 0
         else:  # Watch: breath and sway are runtime transforms; frames would break the budget
             assert "sequences" not in m
         assert "blush" not in m["layers"]  # THA3 cannot blush
@@ -351,3 +355,43 @@ def test_readme_credits_tha3_and_names_the_detector():
 def test_sway_is_one_period():
     s = pose.sway_poses(8)
     assert s[2]["head_y"] == pytest.approx(0.18 * math.sin(math.pi / 2))
+
+
+def test_layers_keep_out_leaves_a_mark_untouched(portrait, tmp_path):
+    path, face, regions = portrait
+    d = regions.to_dict()
+    e = regions.mouth
+    d["keep_out"] = [{"cx": e.cx + e.rx * 0.4, "cy": e.cy, "r": e.ry * 0.5}]
+    rp = tmp_path / "regions.json"
+    rp.write_text(json.dumps(d))
+    rc = layers.main(["--image", str(path), "--regions", str(rp), "--out", str(tmp_path / "out"),
+                      "--states", "mouth.a", "--targets", "phone", "--work-size", "256"],
+                     inpainter_factory=lambda a: FakeInpainter())
+    assert rc == 0
+    base = np.array(Image.open(path).convert("RGBA"))
+    r = alive.Regions.from_dict(d)
+    edited = alive.composite(base, [layers.build(
+        base, r, FakeInpainter(), ["mouth.a"], "p", "n", 1, 1, 0.8, 5.0, 256)[0].states["mouth"]["a"]])
+    k = r.keep_out[0]
+    yy, xx = np.mgrid[0:base.shape[0], 0:base.shape[1]]
+    inside = (xx + 0.5 - k.cx) ** 2 + (yy + 0.5 - k.cy) ** 2 <= k.rx ** 2
+    assert (edited[inside] == base[inside]).all()
+    assert (edited != base).any()   # the rest of the mouth was repainted
+
+
+def test_pose_keep_out_maps_into_the_tha_frame(portrait, tmp_path):
+    path, face, regions = portrait
+    fr = alive.tha_framing(face)
+    face_t = Box.around(alive.THA_FACE_CENTER[0] - alive.THA_FACE_WIDTH / 2,
+                        alive.THA_FACE_CENTER[1] - face.h * fr.scale / 2,
+                        alive.THA_FACE_CENTER[0] + alive.THA_FACE_WIDTH / 2,
+                        alive.THA_FACE_CENTER[1] + face.h * fr.scale / 2)
+    image = np.array(Image.open(path).convert("RGBA"))
+    e = regions.mouth
+    mark = Ellipse(e.cx, e.cy, e.ry * 0.5, e.ry * 0.5)
+    s, _ = pose.build(image, face, FakePoser(face_t), layers=("mouth",), sequences=False, keep_out=[mark])
+    t = mark.scaled(fr.scale, fr.dx, fr.dy)
+    a = s.states["mouth"]["a"]
+    yy, xx = np.mgrid[0:a.rgba.shape[0], 0:a.rgba.shape[1]]
+    inside = (xx + a.x + 0.5 - t.cx) ** 2 + (yy + a.y + 0.5 - t.cy) ** 2 <= t.rx ** 2
+    assert inside.any() and (a.rgba[inside][:, 3] == 0).all()

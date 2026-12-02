@@ -20,6 +20,7 @@ Privacy (D-009): inputs and outputs stay in art/private/, art/out/ or outside th
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import importlib
 import json
 import math
@@ -123,6 +124,13 @@ def sway_poses(n: int = SWAY_FRAMES) -> list[dict]:
         out.append({"head_y": 0.18 * math.sin(t), "neck_z": 0.10 * math.sin(t + math.pi / 3),
                     "head_x": 0.06 * math.sin(2 * t), "body_y": 0.08 * math.sin(t)})
     return out
+
+
+def head_pose(pose: dict) -> dict:
+    """The manifest's per-frame head pose: THA's own head parameters, each in
+    [-1, 1] of THA's range (yaw = head_y, pitch = head_x, roll = neck_z). Their
+    angle in degrees is not measured."""
+    return {"yaw": pose.get("head_y", 0.0), "pitch": pose.get("head_x", 0.0), "roll": pose.get("neck_z", 0.0)}
 
 
 def breath_poses(n: int = BREATH_FRAMES) -> list[dict]:
@@ -246,20 +254,23 @@ def layer_mask(shape, neutral: np.ndarray, renders: list[np.ndarray], regions: a
             if b is not None:
                 box = box.union(b)
         ells.append(alive.ellipse_for_box(box, margin=1.15))
-    return alive.ellipse_mask(shape, ells, 0.35)
+    return alive.apply_keep_out(alive.ellipse_mask(shape, ells, 0.35), regions.keep_out)
 
 
 def build(image: np.ndarray, face: Box, poser, layers=("eyes", "mouth", "brows"),
-          sequences: bool = True, preview_dir: Path | None = None) -> tuple[alive.AliveSet, dict]:
+          sequences: bool = True, preview_dir: Path | None = None,
+          keep_out: list[alive.Ellipse] | None = None) -> tuple[alive.AliveSet, dict]:
     """Frame the portrait for THA3, render every state, cut patches. Returns the
-    set (in THA's 512 px frame) and a report with timings and judges."""
+    set (in THA's 512 px frame) and a report with timings and judges. `keep_out`
+    (image px circles, alive.Regions.keep_out) are never patched."""
     fr = alive.tha_framing(face)
     framed = alive.apply_framing(image, fr)
     face_t = Box.around(alive.THA_FACE_CENTER[0] - alive.THA_FACE_WIDTH / 2,
                         alive.THA_FACE_CENTER[1] - face.h * fr.scale / 2,
                         alive.THA_FACE_CENTER[0] + alive.THA_FACE_WIDTH / 2,
                         alive.THA_FACE_CENTER[1] + face.h * fr.scale / 2)
-    regions_t = alive.regions_from_face(face_t)
+    regions_t = dataclasses.replace(alive.regions_from_face(face_t),
+                                    keep_out=[e.scaled(fr.scale, fr.dx, fr.dy) for e in (keep_out or [])])
     t0 = time.process_time()
     w0 = time.monotonic()
     neutral = poser(framed, {})
@@ -301,11 +312,13 @@ def build(image: np.ndarray, face: Box, poser, layers=("eyes", "mouth", "brows")
                     fr_patches.append(None)
                     continue
                 m = alive.ellipse_mask(r.shape[:2], [alive.ellipse_for_box(box.pad(4), 1.05)], 0.12)
-                fr_patches.append(alive.make_patch(r, m))
-            seqs[name] = {"fps": fps, "loop": True, "frames": [p for p in fr_patches if p is not None]}
+                fr_patches.append(alive.make_patch(r, alive.apply_keep_out(m, regions_t.keep_out)))
+            # None frames stay so frame i keeps its time slot and its head pose.
+            seqs[name] = {"fps": fps, "loop": True, "frames": fr_patches,
+                          "head": [head_pose(pose) for pose in poses]}
             report[f"{name}_drift_outside_face_max"] = round(max(
                 (alive.drift_outside(neutral, alive.composite(neutral, [p]), face_t)
-                 for p in seqs[name]["frames"]), default=0.0), 2)
+                 for p in fr_patches if p is not None), default=0.0), 2)
     if preview_dir is not None:
         for name, poses in preview_sequences().items():
             for i, pose in enumerate(poses):
@@ -338,7 +351,7 @@ def build_parser() -> argparse.ArgumentParser:
     g = p.add_mutually_exclusive_group()
     g.add_argument("--face", type=parse_face, help="face box x,y,w,h in image px")
     g.add_argument("--cascade", type=Path, help="lbpcascade_animeface.xml (pinned sha256)")
-    g.add_argument("--regions", type=Path, help="regions.json (alive.Regions); only its face box is used")
+    g.add_argument("--regions", type=Path, help="regions.json (alive.Regions); its face box and keep_out circles are used")
     p.add_argument("--weights", type=Path, default=DEFAULT_WEIGHTS_DIR)
     p.add_argument("--variant", choices=VARIANTS, default="standard_float")
     p.add_argument("--fetch", action="store_true", help="download the weights from the pinned mirrors")
@@ -350,6 +363,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--preview", action="store_true", help="also save every raw render to <out>/preview/")
     p.add_argument("--dry-run", action="store_true")
     return p
+
+
+def resolve_keep_out(args) -> list[alive.Ellipse]:
+    if args.regions:
+        return alive.Regions.from_dict(json.loads(args.regions.read_text(encoding="utf-8"))).keep_out
+    return []
 
 
 def resolve_face(args, image: np.ndarray) -> Box | None:
@@ -405,7 +424,8 @@ def main(argv: list[str] | None = None, poser_factory=None) -> int:
     else:
         poser = poser_factory(args)
     s, report = build(image, face, poser, sequences=not args.no_sequences,
-                      preview_dir=args.out / "preview" if args.preview else None)
+                      preview_dir=args.out / "preview" if args.preview else None,
+                      keep_out=resolve_keep_out(args))
     manifests = alive.export(s, args.out, targets, args.quantize_watch)
     report["bytes"] = {t: m["bytes_total"] for t, m in manifests.items()}
     report["plan"] = plan

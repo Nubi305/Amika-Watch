@@ -20,7 +20,7 @@ import hashlib
 import json
 import math
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -66,6 +66,7 @@ EMOTIONS = {
 # fraction of the open eye's own pixels (eye_openness); a seam raises edge energy at the mask
 # border by at most this factor over the base.
 CLOSED_EYE_MAX_RATIO = 0.4
+HEAD_AXES = ("yaw", "pitch", "roll")   # per-frame head pose in sequences, each in [-1, 1]
 SEAM_MAX_RATIO = 1.5
 
 
@@ -182,6 +183,7 @@ class Regions:
     brow_right: Ellipse
     cheek_left: Ellipse
     cheek_right: Ellipse
+    keep_out: list[Ellipse] = field(default_factory=list)   # facial marks no patch may touch
 
     def layer_ellipses(self, layer: str) -> list[Ellipse]:
         return {"eyes": [self.eye_left, self.eye_right], "mouth": [self.mouth],
@@ -193,13 +195,16 @@ class Regions:
         face = Box.around(f.x * s + dx, f.y * s + dy, f.x2 * s + dx, f.y2 * s + dy)
         return Regions(face, *(getattr(self, n).scaled(s, dx, dy) for n in
                                ("eye_left", "eye_right", "mouth", "brow_left", "brow_right",
-                                "cheek_left", "cheek_right")))
+                                "cheek_left", "cheek_right")),
+                       [e.scaled(s, dx, dy) for e in self.keep_out])
 
     def to_dict(self) -> dict:
         d = {"face": self.face.to_dict()}
         for n in ("eye_left", "eye_right", "mouth", "brow_left", "brow_right", "cheek_left", "cheek_right"):
             e = getattr(self, n)
             d[n] = {"cx": e.cx, "cy": e.cy, "rx": e.rx, "ry": e.ry}
+        if self.keep_out:
+            d["keep_out"] = [{"cx": e.cx, "cy": e.cy, "r": e.rx} for e in self.keep_out]
         return d
 
     @staticmethod
@@ -209,7 +214,21 @@ class Regions:
         parts = {}
         for n in ("eye_left", "eye_right", "mouth", "brow_left", "brow_right", "cheek_left", "cheek_right"):
             parts[n] = Ellipse(**d[n]) if n in d else getattr(derived, n)
-        return Regions(face, **parts)
+        keep_out = [Ellipse(float(k["cx"]), float(k["cy"]), float(k["r"]), float(k["r"]))
+                    for k in d.get("keep_out", [])]
+        return Regions(face, **parts, keep_out=keep_out)
+
+
+def apply_keep_out(mask: np.ndarray, circles: list[Ellipse]) -> np.ndarray:
+    """Zero `mask` inside each circle, hard-edged and after feathering, so a
+    facial mark (a mole) is never repainted: there the patch shows the base."""
+    if not circles:
+        return mask
+    out = mask.copy()
+    yy, xx = np.mgrid[0:mask.shape[0], 0:mask.shape[1]]
+    for c in circles:
+        out[(xx + 0.5 - c.cx) ** 2 + (yy + 0.5 - c.cy) ** 2 <= c.rx ** 2] = 0
+    return out
 
 
 def regions_from_face(face: Box) -> Regions:
@@ -608,7 +627,7 @@ class AliveSet:
     base: np.ndarray                              # RGBA, working resolution
     face: Box                                     # in working px
     states: dict[str, dict[str, Patch | None]]    # layer -> state -> patch (None = the base shows it)
-    sequences: dict[str, dict] | None = None      # name -> {"fps", "loop", "frames": [Patch]}
+    sequences: dict[str, dict] | None = None      # name -> {"fps", "loop", "frames": [Patch | None], "head"?: [dict]}
     credits: list[str] | None = None
     timing: dict | None = None                    # seconds, measured by the tool
 
@@ -673,14 +692,18 @@ def export(alive: AliveSet, out_dir: Path, targets: dict[str, int] = TARGETS,
             seqs = {}
             for name, seq in alive.sequences.items():
                 frames = []
-                for i, patch in enumerate(seq["frames"]):
-                    p = _scale_patch(patch, alive.base, crop_box, side, base_t)
+                heads = seq.get("head") or [None] * len(seq["frames"])
+                for i, (patch, head) in enumerate(zip(seq["frames"], heads)):
+                    p = _scale_patch(patch, alive.base, crop_box, side, base_t) if patch is not None else None
                     if p is None:
-                        frames.append({"file": None})
-                        continue
-                    fname = f"seq_{name}_{i:02d}.png"
-                    total += save_png(p.rgba, tdir / fname, q)
-                    frames.append({"file": fname, **p.box.to_dict()})
+                        frame = {"file": None}
+                    else:
+                        fname = f"seq_{name}_{i:02d}.png"
+                        total += save_png(p.rgba, tdir / fname, q)
+                        frame = {"file": fname, **p.box.to_dict()}
+                    if head is not None:
+                        frame["head"] = {k: round(float(head[k]), 4) for k in HEAD_AXES}
+                    frames.append(frame)
                 seqs[name] = {"fps": seq["fps"], "loop": seq["loop"], "frames": frames}
             m["sequences"] = seqs
         m["bytes_total"] = total
@@ -764,6 +787,10 @@ def validate_manifest(m: dict, folder: Path | None = None) -> list[str]:
             p.append(f"sequence {name}: fps must be positive")
         for i, e in enumerate(seq.get("frames") or []):
             check_patch(f"sequence {name}[{i}]", e)
+            head = e.get("head")
+            if head is not None and not (isinstance(head, dict) and all(
+                    isinstance(head.get(k), (int, float)) and -1 <= head[k] <= 1 for k in HEAD_AXES)):
+                p.append(f"sequence {name}[{i}]: head needs yaw, pitch, roll in [-1, 1]")
     budget = m.get("budget_bytes")
     if budget is not None and m.get("bytes_total", 0) >= budget:
         p.append(f"bytes_total {m.get('bytes_total')} is not under the budget {budget}")
