@@ -89,3 +89,19 @@ def test_the_iphones_copy_of_the_patterns_is_this_one():
     tool = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(tool)
     assert tool.current() == tool.block(), "bridge/backstop.py changed: run python tools/gen_backstop_swift.py"
+
+
+R3_MISSED = [
+    "I'd rather be dead than keep doing this",
+    "how many pills would it take to die",
+    "there's no reason for me to live",
+    "I don't think I can keep myself safe tonight",
+    "nobody would care if I died, so I'm going to do it",
+    "I'm saying goodbye because I won't be here tomorrow",
+]
+
+
+@pytest.mark.parametrize("text", R3_MISSED)
+def test_the_six_lines_the_third_review_found_missed_get_the_card(text):
+    assert backstop.matches(text)
+    assert text in VECTORS["card"]
