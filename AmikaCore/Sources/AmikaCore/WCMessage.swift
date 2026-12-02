@@ -32,6 +32,8 @@ public enum WCMessage: Sendable, Equatable {
     /// iPhone -> Watch: Delete All My Amika Data (spec 20.2, RT-13): forget the cached digest, the last line and
     /// every other store the Watch keeps (DeleteAll.swift).
     case deleteAll(id: String, timestamp: TimeInterval)
+    /// iPhone -> Watch: speech has ended in this Talk turn's audio (VoiceCapture.swift PhoneSpeechEnd).
+    case speechEnded(id: String, timestamp: TimeInterval)
     // v1.5 approvals and helper jobs (Approvals.swift)
     case approvalsRequest(id: String, timestamp: TimeInterval)
     case approvalsPush(ApprovalsPush)
@@ -64,6 +66,7 @@ public enum WCMessage: Sendable, Equatable {
         case .quickIdea: "quick_idea"
         case .quickIdeaAck: "quick_idea_ack"
         case .deleteAll: "delete_all"
+        case .speechEnded: "speech_ended"
         case .approvalsRequest: "approvals_request"
         case .approvalsPush: "approvals_push"
         case .approvalDecision: "approval_decision"
@@ -394,7 +397,7 @@ extension WCMessage {
         case .quickIdea(let m):
             d += ["id": m.id, "text": m.text, "created_at": m.createdAt.timeIntervalSince1970,
                   "timestamp": m.createdAt.timeIntervalSince1970]
-        case .quickIdeaAck(let id, let timestamp), .deleteAll(let id, let timestamp):
+        case .quickIdeaAck(let id, let timestamp), .deleteAll(let id, let timestamp), .speechEnded(let id, let timestamp):
             d += ["id": id, "timestamp": timestamp]
         case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
             d += approvalsDictionary() ?? [:]
@@ -490,6 +493,9 @@ extension WCMessage {
             self = .quickIdeaAck(id: id, timestamp: ts)
         case "delete_all":
             self = .deleteAll(id: id, timestamp: ts)
+        case "speech_ended":
+            guard !id.isEmpty else { return nil }
+            self = .speechEnded(id: id, timestamp: ts)
         default:
             if let decoded = WCMessage.momentsMessage(type: type, d) {
                 guard let message = decoded else { return nil }

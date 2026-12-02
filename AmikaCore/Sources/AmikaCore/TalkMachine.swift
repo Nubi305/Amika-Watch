@@ -68,6 +68,8 @@ public enum TalkEvent: Sendable, Equatable {
     case audioFinished
     case timeoutFromPhone
     case interrupted(reason: String)
+    /// A paused reply carries on (spec 16.4: resume after the call). The Watch keeps her text while paused.
+    case resumed(text: String, fallback: Bool)
     case tick
 }
 
@@ -111,6 +113,8 @@ public struct TalkMachine: Sendable {
             state = .idle
         case (.speaking, .interrupted(let reason)):
             state = .paused(reason: reason)
+        case (.paused, .resumed(let text, let fallback)):
+            state = .speaking(text: text, fallback: fallback)
         default:
             break
         }
