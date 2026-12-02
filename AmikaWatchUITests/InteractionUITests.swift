@@ -19,7 +19,7 @@ final class InteractionUITests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
 
         // #26: holding the Home talk area listens while the finger is down; letting go ends the turn.
-        let area = app.descendants(matching: .any)["holdToTalkArea"].firstMatch
+        let area = app.buttons["holdToTalkArea"].firstMatch  // a button (isButton trait); a cheaper query than descendants(.any)
         XCTAssertTrue(area.waitForExistence(timeout: 10))
         XCTAssertEqual(area.label, "Talk to Amika")
         screenshot(app, "home-hold-to-talk")
