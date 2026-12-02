@@ -71,7 +71,7 @@ struct AmikaHomeView: View {
                         NavigationLink { WatchSettingsView(model: model) } label: { Image(systemName: "gearshape.fill") }
                             .accessibilityLabel("Settings")
                         NavigationLink { QuickIdeaView() } label: { Image(systemName: "lightbulb.fill") }
-                            .accessibilityLabel("Quick Idea")
+                            .accessibilityLabel(AccessibilityText.label(.quickIdea))
                             .accessibilityIdentifier("quickIdeaButton")
                     }
                 }

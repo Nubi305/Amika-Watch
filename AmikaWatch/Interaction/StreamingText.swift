@@ -34,6 +34,7 @@ struct SendToPhoneButton: View {
     var body: some View {
         Button { send(text) } label: {
             Label("Send to Phone", systemImage: "iphone.and.arrow.forward")
+                .accessibilityLabel(AccessibilityText.label(.sendToPhone))
         }
         .font(.footnote)
         .disabled(text.isEmpty)

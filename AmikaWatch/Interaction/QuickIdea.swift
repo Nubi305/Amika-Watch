@@ -75,10 +75,10 @@ struct QuickIdeaView: View {
         ScrollView {
             VStack(spacing: 8) {
                 Image(systemName: "lightbulb.fill").font(.title2).foregroundStyle(.yellow).accessibilityHidden(true)
-                TextField("Say your idea", text: $draft)
+                TextField(AccessibilityText.label(.quickIdeaField), text: $draft)
                     .accessibilityIdentifier("quickIdeaField")
                     .onSubmit(save)
-                Button("Save Idea", action: save)
+                Button(AccessibilityText.label(.saveIdea), action: save)
                     .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("saveIdeaButton")
                 if saved {

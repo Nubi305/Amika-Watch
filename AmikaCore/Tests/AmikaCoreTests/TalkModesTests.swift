@@ -224,3 +224,25 @@ struct TalkEdgeCaseTests {
         #expect(TurnRoute.route("What's the weather?") == .talk)
     }
 }
+
+@Suite("v1.5 interaction controls have M3 accessibility labels")
+struct InteractionLabelTests {
+    @Test func labels() {
+        #expect(AccessibilityText.label(.holdToTalk) == "Talk to Amika")
+        #expect(AccessibilityText.label(.holdToTalk, AccessibilityContext(talk: .listening(startedAt: 0))) == "Listening, double-tap to send")
+        #expect(AccessibilityText.label(.quickIdea) == "Quick Idea")
+        #expect(AccessibilityText.label(.saveIdea) == "Save Idea")
+        #expect(AccessibilityText.label(.sendToPhone).hasPrefix("Send to Phone"))
+    }
+}
+
+@Suite("talk_mode stays between Watch and iPhone")
+struct TalkModeIsWatchOnlyTests {
+    @Test func bridgeSettingsDoNotCarryTalkMode() throws {
+        var settings = AmikaSettings()
+        settings.talkMode = .voiceChat
+        #expect(settings.wcDictionary()["talk_mode"] as? String == "voice_chat")
+        let data = try JSONEncoder().encode(settings.bridgeSettings)
+        #expect(!String(decoding: data, as: UTF8.self).contains("talk_mode"))
+    }
+}

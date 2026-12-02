@@ -26,7 +26,7 @@ struct HoldToTalkArea<Content: View>: View {
         .onTapGesture { if mode != .holdToTalk { model.talkInput(.tap) } }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(model.talk.state.isListeningState ? "Listening, double-tap to send" : "Talk to Amika")
+        .accessibilityLabel(AccessibilityText.label(.holdToTalk, AccessibilityContext(talk: model.talk.state)))
         .accessibilityHint(mode.detail)
         .accessibilityAction { model.talkInput(.tap) }
         .accessibilityIdentifier("holdToTalkArea")

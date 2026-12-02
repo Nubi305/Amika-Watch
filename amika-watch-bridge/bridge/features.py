@@ -7,9 +7,12 @@ A feature module exposes `register(app: FastAPI, ctx: AppContext) -> None`: it a
 from __future__ import annotations
 
 import logging
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Callable
+
+from fastapi import FastAPI
 
 from .config import Settings
 from .storage import Storage
@@ -28,7 +31,32 @@ class AppContext:
     state: dict[str, Any] = field(default_factory=dict)
 
 
+def add_lifespan(app: FastAPI, hook: Callable[[FastAPI], AbstractAsyncContextManager[None]]) -> None:
+    """Runs `hook(app)` (an async context manager) inside the app's lifespan: start background work on enter, stop
+    it on exit. Hooks nest in registration order, so several features can each add one."""
+    previous = app.router.lifespan_context
+
+    @asynccontextmanager
+    async def chained(app_: FastAPI):
+        async with previous(app_) as state:
+            async with hook(app_):
+                yield state
+
+    app.router.lifespan_context = chained
+
+
 # Module paths, imported lazily by bridge.app. Example: "bridge.chat_history".
 FEATURES: list[str] = [
+    "bridge.messages",  # M5: digest feed (mock/live Gmail + Outlook), mute / snooze / done, source status
+    "bridge.chat_history",  # GET /chat/history; records every turn (spec 18.2, 25.3)
+    "bridge.openamika_link",  # Server-Timing on /talk and /audio; OpenAmika link at startup and shutdown
+    # M6/M7 (settings first: the others read ctx.state["health_opt_in"] / ["bridge_settings"])
+    "bridge.user_settings",  # GET/POST /settings
+    "bridge.health_context",  # POST /health-context, latest value only, into /talk when opted in
+    "bridge.avatar",  # GET /avatar-state
+    "bridge.feedback",  # POST /feedback, kept 30 days
+    "bridge.data_lifecycle",  # DELETE /data, daily 03:00 purge, backup reminder
+    "bridge.ops",  # GET /debug, LAN-only guard, file permissions, API key reload
+    "bridge.discovery",  # Bonjour _amika._tcp
     "bridge.ideas",  # Quick Idea (#17): POST/GET /ideas, 30-day retention
 ]

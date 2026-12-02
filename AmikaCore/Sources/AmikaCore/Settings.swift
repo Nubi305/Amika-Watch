@@ -79,6 +79,8 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     /// Spec 4.4: in a workout, haptic only unless the user overrides.
     public var voiceDuringWorkout = false
     /// v1.5 #6/#26: how the Watch Talk control behaves. Hold-to-Talk is the default. Old saved settings decode as it.
+    /// Watch-sync keys the Bridge does not store (GET/POST /settings): device-only preferences. v1.5: talk_mode.
+    public static let watchOnlyKeys: Set<String> = ["talk_mode"]
     @DefaultTalkMode public var talkMode: TalkMode = .holdToTalk
 
     public init() {}
