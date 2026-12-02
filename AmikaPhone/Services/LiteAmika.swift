@@ -116,8 +116,22 @@ enum LiteListener {
         }
     }
 
-    /// 24 kHz mono PCM16 (the Watch's format) -> text, on device only.
+    /// 24 kHz mono PCM16 (the Watch's format) -> text, on device only. SpeechAnalyzer first (AnalyzerSpeech.swift,
+    /// finalized at the end of the turn, "Amika" as a contextual string); SFSpeechRecognizer when it can't run.
     static func transcribe(_ pcm: Data) async throws -> String {
+        do {
+            let texts = try await AnalyzerSpeech.transcripts(pcm: pcm, sampleRate: AudioFormat.sampleRate, timeout: 10)
+            guard let best = texts.first else { throw LiteError.nothingHeard }
+            return best
+        } catch let error as LiteError {
+            throw error
+        } catch {
+            // unavailable, model not installed yet, or failed: the SFSpeechRecognizer path below
+        }
+        return try await transcribeWithSFSpeech(pcm)
+    }
+
+    static func transcribeWithSFSpeech(_ pcm: Data) async throws -> String {
         guard await authorize(), let recognizer = SFSpeechRecognizer(), recognizer.isAvailable,
               recognizer.supportsOnDeviceRecognition else { throw LiteError.speechUnavailable }
         guard let buffer = floatBuffer(pcm) else { throw LiteError.nothingHeard }

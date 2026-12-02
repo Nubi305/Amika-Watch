@@ -20,6 +20,9 @@ settings:
 packages:
   AmikaCore:
     path: AmikaCore
+  # FluidAudio 0.18.5 behind a wrapper (Kokoro voice + Silero VAD for Lite Amika; XcodeGen can't pass traits).
+  AmikaVoiceKit:
+    path: AmikaVoiceKit
 targets:
   AmikaPhone:
     type: application
@@ -27,6 +30,7 @@ targets:
     sources: [AmikaPhone, Shared]
     dependencies:
       - package: AmikaCore
+      - package: AmikaVoiceKit
       - target: AmikaWatch
         embed: true
       - target: AmikaWidgets
@@ -79,7 +83,10 @@ targets:
   AmikaComplication:
     type: app-extension
     platform: watchOS
-    sources: [AmikaComplication, Shared]
+    sources:
+      - AmikaComplication
+      - Shared
+      - AmikaWatch/Interaction/TalkIntent.swift  # the Talk control's intent (TalkControl.swift)
     dependencies:
       - package: AmikaCore
       - sdk: WidgetKit.framework
