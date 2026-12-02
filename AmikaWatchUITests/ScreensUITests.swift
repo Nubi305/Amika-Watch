@@ -63,10 +63,39 @@ final class ScreensUITests: XCTestCase {
         let danaRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Dana Lee'")).firstMatch
         let swipeOpened = danaRow.waitForExistence(timeout: 5)
         print("AUDIT-WATCH [screens-swipe] swipe left on Home opened the Digest: \(swipeOpened)")
-        if !swipeOpened {
-            reach(digestButton, in: app, "Digest button")
-            digestButton.tap()
-        }
+        if swipeOpened { back() }
+
+        // Talk: her last answer can be replayed; the mic is denied, so the next step is typing.
+        let talkLink = app.buttons["Talk, double-tap to talk to Amika"].firstMatch
+        reach(talkLink, in: app, "Tap to Talk")
+        talkLink.tap()
+        let talk = app.buttons["talkButton"].firstMatch
+        XCTAssertTrue(talk.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["replayButton"].firstMatch.waitForExistence(timeout: 5), "no Replay for her last answer")
+        talk.tap()
+        let typeInstead = app.buttons["typeInsteadButton"].firstMatch
+        XCTAssertTrue(typeInstead.waitForExistence(timeout: 10), "mic denied did not offer typing")
+        XCTAssertEqual(app.staticTexts["talkStateLabel"].firstMatch.label, "Mic not allowed - type instead")
+        shot("talk-mic-denied")
+        try audit(app, "talk-mic-denied")
+        typeInstead.tap()
+        XCTAssertTrue(app.buttons["typedSendButton"].firstMatch.waitForExistence(timeout: 10), "missing the typed screen")
+        XCTAssertFalse(app.buttons["typedSendButton"].firstMatch.isEnabled, "Send is enabled with nothing typed")
+        shot("typed")
+        try audit(app, "typed")
+        back()
+        // Replay: tapping it starts her speaking, so Stop takes its place.
+        let replay = app.buttons["replayButton"].firstMatch
+        XCTAssertTrue(replay.waitForExistence(timeout: 10))
+        replay.tap()
+        let stop = app.buttons["Stop"].firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 10), "Replay did not start her speaking")
+        shot("talk-replaying")
+        stop.tap()  // the turn ends, so the Look below is not queued behind it
+        back()
+
+        reach(digestButton, in: app, "Digest button")
+        digestButton.tap()
 
         // Digest: rows with initial, source and status; the thread; a reply that fails, then the retry.
         XCTAssertTrue(danaRow.waitForExistence(timeout: 10), "missing the NEEDS REPLY row")
@@ -135,33 +164,5 @@ final class ScreensUITests: XCTestCase {
         shot("settings-about")
         try audit(app, "settings-about")
         back()
-
-        // Talk: her last answer can be replayed; the mic is denied, so the next step is typing.
-        app.swipeDown()
-        app.swipeDown()
-        let talkLink = app.buttons["Talk, double-tap to talk to Amika"].firstMatch
-        reach(talkLink, in: app, "Tap to Talk")
-        talkLink.tap()
-        let talk = app.buttons["talkButton"].firstMatch
-        XCTAssertTrue(talk.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["replayButton"].firstMatch.waitForExistence(timeout: 5), "no Replay for her last answer")
-        talk.tap()
-        let typeInstead = app.buttons["typeInsteadButton"].firstMatch
-        XCTAssertTrue(typeInstead.waitForExistence(timeout: 10), "mic denied did not offer typing")
-        XCTAssertEqual(app.staticTexts["talkStateLabel"].firstMatch.label, "Mic not allowed - type instead")
-        shot("talk-mic-denied")
-        try audit(app, "talk-mic-denied")
-        typeInstead.tap()
-        XCTAssertTrue(app.buttons["typedSendButton"].firstMatch.waitForExistence(timeout: 10), "missing the typed screen")
-        XCTAssertFalse(app.buttons["typedSendButton"].firstMatch.isEnabled, "Send is enabled with nothing typed")
-        shot("typed")
-        try audit(app, "typed")
-        back()
-        // Replay: tapping it starts her speaking, so Stop takes its place.
-        let replay = app.buttons["replayButton"].firstMatch
-        XCTAssertTrue(replay.waitForExistence(timeout: 10))
-        replay.tap()
-        XCTAssertTrue(app.buttons["Stop"].firstMatch.waitForExistence(timeout: 10), "Replay did not start her speaking")
-        shot("talk-replaying")
     }
 }
