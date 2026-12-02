@@ -860,6 +860,7 @@
 {"t":"injection","session":"984b05f9-a6c5-5870-8f22-d121f60f83b1","at":"2026-12-02T21:41:43.840Z","event":"stop-block","chars":755}
 {"t":"injection","session":"205a67e5-dbba-57ab-87b6-4e88063991c8","at":"2026-12-02T21:47:32.218Z","event":"session-start:compact","chars":6218,"ids":["R-001","R-002","R-003","R-004","R-005","R-006"]}
 {"t":"injection","session":"c33f05a6-3bef-5802-b9ee-16c8b09b4529","at":"2026-12-02T21:54:53.631Z","event":"session-start:compact","chars":6384,"ids":["R-001","R-002","R-003","R-004","R-005","R-006"]}
+{"t":"injection","session":"984b05f9-a6c5-5870-8f22-d121f60f83b1","at":"2026-12-02T22:37:06.841Z","event":"stop-block","chars":470}
 {"t":"lookup","session":"4dc5cca9-af7c-554f-83c8-27b94a6cc583","at":"2026-12-02T04:08:31.252Z","tool":"brief","scope":"startup","hits":10,"via":"hook","query":"waiting 0/0; questions 0/0; next 3/3; context 0/0; held 3/3","ids":["R-001","R-002","R-003","R-004","R-005","R-006","D-001","D-003","D-004","F-openamika-01"]}
 {"t":"lookup","session":"4dc5cca9-af7c-554f-83c8-27b94a6cc583","at":"2026-12-02T04:08:31.578Z","tool":"recall","scope":"message","hits":2,"via":"hook","ids":["D-001","F-openamika-01"]}
 {"t":"lookup","session":"4dc5cca9-af7c-554f-83c8-27b94a6cc583","at":"2026-12-02T04:08:31.578Z","tool":"recall-shadow","scope":"same","hits":2,"via":"hook","ids":["D-001","F-openamika-01"]}
