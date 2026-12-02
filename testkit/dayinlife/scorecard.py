@@ -149,8 +149,7 @@ def score(result: Any) -> list["Line"]:
         touched = [r for t in traces for r in t.data["requests"]]
         moved = [t for t in traces if t.data["proactive_before"] != t.data["proactive_after"]]
         forwarded = [e for e in entries("heart", "watch") if e.data.get("health_forwarded") or e.data.get("health_stored")]
-        private = ("stress", "health-context", "health_context", "heart_rate", "bpm")
-        in_log = sum(1 for text in facts.get("log_before", "").splitlines() if any(word in text for word in private))
+        in_log = len(private_log_lines(facts.get("log_before", "")))
         lines.append(line("Health Context off: a stress check-in leaves nothing on the PC",
                           not touched and not moved and not forwarded and not in_log and len(stress) == 1 and stress[0].data["via"] == "watch_only",
                           f"{len(touched)} requests to /moments/claim or /health-context, {len(moved)} changes of the Bridge's "
@@ -269,6 +268,23 @@ def score(result: Any) -> list["Line"]:
                               f"round trip {entry.data['seconds']:.1f} s; her voice against her words: "
                               + ("not measured" if wer is None else f"WER {wer:.2f}"), enforced=False))
     return lines
+
+
+def private_log_lines(log: str) -> list[str]:
+    """bridge.log lines that tell of a stress check-in or of heart data: a Health Context line, a line naming stress,
+    a heart rate. (A table called health_context in the purge job's counts is not one.)"""
+    import json
+
+    found = []
+    for text in log.splitlines():
+        try:
+            record = json.loads(text)
+        except ValueError:
+            record = {}
+        if record.get("event") == "health_context" or record.get("mode") == "stress" or "stress" in text \
+                or "heart_rate" in text or "bpm" in text:
+            found.append(text)
+    return found
 
 
 def _clip_errors(clips: list[Any]) -> str:

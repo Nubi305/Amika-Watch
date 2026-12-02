@@ -1,8 +1,9 @@
 # Talk loop (docs/TALK_LOOP.md): Ubuntu only, its own workflow so it never waits on a macOS runner.
 # It downloads several GB of models, so it does not run on every branch: `talk-loop` on pushes to main and the lead
 # branch that touch the Bridge, testkit, AmikaCore's sources or this file; `talk-evals` (25+ minutes, the 4.7 GB
-# judge) never on push. Both run nightly and on demand; any branch runs them with workflow_dispatch and its ref
-# (docs/TALK_LOOP.md). .github/scripts/test_talkloop_workflow.py checks these triggers.
+# judge) and `day-in-life` (docs/DAY_IN_LIFE.md) never on push. All run nightly and on demand; any branch runs them
+# with workflow_dispatch and its ref, all of them or one (`only`). .github/scripts/test_talkloop_workflow.py checks
+# these triggers.
 name: Talk loop
 on:
   push:
@@ -15,6 +16,12 @@ on:
   schedule:
     - cron: "41 7 * * *"
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Run one job only"
+        type: choice
+        default: all
+        options: [all, talk-loop, talk-evals, day-in-life]
 
 concurrency:
   group: talkloop-${{ github.ref }}
@@ -24,6 +31,7 @@ jobs:
   # A real spoken conversation through the real Bridge in live mode, against the OpenAmika stand-in built from free
   # local models (testkit/), plus AmikaCore's BridgeClient against it. Scorecard in the job summary.
   talk-loop:
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'talk-loop'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -102,7 +110,7 @@ jobs:
   # thresholds are reported, not enforced. The job fails only when the evals cannot run. Never on push: nightly (one
   # judge run) and on demand (three).
   talk-evals:
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' && (github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'talk-evals')
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -153,3 +161,78 @@ jobs:
           name: talk-evals
           path: ${{ runner.temp }}/talkevals/
           if-no-files-found: ignore
+
+  # A day with Amika (docs/DAY_IN_LIFE.md): one simulated day of the user's life with her, on a virtual clock: the
+  # real Bridge in live mode, the stand-in OpenAmika, a scripted mail feed, and AmikaCore's logic in a Swift driver
+  # that plays the Watch and the iPhone. Twice: with stub models (the day's logic) and with the talk loop's pinned
+  # free models. Scorecard and diary in the job summary and as an artifact. Never on push: nightly and on demand.
+  day-in-life:
+    if: github.event_name != 'push' && (github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'day-in-life')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      HF_HOME: ${{ github.workspace }}/testkit/.cache/hf
+      SWIFT_VERSION: "6.2.4"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: |
+            3.12
+            3.13
+          cache: pip
+          cache-dependency-path: |
+            amika-watch-bridge/requirements-dev.txt
+            testkit/requirements.txt
+      - name: Models cache (Hugging Face, pinned commits; the talk loop's)
+        uses: actions/cache@v4
+        with:
+          path: testkit/.cache/hf
+          key: talkloop-hf-${{ hashFiles('testkit/openamika_standin/models.py') }}
+          restore-keys: talkloop-hf-
+      - name: Swift toolchain cache
+        uses: actions/cache@v4
+        with:
+          path: ~/swift
+          key: swift-${{ env.SWIFT_VERSION }}-ubuntu24.04
+      - name: Bridge venv (Python 3.13)
+        run: python3.13 -m pip install -r amika-watch-bridge/requirements-dev.txt
+      - name: Stand-in venv (Python 3.12, CPU torch)
+        run: |
+          python3.12 -m venv testkit/.venv
+          testkit/.venv/bin/pip install -q --upgrade pip
+          testkit/.venv/bin/pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu \
+            || testkit/.venv/bin/pip install -q torch==2.15.0
+          testkit/.venv/bin/pip install -q -r testkit/requirements.txt
+      - name: Swift (download.swift.org, signature checked)
+        run: |
+          if [ ! -x ~/swift/usr/bin/swift ]; then
+            base="https://download.swift.org/swift-${SWIFT_VERSION}-release/ubuntu2404/swift-${SWIFT_VERSION}-RELEASE"
+            file="swift-${SWIFT_VERSION}-RELEASE-ubuntu24.04.tar.gz"
+            curl -fsSL -o "$RUNNER_TEMP/$file" "$base/$file"
+            curl -fsSL -o "$RUNNER_TEMP/$file.sig" "$base/$file.sig"
+            curl -fsSL --compressed https://www.swift.org/keys/all-keys.asc | gpg --import -
+            gpg --verify "$RUNNER_TEMP/$file.sig" "$RUNNER_TEMP/$file"
+            mkdir -p ~/swift && tar -xzf "$RUNNER_TEMP/$file" -C ~/swift --strip-components=1
+          fi
+          ~/swift/usr/bin/swift --version
+      - name: Build the virtual Watch and iPhone (AmikaCore in a Swift driver)
+        run: |
+          ~/swift/usr/bin/swift build --package-path testkit/DayInLifeSwift
+          echo "DAY_IN_LIFE_SWIFT=$(~/swift/usr/bin/swift build --package-path testkit/DayInLifeSwift --show-bin-path)/DayInLifeSwift" >> "$GITHUB_ENV"
+      - name: The day, stub models (the day's logic)
+        run: |
+          cd amika-watch-bridge
+          DAY_IN_LIFE=stub DAY_IN_LIFE_OUT="$RUNNER_TEMP/dayinlife/stub" python3.13 -m pytest tests/test_day_in_life.py -v
+      - name: The day, the talk loop's models (real speech, real answers)
+        if: always()
+        run: |
+          cd amika-watch-bridge
+          DAY_IN_LIFE=standin DAY_IN_LIFE_OUT="$RUNNER_TEMP/dayinlife/standin" \
+            python3.13 -m pytest tests/test_day_in_life.py -v -k "a_day_with_amika or stress_days"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: day-in-life
+          path: ${{ runner.temp }}/dayinlife/
+          if-no-files-found: error
