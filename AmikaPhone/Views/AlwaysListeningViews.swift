@@ -21,14 +21,15 @@ struct AlwaysListeningSettingsSection: View {
                 }
             ))
             .accessibilityIdentifier("alwaysListeningToggle")
+            Text(model.settings.alwaysListening
+                 ? "Listening for \"\(model.settings.wakePhrase)\". Battery cost: not measured yet."
+                 : "Off. Amika only hears you when you tap Talk.")
+                .font(.footnote)
+                .fixedSize(horizontal: false, vertical: true)
             NavigationLink("Listening options") { AlwaysListeningOptionsView(model: model) }
                 .accessibilityIdentifier("listeningOptionsLink")
         } header: {
             Text("Hey Amika")
-        } footer: {
-            Text(model.settings.alwaysListening
-                 ? "Listening for \"\(model.settings.wakePhrase)\". Battery cost: not measured yet."
-                 : "Off. Amika only hears you when you tap Talk.")
         }
         .sheet(isPresented: $showingConsent) {
             ListeningConsentView(model: model, isPresented: $showingConsent)
@@ -61,7 +62,7 @@ struct ListeningConsentView: View {
                     point("power", "How to turn it off",
                           "Switch Always Listening off here, or tap Stop listening on the Watch. A call or Siri pauses it until you tap to resume.")
                     if let note = model.listening.permissionNote {
-                        Text(note).foregroundStyle(.red)
+                        Label { Text(note) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
                     }
                 }
                 .padding()
@@ -122,8 +123,9 @@ struct AlwaysListeningOptionsView: View {
                          ? "Battery floor: never pause"
                          : "Pause below \(model.settings.listeningBatteryFloor)% battery")
                 }
-            } footer: {
                 Text("Quiet hours keep listening, but she answers with text and a tap, not her voice.")
+                    .font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Section("Status") {
                 if let line = listening.homeLine(settings: model.settings) {
@@ -159,6 +161,7 @@ struct AlwaysListeningOptionsView: View {
             }
         }
         .onChange(of: model.settings) { model.pushSettings() }
+        .headerProminence(.increased)
         .navigationTitle("Always Listening")
     }
 }

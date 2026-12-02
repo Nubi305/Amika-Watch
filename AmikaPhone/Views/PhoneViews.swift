@@ -2,7 +2,13 @@
 import SwiftUI
 import AmikaCore
 
-private let pink = Color(red: 1, green: 0x6F / 255, blue: 0xAE / 255)
+/// Amika pink, readable as text: bright #FF6FAE on dark backgrounds, deep rose #B3125A (6.4:1 on white) on light ones.
+/// The bright pink alone is 2.4:1 on white and failed the accessibility audit (spec 16.9, 19.1).
+private let pink = Color(uiColor: UIColor { traits in
+    traits.userInterfaceStyle == .dark
+        ? UIColor(red: 1, green: 0x6F / 255, blue: 0xAE / 255, alpha: 1)
+        : UIColor(red: 0xB3 / 255, green: 0x12 / 255, blue: 0x5A / 255, alpha: 1)
+})
 
 struct PhoneRootView: View {
     @Bindable var model: PhoneModel
@@ -28,8 +34,9 @@ struct HomeView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 24).fill(pink.opacity(0.15))
                 VStack {
-                    Image(systemName: "person.crop.circle.fill").font(.system(size: 120)).foregroundStyle(pink)
-                    Text("Live2D Amika arrives in M4").font(.footnote).foregroundStyle(.secondary)
+                    Image(systemName: "person.crop.circle.fill").resizable().scaledToFit().frame(maxWidth: 140)
+                        .foregroundStyle(pink).accessibilityHidden(true)
+                    Text("Live2D Amika arrives in M4").font(.footnote).foregroundStyle(.primary)
                 }
             }
             .frame(maxHeight: 420)
@@ -37,7 +44,7 @@ struct HomeView: View {
             if let look = model.lastLook {
                 Label("Last look: \(look.text)", systemImage: "eye").font(.footnote)
             }
-            Text(model.watchReachable ? "Watch connected" : "Watch not connected").font(.footnote).foregroundStyle(.secondary)
+            Text(model.watchReachable ? "Watch connected" : "Watch not connected").font(.footnote).foregroundStyle(.primary)
             ListeningHomeLine(model: model)
         }
         .padding()
@@ -54,7 +61,7 @@ struct ChatView: View {
                 if model.chat.isEmpty { Text("Say Hi to Amika to start") }
                 ForEach(model.chat) { line in
                     VStack(alignment: .leading) {
-                        Text(line.fromAmika ? "Amika" : "You").font(.caption).foregroundStyle(line.fromAmika ? pink : .secondary)
+                        Text(line.fromAmika ? "Amika" : "You").font(.caption.weight(.semibold)).foregroundStyle(line.fromAmika ? pink : .primary)
                         Text(line.text)
                     }
                 }
@@ -72,7 +79,7 @@ struct PhoneDigestView: View {
         NavigationStack {
             List {
                 if let error = model.digestError {
-                    Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                    Label { Text(error) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red) }
                 }
                 if model.searchedDigest.isEmpty { Text(DigestText.allCaughtUp) }
                 ForEach(model.searchedDigest) { item in
@@ -82,10 +89,10 @@ struct PhoneDigestView: View {
                             HStack {
                                 Text(item.senderName).font(.headline)
                                 Spacer()
-                                Text(item.source.rawValue.capitalized).font(.caption).foregroundStyle(.secondary)
+                                Text(item.source.rawValue.capitalized).font(.caption)
                             }
                             Text(item.subject).font(.subheadline)
-                            Text(item.snippet).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                            Text(item.snippet).font(.footnote).lineLimit(2)
                             Label(pill.label, systemImage: pill.symbol).font(.caption)
                         }
                     }
@@ -137,7 +144,7 @@ struct CameraView: View {
                 Section {
                     if let look = model.lastLook {
                         Text(look.text)
-                        Text(look.at, style: .time).font(.caption).foregroundStyle(.secondary)
+                        Text(look.at, style: .time).font(.caption)
                     } else {
                         Text("Amika hasn't looked yet - Tap Look Now")
                     }
@@ -157,11 +164,12 @@ struct CameraView: View {
                     Toggle("Auto Look", isOn: $model.settings.autoLook)
                 }
                 Section("Log") {
-                    if model.cameraLog.isEmpty { Text("No photos taken").foregroundStyle(.secondary) }
+                    if model.cameraLog.isEmpty { Text("No photos taken") }
                     ForEach(model.cameraLog, id: \.self) { Text($0).font(.footnote) }
                 }
             }
             .onChange(of: model.settings) { model.pushSettings() }
+            .headerProminence(.increased)
             .navigationTitle("Eyes")
         }
     }
@@ -184,7 +192,9 @@ struct PhoneSettingsView: View {
                     }
                     LabeledContent("Bridge", value: model.bridgeStatus)
                     LabeledContent("OpenAmika", value: model.openAmikaStatus)
-                    if let warning = model.urlWarning { Text(warning).font(.footnote).foregroundStyle(.orange) }
+                    if let warning = model.urlWarning {
+                        Label { Text(warning).font(.footnote).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                    }
                 }
                 Section("Hourly") {
                     Toggle("Hourly Time Voice", isOn: $model.settings.hourlyTimeVoice)
@@ -215,6 +225,7 @@ struct PhoneSettingsView: View {
                 AlwaysListeningSettingsSection(model: model)
             }
             .onChange(of: model.settings) { model.pushSettings() }
+            .headerProminence(.increased)
             .navigationTitle("Settings")
         }
     }

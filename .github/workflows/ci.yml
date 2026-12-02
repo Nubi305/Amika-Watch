@@ -48,14 +48,14 @@ jobs:
           set -o pipefail
           mkdir -p build
           xcodebuild test -scheme AmikaPhone -destination "id=$IPHONE" -resultBundlePath build/ios.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error" | head -300
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -400
       - name: watchOS build + UI tests
         if: always()
         run: |
           set -o pipefail
           mkdir -p build
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error" | head -300
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -400
       - name: Export screenshots
         if: always()
         run: |
@@ -63,6 +63,14 @@ jobs:
             [ -d build/$r.xcresult ] && xcrun xcresulttool export attachments --path build/$r.xcresult --output-path build/screens-$r || true
           done
           ls -R build/screens-* 2>/dev/null | head -40 || true
+          # Artifacts live on a blob host this project's sessions cannot reach, so the screenshots go into the log:
+          # downscaled JPEGs, base64, between markers (decode with .github/scripts/screens_from_log.py).
+          for f in $(find build/screens-* -name "*.png" 2>/dev/null | head -40); do
+            sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
+            echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
+            base64 -i /tmp/shot.jpg | fold -w 1000
+            echo "SCREENSHOT-END"
+          done
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
