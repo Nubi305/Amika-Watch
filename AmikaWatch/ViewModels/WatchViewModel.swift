@@ -82,6 +82,7 @@ final class WatchViewModel {
             self?.iPhoneReachable = reachable
             self?.banner = reachable ? nil : "iPhone not connected"
             if reachable { IdeaStore.shared.resendWaiting() }  // Quick Ideas dictated while the iPhone was away
+            WatchResilience.shared.linkChanged()  // resilience: the spec's line for where the iPhone is (spec 17.5, 22.5)
         }
         connectivity.onActivationFailed = { [weak self] _ in self?.banner = "Watch not paired - Check iPhone" }
         player.onFinished = { [weak self] in self?.event(.audioFinished) }
@@ -101,6 +102,7 @@ final class WatchViewModel {
             Task { @MainActor in self?.tick() }
         }
         wireAlwaysListening()
+        WatchResilience.shared.attach(self)  // resilience: network, retry queue, crash marker (SPEC_STATUS 2.9)
         wireVoiceRoutes()  // voice at :00 (docs/VOICE.md)
     }
 
@@ -211,7 +213,10 @@ final class WatchViewModel {
         let chunk = TalkChunk(id: talkId, sessionId: sessionId, audioData: data, chunkIndex: index,
                               totalChunks: isFinal ? index + 1 : -1, isFinal: isFinal, timestamp: now, context: turnContext)
         connectivity.send(.talkRequest(chunk)) { [weak self] _ in
-            Task { @MainActor in self?.banner = "iPhone not reachable - Open iPhone app" }
+            Task { @MainActor in
+                self?.banner = "iPhone not reachable - Open iPhone app"
+                WatchResilience.shared.talkFailed()  // not replayed (no audio kept); says so when the iPhone is back
+            }
         }
     }
 
@@ -306,13 +311,54 @@ final class WatchViewModel {
     func lookNow(camera: CameraSide = .back) {
         if queueLookIfTalking(camera) { return }  // v1.5, spec 23.5: a Look waits for the Talk turn
         guard settings.manualLook else { look = .failed("Look is off in Settings"); return }
-        guard connectivity.isReachable || uiTestMode else { look = .failed("Need your phone nearby for Amika to see."); return }
         lookId = UUID().uuidString
         lookStartedAt = Date().timeIntervalSince1970
-        look = .asking
-        connectivity.send(.lookRequest(LookAsk(id: lookId, timestamp: now, source: .watchButton, camera: camera))) { [weak self] _ in
-            Task { @MainActor in self?.look = .failed("Need your phone nearby for Amika to see.") }
+        // Spec 17.6: a Look asked for while the iPhone is away is queued (for 2 minutes: AmikaCore RetryQueue) and
+        // sent when it comes back; one that fails mid-send is retried once (spec 22.5). lookRetried / lookGaveUp below.
+        if connectivity.sendOrQueue(.lookRequest(LookAsk(id: lookId, timestamp: now, source: .watchButton, camera: camera))) {
+            look = .asking
+        } else {
+            look = .failed(WatchLinkText.lookWaiting)  // one line: she looks when the iPhone is back (within 2 minutes)
         }
+    }
+
+    /// Resilience: the queued Look went out again now that the iPhone is back.
+    func lookRetried(id: String) {
+        guard id == lookId else { return }
+        lookStartedAt = Date().timeIntervalSince1970
+        look = .asking
+    }
+
+    /// Resilience: the Look failed on its one retry, or the iPhone stayed away too long.
+    func lookGaveUp(id: String, text: String) {
+        guard id == lookId, look != .idle else { return }
+        if case .sees = look { return }
+        look = .failed(text)
+    }
+
+    /// Resilience: the iPhone's refresh found the inbox unchanged (digest_current). The digest held here counts as
+    /// fresh again, so the next hourly line still names who waits; a Watch holding another digest (or none) asks
+    /// for it, once per id (AmikaCore DigestConfirmation and its 08:00 -> 09:00 test).
+    func digestConfirmed(digestId: String) {
+        switch DigestConfirmation.decide(confirmedId: digestId, heldId: digest?.digestId, askedFor: askedForDigestId) {
+        case .confirmed:
+            digestUpdatedAt = Date()
+            saveCache()
+            publishPet()
+            Task { await HourlyScheduler.shared.replan() }
+        case .ask:
+            askedForDigestId = digestId
+            connectivity.sendOrQueue(.digestRequest(id: UUID().uuidString, timestamp: now))
+        case .wait:
+            break
+        }
+    }
+
+    private var askedForDigestId: String?
+
+    /// Resilience: the one status line for the link. A nil clears the banner only if it still shows `old`.
+    func setLinkBanner(_ text: String?, replacing old: String?) {
+        if let text { banner = text } else if banner == old { banner = nil }
     }
 
     // MARK: - Digest (spec 4.1 screen 2, 4.4)
@@ -415,6 +461,7 @@ final class WatchViewModel {
             } else if banner?.hasPrefix("Bridge offline") == true || banner?.hasPrefix("Amika is sleeping") == true {
                 banner = nil
             }
+            WatchResilience.shared.linkChanged()  // resilience: the spec's words, with why the Bridge is out
         case .settings(let sync):
             settings = sync.settings
             UserDefaults.standard.set(message.dictionary(), forKey: Keys.settings)
@@ -682,6 +729,7 @@ extension WatchViewModel {
         switch talk.state {
         case .failed where !Self.isFailed(before):
             talkInput(.turnFailed)
+            if !WatchConnectivityManager.shared.isReachable { WatchResilience.shared.talkFailed() }  // resilience
         case .idle where TalkMachine.replyEnded(by: e, from: before):
             talkInput(.replyFinished)
         default:

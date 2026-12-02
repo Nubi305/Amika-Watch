@@ -62,6 +62,7 @@ struct HomeView: View {
                 } else {
                     ChatBubble(text: "Say Hi to Amika to start", fromAmika: true)
                 }
+                LinkBanners()  // resilience: Airplane Mode, No internet, PC asleep, public Wi-Fi, storage, Low Power
                 if let error = model.digestError {
                     // Spec 19.4 Home error: what failed, Retry, and how old the last digest is.
                     Banner(.error, title: error,
@@ -395,6 +396,7 @@ struct PhoneSettingsView: View {
                     if let warning = model.urlWarning {
                         Text(warning).font(.footnote).foregroundStyle(.primary)
                     }
+                    PublicWiFiNote()  // resilience: this Wi-Fi is not home (spec 20.1 threat 7)
                     NavigationLink { PairingView(model: model) } label: { Text("Pair Bridge").font(.body) }
                         .accessibilityIdentifier("pairBridgeButton")
                 }
@@ -463,6 +465,7 @@ struct PhoneSettingsView: View {
                 Section("Debug") {
                     NavigationLink("Lab") { PhoneLabView(lab: model.lab) }
                         .accessibilityIdentifier("labLink")
+                    WatchLinkRows()  // resilience: activation, paired, Watch app installed (spec 17.6)
                 }
                 AlwaysListeningSettingsSection(model: model)
             }

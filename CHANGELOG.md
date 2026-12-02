@@ -6,6 +6,19 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### When something is down (docs/RESILIENCE.md)
+- The iPhone says "Airplane Mode - Amika offline", "No internet" or "PC asleep - Wake PC to talk to Amika", stops
+  asking the Bridge while offline and backs off (5 to 60 minutes) while the Bridge is down.
+- On a Wi-Fi that is not your home network, plain HTTP to the Bridge is held back with "You are on public WiFi - Use
+  Tailscale or VPN, not HTTP".
+- The Watch says "iPhone far", "iPhone off" or "Open iPhone app to reconnect", and "Bridge sleeping - last digest X ago".
+- A Look, reply or refresh that could not be sent waits (even if the app is closed) and is retried once; a Talk turn
+  is not kept: "iPhone is back - Tap Talk to say it again".
+- "Low Power - hourly digest only", "Storage full - Delete old chats", and WatchConnectivity's state in Settings > Debug.
+- After a crash: "Amika crashed last time - Send report?" sends the app and OS versions only.
+- The apps log through os.Logger instead of print. None of this is measured on a device, and its app code is
+  compiled and UI-tested only once a macOS CI run on it finishes.
+
 ### Privacy and settings
 - The Bridge refuses to start when the Look route would use an Ollama cloud model or a remote Ollama, like mail
   sorting already did (`VISION_MODEL`, `OLLAMA_BASE_URL`).

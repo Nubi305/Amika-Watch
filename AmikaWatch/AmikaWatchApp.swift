@@ -51,8 +51,11 @@ struct AmikaWatchApp: App {
                     .speechRouteAlert()
                     .task { model.startMoments() }  // heart & rituals (docs/MOMENTS.md)
                     .onOpenURL { MomentsWatch.shared.open($0) }  // amika://moment/bedtime (AmikaCore MomentLink)
+                    .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
             }
         }
+        // Resilience: the crash marker is set while the app is in front and cleared when it leaves (spec 21.1).
+        .onChange(of: scenePhase) { _, phase in WatchResilience.shared.sceneChanged(phase) }
         // Hourly: the wake at about :45 (spec 4.4 step 8: the next one is booked first thing, docs/HOURLY.md 1c).
         .backgroundTask(.appRefresh(HourlyScheduler.refreshIdentifier)) { _ in
             await HourlyScheduler.shared.backgroundRefresh()

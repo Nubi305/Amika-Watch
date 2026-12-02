@@ -154,10 +154,10 @@ final class HourlyScheduler: NSObject {
         let session = WCSession.default
         guard session.activationState == .activated else { return }
         if session.isReachable {
-            // On WCSession's queue: @Sendable, so it carries the typed report, not the dictionary (docs/ISOLATION.md).
-            session.sendMessage(report, replyHandler: nil) { @Sendable _ in
+            // The handler runs on WatchConnectivity's queue, so it is built outside the main actor (AmikaLog.sendFailed).
+            session.sendMessage(report, replyHandler: nil, errorHandler: AmikaLog.sendFailed("watch_state (queued instead)") { _ in
                 WCSession.default.transferUserInfo(state.dictionary())
-            }
+            })
         } else {
             session.transferUserInfo(report)
         }
