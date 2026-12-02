@@ -27,9 +27,11 @@ struct ComplicationTimelineTests {
 
     @Test func nowPlusTwentyFourHourlyEntriesForAllFourFamilies() {
         let timeline = ComplicationTimeline.build(now: now, digest: digest, calendar: cal, clock: .twelve)
-        #expect(timeline.entries.count == 25)
+        #expect(timeline.entries.count == 26, "now, 24 tops of the hour, and the moment the digest goes stale")
         #expect(timeline.entries[0].date == now && timeline.entries[0].hourLabel == "2pm")
-        let hourly = Array(timeline.entries.dropFirst())
+        #expect(timeline.entries.map(\.date) == timeline.entries.map(\.date).sorted())
+        let hourly = timeline.entries.dropFirst().filter { cal.component(.minute, from: $0.date) == 0 }
+        #expect(timeline.entries.dropFirst().filter { cal.component(.minute, from: $0.date) != 0 }.map(\.date) == [at(2026, 12, 1, 15, 45)])
         #expect(hourly.map(\.date) == HourlySchedule.hoursAhead(after: now, count: 24, calendar: cal))
         #expect(hourly.allSatisfy { cal.component(.minute, from: $0.date) == 0 })
         #expect(timeline.reloadAfter == at(2026, 12, 1, 15), "policy .after(next hour)")
@@ -67,16 +69,44 @@ struct ComplicationTimelineTests {
         let d = ComplicationDigest(digestId: "x", needsReplyCount: 4, names: ["Sarah Lee", "Sarah Lee", " ", "mike@example.org", "Ana Ruiz"],
                                    receivedAt: now)
         #expect(d.firstNames == ["Sarah", "mike"])
+        // Outlook/Exchange "Last, First" and dotted addresses (M3 review): first names, never "Chen," or "sarah.lee".
+        let outlook = ComplicationDigest(digestId: "y", needsReplyCount: 2, names: ["Chen, Mike", "sarah.lee@corp.com"], receivedAt: now)
+        #expect(outlook.firstNames == ["Mike", "sarah"])
+        #expect(ComplicationDigest(digestId: "w", needsReplyCount: 1, names: ["Chen,", "\"Ana\" Ruiz"], receivedAt: now).firstNames
+                == ["Chen", "Ana"])
         #expect(ComplicationDigest(digestId: "x", needsReplyCount: -3, names: [], receivedAt: now).needsReplyCount == 0)
     }
 
     @Test func entriesAfterAMissedCycleSayHowOld() {
         let entries = ComplicationTimeline.build(now: now, digest: digest, calendar: cal, clock: .twelve).entries
         #expect(entries[0].staleLabel == nil && entries[1].staleLabel == nil)  // 2:37pm, 3pm: 7 and 30 min old
-        #expect(entries[2].staleLabel == "1h ago")  // 4pm: 90 min old
-        #expect(entries[2].text(.rectangular) == "4pm - Amika: 2 need you - Sarah, Mike · 1h ago")
-        #expect(entries[2].text(.inline) == "Amika • 2 need reply · 1h ago")
-        #expect(entries[3].staleLabel == "2h ago")
+        #expect(entries[2].date == at(2026, 12, 1, 15, 45) && entries[2].staleLabel == "1h ago")  // 75 min old: on time
+        #expect(entries[2].text(.rectangular) == "3pm - Amika: 2 need you - Sarah, Mike · 1h ago")
+        #expect(entries[3].staleLabel == "1h ago")  // 4pm: 90 min old
+        #expect(entries[3].text(.rectangular) == "4pm - Amika: 2 need you - Sarah, Mike · 1h ago")
+        #expect(entries[3].text(.inline) == "Amika • 2 need reply · 1h ago")
+        #expect(entries[4].staleLabel == "2h ago")
+    }
+
+    /// Review probe: digest at 2:01pm, timeline at 2:05pm, then the Bridge goes down. Before the fix the 3pm entry
+    /// showed the digest as current until 4pm (118 minutes old). Now the age shows from 3:16pm.
+    @Test func theAgeShowsTheMinuteTheDigestGoesStale() {
+        let early = ComplicationDigest(digestId: "d2", needsReplyCount: 2, names: ["Sarah Lee"], receivedAt: at(2026, 12, 1, 14, 1))
+        let entries = ComplicationTimeline.build(now: at(2026, 12, 1, 14, 5), digest: early, calendar: cal, clock: .twelve).entries
+        func shown(at moment: Date) -> ComplicationEntry { entries.last { $0.date <= moment }! }
+        #expect(shown(at: at(2026, 12, 1, 15, 15)).staleLabel == nil)  // 74 min old
+        #expect(shown(at: at(2026, 12, 1, 15, 16)).staleLabel == "1h ago")
+        #expect(shown(at: at(2026, 12, 1, 15, 59)).text(.rectangular) == "3pm - Amika: 2 need you - Sarah · 1h ago")
+        // For every minute of the next day, an entry on screen never hides an age over 75 minutes.
+        for minute in stride(from: 0, to: 24 * 60, by: 1) {
+            let moment = at(2026, 12, 1, 14, 5).addingTimeInterval(TimeInterval(minute * 60))
+            let age = moment.timeIntervalSince(early.receivedAt)
+            #expect((shown(at: moment).staleLabel != nil) == (age >= ComplicationTimeline.staleAfter), "\(moment)")
+        }
+        // No extra entry when the digest is already stale, or there is none.
+        let old = ComplicationDigest(digestId: "d3", needsReplyCount: 1, names: [], receivedAt: at(2026, 12, 1, 9))
+        #expect(ComplicationTimeline.build(now: now, digest: old, calendar: cal, clock: .twelve).entries.count == 25)
+        #expect(ComplicationTimeline.build(now: now, digest: nil, calendar: cal, clock: .twelve).entries.count == 25)
     }
 
     @Test func noDigestYetIsNeverAllCaughtUp() {
@@ -216,6 +246,7 @@ struct HourlyNotificationPlanTests {
         #expect(first.actions.map(\.title) == ["Open Digest", "Snooze 1h", "Mute Hourly Today"])
         #expect(HourlyNotificationAction.allCases.filter(\.opensApp) == [.openDigest])
         #expect(notes[1].body == "It's 4pm. Tap for your digest.", "a 90-minute-old digest is not quoted as new")
+        #expect(notes[1].haptic == .notification, "an old digest's count does not buzz as a new NEEDS REPLY (spec 19.2)")
     }
 
     @Test func atMostOnePerHourWithUniqueIds() {

@@ -304,11 +304,12 @@ public enum BridgeMoved {
     /// Consecutive failures to reach the saved address before suggesting a re-scan.
     public static let unreachableStreak = 3
 
-    /// The Settings prompt, or nil. Shown when a Bridge was found (Bonjour) at another address than the saved one,
-    /// or the saved one has failed `unreachableStreak` times in a row.
+    /// The Settings prompt, or nil. Shown when Bonjour found a Bridge but not at the saved address, or the saved one
+    /// has failed `unreachableStreak` times in a row. A PC that also advertises other addresses (Wi-Fi and Ethernet,
+    /// IPv4 and IPv6) or a second Bridge on the LAN is not a move while the saved address is still among those found.
     public static func prompt(saved: URL?, discovered: [URL], failuresInARow: Int) -> String? {
         guard let saved else { return nil }
-        let moved = discovered.contains { key($0) != key(saved) }
+        let moved = !discovered.isEmpty && !discovered.contains { key($0) == key(saved) }
         return moved || failuresInARow >= unreachableStreak ? text : nil
     }
 

@@ -34,12 +34,19 @@ public struct ComplicationDigest: Sendable, Equatable, Codable {
                   names: ComplicationText.names(from: push.items), receivedAt: receivedAt)
     }
 
-    /// "Sarah Lee" -> "Sarah"; "mike@example.org" -> "mike"; the same person once; at most two.
+    /// "Sarah Lee" -> "Sarah"; "Chen, Mike" (Outlook's "Last, First") -> "Mike"; "mike@example.org" -> "mike";
+    /// "sarah.lee@corp.com" -> "sarah"; the same person once; at most two.
     static func firstNames(_ names: [String]) -> [String] {
         var out: [String] = []
         for name in names {
-            guard let word = name.split(whereSeparator: \.isWhitespace).first else { continue }
-            let first = word.split(separator: "@").first.map(String.init) ?? String(word)
+            let given = name.split(separator: ",", maxSplits: 1).dropFirst().first.map(String.init) ?? name
+            guard let word = given.split(whereSeparator: \.isWhitespace).first ?? name.split(whereSeparator: \.isWhitespace).first
+            else { continue }
+            var first = String(word)
+            if let at = first.firstIndex(of: "@") {
+                first = String(first[..<at]).split(whereSeparator: { ".-_+".contains($0) }).first.map(String.init) ?? ""
+            }
+            first = first.trimmingCharacters(in: CharacterSet(charactersIn: ",;\"'"))
             if !first.isEmpty, !out.contains(first) { out.append(first) }
             if out.count == 2 { break }
         }
@@ -95,7 +102,8 @@ public struct ComplicationEntry: Sendable, Equatable, Codable {
 }
 
 public struct ComplicationTimeline: Sendable, Equatable {
-    /// An entry for now, then one at each of the next 24 tops of the hour (spec 4.3, 17.7).
+    /// An entry for now, then one at each of the next 24 tops of the hour (spec 4.3, 17.7), plus one at the moment
+    /// the digest goes stale when that falls between them.
     public var entries: [ComplicationEntry]
     /// For WidgetKit's `.after(reloadAfter)` policy (spec 17.7: not `.never`, not `.atEnd`): the next top of the hour.
     public var reloadAfter: Date
@@ -109,8 +117,13 @@ public struct ComplicationTimeline: Sendable, Equatable {
     /// depends on what WidgetKit shows before a timeline's first entry (not checked on a device).
     public static func build(now: Date, digest: ComplicationDigest?, calendar: Calendar, clock: HourClock) -> ComplicationTimeline {
         let hours = HourlySchedule.hoursAhead(after: now, count: hoursAhead, calendar: calendar)
-        var entries = [entry(at: now, digest: digest, calendar: calendar, clock: clock)]
-        entries += hours.map { entry(at: $0, digest: digest, calendar: calendar, clock: clock) }
+        var dates = [now] + hours
+        // The digest turns stale between two tops of the hour: an entry at that moment, so the age shows on time.
+        if let digest, let last = hours.last {
+            let staleAt = digest.receivedAt.addingTimeInterval(staleAfter)
+            if staleAt > now, staleAt < last, !dates.contains(staleAt) { dates.append(staleAt) }
+        }
+        let entries = dates.sorted().map { entry(at: $0, digest: digest, calendar: calendar, clock: clock) }
         return ComplicationTimeline(entries: entries, reloadAfter: hours.first ?? now.addingTimeInterval(3600))
     }
 

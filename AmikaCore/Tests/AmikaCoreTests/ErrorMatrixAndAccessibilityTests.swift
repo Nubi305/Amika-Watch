@@ -27,13 +27,15 @@ struct ErrorMatrixTests {
         .replyTimeout: ("Amika is taking too long - Try again", nil, nil),
         .watchBackgroundedMidTalk: (nil, nil, nil),
         .phoneAppKilled: ("Open iPhone app to reconnect", nil, nil),
+        .noAudioReceived: ("Couldn't hear you - Try again", nil, nil),  // spec 22.2 step 6
     ]
 
     @Test func everyRowOfBothTablesExists() {
-        #expect(AmikaFailure.allCases.count == 21 && spec.count == 21)
+        #expect(AmikaFailure.allCases.count == 22 && spec.count == 22)
         let rows = ErrorMatrix.rows
         #expect(rows.map(\.failure) == AmikaFailure.allCases)
         #expect(rows.filter { $0.section == "16.10" }.count == 15 && rows.filter { $0.section == "22.5" }.count == 6)
+        #expect(rows.filter { $0.section == "22.2" }.map(\.failure) == [.noAudioReceived])
         for row in rows {
             let expected = spec[row.failure]
             #expect(expected != nil, "\(row.failure) is not in the spec table")
@@ -100,6 +102,18 @@ struct ErrorMatrixTests {
         #expect(BridgeError.unreachable("x").userMessage == ErrorMatrix.row(.bridgeDown).phoneText)
         #expect(TalkFailure.micDenied.message.hasPrefix(ErrorMatrix.row(.micDenied).watchText!))
         #expect(TalkFailure.iPhoneNotReachable.message.hasPrefix(ErrorMatrix.row(.watchBluetoothDisconnected).watchText!))
+        // No audio at all (spec 22.2) and noisy audio (spec 16.10) are two rows with two texts, both checked.
+        #expect(ErrorMatrix.failure(for: .didNotHear) == .noAudioReceived)
+        #expect(TalkFailure.didNotHear.message == ErrorMatrix.row(.noAudioReceived).watchText)
+        #expect(TalkFailure.didNotHear.message != ErrorMatrix.row(.speechToTextFailed).watchText)
+    }
+
+    @Test func everyTalkFailureWithAMatrixRowShowsThatRowsText() {
+        let failures: [TalkFailure] = [.iPhoneNotReachable, .watchNotPaired, .micDenied, .didNotHear, .tooSlow, .bridge("x")]
+        for failure in failures {
+            guard let row = ErrorMatrix.failure(for: failure).map(ErrorMatrix.row), let watch = row.watchText else { continue }
+            #expect(failure.message.hasPrefix(watch), "\(failure): \(failure.message) vs \(watch)")
+        }
     }
 }
 
@@ -150,7 +164,8 @@ struct AccessibilityTextTests {
         let digest = ComplicationDigest(digestId: "d", needsReplyCount: 2, names: ["Sarah Lee", "Mike Chen"], receivedAt: now)
         let entries = ComplicationTimeline.build(now: now, digest: digest, calendar: newYork(), clock: .twelve).entries
         #expect(AccessibilityText.complication(entries[0]) == "Amika, 2 need reply: Sarah, Mike, 3pm")
-        #expect(AccessibilityText.complication(entries[2]) == "Amika, 2 need reply: Sarah, Mike, 5pm, updated 2h ago")
+        let five = entries.first { $0.hourLabel == "5pm" }
+        #expect(five.map(AccessibilityText.complication) == "Amika, 2 need reply: Sarah, Mike, 5pm, updated 2h ago")
         let none = ComplicationTimeline.build(now: now, digest: nil, calendar: newYork(), clock: .twelve).entries[0]
         #expect(AccessibilityText.complication(none) == "Amika, no digest yet")
         let one = ComplicationDigest(digestId: "e", needsReplyCount: 1, names: ["Ana Ruiz"], receivedAt: now)

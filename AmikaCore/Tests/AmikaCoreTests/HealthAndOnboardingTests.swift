@@ -275,6 +275,11 @@ struct ConnectionAndDemoTests {
         #expect(BridgeMoved.prompt(saved: saved, discovered: [URL(string: "http://192.168.1.10:9000")!], failuresInARow: 0) != nil)
         #expect(BridgeMoved.prompt(saved: saved, discovered: [], failuresInARow: 2) == nil)
         #expect(BridgeMoved.prompt(saved: saved, discovered: [], failuresInARow: 3) == "Bridge moved? Re-scan")
+        // The same PC on Wi-Fi and Ethernet, over IPv4 and IPv6, or a second Bridge on the LAN: the saved one is there.
+        let alsoFound = [saved, URL(string: "http://[fe80::1]:8000")!, URL(string: "http://192.168.1.44:8000")!]
+        #expect(BridgeMoved.prompt(saved: saved, discovered: alsoFound, failuresInARow: 0) == nil)
+        #expect(BridgeMoved.prompt(saved: saved, discovered: alsoFound.reversed(), failuresInARow: 0) == nil)
+        #expect(BridgeMoved.prompt(saved: saved, discovered: alsoFound, failuresInARow: 3) == "Bridge moved? Re-scan")
     }
 
     @Test func demoModeWhenThereIsNothingRealToShow() {

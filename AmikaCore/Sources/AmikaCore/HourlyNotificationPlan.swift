@@ -85,10 +85,11 @@ public enum HourlyNotificationPlan {
             if let mute, mute.isSilenced(at: date, calendar: calendar) { return silent("snoozed or muted today") }
             if settings.quietHours.contains(date, calendar: calendar) { return silent("quiet hours") }
 
-            let needsReply = digest?.needsReplyCount ?? 0
+            let current = digest.map { date.timeIntervalSince($0.receivedAt) < ComplicationTimeline.staleAfter } ?? false
+            // An old digest's count is not news: the alert haptic is for a current NEEDS REPLY (spec 19.2).
+            let needsReply = current ? digest?.needsReplyCount ?? 0 : 0
             let action = HourlyPolicy.decide(at: date, calendar: calendar, settings: settings, mute: mute,
                                              conditions: DeviceConditions(), needsReply: needsReply)
-            let current = digest.map { date.timeIntervalSince($0.receivedAt) < ComplicationTimeline.staleAfter } ?? false
             let summary = settings.hourlyDigest && current ? digest.flatMap { $0.summary.isEmpty ? nil : $0.summary } : nil
             var body = TimeText.hourlyAnnouncement(at: date, calendar: calendar, clock: clock,
                                                    includeTime: settings.hourlyTimeVoice, digestSummary: summary)

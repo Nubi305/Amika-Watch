@@ -188,7 +188,7 @@ struct BridgeOpsClientTests {
 }
 
 @Suite("Clock drift (spec 18.7)")
-struct ClockDriftTests {
+struct ClockDriftWarningTests {
     let now = ISO8601.parse("2026-12-01T15:00:00-05:00")!
 
     @Test func warnsBeyondFiveMinutesEitherWay() {

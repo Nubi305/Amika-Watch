@@ -11,6 +11,8 @@ public enum AmikaFailure: String, Sendable, Codable, CaseIterable {
     case watchStorageFull, pcAsleep
     // Spec 22.5
     case wcSessionNotActivated, iPhoneNotReachable, messageTooLarge, replyTimeout, watchBackgroundedMidTalk, phoneAppKilled
+    // Spec 22.2 step 6: no audio reached the iPhone at all (not the same as speech to text failing on noisy audio).
+    case noAudioReceived
 }
 
 public enum FailureRetry: Sendable, Equatable {
@@ -46,7 +48,7 @@ public enum FailureRetry: Sendable, Equatable {
 
 public struct ErrorRow: Sendable, Equatable {
     public var failure: AmikaFailure
-    /// "16.10" or "22.5".
+    /// "16.10", "22.5" or "22.2".
     public var section: String
     /// What the Watch shows; nil when it shows no error (Health denied: the feature is simply off).
     public var watchText: String?
@@ -143,6 +145,9 @@ public enum ErrorMatrix {
         case .phoneAppKilled:
             r(failure, "22.5", watch: "Open iPhone app to reconnect", phone: nil,
               recovery: "Auto-reconnect when the iPhone app relaunches", retry: .whenReconnected)
+        case .noAudioReceived:
+            r(failure, "22.2", watch: "Couldn't hear you - Try again", phone: nil, phoneDoes: "Send talk_timeout to the Watch",
+              recovery: "Haptic error; tap Talk again", retry: .userTaps)
         }
     }
 
@@ -165,7 +170,7 @@ public enum ErrorMatrix {
         case .iPhoneNotReachable: .watchBluetoothDisconnected
         case .watchNotPaired: .wcSessionNotActivated
         case .micDenied: .micDenied
-        case .didNotHear: .speechToTextFailed
+        case .didNotHear: .noAudioReceived
         case .tooSlow: .replyTimeout
         case .bridge: nil
         }

@@ -276,16 +276,3 @@ public struct DebugInfo: Codable, Sendable, Equatable {
         return age > 7 ? "Last Bridge backup is \(Int(age)) days old - run backup on the PC" : nil
     }
 }
-
-/// Spec 18.7: the PC's clock may drift. Warn (never correct) when the Bridge's time is more than 5 minutes off.
-public enum ClockDrift {
-    public static let limit: TimeInterval = 5 * 60
-
-    /// "PC clock is off by 12 min - Fix PC clock for correct hourly", or nil within the limit or for an unreadable time.
-    public static func warning(serverTime: String, now: Date) -> String? {
-        guard let server = ISO8601.parse(serverTime) else { return nil }
-        let off = abs(server.timeIntervalSince(now))
-        guard off > limit else { return nil }
-        return "PC clock is off by \(Int((off / 60).rounded())) min - Fix PC clock for correct hourly"
-    }
-}

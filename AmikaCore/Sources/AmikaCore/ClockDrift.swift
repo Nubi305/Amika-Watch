@@ -27,6 +27,12 @@ public struct ClockDrift: Sendable, Equatable {
         return ClockDrift(offset: server.timeIntervalSince(midpoint), measuredAt: receivedAt)
     }
 
+    /// One reading taken at `now` (no round trip known): the Phone Settings warning, or nil within 5 minutes or for an
+    /// unreadable time.
+    public static func warning(serverTime: String, now: Date) -> String? {
+        measure(serverTime: serverTime, sentAt: now, receivedAt: now)?.warning
+    }
+
     /// From any Bridge response's `X-Server-Time` header.
     public static func measure(response: HTTPResponse, sentAt: Date, receivedAt: Date) -> ClockDrift? {
         response.header(header).flatMap { measure(serverTime: $0, sentAt: sentAt, receivedAt: receivedAt) }
