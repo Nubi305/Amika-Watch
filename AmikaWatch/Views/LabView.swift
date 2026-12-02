@@ -1,0 +1,474 @@
+// NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Judged by the macOS CI.
+import Foundation
+import Observation
+import SwiftUI
+import WatchKit
+import AmikaCore
+
+/// What the Watch Lab needs from the rest of the app. WatchViewModel fills it in (configureLab); UI tests keep the no-ops.
+struct WatchLabPorts {
+    /// sendMessage now; false when the iPhone is not reachable.
+    var send: @MainActor (LabWire) -> Bool = { _ in false }
+    /// transferUserInfo: queued, arrives even if the iPhone app is closed.
+    var transfer: @MainActor (LabWire) -> Void = { _ in }
+    var playPCM: @MainActor (Data) -> Void = { _ in }
+    var speak: @MainActor (String) -> Void = { _ in }
+    var haptic: @MainActor (HapticKind) -> Void = { _ in }
+    var record: @MainActor (TimeInterval) async -> Data = { _ in Data() }
+    var look: @MainActor () -> Void = {}
+    var battery: @MainActor () -> (level: Double, charging: Bool)? = { nil }
+}
+
+/// The Watch side of Amika Lab (docs/LAB.md). Every number comes from a real run; until then "not measured".
+@MainActor
+@Observable
+final class WatchLab {
+    var ports = WatchLabPorts()
+    /// Set by the Always Listening piece when its detector is in the build. Without it the 20-try test is not offered.
+    var wakeDetectorAvailable = false
+
+    private(set) var results: [LabCheck: LabResult] = [:]
+    private(set) var status = ""
+
+    // speaker
+    private(set) var speakerWaiting = false
+    // mic
+    private(set) var micBusy = false
+    // haptics
+    private(set) var hapticIndex: Int?
+    private var hapticsFelt = 0
+    // round trip
+    private(set) var pingProgress: Int?
+    private(set) var pings: [LabPingSample] = []
+    private var pongs: [Int: LabPingSample] = [:]
+    private var pingRun = UUID().uuidString
+    // talk
+    private(set) var talkArmed = false
+    private var watchMarks: [String: LabTalkWatchMarks] = [:]
+    private var phoneMarks: [String: LabTalkPhoneMarks] = [:]
+    private(set) var talkTurns = 0
+    // look
+    private(set) var lookTries = 0
+    private var lookStartedAt: TimeInterval?
+    private var lookTimes: [Double] = []
+    private var lookLost = 0
+    // battery
+    private(set) var battery: BatteryRun?
+    private(set) var finishedRuns: [BatteryRun] = []
+    // wake word
+    private(set) var wake = WakeWordTally()
+
+    private var ticker: Timer?
+    private let defaults = UserDefaults.standard
+
+    init() {
+        load()
+        ticker = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.tick() }
+        }
+    }
+
+    func result(_ check: LabCheck) -> LabResult { results[check] ?? .notMeasured(check) }
+
+    private var now: TimeInterval { Date().timeIntervalSince1970 }
+
+    private func record(_ result: LabResult) {
+        results[result.check] = result
+        save()
+        // The iPhone builds the report; queued so it arrives even if its app is closed now.
+        if result.status != .notMeasured, let json = try? JSONEncoder().encode(result) {
+            ports.transfer(.result(id: UUID().uuidString, json: json))
+        }
+    }
+
+    // MARK: - speaker
+
+    func startSpeaker() {
+        speakerWaiting = true
+        ports.playPCM(LabAudioLevel.tone())
+        ports.speak("This is Amika's speaker test. If you can hear me on your wrist, tap I heard it.")
+    }
+
+    func speakerAnswer(heard: Bool) {
+        speakerWaiting = false
+        let previous = result(.speaker)
+        let passed = (previous.value.map(Int.init) ?? 0) + (heard ? 1 : 0)
+        record(.manual(.speaker, passed: passed, tries: previous.samples + 1, at: now))
+    }
+
+    // MARK: - mic loopback
+
+    func startMic() async {
+        guard !micBusy else { return }
+        micBusy = true
+        status = "Recording 3 s - say \"Hello Amika\""
+        let pcm = await ports.record(3)
+        let result = LabAudioLevel.result(pcm, at: now)
+        record(result)
+        status = result.status == .notMeasured ? "No audio recorded - is the mic allowed?" : "Playing it back"
+        if !pcm.isEmpty { ports.playPCM(pcm) }
+        micBusy = false
+    }
+
+    // MARK: - haptics (spec 19.2)
+
+    var currentHaptic: String? { hapticIndex.map { LabHaptics.patterns[$0].name } }
+
+    func startHaptics() {
+        hapticsFelt = 0
+        hapticIndex = 0
+        ports.haptic(LabHaptics.patterns[0].kind)
+    }
+
+    func replayHaptic() {
+        if let i = hapticIndex { ports.haptic(LabHaptics.patterns[i].kind) }
+    }
+
+    func hapticAnswer(felt: Bool) {
+        guard let i = hapticIndex else { return }
+        if felt { hapticsFelt += 1 }
+        let next = i + 1
+        if next < LabHaptics.patterns.count {
+            hapticIndex = next
+            ports.haptic(LabHaptics.patterns[next].kind)
+        } else {
+            hapticIndex = nil
+            record(.manual(.haptics, passed: hapticsFelt, tries: LabHaptics.patterns.count, at: now))
+        }
+    }
+
+    // MARK: - WatchConnectivity round trip
+
+    func runPings(count: Int = LabRoundTrip.pingCount) async {
+        guard pingProgress == nil else { return }
+        pingRun = UUID().uuidString
+        pongs = [:]
+        var collected: [LabPingSample] = []
+        for seq in 0..<count {
+            pingProgress = seq
+            let sentAt = now
+            guard ports.send(.ping(id: pingRun, seq: seq, sentAt: sentAt)) else {
+                try? await Task.sleep(for: .milliseconds(50))
+                continue
+            }
+            let deadline = sentAt + LabRoundTrip.timeout
+            while pongs[seq] == nil && now < deadline {
+                try? await Task.sleep(for: .milliseconds(5))
+            }
+            if let sample = pongs[seq] { collected.append(sample) }
+        }
+        pingProgress = nil
+        pings = collected
+        saveClock(collected)
+        if count == LabRoundTrip.pingCount { record(LabRoundTrip.result(collected, sent: count, at: now)) }
+        status = collected.isEmpty ? "No pongs - is the iPhone app open?" : ""
+    }
+
+    // MARK: - Talk timing
+
+    func armTalk(_ on: Bool) async {
+        talkArmed = on
+        _ = ports.send(.armTalk(id: UUID().uuidString, on: on))
+        // A clock offset is needed for the legs that cross devices; take one if there is none yet.
+        if on && clockOffset == nil { await runPings(count: 10) }
+    }
+
+    /// Hooks from WatchViewModel (Talk). Only the first call per turn counts.
+    func talkRecordEnded(_ id: String) {
+        guard talkArmed, !id.isEmpty else { return }
+        var m = watchMarks[id] ?? LabTalkWatchMarks(talkId: id)
+        if m.recordEnd == nil { m.recordEnd = now }
+        watchMarks[id] = m
+    }
+
+    func talkAudioArrived(_ id: String) {
+        guard talkArmed, var m = watchMarks[id], m.firstAudio == nil else { return }
+        m.firstAudio = now
+        watchMarks[id] = m
+    }
+
+    func talkPlaybackStarted(_ id: String) {
+        guard talkArmed, var m = watchMarks[id], m.playbackStart == nil else { return }
+        m.playbackStart = now
+        watchMarks[id] = m
+        updateTalk()
+    }
+
+    private func updateTalk() {
+        let offset = clockOffset
+        let turns = watchMarks.values.filter { $0.playbackStart != nil }
+            .map { LabTalkTurn(watch: $0, phone: phoneMarks[$0.talkId], offset: offset) }
+        talkTurns = turns.count
+        guard !turns.isEmpty else { return }
+        for result in LabTalkTurn.results(turns, at: now) where result.status != .notMeasured { record(result) }
+    }
+
+    // MARK: - Look
+
+    func startLook() {
+        guard lookStartedAt == nil else { return }
+        lookTries += 1
+        lookStartedAt = now
+        ports.look()
+    }
+
+    /// Hook from WatchViewModel when her Look answer (or its failure) arrives.
+    func lookAnswered(ok: Bool) {
+        guard let started = lookStartedAt else { return }
+        lookStartedAt = nil
+        if ok { lookTimes.append((now - started) * 1_000) } else { lookLost += 1 }
+        record(.timings(.lookEndToEnd, lookTimes, lost: lookLost, at: now))
+    }
+
+    // MARK: - battery
+
+    func startBattery(kind: BatteryRunKind, label: String, hours: Double) {
+        battery = BatteryRun(device: .watch, kind: kind, label: label.isEmpty ? kind.title : label, hours: hours, startedAt: now)
+        sampleBattery()
+        save()
+    }
+
+    func addManualSample(percent: Int) {
+        guard var run = battery else { return }
+        run.add(BatterySample(at: now, level: Double(percent) / 100, source: .manual))
+        battery = run
+        save()
+        publishBattery(run)
+    }
+
+    func stopBattery() {
+        guard let run = battery else { return }
+        battery = nil
+        finishedRuns.append(run)
+        finishedRuns = Array(finishedRuns.suffix(10))
+        publishBattery(run)
+        save()
+    }
+
+    private func sampleBattery() {
+        guard var run = battery else { return }
+        if run.isFinished(now: now) { stopBattery(); return }
+        guard run.sampleDue(now: now), let reading = ports.battery() else { return }
+        run.add(BatterySample(at: now, level: reading.level, charging: reading.charging))
+        battery = run
+        save()
+        publishBattery(run)
+    }
+
+    private func publishBattery(_ run: BatteryRun) {
+        let t = now
+        record(run.result(at: t))
+        if let baseline = (finishedRuns + [run]).last(where: { $0.kind == .baseline && $0.id != run.id }), run.kind != .baseline {
+            record(BatteryRun.extraOver4h(run: run, baseline: baseline, at: t))
+        }
+        let eight = run.eightHourResult(at: t)
+        if eight.status != .notMeasured { record(eight) }
+    }
+
+    // MARK: - wake word (counts only; the detector is Always Listening's)
+
+    func startWakeTry() { _ = wake.startTry(now: now) }
+
+    /// Called by the wake-word detector when it fires.
+    func wakeDetected() {
+        wake.wake(now: now)
+        publishWake()
+    }
+
+    func markFalseWake() {
+        wake.markFalseWake()
+        publishWake()
+    }
+
+    private func publishWake() {
+        for r in wake.results(at: now) where r.status != .notMeasured { record(r) }
+        save()
+    }
+
+    // MARK: - incoming
+
+    func handle(_ wire: LabWire) {
+        switch wire {
+        case .pong(let id, let seq, let sentAt, let phoneAt) where id == pingRun:
+            pongs[seq] = LabPingSample(sentAt: sentAt, phoneAt: phoneAt, receivedAt: now)
+        case .talkMarks(let marks):
+            guard talkArmed else { return }
+            phoneMarks[marks.talkId] = marks
+            updateTalk()
+        default:
+            break
+        }
+    }
+
+    private func tick() {
+        if let started = lookStartedAt, now - started > 15 { lookAnswered(ok: false) }
+        let before = wake
+        wake.tick(now: now)
+        if wake != before { publishWake() }
+        sampleBattery()
+    }
+
+    // MARK: - persistence (results and battery runs survive the app being closed)
+
+    private var clockOffset: TimeInterval? {
+        defaults.object(forKey: Keys.offset) as? Double
+    }
+
+    private func saveClock(_ samples: [LabPingSample]) {
+        if let clock = LabClock.phoneMinusWatch(samples) { defaults.set(clock.offset, forKey: Keys.offset) }
+    }
+
+    private enum Keys {
+        static let results = "amika.lab.results"
+        static let battery = "amika.lab.battery"
+        static let runs = "amika.lab.runs"
+        static let wake = "amika.lab.wake"
+        static let offset = "amika.lab.offset"
+    }
+
+    private func save() {
+        let encoder = JSONEncoder()
+        defaults.set(try? encoder.encode(Array(results.values)), forKey: Keys.results)
+        defaults.set(try? encoder.encode(battery), forKey: Keys.battery)
+        defaults.set(try? encoder.encode(finishedRuns), forKey: Keys.runs)
+        defaults.set(try? encoder.encode(wake), forKey: Keys.wake)
+    }
+
+    private func load() {
+        let decoder = JSONDecoder()
+        if let data = defaults.data(forKey: Keys.results), let list = try? decoder.decode([LabResult].self, from: data) {
+            results = Dictionary(list.map { ($0.check, $0) }, uniquingKeysWith: { a, b in a.measuredAt > b.measuredAt ? a : b })
+        }
+        if let data = defaults.data(forKey: Keys.battery) { battery = try? decoder.decode(BatteryRun.self, from: data) }
+        if let data = defaults.data(forKey: Keys.runs) { finishedRuns = (try? decoder.decode([BatteryRun].self, from: data)) ?? [] }
+        if let data = defaults.data(forKey: Keys.wake) { wake = (try? decoder.decode(WakeWordTally.self, from: data)) ?? WakeWordTally() }
+    }
+}
+
+// MARK: - screens
+
+/// Debug > Lab on the Watch: every check of the Lab, with its result or "not measured".
+struct WatchLabView: View {
+    @Bindable var lab: WatchLab
+
+    var body: some View {
+        List {
+            ForEach(LabCheck.allCases, id: \.self) { check in
+                if check.device == .watch {
+                    NavigationLink { WatchLabCheckView(lab: lab, check: check) } label: { WatchLabRow(result: lab.result(check)) }
+                        .accessibilityIdentifier("lab.\(check.rawValue)")
+                } else {
+                    WatchLabRow(result: lab.result(check), note: "Runs on iPhone")
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("lab.\(check.rawValue)")
+                }
+            }
+        }
+        .navigationTitle("Lab")
+    }
+}
+
+struct WatchLabRow: View {
+    let result: LabResult
+    var note: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(result.check.title).font(.footnote.weight(.semibold))
+            Text(note ?? result.summary).font(.caption2)
+            if result.status != .notMeasured {
+                Text(result.status.label).font(.caption2).foregroundStyle(result.status == .fail ? Color.red : Color.green)
+            }
+        }
+    }
+}
+
+/// One check: its instruction, its controls, its result.
+struct WatchLabCheckView: View {
+    @Bindable var lab: WatchLab
+    let check: LabCheck
+    @State private var label = ""
+    @State private var hours = 4.0
+    @State private var kind: BatteryRunKind = .amikaIdle
+    @State private var manualPercent = 80
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(check.instruction).font(.footnote)
+                controls
+                if !lab.status.isEmpty { Text(lab.status).font(.caption2).foregroundStyle(.yellow) }
+                WatchLabRow(result: lab.result(check))
+                if let budget = check.budget {
+                    Text("Budget: \(budget.what) (spec \(budget.source))").font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            .padding(4)
+        }
+        .navigationTitle(check.title)
+    }
+
+    @ViewBuilder private var controls: some View {
+        switch check {
+        case .speaker:
+            if lab.speakerWaiting {
+                Button("I heard it") { lab.speakerAnswer(heard: true) }
+                Button("I didn't") { lab.speakerAnswer(heard: false) }
+            } else {
+                Button("Play test") { lab.startSpeaker() }
+            }
+        case .micLevel:
+            Button(lab.micBusy ? "Recording..." : "Start") { Task { await lab.startMic() } }.disabled(lab.micBusy)
+        case .haptics:
+            if let name = lab.currentHaptic {
+                Text(name).font(.footnote.weight(.semibold))
+                Button("Felt it") { lab.hapticAnswer(felt: true) }
+                Button("Not felt") { lab.hapticAnswer(felt: false) }
+                Button("Play again") { lab.replayHaptic() }
+            } else {
+                Button("Start") { lab.startHaptics() }
+            }
+        case .wcRoundTrip:
+            if let p = lab.pingProgress {
+                ProgressView(value: Double(p), total: Double(LabRoundTrip.pingCount))
+            } else {
+                Button("Send 100 pings") { Task { await lab.runPings() } }
+            }
+        case .talkWatchToPhone, .talkPhoneWait, .talkBridge, .talkPhoneToWatch, .talkPlaybackStart, .talkTotal:
+            Toggle("Talk timing", isOn: Binding(get: { lab.talkArmed }, set: { on in Task { await lab.armTalk(on) } }))
+            Text("\(lab.talkTurns) turns timed").font(.caption2)
+        case .lookEndToEnd:
+            Button("Look (\(lab.lookTries) done)") { lab.startLook() }
+        case .batteryWatch, .batteryWatchExtra4h, .batteryWatch8h:
+            batteryControls
+        case .wakeWordTest:
+            if lab.wakeDetectorAvailable {
+                Text("Try \(lab.wake.trial) of \(WakeWordTally.tries) · \(lab.wake.hits) heard").font(.caption2)
+                Button(lab.wake.windowOpenedAt == nil ? "Next try" : "Say it now...") { lab.startWakeTry() }
+                    .disabled(lab.wake.windowOpenedAt != nil || lab.wake.testFinished)
+            } else {
+                Text("No wake-word detector in this build: not measured.").font(.caption2)
+            }
+        case .wakeFalse:
+            Button("She woke by mistake") { lab.markFalseWake() }
+        default:
+            Text("Runs on iPhone").font(.caption2)
+        }
+    }
+
+    @ViewBuilder private var batteryControls: some View {
+        if let run = lab.battery {
+            Text("\(run.label): \(run.samples.count) samples").font(.caption2)
+            Stepper("From Settings: \(manualPercent)%", value: $manualPercent, in: 1...100)
+            Button("Add reading") { lab.addManualSample(percent: manualPercent) }
+            Button("Stop run", role: .destructive) { lab.stopBattery() }
+        } else {
+            Picker("Kind", selection: $kind) {
+                ForEach(BatteryRunKind.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            TextField("Label", text: $label)
+            Stepper("\(Int(hours)) h", value: $hours, in: 1...12)
+            Button("Start run") { lab.startBattery(kind: kind, label: label, hours: hours) }
+        }
+    }
+}

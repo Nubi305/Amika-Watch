@@ -220,6 +220,10 @@ struct PhoneSettingsView: View {
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
                 }
+                Section("Debug") {
+                    NavigationLink("Lab") { PhoneLabView(lab: model.lab) }
+                        .accessibilityIdentifier("labLink")
+                }
             }
             .onChange(of: model.settings) { model.pushSettings() }
             .navigationTitle("Settings")

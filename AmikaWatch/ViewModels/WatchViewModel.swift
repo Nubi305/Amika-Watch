@@ -2,6 +2,7 @@
 import AVFoundation
 import Foundation
 import Observation
+import WatchKit
 import AmikaCore
 
 enum LookPhase: Equatable {
@@ -38,6 +39,8 @@ final class WatchViewModel {
     private(set) var settings = AmikaSettings()
     private(set) var iPhoneReachable = false
     private(set) var banner: String?
+    // Amika Lab (docs/LAB.md)
+    let lab = WatchLab()
 
     private let connectivity: WatchConnectivityManager
     private let recorder = MicRecorder()
@@ -70,6 +73,7 @@ final class WatchViewModel {
         recorder.onChunk = { [weak self] chunk in Task { @MainActor in self?.sendChunk(chunk, isFinal: false) } }
         recorder.onSilence = { [weak self] in Task { @MainActor in self?.stopListening() } }
         if uiTestMode { iPhoneReachable = true }
+        configureLab()
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
@@ -131,6 +135,7 @@ final class WatchViewModel {
         let rest = recorder.stop()
         let hadAudio = chunkIndex > 0 || !rest.isEmpty
         sendChunk(rest, isFinal: true)
+        lab.talkRecordEnded(talkId)
         event(.recordingEnded(hadAudio: hadAudio))
     }
 
@@ -162,12 +167,14 @@ final class WatchViewModel {
     private func stopRecorderAfterCap() {
         let rest = recorder.stop()
         sendChunk(rest, isFinal: true)
+        lab.talkRecordEnded(talkId)
     }
 
     private func tick() {
         event(.tick)
         if case .asking = look, Date().timeIntervalSince1970 - lookStartedAt > 10 {
             look = .failed("Phone didn't respond - is it locked?")  // spec 16.5
+            lab.lookAnswered(ok: false)
             Haptics.play(.failure, enabled: settings.haptics)
         }
     }
@@ -210,11 +217,15 @@ final class WatchViewModel {
         case .talkReply(let r) where r.id == talkId:
             if !r.textChunk.isEmpty { replyText += r.textChunk }
             replyFallback = replyFallback || r.fallback
+            lab.talkAudioArrived(talkId)
             if let chunk = r.audioChunk {
                 replyHasAudio = true
                 playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal)
                 let ready = playback.takePlayable()
-                if !ready.isEmpty { player.enqueue(ready, isLast: playback.isFinished) }
+                if !ready.isEmpty {
+                    player.enqueue(ready, isLast: playback.isFinished)
+                    lab.talkPlaybackStarted(talkId)
+                }
                 if let gap = playback.gap { connectivity.send(.chunkMissing(id: talkId, missingIndex: gap, timestamp: now)) { _ in } }
             }
             if r.textIsFinal {
@@ -222,7 +233,10 @@ final class WatchViewModel {
                 UserDefaults.standard.set(replyText, forKey: Keys.lastText)
                 transcript.append(replyText)
                 event(.reply(text: replyText, hasAudio: replyHasAudio, fallback: replyFallback))
-                if !replyHasAudio && settings.voice { player.speak(replyText, speed: settings.voiceSpeed) }
+                if !replyHasAudio && settings.voice {
+                    player.speak(replyText, speed: settings.voiceSpeed)
+                    lab.talkPlaybackStarted(talkId)
+                }
                 if !settings.voice { event(.audioFinished) }
             }
         case .chunkMissing(let id, let index, _) where id == talkId:
@@ -235,6 +249,7 @@ final class WatchViewModel {
             event(.timeoutFromPhone)
             Haptics.play(.failure, enabled: settings.haptics)
         case .lookReply(let r) where r.id == lookId:
+            lab.lookAnswered(ok: r.error.isEmpty)
             if r.error.isEmpty {
                 look = .sees(r.description, Date())
                 Haptics.play(.success, enabled: settings.haptics)
@@ -287,4 +302,60 @@ final class WatchViewModel {
     }
 
     private var now: TimeInterval { Date().timeIntervalSince1970 }
+
+    // MARK: - Amika Lab (docs/LAB.md): wires the Lab to the real audio, haptics, link and battery
+
+    private func configureLab() {
+        connectivity.onLab = { [weak self] in self?.lab.handle($0) }
+        guard !uiTestMode else { return }  // UI tests keep the Lab's no-op ports: no mic, no iPhone
+        WKInterfaceDevice.current().isBatteryMonitoringEnabled = true
+        var ports = WatchLabPorts()
+        ports.send = { [weak self] wire in self?.connectivity.sendLab(wire) ?? false }
+        ports.transfer = { [weak self] wire in self?.connectivity.transferLab(wire) }
+        ports.playPCM = { [weak self] pcm in
+            guard let self else { return }
+            try? VoicePlayer.activateSession()
+            player.reset()
+            player.enqueue([pcm], isLast: true)
+        }
+        ports.speak = { [weak self] text in self?.player.speak(text, speed: .normal) }
+        ports.haptic = { kind in Haptics.play(kind, enabled: true) }
+        ports.record = { [weak self] seconds in await self?.labRecord(seconds: seconds) ?? Data() }
+        ports.look = { [weak self] in self?.lookNow() }
+        ports.battery = {
+            let device = WKInterfaceDevice.current()
+            guard device.batteryLevel >= 0 else { return nil }
+            return (Double(device.batteryLevel), device.batteryState == .charging || device.batteryState == .full)
+        }
+        lab.ports = ports
+    }
+
+    /// Records `seconds` of mic for the loopback check, outside any Talk turn. Nothing is sent or kept.
+    private func labRecord(seconds: TimeInterval) async -> Data {
+        guard case .idle = talk.state else { return Data() }
+        guard await AVAudioApplication.requestRecordPermission() else { return Data() }
+        let box = LabAudioBox()
+        let talkChunk = recorder.onChunk
+        recorder.onChunk = { chunk in box.append(chunk) }
+        defer { recorder.onChunk = talkChunk }
+        do {
+            try VoicePlayer.activateSession()
+            try recorder.start()
+        } catch {
+            return Data()
+        }
+        try? await Task.sleep(for: .seconds(seconds))
+        box.append(recorder.stop())
+        return box.data
+    }
+}
+
+/// Collects mic chunks from the audio thread for the Lab's loopback check.
+private final class LabAudioBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var collected = Data()
+
+    func append(_ chunk: Data) { lock.withLock { collected.append(chunk) } }
+
+    var data: Data { lock.withLock { collected } }
 }
