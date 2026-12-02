@@ -300,7 +300,9 @@ extension WatchViewModel {
     /// Connects the Always Listening engine to this model: settings, the iPhone link, and the Talk turn.
     func wireAlwaysListening() {
         let engine = AlwaysListeningEngine.shared
-        let uiTestListening = ProcessInfo.processInfo.arguments.contains("-AmikaUITestListening")
+        // UI tests run in one launch (relaunching the watch simulator app is flaky), so -AmikaUITest turns the synced
+        // switch on as well: no mic, no iPhone, Start just shows the listening state.
+        let uiTestListening = uiTestMode || ProcessInfo.processInfo.arguments.contains("-AmikaUITestListening")
         engine.settingsProvider = { [weak self] in
             var s = self?.settings ?? AmikaSettings()
             if uiTestListening { s.alwaysListening = true }
