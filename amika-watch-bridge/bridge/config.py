@@ -110,6 +110,9 @@ class Settings:
     bridge_name: str = ""
     pairing_ttl_s: int = 300
     tailscale_url: str | None = None
+    # Companion app (bridge/companion_app.py, D-51): extra host names the page at /app may be opened under, beyond
+    # localhost, IP addresses, this PC's .local name and TAILSCALE_URL (e.g. a router's DNS name for the PC).
+    app_hosts: tuple[str, ...] = ()
     # Watchdog (bridge/watchdog.py): exit when the event loop has not run for this many seconds, so start-bridge.bat,
     # launchd, systemd or the WinSW service starts a fresh Bridge. 0 = off (the default here, for tests);
     # load_settings defaults it to 60.
@@ -261,6 +264,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         bridge_name=(env.get("BRIDGE_NAME") or "").strip()[:64],
         pairing_ttl_s=pairing_ttl,
         tailscale_url=tailscale or None,
+        app_hosts=tuple(h.strip().lower() for h in (env.get("APP_ALLOWED_HOSTS") or "").split(",") if h.strip()),
         watchdog_stall_s=watchdog_stall,
         alert_channels=alert_channels,
         **bark,

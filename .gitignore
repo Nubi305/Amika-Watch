@@ -42,3 +42,7 @@ Config/Local.xcconfig
 
 # uv and WinSW downloaded by the installers (pinned, SHA-256 checked)
 .tools/
+
+# Companion web app (amika-watch-bridge/web): dependencies and test output; web/dist IS committed (the PC has no Node)
+amika-watch-bridge/web/node_modules/
+amika-watch-bridge/web/test-results/

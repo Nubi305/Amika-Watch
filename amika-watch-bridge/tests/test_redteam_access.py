@@ -24,7 +24,10 @@ NEXT_KEY = "next-key-" + "z" * 40
 
 def authed_routes(app) -> list[tuple[str, str]]:
     """Every (method, path) that is not one of the public routes, with path parameters filled in."""
-    public = {"/health", "/pair", "/pair.txt", "/pair/verify"}
+    public = {"/health", "/pair", "/pair.txt", "/pair/verify",
+              # The companion app's page and bundled files carry nothing private; its two hand-off routes answer only
+              # the page on this PC. tests/test_companion_app.py checks each (GET /app/session does need the key).
+              "/app", "/app/", "/app/{name:path}", "/app/local-key", "/app/pair-code"}
     out = []
     for route in app.routes:
         methods = getattr(route, "methods", None) or set()

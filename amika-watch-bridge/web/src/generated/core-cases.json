@@ -1,0 +1,3331 @@
+{
+  "cases" : {
+    "hourly" : [
+      {
+        "hour" : 0,
+        "line" : "It's 12am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 15,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am.",
+        "minute" : 15,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 30,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm.",
+        "minute" : 30,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 0,
+        "line" : "You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 0,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "You have 2 that need you: Sarah about dinner.",
+        "minute" : 15,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "",
+        "minute" : 15,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 7,
+        "line" : "You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 7,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 8,
+        "line" : "You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 8,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 13,
+        "line" : "You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 13,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 15,
+        "line" : "You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 15,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 16,
+        "line" : "You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 16,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "You have 2 that need you: Sarah about dinner.",
+        "minute" : 30,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "",
+        "minute" : 30,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 23,
+        "line" : "You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 23,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am.",
+        "minute" : 15,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am.",
+        "minute" : 15,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm.",
+        "minute" : 30,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm.",
+        "minute" : 30,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "hourly_digest_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 0,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 0,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "",
+        "minute" : 15,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "",
+        "minute" : 15,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 7,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 7,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 8,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 8,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 13,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 13,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 15,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 15,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 16,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 16,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "",
+        "minute" : 30,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "",
+        "minute" : 30,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 23,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 23,
+        "line" : "",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "hourly off",
+        "settings" : {
+          "hourly_digest_enabled" : false,
+          "hourly_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 15,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am.",
+        "minute" : 15,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "voice off",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "voice off",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "voice off",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "voice off",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "voice off",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "voice off",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "voice off",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "voice off",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "voice off",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "voice off",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "voice off",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "voice off",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 30,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "voice off",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm.",
+        "minute" : 30,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "voice off",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "voice_enabled" : false
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 15,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am.",
+        "minute" : 15,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "haptics only",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "haptics only",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "haptics only",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "haptics only",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "haptics only",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "haptics only",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "haptics only",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "haptics only",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "haptics only",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "haptics only",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "haptics only",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "haptics only",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 30,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "haptics only",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm.",
+        "minute" : 30,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "haptics only",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "haptics_only" : true
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 15,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am.",
+        "minute" : 15,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 30,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm.",
+        "minute" : 30,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_hours_enabled" : false
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 15,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am.",
+        "minute" : 15,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 30,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm.",
+        "minute" : 30,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "06:15",
+          "quiet_start" : "22:30"
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 15,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am.",
+        "minute" : 15,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 30,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm.",
+        "minute" : 30,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "16:00",
+          "quiet_start" : "13:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 15,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am.",
+        "minute" : 15,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 30,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm.",
+        "minute" : 30,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "08:00",
+          "quiet_start" : "08:00"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 0,
+        "line" : "It's 12am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 15,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 6,
+        "line" : "It's 6:15am.",
+        "minute" : 15,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : false,
+        "summary" : ""
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 7,
+        "line" : "It's 7am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 8,
+        "line" : "It's 8am.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 13,
+        "line" : "It's 1pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 15,
+        "line" : "It's 3pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 16,
+        "line" : "It's 4pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 30,
+        "needs_reply" : 2,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : true,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 22,
+        "line" : "It's 10:30pm.",
+        "minute" : 30,
+        "needs_reply" : 0,
+        "quiet" : false,
+        "reason" : "",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : true,
+        "summary" : ""
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm. You have 2 that need you: Sarah about dinner.",
+        "minute" : 0,
+        "needs_reply" : 2,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : false,
+        "summary" : "You have 2 that need you: Sarah about dinner."
+      },
+      {
+        "hour" : 23,
+        "line" : "It's 11pm.",
+        "minute" : 0,
+        "needs_reply" : 0,
+        "quiet" : true,
+        "reason" : "quiet hours",
+        "settings" : {
+          "quiet_end" : "25:00",
+          "quiet_start" : "nonsense"
+        },
+        "speak" : false,
+        "summary" : ""
+      }
+    ],
+    "spoken_time" : [
+      {
+        "hour" : 0,
+        "minute" : 0,
+        "twelve" : "12am",
+        "twenty_four" : "00:00"
+      },
+      {
+        "hour" : 0,
+        "minute" : 5,
+        "twelve" : "12:05am",
+        "twenty_four" : "00:05"
+      },
+      {
+        "hour" : 1,
+        "minute" : 0,
+        "twelve" : "1am",
+        "twenty_four" : "01:00"
+      },
+      {
+        "hour" : 9,
+        "minute" : 0,
+        "twelve" : "9am",
+        "twenty_four" : "09:00"
+      },
+      {
+        "hour" : 11,
+        "minute" : 59,
+        "twelve" : "11:59am",
+        "twenty_four" : "11:59"
+      },
+      {
+        "hour" : 12,
+        "minute" : 0,
+        "twelve" : "12pm",
+        "twenty_four" : "12:00"
+      },
+      {
+        "hour" : 12,
+        "minute" : 30,
+        "twelve" : "12:30pm",
+        "twenty_four" : "12:30"
+      },
+      {
+        "hour" : 13,
+        "minute" : 0,
+        "twelve" : "1pm",
+        "twenty_four" : "13:00"
+      },
+      {
+        "hour" : 15,
+        "minute" : 0,
+        "twelve" : "3pm",
+        "twenty_four" : "15:00"
+      },
+      {
+        "hour" : 23,
+        "minute" : 0,
+        "twelve" : "11pm",
+        "twenty_four" : "23:00"
+      },
+      {
+        "hour" : 23,
+        "minute" : 45,
+        "twelve" : "11:45pm",
+        "twenty_four" : "23:45"
+      }
+    ]
+  },
+  "note" : "Generated from AmikaCore by CompanionWebExportTests. Do not edit."
+}

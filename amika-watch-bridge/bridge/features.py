@@ -75,4 +75,6 @@ FEATURES.append("bridge.watchdog")  # installer: exit when the event loop stalls
 FEATURES.append("bridge.alerts")  # GET /alerts, POST /alerts/focus, /alerts/test, GET /alerts/channels; Bark, APNs stub
 FEATURES.append("bridge.scheduler")  # /scheduled-tasks CRUD, cron runner via her inject, built-in daily summary
 FEATURES.append("bridge.moments")  # heart & rituals: POST /moments/claim, GET /moments/morning (docs/MOMENTS.md)
+# Companion app (D-50/D-51, docs/COMPANION_APP.md): the page at /app, its key hand-off on this PC, its same-origin rule.
+FEATURES.append("bridge.companion_app")
 FEATURES.append("bridge.hardening")  # red team (docs/SECURITY.md): body cap, no browser requests; outermost of the features

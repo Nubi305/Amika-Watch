@@ -1,0 +1,225 @@
+{
+  "delete_all" : {
+    "confirm_word" : "DELETE",
+    "confirmation" : "This deletes everything Amika keeps, including backups. It cannot be undone.",
+    "force_button" : "Delete anyway",
+    "force_warning" : "Amika is in the middle of something. Delete anyway stops it and wipes her memory now."
+  },
+  "errors" : {
+    "bridgeAuthFailed" : {
+      "button" : "Open Settings",
+      "text" : "Bridge auth failed - Check API key"
+    },
+    "bridgeDown" : {
+      "button" : null,
+      "text" : "Bridge offline - Check PC is on"
+    },
+    "gmailAuthExpired" : {
+      "button" : "Reconnect",
+      "text" : "Gmail disconnected - Reconnect"
+    },
+    "iPhoneWiFiOff" : {
+      "button" : null,
+      "text" : "No internet"
+    },
+    "micDenied" : {
+      "button" : "Type instead",
+      "text" : "Mic denied"
+    },
+    "noAudioReceived" : {
+      "button" : null,
+      "text" : "Couldn't hear you - Try again"
+    },
+    "openAmikaDown" : {
+      "button" : null,
+      "text" : "OpenAmika down - Restart OpenAmika"
+    },
+    "outlookAuthExpired" : {
+      "button" : "Reconnect",
+      "text" : "Outlook disconnected - Reconnect"
+    },
+    "pcAsleep" : {
+      "button" : null,
+      "text" : "PC asleep - Wake PC to talk to Amika"
+    },
+    "replyTimeout" : {
+      "button" : "Try Again",
+      "text" : "Amika is taking too long - Try again"
+    },
+    "speechToTextFailed" : {
+      "button" : "Retry",
+      "text" : "I didn't catch that - try again"
+    },
+    "textToSpeechFailed" : {
+      "button" : "Replay",
+      "text" : "Tap to replay audio"
+    }
+  },
+  "greetings" : [
+    "Hi, night owl",
+    "Hi, night owl",
+    "Hi, night owl",
+    "Hi, night owl",
+    "Hi, night owl",
+    "Good morning",
+    "Good morning",
+    "Good morning",
+    "Good morning",
+    "Good morning",
+    "Good morning",
+    "Good morning",
+    "Good afternoon",
+    "Good afternoon",
+    "Good afternoon",
+    "Good afternoon",
+    "Good afternoon",
+    "Good evening",
+    "Good evening",
+    "Good evening",
+    "Good evening",
+    "Good evening",
+    "Hi, night owl",
+    "Hi, night owl"
+  ],
+  "note" : "Generated from AmikaCore by CompanionWebExportTests. Do not edit.",
+  "outcome_window_s" : 10,
+  "palettes" : {
+    "dark" : {
+      "accent_fill" : "#FF6FAE",
+      "accent_text" : "#FF6FAE",
+      "background" : "#12080D",
+      "chip_tint_alpha" : 0.16,
+      "danger" : "#FF6961",
+      "on_accent" : "#1A0710",
+      "success" : "#30D158",
+      "surface" : "#24141C",
+      "text" : "#FFFFFF",
+      "text_secondary" : "#AEAEB2",
+      "warning" : "#FFD60A"
+    },
+    "light" : {
+      "accent_fill" : "#FF6FAE",
+      "accent_text" : "#B3125A",
+      "background" : "#FFF4F8",
+      "chip_tint_alpha" : 0.12,
+      "danger" : "#B0121A",
+      "on_accent" : "#1A0710",
+      "success" : "#146C2E",
+      "surface" : "#FFFFFF",
+      "text" : "#1C1C1E",
+      "text_secondary" : "#58585D",
+      "warning" : "#8A5300"
+    }
+  },
+  "pet_palette" : {
+    "accent_glow" : "#8FE3FF",
+    "blossom" : "#FFE0EB",
+    "blossom_center" : "#F27BA4",
+    "blush" : "#FFA3BE",
+    "collar_red" : "#D7334B",
+    "collar_white" : "#FFFFFF",
+    "eye" : "#2C3E73",
+    "eye_shine" : "#FFFFFF",
+    "gear" : "#FFD60A",
+    "hair" : "#F7A8C4",
+    "hair_shade" : "#E07BA3",
+    "iris" : "#5DB8EC",
+    "pink" : "#FF6FAE",
+    "ribbon" : "#A9DCF5",
+    "skin" : "#FFE9DF",
+    "sparkle" : "#FFFFFF"
+  },
+  "pet_states" : {
+    "happy" : {
+      "blush" : true,
+      "extra" : "sparkle",
+      "eyes" : "happyArcs",
+      "head_tilt" : 3,
+      "label" : "Amika is happy",
+      "mouth" : "bigSmile"
+    },
+    "idle" : {
+      "blush" : true,
+      "extra" : "none",
+      "eyes" : "open",
+      "head_tilt" : 0,
+      "label" : "Amika",
+      "mouth" : "smile"
+    },
+    "listening" : {
+      "blush" : false,
+      "extra" : "earGlow",
+      "eyes" : "wide",
+      "head_tilt" : -6,
+      "label" : "Amika is listening",
+      "mouth" : "small"
+    },
+    "listeningForWakeWord" : {
+      "blush" : true,
+      "extra" : "softGlow",
+      "eyes" : "open",
+      "head_tilt" : -2,
+      "label" : "Amika is listening for her name",
+      "mouth" : "smile"
+    },
+    "sad" : {
+      "blush" : false,
+      "extra" : "none",
+      "eyes" : "droopy",
+      "head_tilt" : 8,
+      "label" : "Amika is sad",
+      "mouth" : "frown"
+    },
+    "sleeping" : {
+      "blush" : true,
+      "extra" : "zzz",
+      "eyes" : "closed",
+      "head_tilt" : 10,
+      "label" : "Amika is sleeping",
+      "mouth" : "small"
+    },
+    "talking" : {
+      "blush" : true,
+      "extra" : "soundWaves",
+      "eyes" : "open",
+      "head_tilt" : 0,
+      "label" : "Amika is talking",
+      "mouth" : "open"
+    },
+    "thinking" : {
+      "blush" : false,
+      "extra" : "dots",
+      "eyes" : "lookUp",
+      "head_tilt" : 4,
+      "label" : "Amika is thinking",
+      "mouth" : "flat"
+    },
+    "waitingForYou" : {
+      "blush" : true,
+      "extra" : "raisedHand",
+      "eyes" : "wide",
+      "head_tilt" : -4,
+      "label" : "Amika is waiting for you",
+      "mouth" : "smile"
+    },
+    "working" : {
+      "blush" : false,
+      "extra" : "gear",
+      "eyes" : "focused",
+      "head_tilt" : 0,
+      "label" : "Amika is working",
+      "mouth" : "flat"
+    }
+  },
+  "spacing" : {
+    "l" : 16,
+    "m" : 12,
+    "min_tap" : 44,
+    "s" : 8,
+    "xl" : 24,
+    "xs" : 4,
+    "xxl" : 32,
+    "xxs" : 2
+  },
+  "stage_glow_alpha" : 0.3
+}

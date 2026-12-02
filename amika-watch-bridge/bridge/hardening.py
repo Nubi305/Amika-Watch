@@ -11,6 +11,9 @@
   request carrying `Origin`, or `Sec-Fetch-Site` other than `none` (a URL the user typed), is refused 403
   `browser_request_refused` before the key check, so it never counts toward the lockout. `/pair` and `/pair.txt`
   keep their own rules (bridge/pairing.py): the PC's browser opens them.
+- D-51 narrows RT-03 for the companion app: a browser request is let through when bridge/companion_app.py vouches
+  that it is the page at /app talking to its own Bridge (same origin, an Origin and a Host that are the Bridge's own;
+  the Host rule is the DNS-rebinding defence). Without that module nothing changes. Websockets from a page stay refused.
 
 Both are pure ASGI middleware: they see every HTTP request, whatever route or feature answers it.
 """
@@ -115,8 +118,10 @@ def browser_problem(scope: Scope) -> str | None:
 
 
 class NoBrowserMiddleware:
-    def __init__(self, app: ASGIApp, logger: logging.Logger):
+    def __init__(self, app: ASGIApp, logger: logging.Logger, same_origin_problem=None):
         self.app, self.logger = app, logger
+        # D-51: bridge/companion_app.py's check, `scope -> why not | None`; None here = no browser is ever let in.
+        self.same_origin_problem = same_origin_problem
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] not in ("http", "websocket") or scope.get("path") in OWN_BROWSER_RULES:
@@ -126,6 +131,10 @@ class NoBrowserMiddleware:
         if problem is None:
             await self.app(scope, receive, send)
             return
+        if self.same_origin_problem is not None:
+            if self.same_origin_problem(scope) is None:  # the companion page, same origin (D-51)
+                await self.app(scope, receive, send)
+                return
         client = scope.get("client")
         log_event(self.logger, "refused a request from a web page", logging.WARNING, event="browser_refused",
                   path=scope.get("path", ""), ip_hash=hash_ip(client[0] if client else None), error_kind=problem)
@@ -138,7 +147,7 @@ class NoBrowserMiddleware:
 
 
 def register(app: FastAPI, ctx: AppContext) -> None:
-    app.add_middleware(NoBrowserMiddleware, logger=ctx.logger)
+    app.add_middleware(NoBrowserMiddleware, logger=ctx.logger, same_origin_problem=ctx.state.get("app_same_origin_problem"))
     limit = max_body_bytes(int(getattr(ctx.settings, "max_photo_bytes", 1_000_000)))
     ctx.state["max_body_bytes"] = limit
     app.add_middleware(BodyLimitMiddleware, limit=limit, logger=ctx.logger)
