@@ -14,7 +14,11 @@ final class HourlyUITests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 15))
         XCTAssertTrue(first.label.contains("It's 4pm. You have 2 that need you: Sarah about dinner"), first.label)
         XCTAssertTrue(app.descendants(matching: .any)["hourlySlot-1"].label.contains("It's 5pm"))
-        XCTAssertTrue(app.descendants(matching: .any)["hourlySlot-7"].label.contains("Silent: quiet hours"))
+        // The list is lazy: 11pm (row 7) exists only once scrolled into view.
+        let quiet = app.descendants(matching: .any)["hourlySlot-7"]
+        for _ in 0..<10 where !quiet.exists { app.swipeUp() }
+        XCTAssertTrue(quiet.waitForExistence(timeout: 5))
+        XCTAssertTrue(quiet.label.contains("Silent: quiet hours"), quiet.label)
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "watch-hourly-schedule"
         shot.lifetime = .keepAlways
