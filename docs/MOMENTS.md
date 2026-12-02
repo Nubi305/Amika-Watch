@@ -80,7 +80,7 @@ rule relies on steps, energy and the 30 minutes after a saved workout instead.
 
 Companion Mode (voice at :00) runs Amika's own HKWorkoutSession only to keep the Watch awake. It is not exercise
 (AmikaCore `ExerciseSignal`, tested): `HealthKitManager.companionActive` (set by the voice piece to
-`{ CompanionMode.shared.isRunning }`) keeps it from counting as a workout, and a workout saved by Amika herself is
+`{ CompanionMode.shared.isActive }`) keeps it from counting as a workout, and a workout saved by Amika herself is
 ignored for the 30-minute block (Companion Mode saves none today).
 
 ## Wire
