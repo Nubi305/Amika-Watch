@@ -193,7 +193,10 @@ final class PhoneListening {
     var consentGiven = UserDefaults.standard.bool(forKey: Keys.consent) {
         didSet { UserDefaults.standard.set(consentGiven, forKey: Keys.consent) }
     }
+    /// What views see: a copy of `core`, replaced only when what they show changes, so an idle tick re-renders nothing.
     private(set) var machine: ListeningMachine
+    /// The live state machine (not observed: the engine mutates it every tick).
+    @ObservationIgnored private var core: ListeningMachine
     private(set) var watchStatus: ListeningStatus?
     private(set) var phrase = WakePhraseMatcher.defaultPhrase
     private(set) var phoneEnabled = false
@@ -223,7 +226,8 @@ final class PhoneListening {
         verifier = WakeVerifier(transcriber: uiTest ? FixedTranscriber(texts: ["hey amika"]) : OnDeviceTranscriber())
         let saved = UserDefaults.standard.data(forKey: Keys.counters)
             .flatMap { try? JSONDecoder().decode(ListeningCounters.self, from: $0) } ?? ListeningCounters()
-        machine = ListeningMachine(counters: saved)
+        core = ListeningMachine(counters: saved)
+        machine = core
     }
 
     var state: ListeningState { machine.state }
@@ -320,23 +324,26 @@ final class PhoneListening {
     }
 
     func reportFalseWake() {
-        machine.reportFalseWake()
+        core.reportFalseWake()
+        publish()
         saveCounters()
     }
 
     private func tick() {
         let settings = settingsProvider?() ?? AmikaSettings()
-        phrase = WakePhraseMatcher.sanitizedPhrase(settings.wakePhrase)
-        phoneEnabled = settings.alwaysListening && settings.listeningDevice.usesPhone
-        machine.policy = AlwaysListeningPolicy(settings: settings)
-        machine.quietHours = settings.quietHours.contains(Date(), calendar: .current)
+        let nextPhrase = WakePhraseMatcher.sanitizedPhrase(settings.wakePhrase)
+        if phrase != nextPhrase { phrase = nextPhrase }  // equal writes still re-render
+        let nextPhoneEnabled = settings.alwaysListening && settings.listeningDevice.usesPhone
+        if phoneEnabled != nextPhoneEnabled { phoneEnabled = nextPhoneEnabled }  // equal writes still re-render
+        core.policy = AlwaysListeningPolicy(settings: settings)
+        core.quietHours = settings.quietHours.contains(Date(), calendar: .current)
         run(.configure(enabled: phoneEnabled, consented: consentGiven))
         let level = UIDevice.current.batteryLevel
         run(.conditions(batteryPercent: level < 0 ? nil : Int((level * 100).rounded()),
                         lowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled))
         run(.tick)
         // A turn handed to the Watch: listen again once the Watch is done with it (or after 30 s).
-        if case .triggered = machine.state, !answeringOnPhone, let at = triggeredOnWatchAt {
+        if case .triggered = core.state, !answeringOnPhone, let at = triggeredOnWatchAt {
             let watchBusy = watchStatus?.state == "triggered"
             if (!watchBusy && Date().timeIntervalSince(at) > 3) || Date().timeIntervalSince(at) > 30 {
                 triggeredOnWatchAt = nil
@@ -348,7 +355,9 @@ final class PhoneListening {
     }
 
     private func run(_ event: ListeningEvent) {
-        for action in machine.handle(event, now: Date().timeIntervalSince1970) {
+        let actions = core.handle(event, now: Date().timeIntervalSince1970)
+        publish()
+        for action in actions {
             perform(action)
         }
     }
@@ -380,7 +389,7 @@ final class PhoneListening {
 
     private func snippetReady(_ data: Data) {
         var pcm = data
-        let actions = machine.handle(.snippetReady(verifierReachable: true), now: Date().timeIntervalSince1970)
+        let actions = core.handle(.snippetReady(verifierReachable: true), now: Date().timeIntervalSince1970)
         guard actions.contains(.sendSnippet) else {
             pcm.resetBytes(in: 0..<pcm.count)
             return
@@ -434,23 +443,32 @@ final class PhoneListening {
     }
 
     private func reportStatusIfChanged() {
-        let key = machine.state.key + "\(machine.counters.wakes)"
+        let key = core.state.key + "\(core.counters.wakes)"
         guard key != lastStatusKey, phoneEnabled || lastStatusKey != "" else { return }
         lastStatusKey = key
-        sendToWatch?(.listening(.listeningStatus(ListeningStatus(id: UUID().uuidString, device: "phone", state: machine.state,
-                                                                 counters: machine.counters, timestamp: Date().timeIntervalSince1970))))
+        sendToWatch?(.listening(.listeningStatus(ListeningStatus(id: UUID().uuidString, device: "phone", state: core.state,
+                                                                 counters: core.counters, timestamp: Date().timeIntervalSince1970))))
     }
 
     @ObservationIgnored private var savedCounters = ListeningCounters()
 
     private func saveCounters() {
-        guard machine.counters != savedCounters else { return }
-        savedCounters = machine.counters
-        if let data = try? JSONEncoder().encode(machine.counters) { UserDefaults.standard.set(data, forKey: Keys.counters) }
+        guard core.counters != savedCounters else { return }
+        savedCounters = core.counters
+        if let data = try? JSONEncoder().encode(core.counters) { UserDefaults.standard.set(data, forKey: Keys.counters) }
     }
 
     private enum Keys {
         static let consent = "amika.listening.consent"
         static let counters = "amika.listening.counters"
+    }
+}
+
+extension PhoneListening {
+    /// Views see a new copy only when the state, counters or last skip changed.
+    fileprivate func publish() {
+        if machine.state != core.state || machine.counters != core.counters || machine.lastSkip != core.lastSkip {
+            machine = core
+        }
     }
 }

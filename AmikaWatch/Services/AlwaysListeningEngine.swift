@@ -109,7 +109,10 @@ private final class WakeOneShotInput: @unchecked Sendable {
 final class AlwaysListeningEngine {
     static let shared = AlwaysListeningEngine()
 
+    /// What views see: a copy of `core`, replaced only when what they show changes, so an idle tick re-renders nothing.
     private(set) var machine: ListeningMachine
+    /// The live state machine (not observed: the engine mutates it every tick).
+    @ObservationIgnored private var core: ListeningMachine
     private(set) var phrase = WakePhraseMatcher.defaultPhrase
     private(set) var verifierReachable = false
     private(set) var enabled = false
@@ -144,7 +147,8 @@ final class AlwaysListeningEngine {
     private init() {
         let saved = UserDefaults.standard.data(forKey: Keys.counters)
             .flatMap { try? JSONDecoder().decode(ListeningCounters.self, from: $0) } ?? ListeningCounters()
-        machine = ListeningMachine(counters: saved)
+        core = ListeningMachine(counters: saved)
+        machine = core
         savedCounters = saved
     }
 
@@ -212,7 +216,8 @@ final class AlwaysListeningEngine {
     }
 
     func reportFalseWake() {
-        machine.reportFalseWake()
+        core.reportFalseWake()
+        publish()
         saveCounters()
     }
 
@@ -238,12 +243,15 @@ final class AlwaysListeningEngine {
 
     private func tick() {
         let settings = settingsProvider?() ?? AmikaSettings()
-        phrase = WakePhraseMatcher.sanitizedPhrase(settings.wakePhrase)
-        verifierReachable = uiTestMode || (reachability?() ?? false)
-        enabled = settings.alwaysListening && settings.listeningDevice.usesWatch
-        machine.policy = AlwaysListeningPolicy(settings: settings)
-        machine.quietHours = settings.quietHours.contains(Date(), calendar: .current)
-        machine.answersRemoteWakes = settings.alwaysListening  // Listen on = iPhone still answers here (review B2)
+        let nextPhrase = WakePhraseMatcher.sanitizedPhrase(settings.wakePhrase)
+        if phrase != nextPhrase { phrase = nextPhrase }  // equal writes still re-render
+        let nextReachable = uiTestMode || (reachability?() ?? false)
+        if verifierReachable != nextReachable { verifierReachable = nextReachable }  // equal writes still re-render
+        let nextEnabled = settings.alwaysListening && settings.listeningDevice.usesWatch
+        if enabled != nextEnabled { enabled = nextEnabled }  // equal writes still re-render
+        core.policy = AlwaysListeningPolicy(settings: settings)
+        core.quietHours = settings.quietHours.contains(Date(), calendar: .current)
+        core.answersRemoteWakes = settings.alwaysListening  // Listen on = iPhone still answers here (review B2)
         run(.configure(enabled: enabled, consented: true))  // the iPhone sends the switch only after consent
 
         let level = WKInterfaceDevice.current().batteryLevel
@@ -258,7 +266,7 @@ final class AlwaysListeningEngine {
             run(.talkStartedElsewhere)
         }
         talkWasIdle = idle
-        if case .triggered(let at) = machine.state {
+        if case .triggered(let at) = core.state {
             if !idle { turnSeenBusy = true }
             // A turn that never started (mic refused, iPhone gone) must not leave listening stuck: give it 8 s.
             let neverStarted = !turnSeenBusy && Date().timeIntervalSince1970 - at > 8
@@ -279,7 +287,9 @@ final class AlwaysListeningEngine {
     }
 
     private func run(_ event: ListeningEvent) {
-        for action in machine.handle(event, now: Date().timeIntervalSince1970) {
+        let actions = core.handle(event, now: Date().timeIntervalSince1970)
+        publish()
+        for action in actions {
             perform(action)
         }
     }
@@ -334,23 +344,23 @@ final class AlwaysListeningEngine {
 
     /// The engine stops itself when the audio route or session changes under it. Never pretend: pause.
     private func configurationChanged() {
-        guard machine.state.isCapturing, !uiTestMode, !capture.isRunning else { return }
+        guard core.state.isCapturing, !uiTestMode, !capture.isRunning else { return }
         run(.interruptionBegan)
     }
 
     private func reportStatusIfChanged() {
-        let key = machine.state.key + "\(machine.counters.wakes)"  // not per snippet: less radio traffic (review N11)
+        let key = core.state.key + "\(core.counters.wakes)"  // not per snippet: less radio traffic (review N11)
         guard key != lastStatusKey else { return }
         lastStatusKey = key
-        let status = ListeningStatus(id: UUID().uuidString, device: "watch", state: machine.state, counters: machine.counters,
+        let status = ListeningStatus(id: UUID().uuidString, device: "watch", state: core.state, counters: core.counters,
                                      timestamp: Date().timeIntervalSince1970)
         sendMessage?(.listening(.listeningStatus(status)))
     }
 
     private func saveCounters() {
-        guard machine.counters != savedCounters else { return }
-        savedCounters = machine.counters
-        if let data = try? JSONEncoder().encode(machine.counters) { UserDefaults.standard.set(data, forKey: Keys.counters) }
+        guard core.counters != savedCounters else { return }
+        savedCounters = core.counters
+        if let data = try? JSONEncoder().encode(core.counters) { UserDefaults.standard.set(data, forKey: Keys.counters) }
     }
 
     // MARK: - "Tap to resume listening"
@@ -374,5 +384,14 @@ final class AlwaysListeningEngine {
 
     private enum Keys {
         static let counters = "amika.listening.counters"
+    }
+}
+
+extension AlwaysListeningEngine {
+    /// Views see a new copy only when the state, counters or last skip changed.
+    fileprivate func publish() {
+        if machine.state != core.state || machine.counters != core.counters || machine.lastSkip != core.lastSkip {
+            machine = core
+        }
     }
 }
