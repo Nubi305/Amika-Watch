@@ -83,6 +83,18 @@ extension PhoneConnectivityManager: WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) { deliver(message) }
 
+    /// A message that wants a reply. A Lab ping is answered right here with its pong (the iPhone's clock, taken as
+    /// late as possible); anything else is delivered as usual and acknowledged with an empty reply.
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
+                             replyHandler: @escaping ([String: Any]) -> Void) {
+        if case .ping(let id, let seq, let sentAt)? = LabWire(dictionary: message) {
+            replyHandler(LabWire.pong(id: id, seq: seq, sentAt: sentAt, phoneAt: Date().timeIntervalSince1970).dictionary())
+            return
+        }
+        deliver(message)
+        replyHandler([:])
+    }
+
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { deliver(userInfo) }
 
     nonisolated private func deliver(_ dictionary: [String: Any]) {

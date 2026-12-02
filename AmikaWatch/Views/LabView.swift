@@ -18,6 +18,8 @@ struct WatchLabPorts {
     var look: @MainActor () -> Void = {}
     var battery: @MainActor () -> (level: Double, charging: Bool)? = { nil }
     var reachable: @MainActor () -> Bool = { false }
+    /// The last WatchConnectivity error code a ping got, if any (for the CI self-test line).
+    var lastErrorCode: @MainActor () -> Int? = { nil }
 }
 
 /// The Watch side of Amika Lab (docs/LAB.md). Every number comes from a real run; until then "not measured".
@@ -174,7 +176,7 @@ final class WatchLab {
         await runPings(count: count)
         let stats = LabStats(pings.map(\.roundTripMs))
         let line = "AMIKA-LAB-WC reachable=\(ports.reachable()) wait_ms=\(reachableAfter) sent=\(count) received=\(pings.count) "
-            + "p50_ms=\(Int(stats?.p50 ?? -1)) max_ms=\(Int(stats?.max ?? -1))\n"
+            + "p50_ms=\(Int(stats?.p50 ?? -1)) max_ms=\(Int(stats?.max ?? -1)) wc_error=\(ports.lastErrorCode().map(String.init) ?? "none")\n"
         FileHandle.standardOutput.write(Data(line.utf8))
     }
 

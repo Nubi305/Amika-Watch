@@ -57,9 +57,24 @@ final class WatchConnectivityManager: NSObject {
     func sendLab(_ wire: LabWire) -> Bool {
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else { return false }
-        session.sendMessage(wire.dictionary(), replyHandler: nil) { _ in }
+        if case .ping = wire {
+            // A ping asks for a reply: the iPhone answers inside the same exchange (its pong), so the round trip
+            // does not depend on the iPhone seeing the Watch as reachable for a message of its own.
+            session.sendMessage(wire.dictionary(), replyHandler: { [weak self] reply in
+                guard let pong = LabWire(dictionary: reply) else { return }
+                Task { @MainActor in self?.onLab?(pong) }
+            }, errorHandler: { [weak self] error in
+                let code = (error as NSError).code
+                Task { @MainActor in self?.lastLabErrorCode = code }
+            })
+        } else {
+            session.sendMessage(wire.dictionary(), replyHandler: nil) { _ in }
+        }
         return true
     }
+
+    /// The last WCError code a Lab ping got (counts only; for the CI self-test line).
+    private(set) var lastLabErrorCode: Int?
 
     /// transferUserInfo for a Lab result: queued, delivered when the iPhone app runs.
     func transferLab(_ wire: LabWire) {
