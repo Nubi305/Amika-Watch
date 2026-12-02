@@ -171,3 +171,55 @@ Anime 3 by Pramook Khungurn: code MIT, model weights CC BY 4.0
 (https://github.com/pkhungurn/talking-head-anime-3-demo)". The weights are loaded only after their hash matches,
 with `torch.load(weights_only=True)` (tensors only, no code), through a replacement for tha3's own loader.
 `tha3` lists wxPython (its GUI) as a dependency; `pose.py` doesn't use it, hence `--no-deps`.
+
+`regions.json` may also hold `keep_out: [{cx, cy, r}]` (image px): circles cut out of every mask, hard-edged and
+after feathering, so a facial mark such as a mole is never repainted (both tools; tested).
+
+### Results on the stand-in (2026-12-02)
+
+One run each, CPU only (bfloat16, AMX), on `standin.py`'s seed-7 girl, 1024 px; face box (264, 155, 498, 498) from
+the cascade. Numbers are from `report.json` and `alive.py compare`; "looks" is one person-free look at the previews.
+
+**A, layers** (`--work-size 768`, 20 steps, strength 0.85, all 15 states): every state `changed_outside_mask` 0;
+seam ratio 0.32-1.19 (mouth.e highest); closed-eye openness 0.31 / 0.22 at full size. 505 CPU s (139 s wall) per
+state, about 35 min for all 15; peak RSS about 11 GB (not re-measured on this run).
+Looks: closed eyes closed; mouth a, i, o, frown and smile read; surprised reads. Weak: `half` came out fully closed
+(a retry at strength 0.6 gave an open eye with a recoloured iris instead) and `happy_closed` the same as `closed` (no ^_^ arc); `e` is a pale smear and `u` hardly differs from `closed`;
+the brows are under the bangs, so `raised`/`sad` hardly show; `blush` is blotchy; `surprised` and `look_up`
+repainted the iris plain pink (the stand-in prompt names no eye colour: name it in the private prompt).
+
+**B, pose** (THA3 `standard_float`, 42 frames: 14 states + 16 sway + 12 breathing): every state
+`changed_outside_mask` 0; seam ratio 0.77-1.34; closed-eye openness 0.27 / 0.16. 6.9 CPU s per frame, 81 s wall
+for all. The base is THA3's neutral re-render, not the portrait: mean drift 12.9 outside the face (of 255).
+Looks: the expression geometry is right (a real half blink, a ^_^ arc, brows that move, open vowels), but the face
+is soft (THA3 works at 512 px with the face 128 px wide) and closed lids are a grey-beige patch on the pale skin.
+
+### A vs B
+
+| | A layers | B pose |
+|---|---|---|
+| Face sharpness (Laplacian variance), watch-41 | 17,907 | 11,992 |
+| Face sharpness, phone 1024 | 6,802 | 1,782 |
+| Drift outside the face vs the portrait | 0 (base is the portrait) | 12.9 (re-rendered) |
+| Drift outside the face, sequences (phone) | none (runtime sways) | 6.8 max |
+| Watch bytes, PNG | 124-185 KB, all 7 under 200 KB | 150-221 KB: 45/46/49 mm over |
+| Watch bytes, `--quantize-watch` | not measured | 44-57 KB |
+| iPhone bytes | 1.39 MB | 19.6 MB (with sway and breathing frames) |
+| CPU to make a set | about 2 h CPU (35 min wall) | about 5 min CPU (81 s wall) |
+| Closed-eye openness at Watch sizes | 0.42-0.45 / 0.27-0.29 | 0.25-0.28 / 0.14-0.18 |
+
+At Watch sizes A's left closed eye measures above the 0.4 judge (it passes at full size, and looks closed);
+hair strands over that eye surviving the downscale is the likely reason, not verified.
+
+**Recommendation: A for both the Watch and the iPhone**, with the runtime's breathing and sway transforms (the
+runtime session draws sway as a rotation and never plays sequences). It keeps the portrait itself, twice to four
+times sharper, and fits spec 4.5's 200 KB at every Watch size without quantising, so **no budget change is
+proposed**. B is the fallback where A fails a state, and the faster way to preview; its weak spots (soft face, grey
+lids, re-rendered base) are what the Watch would show. Not built, worth trying next: B's render of a state as the
+starting image for A's inpainting at low strength, to get B's expression shapes at A's sharpness.
+
+### Not measured
+
+On the real portrait (the lead runs it); on a real Watch or iPhone; the runtime's frame rate and battery cost;
+quantized layers sets; how far a pose sway frame moves the eyes (the runtime does not combine them); THA3's head
+angles in degrees; A's peak memory on this run; whether another seed fixes A's weak states.
