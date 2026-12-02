@@ -101,9 +101,14 @@ Why: the spec audit (docs/SPEC_STATUS.md 2.19) listed deviations with no D-numbe
 ## D-020 Tailscale via tailscale serve, not tailscale cert
 Away-from-home access (D-34) uses tailscale serve --bg <port>: the Bridge has no TLS; serve terminates and renews HTTPS itself and sets X-Forwarded-For to the tailnet caller (tailscale ipn/ipnlocal/serve.go), which uvicorn trusts only from 127.0.0.1, so the LAN guard (100.64.0.0/10) judges the real caller. Opt-in: install.sh --tailscale / install.ps1 -Tailscale; never installs Tailscale. Rejected: tailscale cert (Bridge TLS code + manual 90-day renewal).
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 ## D-022 ipa.yml runs only by hand and on main
 Per the lead's CI rule (2026-12-02, macOS runners are the bottleneck): ipa.yml triggers are workflow_dispatch and push to main only, never claude/**; the gate job is gone. One branch run (e8c4be0) was already queued when the rule arrived and was left to finish as the only evidence before main.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-023 Our Story grounding v2: one fact per clause, quotes only verbatim, closed free-word list
+bridge/journal.py grounded(): the sentence is NFKC + casefolded (the stored text is the checked text); tokens are Unicode letters. Each clause (split at and/but/or/punctuation) must come from ONE cited fact: every non-free word in that fact (same word or regular singular/plural only, no verb forms), every number with the same thing after it; no/none count as 0. FREE_WORDS is closed-class: articles, and/or/but/also/too, to/of/in/at/with/on, this/that/these/those/it/its, you-forms, today; be-forms except in a sentence that quotes the user; she/her only when the fact names Amika. A You said / Idea fact can only be quoted whole, in quotation marks, right after 'you said|mentioned|told amika' / 'idea', followed by the end or a clause starting with 'you'. Rejected: keeping reporting/action verbs free (lets 'You went to Paris' through); stemming (cars/caring). Honest limit, tested: one count fact's words in another order ('Amika asked you to look 1 time'). Many true sentences are dropped; the plain list is the floor. How often a real Ollama model's page falls back: not measured. This replaces the grounding part of the story branch's D-020, whose id the lead's Tailscale decision now holds.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
