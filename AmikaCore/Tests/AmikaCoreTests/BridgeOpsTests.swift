@@ -18,7 +18,7 @@ struct BridgeOpsContractTests {
 
     @Test func bridgeSettingsUseTheWatchSyncKeys() throws {
         let encoded = try jsonObject(try JSONEncoder().encode(AmikaSettings().bridgeSettings))
-        let watchKeys = Set(AmikaSettings().wcDictionary().keys)
+        let watchKeys = Set(AmikaSettings().wcDictionary().keys).subtracting(AmikaSettings.watchOnlyKeys)
         #expect(Set(encoded.allKeys.compactMap { $0 as? String }) == watchKeys)
     }
 
@@ -125,7 +125,7 @@ struct BridgeOpsClientTests {
         let request = try #require(transport.sent.first)
         #expect(request.method == "POST" && request.url.path == "/settings" && request.headers["X-API-Key"] == "KEY")
         let body = try jsonObject(try #require(request.body))
-        #expect(body["health_context_enabled"] as? Bool == true && body.count == 17)
+        #expect(body["health_context_enabled"] as? Bool == true && body.count == 21)  // 17 + the 4 Always Listening keys (D-007)
     }
 
     @Test func readsSettingsBack() async throws {

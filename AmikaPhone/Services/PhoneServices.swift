@@ -108,6 +108,10 @@ extension PhoneConnectivityManager: WCSessionDelegate {
             Task { @MainActor in self.onLab?(lab) }
             return
         }
+        if let report = WatchStateReport(dictionary: dictionary) {  // hourly: charging = off the wrist (docs/HOURLY.md)
+            Task { @MainActor in HourlyClipRenderer.shared.watchReported(report) }
+            return
+        }
         guard let message = WCMessage(dictionary: dictionary) else { return }
         Task { @MainActor in self.received(message) }
     }
