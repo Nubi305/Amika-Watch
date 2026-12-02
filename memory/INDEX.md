@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code (finding, voice, 2026-12-02)
 - F-voice-01 Stale Watch report moved Talk replies to the iPhone (finding, voice, 2026-12-02)
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, setup, 2026-12-02)
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, setup, 2026-12-02)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-installer-01 Bridge needs Python 3.12+, not 3.11 (finding, installer, 2026-12-02)
 - F-install-01 No-Mac install: AltStore/SideStore can't install Watch apps; CI-built app has no private art (finding, install, 2026-12-02)
 - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign (finding, hourly, 2026-12-02)
-- F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps (finding, heart, 2026-12-02)
 
 ## Every entry
 
@@ -89,6 +89,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/setup.md`: 2 findings
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
-- `findings/voice.md`: 1 finding
+- `findings/voice.md`: 2 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
-- `ARCHIVE.md`: 4 superseded or retired entries
+  - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
+- `ARCHIVE.md`: 5 superseded or retired entries
