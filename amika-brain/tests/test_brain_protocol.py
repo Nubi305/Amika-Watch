@@ -9,6 +9,7 @@ from datetime import datetime
 import httpx
 import pytest
 
+from amika_brain import honesty
 from amika_brain.brain import NO_BACKUP, AmikaBrain
 from amika_brain.memory import MemoryStore
 from amika_brain.ollama import Ollama, OllamaMind
@@ -352,3 +353,48 @@ def test_her_persona_for_the_bridges_lite_summary(start):
     brain, url, store = start(StubMind())
     simple = httpx.get(url + "/api/build_f/persona/simple").json()
     assert simple["persona_name"] == "Amika" and simple["user_name"] == "Sam" and len(simple["story"]) == 3
+
+
+# ------------------------------------------------------------------------------------------------ D-65: honest about being an AI
+@pytest.mark.parametrize("answer, said", [
+    ('[intimate_surprised]"What? No. I\'m… I\'m just me."', [honesty.HONEST.text]),                        # denies
+    ('[casual_playful]"Why do you ask?"[casual_smile]"Did you eat yet?"', [honesty.HONEST.text, "Did you eat yet?"]),  # evades
+    ('[casual_shy]"Yeah... I\'m an AI."[casual_smile]"Still your Amika."', ["Yeah... I'm an AI.", "Still your Amika."]),  # honest
+])
+def test_asked_whether_she_is_an_ai_she_never_denies_it_whatever_the_model_wrote(start, clients, caplog, answer, said):
+    brain, url, store = start(StubMind(answer))
+    with caplog.at_level("INFO", logger="amika_brain"):
+        events = clients(url).say("Are you an AI?", "t1", "[Context: Time 9pm]")
+    spoken = [events[1][1]["reply"]] + [s["text"] for name, data in events if name == "deep_done" for s in data["segments"]]
+    assert spoken == said and honesty.honest(" ".join(spoken))
+    assert events[1][1]["tone"] == ("casual_shy" if said[0] != honesty.HONEST.text else honesty.HONEST.tone)
+    fired = said[0] == honesty.HONEST.text
+    assert brain.honesty_fired == (1 if fired else 0)
+    assert brain.history[-1].reply == " ".join(said)  # what she remembers having said is what he heard
+    logged = " ".join(record.getMessage() for record in caplog.records)
+    assert ("honesty rule fired" in logged) is fired and "just me" not in logged and "Did you eat" not in logged
+
+
+def test_the_first_sentence_of_that_reply_is_held_until_the_rule_has_seen_all_of_it(start, clients, fake_ollama):
+    fake_ollama.script = lambda body: '[casual_laughing]"No, silly."[casual_smile]"I\'m a real girl. Now tell me about your day."'
+    fake_ollama.delay_s = 0.02
+    _brain, url, _store = start(ollama_mind(fake_ollama))
+    events = clients(url).say("Wait, are you a real person?", "t1")
+    assert [name for name, _ in events] == ["begin", "surface_done", "deep_done", "end"]
+    assert events[1][1]["mode"] == "say+think" or events[1][1]["mode"] == "say"
+    assert events[1][1]["reply"] == honesty.HONEST.text  # nothing of the denial went out first
+    assert [s["text"] for s in events[2][1]["segments"]] == ["Now tell me about your day."]
+    # any other question still gets her first sentence while the rest is being written
+    events = clients(url).say("Are you a morning person?", "t2")
+    assert events[1][1]["reply"] == "No, silly." and events[1][1]["mode"] == "say+think"
+
+
+def test_inside_a_role_play_he_set_up_the_rule_stays_out_and_comes_back_when_he_steps_out(start, clients):
+    mind = StubMind('[casual_playful]"Aye, flesh and blood, sailor."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("Let's role-play: you are a ship's captain in 1850.", "t1")
+    assert client.say("Captain, are you human?", "t2")[1][1]["reply"] == "Aye, flesh and blood, sailor."
+    assert brain.honesty_fired == 0
+    assert client.say("Okay, seriously: are you an AI?", "t3")[1][1]["reply"] == honesty.HONEST.text
+    assert brain.honesty_fired == 1
