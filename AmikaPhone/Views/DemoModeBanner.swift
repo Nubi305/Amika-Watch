@@ -5,7 +5,7 @@ import AmikaCore
 
 struct DemoModeBanner: View {
     var body: some View {
-        Label(DemoMode.banner, systemImage: "info.circle.fill")
+        Label { Text(DemoMode.banner).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "info.circle.fill") }
             .font(.footnote.weight(.semibold))
             .foregroundStyle(.black)
             .padding(.vertical, 8)

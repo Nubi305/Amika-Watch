@@ -58,6 +58,7 @@ struct PairingView: View {
                 Label(problem == .denied ? "Camera not allowed - enable it in iPhone Settings > Amika"
                                          : "No camera on this device",
                       systemImage: "camera.fill")
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("pairingCameraProblem")
             } else {
                 PairingScanner(onCode: { step = step.next(.scanned($0)) }, onProblem: { problem = $0 })
@@ -68,6 +69,7 @@ struct PairingView: View {
             }
         } footer: {
             Text("On your PC, open http://localhost:8000/pair or run: python main.py --pair. Then point the camera at the code.")
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("pairingInstructions")
         }
         Section { manualEntry }
@@ -87,7 +89,10 @@ struct PairingView: View {
     }
 
     private var manualEntry: some View {
-        Button("Enter the address and key by hand") { dismiss() }.accessibilityIdentifier("pairingManualButton")
+        Button { dismiss() } label: {
+            Text("Enter the address and key by hand").fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityIdentifier("pairingManualButton")
     }
 
     private func rescan() {
