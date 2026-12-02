@@ -167,14 +167,22 @@ public struct DigestItem: Codable, Sendable, Equatable, Identifiable {
     public var suggestedReply: String?
     public var receivedAt: String
     public var source: MessageSource
+    /// M5: spec 4.9's high/medium/low (25.4's `urgency` already holds the status). Missing -> low.
+    public var priority: Priority
+    /// Spec 16.6: paperclip badge. The Bridge never downloads the attachment.
+    public var hasAttachment: Bool
+    /// Spec 16.6: Outlook calendar invite badge. Never auto-accepted.
+    public var isInvite: Bool
 
     enum CodingKeys: String, CodingKey {
         case id, senderName = "sender_name", senderEmail = "sender_email", subject, snippet, urgency
         case urgencyReason = "urgency_reason", suggestedReply = "suggested_reply", receivedAt = "received_at", source
+        case priority, hasAttachment = "has_attachment", isInvite = "is_invite"
     }
 
     public init(id: String, senderName: String, senderEmail: String, subject: String, snippet: String, urgency: Urgency,
-                urgencyReason: String, suggestedReply: String? = nil, receivedAt: String, source: MessageSource) {
+                urgencyReason: String, suggestedReply: String? = nil, receivedAt: String, source: MessageSource,
+                priority: Priority = .low, hasAttachment: Bool = false, isInvite: Bool = false) {
         self.id = id
         self.senderName = senderName
         self.senderEmail = senderEmail
@@ -185,6 +193,27 @@ public struct DigestItem: Codable, Sendable, Equatable, Identifiable {
         self.suggestedReply = suggestedReply
         self.receivedAt = receivedAt
         self.source = source
+        self.priority = priority
+        self.hasAttachment = hasAttachment
+        self.isInvite = isInvite
+    }
+
+    /// An older Bridge (before M5) sends no priority / badges: they read as low / false.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        senderName = try c.decode(String.self, forKey: .senderName)
+        senderEmail = try c.decode(String.self, forKey: .senderEmail)
+        subject = try c.decode(String.self, forKey: .subject)
+        snippet = try c.decode(String.self, forKey: .snippet)
+        urgency = try c.decode(Urgency.self, forKey: .urgency)
+        urgencyReason = try c.decode(String.self, forKey: .urgencyReason)
+        suggestedReply = try c.decodeIfPresent(String.self, forKey: .suggestedReply)
+        receivedAt = try c.decode(String.self, forKey: .receivedAt)
+        source = try c.decode(MessageSource.self, forKey: .source)
+        priority = try c.decodeIfPresent(Priority.self, forKey: .priority) ?? .low
+        hasAttachment = try c.decodeIfPresent(Bool.self, forKey: .hasAttachment) ?? false
+        isInvite = try c.decodeIfPresent(Bool.self, forKey: .isInvite) ?? false
     }
 
     /// `received_at` as a Date (ISO 8601 with offset, as the Bridge sends it).
@@ -199,14 +228,17 @@ public struct DigestResponse: Codable, Sendable, Equatable {
     public var items: [DigestItem]
     public var summary: String
     public var moreCount: Int
+    /// M5: per source "connected", "disconnected", "not_connected", "throttled", "error" or "syncing".
+    /// Empty from a mock Bridge. See `badges` for what to show.
+    public var sourceStatus: [String: String]
 
     enum CodingKeys: String, CodingKey {
         case digestId = "digest_id", timestamp, needsReplyCount = "needs_reply_count", waitingCount = "waiting_count"
-        case items, summary, moreCount = "more_count"
+        case items, summary, moreCount = "more_count", sourceStatus = "source_status"
     }
 
     public init(digestId: String, timestamp: String, needsReplyCount: Int, waitingCount: Int, items: [DigestItem],
-                summary: String, moreCount: Int = 0) {
+                summary: String, moreCount: Int = 0, sourceStatus: [String: String] = [:]) {
         self.digestId = digestId
         self.timestamp = timestamp
         self.needsReplyCount = needsReplyCount
@@ -214,6 +246,7 @@ public struct DigestResponse: Codable, Sendable, Equatable {
         self.items = items
         self.summary = summary
         self.moreCount = moreCount
+        self.sourceStatus = sourceStatus
     }
 
     public init(from decoder: Decoder) throws {
@@ -225,6 +258,7 @@ public struct DigestResponse: Codable, Sendable, Equatable {
         items = try c.decode([DigestItem].self, forKey: .items)
         summary = try c.decode(String.self, forKey: .summary)
         moreCount = try c.decodeIfPresent(Int.self, forKey: .moreCount) ?? 0
+        sourceStatus = try c.decodeIfPresent([String: String].self, forKey: .sourceStatus) ?? [:]
     }
 }
 

@@ -29,4 +29,6 @@ class AppContext:
 
 
 # Module paths, imported lazily by bridge.app. Example: "bridge.chat_history".
-FEATURES: list[str] = []
+FEATURES: list[str] = [
+    "bridge.messages",  # M5: digest feed (mock/live Gmail + Outlook), mute / snooze / done, source status
+]

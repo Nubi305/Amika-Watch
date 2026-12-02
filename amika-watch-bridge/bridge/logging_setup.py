@@ -21,6 +21,7 @@ BACKUP_COUNT = 2  # bridge.log, bridge.log.1, bridge.log.2 (spec 17.3)
 ALLOWED_FIELDS = frozenset({
     "event", "method", "path", "status", "duration_ms", "ip_hash", "thread_id", "digest_id", "session_id",
     "source", "photo_deleted", "openamika", "error_kind", "count", "items", "blocked_for_s", "mode",
+    "retry_after_s", "llm_calls", "requests",  # M5 triage: numbers only
 })
 
 # A per-process salt: the same IP hashes the same within one run (to spot a brute force), not across runs.

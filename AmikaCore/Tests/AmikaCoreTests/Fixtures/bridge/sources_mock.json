@@ -1,0 +1,22 @@
+{
+  "mode": "mock",
+  "muted_senders": [
+    "mike@example.org"
+  ],
+  "sources": [
+    {
+      "account_email": null,
+      "error": "",
+      "last_sync": null,
+      "source": "gmail",
+      "status": "mock"
+    },
+    {
+      "account_email": null,
+      "error": "",
+      "last_sync": null,
+      "source": "outlook",
+      "status": "mock"
+    }
+  ]
+}

@@ -120,10 +120,48 @@ public final class BridgeClient: Sendable {
     }
 
     /// Sends a reply. `confirmed` must be the user's own Yes; the Bridge refuses it otherwise.
+    /// A refused send comes back as `success == false` with the Bridge's error word: "confirmation_required" (400),
+    /// "unknown_thread" (404), "source_disconnected" / "source_not_connected" (409), "send_failed" (502),
+    /// "source_throttled" (503). Keep the draft and offer Retry (spec 4.9).
     public func reply(_ request: ReplyRequest) async throws -> ReplyResponse {
         let response = try await send("POST", "reply", body: try Self.encode(request))
-        try Self.check(response, allow: [200, 400, 404])
+        try Self.check(response, allow: [200, 400, 404, 409, 502, 503])
         return try Self.decode(ReplyResponse.self, response.body)
+    }
+
+    // MARK: - message triage actions (M5, local to the Bridge)
+
+    /// Mute (or unmute) a sender: never NEEDS_REPLY again (spec 16.6).
+    public func mute(_ request: MuteRequest) async throws -> DigestActionResponse {
+        try await action("digest/mute", try Self.encode(request))
+    }
+
+    /// Hide a thread for `minutes` (default 60); it comes back if it still needs a reply.
+    public func snooze(_ request: SnoozeRequest) async throws -> DigestActionResponse {
+        try await action("digest/snooze", try Self.encode(request))
+    }
+
+    /// Mark Done on the Bridge only; Gmail/Outlook are not changed.
+    public func markDone(_ request: DoneRequest) async throws -> DigestActionResponse {
+        try await action("digest/done", try Self.encode(request))
+    }
+
+    /// Phone Settings: each account's status and address, and the muted senders.
+    public func mailSources() async throws -> MailSourcesResponse {
+        let response = try await send("GET", "digest/sources")
+        try Self.check(response, allow: [200])
+        return try Self.decode(MailSourcesResponse.self, response.body)
+    }
+
+    /// Settings, Disconnect Gmail/Outlook (spec 20.2): the Bridge deletes its token (and revokes it at Google).
+    public func disconnectMail(_ source: MessageSource) async throws -> DigestActionResponse {
+        try await action("digest/disconnect", try Self.encode(DisconnectRequest(source: source)))
+    }
+
+    private func action(_ path: String, _ body: Data) async throws -> DigestActionResponse {
+        let response = try await send("POST", path, body: body)
+        try Self.check(response, allow: [200, 400])
+        return try Self.decode(DigestActionResponse.self, response.body)
     }
 
     public func look(_ request: LookRequest) async throws -> LookResponse {

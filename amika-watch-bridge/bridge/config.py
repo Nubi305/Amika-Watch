@@ -16,6 +16,23 @@ FREE_TRIAGE_PROVIDERS = ("ollama",)
 OPENAMIKA_MODES = ("mock",)
 # The user asked to try both real vision routes (docs/DECISIONS.md D-06); both are free and local.
 VISION_PROVIDERS = ("mock", "ollama", "openamika")
+# M5 message triage: mock = MockInbox (default); live = Gmail/Outlook through tokens the Bridge holds, encrypted.
+DIGEST_MODES = ("mock", "live")
+TOKEN_KEY_HELP = ("BRIDGE_TOKEN_KEY encrypts the Gmail/Outlook tokens on this PC. Generate one: "
+                  "python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\"")
+
+
+def token_key_problem(key: str) -> str | None:
+    """None if `key` is a usable Fernet key (32 url-safe base64 bytes), else what is wrong with it."""
+    if not key:
+        return "BRIDGE_TOKEN_KEY is missing. " + TOKEN_KEY_HELP
+    try:
+        from cryptography.fernet import Fernet
+
+        Fernet(key.encode())
+    except (ValueError, TypeError):
+        return "BRIDGE_TOKEN_KEY is not a valid key (it must be 44 characters, url-safe base64). " + TOKEN_KEY_HELP
+    return None
 
 
 class ConfigError(Exception):
@@ -56,6 +73,13 @@ class Settings:
     db_path: Path | None = None  # None: in memory (tests). load_settings defaults it to bridge.db next to the code.
     talk_timeout_s: float = 10.0
     max_photo_bytes: int = 1_000_000
+    # M5 message triage (bridge/messages.py). Secrets below are never printed (see __repr__).
+    digest_mode: str = "mock"
+    bridge_token_key: str = ""
+    gmail_client_id: str = ""
+    gmail_client_secret: str = ""
+    outlook_client_id: str = ""
+    outlook_tenant: str = "common"
 
     def __repr__(self) -> str:  # never print the key, even in a traceback
         return f"Settings(host={self.host!r}, port={self.port}, openamika_mode={self.openamika_mode!r}, api_key=<hidden>)"
@@ -112,6 +136,18 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         problems.append(f"TIMEZONE={tz!r} is not a known IANA time zone (e.g. America/New_York).")
 
     timeout = _int(env, "TALK_TIMEOUT_S", 10, problems)
+
+    digest_mode = (env.get("DIGEST_MODE") or "mock").strip().lower()
+    token_key = (env.get("BRIDGE_TOKEN_KEY") or "").strip()
+    if digest_mode not in DIGEST_MODES:
+        problems.append(f"DIGEST_MODE={digest_mode!r} is not one of: {', '.join(DIGEST_MODES)}.")
+    elif digest_mode == "live" and token_key_problem(token_key):
+        problems.append("DIGEST_MODE=live needs a token key. " + str(token_key_problem(token_key)))
+    elif token_key and token_key_problem(token_key):
+        problems.append(str(token_key_problem(token_key)))
+    gmail_id, gmail_secret = (env.get("GMAIL_CLIENT_ID") or "").strip(), (env.get("GMAIL_CLIENT_SECRET") or "").strip()
+    if bool(gmail_id) != bool(gmail_secret):
+        problems.append("GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET go together: set both (from the Google Cloud Desktop OAuth client) or neither.")
     log_dir = Path(env["BRIDGE_LOG_DIR"]) if env.get("BRIDGE_LOG_DIR") else default_log_dir()
 
     if problems:
@@ -134,4 +170,10 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         log_dir=log_dir,
         db_path=Path(env["BRIDGE_DB_PATH"]) if env.get("BRIDGE_DB_PATH") else Path(__file__).resolve().parent.parent / "bridge.db",
         talk_timeout_s=float(timeout),
+        digest_mode=digest_mode,
+        bridge_token_key=token_key,
+        gmail_client_id=gmail_id,
+        gmail_client_secret=gmail_secret,
+        outlook_client_id=(env.get("OUTLOOK_CLIENT_ID") or "").strip(),
+        outlook_tenant=(env.get("OUTLOOK_TENANT") or "common").strip(),
     )

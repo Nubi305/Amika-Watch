@@ -42,7 +42,7 @@ def create_app(
     storage: Storage | None = None,
     features: list[str] | None = None,
 ) -> FastAPI:
-    logger = logger or setup_logging(settings.log_dir, [settings.api_key])
+    logger = logger or setup_logging(settings.log_dir, [settings.api_key, settings.bridge_token_key, settings.gmail_client_secret])
     tz = ZoneInfo(settings.timezone)
     now = now or (lambda: datetime.now(tz))
     openamika = openamika or MockOpenAmika()
@@ -91,8 +91,11 @@ def create_app(
             brain = await asyncio.wait_for(openamika.health(), 3)
         except Exception:
             brain = "down"
-        return HealthResponse(status="ok", openamika=brain, gmail="not_connected", outlook="not_connected",
-                              server_time=now().isoformat(timespec="seconds"), version=__version__)
+        feed = ctx.state.get("digest_feed")  # bridge/messages.py; mock mode reports nothing, so "not_connected"
+        mail = feed.health_status() if feed is not None else {}
+        return HealthResponse(status="ok", openamika=brain, gmail=mail.get("gmail", "not_connected"),
+                              outlook=mail.get("outlook", "not_connected"), server_time=now().isoformat(timespec="seconds"),
+                              version=__version__)
 
     @app.post("/talk", response_model=TalkResponse, dependencies=authed)
     async def talk(body: TalkRequest):
@@ -137,7 +140,8 @@ def create_app(
 
     @app.get("/hourly-digest", response_model=DigestResponse, dependencies=authed)
     async def hourly_digest(request: Request, device: Literal["watch", "phone"] = Query("watch"), force_refresh: bool = False):
-        digest = build_digest(inbox.items(), now(), device)
+        feed = ctx.state.get("digest_feed")  # bridge/messages.py: mock or live (DIGEST_MODE), with mute/snooze/done
+        digest = await feed.digest(device, force_refresh) if feed is not None else build_digest(inbox.items(), now(), device)
         etag = f'"{digest.digest_id}"'
         log_event(logger, "digest", event="digest", digest_id=digest.digest_id, items=len(digest.items))
         if not force_refresh and request.headers.get("If-None-Match") == etag:
@@ -148,10 +152,14 @@ def create_app(
     async def reply(body: ReplyRequest):
         if not body.confirmed:
             return JSONResponse(ReplyResponse(success=False, error="confirmation_required").model_dump(), status_code=400)
-        sent = inbox.reply(body.thread_id)
-        log_event(logger, "reply", event="reply", thread_id=body.thread_id, source=body.source, status="sent" if sent else "unknown_thread")
-        if not sent:
-            return JSONResponse(ReplyResponse(success=False, error="unknown_thread").model_dump(), status_code=404)
+        feed = ctx.state.get("digest_feed")
+        if feed is not None:  # live: Gmail send in the thread / Graph reply; moves the thread to WAITING
+            code, error = await feed.reply(body.thread_id, body.source, body.text)
+        else:
+            code, error = (200, "") if inbox.reply(body.thread_id) else (404, "unknown_thread")
+        log_event(logger, "reply", event="reply", thread_id=body.thread_id, source=body.source, status=error or "sent")
+        if error:
+            return JSONResponse(ReplyResponse(success=False, error=error).model_dump(), status_code=code)
         return ReplyResponse(success=True)
 
     @app.post("/look", response_model=LookResponse, dependencies=authed)
