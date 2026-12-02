@@ -27,9 +27,10 @@ checklist below passes on your devices, treat it as an experiment.
    inside, and the run's log lists every file in it and checks them (`.github/scripts/check_ipa.py`).
    **It is public:** on a public repo anyone can download that artifact. It holds only this open-source app as built
    from the repo: no API key, no Apple team ID, no signing identity, no private art (D-009).
-2. **Amika's look.** Amika's own art is private and never in the repo, so it cannot be in a CI-built app: until the
-   art pack from your PC through the Bridge lands (the alive work, D-27: the apps will download it from your Bridge at
-   runtime), **the CI-built app shows the drawn face**.
+2. **Amika's own art:** CI-built apps never contain it (it is private, D-009). Put the art tools' output in the
+   Bridge's `ART_PACK_DIR` (default `art/out/alive`): the iPhone downloads it from the Bridge and passes the Watch its
+   part; see docs/ALIVE.md, ["Art from your PC"](ALIVE.md#art-from-your-pc) (that work is on its way from the alive
+   session; **not measured** on a device). Without it, or until it lands, **the CI-built app shows the drawn face**.
 3. **Sign and install with WatchBridge** (<https://github.com/AdminZachary/WatchBridge>, MIT, v0.1.8): it signs an
    iPhone app *with* its Watch app from Windows with a free Apple ID and installs it over USB. Its README has the steps.
    **Use a separate Apple ID made only for sideloading, not your main one.** WatchBridge asks for that Apple ID's
