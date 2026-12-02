@@ -198,3 +198,4 @@ extension Shape where Self == RoundedRectangle {
         RoundedRectangle(cornerRadius: watch ? AmikaRadius.watchCard : AmikaRadius.card, style: .continuous)
     }
 }
+

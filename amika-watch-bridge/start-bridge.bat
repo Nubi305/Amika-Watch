@@ -2,7 +2,7 @@
 rem Starts the Amika Bridge when you log in to Windows (spec 17.3, option A).
 rem
 rem Setup, once: press Win+R, type  shell:startup  and press Enter. Right-drag this file into that folder and pick
-rem "Create shortcuts here". (For a Bridge that starts before login and restarts by itself, use NSSM: README.)
+rem "Create shortcuts here". (install.ps1 does this. Before login and restarted by Windows: install.ps1 -Service.)
 rem
 rem It runs main.py, which checks the port first and uses BRIDGE_PORT from .env. If the Bridge crashes it is started
 rem again, at most 5 times. A configuration or port problem (exit code 2) is not retried: restarting cannot fix it.

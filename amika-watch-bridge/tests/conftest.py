@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -35,6 +36,7 @@ def log_dir(tmp_path: Path) -> Path:
 def settings(log_dir: Path):
     # BONJOUR off: a test that runs the app's lifespan must not multicast on the build machine's network.
     return load_settings({"BRIDGE_API_KEY": API_KEY, "BRIDGE_LOG_DIR": str(log_dir), "TALK_TIMEOUT_S": "1", "BONJOUR": "off",
+                          "WATCHDOG_STALL_S": "0",  # off: a slow test must never os._exit the test run
                           "BACKUP_DIR": str(log_dir.parent / "backups")})
 
 
@@ -172,3 +174,11 @@ def log_leaks(paths, needles) -> list[str]:
             if any(n in content for n in needles):
                 leaks.append(line)
     return leaks
+
+
+@pytest.fixture(autouse=True)
+def no_real_home(tmp_path_factory, monkeypatch):
+    """Delete All deletes BACKUP_DIR's backups (D-29), and its default is ~/AmikaBackups: no test may reach the real
+    one, whatever settings it builds."""
+    monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
+    monkeypatch.setenv("USERPROFILE", os.environ["HOME"])

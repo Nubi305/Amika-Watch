@@ -118,6 +118,16 @@ class Settings:
     gpu_max_temp_c: int = 83
     gpu_max_vram_pct: int = 95
     openamika_dir: Path | None = None  # OpenAmika's folder on this PC: its git commit is compared with the pin
+    # Watchdog (bridge/watchdog.py): exit when the event loop has not run for this many seconds, so start-bridge.bat,
+    # launchd, systemd or the WinSW service starts a fresh Bridge. 0 = off (the default here, for tests);
+    # load_settings defaults it to 60.
+    watchdog_stall_s: int = 0
+    # v1.5 alerts (bridge/alerts.py, docs/BARK.md, D-005): channels in order; Bark server, device key, encryption.
+    alert_channels: tuple = ("app",)
+    bark_server: str = ""
+    bark_device_key: str = ""
+    bark_encryption_key: str = ""
+    bark_encryption_mode: str = "cbc"
 
     def __repr__(self) -> str:  # never print the key, even in a traceback
         return f"Settings(host={self.host!r}, port={self.port}, openamika_mode={self.openamika_mode!r}, api_key=<hidden>)"
@@ -213,6 +223,9 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         problems.append(f"TIMEZONE={tz!r} is not a known IANA time zone (e.g. America/New_York).")
 
     timeout = _int(env, "TALK_TIMEOUT_S", 10, problems)
+    watchdog_stall = _int(env, "WATCHDOG_STALL_S", 60, problems)
+    if watchdog_stall != 0 and not 10 <= watchdog_stall <= 3600:
+        problems.append("WATCHDOG_STALL_S must be 0 (off) or 10 to 3600 seconds.")
 
     digest_mode = (env.get("DIGEST_MODE") or "mock").strip().lower()
     token_key = (env.get("BRIDGE_TOKEN_KEY") or "").strip()
@@ -253,6 +266,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", user_id):
         problems.append(f"BRIDGE_USER_ID must be 1-64 letters, digits, dot, dash or underscore, got {user_id!r}.")
     openamika_dir = (env.get("OPENAMIKA_DIR") or "").strip()
+    alert_channels, bark = _alert_settings(env, problems)
 
     if problems:
         raise ConfigError(problems)
@@ -293,4 +307,56 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         gpu_max_temp_c=gpu_temp,
         gpu_max_vram_pct=gpu_vram,
         openamika_dir=Path(openamika_dir).expanduser() if openamika_dir else None,
+        watchdog_stall_s=watchdog_stall,
+        alert_channels=alert_channels,
+        **bark,
     )
+
+
+ALERT_CHANNEL_NAMES = ("app", "bark", "apns")
+BARK_MODES = ("cbc", "gcm")
+
+
+def _alert_settings(env: Mapping[str, str], problems: list[str]) -> tuple[tuple, dict]:
+    """ALERT_CHANNELS (default "app") and BARK_* (docs/BARK.md). `apns` is refused: it needs a paid Apple Developer
+    account (D-005). BARK_SERVER=public means https://api.day.app."""
+    raw = (env.get("ALERT_CHANNELS") or "app").strip().lower()
+    channels = tuple(dict.fromkeys(c.strip() for c in raw.split(",") if c.strip())) or ("app",)
+    for name in channels:
+        if name not in ALERT_CHANNEL_NAMES:
+            problems.append(f"ALERT_CHANNELS: {name!r} is not one of: app, bark.")
+    if "apns" in channels:
+        problems.append("ALERT_CHANNELS=apns: APNs, PushKit and CallKit need a paid Apple Developer account (D-005). "
+                        "On a free Apple ID use ALERT_CHANNELS=app,bark.")
+    server = (env.get("BARK_SERVER") or "").strip().rstrip("/")
+    if server.lower() == "public":
+        server = "https://api.day.app"
+    device_key = (env.get("BARK_DEVICE_KEY") or "").strip()
+    enc_key = (env.get("BARK_ENCRYPTION_KEY") or "").strip()
+    mode = (env.get("BARK_ENCRYPTION_MODE") or "cbc").strip().lower()
+    if "bark" in channels:
+        if not _valid_bark_url(server):
+            problems.append("ALERT_CHANNELS has bark: set BARK_SERVER to your bark-server URL (e.g. http://127.0.0.1:8080) or 'public'.")
+        if not device_key or any(m in device_key.upper() for m in PLACEHOLDER_MARKERS):
+            problems.append("ALERT_CHANNELS has bark: set BARK_DEVICE_KEY (the key the Bark app shows on its first screen).")
+    if mode not in BARK_MODES:
+        problems.append(f"BARK_ENCRYPTION_MODE={mode!r} is not one of: cbc, gcm (set the same in the Bark app).")
+    if enc_key and (len(enc_key) not in (16, 24, 32) or not enc_key.isascii()):
+        problems.append("BARK_ENCRYPTION_KEY must be 16, 24 or 32 plain characters (AES-128/192/256), the same as in the Bark app.")
+    return channels, {"bark_server": server, "bark_device_key": device_key, "bark_encryption_key": enc_key,
+                      "bark_encryption_mode": mode}
+
+
+def _valid_bark_url(server: str) -> bool:
+    """A URL httpx can post to: a host with no spaces, a numeric port (review of v15-alerts: `http://pc:80a` passed)."""
+    import httpx  # the Bridge depends on it already (bridge/alerts.py)
+
+    try:
+        url = httpx.URL(server)
+        port = url.port
+    except Exception:
+        return False
+    host = url.host or ""
+    # httpx lower-cases the scheme, so HTTPS:// passes (review r2 N5); a port outside 1-65535 does not.
+    return (url.scheme in ("http", "https") and bool(host) and "%" not in host and " " not in server
+            and (port is None or 1 <= port <= 65535))

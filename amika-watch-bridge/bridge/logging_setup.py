@@ -29,6 +29,8 @@ ALLOWED_FIELDS = frozenset({
     "decision", "action", "approval_id",
     # bridge-ops: OpenAmika watch, GPU guard, version pin (numbers, short hashes, fixed words)
     "component", "attempt", "delay_s", "returncode", "down_s", "version", "pinned", "fingerprint", "temp_c", "vram_pct",
+    # v1.5 alerts and scheduled tasks: ids, kinds and per-channel statuses ("sent", "unreachable"), never text
+    "alert_id", "task_id", "channel_status",
 })
 
 # Spec 21.1: every line names the part of the Bridge it comes from (talk / digest / look / health / ...).
