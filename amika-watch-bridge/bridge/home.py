@@ -35,7 +35,8 @@ from pydantic import BaseModel
 SERVER_NAME = "home_assistant"
 MCP_PATH = "/api/mcp"
 LEGACY_PATH = "/mcp_server/sse"
-TOKEN_PLACEHOLDER = "Bearer PASTE-A-HOME-ASSISTANT-LONG-LIVED-ACCESS-TOKEN"
+# A placeholder the user replaces with their own token, not a secret (bandit B105).
+TOKEN_PLACEHOLDER = "Bearer PASTE-A-HOME-ASSISTANT-LONG-LIVED-ACCESS-TOKEN"  # nosec B105
 # Home Assistant's MCP server tools that only read (from its Assist API); every other one changes a device.
 READ_TOOLS = ("GetLiveContext", "GetDateTime")
 # OpenAmika brain/f_tools.py _AUTO_PREFIXES and resolve_policy, mirrored so the rule is tested here.
