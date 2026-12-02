@@ -672,3 +672,54 @@ def test_blank_typed_text_is_not_sent_to_her_brain(oa, log_dir):
     assert r.status_code == 200 and r.json()["text"] == DID_NOT_HEAR
     assert r.json()["fallback"] is True and r.json()["error"] == "empty_text"
     assert oa.brain.names() == []
+
+
+# ------------------------------------------------------------------------------------------------ the hourly in her voice
+HOURLY = {"text": "It's 3pm. You have 2 that need you: Sarah about dinner.", "hour": "2026-12-01T15:00:00-05:00"}
+
+
+def hourly_pcm(reply: dict) -> bytes:
+    wav = base64.b64decode(reply["audio_base64"])
+    assert wav[:4] == b"RIFF" and wav[8:12] == b"WAVE" and wav[36:40] == b"data"
+    return wav[44:]
+
+
+def test_hourly_clip_is_her_voice_through_the_talk_voice_path(oa, log_dir):
+    client, _ = live_client(oa, log_dir)
+    with client:
+        r = client.post("/hourly/clip", json=HOURLY, headers=AUTH)
+    assert r.status_code == 200, r.text
+    reply = r.json()
+    # "amika" is HourlyRuntime.spokenVoice: the apps play it as her voice, not the system voice or the default sound.
+    assert reply["voice"] == "amika" and reply["error"] == "" and reply["sample_rate"] == SAMPLE_RATE
+    sentences = ["It's 3pm.", "You have 2 that need you: Sarah about dinner."]
+    pcm = np.frombuffer(hourly_pcm(reply), dtype="<i2")
+    assert abs(len(pcm) - expected_samples(sentences)) <= 4 and np.abs(pcm).max() > 1000  # real speech-shaped PCM
+    assert reply["duration_ms"] == len(pcm) * 1000 // SAMPLE_RATE
+    requests = oa.voice.requests
+    assert [q["text"] for q in requests] == [f"【neutral1】.{s}" for s in sentences]
+    assert all(q["turn_id"].startswith("hourly-") and q["character_id"] == "MekaHime_Amika" for q in requests)
+    assert oa.brain.events == []  # the hourly is not a turn: nothing goes to her brain or her memory
+
+
+def test_hourly_clip_falls_back_to_the_tone_when_her_voice_fails(oa, log_dir):
+    oa.voice.fail = True
+    client, _ = live_client(oa, log_dir)
+    with client:
+        reply = client.post("/hourly/clip", json=HOURLY, headers=AUTH).json()
+    assert reply["voice"] == "tone" and reply["error"] == "tts_failed"
+
+
+def test_hourly_clip_falls_back_to_the_tone_when_the_voice_server_is_down(oa, log_dir):
+    oa.host.stop(oa.voice_url)
+    client, _ = live_client(oa, log_dir)
+    with client:
+        reply = client.post("/hourly/clip", json=HOURLY, headers=AUTH).json()
+    assert reply["voice"] == "tone" and reply["error"] == "tts_failed"
+
+
+def test_hourly_line_never_reaches_the_log(oa, log_dir):
+    client, _ = live_client(oa, log_dir)
+    with client:
+        client.post("/hourly/clip", json=HOURLY, headers=AUTH)
+    assert "Sarah" not in read_log(log_dir)
