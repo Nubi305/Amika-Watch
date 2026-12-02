@@ -81,7 +81,9 @@ class DigestItem(BaseModel):
     sender_email: str
     subject: str
     snippet: str  # build_digest cuts it: 120 chars on the Watch, SNIPPET_MAX on the Phone
-    urgency: Literal["NEEDS_REPLY", "WAITING", "DONE"]
+    # SUSPICIOUS (D-53): the message reads like orders to an AI. Shown under a warning; never counted as needing a
+    # reply, never named in `summary` (the line she speaks), no suggested reply. Apps that do not know it show WAITING.
+    urgency: Literal["NEEDS_REPLY", "WAITING", "DONE", "SUSPICIOUS"]
     urgency_reason: str
     suggested_reply: Optional[str] = None
     received_at: str
@@ -90,6 +92,18 @@ class DigestItem(BaseModel):
     priority: Literal["high", "medium", "low"] = "low"
     has_attachment: bool = False  # spec 16.6: show a paperclip; the attachment itself is never fetched
     is_invite: bool = False  # spec 16.6: Outlook calendar invite badge; never auto-accepted
+    # D-59 (b), additive. False: the user has never written to this sender (bridge/known_senders.py). Then
+    # `suggested_reply` is always null, `summary` (the line she speaks) names the sender only, never the subject,
+    # and `priority` is never "high".
+    sender_known: bool = True
+
+
+class DigestSection(BaseModel):
+    """Spec 18.4 / 24.1: the digest in ordered sections. Kinds today: needs_reply, waiting, suspicious, done (calendar and reminders
+    come later). `item_ids` point into `items`, in their order. An app that does not know a kind skips it."""
+    kind: str
+    title: str
+    item_ids: List[str] = Field(default_factory=list)
 
 
 class DigestResponse(BaseModel):
@@ -103,12 +117,20 @@ class DigestResponse(BaseModel):
     # M5, additive: per source "connected" | "disconnected" | "not_connected" | "throttled" | "error" | "syncing".
     # Empty in DIGEST_MODE=mock. "disconnected" is the spec 16.6 "Gmail disconnected" badge.
     source_status: Dict[str, str] = Field(default_factory=dict)
+    # bridge-ops, additive (spec 18.4, 24.1): the same items, grouped. Older apps ignore it.
+    sections: List[DigestSection] = Field(default_factory=list)
+    # D-59 (b), additive: how many of the NEEDS_REPLY messages are from senders the user has written to. The hourly
+    # alert haptic follows this, not needs_reply_count (which stays the list's and the spoken count), so a stranger's
+    # mail alone never gives the alert. SUSPICIOUS is in neither. An app that gets none uses needs_reply_count.
+    alert_count: Optional[int] = None
 
 
 class LookRequest(BaseModel):
     user_id: str = Field(default="main", max_length=64)
     photo_base64: Optional[str] = None  # If Phone sends photo
     source: Literal["watch_button", "phone_button", "auto_look"] = "watch_button"
+    # Spec 24.1: Desk Mode (v2) will send "continuous"; this Bridge answers it 400 "not_in_v1".
+    mode: Literal["single", "continuous"] = "single"
 
 
 class LookResponse(BaseModel):
@@ -139,6 +161,10 @@ class HealthResponse(BaseModel):
     outlook: str
     server_time: str
     version: str
+    # bridge-ops, additive (spec 17.3, 24.3). None: not known (mock mode, no OPENAMIKA_DIR, never down).
+    openamika_down_since: Optional[str] = None
+    openamika_version: Optional[str] = None
+    openamika_pinned: Optional[bool] = None
 
 
 # ---- M5 message triage actions (spec 16.6, 16.8). All local to the Bridge: nothing is changed in Gmail/Outlook. ----
@@ -333,6 +359,57 @@ class DebugResponse(BaseModel):
     health_context_enabled: bool = False
     health_context_age_s: Optional[int] = None
     store_counts: Dict[str, Optional[int]] = {}
+    # bridge-ops, additive (spec 21.1, 17.3, 17.4, 24.3). None: that part is not on this Bridge.
+    user_id: Optional[str] = None
+    gmail: Optional[str] = None
+    outlook: Optional[str] = None
+    pc: Optional["PcStatus"] = None
+    gpu: Optional["GpuStatus"] = None
+    mac: Optional["MacStatus"] = None
+    openamika_down_since: Optional[str] = None
+    openamika_restarts: Optional[int] = None
+    openamika_restart: Optional[str] = None  # off | on | gave_up
+    pc_woke_at: Optional[str] = None  # the last wake from sleep the OpenAmika watch noticed (D-52)
+    openamika_version: Optional[str] = None
+    openamika_pinned: Optional[bool] = None
+    openamika_api_fingerprint: Optional[str] = None
+    persona_hash: Optional[str] = None
+
+
+class PcStatus(BaseModel):
+    """The PC's load (spec 21.1). Numbers only; None where the PC does not say."""
+    cpu_pct: Optional[float] = None
+    ram_pct: Optional[float] = None
+    ram_used_mb: Optional[int] = None
+    ram_total_mb: Optional[int] = None
+    source: str = "psutil"  # psutil | unavailable
+
+
+class GpuStatus(BaseModel):
+    """The GPU guard's last reading (spec 17.4). guard "off": no reading, so heavy routes are never refused."""
+    state: str  # not_read | ok | busy | no_nvidia_smi | read_failed
+    guard: str  # on | off
+    temp_c: Optional[int] = None
+    vram_used_mb: Optional[int] = None
+    vram_total_mb: Optional[int] = None
+    vram_pct: Optional[float] = None
+    max_temp_c: int
+    max_vram_pct: int
+    read_at: Optional[str] = None
+
+
+class MacStatus(BaseModel):
+    """The Mac guard's last reading (bridge/mac_guard.py, D-52). guard "off": not a Mac or nothing readable."""
+    state: str  # not_read | ok | busy | not_a_mac | read_failed
+    guard: str  # on | off
+    memory_pressure: Optional[str] = None  # normal | warn | critical
+    cpu_speed_limit: Optional[int] = None  # percent (Intel Macs)
+    thermal_warning: Optional[int] = None
+    min_speed_limit: int
+    read_at: Optional[str] = None
+
+
+DebugResponse.model_rebuild()
 
 # --- v1.5 approvals and helper jobs (docs/V15_DESIGN.md sections 2 and 3) ---
 

@@ -191,6 +191,17 @@ def test_the_digest_send_moving_out_of_sight_fails(repo):
     assert any("no transferUserInfo(... digest_push" in p for p in g.wc_channels(repo))
 
 
+def test_path_monitoring_on_the_watch_is_fine(repo):
+    plant(repo, "AmikaWatch/Path.swift", "let m = NWPathMonitor()")
+    assert g.no_network_on_watch(repo) == []
+
+
+def test_continuous_is_fine_only_while_look_refuses_it(repo):
+    assert g.non_goals(repo) == []
+    edit(repo, "amika-watch-bridge/bridge/app.py", 'error="not_in_v1"', 'error=""')
+    assert any('"continuous" without /look refusing it' in p for p in g.non_goals(repo))
+
+
 def test_a_dm_source_fails(repo):
     edit(repo, "amika-watch-bridge/bridge/schemas.py", 'MailSource = Literal["gmail", "outlook"]',
          'MailSource = Literal["gmail", "outlook", "whatsapp"]')

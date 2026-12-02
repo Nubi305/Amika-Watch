@@ -33,7 +33,7 @@ struct LiteSettingsSection: View {
             if voice.guardState.disabled {
                 Button("Use her voice again") { voice.reenable() }
             } else if !voice.voiceReady || !voice.vadReady {
-                Button(voice.downloading ? "Downloading..." : "Download her voice from your PC") {
+                Button(voice.downloading ? "Downloading..." : "Download her voice from your Mac") {
                     Task { if let client = try? model.client() { await voice.download(from: client) } }
                 }
                 .disabled(voice.downloading)
@@ -49,7 +49,7 @@ struct LiteSettingsSection: View {
         } header: {
             Text("Lite Amika")
         } footer: {
-            Text("When your PC is asleep, a short on-device Amika answers on this iPhone. No memory, no tools. What you said goes to your PC's chat history when it is back. Every lite reply is labelled \"lite\". With her voice downloaded she speaks in it (Kokoro, on this iPhone); while she speaks, this iPhone's mic listens only for when you start talking.")
+            Text("When your Mac is asleep, a short on-device Amika answers on this iPhone. No memory, no tools. What you said goes to your Mac's chat history when it is back. Every lite reply is labelled \"lite\". With her voice downloaded she speaks in it (Kokoro, on this iPhone); while she speaks, this iPhone's mic listens only for when you start talking.")
         }
     }
 }

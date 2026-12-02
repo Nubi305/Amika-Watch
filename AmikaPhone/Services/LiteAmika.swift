@@ -142,8 +142,9 @@ enum LiteListener {
         request.append(buffer)
         request.endAudio()
         let once = Once()
+        let cancel = Cancel()
         return try await withCheckedThrowingContinuation { (done: CheckedContinuation<String, Error>) in
-            nonisolated(unsafe) let task = recognizer.recognitionTask(with: request) { @Sendable result, error in
+            let task = recognizer.recognitionTask(with: request) { @Sendable result, error in
                 if let result, result.isFinal {
                     let text = result.bestTranscription.formattedString
                     once.run { text.isEmpty ? done.resume(throwing: LiteError.nothingHeard) : done.resume(returning: text) }
@@ -151,10 +152,13 @@ enum LiteListener {
                     once.run { done.resume(throwing: LiteError.nothingHeard) }
                 }
             }
+            // The recognition task is not Sendable, so the timeout reaches it through a locked box: Swift 6.2 (Xcode
+            // 26.3) refuses a Task closure that captures it, even as `nonisolated(unsafe)` (CI run 46957712756).
+            cancel.set { task.cancel() }
             // Spec 16.10: no spinner forever.
             Task {
                 try? await Task.sleep(for: .seconds(10))
-                task.cancel()
+                cancel.run()
                 once.run { done.resume(throwing: LiteError.nothingHeard) }
             }
         }
@@ -179,6 +183,26 @@ enum LiteListener {
 }
 
 /// Resumes a continuation once, whichever callback comes first.
+/// Holds one action (cancel the recognition) so another task can run it once. The lock makes it safe to share.
+private final class Cancel: @unchecked Sendable {
+    private let lock = NSLock()
+    private var action: (() -> Void)?
+
+    func set(_ action: @escaping () -> Void) {
+        lock.lock()
+        self.action = action
+        lock.unlock()
+    }
+
+    func run() {
+        lock.lock()
+        let pending = action
+        action = nil
+        lock.unlock()
+        pending?()
+    }
+}
+
 private final class Once: @unchecked Sendable {
     private let lock = NSLock()
     private var done = false

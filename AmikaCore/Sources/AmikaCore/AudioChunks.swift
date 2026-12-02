@@ -26,10 +26,10 @@ public enum AudioFormat {
     public static func pcmFormatName(sampleRate: Int) -> String { "pcm16_\(sampleRate / 1_000)k_mono" }
 
     /// The rate an `audio_format` name says; nil for a name this build does not know.
+    /// An allow-list of the two rates the apps send (review r4): no arithmetic on a number from the wire, so a huge
+    /// one cannot overflow, and a rate no build records (8k, 48k) is not taken at its word.
     public static func sampleRate(ofFormatName name: String) -> Int? {
-        guard name.hasPrefix("pcm16_"), name.hasSuffix("k_mono"),
-              let k = Int(name.dropFirst(6).dropLast(6)), k > 0 else { return nil }
-        return k * 1_000
+        [uploadSampleRate, replySampleRate].first { pcmFormatName(sampleRate: $0) == name }
     }
 
     /// Seconds of upload audio in this many bytes.

@@ -193,10 +193,36 @@ def test_the_repository_passes():
     assert lint_isolation.lint(ROOT) == []
 
 
+# The shape the guard was written against (WatchConnectivityManager.sendLab before the fix); the file itself now builds
+# its handlers in nonisolated helpers (the resilience piece), so the old shape is kept here as the guard's own case.
+OLD_SEND_LAB = """
+@MainActor
+final class WatchConnectivityManager: NSObject {
+    func sendLab(_ wire: LabWire) -> Bool {
+        let session = WCSession.default
+        if case .ping = wire {
+            session.sendMessage(wire.dictionary(), replyHandler: { [weak self] reply in
+                guard let pong = LabWire(dictionary: reply) else { return }
+                Task { @MainActor in self?.onLab?(pong) }
+            }, errorHandler: { [weak self] error in
+                Task { @MainActor in self?.lastLabErrorCode = (error as NSError).code }
+            })
+        } else {
+            session.sendMessage(wire.dictionary(), replyHandler: nil) { _ in }
+        }
+        return true
+    }
+}
+"""
+
+
 def test_the_guard_still_reads_the_files_it_was_written_for():
     """If these move or the scan stops seeing them, the pass above means nothing."""
     watch = (ROOT / "AmikaWatch/Services/WatchConnectivityManager.swift").read_text(encoding="utf-8")
-    assert "replyHandler: { @Sendable [weak self] reply in" in watch
-    old = watch.replace("{ @Sendable ", "{ ")
-    found = lint_isolation.lint_source("W.swift", old, {"WatchConnectivityManager"})
+    phone = (ROOT / "AmikaPhone/Services/PhoneServices.swift").read_text(encoding="utf-8")
+    assert "session.sendMessage(" in watch and "session.sendMessage(" in phone
+    found = lint_isolation.lint_source("W.swift", OLD_SEND_LAB, {"WatchConnectivityManager"})
     assert len(found) == 3 and all("sendMessage" in p for p in found)
+    fixed = OLD_SEND_LAB.replace("replyHandler: { [weak self]", "replyHandler: { @Sendable [weak self]").replace(
+        "errorHandler: { [weak self]", "errorHandler: { @Sendable [weak self]").replace(") { _ in }", ") { @Sendable _ in }")
+    assert lint_isolation.lint_source("W.swift", fixed, {"WatchConnectivityManager"}) == []

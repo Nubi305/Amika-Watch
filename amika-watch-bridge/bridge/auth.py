@@ -57,6 +57,11 @@ class AuthGuard:
             return False
         return True
 
+    def matches(self, presented: bytes) -> bool:
+        """True when `presented` is one of the keys in force. No lockout count, no log: for code that only needs
+        to tell a caller with a key from one without (the busy guard's 503), not to let a request in."""
+        return any([hmac.compare_digest(presented, key) for key, _ in self._keys])  # no early exit
+
     def check(self, ip: str, presented: str | None, path: str) -> None:
         """Returns if the key is right; raises AuthFailure(401 or 429) otherwise. The key is never logged."""
         if self.is_blocked(ip):

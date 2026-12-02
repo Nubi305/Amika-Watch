@@ -6,6 +6,19 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### When something is down (docs/RESILIENCE.md)
+- The iPhone says "Airplane Mode - Amika offline", "No internet" or "PC asleep - Wake PC to talk to Amika", stops
+  asking the Bridge while offline and backs off (5 to 60 minutes) while the Bridge is down.
+- On a Wi-Fi that is not your home network, plain HTTP to the Bridge is held back with "You are on public WiFi - Use
+  Tailscale or VPN, not HTTP".
+- The Watch says "iPhone far", "iPhone off" or "Open iPhone app to reconnect", and "Bridge sleeping - last digest X ago".
+- A Look, reply or refresh that could not be sent waits (even if the app is closed) and is retried once; a Talk turn
+  is not kept: "iPhone is back - Tap Talk to say it again".
+- "Low Power - hourly digest only", "Storage full - Delete old chats", and WatchConnectivity's state in Settings > Debug.
+- After a crash: "Amika crashed last time - Send report?" sends the app and OS versions only.
+- The apps log through os.Logger instead of print. None of this is measured on a device, and its app code is
+  compiled and UI-tested only once a macOS CI run on it finishes.
+
 ### Privacy and settings
 - The Bridge refuses to start when the Look route would use an Ollama cloud model or a remote Ollama, like mail
   sorting already did (`VISION_MODEL`, `OLLAMA_BASE_URL`).
@@ -36,6 +49,24 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 - Shortcuts actions: Talk to Amika and Save a Quick Idea. Whether Siri reaches them on a free Apple ID is not measured.
 - Say "Amika, look" to start a Look. A Look asked during Talk waits for Talk to end.
 - Talk does not start in Water Lock or below 5% battery, and the Watch says why.
+
+### Watch screens
+
+- Talk: Replay plays her last answer again (kept in memory for 5 minutes, never on disk). A failed turn shows
+  Retry; with the mic not allowed it shows "Type instead", which sends what you type.
+- Thread: the reply shows Sending / Sent / Not sent with Retry, and there are Mark Done and Open on iPhone.
+- Home: Retry on the "Bridge offline" and "iPhone not connected" banners; Digest, Look, Settings and Quick Idea
+  in two rows (44 pt on every Watch); avatar 120 pt; swipe left opens the Digest, swipe up at the end of the page
+  opens Settings; "Open Digest" on the hourly opens the Digest.
+- Digest: rows show the sender's initial, the source and a one-line snippet, the name bold when it needs a reply;
+  the loading rows give up after 10 s with "Couldn't load messages" and Retry; "All caught up" shows her happy.
+- Look: "Amika is looking...", Try Again / Cancel after a failed Look, the last description kept for 7 days.
+- Settings on the Watch: Health Context, Gmail, Outlook, voice speed, a volume slider, About.
+- At 5% battery Look and the hourly are text only. A reply that arrives with the app in the background gives a
+  haptic and a notification. The hourly clips, the cached digest, the last Look and her last line together stay
+  under 5 MB on the Watch ("Storage full - clearing old digest"); its other small stores are not counted.
+- The complication shows the approvals waiting in the circular and corner families.
+- Not measured on a device: the swipes, the volume, the background notification, the complication badge.
 
 ### Always Listening ("Hey Amika")
 - An opt-in switch, off by default, behind a consent screen.

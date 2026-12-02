@@ -70,7 +70,7 @@ struct PairingView: View {
             Text("Scan the code").foregroundStyle(.primary)
         } footer: {
             // Full-contrast text: the grey default footer style only "nearly passes" the contrast audit at this size.
-            Text("On your PC, open http://localhost:8000/pair or run: python main.py --pair. Then point the camera at the code.")
+            Text("On your Mac, open http://localhost:8000/pair or run: python main.py --pair. Then point the camera at the code.")
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("pairingInstructions")
@@ -104,7 +104,7 @@ struct PairingView: View {
                 Button("Look Again") { browser.start() }
             }
             if let picked {
-                Text("Address saved for \(picked). Now scan the code on the PC to get the key, or enter the key by hand.")
+                Text("Address saved for \(picked). Now scan the code on the Mac to get the key, or enter the key by hand.")
                     .font(.footnote)
                     .fixedSize(horizontal: false, vertical: true)
             }

@@ -279,7 +279,8 @@ def test_linux_without_systemd_starts_the_real_bridge_answers_health_and_refuses
         # checks ran (each reported), and the pairing step printed the QR or the address and key
         for label in ("OpenAmika brain", "OpenAmika speech", "OpenAmika voice", "OpenAmika vision (VLM)", "Ollama"):
             assert label in result.stdout
-        assert "Pair Bridge" in result.stdout or f"API key: {key}" in result.stdout
+        assert "Pair Bridge" in result.stdout or "API key: the value after BRIDGE_API_KEY=" in result.stdout
+        assert key not in result.stdout + result.stderr  # the key is never printed
         # a second run sees it running and changes nothing
         again = run(setup, "install.sh", "--skip-checks", os_name="Linux")
         assert again.returncode == 0 and "already running" in again.stdout

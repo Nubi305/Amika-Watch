@@ -54,7 +54,7 @@ struct ListeningConsentView: View {
                     point("ear", "What is heard",
                           "While it is on, the microphone stays open on the device you listen on: your Watch, or your iPhone too if you choose it in Listening options. When someone speaks, a clip of about 2 seconds is checked for the wake phrase.")
                     point("iphone", "Where audio goes",
-                          "Wake clips go only from your Watch to your iPhone, which checks them on-device. They never go to the internet, your PC or Apple's servers. Once she wakes, your request goes to your own PC's Bridge, as when you tap Talk.")
+                          "Wake clips go only from your Watch to your iPhone, which checks them on-device. They never go to the internet, your Mac or Apple's servers. Once she wakes, your request goes to your own Mac's Bridge, as when you tap Talk.")
                     point("trash", "Nothing is stored",
                           "Each clip is checked in memory and erased. No recordings, no transcripts, no logs of what was said: only counts.")
                     point("battery.50", "Battery",

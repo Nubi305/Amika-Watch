@@ -267,7 +267,7 @@ struct AmikaDrawing: View {
             }
             .fill(AmikaColor.mouth)
         case .open:
-            let open = max(0.15, frame.mouthOpen)
+            let open = CGFloat(max(0.15, frame.mouthOpen))  // CGFloat: Xcode 26.3 finds "75 - 4 * open" ambiguous with a Double (D-61)
             // Alive lip-sync: the vowel sets the mouth's width, her voice's loudness its height.
             let width: CGFloat = switch alive?.mouth {
             case .i?: 12

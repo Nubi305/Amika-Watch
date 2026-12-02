@@ -28,7 +28,7 @@ MAX_SUMMARY_CHARS = 600
 # Section names of OpenAmika's surface template (brain/表层.txt) worth a lite reply, in order of use.
 STORY_SECTIONS = ("WHO YOU ARE", "PERSONALITY", "YOUR DAYS HERE")
 PIECE_CHARS = {"WHO YOU ARE": 260, "PERSONALITY": 200, "YOUR DAYS HERE": 120, "communication_style": 160}
-FALLBACK_SUMMARY = "You are Amika, his companion from OpenAmika. Your full self lives on his PC."
+FALLBACK_SUMMARY = "You are Amika, his companion from OpenAmika. Your full self lives on his Mac."
 PERSONA_PATH = "/api/build_f/persona/simple"
 FETCH_TIMEOUT_S = 3.0
 

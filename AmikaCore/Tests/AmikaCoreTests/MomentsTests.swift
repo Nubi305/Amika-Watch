@@ -807,6 +807,8 @@ struct MomentsTests {
     @Test func theSettingsTextSaysTheWatchOnlyCheckInComesOnTop() throws {
         // D-62: bedtime comes from the device, so 3 moments a day in all (this test read "At most 2 a day" before).
         #expect(MomentText.limitFooter.contains("At most 3 moments a day") && MomentText.limitFooter.contains("Health Context off"))
+        // Review NB5: what holds the check-in back is said as it is (movement, 30 minutes after a workout).
+        #expect(MomentText.limitFooter.contains("30 minutes after a workout") && !MomentText.limitFooter.contains("in Focus or a workout"))
         let relay = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaPhone/Interaction/HeartRelay.swift"), encoding: .utf8)
         #expect(relay.contains("Text(MomentText.limitFooter)") && !relay.contains("At most 2 a day in all, never"))
         let morning = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Views/MorningView.swift"), encoding: .utf8)
@@ -1086,17 +1088,156 @@ struct MomentsTests {
             try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)
         }
         let watch = try read("AmikaWatch/Services/MomentsWatch.swift")
-        #expect(watch.contains("BedtimeSchedule.notice(settings:") && watch.contains("device: .watch"))
-        #expect(watch.contains("removePendingNotificationRequests(withIdentifiers: MomentNotifications.ours(pending))"))
+        #expect(watch.contains("BedtimeSchedule.plan(settings:") && watch.contains("device: .watch"))
+        // Review NB3: the listed wipe leaves the bedtime requests out; they go by name and are planned again.
+        #expect(watch.contains("removePendingNotificationRequests(withIdentifiers: MomentNotifications.listed(pending))"))
+        #expect(watch.contains("removePendingNotificationRequests(withIdentifiers: BedtimeNotice.allIdentifiers)"))
         let model = try read("AmikaWatch/ViewModels/WatchViewModel.swift")
         #expect(model.components(separatedBy: "MomentsWatch.shared.planBedtime(").count >= 3)  // at launch and on a settings sync
         let phone = try read("AmikaPhone/Interaction/HeartRelay.swift")
-        #expect(phone.contains("BedtimeSchedule.notice(settings:") && phone.contains(".phone(paired:"))
+        #expect(phone.contains("BedtimeSchedule.plan(settings:") && phone.contains(".phone(paired:"))
         let phoneModel = try read("AmikaPhone/Models/PhoneModel.swift")
         #expect(phoneModel.contains("BedtimePhone.plan(") && phoneModel.contains("center.removeAllPendingNotificationRequests()"))
         let services = try read("AmikaPhone/Services/PhoneServices.swift")
         #expect(services.contains("sessionWatchStateDidChange") && services.contains("BedtimePhone.plan("))
         #expect(DeleteAll.knownStoringCalls["AmikaPhone/Interaction/HeartRelay.swift .add(UNNotificationRequest"] == .notifications)
+    }
+
+    /// Review NB2: right after Delete All the defaults (bedtime on, quiet hours 23:00) are planned at once, on the
+    /// device that sends; both apps call it at the end of their wipe.
+    @Test func deleteAllPlansTheDefaultsAtOnce() throws {
+        let now = at(2026, 12, 2, 15, 0)
+        let alone = BedtimeSchedule.afterDeleteAll(device: .phone(paired: false, watchAppInstalled: false), now: now, calendar: ny)
+        #expect(alone.requests == [BedtimeNotice(hour: 23, minute: 0)])
+        #expect(alone.requests.first?.requestIdentifier == BedtimeNotice.identifier)
+        #expect(alone.memory == BedtimeMemory(hour: 23, minute: 0, since: now))  // nothing remembered from before
+        #expect(!alone.remove.contains(BedtimeNotice.identifier) && alone.remove.count == 7)
+        let withWatch = BedtimeSchedule.afterDeleteAll(device: .phone(paired: true, watchAppInstalled: true), now: now, calendar: ny)
+        #expect(withWatch.requests.isEmpty && withWatch.remove == BedtimeNotice.allIdentifiers)
+        #expect(BedtimeSchedule.afterDeleteAll(device: .watch, now: now, calendar: ny).requests.count == 1)
+        func read(_ path: String) throws -> String {
+            try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)
+        }
+        // After the stores are gone, so the plan is the last thing a wipe does.
+        let phone = try read("AmikaPhone/Models/PhoneModel.swift")
+        let wipe = try #require(phone.range(of: "private func wipeThisPhone()"))
+        let reset = try #require(phone.range(of: "settings = AmikaSettings()", range: wipe.upperBound..<phone.endIndex))
+        let planned = try #require(phone.range(of: "BedtimePhone.planAfterDeleteAll()", range: wipe.upperBound..<phone.endIndex))
+        let removeAll = try #require(phone.range(of: "center.removeAllPendingNotificationRequests()", range: wipe.upperBound..<phone.endIndex))
+        #expect(removeAll.lowerBound < reset.lowerBound && reset.lowerBound < planned.lowerBound)
+        let watch = try read("AmikaWatch/ViewModels/WatchViewModel.swift")
+        let watchWipe = try #require(watch.range(of: "private func wipeThisWatch()"))
+        let momentsWipe = try #require(watch.range(of: "MomentsWatch.shared.wipe()", range: watchWipe.upperBound..<watch.endIndex))
+        let plan = try #require(watch.range(of: "MomentsWatch.shared.planBedtimeAfterDeleteAll()", range: watchWipe.upperBound..<watch.endIndex))
+        let keys = try #require(watch.range(of: "DeleteAll.keysToRemove(from: domain.keys)", range: watchWipe.upperBound..<watch.endIndex))
+        #expect(momentsWipe.lowerBound < keys.lowerBound && keys.lowerBound < plan.lowerBound)
+    }
+
+    /// Review NB3: a wipe that has to list pending requests first never touches the bedtime requests; those have
+    /// known names, so they are removed without waiting and a plan made meanwhile stays.
+    @Test func theListedWipeLeavesTheBedtimeRequestsToTheirNames() {
+        let pending = [BedtimeNotice.identifier, BedtimeNotice.identifier + "-w3", "amika-moment-abc", "hourly-1"]
+        #expect(MomentNotifications.listed(pending) == ["amika-moment-abc"])
+        #expect(MomentNotifications.ours(pending).count == 3)
+        #expect(BedtimeNotice.allIdentifiers.count == 8 && Set(BedtimeNotice.allIdentifiers).count == 8)
+        #expect(BedtimeNotice.allIdentifiers.allSatisfy { $0.hasPrefix(MomentNotifications.prefix) })
+        var weekly = BedtimeNotice(hour: 23, minute: 0)
+        weekly.weekday = 3
+        #expect(BedtimeNotice.allIdentifiers.contains(weekly.requestIdentifier))
+        // Every plan names all eight between what it adds and what it removes.
+        let plan = BedtimeSchedule.plan(settings: AmikaSettings(), device: .watch, memory: BedtimeMemory(), now: at(2026, 12, 2, 15, 0), calendar: ny)
+        #expect(Set(plan.remove + plan.requests.map(\.requestIdentifier)) == Set(BedtimeNotice.allIdentifiers))
+    }
+
+    /// Review NB4: quiet hours moved later after tonight's notice fired: no second wind-down the same evening.
+    @Test func movingQuietHoursLaterDoesNotBringASecondWindDownTonight() {
+        func settings(_ hour: Int, _ minute: Int = 0) -> AmikaSettings {
+            var s = AmikaSettings()
+            s.quietHours.start = ClockTime(hour: hour, minute: minute)
+            return s
+        }
+        func plan(_ s: AmikaSettings, _ memory: BedtimeMemory, _ now: Date) -> BedtimePlan {
+            BedtimeSchedule.plan(settings: s, device: .watch, memory: memory, now: now, calendar: ny)
+        }
+        // Wednesday 2 December 2026. Planned at 15:00 for 22:00.
+        let first = plan(settings(22), BedtimeMemory(), at(2026, 12, 2, 15, 0))
+        #expect(first.requests == [BedtimeNotice(hour: 22, minute: 0)] && first.memory.shown == nil)
+        // 22:30: it fired at 22:00; quiet hours now start at 23:00. Tonight (a Wednesday, weekday 4) is left out.
+        let moved = plan(settings(23), first.memory, at(2026, 12, 2, 22, 30))
+        #expect(moved.memory.shown == at(2026, 12, 2, 22, 0))
+        #expect(moved.memory.skipped == at(2026, 12, 2, 23, 0))
+        #expect(moved.requests.count == 6 && moved.requests.allSatisfy { $0.hour == 23 && $0.weekday != nil && $0.weekday != 4 })
+        #expect(moved.remove.contains(BedtimeNotice.identifier) && moved.remove.contains(BedtimeNotice.identifier + "-w4"))
+        // Asked again before 23:00 (a wrist raise): the same plan, nothing new remembered.
+        let again = plan(settings(23), moved.memory, at(2026, 12, 2, 22, 45))
+        #expect(again.requests == moved.requests && again.memory == moved.memory)
+        // After 23:00 the same night: the left-out time did not fire; the nightly request is back, first tomorrow.
+        let late = plan(settings(23), moved.memory, at(2026, 12, 2, 23, 10))
+        #expect(late.requests == [BedtimeNotice(hour: 23, minute: 0)])
+        #expect(late.memory.shown == at(2026, 12, 2, 22, 0) && late.memory.skipped == nil)
+        // No re-plan until Thursday 23:30: Thursday's weekly request fired, and that is remembered.
+        let thursday = plan(settings(23), moved.memory, at(2026, 12, 3, 23, 30))
+        #expect(thursday.memory.shown == at(2026, 12, 3, 23, 0) && thursday.requests.count == 1)
+        // Moved earlier, or later before it fired: one wind-down tonight, nothing left out.
+        let earlier = plan(settings(21), first.memory, at(2026, 12, 2, 20, 0))
+        #expect(earlier.requests == [BedtimeNotice(hour: 21, minute: 0)] && earlier.memory.shown == nil)
+        // A time set after it had passed today did not fire today.
+        let setLate = plan(settings(22), BedtimeMemory(), at(2026, 12, 2, 22, 30))
+        let then = plan(settings(23), setLate.memory, at(2026, 12, 2, 22, 40))
+        #expect(then.memory.shown == nil && then.requests == [BedtimeNotice(hour: 23, minute: 0)])
+        // Past midnight is the same evening: 23:30 fired, moved to 00:15.
+        let night = plan(settings(23, 30), BedtimeMemory(), at(2026, 12, 2, 15, 0))
+        let past = plan(settings(0, 15), night.memory, at(2026, 12, 2, 23, 45))
+        #expect(past.memory.skipped == at(2026, 12, 3, 0, 15) && past.requests.count == 6)
+        #expect(past.requests.allSatisfy { $0.weekday != 5 })  // Thursday is left out
+        // The next evening is not: an unchanged plan stays nightly, night after night.
+        let nextDay = plan(settings(22), first.memory, at(2026, 12, 3, 9, 0))
+        #expect(nextDay.requests == [BedtimeNotice(hour: 22, minute: 0)] && nextDay.memory.shown == at(2026, 12, 2, 22, 0))
+        // Switched off: everything is removed; what fired stays remembered, so off-and-on does not bring a second.
+        var off = settings(23)
+        off.momentBedtime = false
+        let none = plan(off, first.memory, at(2026, 12, 2, 22, 30))
+        #expect(none.requests.isEmpty && none.remove == BedtimeNotice.allIdentifiers && none.memory.shown == at(2026, 12, 2, 22, 0))
+        #expect(plan(settings(23), none.memory, at(2026, 12, 2, 22, 35)).requests.count == 6)
+        // Both apps plan through this and keep the memory.
+        for path in ["AmikaWatch/Services/MomentsWatch.swift", "AmikaPhone/Interaction/HeartRelay.swift"] {
+            let source = (try? String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)) ?? ""
+            #expect(source.contains("BedtimeSchedule.plan(settings:") && source.contains("parts.weekday = notice.weekday"))
+            #expect(source.contains("\"amika.moments.bedtime\""))
+        }
+    }
+
+    /// Review r7. B-N2: Forget moments re-plans with the memory it kept, so tonight's notice is still known; Delete
+    /// All starts from an empty one. B-N3: the Watch's Delete All resets its settings in memory before it plans.
+    /// B-N4: the iPhone re-plans when the app comes to the front.
+    @Test func aWipeAndTonightsWindDown() throws {
+        var ten = AmikaSettings()
+        ten.quietHours.start = ClockTime(hour: 22, minute: 0)
+        var eleven = AmikaSettings()
+        eleven.quietHours.start = ClockTime(hour: 23, minute: 0)
+        let planned = BedtimeSchedule.plan(settings: ten, device: .watch, memory: BedtimeMemory(), now: at(2026, 12, 2, 15, 0), calendar: ny)
+        // 22:10, Forget moments (memory kept), then quiet hours moved to 23:00: tonight stays left out.
+        let forgot = BedtimeSchedule.plan(settings: ten, device: .watch, memory: planned.memory, now: at(2026, 12, 2, 22, 10), calendar: ny)
+        #expect(forgot.memory.shown == at(2026, 12, 2, 22, 0) && forgot.requests == [BedtimeNotice(hour: 22, minute: 0)])
+        let moved = BedtimeSchedule.plan(settings: eleven, device: .watch, memory: forgot.memory, now: at(2026, 12, 2, 22, 20), calendar: ny)
+        #expect(moved.requests.count == 6 && moved.memory.skipped == at(2026, 12, 2, 23, 0))
+        // Had the memory been dropped, a second would come at 23:00: what Delete All (a fresh start) does.
+        let fresh = BedtimeSchedule.afterDeleteAll(device: .watch, now: at(2026, 12, 2, 22, 20), calendar: ny)
+        #expect(fresh.requests == [BedtimeNotice(hour: 23, minute: 0)] && fresh.memory.shown == nil)
+        func read(_ path: String) throws -> String {
+            try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)
+        }
+        let moments = try read("AmikaWatch/Services/MomentsWatch.swift")
+        #expect(!moments.contains("removeObject(forKey: Keys.bedtime)"))
+        let watch = try read("AmikaWatch/ViewModels/WatchViewModel.swift")
+        let wipe = try #require(watch.range(of: "private func wipeThisWatch()"))
+        let reset = try #require(watch.range(of: "settings = AmikaSettings()", range: wipe.upperBound..<watch.endIndex))
+        let plan = try #require(watch.range(of: "MomentsWatch.shared.planBedtimeAfterDeleteAll()", range: wipe.upperBound..<watch.endIndex))
+        let keys = try #require(watch.range(of: "DeleteAll.keysToRemove(from: domain.keys)", range: wipe.upperBound..<watch.endIndex))
+        #expect(keys.lowerBound < reset.lowerBound && reset.lowerBound < plan.lowerBound)
+        let app = try read("AmikaPhone/AmikaPhoneApp.swift")
+        let front = try #require(app.range(of: "if phase == .active, !ProcessInfo.processInfo.arguments.contains(\"-AmikaUITest\") {"))
+        #expect(app.range(of: "BedtimePhone.plan()", range: front.upperBound..<app.endIndex) != nil)
     }
 
     /// At most 3 moments a day: the Bridge's 2 shared slots plus the device's bedtime. For that, a check-in the Watch

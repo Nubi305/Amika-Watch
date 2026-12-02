@@ -52,6 +52,49 @@ Ship **B-hybrid** as the default Mac route; document **A** (real OpenAmika) as t
 - Not recommended: real OpenAmika with a small model on 16 GB (her authors say she breaks character and format);
   OpenRouter's free tier (an account, her text in a cloud, daily limits).
 
+## Built: amika-brain (route B)
+`amika-brain/` is route B as a program (`amika-brain/README.md` has the setup): `python -m amika_brain` serves
+OpenAmika's brain (:5202), speech gateway (:53000) and, for B-lite, voice (:8002) protocols on 127.0.0.1, so the
+Bridge's `OPENAMIKA_MODE=live` works unchanged. `python -m amika_brain --check` says what is ready on this Mac.
+- Mind: Ollama's native /api/chat on this Mac only (num_ctx set, keep_alive 30m, thinking off), model by memory:
+  8 GB `gemma3:4b`, 16 GB `qwen3:8b`, 24 GB and up `gemma3:12b`; at 32 GB+ `--check` also points to Option A.
+  Tags not checked against Ollama's library (not reachable from the build machine).
+- Persona: a 1,200-word English distillation of OpenAmika's persona texts, committed under OpenAmika's MIT licence
+  (its LICENSE allows adapting them; the character stays MekaHime's: `amika-brain/NOTICE`). Reply format
+  `[register_emotion]"sentence"` and the 69-key voice map are OpenAmika's.
+- Memory: SQLite in `~/Library/Application Support/AmikaBrain/`; the app's Delete All wipes it (OpenAmika's wipe
+  route).
+- Voice: `auto` uses OpenAmika's voice server when it answers on :8002 at start (B-hybrid, her voice), else Kokoro.
+  Ears: faster-whisper small.en (SenseVoice not built: English only).
+- Start at login: `amika-brain/com.amika.brain.plist` (a launchd template).
+- Tested on Linux only (127 tests with a fake Ollama; a simulated talk loop with the stand-in's models, 6/6). Nothing
+  run on a Mac: not measured.
+
+## Intel Mac (the user's laptop, D-61): B-lite, CPU only
+Checked 2026-12-02 (PyPI's file lists, Ollama's and GitHub's own pages); details and numbers in `amika-brain/README.md`.
+- Ollama on an Intel Mac runs models on the CPU only, on macOS 14 or newer (Ollama docs/macos.mdx: "Apple M series
+  (CPU and GPU support) or x86 (CPU only)"). The AMD graphics card is not used.
+- PyTorch's last macOS x86_64 build is 2.2.2 (PyPI; 2.15.0 is arm64 only): no OpenAmika voice server, no `kokoro`
+  package. ONNX Runtime's last macOS x86_64 build is 1.23.2 (macOS 13+). CTranslate2 4.9.1 and PyAV 19.0.2 have
+  macOS x86_64 builds, so faster-whisper installs.
+- So amika-brain on an Intel Mac: `gemma3:4b` with a 4096-token window; a prompt ordered so that Ollama reads her
+  persona once (at start) and then only what is new each turn; no idle fact-finding by the model; faster-whisper
+  base.en for her ears; Kokoro-82M through ONNX Runtime for her voice (`requirements-voice-intel.txt`, no PyTorch): a
+  stock voice, not hers.
+- Measured on GitHub's `macos-15-intel` runner (i7-8700B, 4 logical CPUs, 14 GB; run 46958678644; not his Mac):
+  `gemma3:4b` reads 17 tokens/s and writes 8.7; reading her persona takes 106 s once; after that her first word comes
+  in 5.7 s (median) and a short reply is whole in 8.2 s (worst 11.6 s). `qwen3:8b`: 34 s a reply. `gemma3:1b`: 6.4 s
+  but weaker character. Kokoro makes speech in 0.77 of its length; base.en hears a 2.2 s clip in 0.8 s. A spoken turn
+  is about 11 s there, over the Bridge's `TALK_TIMEOUT_S` of 10: set it to 20 on an Intel Mac. Full table:
+  `amika-brain/README.md`, "Measured".
+- Her own voice on an Intel Mac (D-63): Genie, her GPT-SoVITS model as ONNX on the CPU. amika-brain's `voice: auto`
+  takes OpenAmika's voice server if it answers, else Genie if the studio has converted her voice
+  (`FALLBACK_VOICE_DIR`, the studio's voice venv), else Kokoro, else text; it speaks through the studio's worker.
+  Tested against the studio's fake worker; Genie's speed on x86 is the studio's measurement.
+- The judge: workflow "Intel Mac" on GitHub's `macos-15-intel` runner installs that set, runs amika-brain's tests and
+  times the candidate models, her voice and her ears (nightly and by hand, never on a push). It is the nearest
+  machine to his there is, and not his.
+
 ## When the laptop sleeps
 Bridge, brain and voice stop; the Watch and iPhone fall back to Lite Amika; hourly clips must be pre-rendered while
 the Mac is awake. After wake, Ollama may have unloaded the model (keep_alive 30 min): the first reply is slow (not

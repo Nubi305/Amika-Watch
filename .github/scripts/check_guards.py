@@ -184,7 +184,9 @@ def no_camera_on_watch(root: Path) -> list[str]:
                      "camera API in a Watch target; Look uses the iPhone camera (spec 2.1)")
 
 
-NETWORK = re.compile(r"\b(URLSession\w*|NWConnection|NWBrowser|NWListener|NWPathMonitor|URLSessionWebSocketTask|"
+# NWPathMonitor is allowed: it only reports whether the device is online and opens no connection (SPEC_STATUS 2.9,
+# Shared/NetworkMonitor.swift: the Watch shows how it is online).
+NETWORK = re.compile(r"\b(URLSession\w*|NWConnection|NWBrowser|NWListener|URLSessionWebSocketTask|"
                      r"webSocketTask|BridgeClient|URLSessionTransport|Pairer|CFStream\w*)\b")
 
 
@@ -389,6 +391,13 @@ def wc_channels(root: Path) -> list[str]:
     return problems
 
 
+def refuses_desk_mode(bridge: Path) -> bool:
+    """True when the Bridge's /look answers any mode but "single" with not_in_v1 (spec 24.1)."""
+    app = bridge / "bridge" / "app.py"
+    text = app.read_text() if app.exists() else ""
+    return bool(re.search(r"mode\s*!=\s*['\"]single['\"].*\n.*not_in_v1", text))
+
+
 def non_goals(root: Path) -> list[str]:
     """Spec 1.4, 16.16-b, 26 'never' list: no DM sources (v2), no Desk Mode (v2), no second persona prompt."""
     problems = scan_code(root, SWIFT_DIRS, re.compile(DM_NAMES.pattern, re.I), "DM source is v2 (spec 16.16)")
@@ -410,8 +419,13 @@ def non_goals(root: Path) -> list[str]:
         code = re.sub(r"#.*", "", text)
         for m in DM_NAMES.finditer(code):
             problems.append(f"{rel(root, py)}:{line_of(code, m.start())}: {m.group(0)} (DM source is v2, spec 16.16)")
-        for m in re.finditer(r"['\"]continuous['\"]|\bdesk_?mode\b", code, re.I):
+        for m in re.finditer(r"\bdesk_?mode\b", code, re.I):
             problems.append(f"{rel(root, py)}:{line_of(code, m.start())}: {m.group(0)} (Desk Mode is v2, spec 1.4)")
+        # Spec 24.1: the Bridge may name "continuous" only to refuse it (400 not_in_v1) in /look.
+        if re.search(r"['\"]continuous['\"]", code) and not refuses_desk_mode(bridge):
+            m = re.search(r"['\"]continuous['\"]", code)
+            problems.append(f"{rel(root, py)}:{line_of(code, m.start())}: \"continuous\" without /look refusing it "
+                            "400 not_in_v1 (Desk Mode is v2, spec 1.4, 24.1)")
         for m in re.finditer(r"you are amika", code if rel(root, py) not in PERSONA_PROMPT_FILES else "", re.I):
             problems.append(f"{rel(root, py)}:{line_of(code, m.start())}: persona prompt in the Bridge (spec 18.2)")
         for m in re.finditer(r"Literal\[([^\]]*['\"](?:gmail|outlook)['\"][^\]]*)\]", code):
