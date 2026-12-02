@@ -47,3 +47,9 @@ User, 2026-12-02: "yes, let CI count as my Mac". The GitHub Actions macOS job (x
 Why: the user's answer replaces D-003's 'main waits for the user's own xcodebuild run'.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-011 Always Listening built: Watch VAD snippets checked on the iPhone on-device
+Branch claude/v15-listening. Watch: energy VAD (hysteresis, adaptive floor) + 0.5 s pre-roll + up to 2 s speech = snippet, 16 kHz PCM16 in 9,600-byte wake_snippet chunks, only on speech, max 20/min, skipped when iPhone unreachable. iPhone: on-device SFSpeechRecognizer (requiresOnDeviceRecognition, contextualStrings) + WakePhraseMatcher; wake_result carries only matched. ListeningMachine (AmikaCore) owns the rules: consent, tap to start, battery floor 20 (0=never), Low Power Mode pause, quiet hours = text+haptic, 2 s cooldown, 4 s verify timeout, interruption -> 'Paused - tap to resume' + notification. One WCMessage.listening case wraps ListeningMessage (fewer merge conflicts). Wake calls tapTalk() here; becomes startTurnFromWake() once watch-interaction is merged. Rejected: mu-law snippets (accuracy unmeasured), streaming all audio (battery). Contract: docs/ALWAYS_LISTENING.md.
+Why: watchOS has no Speech framework and recording must start from a foreground tap (F-listening-01); the user asked for an always-on switch (D-007) with audio kept on their own devices.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
