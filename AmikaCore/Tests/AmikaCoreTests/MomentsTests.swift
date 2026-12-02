@@ -1,0 +1,369 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// Heart & rituals (Moments.swift, docs/MOMENTS.md): trigger rules, toggles, quiet hours, Focus, workouts, cooldowns,
+/// the Bridge's cap answer, injected clocks across midnight and DST, the breathing pattern, and the WC payloads.
+@Suite("Moments: stress check-in, morning, bedtime, breathing")
+struct MomentsTests {
+    let ny = m3Cal("America/New_York")
+
+    func at(_ y: Int, _ mo: Int, _ d: Int, _ h: Int, _ mi: Int, cal: Calendar? = nil) -> Date {
+        let c = cal ?? ny
+        return c.date(from: DateComponents(year: y, month: mo, day: d, hour: h, minute: mi))!
+    }
+
+    func conditions(_ now: Date, settings: AmikaSettings = AmikaSettings(), focus: Bool = false, workout: Bool = false,
+                    cal: Calendar? = nil) -> MomentConditions {
+        MomentConditions(now: now, calendar: cal ?? ny, settings: settings, focus: focus, workoutActive: workout)
+    }
+
+    /// High readings every 2 minutes over the last 10 minutes.
+    func highSamples(until now: Date, bpm: Double = 112) -> [HeartSample] {
+        stride(from: 600.0, through: 0, by: -120).map { HeartSample(at: now.addingTimeInterval(-$0), bpm: bpm) }
+    }
+
+    // MARK: stress rule
+
+    @Test func stressRuleMatchesSustainedHighWhileStill() {
+        let now = at(2026, 12, 1, 15, 0)
+        let rule = StressRule.standard
+        #expect(rule.matches(samples: highSamples(until: now), stepsInWindow: 12, workoutActive: false, now: now))
+        // In a workout: never.
+        #expect(!rule.matches(samples: highSamples(until: now), stepsInWindow: 12, workoutActive: true, now: now))
+        // Walking (steps over the limit), or steps unknown: not "still".
+        #expect(!rule.matches(samples: highSamples(until: now), stepsInWindow: 400, workoutActive: false, now: now))
+        #expect(!rule.matches(samples: highSamples(until: now), stepsInWindow: nil, workoutActive: false, now: now))
+        // One normal reading in the window: not sustained.
+        var mixed = highSamples(until: now)
+        mixed[2].bpm = 80
+        #expect(!rule.matches(samples: mixed, stepsInWindow: 0, workoutActive: false, now: now))
+        // High only for the last 4 minutes: the window is not covered.
+        let short = highSamples(until: now).filter { now.timeIntervalSince($0.at) <= 240 }
+        #expect(!rule.matches(samples: short, stepsInWindow: 0, workoutActive: false, now: now))
+        // The newest reading is 8 minutes old: stale.
+        let stale = highSamples(until: now.addingTimeInterval(-480))
+        #expect(!rule.matches(samples: stale, stepsInWindow: 0, workoutActive: false, now: now))
+        // Two readings only.
+        let two = [HeartSample(at: now.addingTimeInterval(-590), bpm: 120), HeartSample(at: now, bpm: 120)]
+        #expect(!rule.matches(samples: two, stepsInWindow: 0, workoutActive: false, now: now))
+        // Junk readings are ignored, not counted as high.
+        var junk = highSamples(until: now)
+        junk.append(HeartSample(at: now.addingTimeInterval(-60), bpm: .nan))
+        #expect(rule.matches(samples: junk, stepsInWindow: 0, workoutActive: false, now: now))
+        #expect(!rule.matches(samples: highSamples(until: now), stepsInWindow: -1, workoutActive: false, now: now))
+    }
+
+    // MARK: toggles, Focus, workout, quiet hours, cooldown
+
+    @Test func everyMomentHasItsOwnToggleDefaultOn() {
+        let s = AmikaSettings()
+        #expect(s.momentMorning && s.momentStress && s.momentBedtime)
+        let now = at(2026, 12, 1, 15, 0)
+        for kind in MomentKind.allCases {
+            var off = AmikaSettings()
+            switch kind {
+            case .morning: off.momentMorning = false
+            case .stress: off.momentStress = false
+            case .bedtime: off.momentBedtime = false
+            }
+            #expect(MomentPolicy.localBlock(kind, conditions(now, settings: off), ledger: MomentLedger()) == .off)
+            // The other two are not switched off by it.
+            for other in MomentKind.allCases where other != kind {
+                #expect(MomentPolicy.isEnabled(other, off))
+            }
+        }
+    }
+
+    @Test func stressCheckInRules() {
+        let now = at(2026, 12, 1, 15, 0)
+        var ledger = MomentLedger()
+        #expect(MomentPolicy.localBlock(.stress, conditions(now), ledger: ledger) == nil)
+        #expect(MomentPolicy.localBlock(.stress, conditions(now, focus: true), ledger: ledger) == .focus)
+        #expect(MomentPolicy.localBlock(.stress, conditions(now, workout: true), ledger: ledger) == .workout)
+        #expect(MomentPolicy.localBlock(.stress, conditions(at(2026, 12, 1, 23, 30)), ledger: ledger) == .quietHours)
+        #expect(MomentPolicy.localBlock(.stress, conditions(at(2026, 12, 2, 6, 59)), ledger: ledger) == .quietHours)
+        ledger.record(.stress, at: now)
+        #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(3600)), ledger: ledger) == .cooldown)
+        #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(3 * 3600)), ledger: ledger) == nil)
+        // A clock set back before the last check-in does not lock the moment out.
+        #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(-60)), ledger: ledger) == nil)
+    }
+
+    @Test func theCapAnswerIsTheBridgesOnly() {
+        #expect(MomentPolicy.decide(local: nil, capAllowed: true) == nil)
+        #expect(MomentPolicy.decide(local: nil, capAllowed: false) == .capReached)
+        // No answer (iPhone or Bridge away): no moment.
+        #expect(MomentPolicy.decide(local: nil, capAllowed: nil) == .unreachable)
+        // A local block wins and the cap is not consulted.
+        #expect(MomentPolicy.decide(local: .quietHours, capAllowed: true) == .quietHours)
+    }
+
+    // MARK: morning
+
+    @Test func morningIsTheFirstWristRaiseAfterQuietHours() {
+        var ledger = MomentLedger()
+        // Quiet hours 23:00-07:00 (default).
+        #expect(MomentPolicy.localBlock(.morning, conditions(at(2026, 12, 2, 6, 50)), ledger: ledger) == .quietHours)
+        let first = at(2026, 12, 2, 7, 12)
+        #expect(MomentPolicy.localBlock(.morning, conditions(first), ledger: ledger) == nil)
+        ledger.record(.morning, at: first)
+        #expect(MomentPolicy.localBlock(.morning, conditions(at(2026, 12, 2, 8, 0)), ledger: ledger) == .cooldown)
+        // After the morning window: not a morning any more.
+        #expect(MomentPolicy.localBlock(.morning, conditions(at(2026, 12, 2, 11, 30)), ledger: ledger) == .notNow)
+        // Next morning, again.
+        #expect(MomentPolicy.localBlock(.morning, conditions(at(2026, 12, 3, 7, 1)), ledger: ledger) == nil)
+        // Quiet hours off: 05:00-09:00.
+        var s = AmikaSettings()
+        s.quietHours.enabled = false
+        #expect(MomentPolicy.localBlock(.morning, conditions(at(2026, 12, 2, 4, 59), settings: s), ledger: MomentLedger()) == .notNow)
+        #expect(MomentPolicy.localBlock(.morning, conditions(at(2026, 12, 2, 5, 30), settings: s), ledger: MomentLedger()) == nil)
+        #expect(MomentPolicy.localBlock(.morning, conditions(at(2026, 12, 2, 7, 12), focus: true), ledger: MomentLedger()) == .focus)
+    }
+
+    @Test func morningAfterQuietHoursThatEndAfterMidnightOrBefore() {
+        // Quiet hours 01:00-09:30 (all after midnight) and 20:00-23:59 (all before).
+        var late = AmikaSettings()
+        late.quietHours = QuietHours(enabled: true, start: ClockTime(hour: 1, minute: 0), end: ClockTime(hour: 9, minute: 30))
+        #expect(MomentPolicy.localBlock(.morning, conditions(at(2026, 12, 2, 9, 0), settings: late), ledger: MomentLedger()) == .quietHours)
+        #expect(MomentPolicy.localBlock(.morning, conditions(at(2026, 12, 2, 9, 31), settings: late), ledger: MomentLedger()) == nil)
+        var early = AmikaSettings()
+        early.quietHours = QuietHours(enabled: true, start: ClockTime(hour: 20, minute: 0), end: ClockTime(hour: 23, minute: 59))
+        #expect(MomentPolicy.localBlock(.morning, conditions(at(2026, 12, 3, 0, 30), settings: early), ledger: MomentLedger()) == nil)
+        #expect(MomentPolicy.localBlock(.morning, conditions(at(2026, 12, 3, 4, 0), settings: early), ledger: MomentLedger()) == .notNow)
+    }
+
+    // MARK: bedtime: the one moment inside quiet hours, only at their start
+
+    @Test func bedtimeOnlyInTheFirstMinutesOfQuietHours() {
+        var ledger = MomentLedger()
+        #expect(MomentPolicy.localBlock(.bedtime, conditions(at(2026, 12, 1, 22, 59)), ledger: ledger) == .notNow)
+        let start = at(2026, 12, 1, 23, 0)
+        #expect(MomentPolicy.localBlock(.bedtime, conditions(start), ledger: ledger) == nil)
+        #expect(MomentPolicy.localBlock(.bedtime, conditions(at(2026, 12, 1, 23, 14)), ledger: ledger) == nil)
+        #expect(MomentPolicy.localBlock(.bedtime, conditions(at(2026, 12, 1, 23, 15)), ledger: ledger) == .notNow)
+        // After midnight it is still quiet hours, and not bedtime.
+        #expect(MomentPolicy.localBlock(.bedtime, conditions(at(2026, 12, 2, 0, 5)), ledger: ledger) == .notNow)
+        ledger.record(.bedtime, at: start)
+        #expect(MomentPolicy.localBlock(.bedtime, conditions(at(2026, 12, 1, 23, 5)), ledger: ledger) == .cooldown)
+        #expect(MomentPolicy.localBlock(.bedtime, conditions(at(2026, 12, 2, 23, 1)), ledger: ledger) == nil)
+        #expect(MomentPolicy.localBlock(.bedtime, conditions(start, focus: true), ledger: MomentLedger()) == .focus)
+        var off = AmikaSettings()
+        off.quietHours.enabled = false
+        #expect(MomentPolicy.localBlock(.bedtime, conditions(start, settings: off), ledger: MomentLedger()) == .notNow)
+        #expect(MomentPolicy.nextBedtime(after: start, settings: off, calendar: ny) == nil)
+    }
+
+    @Test func bedtimeAcrossMidnight() {
+        var s = AmikaSettings()
+        s.quietHours = QuietHours(enabled: true, start: ClockTime(hour: 0, minute: 30), end: ClockTime(hour: 7, minute: 0))
+        #expect(MomentPolicy.localBlock(.bedtime, conditions(at(2026, 12, 1, 23, 59), settings: s), ledger: MomentLedger()) == .notNow)
+        #expect(MomentPolicy.localBlock(.bedtime, conditions(at(2026, 12, 2, 0, 31), settings: s), ledger: MomentLedger()) == nil)
+        #expect(MomentPolicy.nextBedtime(after: at(2026, 12, 1, 23, 59), settings: s, calendar: ny) == at(2026, 12, 2, 0, 30))
+        #expect(MomentPolicy.nextBedtime(after: at(2026, 12, 2, 0, 30), settings: s, calendar: ny) == at(2026, 12, 3, 0, 30))
+    }
+
+    /// Scans a night minute by minute, recording each allowed bedtime: exactly one per night, DST or not.
+    func bedtimes(_ settings: AmikaSettings, from: Date, minutes: Int, cal: Calendar) -> [Date] {
+        var ledger = MomentLedger()
+        var out: [Date] = []
+        for m in 0..<minutes {
+            let now = from.addingTimeInterval(Double(m) * 60)
+            if MomentPolicy.localBlock(.bedtime, conditions(now, settings: settings, cal: cal), ledger: ledger) == nil {
+                ledger.record(.bedtime, at: now)
+                out.append(now)
+            }
+        }
+        return out
+    }
+
+    @Test func bedtimeOncePerNightAcrossDST() {
+        var s = AmikaSettings()
+        // Fall back (Nov 1, 2026, New York): 01:30 happens twice.
+        s.quietHours = QuietHours(enabled: true, start: ClockTime(hour: 1, minute: 30), end: ClockTime(hour: 7, minute: 0))
+        let fall = bedtimes(s, from: at(2026, 10, 31, 22, 0), minutes: 8 * 60, cal: ny)
+        #expect(fall.count == 1)
+        #expect(fall.first == at(2026, 11, 1, 1, 30))
+        // Spring forward (Mar 8, 2026): 02:30 does not exist; she still comes once, right after the jump.
+        s.quietHours.start = ClockTime(hour: 2, minute: 30)
+        let spring = bedtimes(s, from: at(2026, 3, 7, 22, 0), minutes: 8 * 60, cal: ny)
+        #expect(spring.count == 1)
+        let springFirst = try? #require(spring.first)
+        #expect(springFirst.map { ny.component(.hour, from: $0) } == 3)
+        // An ordinary 23:00 start over both DST nights: once a night.
+        s.quietHours.start = ClockTime(hour: 23, minute: 0)
+        #expect(bedtimes(s, from: at(2026, 10, 31, 12, 0), minutes: 48 * 60, cal: ny).count == 2)
+        #expect(bedtimes(s, from: at(2026, 3, 7, 12, 0), minutes: 48 * 60, cal: ny).count == 2)
+        // The next bedtime is 24 hours of wall clock, not 24 hours of seconds, across the change.
+        let before = at(2026, 10, 31, 23, 30)
+        let next = try? #require(MomentPolicy.nextBedtime(after: before, settings: s, calendar: ny))
+        #expect(next == at(2026, 11, 1, 23, 0))
+        let gap = next.map { $0.timeIntervalSince(at(2026, 10, 31, 23, 0)) } ?? 0
+        #expect(abs(gap - 25 * 3600) < 1)
+    }
+
+    @Test func morningOnceAcrossDSTNights() {
+        for start in [at(2026, 3, 7, 20, 0), at(2026, 10, 31, 20, 0)] {
+            var ledger = MomentLedger()
+            var mornings: [Date] = []
+            for m in 0..<(18 * 60) {
+                let now = start.addingTimeInterval(Double(m) * 60)
+                if MomentPolicy.localBlock(.morning, conditions(now), ledger: ledger) == nil {
+                    ledger.record(.morning, at: now)
+                    mornings.append(now)
+                }
+            }
+            #expect(mornings.count == 1)
+            #expect(mornings.first.map { ny.component(.hour, from: $0) } == 7)
+        }
+    }
+
+    @Test func otherTimeZones() {
+        let tokyo = m3Cal("Asia/Tokyo")
+        let start = at(2026, 12, 1, 23, 0, cal: tokyo)
+        #expect(MomentPolicy.localBlock(.bedtime, conditions(start, cal: tokyo), ledger: MomentLedger()) == nil)
+        // The same instant in New York is 9am: a morning, not a bedtime.
+        #expect(MomentPolicy.localBlock(.bedtime, conditions(start), ledger: MomentLedger()) == .notNow)
+        #expect(MomentPolicy.localBlock(.morning, conditions(start), ledger: MomentLedger()) == nil)
+    }
+
+    // MARK: words
+
+    @Test func sheNoticesSheDoesNotDiagnose() {
+        for line in [MomentText.stressCheckIn, MomentText.bedtime, MomentText.breathingDone] {
+            for word in MomentText.diagnosisWords {
+                #expect(!line.lowercased().contains(word), "\(line) contains \(word)")
+            }
+        }
+        #expect(MomentText.stressCheckIn.contains("heart rate has been high for a while"))
+        #expect(MomentText.stressCheckIn.contains("still"))
+        #expect(MomentText.healthDisclaimer.contains("not medical advice"))
+        #expect(MomentText.healthDisclaimer.contains("not a medical professional"))
+        #expect(HealthDisclaimer.shouldShow(alreadyShown: false, kind: .stress))
+        #expect(!HealthDisclaimer.shouldShow(alreadyShown: true, kind: .stress))
+        #expect(!HealthDisclaimer.shouldShow(alreadyShown: false, kind: .morning))
+        #expect(MomentText.morningFallback(at: at(2026, 12, 2, 7, 5), calendar: ny, clock: .twelve) == "Good morning. It's 7:05am.")
+    }
+
+    // MARK: breathing
+
+    @Test func oneMinuteBreathing() throws {
+        let p = BreathingPattern.standard
+        #expect(p.total == 60 && p.cycleLength == 10 && p.cycles == 6)
+        let cues = p.cues
+        #expect(cues.count == 13)
+        #expect(cues.first == BreathCue(at: 0, phase: .inhale, haptic: .directionUp))
+        #expect(cues[1] == BreathCue(at: 4, phase: .exhale, haptic: .directionDown))
+        #expect(cues.last == BreathCue(at: 60, phase: nil, haptic: .success))
+        let mid = try #require(p.moment(at: 2))
+        #expect(mid.phase == .inhale && abs(mid.progress - 0.5) < 1e-9 && abs(mid.ringScale - 0.75) < 1e-9)
+        let out = try #require(p.moment(at: 7))
+        #expect(out.phase == .exhale && abs(out.ringScale - 0.75) < 1e-9 && out.cycle == 0)
+        #expect(p.moment(at: 54)?.cycle == 5)
+        #expect(p.moment(at: 60) == nil && p.moment(at: -1) == nil)
+        #expect(BreathPhase.inhale.label == "Breathe in" && BreathPhase.exhale.label == "Breathe out")
+    }
+
+    @Test func breathingWithHoldAndShortSessions() throws {
+        let box = BreathingPattern(steps: [BreathStep(.inhale, 4), BreathStep(.hold, 2), BreathStep(.exhale, 4)], total: 25)
+        #expect(box.cycles == 3)
+        // The last cycle is cut at 25 s; the closing cue is at 25.
+        #expect(box.cues.map(\.at) == [0, 4, 6, 10, 14, 16, 20, 24, 25])
+        let held = try #require(box.moment(at: 5))
+        #expect(held.phase == .hold && held.ringScale == 1.0)
+        #expect(BreathingPattern.uiTest.total == 6 && BreathingPattern.uiTest.cues.count == 5)
+        #expect(BreathingPattern(steps: [], total: 60).cues.isEmpty)
+        #expect(BreathingPattern(steps: [], total: 60).moment(at: 1) == nil)
+    }
+
+    @Test func breathingWorksWithVoiceOffAndReduceMotion() {
+        var s = AmikaSettings()
+        s.voice = false
+        let still = BreathingPresentation(reduceMotion: true, settings: s)
+        #expect(still == BreathingPresentation(reduceMotion: true, settings: AmikaSettings()))
+        #expect(!still.animate && still.haptics && !still.speaks)
+        #expect(BreathingPresentation(reduceMotion: false, settings: s).animate)
+        s.haptics = false
+        #expect(!BreathingPresentation(reduceMotion: false, settings: s).haptics)
+    }
+
+    // MARK: WatchConnectivity and the Bridge
+
+    @Test func momentMessagesRoundTrip() throws {
+        let ask = WCMessage.momentRequest(MomentAsk(id: "m1", kind: .morning, timestamp: 10, sleepMinutes: 432))
+        let d = ask.dictionary()
+        #expect(d["type"] as? String == "moment_request" && d["sleep_minutes"] as? Int == 432)
+        #expect(WCMessage(dictionary: d) == ask)
+        #expect(ask.fitsInSendMessage())
+        let push = WCMessage.momentPush(MomentPush(id: "m1", kind: .stress, allowed: false, reason: "cap_reached", text: "", timestamp: 11))
+        #expect(WCMessage(dictionary: push.dictionary()) == push)
+        if case .momentPush(let p)? = WCMessage(dictionary: push.dictionary()) { #expect(p.block == .capReached) }
+        #expect(MomentPush(id: "x", kind: .stress, allowed: true, reason: "", text: "hi", timestamp: 0).block == nil)
+        #expect(MomentPush(id: "x", kind: .stress, allowed: false, reason: "who knows", text: "", timestamp: 0).block == .capReached)
+        // Required keys missing: dropped. An unknown kind: dropped. A sleep value out of range: left out.
+        #expect(WCMessage(dictionary: ["type": "moment_request", "kind": "morning"]) == nil)
+        #expect(WCMessage(dictionary: ["type": "moment_push", "id": "a", "kind": "nap"]) == nil)
+        let odd = WCMessage(dictionary: ["type": "moment_request", "id": "a", "kind": "morning", "sleep_minutes": 9000])
+        #expect(odd == .momentRequest(MomentAsk(id: "a", kind: .morning, timestamp: 0, sleepMinutes: nil)))
+    }
+
+    @Test func claimRequestSendsSleepOnlyForMorning() throws {
+        let morning = MomentClaimRequest(MomentAsk(id: "a", kind: .morning, timestamp: 0, sleepMinutes: 400))
+        #expect(morning.sleepMinutes == 400)
+        let stress = MomentClaimRequest(MomentAsk(id: "b", kind: .stress, timestamp: 0, sleepMinutes: 400))
+        #expect(stress.sleepMinutes == nil)
+        let json = try #require(String(data: JSONEncoder().encode(morning), encoding: .utf8))
+        #expect(json.contains("\"sleep_minutes\":400"))
+        let answer = MomentClaimResponse(id: "a", kind: "morning", allowed: true, reason: "", text: "Good morning.")
+        #expect(answer.push(at: 5) == MomentPush(id: "a", kind: .morning, allowed: true, reason: "", text: "Good morning.", timestamp: 5))
+        #expect(MomentClaimResponse(id: "a", kind: "nap", allowed: true, reason: "", text: "").push(at: 0) == nil)
+        #expect(MomentKind.stress.capKind == "moment_stress")
+    }
+
+    @Test func momentTogglesSyncAndOldSettingsDecodeAsOn() throws {
+        var s = AmikaSettings()
+        s.momentStress = false
+        let d = s.wcDictionary()
+        #expect(d["moment_stress_enabled"] as? Bool == false && d["moment_morning_enabled"] as? Bool == true)
+        #expect(AmikaSettings(wc: d) == s)
+        #expect(AmikaSettings(wc: [:]).momentBedtime)
+        // Saved before the moments existed: the keys are missing, the moments are on.
+        var json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(AmikaSettings())) as? [String: Any])
+        json.removeValue(forKey: "momentMorning")
+        json.removeValue(forKey: "momentStress")
+        json.removeValue(forKey: "momentBedtime")
+        let old = try JSONDecoder().decode(AmikaSettings.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(old.momentMorning && old.momentStress && old.momentBedtime)
+        #expect(try JSONDecoder().decode(AmikaSettings.self, from: JSONEncoder().encode(s)) == s)
+        // The Bridge's copy carries them too, under the same keys.
+        let bridge = s.bridgeSettings
+        #expect(!bridge.momentStressEnabled && bridge.momentMorningEnabled)
+        #expect(AmikaSettings(bridge: bridge).momentStress == false)
+        for key in AmikaSettings.momentKeys { #expect(d[key] != nil) }
+    }
+
+    // MARK: contract with bridge/moments.py (fixtures written by tests/test_contract.py)
+
+    @Test func bridgeMomentFixturesDecode() throws {
+        let request = try JSONDecoder().decode(MomentClaimRequest.self, from: fixture("moment_claim_request.json"))
+        #expect(request == MomentClaimRequest(MomentAsk(id: "7A0E1C2B-0000-4000-8000-0000000000B1", kind: .morning,
+                                                        timestamp: 0, sleepMinutes: 432)))
+        #expect(try jsonObject(JSONEncoder().encode(request)) == jsonObject(fixture("moment_claim_request.json")))
+        let answer = try JSONDecoder().decode(MomentClaimResponse.self, from: fixture("moment_claim_response.json"))
+        #expect(answer.allowed && answer.kind == "morning" && answer.text.hasPrefix("Good morning."))
+        let brief = try JSONDecoder().decode(MorningBrief.self, from: fixture("morning_brief.json"))
+        #expect(brief.needsReplyCount == 2 && brief.firstItem == "Sarah Lee about dinner" && !brief.voiced)
+        #expect(brief.sleepMinutes == nil && brief.firstApproval == nil)
+    }
+
+    @Test func clientClaimsAMoment() async throws {
+        let base = try #require(URL(string: "http://192.168.1.10:8000"))
+        let transport = FakeTransport([HTTPResponse(status: 200, body: try fixture("moment_claim_response.json"))])
+        let client = try BridgeClient(baseURL: base, apiKey: "KEY", transport: transport)
+        let answer = try await client.claimMoment(MomentClaimRequest(MomentAsk(id: "a", kind: .morning, timestamp: 0)))
+        #expect(answer.allowed)
+        let sent = try #require(transport.sent.first)
+        #expect(sent.method == "POST" && sent.url.path == "/moments/claim")
+    }
+}
+

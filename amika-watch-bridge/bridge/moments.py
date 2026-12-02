@@ -1,0 +1,379 @@
+"""Heart & rituals (docs/MOMENTS.md): the morning brief, the stress check-in and the bedtime wind-down.
+
+POST /moments/claim {id, kind, sleep_minutes?} -> {id, kind, allowed, reason, text}
+GET  /moments/morning?sleep_minutes=            -> MorningBrief (the user opened it: not proactive, not counted)
+
+The Watch decides when a moment might happen (AmikaCore Moments.swift: heart rate high while still, the first wrist
+raise after quiet hours) and asks here. This module asks the alerts piece's scheduler, the only proactive counter
+(2 a day, quiet hours, Focus; docs/V15_DESIGN.md sections 5 and 6), and never keeps a count of its own. Without a
+scheduler the answer is no (`no_scheduler`): missing a moment is better than a second count.
+
+Timed work is plain functions that take `now`, so tests drive them with an injected clock:
+- `morning_brief(ctx, now, sleep_minutes)`: time, last night's sleep (Health Context on only), the digest summary,
+  the first approval. Through her own voice when the live client can `inject` (OpenAmika's `inject`, a note that makes
+  her speak first), else the Bridge's template.
+- `bedtime_winddown(ctx, now)`: the built-in scheduled task at quiet-hours start, the one moment allowed in quiet hours.
+- `next_bedtime(ctx, now)`: when that task runs next (follows the user's quiet-hours start, DST-aware).
+
+The stress check-in text is fixed (the same words as AmikaCore MomentText.stressCheckIn): never generated, never a
+diagnosis (spec 18.2). Health values never reach the log (spec 16.12); sleep reaches her context only with Health
+Context on (spec 2.7). Answers are kept in RAM for a day so a resent claim id is not counted twice.
+"""
+from __future__ import annotations
+
+import asyncio
+import inspect
+import re
+from dataclasses import dataclass
+from datetime import datetime, time as dtime, timedelta
+from typing import Any, Literal, Optional
+from zoneinfo import ZoneInfo
+
+from fastapi import FastAPI, Query
+from pydantic import BaseModel, Field, field_validator
+
+from .features import AppContext
+from .logging_setup import log_event
+from .openamika import MEDICAL_NOTE
+from .sanitize import UNTRUSTED_RULE, clean_untrusted, untrusted
+from .storage import StoreSpec
+
+MomentKindName = Literal["morning", "stress", "bedtime"]
+
+STRESS_TEXT = "Your heart rate has been high for a while and you've been still. Want to breathe with me for a minute?"
+BEDTIME_TEXT = "Quiet hours are starting. Want to breathe with me for a minute before bed?"
+BEDTIME_WINDOW = timedelta(minutes=15)
+BEDTIME_DEEP_LINK = "amika://moment/bedtime"
+INJECT_TIMEOUT_S = 10.0
+DIGEST_TIMEOUT_S = 5.0
+CLAIM_MEMORY = timedelta(hours=24)
+_ID = re.compile(r"^[A-Za-z0-9-]{1,64}$")
+MORNING_NOTE = ("It is morning and he just raised his wrist for the first time today. Greet him warmly and give him a "
+                "short morning brief from the context, in two or three sentences.")
+
+
+class MomentClaim(BaseModel):
+    id: str = Field(max_length=64)
+    kind: MomentKindName
+    sleep_minutes: Optional[int] = Field(default=None, ge=0, le=1440)
+
+    @field_validator("id")
+    @classmethod
+    def _id_shape(cls, value: str) -> str:
+        if not _ID.match(value):
+            raise ValueError("id must be 1-64 letters, digits or dashes")
+        return value
+
+
+class MomentClaimResponse(BaseModel):
+    id: str
+    kind: MomentKindName
+    allowed: bool
+    reason: str  # "" when allowed; else off | not_now | cap_reached | no_scheduler
+    text: str
+
+
+class MorningBrief(BaseModel):
+    text: str
+    time: str
+    sleep_minutes: Optional[int] = None
+    needs_reply_count: int = 0
+    first_item: Optional[str] = None
+    first_approval: Optional[str] = None
+    voiced: bool = False  # true when OpenAmika said it in her own words
+
+
+@dataclass(frozen=True)
+class MomentAlert:
+    """The alert fields of docs/V15_DESIGN.md section 5, used until bridge/alerts.py's Alert is importable here."""
+    kind: str
+    title: str
+    body: str
+    deep_link: str
+
+
+# --- settings and time ---
+
+def enabled(ctx: AppContext, kind: str) -> bool:
+    settings = ctx.state.get("bridge_settings")
+    return bool(getattr(settings, f"moment_{kind}_enabled", True))
+
+
+def user_zone(ctx: AppContext) -> ZoneInfo:
+    return ZoneInfo(ctx.settings.timezone)
+
+
+def _clock(text: str | None, fallback: str) -> dtime:
+    try:
+        hour, minute = (int(x) for x in (text or fallback).split(":"))
+        return dtime(hour, minute)
+    except ValueError:
+        hour, minute = (int(x) for x in fallback.split(":"))
+        return dtime(hour, minute)
+
+
+def _quiet(ctx: AppContext) -> tuple[bool, dtime, dtime]:
+    s = ctx.state.get("bridge_settings")
+    on = bool(getattr(s, "quiet_hours_enabled", True))
+    return on, _clock(getattr(s, "quiet_start", None), "23:00"), _clock(getattr(s, "quiet_end", None), "07:00")
+
+
+UTC = ZoneInfo("UTC")
+
+
+def _local(day, at: dtime, zone: ZoneInfo) -> datetime:
+    """Wall-clock `at` on `day` in `zone`, as a UTC instant. A time that doesn't exist (spring forward) moves forward
+    with the jump (02:30 -> 03:30); a repeated one (fall back) is its first occurrence (fold=0).
+    Everything here compares and subtracts in UTC: Python compares two datetimes of the same zone by wall clock,
+    which is wrong across a fall-back night (found by test_bedtime_window_once_per_night_across_dst)."""
+    return datetime.combine(day, at).replace(tzinfo=zone).astimezone(UTC)
+
+
+def _starts(ctx: AppContext, now: datetime) -> list[datetime]:
+    on, start, end = _quiet(ctx)
+    if not on or start == end:
+        return []
+    zone = user_zone(ctx)
+    today = now.astimezone(zone).date()
+    return [_local(today + timedelta(days=d), start, zone) for d in (-2, -1, 0, 1, 2)]
+
+
+def bedtime_start(ctx: AppContext, now: datetime) -> datetime | None:
+    """The latest quiet-hours start at or before `now` (UTC)."""
+    now = now.astimezone(UTC)
+    past = [s for s in _starts(ctx, now) if s <= now]
+    return max(past) if past else None
+
+
+def in_bedtime_window(ctx: AppContext, now: datetime) -> bool:
+    start = bedtime_start(ctx, now)
+    return start is not None and now.astimezone(UTC) - start < BEDTIME_WINDOW
+
+
+def next_bedtime(ctx: AppContext, now: datetime) -> datetime | None:
+    """When the bedtime wind-down runs next: the next quiet-hours start after `now`. None with the toggle or quiet
+    hours off. 24 wall-clock hours apart, so 23 or 25 real hours across a DST change."""
+    if not enabled(ctx, "bedtime"):
+        return None
+    now = now.astimezone(UTC)
+    future = [s for s in _starts(ctx, now) if s > now]
+    return min(future).astimezone(user_zone(ctx)) if future else None
+
+
+def spoken_time(moment: datetime) -> str:
+    """'7:05am', '12pm' (the Bridge does not know the phone's 12/24h choice; the Watch's fallback does)."""
+    hour12 = moment.hour % 12 or 12
+    suffix = "am" if moment.hour < 12 else "pm"
+    return f"{hour12}{suffix}" if moment.minute == 0 else f"{hour12}:{moment.minute:02d}{suffix}"
+
+
+def sleep_text(minutes: int) -> str:
+    hours, rest = divmod(minutes, 60)
+    return f"{hours}h {rest:02d}m" if hours else f"{rest}m"
+
+
+# --- the proactive cap (the scheduler's, never ours) ---
+
+async def claim_cap(ctx: AppContext, now: datetime, kind: str) -> bool | None:
+    """Asks the scheduler. True/False is its answer; None when there is no scheduler (no answer = no moment)."""
+    scheduler = ctx.state.get("scheduler")
+    claim = getattr(scheduler, "claim_proactive", None)
+    if claim is None:
+        return None
+    result = claim(now, f"moment_{kind}", quiet_exempt=(kind == "bedtime"))
+    if inspect.isawaitable(result):
+        result = await result
+    return bool(result)
+
+
+# --- the morning brief ---
+
+async def _digest(ctx: AppContext):
+    feed = ctx.state.get("digest_feed")
+    if feed is None:
+        return None
+    try:
+        return await asyncio.wait_for(feed.digest("watch"), DIGEST_TIMEOUT_S)
+    except Exception:  # the brief still comes without the digest  # noqa: BLE001
+        log_event(ctx.logger, "morning brief without digest", event="moment", mode="morning", error_kind="digest_unavailable")
+        return None
+
+
+def _first_approval(ctx: AppContext) -> str | None:
+    service = ctx.state.get("approvals")
+    try:
+        pending = service.pending() if service is not None else []
+    except Exception:  # noqa: BLE001
+        return None
+    return clean_untrusted(pending[0].title, 120) if pending else None
+
+
+async def morning_brief(ctx: AppContext, now: datetime, sleep_minutes: int | None = None) -> MorningBrief:
+    local = now.astimezone(user_zone(ctx))
+    when = spoken_time(local)
+    sleep = sleep_minutes if (sleep_minutes is not None and ctx.state.get("health_opt_in")) else None
+    digest = await _digest(ctx)
+    needs = digest.needs_reply_count if digest is not None else 0
+    first = None
+    if digest is not None:
+        item = next((i for i in digest.items if i.urgency == "NEEDS_REPLY"), None)
+        if item is not None:
+            first = clean_untrusted(f"{item.sender_name} about {item.subject}", 120)
+    approval = _first_approval(ctx)
+    brief = MorningBrief(text=template(when, sleep, needs, first, approval), time=local.isoformat(timespec="seconds"),
+                         sleep_minutes=sleep, needs_reply_count=needs, first_item=first, first_approval=approval)
+    voiced = await _in_her_voice(ctx, local, sleep, needs, first, approval)
+    if voiced:
+        brief.text, brief.voiced = voiced, True
+    log_event(ctx.logger, "morning brief", event="moment", mode="morning", status="voiced" if brief.voiced else "template",
+              count=needs)
+    return brief
+
+
+def template(when: str, sleep: int | None, needs: int, first: str | None, approval: str | None) -> str:
+    parts = [f"Good morning. It's {when}."]
+    if sleep is not None:
+        parts.append(f"You slept {sleep_text(sleep)}.")
+    if needs:
+        noun = "message needs" if needs == 1 else "messages need"
+        parts.append(f"{needs} {noun} you" + (f", first {first}." if first else "."))
+    else:
+        parts.append("Nothing needs you yet.")
+    if approval:
+        parts.append(f"Waiting for your OK: {approval}")
+    return " ".join(parts)
+
+
+def context_line(local: datetime, sleep: int | None, needs: int, first: str | None, approval: str | None) -> str:
+    parts = [f"time {local.isoformat(timespec='minutes')}", "he is on his Apple Watch", f"messages needing him {needs}"]
+    if sleep is not None:
+        parts.append(f"slept {sleep_text(sleep)} last night")
+    outside = [x for x in (untrusted("first message waiting for him", first, 120),
+                           untrusted("action waiting for his OK", approval, 120)) if x]
+    line = "[Context: " + "; ".join(parts + outside) + "]"
+    if outside:
+        line += " " + UNTRUSTED_RULE
+    if sleep is not None:
+        line += " " + MEDICAL_NOTE
+    return line
+
+
+async def _in_her_voice(ctx: AppContext, local: datetime, sleep, needs, first, approval) -> str | None:
+    """Her words through OpenAmika's `inject` (a note that makes her speak first) when the live client has it.
+    `inject(text, context_line)` -> an object with `.text`. None when absent, down or slow: the template is used."""
+    inject = getattr(ctx.openamika, "inject", None)
+    if inject is None or getattr(ctx.openamika, "mode", "mock") != "live":
+        return None
+    try:
+        reply = await asyncio.wait_for(inject(MORNING_NOTE, context_line(local, sleep, needs, first, approval)),
+                                       INJECT_TIMEOUT_S)
+    except Exception:  # noqa: BLE001
+        log_event(ctx.logger, "morning brief: inject failed", event="moment", mode="morning", error_kind="inject_failed")
+        return None
+    text = clean_untrusted(getattr(reply, "text", "") or "", 600)
+    return text or None
+
+
+# --- claims and the bedtime task ---
+
+class ClaimMemory:
+    """RAM only: the answer per claim id for a day, so a resend is not counted twice. Delete All clears it."""
+
+    def __init__(self) -> None:
+        self.answers: dict[str, tuple[datetime, MomentClaimResponse]] = {}
+
+    def get(self, claim_id: str) -> MomentClaimResponse | None:
+        hit = self.answers.get(claim_id)
+        return hit[1] if hit else None
+
+    def put(self, at: datetime, answer: MomentClaimResponse) -> None:
+        self.answers[answer.id] = (at, answer)
+
+    def purge(self, now: datetime) -> int:
+        old = [k for k, (at, _) in self.answers.items() if now.astimezone(UTC) - at.astimezone(UTC) > CLAIM_MEMORY]
+        for k in old:
+            del self.answers[k]
+        return len(old)
+
+    def wipe(self) -> int:
+        n = len(self.answers)
+        self.answers.clear()
+        return n
+
+
+async def claim(ctx: AppContext, body: MomentClaim, now: datetime) -> MomentClaimResponse:
+    memory: ClaimMemory = ctx.state["moment_claims"]
+    known = memory.get(body.id)
+    if known is not None and known.kind == body.kind:
+        return known
+
+    def answer(allowed: bool, reason: str, text: str = "") -> MomentClaimResponse:
+        return MomentClaimResponse(id=body.id, kind=body.kind, allowed=allowed, reason=reason, text=text)
+
+    if not enabled(ctx, body.kind):
+        result = answer(False, "off")
+    elif body.kind == "bedtime" and not in_bedtime_window(ctx, now):
+        result = answer(False, "not_now")
+    else:
+        ok = await claim_cap(ctx, now, body.kind)
+        if ok is None:
+            result = answer(False, "no_scheduler")
+        elif not ok:
+            result = answer(False, "cap_reached")
+        elif body.kind == "morning":
+            result = answer(True, "", (await morning_brief(ctx, now, body.sleep_minutes)).text)
+        else:
+            result = answer(True, "", STRESS_TEXT if body.kind == "stress" else BEDTIME_TEXT)
+    memory.put(now, result)
+    log_event(ctx.logger, "moment claim", event="moment", mode=body.kind, decision=result.reason or "allowed")
+    return result
+
+
+def make_alert(**fields: Any):
+    try:
+        from .alerts import Alert  # the alerts piece (docs/V15_DESIGN.md section 5), once merged
+    except ImportError:
+        return MomentAlert(**fields)
+    return Alert(**fields)
+
+
+async def bedtime_winddown(ctx: AppContext, now: datetime):
+    """The built-in scheduled task at quiet-hours start: an Alert, or None (toggle off, not bedtime, cap said no)."""
+    if not enabled(ctx, "bedtime") or not in_bedtime_window(ctx, now):
+        return None
+    if not await claim_cap(ctx, now, "bedtime"):
+        log_event(ctx.logger, "bedtime wind-down skipped", event="moment", mode="bedtime", decision="cap_reached")
+        return None
+    log_event(ctx.logger, "bedtime wind-down", event="moment", mode="bedtime", decision="allowed")
+    return make_alert(kind="notify", title="Amika", body=BEDTIME_TEXT, deep_link=BEDTIME_DEEP_LINK)
+
+
+BUILTIN = {"task_id": "moments.bedtime", "run": bedtime_winddown, "next_run": next_bedtime}
+
+
+def register_with_scheduler(ctx: AppContext) -> bool:
+    """Hands the bedtime task to the scheduler when it is there; else leaves it in ctx.state["scheduler_builtins"]
+    for the scheduler to pick up when it registers after this feature."""
+    scheduler = ctx.state.get("scheduler")
+    add = getattr(scheduler, "register_builtin", None)
+    if add is not None:
+        add(**BUILTIN)
+        return True
+    ctx.state.setdefault("scheduler_builtins", []).append(BUILTIN)
+    return False
+
+
+def register(app: FastAPI, ctx: AppContext) -> None:
+    memory = ClaimMemory()
+    ctx.state["moment_claims"] = memory
+    ctx.storage.register(StoreSpec("moment_claims", "", purge=lambda conn, now: memory.purge(now),
+                                   wipe=lambda conn: memory.wipe(), count=lambda conn: len(memory.answers)))
+    register_with_scheduler(ctx)
+
+    @app.post("/moments/claim", response_model=MomentClaimResponse, dependencies=ctx.authed)
+    async def post_claim(body: MomentClaim):
+        return await claim(ctx, body, ctx.now())
+
+    @app.get("/moments/morning", response_model=MorningBrief, dependencies=ctx.authed)
+    async def get_morning(sleep_minutes: Optional[int] = Query(None, ge=0, le=1440)):
+        return await morning_brief(ctx, ctx.now(), sleep_minutes)

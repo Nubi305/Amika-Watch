@@ -461,3 +461,20 @@ extension BridgeClient {
         return try Self.decode(HourlyClipResponse.self, response.body)
     }
 }
+
+// MARK: - heart & rituals (Moments.swift, bridge/moments.py), appended by the heart piece
+
+extension BridgeClient {
+    /// POST /moments/claim: asks the Bridge's scheduler (the only proactive counter) for a moment.
+    public func claimMoment(_ request: MomentClaimRequest) async throws -> MomentClaimResponse {
+        let response = try await send("POST", "moments/claim", body: try Self.encode(request))
+        try Self.check(response, allow: [200])
+        return try Self.decode(MomentClaimResponse.self, response.body)
+    }
+
+    public func morningBrief() async throws -> MorningBrief {
+        let response = try await send("GET", "moments/morning")
+        try Self.check(response, allow: [200])
+        return try Self.decode(MorningBrief.self, response.body)
+    }
+}

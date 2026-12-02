@@ -82,6 +82,10 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     /// Watch-sync keys the Bridge does not store (GET/POST /settings): device-only preferences. v1.5: talk_mode.
     public static let watchOnlyKeys: Set<String> = ["talk_mode"]
     @DefaultTalkMode public var talkMode: TalkMode = .holdToTalk
+    /// Heart & rituals (Moments.swift): one toggle per moment, default on. Old saved settings decode as on.
+    @DefaultOn public var momentMorning = true
+    @DefaultOn public var momentStress = true
+    @DefaultOn public var momentBedtime = true
 
     public init() {}
 
@@ -95,7 +99,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
             "outlook_enabled": outlook, "imessage_enabled": iMessage, "voice_with_voiceover": voiceWithVoiceOver,
             "voice_during_workout": voiceDuringWorkout,
             "talk_mode": talkMode.rawValue,
-        ]
+        ].merging(momentsDictionary()) { current, _ in current }
     }
 
     /// Reads a settings dictionary; a missing or malformed key keeps its default.
@@ -120,6 +124,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
         s.voiceWithVoiceOver = r.bool("voice_with_voiceover") ?? s.voiceWithVoiceOver
         s.voiceDuringWorkout = r.bool("voice_during_workout") ?? s.voiceDuringWorkout
         s.talkMode = r.string("talk_mode").flatMap(TalkMode.init(rawValue:)) ?? s.talkMode
+        s.readMoments(r)
         self = s
     }
 }

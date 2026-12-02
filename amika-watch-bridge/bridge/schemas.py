@@ -219,6 +219,10 @@ class BridgeSettings(BaseModel):
     imessage_enabled: bool = False
     voice_with_voiceover: bool = False
     voice_during_workout: bool = False
+    # Heart & rituals (bridge/moments.py): one toggle per moment, default on.
+    moment_morning_enabled: bool = True
+    moment_stress_enabled: bool = True
+    moment_bedtime_enabled: bool = True
 
 
 class SettingsRequest(BaseModel):

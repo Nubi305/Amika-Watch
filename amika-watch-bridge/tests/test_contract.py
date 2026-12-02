@@ -252,3 +252,26 @@ def test_hourly_clip_fixtures(client, auth):
     check("hourly_clip_request.json", HOURLY_CLIP_REQUEST)
     response = client.post("/hourly/clip", json=HOURLY_CLIP_REQUEST, headers=auth).json()
     check("hourly_clip_response.json", normalize("hourly_clip", response))
+
+
+# --- heart & rituals (docs/MOMENTS.md), appended by the heart piece ---
+# The iPhone's settings dictionary now carries the moment toggles too (AmikaCore Moments.swift).
+REQUESTS["settings_request.json"][1].update({"moment_morning_enabled": True, "moment_stress_enabled": False,
+                                             "moment_bedtime_enabled": True})
+MOMENT_CLAIM_REQUEST = {"id": "7A0E1C2B-0000-4000-8000-0000000000B1", "kind": "morning", "sleep_minutes": 432}
+
+
+class FixtureScheduler:
+    def claim_proactive(self, now, kind, *, quiet_exempt=False):
+        return True
+
+
+def test_moment_fixtures_match_the_bridge(make_client, auth):
+    from bridge.moments import MomentClaim
+
+    client = make_client()
+    client.app.state.ctx.state["scheduler"] = FixtureScheduler()  # as the alerts piece's scheduler will be
+    assert MomentClaim.model_validate(MOMENT_CLAIM_REQUEST).model_dump() == MOMENT_CLAIM_REQUEST
+    check("moment_claim_request.json", MOMENT_CLAIM_REQUEST)
+    check("moment_claim_response.json", client.post("/moments/claim", json=MOMENT_CLAIM_REQUEST, headers=auth).json())
+    check("morning_brief.json", client.get("/moments/morning", headers=auth).json())
