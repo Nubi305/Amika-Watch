@@ -9,7 +9,7 @@ struct LiteBadge: View {
             .font(.caption2.weight(.semibold))
             .padding(.horizontal, 6)
             .padding(.vertical, 1)
-            .overlay(Capsule().stroke(.secondary))
+            .overlay(Capsule().stroke(.primary))
             .accessibilityLabel(LiteText.accessibilityBadge)
             .accessibilityIdentifier("liteBadge")
     }
@@ -21,7 +21,7 @@ struct LiteSettingsSection: View {
 
     var body: some View {
         Section {
-            Text(model.liteAvailability.message).font(.footnote)
+            Text(model.liteAvailability.message).font(.footnote).fixedSize(horizontal: false, vertical: true)
             LabeledContent("Persona", value: model.persona.source == "openamika" ? "OpenAmika" : "Neutral")
             LabeledContent("Now", value: model.liteSwitch.mode == .lite ? "Lite" : "Full")
             LabeledContent("Lite turns queued", value: "\(model.liteHistory.pending.count)")

@@ -44,7 +44,7 @@ struct HomeView: View {
             if let look = model.lastLook {
                 Label("Last look: \(look.text)", systemImage: "eye").font(.footnote)
             }
-            Text(model.watchReachable ? "Watch connected" : "Watch not connected").font(.footnote).foregroundStyle(.secondary)
+            Text(model.watchReachable ? "Watch connected" : "Watch not connected").font(.footnote).foregroundStyle(.primary)
         }
         .padding()
     }
@@ -61,16 +61,16 @@ struct ChatView: View {
                 ForEach(model.chat) { line in
                     VStack(alignment: .leading) {
                         HStack(spacing: 6) {
-                            Text(line.fromAmika ? "Amika" : "You").font(.caption).foregroundStyle(line.fromAmika ? pink : .secondary)
+                            Text(line.fromAmika ? "Amika" : "You").font(.caption.weight(.semibold)).foregroundStyle(line.fromAmika ? pink : .primary)
                             if line.mode == .lite && line.fromAmika { LiteBadge() }
                         }
                         Text(line.text)
                     }
                 }
                 if !model.liteDraft.isEmpty {
-                    HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft).foregroundStyle(.secondary) }
+                    HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft) }
                 }
-                if let reason = model.liteSwitch.reason { Text(reason.banner).font(.footnote).foregroundStyle(.secondary) }
+                if let reason = model.liteSwitch.reason { Text(reason.banner).font(.footnote).fixedSize(horizontal: false, vertical: true) }
             }
             .navigationTitle("Chat")
         }
@@ -95,10 +95,10 @@ struct PhoneDigestView: View {
                             HStack {
                                 Text(item.senderName).font(.headline)
                                 Spacer()
-                                Text(item.source.rawValue.capitalized).font(.caption).foregroundStyle(.secondary)
+                                Text(item.source.rawValue.capitalized).font(.caption)
                             }
                             Text(item.subject).font(.subheadline)
-                            Text(item.snippet).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                            Text(item.snippet).font(.footnote).lineLimit(2)
                             Label(pill.label, systemImage: pill.symbol).font(.caption)
                         }
                     }
@@ -150,7 +150,7 @@ struct CameraView: View {
                 Section {
                     if let look = model.lastLook {
                         Text(look.text)
-                        Text(look.at, style: .time).font(.caption).foregroundStyle(.secondary)
+                        Text(look.at, style: .time).font(.caption)
                     } else {
                         Text("Amika hasn't looked yet - Tap Look Now")
                     }
@@ -170,11 +170,12 @@ struct CameraView: View {
                     Toggle("Auto Look", isOn: $model.settings.autoLook)
                 }
                 Section("Log") {
-                    if model.cameraLog.isEmpty { Text("No photos taken").foregroundStyle(.secondary) }
+                    if model.cameraLog.isEmpty { Text("No photos taken") }
                     ForEach(model.cameraLog, id: \.self) { Text($0).font(.footnote) }
                 }
             }
             .onChange(of: model.settings) { model.pushSettings() }
+            .headerProminence(.increased)
             .navigationTitle("Eyes")
         }
     }
@@ -198,7 +199,7 @@ struct PhoneSettingsView: View {
                     LabeledContent("Bridge", value: model.bridgeStatus)
                     LabeledContent("OpenAmika", value: model.openAmikaStatus)
                     if let warning = model.urlWarning {
-                        Label { Text(warning).font(.footnote) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                        Label { Text(warning).font(.footnote).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
                     }
                 }
                 Section("Hourly") {
@@ -230,6 +231,7 @@ struct PhoneSettingsView: View {
                 }
             }
             .onChange(of: model.settings) { model.pushSettings() }
+            .headerProminence(.increased)
             .navigationTitle("Settings")
         }
     }
