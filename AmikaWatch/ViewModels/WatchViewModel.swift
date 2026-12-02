@@ -29,6 +29,8 @@ final class WatchViewModel {
     private(set) var talk = TalkMachine()
     private(set) var transcript: [String] = []
     private(set) var lastAmikaText = UserDefaults.standard.string(forKey: Keys.lastText) ?? "Hi, I'm Amika."
+    /// Lite Amika (docs/LITE.md): the last reply came from the iPhone's on-device model.
+    private(set) var lastReplyMode = ReplyMode(rawValue: UserDefaults.standard.string(forKey: "amika.lastReplyMode") ?? "") ?? .full
     // Digest (cached so wrist raise shows it at once, spec 16.1)
     private(set) var digest: DigestPush?
     private(set) var digestUpdatedAt: Date?
@@ -74,6 +76,10 @@ final class WatchViewModel {
         recorder.onChunk = { [weak self] chunk in Task { @MainActor in self?.sendChunk(chunk, isFinal: false) } }
         recorder.onSilence = { [weak self] in Task { @MainActor in self?.stopListening() } }
         if uiTestMode { iPhoneReachable = true }
+        if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") {
+            lastAmikaText = "I'm here, the short version of me. Your PC is asleep."
+            lastReplyMode = .lite
+        }
         configureLab()
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
@@ -108,6 +114,7 @@ final class WatchViewModel {
         if case .listening = talk.state { _ = recorder.stop() }
         player.stop()
         if !talkId.isEmpty { connectivity.send(.talkInterrupted(id: talkId, timestamp: now)) { _ in } }
+        petPreviousTalk = .none  // Amika Pet: a turn the user stopped ends with no mood
         event(.stop)
         finishTalk()
     }
@@ -215,6 +222,7 @@ final class WatchViewModel {
         switch message {
         case .talkReply(let r) where r.id == talkId:
             if !r.textChunk.isEmpty { replyText += r.textChunk }
+            if r.textIsFinal { petReplyAvatar = AvatarState(bridge: r.avatarState) }
             replyFallback = replyFallback || r.fallback
             lab.talkAudioArrived(talkId)
             if let chunk = r.audioChunk {
@@ -228,6 +236,8 @@ final class WatchViewModel {
                 if let gap = playback.gap { connectivity.send(.chunkMissing(id: talkId, missingIndex: gap, timestamp: now)) { _ in } }
             }
             if r.textIsFinal {
+                lastReplyMode = r.mode
+                UserDefaults.standard.set(r.mode.rawValue, forKey: "amika.lastReplyMode")  // the badge survives a relaunch
                 lastAmikaText = replyText
                 UserDefaults.standard.set(replyText, forKey: Keys.lastText)
                 transcript.append(replyText)
@@ -263,6 +273,7 @@ final class WatchViewModel {
             digestUpdatedAt = Date()
             saveCache()
             if push.needsReplyCount > hadNeeds { Haptics.play(.alert, enabled: settings.haptics) }
+            publishPet()
         case .bridgeStatus(let status):
             bridgeConnected = status.bridgeConnected
             openAmikaConnected = status.openAmikaConnected
@@ -280,7 +291,7 @@ final class WatchViewModel {
             Haptics.play(r.success ? .success : .failure, enabled: settings.haptics)
             banner = r.success ? "Sent" : "Not sent - \(r.error)"
         default:
-            break
+            ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
         }
     }
 
@@ -362,6 +373,18 @@ final class WatchViewModel {
         box.append(recorder.stop())
         return box.data
     }
+
+    // MARK: - Amika Pet (pet piece; logic in Pet/WatchPet.swift)
+
+    /// Helper jobs and pending approvals, set by the jobs/approvals piece once it lands.
+    var petJobs = PetJobs()
+    var petApprovals = 0
+    var petOutcome: PetOutcome?
+    var petClock = Date()
+    @ObservationIgnored var petPreviousTalk: PetTalkPhase = .none
+    /// avatar_state of the last reply (the Bridge's mapping of OpenAmika's emotion, M4): her mood after the turn.
+    @ObservationIgnored var petReplyAvatar: AvatarState = .talking
+    @ObservationIgnored var petReloadGuard = ComplicationReloadGuard()
 }
 
 /// Collects mic chunks from the audio thread for the Lab's loopback check.

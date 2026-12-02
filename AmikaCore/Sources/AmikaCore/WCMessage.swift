@@ -24,6 +24,12 @@ public enum WCMessage: Sendable, Equatable {
     case talkInterrupted(id: String, timestamp: TimeInterval)
     case healthUpdate(HealthUpdate)
     case bridgeStatus(BridgeStatus)
+    // v1.5 approvals and helper jobs (Approvals.swift)
+    case approvalsRequest(id: String, timestamp: TimeInterval)
+    case approvalsPush(ApprovalsPush)
+    case approvalDecision(ApprovalDecisionAsk)
+    case jobStop(JobStopAsk)
+    case actionResult(ActionResultPush)
     case unknown(type: String)
 
     public var type: String {
@@ -43,6 +49,11 @@ public enum WCMessage: Sendable, Equatable {
         case .talkInterrupted: "talk_interrupted"
         case .healthUpdate: "health_update"
         case .bridgeStatus: "bridge_status"
+        case .approvalsRequest: "approvals_request"
+        case .approvalsPush: "approvals_push"
+        case .approvalDecision: "approval_decision"
+        case .jobStop: "job_stop"
+        case .actionResult: "action_result"
         case .unknown(let type): type
         }
     }
@@ -123,6 +134,8 @@ public struct TalkReplyChunk: Sendable, Equatable {
     public var fallback: Bool
     public var error: String
     public var timestamp: TimeInterval
+    /// Lite Amika (docs/LITE.md): the optional `mode` key, "full" when absent. Written only for lite replies.
+    public var mode: ReplyMode = .full
 
     public init(id: String, sessionId: String, textChunk: String, textIsFinal: Bool, audioChunk: Data?, audioChunkIndex: Int,
                 audioTotalChunks: Int, audioIsFinal: Bool, avatarState: String, fallback: Bool, error: String, timestamp: TimeInterval) {
@@ -308,6 +321,7 @@ extension WCMessage {
                   "audio_is_final": m.audioIsFinal, "avatar_state": m.avatarState, "fallback": m.fallback, "error": m.error,
                   "timestamp": m.timestamp]
             if let chunk = m.audioChunk { d["audio_chunk"] = chunk }
+            if m.mode != .full { d["mode"] = m.mode.rawValue }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
         case .lookReply(let m):
@@ -338,6 +352,8 @@ extension WCMessage {
         case .bridgeStatus(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "bridge_connected": m.bridgeConnected,
                   "openamika_connected": m.openAmikaConnected]
+        case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
+            d += approvalsDictionary() ?? [:]
         case .unknown:
             break
         }
@@ -368,6 +384,10 @@ extension WCMessage {
                 audioTotalChunks: r.int("audio_total_chunks") ?? -1, audioIsFinal: r.bool("audio_is_final") ?? false,
                 avatarState: r.string("avatar_state") ?? "idle", fallback: r.bool("fallback") ?? false,
                 error: r.string("error") ?? "", timestamp: ts))
+            if case .talkReply(var reply) = self, let mode = r.string("mode").flatMap(ReplyMode.init(rawValue:)) {
+                reply.mode = mode
+                self = .talkReply(reply)
+            }
         case "look_request":
             self = .lookRequest(LookAsk(id: id, timestamp: ts, source: LookSource(rawValue: r.string("source") ?? "") ?? .watchButton,
                                         camera: CameraSide(rawValue: r.string("camera") ?? "") ?? .back))
@@ -406,6 +426,11 @@ extension WCMessage {
             self = .bridgeStatus(BridgeStatus(id: id, timestamp: ts, bridgeConnected: r.bool("bridge_connected") ?? false,
                                               openAmikaConnected: r.bool("openamika_connected") ?? false))
         default:
+            if let decoded = WCMessage.approvalsMessage(type: type, d) {
+                guard let message = decoded else { return nil }
+                self = message
+                return
+            }
             self = .unknown(type: type)
         }
     }

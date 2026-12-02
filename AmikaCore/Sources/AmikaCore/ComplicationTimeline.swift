@@ -46,7 +46,7 @@ public struct ComplicationDigest: Sendable, Equatable, Codable {
             if let at = first.firstIndex(of: "@") {
                 first = String(first[..<at]).split(whereSeparator: { ".-_+".contains($0) }).first.map(String.init) ?? ""
             }
-            first = first.trimmingCharacters(in: CharacterSet(charactersIn: ",;\"'"))
+            first = first.trimmingCharacters(in: CharacterSet(charactersIn: ",;\"'<>()[]"))
             if !first.isEmpty, !out.contains(first) { out.append(first) }
             if out.count == 2 { break }
         }

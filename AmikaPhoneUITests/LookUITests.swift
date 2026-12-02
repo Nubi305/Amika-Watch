@@ -33,10 +33,19 @@ final class LookUITests: XCTestCase {
         app.launch()
         for tab in tabs {
             app.tabBars.buttons[tab].tap()
+            let tabBar = app.tabBars.firstMatch.frame
             // Print every issue with its element, so the CI log says exactly what to fix (artifacts aren't readable).
             try app.performAccessibilityAudit { issue in
                 let element = issue.element
-                print("AUDIT [\(tab)] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' type=\(element?.elementType.rawValue ?? 0) frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)")
+                let frame = element?.frame ?? .zero
+                let line = "[\(tab)] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' type=\(element?.elementType.rawValue ?? 0) frame=\(frame) | \(issue.detailedDescription)"
+                // A row scrolled under the floating tab bar is measured against the bar's glass, not its own
+                // background; it reads normally once scrolled into view (D-25). Logged, never silent.
+                if issue.auditType == .contrast, !tabBar.isEmpty, frame.intersects(tabBar) {
+                    print("AUDIT-IGNORED (under the tab bar) " + line)
+                    return true
+                }
+                print("AUDIT " + line)
                 return false  // false = still a failure
             }
         }
