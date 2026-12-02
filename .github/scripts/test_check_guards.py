@@ -1,0 +1,219 @@
+"""check_guards: each guard passes on the repository and fails on a violation planted in a temp copy of it."""
+import shutil
+from pathlib import Path
+
+import pytest
+
+import check_guards as g
+
+ROOT = Path(__file__).resolve().parents[2]
+COPY = ["AmikaWatch", "AmikaComplication", "Shared", "AmikaPhone", "AmikaWidgets", "AmikaCore/Sources",
+        "AmikaCore/Package.swift", "Config", "project.yml", "amika-watch-bridge/bridge", "amika-watch-bridge/main.py",
+        "amika-watch-bridge/requirements.txt", "amika-watch-bridge/requirements-dev.txt"]
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    for item in COPY:
+        src, dst = ROOT / item, tmp_path / item
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_dir():
+            shutil.copytree(src, dst, ignore=shutil.ignore_patterns("*.xcassets", "__pycache__", "*.png"))
+        else:
+            shutil.copy(src, dst)
+    return tmp_path
+
+
+def plant(root: Path, path: str, text: str) -> None:
+    f = root / path
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text((f.read_text() if f.exists() else "") + "\n" + text + "\n")
+
+
+def edit(root: Path, path: str, old: str, new: str) -> None:
+    f = root / path
+    text = f.read_text()
+    assert old in text, f"{old!r} not in {path}: update this test"
+    f.write_text(text.replace(old, new, 1))
+
+
+def test_the_repository_passes_every_guard():
+    assert g.run(ROOT) == []
+
+
+def test_the_copy_passes_too(repo):
+    assert g.run(repo) == []
+
+
+# --- lexer -----------------------------------------------------------------------------------------------------------
+
+def test_lexer_drops_comments_and_keeps_strings_apart():
+    lexed = g.lex_swift('let a = "http://x" // URLSession here\n/* AVCapture /* nested */ */ let b = 1')
+    assert "URLSession" not in lexed.code and "AVCapture" not in lexed.code and "http" not in lexed.code
+    assert (1, "http://x") in lexed.strings
+    assert "let b = 1" in lexed.code
+
+
+def test_lexer_follows_interpolation_with_quotes_inside():
+    lexed = g.lex_swift('trace("type=\\(reply["type"] as? String ?? "?")") ; URLSession.shared')
+    assert "URLSession.shared" in lexed.code
+    assert "reply[" in lexed.code  # interpolated code is code
+
+
+def test_lexer_reads_raw_and_multiline_strings():
+    lexed = g.lex_swift('let r = #"a "quoted" http://b"#\nlet m = """\nURLSession\n"""\nNWConnection()')
+    assert "NWConnection" in lexed.code and "URLSession" not in lexed.code
+    assert any("http://b" in s for _, s in lexed.strings)
+
+
+def test_a_comment_mentioning_a_banned_api_is_fine(repo):
+    plant(repo, "AmikaWatch/Extra.swift", "// We never use URLSession or AVCaptureSession here, see spec 2.2.")
+    assert g.no_network_on_watch(repo) == [] and g.no_camera_on_watch(repo) == []
+
+
+# --- one planted violation per guard ---------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("folder", ["AmikaWatch", "AmikaComplication", "Shared"])
+def test_camera_in_a_watch_target_fails(repo, folder):
+    plant(repo, f"{folder}/Cam.swift", "import AVFoundation\nlet s = AVCaptureSession()")
+    assert any("Cam.swift" in p for p in g.no_camera_on_watch(repo))
+
+
+def test_camera_on_the_iphone_is_fine(repo):
+    plant(repo, "AmikaPhone/Cam2.swift", "let s = AVCaptureSession()")
+    assert g.no_camera_on_watch(repo) == []
+
+
+@pytest.mark.parametrize("line", ["let t = URLSession.shared.dataTask(with: u)", "let c = NWConnection(host: h, port: p, using: .tcp)",
+                                  "var w: URLSessionWebSocketTask?", 'let u = URL(string: "http://192.168.1.10:8000")',
+                                  "let c = try BridgeClient(baseURL: u, apiKey: k, transport: URLSessionTransport())"])
+def test_network_in_a_watch_target_fails(repo, line):
+    plant(repo, "AmikaWatch/Net.swift", line)
+    assert any("Net.swift" in p for p in g.no_network_on_watch(repo))
+
+
+@pytest.mark.parametrize("line", ['req.setValue(k, forHTTPHeaderField: "X-API-Key")', "let q: [String: Any] = [kSecClass as String: 1]",
+                                  "SecItemCopyMatching(q as CFDictionary, &out)", "var apiKey = \"\""])
+def test_a_key_or_keychain_in_a_watch_target_fails(repo, line):
+    plant(repo, "Shared/Key.swift", line)
+    assert any("Key.swift" in p for p in g.no_keys_on_watch(repo))
+
+
+def test_a_token_field_in_a_wc_payload_fails(repo):
+    edit(repo, "AmikaCore/Sources/AmikaCore/WCMessage.swift", "public struct TextRequest: Sendable, Equatable {\n",
+         "public struct TextRequest: Sendable, Equatable {\n    public var bridgeToken: String\n")
+    assert any("TextRequest.bridgeToken" in p for p in g.no_keys_in_wc_messages(repo))
+
+
+def test_a_secret_in_a_nested_wc_payload_type_fails(repo):
+    edit(repo, "AmikaCore/Sources/AmikaCore/WCMessage.swift", "public struct WatchContext: Sendable, Equatable {\n",
+         "public struct WatchContext: Sendable, Equatable {\n    public var apiKey: String?\n")
+    assert any("WatchContext.apiKey" in p for p in g.no_keys_in_wc_messages(repo))
+
+
+def test_a_secret_wire_key_fails(repo):
+    edit(repo, "AmikaCore/Sources/AmikaCore/WCMessage.swift", '"bridge_url": m.bridgeURL,',
+         '"bridge_url": m.bridgeURL, "api_key": "x",')
+    assert any('"api_key"' in p for p in g.no_keys_in_wc_messages(repo))
+
+
+def test_a_remote_package_in_project_yml_fails(repo):
+    edit(repo, "project.yml", "packages:\n", "packages:\n  Sentry:\n    url: https://github.com/getsentry/sentry-cocoa\n"
+         "    from: 8.0.0\n")
+    problems = g.no_remote_packages_or_analytics(repo)
+    assert any("remote package Sentry" in p for p in problems) and any("Sentry (no analytics" in p for p in problems)
+
+
+def test_a_remote_package_in_package_swift_fails(repo):
+    edit(repo, "AmikaCore/Package.swift", "targets:", 'dependencies: [.package(url: "https://example.com/x.git", from: "1.0.0")],\n    targets:')
+    assert any("Package.swift" in p for p in g.no_remote_packages_or_analytics(repo))
+
+
+def test_an_analytics_import_fails(repo):
+    plant(repo, "AmikaPhone/Track.swift", "import FirebaseAnalytics")
+    assert any("Track.swift" in p for p in g.no_remote_packages_or_analytics(repo))
+
+
+def test_an_analytics_python_package_fails(repo):
+    plant(repo, "amika-watch-bridge/requirements.txt", "sentry-sdk==2.0.0")
+    assert any("sentry-sdk" in p for p in g.no_remote_packages_or_analytics(repo))
+
+
+def test_aps_environment_fails(repo):
+    edit(repo, "Config/Entitlements/AmikaPhone.entitlements", "<dict>",
+         "<dict>\n\t<key>aps-environment</key>\n\t<string>development</string>")
+    assert any("AmikaPhone.entitlements" in p for p in g.no_push_entitlement(repo))
+
+
+@pytest.mark.parametrize("call", ["session.sendMessage(d, replyHandler: nil) { _ in }",
+                                  "session.sendMessage(d, replyHandler: nil, errorHandler: nil)",
+                                  "session.sendMessage(d, replyHandler: nil, errorHandler: { [weak self] _ in })",
+                                  "WCSession.default.sendMessageData(data, replyHandler: nil)",
+                                  "session.sendMessage(d, replyHandler: { r in\n    print(r)\n})"])
+def test_a_send_without_a_real_error_handler_fails(repo, call):
+    plant(repo, "AmikaWatch/Send.swift", f"func f() {{\n    {call}\n}}")
+    assert any("Send.swift" in p for p in g.wc_send_has_error_handler(repo))
+
+
+@pytest.mark.parametrize("call", ["session.sendMessage(d, replyHandler: nil) { error in log(error) }",
+                                  "session.sendMessage(d, replyHandler: nil, errorHandler: onError)",
+                                  "session.sendMessage(d, replyHandler: { _ in }, errorHandler: { e in\n    retry(e)\n})"])
+def test_a_send_with_an_error_handler_passes(repo, call):
+    plant(repo, "AmikaWatch/Send.swift", f"func f() {{\n    {call}\n}}")
+    assert g.wc_send_has_error_handler(repo) == []
+
+
+def test_a_digest_sent_by_send_message_fails(repo):
+    plant(repo, "AmikaPhone/Extra.swift", "func f() { session.sendMessage(WCMessage.digestPush(p).dictionary(), "
+          "replyHandler: nil) { e in log(e) } }")
+    assert any("digest_push sent by ['sendMessage']" in p for p in g.wc_channels(repo))
+
+
+def test_settings_by_transfer_user_info_fails(repo):
+    plant(repo, "AmikaPhone/Extra.swift", "func f() { WCSession.default.transferUserInfo(WCMessage.settings(s).dictionary()) }")
+    assert any("settings sent by ['transferUserInfo']" in p for p in g.wc_channels(repo))
+
+
+def test_application_context_with_another_message_fails(repo):
+    plant(repo, "AmikaPhone/Extra.swift", "func f() { try? WCSession.default.updateApplicationContext(msg.dictionary()) }")
+    assert any("carries settings only" in p for p in g.wc_channels(repo))
+
+
+def test_the_digest_send_moving_out_of_sight_fails(repo):
+    edit(repo, "AmikaPhone/Services/PhoneServices.swift", "transferUserInfo(WCMessage.digestPush(push).dictionary())",
+         "transferUserInfo(payload)")
+    assert any("no transferUserInfo(... digest_push" in p for p in g.wc_channels(repo))
+
+
+def test_a_dm_source_fails(repo):
+    edit(repo, "amika-watch-bridge/bridge/schemas.py", 'MailSource = Literal["gmail", "outlook"]',
+         'MailSource = Literal["gmail", "outlook", "whatsapp"]')
+    problems = g.non_goals(repo)
+    assert any("schemas.py" in p and "mail source ['whatsapp']" in p for p in problems)
+
+
+def test_a_telegram_client_in_the_app_fails(repo):
+    plant(repo, "AmikaPhone/Dm.swift", "struct TelegramSource {}")
+    assert any("Dm.swift" in p for p in g.non_goals(repo))
+
+
+def test_desk_mode_fails(repo):
+    plant(repo, "AmikaPhone/Desk.swift", 'let body = ["mode": "continuous"]')
+    assert any("Desk.swift" in p for p in g.non_goals(repo))
+
+
+def test_a_second_persona_prompt_fails(repo):
+    plant(repo, "AmikaPhone/Prompt.swift", 'let prompt = "You are Amika, a cheerful companion."')
+    plant(repo, "amika-watch-bridge/bridge/prompt.py", 'PROMPT = "You are Amika, a cheerful companion."')
+    problems = g.non_goals(repo)
+    assert any("Prompt.swift" in p for p in problems) and any("prompt.py" in p for p in problems)
+
+
+def test_an_llm_session_outside_lite_fails(repo):
+    plant(repo, "AmikaWatch/Llm.swift", "let s = LanguageModelSession(instructions: x)")
+    assert any("Llm.swift" in p for p in g.non_goals(repo))
+
+
+def test_the_lite_prompt_is_the_documented_exception(repo):
+    plant(repo, "AmikaPhone/Services/LiteAmika.swift", 'let extra = "You are Amika."')
+    assert g.non_goals(repo) == []

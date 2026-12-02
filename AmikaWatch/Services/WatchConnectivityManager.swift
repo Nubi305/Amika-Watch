@@ -70,7 +70,7 @@ final class WatchConnectivityManager: NSObject {
                 Task { @MainActor in self?.lastLabErrorCode = code }
             })
         } else {
-            session.sendMessage(wire.dictionary(), replyHandler: nil) { _ in }
+            session.sendMessage(wire.dictionary(), replyHandler: nil) { error in labTrace("lab send error=\((error as NSError).code)") }
         }
         return true
     }

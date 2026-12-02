@@ -53,7 +53,7 @@ final class PhoneConnectivityManager: NSObject {
     func sendLab(_ wire: LabWire) {
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else { return }
-        session.sendMessage(wire.dictionary(), replyHandler: nil) { _ in }
+        session.sendMessage(wire.dictionary(), replyHandler: nil) { error in print("[amika] lab sendMessage failed: \((error as NSError).code)") }
     }
 
     fileprivate func received(_ message: WCMessage) { onMessage?(message) }
