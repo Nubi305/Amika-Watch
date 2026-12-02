@@ -91,7 +91,7 @@ struct DeleteAllTests {
         // not measured). Saved ThisDeviceOnly, and an older AfterFirstUnlock item is changed in place, never deleted.
         let source = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Services/PhoneServices.swift"),
                                 encoding: .utf8)
-        #expect(source.contains("static let accessible = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly"))
+        #expect(source.contains("static var accessible: CFString { kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly }"))
         #expect(source.contains("add[kSecAttrAccessible as String] = accessible"))
         #expect(source.contains("SecItemUpdate(base as CFDictionary, [kSecAttrAccessible as String: accessible]"))
         let plain = try NSRegularExpression(pattern: #"kSecAttrAccessible(AfterFirstUnlock|WhenUnlocked|Always)\b(?!ThisDeviceOnly)"#)

@@ -122,7 +122,7 @@ extension PhoneConnectivityManager: WCSessionDelegate {
 /// pairs again (Settings > Pair Bridge).
 enum KeychainManager {
     private static let service = "amika.bridge"
-    static let accessible = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+    static var accessible: CFString { kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly }  // computed: CFString is not Sendable
 
     static func save(_ value: String, account: String = "apiKey") -> Bool {
         let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
