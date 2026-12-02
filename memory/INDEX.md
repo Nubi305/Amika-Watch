@@ -23,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - D-018 Eight reuse decisions accepted: crisis card, her voice on the PC, no training on the look yet, Tailscale, no Prompt Guar (decision, 2026-12-02)
 - D-017 The iPhone shows our own Amika by default; OpenAmika's Live2D model is an optional switch (decision, 2026-12-02)
 - D-016 Amika is fully alive: blinks, breathes, lip-syncs, from the locked look (decision, 2026-12-02)
-- D-015 Amika speaks at :00 by herself; build every route that can make the Watch talk (decision, 2026-12-02)
 
 ## Every entry
 
