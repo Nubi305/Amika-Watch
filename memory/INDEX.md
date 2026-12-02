@@ -9,6 +9,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, openamika, 2026-12-02)
+- F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
 - D-009 Amika's look follows a private reference photo; the likeness never enters the public repo (decision, 2026-12-02)
 - D-008 Amika art: generated with free local open models, one image first; vector Amika stays for complications (decision, 2026-12-02)
 - D-007 Always Listening: an opt-in switch the user can keep on (decision, 2026-12-02)
@@ -35,6 +36,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-007 Always Listening: an opt-in switch the user can keep on
   - D-008 Amika art: generated with free local open models, one image first; vector Amika stays for complications
   - D-009 Amika's look follows a private reference photo; the likeness never enters the public repo
+- `findings/listening.md`: 1 finding
+  - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
 - `findings/openamika.md`: 1 finding
   - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
 - `ARCHIVE.md`: 2 superseded or retired entries
