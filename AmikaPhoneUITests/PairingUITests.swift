@@ -54,6 +54,13 @@ final class PairingUITests: XCTestCase {
         XCTAssertTrue(settled, "the Bonjour section should settle within 15 s")
         sleep(1)  // the row change animates
         shot(app, "phone-pair-bridge")
+        // Printed with "AUDIT" so the CI log filter keeps it: where the banner and the bars are.
+        let banner = app.descendants(matching: .any)["demoModeBanner"]
+        let bars = app.navigationBars.allElementsBoundByIndex.map { "\($0.identifier)=\($0.frame)" }
+        for element in app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex + app.images.allElementsBoundByIndex {
+            print("AUDIT TREE [Pair Bridge] type=\(element.elementType.rawValue) id='\(element.identifier)' label='\(element.label)' frame=\(element.frame)")
+        }
+        print("AUDIT FRAMES [Pair Bridge] banner=\(banner.exists ? banner.frame : .zero) navs=\(bars) tab=\(app.tabBars.firstMatch.frame)")
         // Audit this screen. The tab bar and the navigation bar are system chrome of the base app, audited by
         // LookUITests, so issues inside them are left to that test. Every issue is printed for the CI log.
         let chrome = [app.tabBars.firstMatch.frame, app.navigationBars.firstMatch.frame].filter { !$0.isEmpty }
