@@ -23,6 +23,8 @@ struct PhoneRootView: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .amikaTheme()  // palette, tint and the user's theme (Shared/AmikaDesign.swift, steal list #38)
+        .demoModeBanner(model.isDemoMode)
+        .amikaAppLock()
     }
 }
 
@@ -310,6 +312,7 @@ struct PhoneSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                SideloadExpiryWarning()  // spec 16.14: only in the last day before the install expires
                 Section("Bridge") {
                     TextField("http://192.168.1.10:8000", text: $model.bridgeURL, axis: .vertical)
                         .lineLimit(1...3).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -322,11 +325,15 @@ struct PhoneSettingsView: View {
                         model.saveConnection()
                         Task { await model.testConnection() }
                     }
-                    LabeledContent("Bridge", value: model.bridgeStatus)
-                    LabeledContent("OpenAmika", value: model.openAmikaStatus)
+                    // Title over value, so a long status never squeezes the title at large text sizes; no row
+                    // icons here, which the audit flagged as only partly scaling (D-25).
+                    StatusRow(title: "Bridge", value: model.bridgeStatus)
+                    StatusRow(title: "OpenAmika", value: model.openAmikaStatus)
                     if let warning = model.urlWarning {
-                        Text("\(Image(systemName: "exclamationmark.triangle.fill")) \(warning)").font(.footnote)
+                        Text(warning).font(.footnote).foregroundStyle(.primary)
                     }
+                    NavigationLink { PairingView(model: model) } label: { Text("Pair Bridge").font(.body) }
+                        .accessibilityIdentifier("pairBridgeButton")
                 }
                 Section("Hourly") {
                     Toggle("Hourly Time Voice", isOn: $model.settings.hourlyTimeVoice)
@@ -345,6 +352,7 @@ struct PhoneSettingsView: View {
                 }
                 Section("Privacy") {
                     Toggle("Health Context", isOn: $model.settings.healthContext)
+                    FaceIDLockToggle()
                 }
                 Section("Message sources") {
                     Toggle("Gmail", isOn: $model.settings.gmail)
@@ -361,6 +369,7 @@ struct PhoneSettingsView: View {
                 }
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
+                    SideloadExpiryRow()
                 }
                 Section("Debug") {
                     NavigationLink("Lab") { PhoneLabView(lab: model.lab) }
@@ -372,5 +381,19 @@ struct PhoneSettingsView: View {
             .amikaScreenBackground()
             .navigationTitle("Settings")
         }
+    }
+}
+
+/// A Settings status line: title over value, both scaling with Dynamic Type, read as one element.
+private struct StatusRow: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            Text(value).font(.subheadline).foregroundStyle(.primary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

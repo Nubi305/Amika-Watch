@@ -82,3 +82,14 @@ class AuthGuard:
             log_event(self._logger, "ip blocked", logging.WARNING, event="ip_blocked", ip_hash=hash_ip(ip), blocked_for_s=int(BLOCK_S))
             raise AuthFailure(429, "too_many_attempts")
         raise AuthFailure(401, "unauthorized")
+
+    def record_failure(self, ip: str, path: str) -> None:
+        """A wrong credential that is not an API key (a pairing token): counts toward the same lockout.
+        Always raises AuthFailure (401, or 429 once the IP is blocked)."""
+        self.check(ip, None, path)
+
+    @property
+    def pairing_key(self) -> str:
+        """The key /pair/verify hands to a newly paired iPhone: the next key while a rotation is under way (the one
+        that will stay), else the current one. Follows bridge/keys.py reloads, so pairing never gives a dead key."""
+        return self._next or self._current or ""

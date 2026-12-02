@@ -57,5 +57,7 @@
 	<true/>
 	<key>AmikaAppGroup</key>
 	<string>group.$(AMIKA_BUNDLE_PREFIX).amikawatch</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID keeps your chats with Amika private when the lock is on in Settings.</string>
 </dict>
 </plist>
