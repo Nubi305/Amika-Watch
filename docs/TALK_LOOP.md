@@ -1,0 +1,113 @@
+# Talk loop: a real spoken conversation, end to end
+
+The talk loop proves that Amika actually communicates: real speech goes in, the real Bridge (`main.py` under
+uvicorn, `OPENAMIKA_MODE=live`) runs it through OpenAmika's speech to text, her brain and her voice, and real speech
+comes out. It runs on every push in CI (job `talk-loop`) against a stand-in for OpenAmika built from free local
+models. You can run the same tests at home against your real OpenAmika.
+
+## What runs
+
+```
+user line (Kokoro voice am_michael, 24 kHz PCM16)
+  -> POST /audio to the Bridge (live mode)
+       -> speech gateway  POST /api/v1/asr           (stand-in: faster-whisper base.en)
+       -> brain           Socket.IO message/protect/speech_done   (stand-in: Qwen2.5-0.5B-Instruct, Amika persona)
+       -> voice server    Socket.IO tts_request_gateway          (stand-in: Kokoro-82M, voice af_heart)
+  <- transcript, reply text, reply audio (24 kHz PCM16), Server-Timing (stt, brain, tts)
+reply audio -> the speech gateway's ASR again -> compared with the reply text
+```
+
+All models are free and local (rule R-001): faster-whisper base.en (MIT), Qwen2.5-0.5B-Instruct (Apache-2.0),
+Kokoro-82M (Apache-2.0). Weights come from Hugging Face, pinned by commit in `testkit/openamika_standin/models.py`;
+Python packages are pinned in `testkit/requirements.txt`. Everything runs on CPU.
+
+| Piece | Where |
+|---|---|
+| OpenAmika stand-in (brain :5202, gateway :53000, voice :8002, vision :8014) | `testkit/openamika_standin/` |
+| Harness (start stand-in + Bridge, brain "cable", WER, scorecard) | `testkit/talkloop.py` |
+| The conversation tests (skipped unless `TALK_LOOP` is set) | `amika-watch-bridge/tests/test_talk_loop_live.py` |
+| Stand-in protocol tests with stub models (normal suite) | `amika-watch-bridge/tests/test_talk_loop_standin.py` |
+| Swift: AmikaCore's real `BridgeClient` + `URLSessionTransport` against the running Bridge | `testkit/TalkLoopSwift/` |
+| CI job | `.github/workflows/ci.yml`, `talk-loop` |
+
+## The checks
+
+- **(a) one spoken turn:** "Hi Amika, what time is it, and do I have any messages?" The transcript must match the
+  line (word error rate under 20%), the reply must be non-empty and in persona (no "as an AI", no model names, no
+  emoji, short enough to say), the audio must be real speech (not silence, not clipped) and, run back through speech
+  to text, match the reply text (WER under 30%).
+- **(b) memory:** five spoken turns: "My name is Sam." ... "What's my name?" must contain "Sam".
+- **(c) timing:** every turn's Server-Timing has stt, brain and tts; the mean of each and the whole turn are in the
+  scorecard. Speed is judged only against a generous ceiling (`TALK_LOOP_CEILING_S`, default 45 s per turn).
+- **(d) barge-in:** the user speaks again while the first reply is still being made, and the app gives up on the first
+  request. The Bridge runs one turn at a time today, so the second turn waits for the first and then gets its own
+  answer; the check is that it is answered correctly and the Bridge stays up.
+- **(e) brain down:** a TCP "cable" sits between the Bridge and her brain. The test pulls it mid-conversation:
+  `/talk` and `/audio` give the documented fallback ("Amika is sleeping, Bridge is up but brain is down", 503,
+  avatar sad), `/health` says `openamika: down`; the cable goes back in and the next turn is answered. Her brain is
+  never touched, so this works against the real OpenAmika too.
+- **Look (V1 vision route):** a JPEG through `/ws/camera`, the description from `/api/latest` (the stand-in's is canned).
+- **Swift:** `TalkLoopSwift` calls `/health`, `/talk` and `/audio` with AmikaCore's `BridgeClient` over real
+  HTTP and decodes the live responses with the app's own models.
+
+The scorecard (JSON and Markdown) is printed at the end, written to `TALK_LOOP_SCORECARD` (default
+`testkit/.cache/scorecard.json`) and, in CI, added to the job summary and uploaded as the `talk-loop-scorecard`
+artifact.
+
+## Run it locally against the stand-in
+
+Linux or macOS, Python 3.12 for the stand-in (kokoro needs < 3.13), the Bridge's own venv for the tests. About 3 GB
+of downloads the first time (torch, models); after that a run takes about two minutes on a 4-core CPU.
+
+```bash
+cd testkit
+python3.12 -m venv .venv
+.venv/bin/pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu   # or plain PyPI
+.venv/bin/pip install -r requirements.txt
+cd ../amika-watch-bridge
+TALK_LOOP=standin .venv/bin/python -m pytest tests/test_talk_loop_live.py -v -s
+```
+
+The first run makes the user's lines (`testkit/.cache/lines/*.wav`) with the stand-in's second voice. The Swift
+check uses `swift` from the PATH (or `/opt/swift`), or a built binary in `TALK_LOOP_SWIFT`; without a Swift
+toolchain it is skipped.
+
+You can also run the stand-in by itself (OpenAmika's own ports) and point a Bridge at it:
+
+```bash
+cd testkit && .venv/bin/python -m openamika_standin serve      # prints READY {...} when the models are loaded
+```
+
+## Run it at home against your real OpenAmika
+
+Same tests, different URLs. OpenAmika must be running (brain, speech gateway, voice server; vision for the Look
+check). The tests start their own Bridge on a free port, so your normal Bridge can keep running.
+
+```bash
+# once: make the user's lines (needs the stand-in's venv above, only for Kokoro)
+cd testkit && .venv/bin/python -m openamika_standin lines .cache/lines
+# then
+cd ../amika-watch-bridge
+TALK_LOOP=openamika \
+OPENAMIKA_BASE_URL=http://127.0.0.1:53000 OPENAMIKA_BRAIN_URL=http://127.0.0.1:5202 \
+OPENAMIKA_TTS_URL=http://127.0.0.1:8002 OPENAMIKA_VISION_URL=http://127.0.0.1:8014 \
+  .venv/bin/python -m pytest tests/test_talk_loop_live.py -v -s
+```
+
+Things to know before you run it against her:
+
+- The conversation goes into her real history and memory: the made-up name "Sam" and the other test lines will be
+  there afterwards. Use a profile you don't mind, or delete those turns afterwards.
+- Her speech to text (SenseVoice) and her voice (GPT-SoVITS) are different models from the stand-in's, so the WER
+  numbers will differ. Her vision describes in Chinese by default (docs/OPENAMIKA_API.md section 6): the Look check
+  only requires a description.
+- Her replies may be longer than the stand-in's three sentences; the persona check allows up to 600 characters.
+- On a GPU everything should be much faster than CI's CPU numbers (not measured).
+
+## Limits of the stand-in
+
+It speaks the protocols the Bridge uses, as read from OpenAmika's source (eaf2a641) and `docs/OPENAMIKA_API.md`; it
+is not OpenAmika. Only say mode (no think / say+think, no deep_done), one emotion tone picked from punctuation, no
+long-term memory beyond the last 12 protected turns, one conversation for everyone (her brain link carries no session
+id), a canned vision description, and her voice server answers 24 kHz WAV (hers answers 32 kHz). The Bridge's
+handling of the other modes is covered by the fakes in `amika-watch-bridge/tests/fakes/`.

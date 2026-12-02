@@ -1,0 +1,96 @@
+"""python -m openamika_standin serve   -> brain :5202, gateway :53000, voice :8002, vision :8014 (127.0.0.1)
+python -m openamika_standin lines OUT -> the test's user lines, spoken by a second voice, as 24 kHz mono WAV files
+                                        plus OUT/lines.json ({name: text}).
+
+`serve` loads every model first, then prints one line `READY {json of URLs and model names}` to stdout.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+from aiohttp import web
+
+# The user's lines for the talk-loop tests. Made up; no real person's data.
+LINES = {
+    "greeting": "Hi Amika, what time is it, and do I have any messages?",
+    "name": "My name is Sam.",
+    "hobby": "I like to swim in the sea on Sundays.",
+    "color": "My favorite color is green.",
+    "weather": "It was rainy this morning.",
+    "ask_name": "What's my name?",
+    "barge_first": "Tell me a long story about a lighthouse keeper.",
+    "barge_second": "Actually, never mind. Just say good night.",
+}
+
+
+async def serve(args: argparse.Namespace) -> None:
+    from .brain import Brain
+    from .gateway import Gateway
+    from .models import AMIKA_VOICE, Ear, Mind, Voice
+    from .vision import Vision
+    from .voice import VoiceServer
+
+    started = time.perf_counter()
+    ear, mind, voice = Ear(), Mind(args.mind), Voice()
+    voice.speak("Ready.")  # the first call pays for warming up, not the first turn
+    vision = Vision()
+    services = {"brain": (Brain(mind).app, args.brain_port), "gateway": (Gateway(ear, AMIKA_VOICE, vision.frame).app, args.gateway_port),
+                "voice": (VoiceServer(voice, AMIKA_VOICE).app, args.voice_port), "vision": (vision.app, args.vision_port)}
+    runners = []
+    for app, port in services.values():
+        runner = web.AppRunner(app, handle_signals=False, shutdown_timeout=0.5)
+        await runner.setup()
+        await web.TCPSite(runner, args.host, port, reuse_address=True).start()
+        runners.append(runner)
+    urls = {name: f"http://{args.host}:{port}" for name, (_app, port) in services.items()}
+    print("READY " + json.dumps({**urls, "models": {"ear": ear.name, "mind": mind.name, "voice": voice.name},
+                                 "load_s": round(time.perf_counter() - started, 1)}), flush=True)
+    try:
+        await asyncio.Event().wait()
+    finally:
+        for runner in runners:
+            await runner.cleanup()
+
+
+def lines(args: argparse.Namespace) -> None:
+    from .models import USER_VOICE, VOICE_RATE, Voice, wav_bytes
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    voice = Voice()
+    for name, text in LINES.items():
+        (out / f"{name}.wav").write_bytes(wav_bytes(voice.speak(text, USER_VOICE), VOICE_RATE))
+    (out / "lines.json").write_text(json.dumps(LINES, indent=1), encoding="utf-8")
+    print(f"wrote {len(LINES)} lines to {out}")
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="openamika_standin")
+    sub = parser.add_subparsers(dest="command", required=True)
+    s = sub.add_parser("serve")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--brain-port", type=int, default=5202)
+    s.add_argument("--gateway-port", type=int, default=53000)
+    s.add_argument("--voice-port", type=int, default=8002)
+    s.add_argument("--vision-port", type=int, default=8014)
+    s.add_argument("--mind", choices=("0.5b", "1.5b"), default=os.environ.get("STANDIN_MIND", "0.5b"))
+    lp = sub.add_parser("lines")
+    lp.add_argument("out")
+    args = parser.parse_args(argv)
+    if args.command == "serve":
+        try:
+            asyncio.run(serve(args))
+        except KeyboardInterrupt:
+            pass
+    else:
+        lines(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

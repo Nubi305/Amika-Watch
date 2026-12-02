@@ -313,3 +313,79 @@ jobs:
           grep -q "No iPhone found" real.log
           ./resideload.sh 2> noteam.log || true
           grep -q "No team: set AMIKA_TEAM_ID" noteam.log
+
+  # Talk loop (docs/TALK_LOOP.md): a real spoken conversation through the real Bridge in live mode, against the
+  # OpenAmika stand-in built from free local models (testkit/), plus AmikaCore's BridgeClient against it. Scorecard
+  # in the job summary.
+  talk-loop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      HF_HOME: ${{ github.workspace }}/testkit/.cache/hf
+      SWIFT_VERSION: "6.2.4"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: |
+            3.12
+            3.13
+          cache: pip
+          cache-dependency-path: |
+            amika-watch-bridge/requirements-dev.txt
+            testkit/requirements.txt
+      - name: Models cache (Hugging Face, pinned commits)
+        uses: actions/cache@v4
+        with:
+          path: testkit/.cache/hf
+          key: talkloop-hf-${{ hashFiles('testkit/openamika_standin/models.py') }}
+      - name: User lines cache (spoken by Kokoro's second voice)
+        uses: actions/cache@v4
+        with:
+          path: testkit/.cache/lines
+          key: talkloop-lines-${{ hashFiles('testkit/openamika_standin/models.py', 'testkit/openamika_standin/__main__.py') }}
+      - name: Swift toolchain cache
+        uses: actions/cache@v4
+        with:
+          path: ~/swift
+          key: swift-${{ env.SWIFT_VERSION }}-ubuntu24.04
+      - name: Bridge venv (Python 3.13)
+        run: python3.13 -m pip install -r amika-watch-bridge/requirements-dev.txt
+      - name: Stand-in venv (Python 3.12, CPU torch)
+        run: |
+          python3.12 -m venv testkit/.venv
+          testkit/.venv/bin/pip install -q --upgrade pip
+          testkit/.venv/bin/pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu \
+            || testkit/.venv/bin/pip install -q torch==2.15.0
+          testkit/.venv/bin/pip install -q -r testkit/requirements.txt
+      - name: Swift (download.swift.org, signature checked)
+        run: |
+          if [ ! -x ~/swift/usr/bin/swift ]; then
+            base="https://download.swift.org/swift-${SWIFT_VERSION}-release/ubuntu2404/swift-${SWIFT_VERSION}-RELEASE"
+            file="swift-${SWIFT_VERSION}-RELEASE-ubuntu24.04.tar.gz"
+            curl -fsSL -o "$RUNNER_TEMP/$file" "$base/$file"
+            curl -fsSL -o "$RUNNER_TEMP/$file.sig" "$base/$file.sig"
+            curl -fsSL --compressed https://www.swift.org/keys/all-keys.asc | gpg --import -
+            gpg --verify "$RUNNER_TEMP/$file.sig" "$RUNNER_TEMP/$file"
+            mkdir -p ~/swift && tar -xzf "$RUNNER_TEMP/$file" -C ~/swift --strip-components=1
+          fi
+          ~/swift/usr/bin/swift --version
+      - name: Build the Swift talk-loop driver (AmikaCore's BridgeClient)
+        run: |
+          ~/swift/usr/bin/swift build --package-path testkit/TalkLoopSwift
+          echo "TALK_LOOP_SWIFT=$(~/swift/usr/bin/swift build --package-path testkit/TalkLoopSwift --show-bin-path)/TalkLoopSwift" >> "$GITHUB_ENV"
+      - name: Talk loop (stand-in, real Bridge, real speech)
+        run: |
+          cd amika-watch-bridge
+          TALK_LOOP=standin TALK_LOOP_PYTHON=../testkit/.venv/bin/python \
+          TALK_LOOP_SCORECARD="$RUNNER_TEMP/talkloop/scorecard.json" \
+            python3.13 -m pytest tests/test_talk_loop_live.py -v -s
+      - name: Scorecard
+        if: always()
+        run: cat "$RUNNER_TEMP/talkloop/scorecard.md" >> "$GITHUB_STEP_SUMMARY" || echo "no scorecard (the loop did not start)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: talk-loop-scorecard
+          path: ${{ runner.temp }}/talkloop/
+          if-no-files-found: ignore
