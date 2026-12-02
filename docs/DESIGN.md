@@ -127,7 +127,7 @@ should be no animation.
 | denied | directionDown | decrease |
 | selection | click | selection |
 
-`HapticEvent` in AmikaCore holds the map; `.amikaHaptic(_:trigger:enabled:)` plays it and is silent when the user
+`DesignHaptic` in AmikaCore (DesignTokens.swift) holds the map; the M3 `HapticEvent` (AccessibilityText.swift) maps events to WatchKit kinds; `.amikaHaptic(_:trigger:enabled:)` plays it and is silent when the user
 turned haptics off. The Watch's existing player (`WatchSystem.swift` `Haptics`) keeps spec 19.2's names. Haptics
 can't be felt on a simulator: **not measured** until a real Watch.
 

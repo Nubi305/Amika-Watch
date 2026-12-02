@@ -95,11 +95,11 @@ struct DesignTokensTests {
     }
 
     @Test func hapticMapFollowsSpec19_2() {
-        #expect(HapticEvent.hourly.watch == "notification" && HapticEvent.sent.watch == "success")
-        #expect(HapticEvent.error.watch == "failure" && HapticEvent.lookSuccess.watch == "success")
-        #expect(HapticEvent.needsReply.watch == "retry")
+        #expect(DesignHaptic.hourly.watch == "notification" && DesignHaptic.sent.watch == "success")
+        #expect(DesignHaptic.error.watch == "failure" && DesignHaptic.lookSuccess.watch == "success")
+        #expect(DesignHaptic.needsReply.watch == "retry")
         let known: Set = ["notification", "retry", "success", "failure", "start", "stop", "click", "directionUp", "directionDown"]
-        #expect(HapticEvent.allCases.allSatisfy { known.contains($0.watch) && !$0.phone.isEmpty })
+        #expect(DesignHaptic.allCases.allSatisfy { known.contains($0.watch) && !$0.phone.isEmpty })
     }
 
     @Test func symbolsFollowSpec19_1() {

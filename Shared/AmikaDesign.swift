@@ -158,7 +158,7 @@ extension Animation {
 
 // MARK: Haptics (spec 16.9, 19.2)
 
-extension HapticEvent {
+extension DesignHaptic {
     /// The SwiftUI feedback for this event (WatchKit's own player in WatchSystem.swift keeps spec 19.2's names).
     var feedback: SensoryFeedback {
         switch self {
@@ -176,7 +176,7 @@ extension HapticEvent {
 
 extension View {
     /// Plays the event's haptic when `trigger` changes, unless the user turned haptics off (spec 16.9).
-    func amikaHaptic<T: Equatable>(_ event: HapticEvent, trigger: T, enabled: Bool = true) -> some View {
+    func amikaHaptic<T: Equatable>(_ event: DesignHaptic, trigger: T, enabled: Bool = true) -> some View {
         sensoryFeedback(trigger: trigger) { _, _ in enabled ? event.feedback : nil }
     }
 }

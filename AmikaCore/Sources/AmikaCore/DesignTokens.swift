@@ -288,7 +288,7 @@ public enum AmikaMotion {
 }
 
 /// What the user feels, per event (spec 16.9, 19.2). `watch` is the WKHapticType name, `phone` the iPhone feedback.
-public enum HapticEvent: String, Sendable, CaseIterable {
+public enum DesignHaptic: String, Sendable, CaseIterable {
     case hourly, needsReply, sent, error, talkStart, talkStop, lookSuccess, approved, denied, selection
 
     public var watch: String {
