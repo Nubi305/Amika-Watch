@@ -135,7 +135,7 @@ final class WakeVerifier {
     private(set) var matched = 0
     private(set) var lastError = ""
 
-    init(transcriber: WakeTranscriber = OnDeviceTranscriber()) {
+    init(transcriber: WakeTranscriber = AnalyzerWakeTranscriber()) {
         self.transcriber = transcriber
     }
 
