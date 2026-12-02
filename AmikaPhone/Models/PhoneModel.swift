@@ -165,7 +165,14 @@ final class PhoneModel {
             checkAssemblers()
         case .textRequest(let request):
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date()))
-            Task { await answerText(id: request.id, sessionId: request.sessionId, text: request.text) }
+            Task {
+                // v1.5: "Amika, look" / "What do you see?" / "Look at me" typed on the Watch is a Look, not a Talk.
+                if case .look(let side) = TurnRoute.route(request.text) {
+                    await answerWithLook(id: request.id, sessionId: request.sessionId, camera: side)
+                } else {
+                    await answerText(id: request.id, sessionId: request.sessionId, text: request.text)
+                }
+            }
         case .talkInterrupted(let id, _):
             assemblers[id] = nil
         case .digestRequest:
@@ -236,6 +243,12 @@ final class PhoneModel {
         do {
             let response = try await client().audio(AudioRequest(sessionId: sessionId, pcm: pcm, context: context()))
             if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
+            // v1.5: a spoken Look request becomes a Look. The Bridge transcribes and answers in one call, so its Talk
+            // answer is dropped here (one wasted model call per spoken Look; the Bridge's /audio is not this piece's).
+            if case .look(let side) = TurnRoute.route(response.transcript) {
+                await answerWithLook(id: id, sessionId: sessionId, camera: side)
+                return
+            }
             relay(response.reply, id: id, sessionId: sessionId)
         } catch let error as BridgeError {
             relay(TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
@@ -271,6 +284,21 @@ final class PhoneModel {
                                                         avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error,
                                                         timestamp: now)))
         }
+    }
+
+    // MARK: - v1.5 Look by voice (AmikaCore TurnRoute)
+
+    /// Her Look answer goes back as the Talk turn's reply, so the Watch shows and speaks it like any answer.
+    private func answerWithLook(id: String, sessionId: String, camera side: CameraSide) async {
+        // Spec 2.3: the camera only works while this app is in front.
+        guard UIApplication.shared.applicationState == .active else {
+            relay(TalkResponse(text: "Tap notification on phone to let Amika look", avatarState: "sad", fallback: true, error: "phone_locked"),
+                  id: id, sessionId: sessionId)
+            return
+        }
+        let answer = await lookNow(camera: side, source: .watchButton)
+        relay(TalkResponse(text: answer.description, avatarState: answer.error.isEmpty ? "talking" : "sad",
+                           fallback: !answer.error.isEmpty, error: answer.error), id: id, sessionId: sessionId)
     }
 
     // MARK: - v1.5 Quick Idea relay (#17)

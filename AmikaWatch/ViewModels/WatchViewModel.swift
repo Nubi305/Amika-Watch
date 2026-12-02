@@ -187,6 +187,7 @@ final class WatchViewModel {
     private var lookStartedAt: TimeInterval = 0
 
     func lookNow(camera: CameraSide = .back) {
+        if queueLookIfTalking(camera) { return }  // v1.5, spec 23.5: a Look waits for the Talk turn
         guard settings.manualLook else { look = .failed("Look is off in Settings"); return }
         guard connectivity.isReachable || uiTestMode else { look = .failed("Need your phone nearby for Amika to see."); return }
         lookId = UUID().uuidString
@@ -319,6 +320,8 @@ final class WatchViewModel {
     private(set) var streaming = StreamingText()
     /// UI tests only: what the hold area showed while the finger was down (HoldTraceView).
     private(set) var uiTestHoldTrace = ""
+    /// A Look asked for during a Talk turn (spec 23.5); started when the turn ends.
+    private(set) var pendingLook: CameraSide?
 }
 
 // MARK: - v1.5 talk modes, barge-in, Send to Phone (docs/V15_DESIGN.md section 7)
@@ -329,7 +332,15 @@ extension WatchViewModel {
     /// Every way of talking goes through here: hold area, Talk button (tap, Double Tap, VoiceOver), App Intent, mic events.
     func talkInput(_ input: TalkInput) {
         talkModes.mode = settings.talkMode
-        let step = talkModes.handle(input, talk: talk.state, now: Date().timeIntervalSince1970)
+        var step = talkModes.handle(input, talk: talk.state, now: Date().timeIntervalSince1970)
+        if step.action == .startListening || step.action == .interruptAndListen,
+           let block = TalkGate.block(conditions: DeviceState.conditions(), batteryLevel: DeviceState.batteryLevel) {
+            // Spec 23.5: Water Lock or 5% battery - no mic. Ends Voice Chat; her voice (if any) still stops on a barge-in.
+            _ = talkModes.handle(.turnFailed, talk: talk.state, now: Date().timeIntervalSince1970)
+            if step.action == .interruptAndListen { stop() }
+            banner = block.message
+            step = TalkStep(.none, haptic: .failure)
+        }
         if let haptic = step.haptic { Haptics.play(haptic, enabled: settings.haptics) }
         switch step.action {
         case .none:
@@ -366,8 +377,20 @@ extension WatchViewModel {
         banner = sent ? "Sent to iPhone" : "Queued - will send when iPhone connects"
     }
 
+    /// Spec 23.5: "Must queue Look after Talk, not interrupt Talk." Returns true when the Look was queued.
+    private func queueLookIfTalking(_ camera: CameraSide) -> Bool {
+        guard LookScheduling.mustWait(for: talk.state) else { return false }
+        pendingLook = camera
+        banner = "Look queued - after Amika answers"
+        return true
+    }
+
     /// Voice Chat restarts after her reply; a failed turn ends it (no mic loop when the iPhone is away).
     private func afterTalkEvent(_ e: TalkEvent, before: TalkState) {
+        if let camera = pendingLook, !LookScheduling.mustWait(for: talk.state) {
+            pendingLook = nil
+            lookNow(camera: camera)
+        }
         switch talk.state {
         case .failed where !Self.isFailed(before):
             talkInput(.turnFailed)
