@@ -46,6 +46,16 @@ struct PetStateTests {
         let names = Set(PetState.allCases.compactMap(\.pngAsset))
         #expect(names == ["amika_idle", "amika_listening", "amika_thinking", "amika_talking", "amika_happy", "amika_alert"])
         #expect(PetState.talking.pngFrame(elapsed: 0.1, reduceMotion: false) == "amika_talking")
+        // Blink: idle frames swap to amika_blink for 120 ms every 4 s; never under Reduce Motion.
+        #expect(PetState.idle.pngFrame(elapsed: 0.05, reduceMotion: false) == "amika_blink")
+        #expect(PetState.idle.pngFrame(elapsed: 8.1, reduceMotion: false) == "amika_blink")
+        #expect(PetState.idle.pngFrame(elapsed: 0.13, reduceMotion: false) == "amika_idle")
+        #expect(PetState.idle.pngFrame(elapsed: 2, reduceMotion: false) == "amika_idle")
+        #expect(PetState.idle.pngFrame(elapsed: 0.05, reduceMotion: true) == "amika_idle")
+        #expect(PetState.happy.pngFrame(elapsed: 0.05, reduceMotion: false) == "amika_happy")
+        #expect(PetState.talking.pngFrame(elapsed: 4.5, reduceMotion: false) == "amika_idle")  // flap idle half, past the blink
+        #expect(PetState.talking.pngFrame(elapsed: 4.0, reduceMotion: false) == "amika_blink")  // flap idle half, blinking
+        #expect(PetState.talking.pngFrame(elapsed: 0.05, reduceMotion: false) == "amika_talking")
         #expect(PetState.talking.pngFrame(elapsed: 0.4, reduceMotion: false) == "amika_idle")
         #expect(PetState.talking.pngFrame(elapsed: 0.4, reduceMotion: true) == "amika_talking")
         #expect(PetState.sleeping.pngFrame(elapsed: 0.4, reduceMotion: false) == nil)

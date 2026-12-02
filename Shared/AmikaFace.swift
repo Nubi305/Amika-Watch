@@ -440,8 +440,9 @@ struct AmikaPetGallery: View {
     AmikaPetGallery().padding().background(.black)
 }
 
-/// The Watch home's Amika: the PNG set from the asset catalog when it has the art for this state (spec 4.5,
-/// decision D-008), otherwise the code-drawn AmikaFace. Same accessibility either way.
+/// The Watch home's Amika: the private PNG set (git-ignored AmikaWatch/PrivateAssets.xcassets, D-009: amika_idle,
+/// _listening, _thinking, _talking, _happy, _alert, _blink) when it has the art for this state, otherwise the
+/// code-drawn AmikaFace. CI has no catalog, so CI tests the fallback. Same accessibility either way.
 struct AmikaAvatar: View {
     let state: PetState
     var size: CGFloat = 120
@@ -452,7 +453,8 @@ struct AmikaAvatar: View {
     var body: some View {
         if let first = state.pngAsset, AmikaArt.has(first) {
             let still = reduceMotion || luminanceReduced
-            TimelineView(.animation(minimumInterval: 0.1, paused: still)) { context in
+            // 20 fps so the 120 ms blink and 300 ms flap land on frames (AmikaCore PetState.pngFrame).
+            TimelineView(.animation(minimumInterval: 0.05, paused: still)) { context in
                 let t = context.date.timeIntervalSinceReferenceDate
                 let name = state.pngFrame(elapsed: t, reduceMotion: still) ?? first
                 let frame = PetFrame.at(t, state: state, reduceMotion: still)

@@ -82,10 +82,19 @@ public enum PetState: String, Codable, Sendable, CaseIterable {
         }
     }
 
-    /// The PNG for this instant: talking swaps talking/idle every 0.3 s; still under Reduce Motion (spec 19.1).
+    /// Blink frame of the private PNG set (lead, 2026-12-02): shown instead of amika_idle for 120 ms every 4 s.
+    public static let blinkAsset = "amika_blink"
+    public static let pngBlinkEvery: TimeInterval = 4
+    public static let pngBlinkFor: TimeInterval = 0.12
+
+    /// The PNG for this instant. Talking alternates amika_talking / amika_idle every 0.3 s; an amika_idle frame
+    /// becomes amika_blink for 120 ms every 4 s. Under Reduce Motion: no flap, no blink (spec 19.1).
     public func pngFrame(elapsed: TimeInterval, reduceMotion: Bool) -> String? {
-        guard self == .talking, !reduceMotion else { return pngAsset }
-        return Int(elapsed / 0.3) % 2 == 0 ? "amika_talking" : "amika_idle"
+        guard let base = pngAsset else { return nil }
+        guard !reduceMotion else { return base }
+        let frame = self == .talking ? (Int(elapsed / 0.3) % 2 == 0 ? "amika_talking" : "amika_idle") : base
+        let blinking = elapsed.truncatingRemainder(dividingBy: Self.pngBlinkEvery) < Self.pngBlinkFor
+        return frame == "amika_idle" && blinking ? Self.blinkAsset : frame
     }
 
     /// A short status line for the Live Activity and the Smart Stack. Never message text (spec 17.7).
