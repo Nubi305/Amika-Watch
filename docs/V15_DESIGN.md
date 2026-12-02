@@ -250,3 +250,13 @@ answers to something the user is waiting for (an approval, a job, a reminder the
 hours and Focus downgrade one step (`call`→`notify`→`passive`) and never drop. With OpenAmika down, an inject task
 sends its own prompt text titled "(Amika is offline)". The hourly belongs to the devices (`builtin-hourly`,
 `runs_on: devices`): it is listed, but the Bridge never fires it.
+
+Added for heart (2026-12-02):
+
+- `scheduler.claim_proactive(now, kind, *, quiet_exempt=False) -> bool`: takes one of the day's 2 slots for something
+  that is not sent as `Alert(proactive=True)` (a Watch moment). False when the cap is spent, in quiet hours (unless
+  `quiet_exempt`) or in Focus. Claims and proactive alerts share the one counter; Delete All wipes both. An alert sent
+  after a successful claim goes with `proactive=False` (already counted).
+- `Alert(..., quiet_exempt=True)`: quiet hours do not lower it (bedtime fires at quiet-hours start); Focus still does.
+- `BuiltinTask(cron_from=lambda: "<cron>")`: a schedule that follows settings, asked on every tick and listing; it
+  wins over `cron` and the user's cron edit; a bad answer falls back to the stored cron.

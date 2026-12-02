@@ -243,6 +243,9 @@ class BuiltinTask:
     runs_on: str = "bridge"
     run: Optional[Callable[[datetime], Awaitable[Optional[Alert]]]] = None
     context: Optional[Callable[[], Awaitable[str]]] = None  # extra context for the inject (e.g. the digest summary)
+    # A schedule that follows settings (heart's bedtime = quiet-hours start): asked on every tick and listing, it wins
+    # over `cron` and over the user's cron edit. A bad or failing answer falls back to the stored cron.
+    cron_from: Optional[Callable[[], str]] = None
 
 
 # ------------------------------------------------------------------------------------------------ the scheduler
@@ -273,6 +276,24 @@ class Scheduler:
         rows = self.ctx.storage.query("SELECT * FROM scheduled_tasks ORDER BY created_at, id")
         return sorted(rows, key=lambda r: (0, order.get(r["id"], len(order))) if r["builtin"] else (1, 0))
 
+    def cron_text(self, row: sqlite3.Row, builtin: Optional[BuiltinTask]) -> str:
+        if builtin is not None and builtin.cron_from is not None:
+            try:
+                text = builtin.cron_from()
+                Cron.parse(text)
+                return text
+            except Exception:
+                pass
+        return row["cron"]
+
+    def cron_for(self, row: sqlite3.Row, builtin: Optional[BuiltinTask]) -> Cron:
+        return Cron.parse(self.cron_text(row, builtin))
+
+    def claim_proactive(self, now: datetime, kind: str, *, quiet_exempt: bool = False) -> bool:
+        """The one proactive counter (AlertHub.claim_proactive): for heart's moments and anything not sent as an
+        Alert with proactive=True. An Alert sent after a successful claim goes with proactive=False (already counted)."""
+        return self.hub.claim_proactive(kind, now, quiet_exempt=quiet_exempt)
+
     def row(self, task_id: str) -> Optional[sqlite3.Row]:
         rows = self.ctx.storage.query("SELECT * FROM scheduled_tasks WHERE id = ?", (task_id,))
         return rows[0] if rows else None
@@ -281,9 +302,9 @@ class Scheduler:
         builtin = self.builtins.get(row["id"]) if row["builtin"] else None
         if row["builtin"] and builtin is None:
             return None  # a built-in whose feature is not loaded: hidden, kept for when it returns
-        cron = Cron.parse(row["cron"])
+        cron = self.cron_for(row, builtin)
         nxt = cron.next_after(self.ctx.now(), self.tz) if row["enabled"] else None
-        return ScheduledTask(id=row["id"], title=builtin.title if builtin else "Scheduled prompt", cron=row["cron"],
+        return ScheduledTask(id=row["id"], title=builtin.title if builtin else "Scheduled prompt", cron=self.cron_text(row, builtin),
                              prompt=builtin.prompt if builtin else row["prompt"], enabled=bool(row["enabled"]),
                              deliver=row["deliver"], builtin=bool(row["builtin"]),
                              runs_on="devices" if builtin and builtin.runs_on == "devices" else "bridge",
@@ -308,7 +329,7 @@ class Scheduler:
                 builtin = self.builtins.get(row["id"]) if row["builtin"] else None
                 if row["builtin"] and (builtin is None or builtin.runs_on != "bridge"):
                     continue
-                if Cron.parse(row["cron"]).matches(local):
+                if self.cron_for(row, builtin).matches(local):
                     self.ctx.storage.execute("UPDATE scheduled_tasks SET last_run_key = ? WHERE id = ?", (key, row["id"]))
                     started.append(row["id"])
                     await self.run(row["id"], local)

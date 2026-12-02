@@ -76,6 +76,12 @@ CREATE TABLE IF NOT EXISTS alerts (
     channels TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS alerts_created ON alerts (created_at);
+CREATE TABLE IF NOT EXISTS proactive_claims (
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    local_day TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -95,6 +101,8 @@ class Alert:
     category: Optional[str] = None
     data: Dict[str, str] = field(default_factory=dict)
     proactive: bool = False
+    # Quiet hours do not lower it (heart's bedtime wind-down fires at quiet-hours start by design). Focus still does.
+    quiet_exempt: bool = False
 
 
 @dataclass
@@ -309,8 +317,30 @@ class AlertHub:
 
     def proactive_today(self) -> int:
         day = self.local_now().date().isoformat()
-        rows = self.ctx.storage.query("SELECT COUNT(*) AS n FROM alerts WHERE proactive = 1 AND local_day = ?", (day,))
+        return self._proactive_on(day)
+
+    def _proactive_on(self, day: str) -> int:
+        rows = self.ctx.storage.query(
+            "SELECT (SELECT COUNT(*) FROM alerts WHERE proactive = 1 AND local_day = ?)"
+            " + (SELECT COUNT(*) FROM proactive_claims WHERE local_day = ?) AS n", (day, day))
         return int(rows[0]["n"]) if rows else 0
+
+    def claim_proactive(self, kind: str, now: Optional[datetime] = None, *, quiet_exempt: bool = False) -> bool:
+        """One of the day's 2 proactive slots for something that is not an Alert sent here (a Watch moment), or that
+        is sent later with proactive=False. True = counted and allowed. False = the cap is spent, or quiet hours
+        (unless quiet_exempt) or Focus. Synchronous, so two claims on the event loop cannot both take the last slot."""
+        local = (now or self.now()).astimezone(self.tz)
+        s = self.ctx.state.get("bridge_settings")
+        quiet = in_quiet_hours(local, True, "23:00", "07:00") if s is None else \
+            in_quiet_hours(local, s.quiet_hours_enabled, s.quiet_start, s.quiet_end)
+        day = local.date().isoformat()
+        if (quiet and not quiet_exempt) or self.focus_now() or self._proactive_on(day) >= PROACTIVE_DAILY_CAP:
+            log_event(self.ctx.logger, "proactive claim refused", event="alert", status="refused", mode=kind[:32])
+            return False
+        self.ctx.storage.execute("INSERT INTO proactive_claims (id, kind, local_day, created_at) VALUES (?, ?, ?, ?)",
+                                 (f"pc-{uuid.uuid4().hex[:16]}", kind[:32], day, received_stamp(local)))
+        log_event(self.ctx.logger, "proactive claim", event="alert", status="claimed", mode=kind[:32])
+        return True
 
     def proactive_left(self) -> int:
         return max(0, PROACTIVE_DAILY_CAP - self.proactive_today())
@@ -323,7 +353,7 @@ class AlertHub:
         if alert.proactive and self.proactive_left() <= 0:
             log_event(self.ctx.logger, "proactive alert capped", event="alert", status="capped", mode=requested)
             return DeliveryResult(False, None, requested, requested, None, True, {})
-        downgraded_by = "quiet_hours" if self.quiet_now() else "focus" if self.focus_now() else None
+        downgraded_by = "quiet_hours" if self.quiet_now() and not alert.quiet_exempt else "focus" if self.focus_now() else None
         kind = DOWNGRADE[requested] if downgraded_by else requested
         category = alert.category if alert.category in CATEGORIES else None
         clean = Alert(kind=kind, title=clean_untrusted(alert.title, MAX_TITLE) or "Amika",
@@ -380,11 +410,13 @@ class AlertHub:
 
 
 def _purge(conn: sqlite3.Connection, now: datetime) -> int:
-    return conn.execute("DELETE FROM alerts WHERE created_at < ?", (received_stamp(now - RETENTION),)).rowcount
+    cut = received_stamp(now - RETENTION)
+    return conn.execute("DELETE FROM alerts WHERE created_at < ?", (cut,)).rowcount \
+        + conn.execute("DELETE FROM proactive_claims WHERE created_at < ?", (cut,)).rowcount
 
 
 def _wipe(conn: sqlite3.Connection) -> int:
-    return conn.execute("DELETE FROM alerts").rowcount
+    return conn.execute("DELETE FROM alerts").rowcount + conn.execute("DELETE FROM proactive_claims").rowcount
 
 
 STORE = StoreSpec(name="alerts", schema=SCHEMA, purge=_purge, wipe=_wipe)

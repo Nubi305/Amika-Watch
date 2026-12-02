@@ -271,3 +271,60 @@ def test_new_approvals_and_finished_jobs_ring_once_and_old_ones_never(tmp_path):
 
     brain.status = down
     assert asyncio.run(watcher.poll()) == []  # her brain away: nothing rings, nothing forgotten
+
+
+# ------------------------------------------------------------------------------------------------ heart's calls (answered 2026-12-02)
+def test_claim_proactive_shares_the_one_daily_counter_and_refuses_quiet_hours_and_focus(tmp_path):
+    client, ctx, _, _ = make(tmp_path, at=datetime(2026, 12, 1, 12, 0, tzinfo=NY))
+    scheduler, hub = ctx.state["scheduler"], ctx.state["alerts"]
+    noon = datetime(2026, 12, 1, 12, 0, tzinfo=NY)
+    assert not scheduler.claim_proactive(datetime(2026, 12, 1, 23, 30, tzinfo=NY), "moment_stress")  # quiet hours
+    hub.set_focus(True, None)
+    assert not scheduler.claim_proactive(noon, "moment_stress")  # Focus
+    hub.set_focus(False, None)
+    assert scheduler.claim_proactive(noon, "moment_morning")
+    assert hub.proactive_left() == 1
+    asyncio.run(hub.deliver(Alert(kind="notify", title="t", body="her own", proactive=True)))  # the same counter
+    assert not scheduler.claim_proactive(noon, "moment_stress")
+    capped = asyncio.run(hub.deliver(Alert(kind="notify", title="t", body="third", proactive=True)))
+    assert capped.capped
+    # Bedtime at quiet-hours start: allowed by quiet_exempt, but only within the cap (spent today; tomorrow is new).
+    assert not scheduler.claim_proactive(datetime(2026, 12, 1, 23, 0, tzinfo=NY), "moment_bedtime", quiet_exempt=True)
+    assert scheduler.claim_proactive(datetime(2026, 12, 2, 23, 0, tzinfo=NY), "moment_bedtime", quiet_exempt=True)
+    assert "moment_bedtime" in ctx.storage.query("SELECT kind FROM proactive_claims")[-1]["kind"]
+    assert ctx.storage.wipe_all()["alerts"] == 1 + 2  # Delete All: 1 alert (the capped one was never stored), 2 claims
+    assert hub.proactive_left() == 2
+
+
+def test_a_quiet_exempt_alert_keeps_its_kind_in_quiet_hours_but_focus_still_lowers_it(tmp_path):
+    _, ctx, clock, _ = make(tmp_path, at=datetime(2026, 12, 1, 23, 0, tzinfo=NY))
+    hub = ctx.state["alerts"]
+    plain = asyncio.run(hub.deliver(Alert(kind="notify", title="t", body="x")))
+    exempt = asyncio.run(hub.deliver(Alert(kind="notify", title="t", body="x", quiet_exempt=True)))
+    assert (plain.kind, plain.downgraded_by) == ("passive", "quiet_hours")
+    assert (exempt.kind, exempt.downgraded_by) == ("notify", None)
+    hub.set_focus(True, None)
+    focused = asyncio.run(hub.deliver(Alert(kind="notify", title="t", body="x", quiet_exempt=True)))
+    assert (focused.kind, focused.downgraded_by) == ("passive", "focus")
+
+
+def test_cron_from_follows_a_setting_that_changes(tmp_path):
+    client, ctx, _, _ = make(tmp_path, at=datetime(2026, 12, 1, 12, 0, tzinfo=NY))
+    scheduler = ctx.state["scheduler"]
+    bedtime = {"cron": "0 23 * * *"}
+    ran = []
+
+    async def wind_down(now):
+        ran.append(now.strftime("%H:%M"))
+        return None
+
+    scheduler.register_builtin(BuiltinTask(id="builtin-heart-bedtime", title="Bedtime", cron="0 23 * * *", run=wind_down,
+                                           cron_from=lambda: bedtime["cron"]))
+    bedtime["cron"] = "30 22 * * *"
+    row = [t for t in client.get("/scheduled-tasks", headers=AUTH).json()["tasks"] if t["id"] == "builtin-heart-bedtime"][0]
+    assert row["cron"] == "30 22 * * *" and row["next_run"].startswith("2026-12-01T22:30")
+    tick(ctx, datetime(2026, 12, 1, 22, 30, tzinfo=NY))
+    tick(ctx, datetime(2026, 12, 1, 23, 0, tzinfo=NY))
+    bedtime["cron"] = "not a cron"  # a broken answer falls back to the stored cron
+    tick(ctx, datetime(2026, 12, 2, 23, 0, tzinfo=NY))
+    assert ran == ["22:30", "23:00"]
