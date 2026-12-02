@@ -4,6 +4,7 @@
   "backup_age_days": null,
   "blocked_ips": 0,
   "bonjour": "off",
+  "capabilities": [],
   "errors_24h": 0,
   "health_context_age_s": 0,
   "health_context_enabled": true,

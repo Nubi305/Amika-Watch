@@ -303,6 +303,8 @@ public struct DebugInfo: Codable, Sendable, Equatable {
     public var healthContextEnabled: Bool
     public var healthContextAgeS: Int?
     public var storeCounts: [String: Int?]
+    /// Optional endpoints this Bridge has ("export"). nil from a Bridge older than phone-wiring.
+    public var capabilities: [String]?
 
     enum CodingKeys: String, CodingKey {
         case version, startedAt = "started_at", uptimeS = "uptime_s", serverTime = "server_time", timezone
@@ -311,7 +313,7 @@ public struct DebugInfo: Codable, Sendable, Equatable {
         case errors24h = "errors_24h", authFailures24h = "auth_failures_24h", blockedIps = "blocked_ips"
         case lastPurgeAt = "last_purge_at", lastPurgeRows = "last_purge_rows", backupAgeDays = "backup_age_days", bonjour
         case lanOnly = "lan_only", apiKeyRotation = "api_key_rotation", healthContextEnabled = "health_context_enabled"
-        case healthContextAgeS = "health_context_age_s", storeCounts = "store_counts"
+        case healthContextAgeS = "health_context_age_s", storeCounts = "store_counts", capabilities
     }
 
     /// Spec 21.2: back up weekly. nil when no backup is due.

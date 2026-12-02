@@ -42,6 +42,14 @@ TAILSCALE_V4 = ipaddress.ip_network("100.64.0.0/10")  # CGNAT range Tailscale ha
 IETF_PROTOCOL_V6 = ipaddress.ip_network("2001::/23")
 BENIGN_ERROR_KINDS = frozenset({"too_dark", "stt_empty"})  # answers, not failures
 DAY = timedelta(hours=24)
+# Optional endpoints the iPhone asks about before showing their button (phone-wiring): name -> route path. Read from
+# the routes really registered, so the feature that adds the route (bridge-ops: GET /export) needs no second switch.
+CAPABILITY_ROUTES = {"export": "/export"}
+
+
+def capabilities(app: FastAPI) -> list[str]:
+    paths = {getattr(route, "path", None) for route in app.routes}
+    return sorted(name for name, path in CAPABILITY_ROUTES.items() if path in paths)
 MAX_TRACKED = 10_000
 
 
@@ -205,7 +213,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             bonjour=ctx.state.get("bonjour", "starting" if settings.bonjour else "off"), lan_only=settings.lan_only,
             api_key_rotation=rotation, health_context_enabled=bool(ctx.state.get("health_opt_in")),
             health_context_age_s=health.age_s(now) if health is not None else None,
-            store_counts=ctx.storage.count_all())
+            store_counts=ctx.storage.count_all(), capabilities=capabilities(app))
 
     @asynccontextmanager
     async def key_reloading(_app: FastAPI):
