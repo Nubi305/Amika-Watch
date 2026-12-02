@@ -136,6 +136,7 @@ struct ChatView: View {
                     if !model.liteDraft.isEmpty {
                         HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft) }
                     }
+                    StreamingDraftRow(model: model)  // v1.5 streaming: her words as they arrive
                     if model.showsLite, let reason = model.liteSwitch.reason {
                         Text(reason.banner).font(.footnote).fixedSize(horizontal: false, vertical: true)
                     }
@@ -147,6 +148,7 @@ struct ChatView: View {
             .searchable(text: $wiring.chatSearch, prompt: "Search conversation")
             .refreshable { await model.wiring.loadChatHistory(userAsked: true) }
             .task { await model.wiring.loadChatHistory() }
+            .safeAreaInset(edge: .bottom) { ChatComposer(model: model) }  // v1.5 streaming: status bar, queue, type or Talk
             .amikaScreenBackground()
             .demoModeBanner(model.isDemoMode)
             .navigationTitle("Chat")

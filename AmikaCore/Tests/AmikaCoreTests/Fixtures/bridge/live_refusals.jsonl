@@ -1,0 +1,4 @@
+{"error":"live_busy","message":"Amika is in her desktop window on the PC. Close it to talk here.","owner":"desktop","type":"error"}
+{"error":"live_busy","message":"Amika is open in a browser on the PC. Disconnect it to talk here.","owner":"browser","type":"error"}
+{"error":"live_busy","message":"A live conversation is already running.","owner":"phone","type":"error"}
+{"error":"openamika_down","message":"Amika's PC is not answering. Talk the usual way for now.","type":"error"}

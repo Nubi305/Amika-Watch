@@ -80,6 +80,12 @@ public enum TalkEvent: Sendable, Equatable {
     /// Her voice started playing (handed to the player) and runs until `playsUntil`. Moves Thinking to Speaking even
     /// when the chunk with her text was lost, so Talk never sits on Thinking while she speaks (re-review N1).
     case audioPlaying(playsUntil: TimeInterval)
+    /// v1.5 streaming: part of her reply's text arrived before its end. While Thinking, the 30 s give-up counts
+    /// from the last part, so a long streamed answer without voice is not cut off as "taking too long".
+    case replyProgress
+    /// v1.5 streaming: her turn was stopped and its end came from the iPhone (error "interrupted"). Whatever of it had
+    /// reached the Watch, the turn ends quietly: Thinking or Speaking goes to idle and nothing is spoken.
+    case replyCancelled
 }
 
 public struct TalkMachine: Sendable {
@@ -133,6 +139,14 @@ public struct TalkMachine: Sendable {
         case (.thinking(let since, _), .tick):
             if now - since >= Self.giveUpAfter { state = .failed(.tooSlow) }
             else if now - since >= Self.slowAfter { state = .thinking(since: since, slow: true) }
+        case (.thinking(_, let slow), .replyProgress):
+            state = .thinking(since: now, slow: slow)
+        case (.thinking, .replyCancelled), (.speaking, .replyCancelled):
+            state = .idle
+        case (.thinking, .stop):
+            // Stop while she is still thinking (review r2): the turn is over on the Watch; a late reply does not start
+            // Speaking, and no "taking too long" follows 30 s later.
+            state = .idle
         case (.thinking, .reply(let text, let hasAudio, let fallback)):
             // No audio from the Bridge: speak the text with the system voice (spec 4.6 fallback), never stay silent.
             state = .speaking(text: text, fallback: fallback || !hasAudio)

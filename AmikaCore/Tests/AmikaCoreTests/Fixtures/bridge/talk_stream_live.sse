@@ -1,0 +1,35 @@
+event: transcript
+data: {"text":"What time is it?"}
+
+event: status
+data: {"phase":"thinking","detail":""}
+
+event: tool
+data: {"job_id":"j-new","server":"hermes","state":"running","line":"Reading reviews"}
+
+event: status
+data: {"phase":"tool","detail":"Reading reviews"}
+
+event: approval
+data: {"id":"call-p9","source":"openamika_call","title":"gmail: send_email","detail":"to: sam@example.com","server":"gmail","job":null,"risk":"high","created_at":"2026-12-01T15:00:00-05:00","expires_at":null}
+
+event: text
+data: {"delta":"Hi!"}
+
+: keepalive
+
+event: status
+data: {"phase":"speaking","detail":""}
+
+event: sentence
+data: {"index":0,"text":"Hi!","emotion":"casual_smile","avatar_state":"happy","audio_base64":"AQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEA"}
+
+event: text
+data: {"delta":" It is three o'clock."}
+
+event: sentence
+data: {"index":1,"text":"It is three o'clock.","emotion":"casual_smile","avatar_state":"happy"}
+
+event: done
+data: {"text":"Hi! It is three o'clock.","audio_base64":null,"audio_format":"pcm16_24k_mono","avatar_state":"happy","fallback":false,"error":"","emotion":"casual_smile","transcript":"What time is it?","timing":{"stt_ms":412.5,"brain_ms":1830.2,"tts_ms":950.0,"first_audio_ms":1502.3}}
+

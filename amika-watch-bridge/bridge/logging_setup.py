@@ -34,6 +34,7 @@ ALLOWED_FIELDS = frozenset({
     "pressure", "speed_limit", "thermal_warning", "asleep_s",
     # v1.5 alerts and scheduled tasks: ids, kinds and per-channel statuses ("sent", "unreachable"), never text
     "alert_id", "task_id", "channel_status",
+    "first_audio_ms",  # v1.5 streaming: request arrival to her first sentence with voice going out
 })
 
 # Spec 21.1: every line names the part of the Bridge it comes from (talk / digest / look / health / ...).

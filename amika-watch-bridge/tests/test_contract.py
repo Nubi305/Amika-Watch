@@ -432,6 +432,142 @@ def test_alerts_and_scheduled_task_fixtures_match_the_bridge(settings, log_dir, 
     check("scheduled_task_run_response.json", run)
 
 
+# v1.5 streaming (bridge/streaming.py): the raw event streams, parsed by AmikaCore's StreamEvents.
+def _short_audio(raw: str) -> str:
+    """The stream as the Bridge sent it, with each sentence's audio cut to 64 base64 characters."""
+    from bridge.streaming import encode
+
+    out = []
+    for block in raw.split("\n\n"):
+        if not block.startswith("event: "):
+            continue
+        head, data = block.split("\n", 1)
+        body = normalize("", json.loads(data[len("data: "):]))
+        if "first_audio_ms" in body.get("timing", {}):
+            body["timing"]["first_audio_ms"] = 5.0  # a real clock reading; fixed so the fixture is stable
+        out.append(encode(head[len("event: "):], body).decode())
+    return "".join(out)
+
+
+def check_text(name: str, text: str) -> None:
+    path = FIXTURES / name
+    if UPDATE or not path.exists():
+        path.write_text(text, encoding="utf-8")
+        if not UPDATE:
+            pytest.fail(f"{name} did not exist; written. Run again.")
+        return
+    assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1"
+
+
+def test_stream_fixtures_match_the_bridge(client, auth):
+    from bridge.schemas import Approval, TalkResponse
+    from bridge.streaming import StopRequest, StopResponse, encode
+
+    talk = json.loads((FIXTURES / "talk_request.json").read_text())
+    r = client.post("/talk/stream", json=talk, headers=auth)
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
+    check_text("talk_stream_mock.sse", _short_audio(r.text))
+    # One of every event the live Bridge sends (tests/test_streaming.py proves it sends them), in the Bridge's own
+    # encoding, with a keep-alive comment in between.
+    approval = Approval(id="call-p9", source="openamika_call", title="gmail: send_email", detail="to: sam@example.com",
+                        server="gmail", risk="high", created_at="2026-12-01T15:00:00-05:00")
+    done = {**TalkResponse(text="Hi! It is three o'clock.", avatar_state="happy", emotion="casual_smile").model_dump(),
+            "transcript": "What time is it?", "timing": {"stt_ms": 412.5, "brain_ms": 1830.2, "tts_ms": 950.0, "first_audio_ms": 1502.3}}
+    events = [("transcript", {"text": "What time is it?"}), ("status", {"phase": "thinking", "detail": ""}),
+              ("tool", {"job_id": "j-new", "server": "hermes", "state": "running", "line": "Reading reviews"}),
+              ("status", {"phase": "tool", "detail": "Reading reviews"}), ("approval", approval.model_dump()),
+              ("text", {"delta": "Hi!"}), ("status", {"phase": "speaking", "detail": ""}),
+              ("sentence", {"index": 0, "text": "Hi!", "emotion": "casual_smile", "avatar_state": "happy",
+                            "audio_base64": base64.b64encode(b"\x01\x00" * 24).decode()}),
+              ("text", {"delta": " It is three o'clock."}),
+              ("sentence", {"index": 1, "text": "It is three o'clock.", "emotion": "casual_smile", "avatar_state": "happy"}),
+              ("done", done)]
+    text = "".join(encode(e, d).decode() for e, d in events[:6]) + ": keepalive\n\n" + "".join(encode(e, d).decode() for e, d in events[6:])
+    check_text("talk_stream_live.sse", text)
+    check_text("talk_stream_error.sse", encode("status", {"phase": "thinking", "detail": ""}).decode()
+               + encode("error", {"error": "openamika_down", "fallback_text": "Amika is sleeping, Bridge is up but brain is down"}).decode())
+    interrupted = {**TalkResponse(text="Hi! It is", avatar_state="idle", error="interrupted", emotion="casual_smile").model_dump(),
+                   "timing": {"brain_ms": 1830.2}}
+    check_text("talk_stream_interrupted.sse", encode("done", interrupted).decode())
+    stop = {"session_id": talk["session_id"], "played_ms": 1200}
+    StopRequest.model_validate(stop)
+    check("talk_stop_request.json", stop)
+    r = client.post("/talk/stop", json=stop, headers=auth)
+    assert r.status_code == 200 and StopResponse.model_validate(r.json())
+    check("talk_stop_response.json", r.json())
+
+
+# v1.5 live voice (bridge/live_dialog.py): what WS /live sends and reads, one JSON message per line, decoded and
+# encoded by AmikaCore's LiveMessages.
+def _lines(messages) -> str:
+    out = []
+    for message in messages:
+        if message.get("audio_base64"):
+            message = {**message, "audio_base64": message["audio_base64"][:64]}
+        out.append(json.dumps(message, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+    return "\n".join(out) + "\n"
+
+
+def test_live_fixtures_match_the_bridge(client, auth):
+    import asyncio
+
+    from test_live_dialog import PET, TAB, FakeDialog, FakeModel, Rig, bye, gone, tts_audio
+
+    turn = "20261202-101500-1"
+
+    async def session() -> Rig:
+        rig = Rig(FakeModel(0.91))
+        await rig.relay.upstream_message({"type": "speech_start", "ts": 1})
+        await rig.pause("I was thinking about")
+        await rig.relay.upstream_message({"type": "commit", "text": "I was thinking about", "turn_id": turn})
+        rig.clock.t += 2
+        await rig.relay.upstream_message({"type": "speech_start", "continuation": True})
+        await rig.relay.upstream_message({"type": "cancel"})
+        await rig.relay.upstream_message({"type": "ai_begin", "turn_id": turn})
+        await rig.relay.upstream_message(tts_audio(turn, 0, "The lake sounds lovely."))
+        await rig.relay.upstream_message({"type": "tts_error", "turn_id": f"{turn}-0", "idx": 1, "error": "x"})
+        await rig.relay.client_message({"type": "stop"})
+        await rig.relay.upstream_message({"type": "ai_error", "turn_id": turn, "message": "x"})
+        return rig
+
+    state = client.app.state.ctx.state
+    state["live_connect"], state["smart_turn"] = FakeDialog(), FakeModel()
+    with client.websocket_connect("/live", headers=auth) as ws:
+        ready = ws.receive_json()
+        with client.websocket_connect("/live", headers=auth) as second:
+            phone_busy = second.receive_json()
+        bye(ws)
+    refusals = []
+    for dialog in (FakeDialog(first=PET, refuse=True), FakeDialog(first=TAB, refuse=True), None, FakeDialog(fail=OSError("down"))):
+        if dialog is None:
+            refusals.append(phone_busy)
+            continue
+        state["live_connect"] = dialog
+        with client.websocket_connect("/live", headers=auth) as ws:
+            refusals.append(ws.receive_json())
+            gone(ws)
+    check_text("live_session.jsonl", _lines([ready] + asyncio.run(session()).client))
+    check_text("live_refusals.jsonl", _lines(refusals))
+
+    # What the apps send: each line is read by the relay and becomes this for OpenAmika.
+    sent = [{"type": "playing", "turn_id": f"{turn}-0", "index": 0}, {"type": "finished", "turn_id": f"{turn}-0", "index": 0},
+            {"type": "end_turn"}, {"type": "stop"}, {"type": "text", "text": "What's \"next\"? 日本語/ok"}, {"type": "ping"},
+            {"type": "bye"}]
+    check_text("live_client_messages.jsonl", _lines(sent))
+
+    async def read() -> Rig:
+        rig = Rig()
+        for message in sent:
+            await rig.relay.client_message(message)
+        return rig
+
+    rig = asyncio.run(read())
+    assert rig.upstream == [{"type": "tts_playing", "turn_id": f"{turn}-0", "idx": 0},
+                            {"type": "tts_finished", "turn_id": f"{turn}-0", "idx": 0}, {"type": "stop"},
+                            {"type": "text", "text": "What's \"next\"? 日本語/ok"}]
+    assert rig.client == [{"type": "stop_audio"}]  # Stop with nothing running; `bye` is the route's (it ends the session)
+
+
 # --- her knowledge of your day (docs/CONTEXT.md): calendar, weather, home ---
 
 CALENDAR_REQUEST = {"events": [

@@ -266,6 +266,7 @@ final class PhoneModel {
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
                                 at: Date().timeIntervalSince1970)
             assemblers[chunk.id] = entry
+            if chunk.streams { streamingIds.insert(chunk.id) }  // v1.5 streaming
             talkRates[chunk.id] = chunk.sampleRate
             if chunk.isFinal {
                 speechEnds[chunk.id] = nil
@@ -282,6 +283,7 @@ final class PhoneModel {
         case .textRequest(let request):
             PhoneTalkVoice.shared.noteTurn(id: request.id, charging: request.context.charging)
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date()))
+            if request.streams { streamingIds.insert(request.id) }  // v1.5 streaming
             Task {
                 // v1.5: "Amika, look" / "What do you see?" / "Look at me" typed on the Watch is a Look, not a Talk.
                 if case .look(let side) = SpokenRequest.route(request.text) {
@@ -304,9 +306,20 @@ final class PhoneModel {
             PhoneTalkVoice.shared.stop(turnId: id)  // and if the iPhone is saying the reply (Watch on its charger), it stops
             speechEnds[id] = nil
             petCancelled()
+            streamingIds.remove(id)
+            stoppedTurns.insert(id)  // a streamed turn that has not started yet must not start (review r2 N5)
+            if stoppedTurns.count > 64 { stoppedTurns = [id] }
+            if streaming.currentId == id {
+                stopAmika()  // v1.5 streaming: Stop on the Watch ends her turn on the Bridge
+            } else if let session = streaming.finishedWatchTurn(id) {
+                // The stream had ended and the Watch was still playing: the Bridge cuts her line to what he heard.
+                Task { _ = try? await client().stopTalk(sessionId: session, playedMs: nil) }
+            }
         case .chunkMissing(let id, let index, _):
             // The Watch lost a chunk of her voice (spec 22.3 TTS step 4): send it again, once.
             if let i = replyRelays.firstIndex(where: { $0.id == id }), let again = replyRelays[i].relay.retransmit(index: index) {
+                connectivity.send(.talkReply(again))
+            } else if let again = streaming.retransmit(id: id, index: index) {  // v1.5 streaming: a streamed turn
                 connectivity.send(.talkReply(again))
             }
         case .digestRequest:
@@ -376,6 +389,7 @@ final class PhoneModel {
                 assemblers[id] = nil
                 talkRates[id] = nil
                 finishedTalks.insert(id)
+                streamingIds.remove(id)  // v1.5 streaming: the id is not kept after its turn timed out (review r2 N7)
                 connectivity.send(.talkTimeout(id: id, timestamp: now))
                 petCancelled()
             }
@@ -391,10 +405,12 @@ final class PhoneModel {
 
     private func answerAudio(id: String, sessionId: String, pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async {
         // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
+        let streams = streamingIds.remove(id) != nil  // v1.5 streaming
         if case .lite(let why) = await liteRoute() {
             await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why, sampleRate: sampleRate)
             return
         }
+        if streams, await streamToWatch(id: id, sessionId: sessionId, text: nil, pcm: pcm, sampleRate: sampleRate) { return }  // v1.5 streaming
         petWaitingOnBridge()
         let decision: TurnDecision
         var original: TalkResponse?  // what the Watch got before lite: relayed unchanged when lite can't run
@@ -434,7 +450,9 @@ final class PhoneModel {
     }
 
     private func answerText(id: String, sessionId: String, text: String) async {
+        let streams = streamingIds.remove(id) != nil  // v1.5 streaming
         if case .lite(let why) = await liteRoute() { await liteText(id: id, sessionId: sessionId, text: text, why: why); return }
+        if streams, await streamToWatch(id: id, sessionId: sessionId, text: text, pcm: nil) { return }  // v1.5 streaming
         let decision: TurnDecision
         var original: TalkResponse?
         do {
@@ -562,6 +580,17 @@ final class PhoneModel {
     @ObservationIgnored var petDigestAt = Date()
     @ObservationIgnored var petActivity: Activity<AmikaPetAttributes>?
     @ObservationIgnored var petActivityContent: PetActivityContent?
+
+    // MARK: - v1.5 streaming (streaming piece; logic in the extension at the end of this file)
+
+    /// The running streamed turn, the Chat status bar and the queue of typed messages.
+    let streaming = StreamingRelay()
+    /// Watch turns whose request said `streams`: answered through POST /talk/stream or /audio/stream.
+    @ObservationIgnored var streamingIds: Set<String> = []
+    /// Turns the Watch stopped; a streamed turn checks it right before it starts.
+    @ObservationIgnored var stoppedTurns: Set<String> = []
+    /// A turn typed or spoken on the iPhone is under way (recording included): what is typed meanwhile is queued.
+    @ObservationIgnored var phoneTurnActive = false
 }
 
 // MARK: - Lite Amika (docs/LITE.md)
@@ -873,6 +902,201 @@ extension PhoneModel {
             return TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge")
         } catch {
             return TalkResponse(text: "Bridge offline - Check Mac is on", avatarState: "sad", fallback: true, error: "bridge")
+        }
+    }
+}
+
+// MARK: - v1.5 streaming (docs/V15_DESIGN.md 1 and 1a; Services/StreamingRelay.swift, AmikaCore StreamRelay)
+
+extension PhoneModel {
+    /// A Watch turn through the Bridge's stream: her words and her voice reach the Watch as they are made.
+    /// False when nothing of hers went out (Bridge or brain down, or the turn became a Look that failed to start):
+    /// the caller then answers the old way, which also decides about Lite Amika.
+    fileprivate func streamToWatch(id: String, sessionId: String, text: String?, pcm: Data?,
+                                   sampleRate: Int = AudioFormat.uploadSampleRate) async -> Bool {
+        if streaming.isBusy {
+            stopAmika()  // he talked over her: the older turn ends first (the Bridge answers a Stop within milliseconds)
+            for _ in 0..<20 where streaming.isBusy { try? await Task.sleep(for: .milliseconds(50)) }
+        }
+        guard let bridge = try? client(), !streaming.isBusy else { return false }
+        if stoppedTurns.remove(id) != nil { return true }  // stopped on the Watch before it began: nothing is asked
+        petWaitingOnBridge()
+        lab.talkMark(id, "bridge_sent")
+        let events = pcm.map { bridge.audioStream(AudioRequest(sessionId: sessionId, pcm: $0, context: context(), sampleRate: sampleRate)) }
+            ?? bridge.talkStream(TalkRequest(sessionId: sessionId, text: text ?? "", context: context()))
+        var look: CameraSide?
+        var first = true
+        // D-57: the iPhone says the reply only while the Watch is on its charger (the same decision as `relay`); the
+        // Watch still gets every message, marked so it shows the reply and stays silent.
+        let onPhone = PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
+        let (relay, diverted) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: onPhone, spokenOnPhone: onPhone,
+                                                    fromWatch: true, speed: settings.voiceSpeed, divert: { heard in
+            // A spoken "Amika, look" is a Look, not a Talk (as in answerAudio): the stream is dropped before she answers.
+            guard case .look(let side) = SpokenRequest.route(heard) else { return false }
+            look = side
+            return true
+        }, toWatch: { chunk in
+            if first {
+                first = false
+                lab.talkMark(id, "bridge_replied")
+                lab.talkMark(id, "reply_sent")
+            }
+            connectivity.send(.talkReply(chunk))
+        })
+        // Messages typed on the iPhone while the Watch's turn ran are sent now, oldest first.
+        defer { if !phoneTurnActive, streaming.queue.count > 0 { Task { await phoneTurns(text: nil, pcm: nil) } } }
+        if diverted, let look {
+            chat.append(ChatLine(fromAmika: false, text: relay.transcript, at: Date()))
+            _ = try? await bridge.stopTalk(sessionId: sessionId)
+            await answerWithLook(id: id, sessionId: sessionId, camera: look)
+            return true
+        }
+        guard relay.hasSentAnything else { return false }
+        lab.talkRelayed(id)
+        finishStreamedTurn(relay, spoken: pcm != nil)
+        petReplied(mood: AvatarState(bridge: relay.avatarState), speakingFor: relay.spokenSeconds)
+        return true
+    }
+
+    /// Chat lines and the Lite switch after a streamed turn that sent something.
+    private func finishStreamedTurn(_ relay: StreamRelay, spoken: Bool) {
+        if spoken, !relay.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: relay.transcript, at: Date())) }
+        var said = relay.text
+        var answered = false
+        switch relay.outcome {
+        case .finished(let done):
+            answered = !done.fallback
+        case .interrupted(let done):
+            said = done.text  // what he had heard of it
+        case .running, .nothingSent, .brokeOff:
+            break
+        }
+        if !said.isEmpty { chat.append(ChatLine(fromAmika: true, text: said, at: Date())) }
+        if answered, case .useBridgeReply(true) = liteSwitch.record(.answered, now: nowStamp) { liteCameBack() }
+    }
+
+    /// The composer's Send. While she is busy the message waits in the queue (the status bar counts it).
+    func sendTyped() {
+        guard let text = ChatQueue.clean(streaming.input) else { return }
+        if streaming.isBusy || phoneTurnActive {
+            if streaming.enqueue(text) { streaming.input = "" }
+            return
+        }
+        streaming.input = ""
+        phoneTurnActive = true  // set before the Task starts, so a second Send right behind it queues
+        Task { await phoneTurns(text: text, pcm: nil) }
+    }
+
+    /// The iPhone's own Talk button: one spoken turn, answered on the iPhone. A tap while recording cancels it.
+    func phoneTalkTapped() {
+        if streaming.recording {
+            streaming.cancelRecording()
+            return
+        }
+        guard !streaming.isBusy, !phoneTurnActive else { return }
+        phoneTurnActive = true
+        Task {
+            let recorded = await streaming.record()
+            await phoneTurns(text: nil, pcm: recorded)  // nothing recorded: still sends what was typed meanwhile
+            if var pcm = recorded { pcm.resetBytes(in: 0..<pcm.count) }
+        }
+    }
+
+    /// Stop: her voice ends here, and the Bridge ends the turn (her brain learns where she was cut off).
+    func stopAmika() {
+        guard let sessionId = streaming.currentSessionId else { return }
+        let playedMs = streaming.playedMs
+        // Stop in the iPhone's status bar on a Watch turn: the Watch stops her voice now (review r2 N4); the turn's
+        // closing message (error "interrupted") then ends it there.
+        if streaming.currentFromWatch, let id = streaming.currentId {
+            connectivity.send(.talkInterrupted(id: id, timestamp: Date().timeIntervalSince1970))
+        }
+        streaming.markStopped()
+        Task { _ = try? await client().stopTalk(sessionId: sessionId, playedMs: playedMs) }
+    }
+
+    /// Send Now on a waiting message: it goes to the front and her current turn is stopped.
+    func sendQueuedNow(_ id: String) {
+        streaming.sendNow(id)
+        stopAmika()
+    }
+
+    /// One turn typed or spoken on the iPhone, then every message that was queued meanwhile, oldest first.
+    private func phoneTurns(text: String?, pcm: Data?) async {
+        phoneTurnActive = true
+        defer { phoneTurnActive = false }
+        if text != nil || pcm != nil { await phoneTurn(text: text, pcm: pcm) }
+        while let next = streaming.takeNext() {
+            await phoneTurn(text: next.text, pcm: nil)
+        }
+    }
+
+    private func phoneTurn(text: String?, pcm: Data?) async {
+        // One streamed turn at a time: a Watch turn that started meanwhile (during the recording) finishes first.
+        while streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }
+        let id = UUID().uuidString, sessionId = "phone-\(id)"
+        if let text { chat.append(ChatLine(fromAmika: false, text: text, at: Date())) }
+        if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
+            let (relay, _) = await streaming.run(Self.uiTestStream(), id: id, sessionId: sessionId, speakHere: false) { _ in }
+            finishStreamedTurn(relay, spoken: false)
+            return
+        }
+        if case .lite(let why) = await liteRoute() {
+            if let text { await liteText(id: id, sessionId: sessionId, text: text, why: why) }
+            else if let pcm { await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why) }
+            return
+        }
+        var context = context()
+        context.device = "phone"  // he is talking to the iPhone, not the Watch
+        let quiet = settings.quietHours.contains(Date(), calendar: .current)
+        var outcome = BridgeOutcome.unreachable
+        var fallbackLine = BridgeError.unreachable("").userMessage
+        if let bridge = try? client() {
+            let events = pcm.map {
+                bridge.audioStream(AudioRequest(sessionId: sessionId, pcm: $0, context: context, sampleRate: PhoneWakeCapture.sampleRate))
+            }
+                ?? bridge.talkStream(TalkRequest(sessionId: sessionId, text: text ?? "", context: context))
+            let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: settings.voice && !quiet,
+                                                  speed: settings.voiceSpeed) { _ in }
+            if relay.hasSentAnything {
+                finishStreamedTurn(relay, spoken: pcm != nil)
+                return
+            }
+            if case .nothingSent(let failure) = relay.outcome {
+                fallbackLine = failure.fallbackText
+                outcome = .of(TalkResponse(text: failure.fallbackText, avatarState: "sad", fallback: true, error: failure.error))
+            }
+        }
+        // Nothing of hers came: Lite Amika answers when it can, else the line says what is wrong.
+        switch liteSwitch.record(outcome, now: nowStamp) {
+        case .answerInLite(let why):
+            if let text { await liteText(id: id, sessionId: sessionId, text: text, why: why) }
+            else if let pcm { await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why) }
+        case .showError(let message):
+            chat.append(ChatLine(fromAmika: true, text: message, at: Date()))
+        case .useBridgeReply:
+            chat.append(ChatLine(fromAmika: true, text: fallbackLine, at: Date()))
+        }
+    }
+
+    /// -AmikaUITest: a seeded stream (no Bridge), slow enough for a UI test to see the status bar and the cursor.
+    private static func uiTestStream() -> AsyncThrowingStream<StreamEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                let steps: [(Double, StreamEvent)] = [
+                    (0.0, .status(StreamStatus(phase: "thinking"))),
+                    (8.0, .status(StreamStatus(phase: "tool", detail: "Checking your messages"))),
+                    (6.0, .text("Hi! ")),
+                    (5.0, .text("You have nothing waiting.")),
+                    (5.0, .done(StreamDone(text: "Hi! You have nothing waiting.", avatarState: "happy"))),
+                ]
+                for (delay, event) in steps {
+                    try? await Task.sleep(for: .seconds(delay))
+                    continuation.yield(event)
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
         }
     }
 }
