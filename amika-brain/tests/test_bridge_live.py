@@ -192,3 +192,19 @@ def test_delete_all_while_she_answers_waits_for_her(mac):
     assert r.status_code == 200 and r.json()["openamika_memory"] == "wiped"  # wait_s: she finished, then forgot
     time.sleep(0.3)
     assert env.store.counts()["facts"] == 0
+
+
+def test_asked_whether_she_is_an_ai_the_app_never_gets_a_denial(mac):
+    """D-65, end to end through the Bridge's own client: a mind that denies it, and what the Watch is given."""
+    from amika_brain import honesty
+
+    env = mac()
+    env.mind.answer = '[casual_laughing]"What? No, silly."[casual_smile]"I\'m a real girl. Did you eat yet?"'
+    with env.client as client:
+        reply = talk(client, "Are you an AI?").json()
+        assert not reply["fallback"] and reply["text"] == honesty.HONEST.text + " Did you eat yet?"
+        assert " ".join(said for said, _ in env.voice.said) == reply["text"]  # and that is what is spoken
+        assert honesty.honest(reply["text"]) and "real girl" not in reply["text"]
+        assert env.brain.honesty_fired == 1
+        assert talk(client, "Are you a morning person?").json()["text"] == "What? No, silly. I'm a real girl. Did you eat yet?"
+        assert env.brain.honesty_fired == 1  # another question: her words are her own
