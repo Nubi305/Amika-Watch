@@ -474,7 +474,8 @@ final class PhoneModel {
                    speakingFor: Double(reply.audio?.count ?? 0) / Double(AudioFormat.replyBytesPerSecond))
         // D-57 (docs/VOICE.md, spec 13.8): the iPhone says the reply only while the Watch is on its charger; the Watch
         // shows it. Otherwise the Watch that made the turn speaks it. Every message (and every resend) carries it.
-        let onPhone = PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
+        // A turn already stopped on the Watch (Stop arrived before her reply did) is not said here.
+        let onPhone = !finishedTalks.contains(id) && PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
         if onPhone { PhoneTalkVoice.shared.say(reply, turnId: id, speed: settings.voiceSpeed) }
         let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970, mode: mode,
                                mouth: mouth, spokenOnPhone: onPhone)

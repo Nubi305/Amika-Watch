@@ -396,6 +396,53 @@ struct TalkVoiceTests {
         #expect(idleAgain)
     }
 
+    @Test func onlyOneLoopSaysTheRepliesEvenBeforeItTookTheFirst() {
+        var q = PhoneReplyQueue<String>()
+        let first = q.add("one", turnId: "a")
+        let second = q.add("two", turnId: "b")   // before the loop's first next(): no second loop
+        #expect(first && !second && q.started)
+        // Stop empties the queue before the loop ran: the loop finds nothing and the next add starts a new one.
+        _ = q.stop(turnId: "a")
+        _ = q.stop(turnId: "b")
+        let none = q.next()
+        #expect(none == nil && !q.started)
+        let again = q.add("three", turnId: "c")
+        #expect(again)
+    }
+
+    @Test func aPlaybackNumberIsReadFromTheObjectWhileItLives() {
+        final class Thing {}
+        let numbers = PlaybackNumbers()
+        let old = Thing(), new = Thing()
+        numbers.set(1, for: old)
+        #expect(numbers.number(for: old) == 1 && numbers.number(for: new) == nil)
+        numbers.reset()                 // the next playback begins
+        numbers.set(2, for: new)
+        #expect(numbers.number(for: old) == nil && numbers.number(for: new) == 2)
+    }
+
+    @Test func theIPhonesVoiceStillFeedsHerMouth() throws {
+        // Source scan (like DeleteAllTests): PhoneVoice must start the lip-sync before the player plays and stop it
+        // when play() fails and when the playback ends. A rewrite of this file once dropped all three.
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let file = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhoneAlwaysListening.swift"), encoding: .utf8)
+        let start = try #require(file.range(of: "final class PhoneVoice"))
+        let end = try #require(file.range(of: "final class PhoneListening"))
+        let voice = String(file[start.lowerBound..<end.lowerBound])
+        let mouth = try #require(voice.range(of: "Self.startMouth(audio, player: p)"))
+        let play = try #require(voice.range(of: "if p.play() { return }"))
+        #expect(mouth.lowerBound < play.lowerBound)
+        let afterPlay = voice[play.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+        #expect(afterPlay.hasPrefix("VoiceMouth.shared.stop()"))
+        let finish = try #require(voice.range(of: "private func finish(_ number: Int?) {"))
+        let body = voice[finish.upperBound...].prefix(300)
+        let guardAt = try #require(body.range(of: "generation.ends(number)"))
+        let stopAt = try #require(body.range(of: "VoiceMouth.shared.stop()"))
+        #expect(guardAt.lowerBound < stopAt.lowerBound)
+        #expect(voice.contains("static func startMouth(_ pcm: Data, player: AVAudioPlayer)") && voice.contains("mouth.append(pcm)"))
+    }
+
     @Test func aLongReplyOnTheIPhoneKeepsTheWakeMicDeaf() {
         // Each report covers `cap` seconds; reporting again every renewEvery leaves no gap, with half a cap spare.
         let cap = AlwaysListeningPolicy().ownVoiceMax

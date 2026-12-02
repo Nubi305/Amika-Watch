@@ -163,41 +163,60 @@ final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
 
     /// Which playback is current, so a finished / cancelled callback that lands late cannot end the next one.
     private var generation = PlaybackGeneration()
-    /// The playback each player or utterance belongs to (callbacks arrive off the main actor with the object only).
-    private var numbers: [ObjectIdentifier: Int] = [:]
+    /// The playback each player or utterance belongs to. Callbacks arrive off the main actor with the object only:
+    /// they read its number at once, while the object is alive (after the hop its address could be another's).
+    private nonisolated let numbers = PlaybackNumbers()
 
     func say(text: String, audio: Data?, speed: VoiceSpeed) async {
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
             done?.resume()  // never leave an earlier caller waiting
             done = c
             let number = generation.begin()
-            numbers = [:]
+            numbers.reset()
             if let audio, !audio.isEmpty, let p = try? AVAudioPlayer(data: WAV.wrap(pcm: audio)) {
                 player = p
                 p.delegate = self
-                numbers[ObjectIdentifier(p)] = number
+                numbers.set(number, for: p)
+                Self.startMouth(audio, player: p)
                 if p.play() { return }
+                VoiceMouth.shared.stop()
             }
             guard !text.isEmpty else { finish(number); return }
             let utterance = AVSpeechUtterance(string: text)
             utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
             utterance.rate = speed.speechRate
-            numbers[ObjectIdentifier(utterance)] = number
+            numbers.set(number, for: utterance)
             speech.speak(utterance)
+        }
+    }
+
+    /// Alive (D-27): her mouth follows this reply. The whole reply is known before it plays, so it is analysed at once
+    /// and read at the player's clock (AmikaCore LipSync; the same VoiceMouth the Watch's player feeds).
+    static func startMouth(_ pcm: Data, player: AVAudioPlayer) {
+        let mouth = VoiceMouth.shared
+        mouth.begin()
+        mouth.outputLatency = AVAudioSession.sharedInstance().outputLatency
+        mouth.append(pcm)
+        mouth.finish()
+        mouth.position = { [weak player] in
+            guard let player, player.isPlaying else { return nil }
+            return player.currentTime
         }
     }
 
     /// Playback `number` is over. Ignored unless it is the current one (a late callback of a stopped playback).
     private func finish(_ number: Int?) {
         guard let number, generation.ends(number) else { return }
+        VoiceMouth.shared.stop()
         player = nil
-        numbers = [:]
+        numbers.reset()
         done?.resume()
         done = nil
     }
 
     /// Stop on the Watch: she falls silent here at once; `say` returns.
     func stop() {
+        guard player != nil || speech.isSpeaking || speech.isPaused || done != nil else { return }  // nothing playing
         let number = generation.current
         player?.stop()
         if speech.isSpeaking || speech.isPaused { speech.stopSpeaking(at: .immediate) }
@@ -205,18 +224,18 @@ final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        let id = ObjectIdentifier(player)
-        Task { @MainActor in self.finish(self.numbers[id]) }
+        let number = numbers.number(for: player)
+        Task { @MainActor in self.finish(number) }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        let id = ObjectIdentifier(utterance)
-        Task { @MainActor in self.finish(self.numbers[id]) }
+        let number = numbers.number(for: utterance)
+        Task { @MainActor in self.finish(number) }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        let id = ObjectIdentifier(utterance)
-        Task { @MainActor in self.finish(self.numbers[id]) }
+        let number = numbers.number(for: utterance)
+        Task { @MainActor in self.finish(number) }
     }
 }
 

@@ -460,6 +460,9 @@ public struct PhoneReplyQueue<Reply> {
     public private(set) var waiting: [(turnId: String, reply: Reply)] = []
     /// The turn whose reply is being said now.
     public private(set) var speakingTurn: String?
+    /// The caller's loop runs (from the `add` that returned true until `next` returns nil): no second loop starts,
+    /// even before the first has taken its first reply.
+    public private(set) var started = false
 
     public init() {}
 
@@ -469,15 +472,17 @@ public struct PhoneReplyQueue<Reply> {
 
     /// Adds a reply. True when nothing is being said or waiting: the caller starts saying.
     public mutating func add(_ reply: Reply, turnId: String) -> Bool {
-        let idle = speakingTurn == nil && waiting.isEmpty
         waiting.append((turnId, reply))
-        return idle
+        guard !started else { return false }
+        started = true
+        return true
     }
 
     /// The next reply to say (it becomes the one being said), or nil when none waits (nothing is being said then).
     public mutating func next() -> Reply? {
         guard !waiting.isEmpty else {
             speakingTurn = nil
+            started = false
             return nil
         }
         let item = waiting.removeFirst()
@@ -510,6 +515,20 @@ public struct PlaybackGeneration: Sendable, Equatable {
         current += 1
         return true
     }
+}
+
+/// The playback number of each live player or utterance, readable from the audio callbacks (any thread) at the
+/// moment they fire: the object is alive then, so its identity is its own. Reset when a new playback begins, so an
+/// object of an earlier playback has no number and its late callback ends nothing.
+public final class PlaybackNumbers: @unchecked Sendable {
+    private let lock = NSLock()
+    private var numbers: [ObjectIdentifier: Int] = [:]
+
+    public init() {}
+
+    public func reset() { lock.withLock { numbers = [:] } }
+    public func set(_ number: Int, for object: AnyObject) { lock.withLock { numbers[ObjectIdentifier(object)] = number } }
+    public func number(for object: AnyObject) -> Int? { lock.withLock { numbers[ObjectIdentifier(object)] } }
 }
 
 // MARK: - AirPods lost mid-speech (spec 16.4-e, 22.4-b)
