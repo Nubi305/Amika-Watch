@@ -29,7 +29,7 @@ final class PhoneConnectivityManager: NSObject {
     func send(_ message: WCMessage) {
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else { return }
-        session.sendMessage(message.dictionary(), replyHandler: nil) { error in
+        session.sendMessage(message.dictionary(), replyHandler: nil) { @Sendable error in
             print("[amika] sendMessage failed: \(error.localizedDescription)")
         }
     }
@@ -65,7 +65,7 @@ final class PhoneConnectivityManager: NSObject {
         session.outstandingFileTransfers.forEach { $0.cancel() }
         let wire = message.dictionary()
         if session.isReachable {
-            session.sendMessage(wire, replyHandler: nil) { error in
+            session.sendMessage(wire, replyHandler: nil) { @Sendable error in
                 print("[amika] delete_all sendMessage failed (the queued copy follows): \(error.localizedDescription)")
             }
         }
@@ -76,7 +76,7 @@ final class PhoneConnectivityManager: NSObject {
     func sendLab(_ wire: LabWire) {
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else { return }
-        session.sendMessage(wire.dictionary(), replyHandler: nil) { _ in }
+        session.sendMessage(wire.dictionary(), replyHandler: nil) { @Sendable _ in }
     }
 
     fileprivate func received(_ message: WCMessage) { onMessage?(message) }
@@ -96,6 +96,7 @@ extension PhoneConnectivityManager: WCSessionDelegate {
         Task { @MainActor in
             self.reachability(reachable)
             if activated, let pending = self.pendingDeleteAll { self.sendDeleteAll(pending) }
+            if activated { ArtPackSync.shared.sessionActivated() }  // an art delete owed to the Watch goes now
             BedtimePhone.plan()  // heart (D-62): now it is known whether a Watch app is there
         }
     }
@@ -139,6 +140,10 @@ extension PhoneConnectivityManager: WCSessionDelegate {
     nonisolated private func deliver(_ dictionary: [String: Any]) {
         if let lab = LabWire(dictionary: dictionary) {
             Task { @MainActor in self.onLab?(lab) }
+            return
+        }
+        if let art = ArtPackWire(dictionary: dictionary) {  // Amika's art from the PC (docs/ALIVE.md)
+            Task { @MainActor in ArtPackSync.shared.received(art) }
             return
         }
         if let report = WatchStateReport(dictionary: dictionary) {  // hourly: charging = off the wrist (docs/HOURLY.md)

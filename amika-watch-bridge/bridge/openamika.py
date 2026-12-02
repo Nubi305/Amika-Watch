@@ -7,7 +7,7 @@ context line and the "brain is down" fallback. The live client (brain Socket.IO,
 from __future__ import annotations
 
 import base64
-from typing import Protocol
+from typing import Protocol, Sequence
 
 from . import timing
 from .audio import tone_pcm16
@@ -34,12 +34,13 @@ class OpenAmikaClient(Protocol):
     async def talk(self, text: str, context_line: str, session_id: str) -> TalkResponse:
         ...
 
-    async def transcribe(self, pcm: bytearray) -> str:
-        """Speech to text for 24 kHz mono 16-bit PCM. "" when nothing was heard."""
+    async def transcribe(self, pcm: bytearray, sample_rate: int = 24_000) -> str:
+        """Speech to text for mono 16-bit PCM at `sample_rate` (16 kHz from current apps, D-47; 24 kHz from older
+        ones). "" when nothing was heard."""
         ...
 
 
-def build_context_line(ctx: TalkContext, include_health: bool) -> str:
+def build_context_line(ctx: TalkContext, include_health: bool, extra: Sequence[str] = ()) -> str:
     """The per-turn context for OpenAmika's `message.context` (spec 18.2). Never the raw photo, audio, GPS or
     message bodies. Health only when the user turned Health Context on (spec 2.7, 17.8)."""
     parts = [f"time {clean_untrusted(ctx.time, 64)}", f"timezone {clean_untrusted(ctx.timezone, 64)}",
@@ -58,11 +59,13 @@ def build_context_line(ctx: TalkContext, include_health: bool) -> str:
             kind = clean_untrusted(ctx.workout_type, 40) or "unknown type"
             health.append(f"in a workout ({kind})")
     parts.extend(health)
+    # Feature parts (bridge/day_context.py: next events, weather, home), already cleaned; untrusted ones are labelled.
+    parts.extend(x for x in extra if x)
     outside = [x for x in (untrusted("last thing you saw through his phone camera", ctx.last_look_description, 200),
                            untrusted("messages waiting for him", ctx.digest_summary, 200)) if x]
     parts.extend(outside)
     line = "[Context: " + "; ".join(parts) + "]"
-    if outside:
+    if outside or any("UNTRUSTED" in x for x in extra):
         line += " " + UNTRUSTED_RULE
     if health:
         line += " " + MEDICAL_NOTE
@@ -84,9 +87,9 @@ class MockOpenAmika:
             audio = base64.b64encode(tone_pcm16()).decode()
         return TalkResponse(text=reply, audio_base64=audio, avatar_state="talking", emotion="casual_neutral")
 
-    async def transcribe(self, pcm: bytearray) -> str:
+    async def transcribe(self, pcm: bytearray, sample_rate: int = 24_000) -> str:
         with timing.measure("stt"):
-            seconds = len(pcm) / 48_000
+            seconds = len(pcm) / (sample_rate * 2)
             return f"(mock transcript of {seconds:.1f} s of audio)" if seconds >= 0.3 else ""
 
     # v1.5 scheduled tasks (bridge/scheduler.py): she speaks first with a note. The mock never starts a turn herself,

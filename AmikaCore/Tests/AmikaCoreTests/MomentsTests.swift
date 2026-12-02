@@ -1121,9 +1121,10 @@ struct MomentsTests {
         // After the stores are gone, so the plan is the last thing a wipe does.
         let phone = try read("AmikaPhone/Models/PhoneModel.swift")
         let wipe = try #require(phone.range(of: "private func wipeThisPhone()"))
-        let reset = try #require(phone.range(of: "settings = AmikaSettings()\n        BedtimePhone.planAfterDeleteAll()", range: wipe.upperBound..<phone.endIndex))
+        let reset = try #require(phone.range(of: "settings = AmikaSettings()", range: wipe.upperBound..<phone.endIndex))
+        let planned = try #require(phone.range(of: "BedtimePhone.planAfterDeleteAll()", range: wipe.upperBound..<phone.endIndex))
         let removeAll = try #require(phone.range(of: "center.removeAllPendingNotificationRequests()", range: wipe.upperBound..<phone.endIndex))
-        #expect(removeAll.lowerBound < reset.lowerBound)
+        #expect(removeAll.lowerBound < reset.lowerBound && reset.lowerBound < planned.lowerBound)
         let watch = try read("AmikaWatch/ViewModels/WatchViewModel.swift")
         let watchWipe = try #require(watch.range(of: "private func wipeThisWatch()"))
         let momentsWipe = try #require(watch.range(of: "MomentsWatch.shared.wipe()", range: watchWipe.upperBound..<watch.endIndex))

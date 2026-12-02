@@ -1064,7 +1064,7 @@ public struct UtteranceRecorder: Sendable {
     private var heard = false
     private var finished = false
 
-    public init(sampleRate: Int = AudioFormat.sampleRate) {
+    public init(sampleRate: Int = AudioFormat.sampleRate) {  // the iPhone passes AudioFormat.uploadSampleRate (D-47)
         self.sampleRate = sampleRate
         var config = EnergyVAD.Config()
         config.hangFrames = 75  // 1.5 s of 20 ms frames, as the Watch Talk turn (spec 4.6)
@@ -1122,9 +1122,16 @@ public enum OwnVoiceWindow {
         }.max()
     }
 
-    /// May a wake snippet the Watch sent be checked on the iPhone now? Not while her clip for this hour plays: the
-    /// Watch's mic can hear the Watch's or the iPhone's speaker say the line, whoever plays it.
-    public static func admitsWatchSnippet(now: TimeInterval, clips: [HourlyClipMeta]) -> Bool {
-        hourlyClipEnd(now: now, clips: clips) == nil
+    /// The iPhone's hourly notification plays her clip as its sound: only while the iPhone is the hourly's speaker
+    /// and "Her voice on the iPhone" is on. A clip that merely exists (spare clips are made 12 h ahead) plays nowhere.
+    public static func phonePlaysClip(speaker: HourlySpeaker, phoneVoice: Bool) -> Bool {
+        speaker == .phone && phoneVoice
+    }
+
+    /// May a wake snippet the Watch sent be checked on the iPhone now? Not while the iPhone plays her clip for this
+    /// hour: the Watch's mic can hear the iPhone's speaker. When the Watch plays her line itself its own engine is
+    /// deaf and sends nothing, so with `phonePlaysClip` false every snippet is checked.
+    public static func admitsWatchSnippet(now: TimeInterval, clips: [HourlyClipMeta], phonePlaysClip: Bool) -> Bool {
+        !phonePlaysClip || hourlyClipEnd(now: now, clips: clips) == nil
     }
 }

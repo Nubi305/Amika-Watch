@@ -1,0 +1,198 @@
+# Alive Amika (D-27) and the Live2D switch (D-28)
+
+She blinks, breathes, sways, looks around and moves her mouth with her voice, on the Watch and the iPhone (the
+Watch's voice player and the iPhone's PhoneVoice, which speaks Always Listening answers, feed the same VoiceMouth; on a
+device: not measured). What she
+does each instant is decided in AmikaCore (pure Swift, tested on Linux); the apps only draw it.
+
+| Piece | Where | Tested by |
+|---|---|---|
+| AliveDirector: blink, breath, sway, gaze, emotion crossfade, calm stills, frame rate | `AmikaCore/Sources/AmikaCore/AliveDirector.swift` | `AliveTests.swift` (injected clock and seed) |
+| LipSync: mouth shape from her voice | `AmikaCore/Sources/AmikaCore/LipSync.swift`, `ULipSync.swift` (uLipSync port), `LipSyncTimings.swift` | `AliveTests.swift`, `ULipSyncTests.swift` (synthesized vowels and tones) |
+| Art manifest (schema `amika-alive/1`, defined by the art tooling) | `AmikaCore/Sources/AmikaCore/AliveManifest.swift`, `art/MANIFEST.md` (art branch) | `AliveTests.swift` |
+| Players: drawn face, sprite compositor, voice mouth | `Shared/AliveAvatar.swift` | CI UI test `AliveBlinkUITests` (Watch and iPhone) |
+| Lab check (frame time, CPU) | `AmikaCore/.../AliveLab.swift`, `Shared/AliveLabRunner.swift` | `AliveTests.swift`; numbers come from your devices (docs/LAB.md check 11) |
+| Live2D switch | `AmikaPhone/Pet/Live2DStage.swift`, `AmikaCore/.../Live2DSwitch.swift`, `amika-watch-bridge/bridge/live2d.py` | `Live2DSwitchTests.swift`, `tests/test_live2d.py` |
+
+## What she does
+
+- **Blinks** every 2 to 6 s (more often short gaps), one in six a double blink. A blink takes 200 ms: 60 ms closing,
+  50 ms closed, 90 ms opening. Never while her state already holds the eyes closed (sleeping, happy arcs), and
+  not in the first half of an emotion change.
+- **Breathes**: scale 1.00 to 1.03 and back over 4 s (spec 19.1's "1.0 to 1.03 over 2 s, repeat", read as
+  autoreverse).
+- **Sways**: two slow sines, at most 1.2 degrees, around her chin.
+- **Gaze**: small saccades while idle; up while thinking; at you while listening.
+- **Emotion change**: a 0.25 s crossfade between the two looks: the players draw the old look
+  (`AliveFrame.outgoing`, with the same breath, sway and gaze) whole under the new one, which fades in over it (fading both would leave her partly see-through half way). On a device: not measured.
+- **Mouth**: from her voice (below); without an analysed voice while she talks, a gentle flap.
+- **Calm**: Reduce Motion, Always On (wrist down) and Low Power hold her still. Under Low Power the mouth still
+  follows her voice (it tells you she is speaking; on a device: not measured, since the player is paused unless it
+  is already speaking when the face redraws); under Reduce Motion it is a still open mouth. Sleeping is always still.
+- **Long unseen**: after more than 30 s without a frame (an app suspended for hours), blinks and glances are planned
+  from now instead of replaying every missed one (a 2-day gap: under 20 ms in a debug build here, was 290 ms).
+- **Frame rate**: 20 fps idle, 30 fps while she speaks, 15 fps in Low Power while she speaks, otherwise paused.
+
+## Lip-sync
+
+Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which
+analyses it (`MouthTrack`): downsampled to 12 kHz, a 30 ms window every 10 ms.
+
+- **How open**: the loudness envelope (RMS), shut below -45 dBFS, fully open at -14 dBFS, 12 ms attack, 50 ms
+  release.
+- **Which vowel**: uLipSync's method (hecomi, MIT; REUSE.md §1 item 4), ported to pure Swift in
+  `ULipSync.swift`: the 12 MFCCs of a 512-sample frame (42.7 ms) centred on the same instant, matched by L2 distance
+  against a per-voice profile of A, I, U, E, O and N (N shows the closed mouth); the shown vowel is the majority of
+  the last 5 hops. The FFT, mel bank and DCT are plain Swift (Linux has no Accelerate) and are checked against a
+  plain DFT port of uLipSync's steps.
+- **Profile**: `LipSyncProfile.default` is calibrated on synthesised vowels (VowelSynth: pitch 150 to 290 Hz,
+  formants ×0.95/1.0/1.05), standardized; a test recomputes it. It is **not** her voice and **not** the Kokoro
+  stand-in: installing Kokoro in the build container was refused, so the stand-in calibration is still to do. A
+  profile from her real voice is the user's decision (REUSE.md Decision 2). `LipSyncProfile.calibrate` makes one from
+  MFCC frames per phoneme; profiles are Codable JSON. The players load the private data asset
+  `amika_lipsync_profile` when it is bundled (Studio's `amika-studio lipsync` writes it), checked whole by
+  `LipSyncProfile.decode`, else the default.
+- **Phoneme timings** (preferred whenever the TTS reports them): `MouthTrack(timings:loudness:)` maps Kokoro/misaki
+  phonemes to the Preston Blair set (rest, MBP, FV, AI, E, O, U, WQ, L, etc). Loudness from the audio track picks how
+  wide vowels open; the mouth leads the sound by 30 ms and each change cross-fades over two 30 fps frames. The art
+  has no m/b/p or f/v mouth, so MBP draws the closed mouth and FV a barely open "i". Closed lips and f/v come only
+  from timings: the audio matcher hears vowels only. **Not wired**: no producer sends timings yet (the Bridge's
+  talk replies carry audio and text only).
+- **When**: the face reads the track at the player node's play position minus the audio output latency, so the
+  mouth moves when the sound leaves the speaker, not when it was decoded.
+
+Measured (synthetic audio, Linux container, `swift test`):
+
+- The mouth opens 3 ms before the sound starts and closes 38 ms after it ends: within the 50 ms target.
+- A vowel change shows within 80 ms.
+- Vowels are right 91% of the time (123 of 135: five vowels, voice pitch 140 to 300 Hz, formants ±10%; the profile
+  saw formants ±5% only). The fixed formant templates it replaced scored 93% on the same synthetic grid, which their
+  formants were written for; the point of the port is a profile per voice. Most misses are "u" read as "i" at the
+  edges of the pitch range.
+- Analysis costs 8.2 ms per 5 s of audio (0.2% of real time) in a release build, 4 to 6% in the debug test build, on
+  the container. The MFCC frame needs 21 ms more audio ahead than the old method; it is buffered before it plays.
+
+**Not measured**: on a real Watch or iPhone (Watch per-frame CPU of the MFCC is not measured); with her real voice
+or the Kokoro stand-in; the real `outputLatency` of the Watch speaker or AirPods. The 50 ms target is met on
+synthetic audio only.
+
+## The players
+
+- **Drawn face** (`AliveFace`): what every install has, and what CI tests. AmikaFace with the director's numbers:
+  eye openness, gaze, vowel mouths, breath, sway.
+- **Private art** (`AliveSpritePlayer`): the art tooling writes one set per target (`watch-40` ... `watch-49`,
+  `phone` at 1024 px) in the schema `amika-alive/1` it defined (art/MANIFEST.md): a base image plus small RGBA patches
+  for eyes, brows, mouth and blush. Bundled in the git-ignored private catalog as `amika_alive_<target>_<file stem>`
+  images and the data asset `amika_alive_<target>_manifest`. The Watch picks the set made for the screen width
+  nearest to its own; the iPhone uses `phone`. The player draws the base, then the patches the director's frame asks
+  for (a missing state falls back to the closest shape, then the layer default; a `null` file means the base already
+  shows it), scaled to the face's size, with breath and sway as transforms around the manifest's `pivot`. Pose art's
+  `sequences.sway` frames are validated but not drawn (the patches are cut against the neutral head), so sway is
+  always the rotation. The manifest's `emotions` table is decoded but the director's
+  own choice of eyes and mouth is what is drawn. Emotion changes cross-fade on the sprites as on the drawn face. No image or description of her art is in this repository (D-008/D-009).
+- **Complications and widgets**: still frames (WidgetKit cannot animate them): `AmikaStill`, the art's base with the
+  state's patches when a pack or catalog is there, else the drawn face. Live Activities keep the drawn face.
+
+Where the art comes from, first found wins: the pack downloaded from your PC (next section), the bundled catalog (a
+local Xcode build with the private assets), the drawn face.
+
+## Art from your PC
+
+The apps are built by CI, and a CI build can never contain the private art (D-009). So the Bridge serves the art the
+art tools made on your PC, and the apps download it at run time.
+
+- **On the PC**: `bridge/art_pack.py`. `ART_PACK_DIR` in `.env` is the folder; empty means `art/out/alive` in the
+  checkout, where `art/layers.py` and `art/pose.py` write (`<method>/<target>/`; a plain `<target>/` folder works
+  too). `GET /art/manifest` lists every target it can serve whole: its `manifest.json` (amika-alive/1, for that
+  target) and every file the manifest names, each with its SHA-256 and size, plus a pack `version` (a SHA-256 over
+  all of them). `GET /art/file/{target}/{name}` serves a file only if that manifest lists it. A symlink out of the
+  folder, a missing or empty file, a bad name or more than 256 files (manifest included, the apps' limit) leaves the
+  whole target out. No pack: 404 `no_art_pack` (not counted as an error on /debug). Both need the key. Both are LAN and
+  tailnet only whatever `BRIDGE_LAN_ONLY` says: each route checks the caller itself and answers 403 to a public
+  address (tested with the guard off). A file's hash is kept by path, modification time, size and inode, so a
+  request hashes only what changed, and the file work runs off the event loop. The Bridge's log has counts only;
+  `/art/file/` paths, however spelled (doubled slashes, upper case), are logged as `/art/file/{target}/{name}`. Started as `uvicorn main:app`, pass
+  `--no-access-log`: uvicorn's own access log prints paths (`python main.py` does not).
+- **iPhone** (`ArtPackSync`): after every successful health check (at launch and every 5 minutes), it reads the
+  index. When the version changed, it downloads the `phone` target and the target nearest the paired Watch's screen
+  (the Watch says which), only files whose hash changed. It checks each SHA-256 and switches to the new pack only
+  when it is whole (AmikaCore `ArtPackStore`). Then it sends the Watch its target with `transferFile`. A failed
+  download discards its staged files. No pack on the PC (404): the first time it keeps what it has (the art tools
+  may be rewriting the folder); when two health checks in a row say so, the art is removed from the iPhone and the
+  Watch (`ArtPackAbsence`), so art taken off the PC does not stay on the devices. A Bridge that does not answer
+  changes nothing.
+- **Watch** (`ArtPackReceiver`): it tells the iPhone its targets and kept version (`art_pack_hello`). It keeps each
+  file only when its hash matches and switches when its target is whole. Staged files of a transfer nobody finished
+  are discarded after an hour.
+- **On disk**: `Library/Application Support/ArtPack` in the App Group container, so the widgets and the complication
+  can draw her stills. When the group is not provisioned, the app's own Application Support is used and the widgets
+  keep the drawn face. The store makes every folder on the way itself (on a fresh install
+  nothing has made `Library/Application Support` yet; tested from an empty folder) and hands each one, then every
+  folder and file under it, staged files included, to the protect hook before any file is written. The pack's own
+  folder and everything in it are excluded from backup and protected until first unlock; a parent folder the store
+  had to make gets the file protection only, because other things are kept there (tested with a hook that records
+  each item; that iOS honours the flags: Apple's documented behaviour, not measured).
+- **Delete All**: Delete All My Amika Data removes the art on both devices (`PhoneModel.wipeThisPhone` calls
+  `ArtPackSync.deleteAll()`, the Watch's wipe calls `ArtPackReceiver.deleteAll()`; the art pack is a listed store in
+  `DeleteAll.Store`, and a test fails if either call goes). Settings > Amika > **Remove Downloaded Art** removes only
+  the art; it shows whenever anything of the pack is on disk, an unfinished download included. Either way a download
+  in flight stops and keeps nothing, and the iPhone owes the Watch an `art_pack_delete` until the Watch says it keeps
+  none (`ArtPackDeleteRelay`, kept across launches): sent at once when WatchConnectivity is activated, otherwise on
+  activation, and again whenever the Watch still reports a version; no art is sent to the Watch while it is owed.
+  Delete All keeps the Bridge address and key, so if the PC still has the pack it downloads again at the next
+  successful health check (within about 5 minutes), not at the Watch's hello right after. That is intended (lead decision):
+  the pack is her look, made on the PC, not data about you, and the PC keeps it.
+- **Tested** on Linux: the Bridge routes (`tests/test_art_pack.py`, placeholder PNGs made at test time) and the plain
+  logic (`ArtPackTests.swift`: index checks, which files to fetch, the hashes against the standard's vectors,
+  staging, whole-pack switching, delete, the Watch messages, a fresh install with no parent folders, the owed
+  delete, the two-in-a-row "no pack" rule). The app-side wiring of these (`ArtPackSync`, `ArtPackReceiver`) is
+  read and parsed here, not compiled: the macOS CI is its check.
+- **Not measured**: a download over Wi-Fi or Tailscale; WatchConnectivity file transfer time to a real Watch; the
+  widget and complication drawing the pack's stills on a device; memory for the 1024 px phone target in a widget.
+  CI has no pack, so CI shows the drawn face, as before.
+
+## CI judge: she blinks
+
+`AliveBlinkUITests` (Watch and iPhone) launches with `-AmikaUITest -AmikaPetState idle -AmikaAliveBlinkTest`. In
+that debug mode everything is still except her eyes, which close for 0.6 s of every 1.2 s. Ten screenshots are
+taken 0.37 s apart. The test passes when at least two differ (a blink was seen) and every changed pixel lies in the
+eye region (`AliveBlinkCheck.eyes`). The log line `ALIVE-BLINK` gives the counts.
+
+## Live2D switch (D-28), off by default
+
+iPhone **Settings > Amika > OpenAmika Live2D model**. When on, Home shows OpenAmika's own Live2D model instead of
+the drawn Amika:
+
+1. The iPhone opens a web view (WKWebView) on our own page (`Live2DScheme.pageHTML`).
+2. The page loads OpenAmika's runtime scripts and model files from `amika-live2d://bridge/live2d/...`. A Swift
+   handler fetches them from the Bridge with the API key, so the key never enters web content, and web content can
+   reach only `/live2d/...` (`Live2DScheme.bridgePath`, tested).
+3. The Bridge (`bridge/live2d.py`) proxies them from the user's own OpenAmika install on the same PC
+   (`/api/avatar/models`, `/avatar_models/...`, `/ui/vendor/...`). Helper models are not listed.
+4. Her mouth follows our lip-sync through `amikaMouth(open, form)` (ParamMouthOpenY, ParamMouthForm), written in
+   the model's `beforeModelUpdate` so OpenAmika's Idle motion does not overwrite it (as OpenAmika's own
+   ui/live2d-engine.js does). OpenAmika serves model files as `<file>?v=<hash>`; the handler drops that query for
+   `/live2d/files/` only (tested). Whether the mouth survives every motion: not measured.
+5. Until the page reports ready, or if OpenAmika is down or has no model, the drawn Amika shows. After a failure it
+   tries again after 60 s, when the switch is turned on again, and when Home appears.
+
+### Licenses, and how we comply
+
+- **Her Live2D model** (MekaHime_Amika): personal use only, no redistribution (OpenAmika's THIRD_PARTY_NOTICES.md).
+  We never bundle or commit it. The PC serves it only to the user's own iPhone, with the API key; every Bridge
+  response is `Cache-Control: no-store`; the web view uses a non-persistent data store, so the model is kept in
+  memory only and never written to the iPhone's disk.
+- **Live2D Cubism Core for Web** (`live2dcubismcore.min.js`): under the Live2D Proprietary Software License
+  Agreement; OpenAmika marks the file "Redistributable Code". We do not redistribute it: it is not in this
+  repository or in the app; the iPhone loads the copy the user's own OpenAmika install already has.
+- **pixi-live2d-display** and **PixiJS**: MIT, also loaded from the user's OpenAmika install, not bundled.
+- **Live2D's SDK release license** concerns publishing an app or content built with the Cubism SDK. This app is
+  sideloaded by one person for personal use (spec 1.1) and is not published.
+
+**Not checked**: Live2D's own license pages (live2d.com) could not be read from the build container (its network
+does not reach that host). The terms above are as OpenAmika's notices state them. Read
+https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html and
+https://www.live2d.com/en/sdk/license/ yourself before turning the switch on, and before ever publishing the app.
+
+**Not measured**: the Live2D view has not run on a device or simulator. Whether WebKit's custom scheme serves
+pixi-live2d-display's `fetch`/XHR loads as expected, its frame rate and its CPU cost are not measured.

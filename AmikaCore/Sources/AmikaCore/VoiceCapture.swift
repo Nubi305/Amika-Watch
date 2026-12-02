@@ -84,16 +84,16 @@ public struct PhoneSpeechEnd: Sendable, Equatable {
     public init() {}
 
     /// Returns true exactly once: when speech has ended in the audio received so far.
-    public mutating func add(index: Int, data: Data) -> Bool {
+    public mutating func add(index: Int, data: Data, sampleRate: Int = AudioFormat.uploadSampleRate) -> Bool {
         guard !announced, index >= nextIndex else { return false }
         waiting[index] = data
         while let chunk = waiting.removeValue(forKey: nextIndex) {
             nextIndex += 1
-            let bytesPerSlice = Int(Double(AudioFormat.sampleRate) * Self.slice) * 2
+            let bytesPerSlice = Int(Double(sampleRate) * Self.slice) * 2
             var offset = 0
             while offset < chunk.count {
                 let piece = chunk.subdata(in: offset..<min(chunk.count, offset + bytesPerSlice))
-                audioTime += Double(piece.count / 2) / Double(AudioFormat.sampleRate)
+                audioTime += Double(piece.count / 2) / Double(sampleRate)
                 offset += bytesPerSlice
                 if activity.feed(peak: VoiceActivity.peak(ofPCM16: piece), at: audioTime).speechEnded {
                     announced = true

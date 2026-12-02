@@ -1,0 +1,60 @@
+// NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). CI's xcodebuild is the check.
+//
+// Amika's art from your PC, the Watch side (docs/ALIVE.md "Art from your PC"). The Watch never talks to the Bridge:
+// it tells the iPhone which targets suit its screen (art_pack_hello), receives its target's files with
+// WatchConnectivity transferFile (art_pack_file metadata), keeps each one only after its SHA-256 matches, and switches
+// to the new art only when the whole target is there (AmikaCore ArtPackStore). Delete All on the iPhone sends
+// art_pack_delete. No file name or size is logged.
+import Foundation
+import WatchConnectivity
+import WidgetKit
+import AmikaCore
+
+enum ArtPackReceiver {
+    /// Tells the iPhone the targets for this screen and the pack version kept here. Queued (transferUserInfo), so it
+    /// reaches the iPhone app whenever it next runs.
+    @MainActor
+    static func hello() {
+        // A transfer the iPhone cancelled half way (a delete, a newer pack) leaves staged files nobody will finish.
+        ArtPackFiles.store?.discardStaging(olderThan: 3600)
+        guard WCSession.default.activationState == .activated else { return }
+        let wire = ArtPackWire.hello(targets: AliveArt.targets, version: ArtPackFiles.store?.installed()?.version)
+        WCSession.default.transferUserInfo(wire.dictionary())
+    }
+
+    /// A file from the iPhone. Runs on WatchConnectivity's queue: the file is gone once the delegate returns, so it is
+    /// checked and staged here (the store protects each folder and file as it makes them). Returns true when the
+    /// target became complete and was switched to.
+    nonisolated static func received(_ wire: ArtPackWire, file url: URL) -> Bool {
+        guard case .file(let version, let target, let file, let files) = wire, let store = ArtPackFiles.store else { return false }
+        do {
+            try store.stage(version: version, target: target, file: file, from: url)
+        } catch {
+            return false  // a wrong hash or a bad name: dropped; the iPhone sends again after the next hello
+        }
+        let wanted = [target: ArtPackIndex.Target(files: files)]
+        guard store.isComplete(version: version, targets: wanted) else { return false }
+        do {
+            try store.commit(version: version, targets: wanted)
+        } catch {
+            return false
+        }
+        return true
+    }
+
+    /// After a switch or a delete: the face, the complication and the iPhone learn about it.
+    @MainActor
+    static func changed() {
+        AliveArtLibrary.shared.reload()
+        WidgetCenter.shared.reloadAllTimelines()
+        hello()
+    }
+
+    /// The iPhone removed the art (art_pack_delete), or Delete All on this Watch (WatchViewModel.wipeThisWatch). The
+    /// hello that follows tells the iPhone the Watch keeps none, which is what stops it sending the delete again.
+    @MainActor
+    static func deleteAll() {
+        ArtPackFiles.deleteAll()
+        changed()
+    }
+}
