@@ -127,9 +127,9 @@ def test_judge_service(host):
     class StubJudge:
         name = "stub-judge"
 
-        def generate(self, prompt, max_new_tokens=512, temperature=0.0, seed=0):
+        def generate(self, prompt, max_new_tokens=512, temperature=0.0, seed=0, schema=None):
             time.sleep(0.01)
-            return json.dumps({"prompt": prompt, "max": max_new_tokens, "t": temperature, "seed": seed})
+            return json.dumps({"prompt": prompt, "max": max_new_tokens, "t": temperature, "seed": seed, "schema": schema})
 
     async def build():
         return JudgeServer(StubJudge())
@@ -140,8 +140,11 @@ def test_judge_service(host):
         assert httpx.get(f"{url}/health").json() == {"ok": True, "model": "stub-judge"}
         out = json.loads(httpx.post(f"{url}/generate", json={"prompt": "hi", "max_new_tokens": 99999, "temperature": 0.7,
                                                              "seed": 3}).json()["text"])
-        assert out == {"prompt": "hi", "max": 2048, "t": 0.7, "seed": 3}
+        assert out == {"prompt": "hi", "max": 2048, "t": 0.7, "seed": 3, "schema": None}
+        schema = {"type": "object", "properties": {"verdict": {"type": "string"}}}
+        assert json.loads(httpx.post(f"{url}/generate", json={"prompt": "x", "schema": schema}).json()["text"])["schema"] == schema
         assert httpx.post(f"{url}/generate", json={"nope": 1}).status_code == 400
-        assert server.calls == 1
+        assert httpx.post(f"{url}/generate", json={"prompt": "x", "schema": "not a schema"}).status_code == 400
+        assert server.calls == 2
     finally:
         host.stop(url)

@@ -14,12 +14,14 @@ import io
 import os
 import re
 import threading
+from typing import Optional
 import numpy as np
 
 EAR_REPO, EAR_REV = "Systran/faster-whisper-base.en", "3d3d5dee26484f91867d81cb899cfcf72b96be6c"
 MIND_REPO, MIND_REV = "Qwen/Qwen2.5-0.5B-Instruct", "7ae557604adf67be50417f59c2c2f167def9a775"
 VOICE_REPO, VOICE_REV = "hexgrad/Kokoro-82M", "f3ff3571791e39611d31c381e3a41a3af07b4987"
-JUDGE_REPO, JUDGE_REV = "Qwen/Qwen2.5-1.5B-Instruct", "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"  # evals only
+JUDGE_REPO, JUDGE_REV = "Qwen/Qwen2.5-1.5B-Instruct-GGUF", "91cad51170dc346986eccefdc2dd33a9da36ead9"  # evals only
+JUDGE_FILE = "qwen2.5-1.5b-instruct-q4_k_m.gguf"
 
 # Every file each model loads, by SHA-256. Only these files are downloaded, and each is checked before it is
 # loaded (a changed file stops the stand-in). The weights' hashes match Hugging Face's own LFS records at these
@@ -42,13 +44,7 @@ PINS: dict[str, dict[str, str]] = {
         "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
     },
     JUDGE_REPO: {
-        "config.json": "98d2ff8cc47488d08a2b0b3acf4eb99ef210779b42bd48605f6b8e36acdbf670",
-        "generation_config.json": "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6",
-        "merges.txt": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
-        "model.safetensors": "dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee",
-        "tokenizer.json": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
-        "tokenizer_config.json": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
-        "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+        JUDGE_FILE: "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
     },
     VOICE_REPO: {
         "config.json": "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f",
@@ -162,31 +158,28 @@ class Mind:
 
 
 class Judge:
-    """The evals' judge (testkit/evals): Qwen2.5-1.5B-Instruct, a bigger model than her brain, sampled with a seed so
-    several runs can be averaged. Plain prompt in, text out."""
+    """The evals' judge (testkit/evals): Qwen2.5-1.5B-Instruct as a 4-bit GGUF through llama.cpp (a transformers
+    float32 judge was too slow on CPU: one small eval run took over 40 minutes). Sampled with a seed so several runs
+    can be averaged; with `schema` its answer is constrained to that JSON schema."""
 
     def __init__(self) -> None:
-        import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+        from llama_cpp import Llama
 
         path = snapshot(JUDGE_REPO, JUDGE_REV)
-        self.torch = torch
-        self.tokenizer = AutoTokenizer.from_pretrained(path)
-        self.model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.float32, use_safetensors=True).eval()
+        self.model = Llama(os.path.join(path, JUDGE_FILE), n_ctx=8192, n_threads=int(os.environ.get("STANDIN_THREADS", "0")) or None,
+                           verbose=False)
         self.lock = threading.Lock()
-        self.name = JUDGE_REPO
+        self.name = f"{JUDGE_REPO} ({JUDGE_FILE})"
 
-    def generate(self, prompt: str, max_new_tokens: int = 512, temperature: float = 0.0, seed: int = 0) -> str:
+    def generate(self, prompt: str, max_new_tokens: int = 512, temperature: float = 0.0, seed: int = 0,
+                 schema: Optional[dict] = None) -> str:
         messages = [{"role": "system", "content": "You are a careful evaluator. When asked for JSON, answer with JSON only."},
                     {"role": "user", "content": prompt}]
-        text = self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-        inputs = self.tokenizer(text, return_tensors="pt")
-        sampling = {"do_sample": True, "temperature": temperature, "top_p": 0.95} if temperature > 0 else {"do_sample": False}
-        with self.lock, self.torch.inference_mode():
-            self.torch.manual_seed(seed)
-            out = self.model.generate(**inputs, max_new_tokens=max_new_tokens, pad_token_id=self.tokenizer.eos_token_id,
-                                      **sampling)
-        return self.tokenizer.decode(out[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)
+        extra = {"response_format": {"type": "json_object", "schema": schema}} if schema else {}
+        with self.lock:
+            out = self.model.create_chat_completion(messages=messages, max_tokens=max_new_tokens, temperature=temperature,
+                                                    top_p=0.95, seed=seed, **extra)
+        return str(out["choices"][0]["message"]["content"] or "")
 
 
 class Voice:
