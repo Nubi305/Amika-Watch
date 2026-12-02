@@ -39,6 +39,8 @@ final class PhoneLab {
 
     init() {
         load()
+        WakeComparison.shared.publish = { [weak self] rows in rows.forEach { self?.record($0) } }
+        LiteVoice.shared.publishLab = { [weak self] result in self?.record(result) }
         ticker = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.sampleBattery() }
         }
@@ -306,6 +308,18 @@ struct PhoneLabView: View {
                 } else {
                     Button(lab.mcpAsking ? "Asking..." : "Ask \"\(PhoneLab.mcpQuestion)\"") { Task { await lab.askPC() } }
                         .disabled(lab.mcpAsking)
+                }
+            }
+            Section("Wake word: false wakes") {
+                Text(LabCheck.wakeFalseAnalyzer.instruction).font(.footnote)
+                let comparison = WakeComparison.shared
+                Text("\(comparison.tally.snippets) snippets: SpeechAnalyzer \(comparison.tally.analyzerWakes), "
+                     + "SFSpeechRecognizer \(comparison.tally.sfSpeechWakes)")
+                    .accessibilityIdentifier("lab.wakeTally")
+                if comparison.running {
+                    Button("Stop comparing", role: .destructive) { comparison.stop() }
+                } else {
+                    Button("Start comparing") { comparison.start() }
                 }
             }
             Section("iPhone battery") {
