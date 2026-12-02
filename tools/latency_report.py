@@ -67,7 +67,9 @@ def report(result: dict, title: str) -> str:
              f"- Fake OpenAmika delays (assumed): {meta['assumedDelays']}",
              f"- iPhone relay: re-check every {policy.get('phoneTickSeconds') or 'chunk arrival only'}"
              f"{' s' if policy.get('phoneTickSeconds') else ''}, resends her voice on `chunk_missing`: "
-             f"{'yes' if policy['phoneRetransmitsReply'] else 'no'}", "",
+             f"{'yes' if policy['phoneRetransmitsReply'] else 'no'}, asks for an upload gap "
+             + (f"once it is {policy['gapRequestAfter']} s old" if policy.get("gapRequestAfter") else "after 2 s with no chunk (spec 22.3)"),
+             "",
              "Stop speaking -> first audio sample on the Watch, in ms:", "",
              "| utterance | runs | never played | p50 | p95 | max | " + " | ".join(name + " p50" for _, name in HOPS) + " |",
              "|---" * (6 + len(HOPS)) + "|"]

@@ -1,0 +1,251 @@
+# Latency lab — time to first voice (spec 16.4, 16.11, 18.8, 22.3; V15_DESIGN section 1)
+
+**Everything in this file is simulated, not measured on devices.** No Watch, iPhone or OpenAmika was timed. The
+Bridge is the real code running on this build container; OpenAmika is a fake with *assumed* delays; the
+Watch↔iPhone link and home Wi-Fi are *assumed* models. Each table states its assumptions. Replace them with
+device numbers (the Amika Lab piece) before trusting any absolute value. Relative comparisons (before and after a
+change, under the same assumptions) are what this lab is for.
+
+## What is measured
+
+"User stops speaking" → "first audio sample plays on the Watch", per hop:
+
+| Hop | How |
+|---|---|
+| Watch→iPhone tail | Virtual time. The Watch sends each 9,600-byte chunk as it fills (WatchViewModel), the rest as the final chunk at stop. A serial link: throughput, then latency ± jitter, seeded loss. The iPhone reassembles with AmikaCore `ChunkAssembler`. The Watch answers `chunk_missing` as WatchViewModel does. Every message goes through `WCMessage.dictionary()` and back. |
+| LAN up / down | Real sleeps around a **real HTTP call** (`BridgeClient` + `URLSessionTransport`, keep-alive): RTT/2 + body ÷ LAN throughput, each way. |
+| STT, brain, TTS | The fake OpenAmika's sleeps (`amika-watch-bridge/tests/fakes/slow_openamika.py`), reported by the lab route `/sim/last`. |
+| Bridge+HTTP | Measured: the HTTP call's wall time minus LAN and the fake's sleeps (FastAPI, pydantic, JSON, base64, uvicorn, curl on Linux). |
+| iPhone→Watch to 1st sample | Virtual time. The iPhone relays with AmikaCore `ReplyRelay`; the Watch plays with AmikaCore `PlaybackBuffer` (starts once 2 chunks are in, spec 22.3). Audio output latency on the Watch itself is **not modelled**. |
+
+Not in the number: the time from the user's tap to recording, Watch audio output latency, WatchConnectivity's real
+behaviour (ordering, reachability changes), real STT/brain/TTS variance. All **not measured**.
+
+## Assumptions (inputs, not findings)
+
+- **Fake OpenAmika** (defaults in `Delays`): STT 150 ms + 40 ms per second of speech; brain 700 ms to the first
+  sentence, then 450 ms per sentence; TTS 120 ms + real-time factor 0.15 per sentence; her reply is 3 sentences of
+  2 s of voice each (6 s). Plausible for SenseVoiceSmall + a local LLM + GPT-SoVITS on a desktop GPU; **not measured**.
+- **Link profiles** (`AmikaSimKit/Link.swift`): `lan` WatchConnectivity 60 ms ± 20 ms one way, 120 KB/s, no loss;
+  LAN 4 ms RTT, 2.5 MB/s. `lossy` the same with 2% of WatchConnectivity messages lost. `slow` 40 KB/s, 90 ± 30 ms.
+  `ci` / `ci-lossy` no jitter (5% loss for ci-lossy) for the CI gate. Message overhead 250 B. **All assumed.**
+- The whole Bridge runs on the same machine as the client; the machine is this Linux container.
+
+## Results
+
+50 runs per utterance length (20 for the slow link), seed 1. Full tables, with the assumptions repeated, are in the
+appendix; this is the summary (p50 / p95 / max, ms; "never" = turns whose voice never played).
+
+| Configuration | 1 s | 3 s | 10 s | 15 s | never |
+|---|---|---|---|---|---|
+| 1. Baseline: `/audio`, v1 relay, clean LAN | 3,625 / 3,646 / 3,652 | 3,754 / 3,781 / 3,792 | 4,215 / 4,235 / 4,246 | 4,554 / 4,582 / 4,587 | 0 |
+| 2. `/audio`, v1 relay, 2% loss | 3,626 / 6,014 / 6,038 | 3,765 / 7,945 / 8,958 | 6,605 / 8,899 / 14,207 | 6,995 / 9,236 / 9,244 | **6 of 200** |
+| 3. `/audio`, current relay, 2% loss | 3,625 / 5,905 / 8,806 | 3,753 / 6,112 / 8,736 | 4,227 / 5,168 / 9,428 | 4,555 / 5,764 / 6,952 | 0 |
+| 4. Lab sentence-first prototype, clean LAN | 1,775 / 1,796 / 1,805 | 1,903 / 1,931 / 1,936 | 2,365 / 2,386 / 2,391 | 2,701 / 2,729 / 2,732 | 0 |
+| 5. Lab sentence-first prototype, 2% loss | 1,778 / 4,256 / 6,963 | 1,915 / 2,797 / 2,841 | 2,377 / 7,547 / 7,588 | 2,700 / 3,860 / 8,366 | 0 |
+| 6. `/audio`, current relay, slow 40 KB/s link | 4,358 / 4,386 / 4,388 | 4,966 / 4,993 / 4,997 | 7,044 / 7,084 / 7,091 | 8,532 / 8,570 / 8,579 | 0 |
+
+On a lossless link the relay changes do nothing (the final chunk completes the utterance on arrival): the CI run
+of the current relay on the `ci` profile gives p50 3,615 / 3,749 / 4,215 / 4,551 ms, the same as row 1.
+
+### Breakdown of the baseline (row 1, p50, ms)
+
+| | 1 s | 15 s |
+|---|---|---|
+| Watch→iPhone tail | 152 | 150 |
+| LAN up (base64 JSON) | 28 | 392 |
+| STT | 191 | 751 |
+| brain (whole reply) | 1,602 | 1,602 |
+| TTS (whole reply) | 1,262 | 1,262 |
+| Bridge+HTTP (measured here) | 8 | 18 |
+| LAN down (whole voice, base64) | 156 | 156 |
+| iPhone→Watch to first sample | 224 | 226 |
+
+**The biggest contributor is waiting for her whole reply and all of its voice: 2.86 s of 3.6–4.6 s (63–79%).**
+
+## The iterations
+
+1. **Lost voice chunk = she never speaks (fixed, measured).** The v1 iPhone ignored the Watch's `chunk_missing`
+   for her voice (spec 22.3 TTS step 4), and `PlaybackBuffer` never starts past a gap. With 2% loss, 6 of 200
+   turns never played (row 2). Fix: AmikaCore `ReplyRelay` builds the `talk_reply` messages and keeps them for one
+   resend each; `PhoneModel` answers `chunk_missing` with it (it keeps the last 4 replies).
+2. **Upload gaps cost 2 s+ (fixed, measured).** `ChunkAssembler` asked for a gap only after 2 s with no chunk,
+   i.e. 2 s after the user stopped, and the 0.5 s timer added up to 0.5 s. Fix: opt-in
+   `ChunkAssembler(startedAt:gapRequestAfter:)`: a gap (an index missing below one that arrived) is asked for once
+   it has been open 0.3 s, **even while the Watch is still recording**, so it is usually back before the user stops.
+   One retry, then go on without it (spec's rule kept; the default stays the spec's 2 s). `PhoneModel` uses 0.3 s.
+   Iteration 1 alone (asking 0.3 s after the final chunk) gave 10 s p50 5,136 ms; asking during recording gives
+   4,227 ms. Rows 2 → 3: 10 s p50 −36%, p95 −42%; 15 s p50 −35%, p95 −38%; no turn lost.
+3. **Sentence-first (measured on a lab prototype, not shipped).** `tools/sim_bridge.py` adds a lab-only route
+   `/sim/audio-stream`: `/audio`, answered as server-sent events in V15_DESIGN section 1's shape (`sentence` with
+   its voice, then `done`), with TTS overlapped with the brain. The iPhone relays each sentence as it arrives.
+   Rows 1 → 4: −51% (1 s), −49% (3 s), −44% (10 s), −41% (15 s). This is the streaming piece's work
+   (`bridge/streaming.py`), not built here; see "For the streaming piece" below.
+4. **Upload overlapped with recording (projection, not measured).** After sentence-first, LAN up is the next
+   hop that grows with length (392 ms at 15 s; base64 of 720 KB). If the iPhone forwarded chunks to the Bridge as
+   they arrive, only the last chunk would be left at stop (≈ 7 ms): 15 s 2,701 → ≈ 2,316 ms (−14%), 10 s
+   2,365 → ≈ 2,110 ms (−11%), 1–3 s under 4%. Arithmetic on row 4, not a lab run. Needs a new upload contract (a
+   decision for the lead; D-18 chose one whole request).
+5. Below 10%, not done: the empty final chunk sent after the last full chunk at stop (≈ 80 ms); smaller first
+   reply chunks so the Watch's 2-chunk buffer fills sooner (≈ 100 ms); sending raw bytes instead of base64 (≈ 100 ms
+   at 15 s up, 40 ms down).
+
+## Against the target (spec 16.4: speaking within 2.5 s of stopping, on LAN)
+
+Under the assumptions above, simulated, not measured on devices:
+
+- **`/audio` as shipped: misses** at every length (p50 3.6–4.6 s). No relay change can fix this: 2.86 s is the
+  fake's brain + TTS for the whole reply.
+- **Sentence-first: meets it for 1–10 s utterances** (p50 1.78 / 1.90 / 2.37 s), **misses at 15 s** (2.70 s).
+  With the upload overlapped (projection), 15 s ≈ 2.32 s.
+- The fake's own first-sentence time (700 ms brain + 420 ms TTS) is 1.12 s of that. If the real brain is slower
+  to its first sentence, every number moves by the difference.
+- **Slow WatchConnectivity breaks it regardless** (row 6): at 40 KB/s the 48 KB/s of raw mic PCM builds a backlog
+  while recording (3.8 s at 15 s) and her voice plays with stalls (1,886 stalls in 80 turns). The real throughput
+  of `sendMessage` is **not measured**. If the device lab finds it under ~60 KB/s, the format needs to change
+  (16 kHz PCM = 32 KB/s, or a codec); that is a spec 18.8 change for the user.
+
+## Open issues found by the lab (not fixed here: not this piece's files)
+
+- **A lost final upload chunk costs 5 s.** The iPhone cannot know the end; it waits `startTimeout` (5 s). And
+  WatchViewModel resends any chunk as `is_final: false, total_chunks: -1`, so even a resent final chunk would not
+  mark the end. Fix belongs to the Watch side: resend with the original `is_final`/`total_chunks`. This is most of
+  row 3's max and p95 at 1–3 s.
+- **A resent voice chunk waits behind the whole reply.** The iPhone sends all of a reply's chunks at once; a resend
+  queues behind them (≈ 2.4 s at 120 KB/s for a 6 s reply). Pacing the relay (a few chunks ahead of playback) would
+  let resends through. Under 10% at p50; it is p95.
+- **The Watch never plays past a gap that stays missing** (`PlaybackBuffer` has no skip; spec 22.3 says "plays
+  with gap"). With the resend in place this needs two losses of the same chunk.
+
+## For the streaming piece
+
+V15_DESIGN section 1 defines `/talk/stream` for *text* turns. Spoken turns (the Watch's main path) go through
+`/audio`, which has no streaming form in the contract. The lab prototype suggests the same event stream for
+`/audio` (with a `transcript` event first) is where the 41–51% is. `/talk/stream` itself was not in
+`claude/epic-brown-wgr4lg` when this was measured: **not measured**. To measure it once it lands: point
+`AmikaSim --endpoint` at it (the lab's SSE reader is `AmikaSimKit/SSEProbe.swift`; the request body would need the
+text form).
+
+## How to run
+
+```bash
+amika-watch-bridge/.venv/bin/python tools/sim_bridge.py --port 8765 [--delays my_delays.json] &
+cd AmikaCore && swift build -c release --product AmikaSim && cd ..
+AmikaCore/.build/release/AmikaSim --profile lan --policy current --runs 50 --out lab.json \
+    [--endpoint /sim/audio-stream] [--lengths 1,3,10,15] [--seed 1] [--policy v1]
+python3 tools/latency_report.py lab.json [--check perf/budget.json]
+```
+
+One run takes about as long as the fake's delays (≈ 3–4 s), so 50 × 4 lengths ≈ 13 minutes.
+
+## The CI gate
+
+Job `latency` in `.github/workflows/ci.yml` (Ubuntu, `swift:6.2-noble` container): starts the lab Bridge, runs
+`ci` and `ci-lossy` (5 runs per length, no jitter, loss decided by seed 1), and checks `perf/budget.json`.
+**Tolerance: p50 may exceed the stored value by 10% + 150 ms**; any turn that never plays fails. The link part is
+virtual time and repeats exactly; only the real HTTP call and the fake's real sleeps vary (a few ms on this
+container), so the tolerance covers a slower runner. A change to the simulator or the fake's delays changes the
+numbers on purpose: update `perf/budget.json` in the same commit and say why.
+
+## Appendix: full tables
+
+Row 1 ran before the v1 timer was modelled ("chunk arrival only"), and row 4 before the quick gap request existed
+(its relay line says "after 2 s"); both are lossless, where neither setting changes anything. Every other row ran
+with the relay its table states.
+
+### 1-baseline-audio-v1-relay-clean-lan
+
+*simulated, not measured on devices.* Endpoint `/audio`, profile `lan`, seed 1.
+- Link model (assumed): Watch->iPhone 60 ms ± 20 ms one way, 120 KB/s, 0.0% loss; iPhone->Watch 60 ms ± 20 ms one way, 120 KB/s, 0.0% loss; LAN RTT 4 ms, 2.5 MB/s up, 2.5 MB/s down
+- Fake OpenAmika delays (assumed): STT 150 ms + 40 ms/s of speech; brain first sentence 700 ms, +450 ms/sentence; TTS 120 ms + RTF 0.15 per sentence; reply 3 sentences x 2.0 s of voice
+- iPhone relay: re-check every chunk arrival only, resends her voice on `chunk_missing`: no, asks for an upload gap after 2 s with no chunk (spec 22.3)
+
+Stop speaking -> first audio sample on the Watch, in ms:
+
+| utterance | runs | never played | p50 | p95 | max | Watch->iPhone tail p50 | LAN up p50 | STT p50 | brain p50 | TTS p50 | Bridge+HTTP p50 | LAN down p50 | iPhone->Watch to 1st sample p50 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 s | 50 | 0 | 3,625 | 3,646 | 3,652 | 152 | 28 | 191 | 1,602 | 1,262 | 8 | 156 | 224 |
+| 3 s | 50 | 0 | 3,754 | 3,781 | 3,792 | 151 | 80 | 271 | 1,602 | 1,262 | 10 | 156 | 224 |
+| 10 s | 50 | 0 | 4,215 | 4,235 | 4,246 | 147 | 262 | 551 | 1,602 | 1,262 | 15 | 156 | 218 |
+| 15 s | 50 | 0 | 4,554 | 4,582 | 4,587 | 150 | 392 | 751 | 1,602 | 1,262 | 18 | 156 | 226 |
+
+### 2-audio-v1-relay-2pct-loss
+
+*simulated, not measured on devices.* Endpoint `/audio`, profile `lossy`, seed 1.
+- Link model (assumed): Watch->iPhone 60 ms ± 20 ms one way, 120 KB/s, 2.0% loss; iPhone->Watch 60 ms ± 20 ms one way, 120 KB/s, 2.0% loss; LAN RTT 4 ms, 2.5 MB/s up, 2.5 MB/s down
+- Fake OpenAmika delays (assumed): STT 150 ms + 40 ms/s of speech; brain first sentence 700 ms, +450 ms/sentence; TTS 120 ms + RTF 0.15 per sentence; reply 3 sentences x 2.0 s of voice
+- iPhone relay: re-check every 0.5 s, resends her voice on `chunk_missing`: no, asks for an upload gap after 2 s with no chunk (spec 22.3)
+
+Stop speaking -> first audio sample on the Watch, in ms:
+
+| utterance | runs | never played | p50 | p95 | max | Watch->iPhone tail p50 | LAN up p50 | STT p50 | brain p50 | TTS p50 | Bridge+HTTP p50 | LAN down p50 | iPhone->Watch to 1st sample p50 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 s | 50 | 2 | 3,626 | 6,014 | 6,038 | 152 | 28 | 191 | 1,602 | 1,262 | 8 | 156 | 225 |
+| 3 s | 50 | 0 | 3,765 | 7,945 | 8,958 | 159 | 80 | 271 | 1,602 | 1,262 | 9 | 156 | 227 |
+| 10 s | 50 | 4 | 6,605 | 8,899 | 14,207 | 2,551 | 262 | 551 | 1,602 | 1,262 | 14 | 156 | 224 |
+| 15 s | 50 | 0 | 6,995 | 9,236 | 9,244 | 2,581 | 392 | 751 | 1,602 | 1,263 | 19 | 156 | 223 |
+
+### 3-audio-current-relay-2pct-loss
+
+*simulated, not measured on devices.* Endpoint `/audio`, profile `lossy`, seed 1.
+- Link model (assumed): Watch->iPhone 60 ms ± 20 ms one way, 120 KB/s, 2.0% loss; iPhone->Watch 60 ms ± 20 ms one way, 120 KB/s, 2.0% loss; LAN RTT 4 ms, 2.5 MB/s up, 2.5 MB/s down
+- Fake OpenAmika delays (assumed): STT 150 ms + 40 ms/s of speech; brain first sentence 700 ms, +450 ms/sentence; TTS 120 ms + RTF 0.15 per sentence; reply 3 sentences x 2.0 s of voice
+- iPhone relay: re-check every 0.5 s, resends her voice on `chunk_missing`: yes, asks for an upload gap once it is 0.3 s old
+
+Stop speaking -> first audio sample on the Watch, in ms:
+
+| utterance | runs | never played | p50 | p95 | max | Watch->iPhone tail p50 | LAN up p50 | STT p50 | brain p50 | TTS p50 | Bridge+HTTP p50 | LAN down p50 | iPhone->Watch to 1st sample p50 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 s | 50 | 0 | 3,625 | 5,905 | 8,806 | 153 | 28 | 191 | 1,602 | 1,262 | 6 | 156 | 223 |
+| 3 s | 50 | 0 | 3,753 | 6,112 | 8,736 | 154 | 80 | 271 | 1,602 | 1,263 | 8 | 156 | 221 |
+| 10 s | 50 | 0 | 4,227 | 5,168 | 9,428 | 152 | 262 | 551 | 1,602 | 1,263 | 14 | 156 | 225 |
+| 15 s | 50 | 0 | 4,555 | 5,764 | 6,952 | 152 | 392 | 751 | 1,602 | 1,262 | 19 | 156 | 224 |
+
+### 4-lab-sentence-first-prototype-clean-lan
+
+*simulated, not measured on devices.* Endpoint `/sim/audio-stream`, profile `lan`, seed 1.
+- Link model (assumed): Watch->iPhone 60 ms ± 20 ms one way, 120 KB/s, 0.0% loss; iPhone->Watch 60 ms ± 20 ms one way, 120 KB/s, 0.0% loss; LAN RTT 4 ms, 2.5 MB/s up, 2.5 MB/s down
+- Fake OpenAmika delays (assumed): STT 150 ms + 40 ms/s of speech; brain first sentence 700 ms, +450 ms/sentence; TTS 120 ms + RTF 0.15 per sentence; reply 3 sentences x 2.0 s of voice
+- iPhone relay: re-check every 0.5 s, resends her voice on `chunk_missing`: yes, asks for an upload gap after 2 s with no chunk (spec 22.3)
+
+Stop speaking -> first audio sample on the Watch, in ms:
+
+| utterance | runs | never played | p50 | p95 | max | Watch->iPhone tail p50 | LAN up p50 | STT p50 | brain p50 | TTS p50 | Bridge+HTTP p50 | LAN down p50 | iPhone->Watch to 1st sample p50 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 s | 50 | 0 | 1,775 | 1,796 | 1,805 | 152 | 28 | 191 | 700 | 420 | 6 | 53 | 224 |
+| 3 s | 50 | 0 | 1,903 | 1,931 | 1,936 | 151 | 80 | 271 | 700 | 420 | 7 | 53 | 223 |
+| 10 s | 50 | 0 | 2,365 | 2,386 | 2,391 | 147 | 262 | 551 | 700 | 420 | 11 | 53 | 217 |
+| 15 s | 50 | 0 | 2,701 | 2,729 | 2,732 | 150 | 392 | 751 | 700 | 420 | 12 | 53 | 225 |
+
+### 5-lab-sentence-first-prototype-2pct-loss
+
+*simulated, not measured on devices.* Endpoint `/sim/audio-stream`, profile `lossy`, seed 1.
+- Link model (assumed): Watch->iPhone 60 ms ± 20 ms one way, 120 KB/s, 2.0% loss; iPhone->Watch 60 ms ± 20 ms one way, 120 KB/s, 2.0% loss; LAN RTT 4 ms, 2.5 MB/s up, 2.5 MB/s down
+- Fake OpenAmika delays (assumed): STT 150 ms + 40 ms/s of speech; brain first sentence 700 ms, +450 ms/sentence; TTS 120 ms + RTF 0.15 per sentence; reply 3 sentences x 2.0 s of voice
+- iPhone relay: re-check every 0.5 s, resends her voice on `chunk_missing`: yes, asks for an upload gap once it is 0.3 s old
+
+Stop speaking -> first audio sample on the Watch, in ms:
+
+| utterance | runs | never played | p50 | p95 | max | Watch->iPhone tail p50 | LAN up p50 | STT p50 | brain p50 | TTS p50 | Bridge+HTTP p50 | LAN down p50 | iPhone->Watch to 1st sample p50 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 s | 50 | 0 | 1,778 | 4,256 | 6,963 | 153 | 28 | 191 | 700 | 420 | 6 | 53 | 222 |
+| 3 s | 50 | 0 | 1,915 | 2,797 | 2,841 | 153 | 80 | 271 | 700 | 420 | 6 | 53 | 227 |
+| 10 s | 50 | 0 | 2,377 | 7,547 | 7,588 | 154 | 262 | 550 | 700 | 420 | 9 | 53 | 223 |
+| 15 s | 50 | 0 | 2,700 | 3,860 | 8,366 | 148 | 392 | 751 | 700 | 420 | 11 | 53 | 228 |
+
+### 6-audio-current-relay-slow-40KBps-link
+
+*simulated, not measured on devices.* Endpoint `/audio`, profile `slow`, seed 1.
+- Link model (assumed): Watch->iPhone 90 ms ± 30 ms one way, 40 KB/s, 0.0% loss; iPhone->Watch 90 ms ± 30 ms one way, 40 KB/s, 0.0% loss; LAN RTT 4 ms, 2.5 MB/s up, 2.5 MB/s down
+- Fake OpenAmika delays (assumed): STT 150 ms + 40 ms/s of speech; brain first sentence 700 ms, +450 ms/sentence; TTS 120 ms + RTF 0.15 per sentence; reply 3 sentences x 2.0 s of voice
+- iPhone relay: re-check every 0.5 s, resends her voice on `chunk_missing`: yes, asks for an upload gap once it is 0.3 s old
+
+Stop speaking -> first audio sample on the Watch, in ms:
+
+| utterance | runs | never played | p50 | p95 | max | Watch->iPhone tail p50 | LAN up p50 | STT p50 | brain p50 | TTS p50 | Bridge+HTTP p50 | LAN down p50 | iPhone->Watch to 1st sample p50 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 s | 20 | 0 | 4,358 | 4,386 | 4,388 | 533 | 28 | 191 | 1,602 | 1,262 | 6 | 156 | 581 |
+| 3 s | 20 | 0 | 4,966 | 4,993 | 4,997 | 1,000 | 80 | 271 | 1,602 | 1,263 | 7 | 156 | 577 |
+| 10 s | 20 | 0 | 7,044 | 7,084 | 7,091 | 2,615 | 262 | 551 | 1,602 | 1,262 | 14 | 156 | 582 |
+| 15 s | 20 | 0 | 8,532 | 8,570 | 8,579 | 3,767 | 392 | 751 | 1,602 | 1,262 | 18 | 156 | 579 |
+

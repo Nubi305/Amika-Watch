@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, perf, 2026-12-02)
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, openamika, 2026-12-02)
 - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
 - D-010 A green macOS CI run counts as the user's Mac: main fast-forwards to green commits (decision, 2026-12-02)
@@ -40,4 +41,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
 - `findings/openamika.md`: 1 finding
   - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
+- `findings/perf.md`: 1 finding
+  - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
 - `ARCHIVE.md`: 3 superseded or retired entries
