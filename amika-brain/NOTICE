@@ -3,7 +3,7 @@ amika-brain: notices
 1. Her persona (amika_brain/persona/persona.md, format.md, scenes.json)
 
 These files are a shortened English adaptation of the persona texts of OpenAmika
-(https://github.com/MekaHime/OpenAmika, commit eaf2a641: brain/defaults/表层.txt, 例子.txt, 思考.txt and scenes.json).
+(https://github.com/zeekk0/OpenAmika, commit eaf2a641: brain/defaults/表层.txt, 例子.txt, 思考.txt and scenes.json).
 OpenAmika is under the MIT License below, and its LICENSE says of those texts: "The persona texts in brain/ are part
 of the Software above and you may adapt them to make your own companion, but the MIT License grants no rights to the
 Amika character, MekaHime's names or logos."
