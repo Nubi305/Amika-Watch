@@ -1,0 +1,106 @@
+# Privacy
+
+Amika Watch is a personal app. It has no server of its own and no company behind it. Your Watch talks to your iPhone,
+and your iPhone talks to the **Bridge** on your own PC. The Bridge talks to OpenAmika and Ollama on that PC, and to
+your own Gmail or Outlook if you connect them. This page says what is kept, where, for how long, and how to delete it.
+It describes the code on this branch. Where something is not built yet, it says so.
+
+## What is collected, and what is not
+
+- **Collected:** what you say (as audio, then as text), her replies, the mail you connect (sender, subject, a short
+  snippet, never the body or attachments), photos when you ask her to look, your settings, and, only if you turn
+  Health Context on, your latest heart rate, steps and workout.
+- **Not kept:** your voice audio, photos, mail bodies and attachments. They stay in memory for the moment they are
+  used and are never written to disk by Amika's code. Photos never go to your Photos library.
+- **Not collected:** location (the apps do not read it; your time zone is sent with each turn), contacts, calendars,
+  and anything for analytics. There are no ads, no tracking and no crash-reporting service in the code.
+
+## Where each kind of data lives
+
+| Data | Where it lives | How long | How to delete |
+|---|---|---|---|
+| Your voice when you talk | Memory on the Watch, iPhone and Bridge; then OpenAmika's speech to text on your PC | One turn. The Bridge zeroes its copy after speech to text. | Nothing is kept. | <!-- bridge/app.py (/audio); AmikaWatch/Services/AudioManager.swift -->
+| "Hey Amika" snippets (Always Listening, off by default) | Memory: Watch to iPhone, checked by on-device speech recognition | The check only | Nothing is kept; only counters and your consent flag. | <!-- AmikaPhone/Services/WakeVerifier.swift; docs/ALWAYS_LISTENING.md -->
+| What you say and her replies | Bridge: `bridge.db` (text, session id, time). iPhone Chat: memory only. | The newest 500 lines | Delete All | <!-- bridge/chat_history.py; AmikaPhone/Models/PhoneModel.swift -->
+| Her memory of you | OpenAmika's own files on your PC | Until deleted | Delete All in live mode asks OpenAmika to wipe it. OpenAmika first copies it to `memory_f/backups/<id>`: delete that folder by hand. | <!-- bridge/openamika_wipe.py; bridge/data_lifecycle.py -->
+| Lite Amika turns (PC asleep) | iPhone (at most 50 turns), then the Bridge's chat history | Until sent to the Bridge | iPhone: Settings > Lite Amika > Delete Lite Data. Bridge: Delete All. | <!-- AmikaPhone/Models/PhoneModel.swift; bridge/lite_history.py -->
+| Mail: sender, subject, snippet, how it was sorted | Bridge memory only; the iPhone's memory | Dropped once older than 24 hours | Delete All, or it ages out | <!-- bridge/messages.py; bridge/mail_sources.py -->
+| The latest digest and her last line, on the Watch | Watch app storage: at most 10 threads (sender, subject, a snippet of at most 120 characters) | Until the next one replaces it | No Watch Delete All yet (in progress). Removing the app removes it. | <!-- AmikaWatch/ViewModels/WatchViewModel.swift; AmikaCore/Sources/AmikaCore/WCMessage.swift -->
+| Complication and widgets: needs-reply count, up to two first names | Shared app storage and WidgetKit's timeline on the device | Until the next digest | No device Delete All yet (in progress) | <!-- Shared/PetStore.swift; AmikaCore/Sources/AmikaCore/ComplicationTimeline.swift -->
+| Hourly line (time, count, first names, subjects; at most 300 characters) and its sound | iPhone and Watch app storage; notifications booked for the next 12 hours | Until 15 minutes past its hour. A delivered notification stays in Notification Center until you clear it. | Deleted by itself; clear old notifications yourself | <!-- AmikaPhone/Services/HourlyClipRenderer.swift; AmikaWatch/Services/HourlyVoiceClips.swift; docs/HOURLY.md -->
+| Mute, snooze and done marks; muted sender addresses | `bridge.db` | Marks: 48 hours. Muted senders: until you unmute. | Delete All | <!-- bridge/messages.py -->
+| Gmail and Outlook sign-in tokens | `bridge.db`, encrypted with `BRIDGE_TOKEN_KEY` from `.env`. Never on the iPhone or Watch. | Until you disconnect | `python -m bridge.connect disconnect gmail` (Google's token is also revoked) or `outlook`; Delete All | <!-- bridge/tokens.py; bridge/connect.py -->
+| Photos for Look | Memory on the iPhone and the Bridge; the vision model you chose on your PC | Seconds. Wiped after the description. GPS and other metadata are removed first. | Nothing is kept. | <!-- bridge/vision.py; AmikaPhone/Services/PhoneServices.swift -->
+| What she saw (the description) | iPhone memory; sent with your next turns as her context | Until the app closes or the next Look | Nothing is kept on the Bridge. | <!-- AmikaPhone/Models/PhoneModel.swift (lastLook); bridge/openamika.py -->
+| Health: heart rate, steps, workout (Health Context, off by default; the apps do not read or send health yet) | Bridge memory, latest value only; added to her context | Used for 15 minutes; then dropped at the next purge, or at once when you turn Health Context off | Turn Health Context off, or Delete All. Your Health app data stays in Apple Health. | <!-- bridge/health_context.py; bridge/user_settings.py -->
+| Quick Ideas | `bridge.db`; unsent ones wait on the Watch or iPhone | 30 days on the Bridge | Delete All | <!-- bridge/ideas.py; AmikaWatch/Interaction/QuickIdea.swift -->
+| An answer you send to the iPhone (Send to Phone) | iPhone Chat (memory), the clipboard and a notification | Until replaced or cleared | Clear the notification; copy something else | <!-- AmikaPhone/Interaction/IdeaRelay.swift; AmikaPhone/Models/PhoneModel.swift -->
+| Feedback; approvals (a reply waiting for your Yes); Amika Lab results (timings and counts) | `bridge.db` | 30 days; 24 hours; 90 days | Delete All | <!-- bridge/feedback.py; bridge/approvals.py; bridge/diagnostics.py -->
+| Settings (quiet hours, switches) | iPhone and Watch app storage. The Bridge keeps a copy in `bridge.db` only if you set it through `/settings`; the iPhone does not send it yet. | Until you change them | Delete All resets the Bridge's copy. | <!-- bridge/user_settings.py; AmikaPhone/Models/PhoneModel.swift -->
+| Persona summary (short excerpts of her persona and the name OpenAmika uses for you) | `bridge.db`; iPhone app storage | Until a newer copy replaces it | Delete All; Delete Lite Data | <!-- bridge/persona_cache.py; AmikaPhone/Models/PhoneModel.swift -->
+| Bridge API key | PC: `.env`. iPhone: Keychain. Never on the Watch. | Until you change it | Put a new `BRIDGE_API_KEY` in `.env`; the old key stops working within seconds. | <!-- bridge/keys.py; AmikaPhone/Services/PhoneServices.swift -->
+| Backups | `~/AmikaBackups` (or `BACKUP_DIR`): copies of `.env` and `bridge.db` | The newest 8 are kept | Delete the folders by hand. Delete All does not reach them yet. | <!-- backup.sh; bridge/data_lifecycle.py -->
+
+Time limits are applied by the daily purge (at 03:00 and when the Bridge starts), so a row can outlive its limit by up
+to a day. If you back up your iPhone, its app data and the Keychain item can be in that backup (docs/SECURITY.md, RT-12 and
+RT-13). App data on an unlocked phone or Watch can be read by whoever holds it.
+
+## What is logged
+
+The Bridge writes JSON lines to `bridge.log` (Windows: `%APPDATA%\AmikaBridge\logs`; Mac: `~/Library/Logs/AmikaBridge`;
+otherwise `amika-watch-bridge/logs`). It rotates at 10 MB and keeps 3 files. Only listed fields are written: times,
+request paths and status codes, durations, a salted hash of the IP address (new salt each run), thread, digest and
+session ids, counts, timings, store and setting names, approval ids and decisions. <!-- bridge/logging_setup.py -->
+
+**Never logged:** what you say, her replies, transcripts, mail text, senders, subjects, photos, audio, health values,
+keys or tokens. A filter also removes any key or token that slips into a message, and the tests scan every log file
+for every key and every text of 8 or more characters they sent. The apps write no log file; the iPhone prints one
+line, without content, when a message to the Watch fails. <!-- bridge/logging_setup.py; amika-watch-bridge/tests/conftest.py -->
+
+## Who else sees anything
+
+- **Google and Microsoft**, only if you connect Gmail or Outlook. The Bridge reads recent mail metadata and sends a
+  reply only after you confirm it. You sign in on your PC with your own OAuth app. <!-- bridge/mail_sources.py; bridge/connect.py -->
+- **OpenAmika** runs on your PC, but which model its brain uses is set in OpenAmika, not here. If you give it a cloud
+  model (OpenRouter, for example), what you say goes there with her context: the time and time zone, your device, a
+  short digest summary, the last Look description and, if Health Context is on, your health values. Use Ollama models
+  in OpenAmika to keep it on your PC. <!-- bridge/openamika.py (build_context_line); docs/OPENAMIKA_API.md; docs/DECISIONS.md D-12 -->
+- **Ollama** runs on your PC or home network. Mail sorting and the Look route both refuse an Ollama cloud model or a
+  remote Ollama: the Bridge will not start with one. <!-- bridge/triage_llm.py local_model_problem; bridge/config.py -->
+- **Apple:** Lite Amika and the "Hey Amika" check run on the iPhone, on device. <!-- AmikaPhone/Services/LiteAmika.swift; AmikaPhone/Services/WakeVerifier.swift -->
+- **Tailscale**, only if you set it up for use away from home (D-34). The Bridge then puts your Tailscale address in
+  the pairing code. <!-- bridge/config.py; bridge/pairing.py -->
+- **Your home network:** on home Wi-Fi the iPhone may use plain HTTP, with a warning. Anyone on that network could
+  read it, the API key included. The iPhone refuses plain HTTP to any address outside your LAN. <!-- AmikaCore/Sources/AmikaCore/BridgeClient.swift -->
+- **Hugging Face**, only if you run the art tools, to download pinned model weights. Your reference image stays on
+  your machine. <!-- art/generate.py; art/README.md -->
+- **In progress, not on this branch:** Bark alerts (encrypted end to end when you set a key), weather from Open-Meteo
+  with a rounded location only (D-37), and your own Home Assistant, where every action waits for your Yes (D-38).
+
+## Delete All
+
+Today, Delete All runs on the Bridge. The iPhone and Watch button is in progress. Run it on the PC (use your port and
+key; the word `DELETE` is the confirmation):
+
+```bash
+curl -X DELETE http://127.0.0.1:8000/data -H "X-API-Key: <your key>" -H "Content-Type: application/json" -d '{"confirm":"DELETE"}'
+```
+
+It wipes every Bridge store (the tables and what is held in memory), compacts `bridge.db` and empties its write-ahead
+log. In live mode it then asks OpenAmika to wipe her memory. The answer gives counts only. If a backup had `bridge.db`
+open at that moment, some deleted text can stay in `bridge.db-wal` until the next purge: run it again. <!-- bridge/data_lifecycle.py; bridge/storage.py -->
+
+It does not reach: your backups folder (decided in D-29: Delete All will delete it too; that change is not merged
+yet), OpenAmika's own backup of her memory, `bridge.log` (no message text, but ids and times), your Gmail and Outlook
+mailboxes, or Apple Health. On the iPhone, Settings > Lite Amika > Delete Lite Data clears what Lite Amika keeps.
+
+There is no Export button yet. With the API key you can read your data from the Bridge: `GET /chat/history?limit=500`,
+`GET /ideas`, `GET /settings`, and on the PC `python -m bridge.feedback`.
+
+## Amika is an AI
+
+Amika is an AI companion, not a human, not a therapist and not a medical professional. What she says about your
+heart rate or health is not medical advice. Amika Watch is for personal use by adults, not for children.
+
+Amika does not yet watch for a crisis: a crisis card beside her reply is in progress (D-31). If you are in danger or
+thinking about hurting yourself, call your local emergency number or a crisis line now.
