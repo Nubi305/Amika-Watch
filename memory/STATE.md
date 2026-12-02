@@ -1,12 +1,12 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T16:49:58.422Z"
+updated: "2026-12-02T17:18:17.469Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 1,160 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 1,280 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
@@ -39,6 +39,14 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-008 Start streaming once perf is merged (docs/briefs/streaming.md, includes Smart Turn)
 - [ ] T-010 Act on docs/SPEC_STATUS.md when the completeness-audit workflow finishes: route gaps to owners; lead owns M7 docs (README, PRIVACY, CHANGELOG, KNOWN_ISSUES)
 - [ ] T-011 Avatar: user saw v3 (lip-sync + body movement), wants a real full-body animated character: studio (PC GPU motion library), alive-art (See-through), alive runtime (uLipSync, rig) are on it; private preview scripts live in the lead's private scratch folder only (D-009)
+
+## Tasks (the agent's own list)
+_Copied from the agent's task tool calls in session bb488ffb, 2026-12-02._
+- [in progress] #1 Studio core: CLI, preflight, resume state, pins/download, estimates
+- [to do] #2 Lip-sync profile job (MFCC port + cross-check fixture)
+- [to do] #3 Voice fallback: Genie conversion job + Bridge fallback_voice feature
+- [to do] #4 Motion library job + manifest + AmikaCore MotionManifest
+- [to do] #5 Docs, CI workflow, push, CI green, report to lead
 
 ## Files
 - (none)

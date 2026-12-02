@@ -79,7 +79,8 @@ class FallbackVoice:
         if self._loop is not loop:
             # a process from another loop is unusable
             self._lock, self._loop, self.proc, self._starting = asyncio.Lock(), loop, None, None
-        assert self._lock is not None
+        if self._lock is None:  # first use on this loop
+            self._lock = asyncio.Lock()
         return self._lock
 
     async def _start(self) -> asyncio.subprocess.Process:
