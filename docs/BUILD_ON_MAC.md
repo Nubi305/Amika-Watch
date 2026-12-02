@@ -44,3 +44,52 @@ here and you run it again. When all three pass, tell me and I fast-forward `main
 4. iPhone Camera tab > Look Now: a description comes back (mock text unless `VISION_PROVIDER` is set).
 
 Anything that differs, or doesn't happen, is worth a message: it is the first time this code meets a device.
+
+## 4. Amika on the Mac (the desk companion)
+
+This is the app that lives on your Mac itself: a small Amika on the desk, a full window and a menu bar icon
+(docs/MAC_APP.md). You need a Mac with macOS 26 and Xcode 26. You have never used Xcode? Follow each line.
+
+1. **Install Xcode** from the App Store (it is free; about 15 GB). Open it once and let it finish "Installing
+   components". Then in Terminal (Spotlight > "Terminal"): `xcode-select -p` should print a path ending in
+   `Xcode.app/Contents/Developer`.
+2. **Install XcodeGen** (it writes the Xcode project): `brew install xcodegen`. No Homebrew yet? Install it first
+   from <https://brew.sh> (one line to paste into Terminal).
+3. **Get the code and make the project:**
+   ```bash
+   git clone https://github.com/Nubi305/Amika-Watch && cd Amika-Watch
+   git checkout claude/v15-desktop        # until the lead merges it; then use the lead branch
+   xcodegen                               # writes AmikaWatch.xcodeproj
+   open AmikaWatch.xcodeproj
+   ```
+4. **Tell Xcode who you are (once):** Xcode > Settings > Accounts > "+" > Apple Account, sign in with your Apple ID
+   (free is enough for a Mac app that only runs on your own Mac). Then create the file `Config/Local.xcconfig` with
+   two lines (git ignores it): `AMIKA_BUNDLE_PREFIX = com.<yourname>` and `DEVELOPMENT_TEAM = <your team ID>` (the
+   10 characters shown in Settings > Accounts > your name > Team ID). Run `xcodegen` again after creating it.
+5. **Run it:** at the top of the Xcode window, click the scheme name (next to the Play button), choose **AmikaMac**,
+   make sure the destination says **My Mac**, and press Play (or Cmd+R). The first build takes a few minutes.
+   No Apple ID at hand? This also works, signed "to run locally":
+   `xcodebuild build -scheme AmikaMac -destination platform=macOS -derivedDataPath build/dd CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=`,
+   then `open build/dd/Build/Products/Debug/Amika.app`.
+6. **Start the Bridge on the same Mac** (docs/INSTALL.md; by hand: in the `amika-watch-bridge` folder,
+   `.venv/bin/python main.py`). In Amika's window press **Pair with the Bridge on this Mac**. Expected: "Paired.
+   The key is in this Mac's Keychain." You never see or type the key.
+7. **Keep it:** drag `Amika.app` from `build/dd/Build/Products/Debug` (or Xcode > Product > Show Build Folder in
+   Finder) into Applications, open it from there, and turn on Settings > "Open Amika when I log in" if you want.
+
+What to try, and what to tell me (none of this has been tried on a real Mac yet, only built and UI-tested on
+GitHub's Mac runners with a pretend Bridge):
+
+- Hold **Control+Space**, say something, let go. macOS asks for the microphone the first time. Expected: "Listening…",
+  "Thinking…", then her voice and her words, with her mouth moving. If macOS switches the keyboard language instead,
+  Control+Space is taken by "Select the previous input source" (System Settings > Keyboard > Keyboard Shortcuts >
+  Input Sources): turn that off, or choose another hotkey in Amika's Settings.
+- Speak while she is talking: she should stop and listen.
+- Drag her around, quit and reopen: she should be where you left her. Make another app full screen: she should not
+  be on top of it.
+- Close every Amika window (take her off the desk) and wait for the top of the hour: a notification with her line.
+- Unplug nothing, break nothing: but if the Bridge is stopped, Status should say "Bridge offline" with the line to
+  start it.
+
+To run its tests yourself: `xcodebuild test -scheme AmikaMac -destination platform=macOS` (the first run asks to
+let Xcode control your Mac; the tests click through the app with a pretend Bridge and touch none of your data).

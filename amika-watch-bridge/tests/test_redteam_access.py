@@ -24,7 +24,7 @@ NEXT_KEY = "next-key-" + "z" * 40
 
 def authed_routes(app) -> list[tuple[str, str]]:
     """Every (method, path) that is not one of the public routes, with path parameters filled in."""
-    public = {"/health", "/pair", "/pair.txt", "/pair/verify"}
+    public = {"/health", "/pair", "/pair.txt", "/pair/local", "/pair/verify"}
     out = []
     for route in app.routes:
         methods = getattr(route, "methods", None) or set()

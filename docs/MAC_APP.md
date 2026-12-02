@@ -1,0 +1,150 @@
+# Amika on the Mac
+
+Decision D-52: the user has a Mac laptop and no Windows PC, so the desktop companion is a native macOS app. It is the
+`AmikaMac` target in `project.yml` (SwiftUI and AppKit, macOS 26, App Sandbox on). It talks to the Bridge on the same
+Mac directly through AmikaCore's `BridgeClient`; there is no web page inside it.
+
+How to build and run it, for someone who has never used Xcode: [BUILD_ON_MAC.md](BUILD_ON_MAC.md), section 4.
+
+**State (2026-12-02): built and UI-tested on GitHub's macOS runners only, with a pretend Bridge. Nothing here has
+run on the user's Mac yet.** See "Not measured" at the end.
+
+## What it is
+
+| Face | What it does | Where |
+|---|---|---|
+| On the desk | A small borderless window that floats above other windows: her drawn face, her last words, a Talk button, a small menu (size, corner, take her off the desk). Drag her anywhere; she remembers the place and size. Double-click opens the full window. She does not appear over another app's full-screen space. Optional click-through. | `AmikaMac/MacDeskWindow.swift` |
+| Full window | Amika and the conversation (talk, type, chat history), Messages (NEEDS REPLY / WAITING), Approvals, Status (Bridge and OpenAmika, pairing), Settings. | `AmikaMac/MacMainView.swift`, `MacSettingsView.swift` |
+| Menu bar | Show Amika, On the desk, Talk, Quiet until tomorrow, Settings, Quit. | `AmikaMac/AmikaMacApp.swift` |
+
+The rules are not in the app. They are in `AmikaCore/Sources/AmikaCore/MacCompanion.swift` and tested on Linux
+(`MacCompanionTests.swift`): where the desk window goes, what a hotkey may be, who speaks the hour, when a
+notification appears and what it may say, pairing, the connection's status lines, what a press of Talk does, the
+audio conversion, what Delete All removes.
+
+## Talking
+
+- **Hotkey:** hold Control+Space (changeable in Settings), speak, let go. It is a Carbon `RegisterEventHotKey`: the
+  one global hotkey API that needs no Accessibility permission and works in the sandbox. A letter, digit or Space
+  needs Control, Option or Command; F1 to F20 may stand alone. If another app holds the hotkey, the next of
+  Control+Space, Control+Option+Space, Control+Shift+Space, F9 is used and Settings says which.
+- **Button:** press Talk once to start, once more to send (so it works with VoiceOver and Switch Control).
+- **Typing:** the text field in the full window.
+- The microphone is on only between press and release. The samples stay in memory, are sent to the Bridge on this
+  Mac (`POST /audio`, 24 kHz 16-bit mono like the Watch on the lead branch) and dropped. A slip shorter than 0.3 s or
+  silence is not sent. A held key is cut at 60 s.
+- Her answer plays from memory; her mouth follows the loudness of her voice (Reduce Motion keeps it still). Talking
+  over her stops her.
+- macOS asks for the microphone the first time, with this text: "Amika listens only while you hold the hotkey or
+  press Talk, and sends what you said to the Bridge on this Mac." If it is denied, the window says where to allow
+  it and that typing still works.
+
+## The hour: never both devices at once
+
+The Watch stays the device that speaks the hour.
+
+- The Mac may always **show** her hourly line: on the desk window, or as a notification when no Amika window is visible.
+- The Mac **says** it aloud only when both are true: the shared settings say the Watch will not speak (Voice off,
+  or Haptics only), and this Mac's own switch "Say the hour aloud on this Mac" is on (off by default).
+- The shared settings have one owner, the iPhone (spec 16.8). It sends every change to the Watch and to the Bridge.
+  The Mac reads the Bridge's copy and **cannot edit it**. So the Watch and the Mac decide from the same values, and
+  there is no combination in which both speak. `MacHourlyTests.neverBothDevicesSpeakTheSameHour` checks every
+  combination against the Watch's own `HourlyPolicy`.
+- When the Watch is silenced for a reason only it knows (Focus, Theater Mode, a workout, off the wrist), nobody
+  speaks that hour. That is the safe side of the rule.
+- Quiet hours, a snooze and "Quiet until tomorrow" silence the Mac entirely. "Quiet until tomorrow" lasts until the
+  end of quiet hours the next morning (07:00 unless set otherwise); chosen between midnight and 04:00 it means the
+  morning about to come.
+- The line is announced only in the first 5 minutes of an hour: a Mac that wakes at :20 does not announce 3 o'clock.
+
+To hear the hour on the Mac instead of the Watch: on the iPhone turn Voice off (or Haptics only on), then on the Mac
+turn on "Say the hour aloud on this Mac".
+
+## Notifications
+
+Only while no Amika window is visible, and once per thing:
+
+| What | Text | Through quiet hours? | Through "Quiet until tomorrow"? |
+|---|---|---|---|
+| An approval is waiting | "Amika needs your Yes" + the approval's title (cleaned, at most 180 characters) | yes | no; announced when it ends |
+| Messages need a reply | "2 messages need your reply". Never who wrote or what | no; announced in the morning | no |
+| Her hourly line | "Amika" + the line | no | no |
+
+Clicking one opens the full window on the right section. Nothing is ever approved or sent from a notification.
+
+## Replies and approvals
+
+A reply is sent only from the "Yes, send" button of the confirmation that names the recipient and shows the text.
+"Not yet" sends nothing. An approval is decided only by its own Approve or Deny button. Both are UI-tested.
+
+## Connecting
+
+- The Bridge is expected at `http://127.0.0.1:8000` (changeable in Status).
+- **Pair with the Bridge on this Mac:** the app asks `GET /pair/local` for a one-time pairing link, then trades it
+  at `POST /pair/verify` for the key, like the iPhone after scanning the QR code. Nobody types the key.
+  `/pair/local` answers only a program on the same computer and never a browser (any `Sec-Fetch-Site` header gets 403).
+- The key is stored in this Mac's Keychain with `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, not synchronised.
+  A build signed with a team uses the data protection keychain; a build signed "to run locally" has no entitlement
+  for that and falls back to the login keychain (still this Mac only).
+- If the Bridge is not running: "Bridge offline" and one line: "The Bridge is not running on this Mac. In Terminal,
+  go to the amika-watch-bridge folder and run: .venv/bin/python main.py" (docs/INSTALL.md has the installer that
+  starts it at login).
+- After the Mac wakes it reconnects quietly (tries at 0, 2, 5, 10, 20 s), then reads settings, approvals and the
+  digest again. Only when all tries fail does it say the Bridge is offline; then it checks every 30 s.
+
+## Privacy
+
+- App Sandbox with three entitlements: outgoing network, microphone, nothing else. No files are written.
+- The conversation, the digest and her last words are held in memory only. UserDefaults holds this Mac's furniture
+  (where she sits, the hotkey, the switches), the Bridge address, a random session id and the "quiet until" time.
+- **Delete All My Amika Data** (Settings, type DELETE): asks the Bridge to delete everything including backups, then
+  clears the Mac: memory, the session id, "quiet until", delivered notifications. The furniture and the pairing stay,
+  as on the iPhone. If the Bridge cannot be reached the Mac is cleared anyway and says so.
+  `DeleteAllTests` now also scans `AmikaMac/` for storing calls.
+- Her face is the code-drawn one (`Shared/AmikaFace.swift`). No likeness or private art is in the app or the
+  screenshots (D-009).
+
+## CI
+
+`.github/workflows/mac-app.yml`: builds `AmikaMac` and runs `AmikaMacUITests` on a macOS 26 runner. It runs on
+demand, on main, and on `claude/v15-desktop`; on the lead branch it only builds. The UI tests launch the app with
+`-AmikaUITest`: a pretend Bridge with made-up mail (`AmikaMac/MacStub.swift`), no Keychain, microphone, hotkey or
+notifications. They run Apple's accessibility audit on every section of the full window (light, and Home and
+Messages in dark) and on the desk window, and attach screenshots.
+
+## Decisions (for the lead to number)
+
+| What | Why | Rejected |
+|---|---|---|
+| The hourly rule above: the Mac shows, and speaks only when the shared settings silence the Watch and its own switch is on. | "Never both" holds by construction, with no new Bridge state and no clock race. | A Bridge "who speaks this hour" claim (new route, and a race at :00); the Mac speaking whenever its window is in front (both speak when the Watch is on the wrist). |
+| Shared settings are read-only on the Mac. | The iPhone is their source of truth and never reads them back from the Bridge (spec 16.8); the Watch gets them from the iPhone. An edit from the Mac would split the devices and break the hourly rule. | Editing them on the Mac through `BridgeSettingsSync`. |
+| New Bridge route `GET /pair/local`. | `/pair` and `/pair.txt` only show the QR drawing; the Mac app needs the link itself to pair without typing. | Reading the key from `.env` (the sandbox forbids it, and it would be typing by another name); scanning the QR from the screen. |
+| The main and desk windows are AppKit windows hosting SwiftUI; the only SwiftUI scene is the menu bar extra. | They must be opened from places with no SwiftUI environment: the hotkey, a notification click, a double-click on the desk. | SwiftUI `Window` scenes with `openWindow`. |
+| The Talk button is press-to-start, press-to-send; only the hotkey is hold-to-talk. | Hold gestures are hard with VoiceOver and Switch Control. | Hold-to-talk everywhere. |
+| Resampling to 24 kHz is done in AmikaCore (average when going down). | Tested on Linux; no `AVAudioConverter` state on the audio thread. | `AVAudioConverter`. |
+| From `Shared/` the target takes only `AmikaFace.swift`, `AmikaDesign.swift`, `AmikaComponents.swift`, unchanged. | The rest is WidgetKit, the App Group and the Live Activity. | Compiling all of `Shared/`. |
+
+## Not built yet
+
+- **The alive stage and private art pack** (`GET /art/manifest`, `/art/file`, AliveDirector, LipSync): those are on the
+  alive branches, not on the lead. The Mac shows the drawn face with a loudness-driven mouth. When alive merges, the
+  stage goes into `MacFaceView.swift`.
+- **Our Story, calendar, weather:** the lead's Bridge has no routes for them; the window says so.
+- **Jobs, ideas, scheduled tasks, Look:** not in this piece.
+- Streaming replies (the streaming piece): the Mac waits for the whole answer.
+
+## Not measured
+
+Nothing below has been tried; each needs the user's Mac.
+
+- The real microphone, the recording quality and the 24 kHz conversion by ear.
+- The global hotkey: that Control+Space registers, that hold and release arrive, and what happens when macOS's own
+  "Select the previous input source" uses the same keys (the build guide says what to do).
+- Notifications: the permission prompt, banners, clicking through to the right section.
+- Launch at login (`SMAppService`).
+- The Keychain on a team-signed build and on a "run locally" build.
+- The desk window by hand: dragging, resizing a borderless window by its edges (the menu's sizes are the sure way),
+  staying off full-screen apps, several displays, unplugging one.
+- Pairing against a real Bridge on macOS, and wake from sleep.
+- Her real voice from the Bridge with the mouth following it; the hour spoken on the Mac.
+- Battery and CPU use of the 30 fps face on the desk.

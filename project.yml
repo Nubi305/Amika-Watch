@@ -6,6 +6,7 @@ options:
   deploymentTarget:
     iOS: "26.5"
     watchOS: "26.5"
+    macOS: "26.0"
 configFiles:
   Debug: Config/Base.xcconfig
   Release: Config/Base.xcconfig
@@ -106,7 +107,44 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaWidgets.entitlements
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
+  # Amika on the Mac (D-52, docs/MAC_APP.md): the desk window, the full window and the menu bar extra. Its rules are
+  # in AmikaCore (MacCompanion.swift); from Shared it takes only what draws her and the design system.
+  AmikaMac:
+    type: application
+    platform: macOS
+    sources:
+      - AmikaMac
+      - Shared/AmikaFace.swift
+      - Shared/AmikaDesign.swift
+      - Shared/AmikaComponents.swift
+    dependencies:
+      - package: AmikaCore
+    settings:
+      base:
+        PRODUCT_NAME: Amika
+        PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.mac
+        INFOPLIST_FILE: AmikaMac/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaMac.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        COMBINE_HIDPI_IMAGES: YES
+  AmikaMacUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources: [AmikaMacUITests]
+    dependencies:
+      - target: AmikaMac
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.mac.uitests
+        TEST_TARGET_NAME: AmikaMac
 schemes:
+  AmikaMac:
+    build:
+      targets:
+        AmikaMac: all
+    test:
+      targets: [AmikaMacUITests]
   AmikaPhone:
     build:
       targets:

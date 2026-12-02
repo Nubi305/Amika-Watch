@@ -6,7 +6,7 @@ import Testing
 struct DeleteAllTests {
     static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
-    static let appFolders = ["AmikaPhone", "AmikaWatch", "Shared", "AmikaWidgets", "AmikaComplication"]
+    static let appFolders = ["AmikaPhone", "AmikaWatch", "Shared", "AmikaWidgets", "AmikaComplication", "AmikaMac"]
 
     static func appSources() -> [(path: String, text: String)] {
         var out: [(String, String)] = []
