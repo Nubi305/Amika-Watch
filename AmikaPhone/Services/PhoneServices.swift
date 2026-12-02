@@ -13,6 +13,8 @@ final class PhoneConnectivityManager: NSObject {
 
     var onMessage: (@MainActor (WCMessage) -> Void)?
     var onWatchReachability: (@MainActor (Bool) -> Void)?
+    /// Amika Lab messages (lab_*), handed over before WCMessage decoding (docs/LAB.md).
+    var onLab: (@MainActor (LabWire) -> Void)?
     private(set) var watchReachable = false
 
     func activate() {
@@ -47,6 +49,13 @@ final class PhoneConnectivityManager: NSObject {
         if WCSession.default.isReachable { send(message) } else { WCSession.default.transferUserInfo(message.dictionary()) }
     }
 
+    /// A Lab message to the Watch (pong, Talk marks): sendMessage, dropped when the Watch is away.
+    func sendLab(_ wire: LabWire) {
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable else { return }
+        session.sendMessage(wire.dictionary(), replyHandler: nil) { _ in }
+    }
+
     fileprivate func received(_ message: WCMessage) { onMessage?(message) }
 
     fileprivate func reachability(_ reachable: Bool) {
@@ -58,6 +67,8 @@ final class PhoneConnectivityManager: NSObject {
 extension PhoneConnectivityManager: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         let reachable = session.isReachable
+        labTrace("activated state=\(activationState.rawValue) paired=\(session.isPaired) watch_app=\(session.isWatchAppInstalled) "
+                 + "reachable=\(reachable) error=\((error as NSError?)?.code.description ?? "none")")
         Task { @MainActor in self.reachability(reachable) }
     }
 
@@ -72,11 +83,35 @@ extension PhoneConnectivityManager: WCSessionDelegate {
         Task { @MainActor in self.reachability(reachable) }
     }
 
-    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) { deliver(message) }
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        labTrace("message type=\(message["type"] as? String ?? "?")")
+        deliver(message)
+    }
+
+    /// A message that wants a reply. A Lab ping is answered right here with its pong (the iPhone's clock, taken as
+    /// late as possible); anything else is delivered as usual and acknowledged with an empty reply.
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
+                             replyHandler: @escaping ([String: Any]) -> Void) {
+        labTrace("message with reply type=\(message["type"] as? String ?? "?")")
+        if case .ping(let id, let seq, let sentAt)? = LabWire(dictionary: message) {
+            replyHandler(LabWire.pong(id: id, seq: seq, sentAt: sentAt, phoneAt: Date().timeIntervalSince1970).dictionary())
+            return
+        }
+        deliver(message)
+        replyHandler([:])
+    }
 
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { deliver(userInfo) }
 
     nonisolated private func deliver(_ dictionary: [String: Any]) {
+        if let lab = LabWire(dictionary: dictionary) {
+            Task { @MainActor in self.onLab?(lab) }
+            return
+        }
+        if let report = WatchStateReport(dictionary: dictionary) {  // hourly: charging = off the wrist (docs/HOURLY.md)
+            Task { @MainActor in HourlyClipRenderer.shared.watchReported(report) }
+            return
+        }
         guard let message = WCMessage(dictionary: dictionary) else { return }
         Task { @MainActor in self.received(message) }
     }
@@ -183,4 +218,12 @@ final class CameraManager: NSObject, AVCapturePhotoCaptureDelegate, @unchecked S
         guard let out = resized.jpegData(compressionQuality: 0.7) else { throw CameraError.captureFailed }
         return out
     }
+}
+
+/// CI's paired-simulator check (-AmikaLabWCSelfTest): one line per WatchConnectivity event, states and counts only.
+private let labWCTrace = ProcessInfo.processInfo.arguments.contains("-AmikaLabWCSelfTest")
+
+private func labTrace(_ text: String) {
+    guard labWCTrace else { return }
+    FileHandle.standardOutput.write(Data("AMIKA-LAB-TRACE phone \(text)\n".utf8))
 }
