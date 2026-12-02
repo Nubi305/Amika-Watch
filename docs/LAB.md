@@ -204,3 +204,14 @@ report had.
 - Network sizes (digest < 50 KB, audio < 100 KB per turn, photo < 300 KB per Look): not measured.
 - Hourly notification delivery within 1 minute of :00 (spec 23.2): checked by hand, not timed by the Lab.
 - "Talk 10 min < 10% battery" (spec 23.2): use a Custom battery run while talking; it is not judged.
+
+## Builder tooling: not done (lead decision, permission-gated)
+
+These were asked for, then dropped by the lead because the session's permission checks refused them. They are optional conveniences for whoever builds the app, not part of the Lab:
+
+- Vendoring three agent skills into `.claude/skills/` (AvdLee Swift-Concurrency-Agent-Skill, twostraws SwiftUI-Agent-Skill, the `axiom-watchos` folder of CharlesWiltgen/Axiom): not done.
+- `apple-doc-mcp-server@1.9.6` in `.mcp.json`: not done.
+- SwiftLint (`accessibility_label_for_image`, `accessibility_trait_for_button`) on Linux: not done. Static checks belong to the ci-guards work (Python, no third-party binaries).
+- The test kit that depended on them (hosted AmikaPhoneTests and AmikaWatchTests bundles, swift-snapshot-testing, AccessibilitySnapshot, ViewInspector): not done.
+
+Done from the same batch: XcodeGen 2.48.0 comes from its GitHub release with a checked SHA-256 (`.github/scripts/install_xcodegen.sh`, tested in `amika-watch-bridge/tests/test_ci_tooling.py`), and `.swift-format` sets 4 spaces and 130 columns. The existing code has not been reformatted to it.
