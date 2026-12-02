@@ -45,3 +45,5 @@ Config/Local.xcconfig
 # Amika Studio venvs (amika-watch-bridge/studio; its outputs go to ~/AmikaStudio, outside the repo)
 amika-watch-bridge/studio/.venv-voice/
 amika-watch-bridge/studio/.venv-motion/
+# Lite Amika voice/VAD models the Bridge fetched (bridge/model_files.py): ~96 MB, re-fetched on demand
+amika-watch-bridge/models/
