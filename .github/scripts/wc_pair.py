@@ -13,6 +13,15 @@ def simctl(*args):
     return subprocess.check_output(["xcrun", "simctl", *args], text=True)
 
 
+def activate(pair_id, pair=None):
+    """pair_activate, unless the pair is already active (simctl then fails with code 37, "already active")."""
+    if pair and "(active" in pair.get("state", ""):
+        return
+    result = subprocess.run(["xcrun", "simctl", "pair_activate", pair_id], text=True, capture_output=True)
+    if result.returncode != 0 and "already active" not in (result.stderr + result.stdout):
+        sys.exit(f"pair_activate {pair_id} failed: {result.stderr.strip()}")
+
+
 def version(runtime, platform):
     m = re.search(rf"{platform}-(\d+)-(\d+)", runtime)
     return (int(m.group(1)), int(m.group(2))) if m else (-1, -1)
@@ -27,7 +36,7 @@ pairs = json.loads(simctl("list", "pairs", "-j"))["pairs"]
 for pair_id, pair in pairs.items():
     phone, watch = pair["phone"]["udid"], pair["watch"]["udid"]
     if by_udid.get(phone, (None,))[0] == newest_ios and by_udid.get(watch, (None,))[0] == newest_watch:
-        simctl("pair_activate", pair_id)
+        activate(pair_id, pair)
         print(phone, watch)
         print(f"existing pair {pair_id}: {pair['phone']['name']} + {pair['watch']['name']}", file=sys.stderr)
         sys.exit(0)
@@ -36,6 +45,6 @@ iphone = next(d for d in devices[newest_ios] if "iPhone" in d["name"])
 template = devices[newest_watch][0]
 watch = simctl("create", "Amika Lab Watch", template["deviceTypeIdentifier"], newest_watch).strip()
 pair_id = simctl("pair", watch, iphone["udid"]).strip()
-simctl("pair_activate", pair_id)
+activate(pair_id)
 print(iphone["udid"], watch)
 print(f"new pair {pair_id}: {iphone['name']} + {template['name']} on {newest_watch}", file=sys.stderr)

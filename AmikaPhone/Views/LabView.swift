@@ -243,40 +243,41 @@ struct PhoneLabView: View {
     @State private var hours = 4.0
     @State private var manualPercent = 80
 
+    /// "Title", then "Watch · not measured", then the numbers if measured: one string, one line each.
+    static func rowText(_ result: LabResult) -> String {
+        var lines = [result.check.title, "\(result.device == .phone ? "iPhone" : "Watch") · \(result.status.label)"]
+        if result.status != .notMeasured { lines.append(result.label.map { "\($0): \(result.summary)" } ?? result.summary) }
+        return lines.joined(separator: "\n")
+    }
+
     var body: some View {
         let report = lab.report
         List {
             Section("Report") {
-                Text(report.headline).accessibilityIdentifier("labHeadline").wrapping()
+                Text(report.headline).accessibilityIdentifier("labHeadline")
                 Text("Counts and timings only. Every check says not measured until a run produces a number.")
-                    .font(.footnote).wrapping()
-                Button("Send report to Bridge") { Task { await lab.sendReport() } }
-                ShareLink("Export as markdown", item: report.markdown())
-                if !lab.status.isEmpty { Text(lab.status).font(.footnote).wrapping() }
+                    .font(.footnote)
+                Button { Task { await lab.sendReport() } } label: { Text("Send report to Bridge").font(.body) }
+                ShareLink(item: report.markdown()) { Text("Export as markdown").font(.body) }
+                if !lab.status.isEmpty { Text(lab.status).font(.footnote) }
                 if !lab.storedRuns.isEmpty { Text("The Bridge holds \(lab.storedRuns.count) reports").font(.footnote) }
             }
             Section("Checks") {
                 ForEach(report.results) { result in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(result.check.title).font(.subheadline.weight(.semibold)).wrapping()
-                        Text("\(result.device == .phone ? "iPhone" : "Watch") · \(result.status.label)").font(.footnote)
-                        if result.status != .notMeasured {
-                            Text(result.label.map { "\($0): \(result.summary)" } ?? result.summary).font(.footnote).wrapping()
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("lab.\(result.check.rawValue)")
+                    // One Text per row: a single element, so VoiceOver reads it whole and UI tests find it at once.
+                    Text(Self.rowText(result)).font(.body)
+                        .accessibilityIdentifier("lab.\(result.check.rawValue)")
                 }
             }
             Section("Digest fetch") {
-                Text(LabCheck.digestFetch.instruction).font(.footnote).wrapping()
+                Text(LabCheck.digestFetch.instruction).font(.footnote)
                 Button(lab.digestRunning ? "Fetching..." : "Run digest fetch (5 times)") { Task { await lab.runDigest() } }
                     .disabled(lab.digestRunning)
             }
             Section("Ask her about your PC") {
-                Text(LabCheck.mcpRead.instruction).font(.footnote).wrapping()
+                Text(LabCheck.mcpRead.instruction).font(.footnote)
                 if let answer = lab.mcpAnswer {
-                    Text(answer).wrapping()
+                    Text(answer)
                     Button("Real") { lab.markPCAnswer(real: true) }
                     Button("Invented") { lab.markPCAnswer(real: false) }
                 } else {
@@ -285,9 +286,9 @@ struct PhoneLabView: View {
                 }
             }
             Section("iPhone battery") {
-                Text(LabCheck.batteryPhone.instruction).font(.footnote).wrapping()
+                Text(LabCheck.batteryPhone.instruction).font(.footnote)
                 if let run = lab.battery {
-                    Text("\(run.label): \(run.samples.count) samples").wrapping()
+                    Text("\(run.label): \(run.samples.count) samples")
                     Stepper("From Settings > Battery: \(manualPercent)%", value: $manualPercent, in: 1...100)
                     Button("Add reading") { lab.addManualSample(percent: manualPercent) }
                     Button("Stop run", role: .destructive) { lab.stopBattery() }
@@ -301,16 +302,14 @@ struct PhoneLabView: View {
                 }
             }
             Section("Watch checks") {
-                Text("Run them on the Watch: Settings > Debug > Lab. Their results arrive here.").font(.footnote).wrapping()
+                Text("Run them on the Watch: Settings > Debug > Lab. Their results arrive here.").font(.footnote)
                 Text(lab.talkArmed ? "Talk timing is on (the Watch turned it on)" : "Talk timing is off").font(.footnote)
             }
         }
         .headerProminence(.increased)
         .navigationTitle("Lab")
+        // Nothing sits under the tab bar's glass: the audit judged rows behind it as low contrast.
+        .toolbar(.hidden, for: .tabBar)
     }
 }
 
-private extension View {
-    /// Grows to as many lines as it needs instead of clipping (the audit's "Text clipped").
-    func wrapping() -> some View { fixedSize(horizontal: false, vertical: true) }
-}

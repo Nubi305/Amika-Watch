@@ -37,7 +37,8 @@ final class PhoneLabUITests: XCTestCase {
         screenshot(app, "lab-top")
         var page = 0
         for check in Self.checks {
-            let row = app.descendants(matching: .any)["lab.\(check)"].firstMatch
+            // Each row is one Text (PhoneLabView.rowText); a typed query, not descendants(.any), which timed out on CI.
+            let row = app.staticTexts["lab.\(check)"].firstMatch
             var swipes = 0
             while !row.exists && swipes < 12 {
                 app.swipeUp()
@@ -55,7 +56,7 @@ final class PhoneLabUITests: XCTestCase {
         let app = openLab()
         try app.performAccessibilityAudit { issue in
             let element = issue.element
-            print("AUDIT [Lab] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' | \(issue.detailedDescription)")
+            print("AUDIT [Lab] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' type=\(element?.elementType.rawValue ?? 0) frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)")
             return false
         }
     }
