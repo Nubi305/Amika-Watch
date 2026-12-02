@@ -273,7 +273,7 @@ final class PhoneListening {
     func grantConsent() async -> Bool {
         let mic = await AVAudioApplication.requestRecordPermission()
         let speech = await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
-            SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0 == .authorized) }
+            SFSpeechRecognizer.requestAuthorization { @Sendable status in c.resume(returning: status == .authorized) }
         }
         guard mic, speech else {
             permissionNote = !mic ? "Microphone not allowed - enable it in iPhone Settings"
@@ -330,7 +330,7 @@ final class PhoneListening {
         capture.onSnippet = { data in Task { @MainActor in PhoneListening.shared.snippetReady(data) } }
         capture.onRequest = { data in Task { @MainActor in await PhoneListening.shared.requestRecorded(data) } }
         observers.append(NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
-                                                                queue: nil) { note in
+                                                                queue: nil) { @Sendable note in
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             guard raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began else { return }
             Task { @MainActor in PhoneListening.shared.run(.interruptionBegan) }
@@ -425,7 +425,7 @@ final class PhoneListening {
             content.title = "Amika stopped listening"
             content.body = reason == .lowBattery || reason == .lowPowerMode ? reason.text : "Open Amika and tap Start listening"
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "amika-listening-paused", content: content,
-                                                                         trigger: nil)) { _ in }
+                                                                         trigger: nil)) { @Sendable _ in }
         }
     }
 

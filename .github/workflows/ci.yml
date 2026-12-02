@@ -72,6 +72,7 @@ jobs:
       - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main --cov-fail-under=80
       - run: python -m pytest .github/scripts -q -p no:cacheprovider  # CI tools' own tests (ci_summary)
       - run: python3 .github/scripts/lint_plists.py
+      - run: python3 .github/scripts/lint_isolation.py  # framework callbacks from @MainActor code are @Sendable (docs/ISOLATION.md)
       - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
         run: |
           cd amika-watch-bridge && bandit -q -r bridge main.py -b bandit-baseline.json
@@ -480,6 +481,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: "Isolation harness (docs/ISOLATION.md): the old callback shape traps, the fixed one runs"
+        run: cd testkit/IsolationHarness && swift test
       - name: Bridge venv
         run: |
           apt-get update -qq && apt-get install -y -qq python3-venv curl > /dev/null
