@@ -24,6 +24,12 @@ public enum WCMessage: Sendable, Equatable {
     case talkInterrupted(id: String, timestamp: TimeInterval)
     case healthUpdate(HealthUpdate)
     case bridgeStatus(BridgeStatus)
+    // v1.5 approvals and helper jobs (Approvals.swift)
+    case approvalsRequest(id: String, timestamp: TimeInterval)
+    case approvalsPush(ApprovalsPush)
+    case approvalDecision(ApprovalDecisionAsk)
+    case jobStop(JobStopAsk)
+    case actionResult(ActionResultPush)
     case unknown(type: String)
 
     public var type: String {
@@ -43,6 +49,11 @@ public enum WCMessage: Sendable, Equatable {
         case .talkInterrupted: "talk_interrupted"
         case .healthUpdate: "health_update"
         case .bridgeStatus: "bridge_status"
+        case .approvalsRequest: "approvals_request"
+        case .approvalsPush: "approvals_push"
+        case .approvalDecision: "approval_decision"
+        case .jobStop: "job_stop"
+        case .actionResult: "action_result"
         case .unknown(let type): type
         }
     }
@@ -338,6 +349,8 @@ extension WCMessage {
         case .bridgeStatus(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "bridge_connected": m.bridgeConnected,
                   "openamika_connected": m.openAmikaConnected]
+        case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
+            d += approvalsDictionary() ?? [:]
         case .unknown:
             break
         }
@@ -406,6 +419,11 @@ extension WCMessage {
             self = .bridgeStatus(BridgeStatus(id: id, timestamp: ts, bridgeConnected: r.bool("bridge_connected") ?? false,
                                               openAmikaConnected: r.bool("openamika_connected") ?? false))
         default:
+            if let decoded = WCMessage.approvalsMessage(type: type, d) {
+                guard let message = decoded else { return nil }
+                self = message
+                return
+            }
             self = .unknown(type: type)
         }
     }
