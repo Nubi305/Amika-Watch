@@ -1,12 +1,12 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T14:40:50.739Z"
+updated: "2026-12-02T14:43:50.869Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 1,110 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 1,190 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
@@ -37,6 +37,12 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-004 User: run docs/BUILD_ON_MAC.md (swift test, xcodegen, xcodebuild test for both schemes) and report; then fast-forward main
 - [ ] T-005 M2b: Look from Watch when the iPhone is locked (Time Sensitive notification), real-device check
 - [ ] T-006 M3: WidgetKit complication (4 families) + hourly local notifications + spoken time
+
+## Tasks (the agent's own list)
+_Copied from the agent's task tool calls in session 0dd39ca2, 2026-12-02._
+- [to do] #1 SpeechAnalyzer behind LiteListener and WakeTranscriber
+- [to do] #2 FluidAudio Kokoro voice for Lite Amika, models from Bridge
+- [to do] #3 Silero VAD barge-in on iPhone mic
 
 ## Files
 - (none)
