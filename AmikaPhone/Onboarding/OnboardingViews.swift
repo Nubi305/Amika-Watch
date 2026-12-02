@@ -12,6 +12,7 @@ struct PhoneFirstRunGate<Content: View>: View {
     private let onboarding = PhoneOnboarding.shared
     private let navigator = AppNavigator.shared
     @Environment(\.scenePhase) private var scenePhase
+    @State private var wasInBackground = false
 
     init(model: PhoneModel, @ViewBuilder content: () -> Content) {
         self.model = model
@@ -27,9 +28,13 @@ struct PhoneFirstRunGate<Content: View>: View {
             }
         }
         // After Delete All, first-run starts again once the user leaves the result (spec 20.2).
-        .onChange(of: navigator.tab) { onboarding.userMovedOn() }
+        .onChange(of: navigator.tab) { onboarding.userMovedOn(tabChanged: true, cameBackFromBackground: false) }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { onboarding.userMovedOn() }
+            if phase == .background { wasInBackground = true }
+            if phase == .active {
+                onboarding.userMovedOn(tabChanged: false, cameBackFromBackground: wasInBackground)
+                wasInBackground = false
+            }
         }
     }
 }

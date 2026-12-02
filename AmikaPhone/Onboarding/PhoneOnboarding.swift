@@ -55,9 +55,21 @@ final class PhoneOnboarding {
     /// Called once from the app's init: shows first-run when it was never finished, where it stopped.
     func attach(_ model: PhoneModel) {
         self.model = model
-        if OnboardingGate.resets(arguments: arguments) { UserDefaults.standard.removeObject(forKey: OnboardingGate.defaultsKey) }
-        let saved = Self.load()
-        guard OnboardingGate.shows(finished: saved?.step == .done, arguments: arguments, simulator: Self.isSimulator) else { return }
+        let defaults = UserDefaults.standard
+        if OnboardingGate.resets(arguments: arguments) {
+            defaults.removeObject(forKey: OnboardingGate.defaultsKey)
+            defaults.removeObject(forKey: OnboardingGate.finishedKey)
+        }
+        var saved = Self.load()
+        // Finished is its own flag (a saved flow from an older version may not decode); an install that was paired
+        // before first-run existed counts as finished (OnboardingGate.countsAsFinished).
+        let finished = saved?.step == .done || OnboardingGate.countsAsFinished(
+            finishedFlag: defaults.bool(forKey: OnboardingGate.finishedKey),
+            hasSavedFlow: defaults.data(forKey: OnboardingGate.defaultsKey) != nil,
+            bridgeKeySaved: !model.apiKey.isEmpty, arguments: arguments)
+        if finished, enabled { defaults.set(true, forKey: OnboardingGate.finishedKey) }
+        guard OnboardingGate.shows(finished: finished, arguments: arguments, simulator: Self.isSimulator) else { return }
+        saved?.resumed()  // the Bridge is tested again before [Continue]
         if let saved {
             flow = saved
             runChecks()
@@ -75,6 +87,7 @@ final class PhoneOnboarding {
         tryResults = [:]
         tryDigestItems = []
         flow = fresh
+        UserDefaults.standard.removeObject(forKey: OnboardingGate.finishedKey)
         Self.save(fresh)
         runChecks()
     }
@@ -83,13 +96,47 @@ final class PhoneOnboarding {
     /// user leaves Settings or returns to the app, not on top of the result line they are reading.
     func deletedAll() {
         restartPending = enabled
+        // A fresh saved flow: a relaunch before the user moves on starts first-run too, although the Bridge key is
+        // still in the Keychain (OnboardingGate.countsAsFinished).
+        if enabled, let model {
+            var fresh = OnboardingFlow(known: [:], settings: model.settings, device: .phone)
+            fresh.skipChecksScreen()
+            Self.save(fresh)
+        }
     }
 
-    /// The user moved to another tab or came back to the app.
-    func userMovedOn() {
-        guard restartPending, flow == nil else { return }
+    /// The user moved to another tab, or the app came back from the background (not from `.inactive` alone: Control
+    /// Center or a Face ID sheet must not cover the result line).
+    func userMovedOn(tabChanged: Bool, cameBackFromBackground: Bool) {
+        guard restartPending, flow == nil,
+              OnboardingGate.restartsAfterDeleteAll(tabChanged: tabChanged, cameBackFromBackground: cameBackFromBackground)
+        else { return }
         restartPending = false
         begin()
+    }
+
+    /// Pairing by code inside first-run saved an address and a key: test them at once, so [Continue] shows without
+    /// another tap on Test Connection.
+    func pairedByCode() async {
+        guard flow?.step == .bridgeSetup else { return }
+        await testConnection()
+    }
+
+    /// Notifications for a post made outside first-run (an alert, a locked Look, an idea). While first-run is on
+    /// screen nothing shows the system prompt before its "why": the post goes out only if already allowed.
+    static func notificationsAllowed(options: UNAuthorizationOptions) async -> Bool {
+        let center = UNUserNotificationCenter.current()
+        if shared.mayAskInContext { return (try? await center.requestAuthorization(options: options)) ?? false }
+        return await alreadyAllowed()
+    }
+
+    private nonisolated static func alreadyAllowed() async -> Bool {
+        await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
+            UNUserNotificationCenter.current().getNotificationSettings { settings in
+                let status = settings.authorizationStatus
+                done.resume(returning: status == .authorized || status == .provisional)
+            }
+        }
     }
 
     // MARK: - Events
@@ -115,6 +162,7 @@ final class PhoneOnboarding {
             flow = next
             return
         }
+        UserDefaults.standard.set(true, forKey: OnboardingGate.finishedKey)
         flow = nil
         guard let model else { return }
         model.settings = next.settings
@@ -286,7 +334,7 @@ extension PhoneModel {
 
     /// Demo Mode for real (spec 16.2): the real digest when there is one, else in Demo Mode the mock one.
     var shownDigest: DigestResponse? {
-        DemoMode.shownDigest(real: digest, demoMode: isDemoMode, now: Date(), timeZone: .current)
+        DemoMode.shownDigest(real: digest, demoMode: isDemoMode, bridgeConfigured: !apiKey.isEmpty, now: Date(), timeZone: .current)
     }
 
     var showsDemoDigest: Bool { shownDigest.map(DemoMode.isDemo) ?? false }

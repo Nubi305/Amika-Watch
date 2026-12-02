@@ -149,14 +149,14 @@ struct OnboardingScreensTests {
     @Test func demoModeShowsTheMockDigestOnlyWhenThereIsNoRealOne() throws {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let zone = try #require(TimeZone(identifier: "UTC"))
-        #expect(DemoMode.shownDigest(real: nil, demoMode: false, now: now, timeZone: zone) == nil)
-        let mock = try #require(DemoMode.shownDigest(real: nil, demoMode: true, now: now, timeZone: zone))
+        #expect(DemoMode.shownDigest(real: nil, demoMode: false, bridgeConfigured: false, now: now, timeZone: zone) == nil)
+        let mock = try #require(DemoMode.shownDigest(real: nil, demoMode: true, bridgeConfigured: false, now: now, timeZone: zone))
         #expect(DemoMode.isDemo(mock) && mock.items.count == 3 && mock.items.allSatisfy(DemoMode.isDemo))
         var real = mock
         real.digestId = "d-1"
         real.items = [DigestItem(id: "t-1", senderName: "A", senderEmail: "a@example.com", subject: "s", snippet: "x",
                                  urgency: .waiting, urgencyReason: "", receivedAt: mock.timestamp, source: .gmail)]
-        let shown = try #require(DemoMode.shownDigest(real: real, demoMode: true, now: now, timeZone: zone))
+        let shown = try #require(DemoMode.shownDigest(real: real, demoMode: true, bridgeConfigured: true, now: now, timeZone: zone))
         #expect(shown == real && !DemoMode.isDemo(shown) && !DemoMode.isDemo(real.items[0]), "mock is never mixed with real")
         #expect(DemoMode.label == "Demo" && DemoMode.replyNotSent.contains("nothing was sent"))
     }
@@ -193,5 +193,90 @@ struct OnboardingMacTextTests {
             #expect(text.range(of: #"\bPC\b"#, options: .regularExpression) == nil, "\(text)")
         }
         #expect(OnboardingText.pairByCode.contains("Mac"))
+    }
+}
+
+@Suite("Onboarding: review of v15-onboarding")
+struct OnboardingReviewTests {
+    private func atBridge(settings: AmikaSettings = AmikaSettings()) -> OnboardingFlow {
+        var flow = OnboardingFlow(known: Dictionary(uniqueKeysWithValues: OnboardingPermission.allCases.map { ($0, .granted) }),
+                                  settings: settings)
+        flow.handle(.next)
+        flow.handle(.next)
+        flow.handle(.next)
+        return flow
+    }
+
+    @Test("Skipping Health turns Health Context off, also when it was on before")
+    func healthSkipTurnsOff() {
+        var settings = AmikaSettings()
+        settings.healthContext = true
+        var flow = OnboardingFlow(known: [.notifications: .granted, .microphone: .granted], settings: settings)
+        flow.handle(.next)
+        flow.handle(.next)
+        flow.handle(.next)
+        #expect(flow.step == .permission(.health))
+        flow.handle(.skip)
+        #expect(flow.settings.healthContext == false)
+        #expect(flow.answers[.health] == .skipped)
+    }
+
+    @Test("Once the Bridge answered, Demo Mode is not offered and the flow ends live")
+    func noDemoAfterPassingTest() {
+        var flow = atBridge()
+        #expect(flow.step == .bridgeSetup)
+        #expect(flow.canUseDemoMode)
+        flow.handle(.tested(ConnectionTest(bridge: .ok, openAmika: .ok)))
+        #expect(!flow.canUseDemoMode)
+        let refused = flow.handle(.useDemoMode)
+        #expect(!refused)
+        flow.handle(.next)
+        #expect(!flow.canUseDemoMode)
+        flow.handle(.next)
+        let refusedAgain = flow.handle(.useDemoMode)
+        #expect(!refusedAgain)
+        flow.handle(.next)
+        #expect(flow.mode == .live)
+    }
+
+    @Test("A resumed flow tests the Bridge again before Continue")
+    func resumedForgetsTheTest() throws {
+        var flow = atBridge()
+        flow.handle(.tested(ConnectionTest(bridge: .ok, openAmika: .ok)))
+        var saved = try JSONDecoder().decode(OnboardingFlow.self, from: JSONEncoder().encode(flow))
+        saved.resumed()
+        #expect(saved.step == .bridgeSetup)
+        #expect(!saved.canGoNext)
+        // Past the Bridge step the result is kept: it decides live or demo at Finish.
+        flow.handle(.next)
+        flow.resumed()
+        #expect(flow.connection?.bridgeOK == true)
+    }
+
+    @Test("Finished is its own flag; an install paired before first-run existed counts as finished")
+    func finishedFlag() {
+        #expect(OnboardingGate.finishedKey != OnboardingGate.defaultsKey)
+        #expect(!DeleteAll.keptKeys.contains(OnboardingGate.finishedKey))
+        #expect(OnboardingGate.countsAsFinished(finishedFlag: true, hasSavedFlow: false, bridgeKeySaved: false, arguments: []))
+        #expect(OnboardingGate.countsAsFinished(finishedFlag: false, hasSavedFlow: false, bridgeKeySaved: true, arguments: []))
+        #expect(!OnboardingGate.countsAsFinished(finishedFlag: false, hasSavedFlow: false, bridgeKeySaved: false, arguments: []))
+        // After Delete All a fresh flow is saved and the key is still in the Keychain: first-run starts again.
+        #expect(!OnboardingGate.countsAsFinished(finishedFlag: false, hasSavedFlow: true, bridgeKeySaved: true, arguments: []))
+        #expect(!OnboardingGate.countsAsFinished(finishedFlag: true, hasSavedFlow: true, bridgeKeySaved: true,
+                                                 arguments: [OnboardingGate.resetArgument]))
+    }
+
+    @Test("After Delete All first-run waits for a tab change or a return from the background")
+    func restartAfterDeleteAll() {
+        #expect(!OnboardingGate.restartsAfterDeleteAll(tabChanged: false, cameBackFromBackground: false))
+        #expect(OnboardingGate.restartsAfterDeleteAll(tabChanged: true, cameBackFromBackground: false))
+        #expect(OnboardingGate.restartsAfterDeleteAll(tabChanged: false, cameBackFromBackground: true))
+    }
+
+    @Test("A paired user whose Bridge is out of reach never sees the mock digest")
+    func noMockDigestWhenPaired() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(DemoMode.shownDigest(real: nil, demoMode: true, bridgeConfigured: true, now: now, timeZone: .gmt) == nil)
+        #expect(DemoMode.shownDigest(real: nil, demoMode: true, bridgeConfigured: false, now: now, timeZone: .gmt) != nil)
     }
 }

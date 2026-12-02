@@ -53,9 +53,15 @@ final class WatchFirstRunStore {
 
     /// Called once from the app's init.
     func attach() {
-        if OnboardingGate.resets(arguments: arguments) { UserDefaults.standard.removeObject(forKey: OnboardingGate.defaultsKey) }
+        let defaults = UserDefaults.standard
+        if OnboardingGate.resets(arguments: arguments) {
+            defaults.removeObject(forKey: OnboardingGate.defaultsKey)
+            defaults.removeObject(forKey: OnboardingGate.finishedKey)
+        }
         let saved = Self.load()
-        guard OnboardingGate.shows(finished: saved?.isDone == true, arguments: arguments, simulator: Self.isSimulator) else { return }
+        // Finished is its own flag: a saved run from an older version may not decode, and must not show again.
+        let finished = saved?.isDone == true || defaults.bool(forKey: OnboardingGate.finishedKey)
+        guard OnboardingGate.shows(finished: finished, arguments: arguments, simulator: Self.isSimulator) else { return }
         run = saved ?? WatchFirstRun()
     }
 
@@ -72,6 +78,7 @@ final class WatchFirstRunStore {
             run = next
             return
         }
+        UserDefaults.standard.set(true, forKey: OnboardingGate.finishedKey)
         run = nil
         if !uiTest { Task { await HourlyScheduler.shared.replan() } }  // the hours can be booked now
     }

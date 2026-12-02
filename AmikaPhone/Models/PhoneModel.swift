@@ -758,6 +758,7 @@ extension PhoneModel {
         apiKey = result.apiKey
         saveConnection()
         await testConnection()
+        await PhoneOnboarding.shared.pairedByCode()  // first-run's Bridge step shows the result at once
     }
 
     /// Spec 16.2, AmikaCore DemoMode: no key yet, or the Bridge can't be reached and there is no real digest.

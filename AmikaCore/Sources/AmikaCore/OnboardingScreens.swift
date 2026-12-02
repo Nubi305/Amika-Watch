@@ -133,6 +133,26 @@ public enum OnboardingGate {
 
     public static func resets(arguments: [String]) -> Bool { arguments.contains(resetArgument) }
 
+    /// UserDefaults key of "first-run was finished" (a Bool), kept apart from the saved flow: a later version that
+    /// adds a field to OnboardingFlow, WatchFirstRun or AmikaSettings cannot decode the old flow, and must not show
+    /// first-run again to someone who finished it. Not in DeleteAll.keptKeys either.
+    public static let finishedKey = "amika.onboarding.finished"
+
+    /// An install from before first-run existed: no saved flow, no finished flag, but a Bridge key is already saved.
+    /// It counts as finished (the user set the app up by hand in Settings). After Delete All the apps save a fresh
+    /// flow, so this does not apply there and first-run starts again (spec 20.2).
+    public static func countsAsFinished(finishedFlag: Bool, hasSavedFlow: Bool, bridgeKeySaved: Bool, arguments: [String]) -> Bool {
+        if resets(arguments: arguments) { return false }
+        return finishedFlag || (!hasSavedFlow && bridgeKeySaved)
+    }
+
+    /// After Delete All first-run comes back when the user leaves the result line: on another tab, or when the app
+    /// returns from the background. Not on `.inactive` alone (Control Center, a Face ID sheet), which would cover
+    /// the line they are reading.
+    public static func restartsAfterDeleteAll(tabChanged: Bool, cameBackFromBackground: Bool) -> Bool {
+        tabChanged || cameBackFromBackground
+    }
+
     /// Shown when enabled and not finished. `finished`: a saved flow that reached Done.
     public static func shows(finished: Bool, arguments: [String], simulator: Bool) -> Bool {
         isEnabled(arguments: arguments, simulator: simulator) && !finished
@@ -228,8 +248,11 @@ extension DemoMode {
     public static func isDemo(_ digest: DigestResponse) -> Bool { digest.digestId == digestId }
 
     /// What a digest screen shows: the real one when there is one; in Demo Mode with none, the mock one.
-    public static func shownDigest(real: DigestResponse?, demoMode: Bool, now: Date, timeZone: TimeZone) -> DigestResponse? {
-        real ?? (demoMode ? digest(now: now, timeZone: timeZone) : nil)
+    /// Only with no Bridge set up: a paired user whose Bridge cannot be reached sees the "couldn't load" state and
+    /// its Retry, not made-up mail (review of v15-onboarding).
+    public static func shownDigest(real: DigestResponse?, demoMode: Bool, bridgeConfigured: Bool, now: Date,
+                                   timeZone: TimeZone) -> DigestResponse? {
+        real ?? (demoMode && !bridgeConfigured ? digest(now: now, timeZone: timeZone) : nil)
     }
 
     /// The Watch has no Bridge address of its own: Demo Mode when it has no real digest and the iPhone is out of reach

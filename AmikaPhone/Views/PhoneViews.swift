@@ -212,7 +212,7 @@ struct PhoneDigestView: View {
 struct PhoneDigestRow: View {
     let item: DigestItem
     @Environment(\.amikaPalette) var palette
-    /// At the accessibility text sizes the snippet is not cut to two lines (the audit's "Text clipped").
+    /// At the accessibility text sizes the snippet is not cut to two lines (meant for the audit's "Text clipped" check; not yet run in CI).
     @Environment(\.dynamicTypeSize) var typeSize
 
     var body: some View {

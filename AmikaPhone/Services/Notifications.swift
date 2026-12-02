@@ -65,7 +65,7 @@ final class AmikaNotifications: NSObject {
     /// A fetched Bridge alert as a local notification (AlertsFetcher).
     func post(_ alert: BridgeAlert) async {
         let center = UNUserNotificationCenter.current()
-        guard (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false else { return }
+        guard await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound, .badge]) else { return }
         let spec = AlertNotificationContent(alert)
         let content = UNMutableNotificationContent()
         content.title = spec.title
@@ -94,7 +94,7 @@ final class AmikaNotifications: NSObject {
                                                                    timestamp: Date().timeIntervalSince1970, photoTaken: false,
                                                                    error: PendingLook.awaitingTapError)))
         let center = UNUserNotificationCenter.current()
-        guard (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false else { return }
+        guard await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return }
         let content = UNMutableNotificationContent()
         content.title = PendingLook.notificationTitle
         content.body = PendingLook.notificationBody

@@ -159,7 +159,8 @@ struct OnboardingFlowTests {
             for event in events.prefix(i) { flow.handle(event) }
             let before = flow.step
             let accepted = flow.handle(.useDemoMode)
-            let allowed = before != .checks && before != .welcome && before != .disclaimer
+            // Once the Bridge answered there is nothing to skip (review of v15-onboarding): the flow ends live.
+            let allowed = before != .checks && before != .welcome && before != .disclaimer && flow.connection?.bridgeOK != true
             #expect(accepted == allowed, "\(before)")
             #expect(flow.step == (allowed ? .done : before) && flow.mode == (allowed ? .demo : nil))
         }

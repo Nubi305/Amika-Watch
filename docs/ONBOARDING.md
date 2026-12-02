@@ -61,7 +61,8 @@ it has no digest and no Bridge: the mock digest and a canned line in the system 
 
 - Real system prompts (notifications, camera, microphone, local network) on a device: the UI tests answer them with
   `-AmikaUITest`. Not checked on a real iPhone or Watch.
-- VoiceOver: Apple's accessibility audit runs on every step in CI; a pass with VoiceOver itself is not done.
+- VoiceOver: the UI tests run Apple's accessibility audit on every step, but no macOS CI job has finished on this
+  branch yet, so no audit result exists; a pass with VoiceOver itself is not done.
 - A reply to a mock thread ("Demo Mode - nothing was sent") has no UI test (the rule is tested in AmikaCore).
 - "Bridge moved? Re-scan" in Settings is not in this piece (SPEC_STATUS 2.6).
 
@@ -71,3 +72,24 @@ Every first-run text says "Mac" where it said "PC" (terms, Bridge step, pairing,
 "Bridge running?" hint points to `./install.sh` (launchd). A test (`OnboardingMacTextTests`) keeps "PC" out of them.
 Not changed here, because other pieces own and test them: the spec's error strings ("Bridge offline - Check PC is on",
 "PC asleep - Wake PC to talk to Amika"), pairing errors, lite mode, backup warnings, the Lab.
+
+## After the review (docs/reviews/v15-onboarding.md on the lead)
+
+- **Finished is its own flag** (`amika.onboarding.finished`, both devices): a saved flow that a later version cannot
+  decode no longer shows first run again to someone who finished it. A half-done flow that cannot decode starts over.
+- **Upgrade installs**: an iPhone with a Bridge key already saved and no saved flow counts as finished. After Delete All
+  the app saves a fresh flow, so first run still starts again (the key stays in the Keychain). The Watch has no such
+  sign: a Watch that had the app before sees its four short screens once.
+- **Health skip turns Health Context off**, also on "Show setup again".
+- **No Demo Mode skip once the Bridge test passed**; the flow then ends live.
+- **A resumed flow tests the Bridge again** before Continue on the Bridge step.
+- **Pairing by code inside first run** runs the test itself; Continue shows without another tap.
+- **Notifications**: alerts, the locked-Look notice and Send to Phone no longer show the system prompt while first run
+  is on screen (they post only if already allowed); afterwards they ask as before. The Always Listening consent screen
+  still asks itself (the user tapped Turn On).
+- **After Delete All** first run returns on a tab change or a return from the background, not on Control Center or a
+  Face ID sheet.
+- **Mock digest only with no Bridge set up**: a paired user whose Bridge is out of reach sees "couldn't load" and Retry.
+- Not changed: the UI-test launch arguments are honoured in release builds too (the repository's existing pattern).
+
+None of the app-side changes above has been compiled or run: Linux `swiftc -parse` only.

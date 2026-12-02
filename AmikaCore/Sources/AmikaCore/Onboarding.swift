@@ -258,8 +258,16 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
     public var canUseDemoMode: Bool {
         switch step {
         case .checks, .welcome, .disclaimer, .done: false
-        case .permission, .bridgeSetup, .demo, .defaults: true
+        case .permission: true
+        // Once the Bridge answered there is nothing to skip: [Continue] / [Finish] end in live mode.
+        case .bridgeSetup, .demo, .defaults: connection?.bridgeOK != true
         }
+    }
+
+    /// The app was started again with this saved flow. A Bridge test from an earlier launch does not open [Continue]
+    /// on the Bridge step: the Bridge is tested again.
+    public mutating func resumed() {
+        if step == .bridgeSetup { connection = nil }
     }
 
     public var allChecksGreen: Bool { OnboardingCheck.allCases.allSatisfy { checks[$0] == .ok } }
@@ -292,6 +300,7 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
             step = nextPermission(after: permission)
         case (.permission(let permission), .skip) where permission.canSkip:
             answers[permission] = .skipped
+            if permission == .health { settings.healthContext = false }  // "Off unless you turn it on", also on a second run
             step = nextPermission(after: permission)
         case (.bridgeSetup, .next) where canGoNext:
             if reason == .bridgeMoved { finish(.live) } else { step = .demo }
