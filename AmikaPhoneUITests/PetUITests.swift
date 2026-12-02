@@ -19,9 +19,10 @@ final class PhonePetUITests: XCTestCase {
         let next = app.buttons["petNext"].firstMatch
         XCTAssertTrue(face.waitForExistence(timeout: 30), "no face")
         for (index, (state, label)) in Self.states.enumerated() {
-            let shown = NSPredicate(format: "label == %@", label)
-            expectation(for: shown, evaluatedWith: face)
-            waitForExpectations(timeout: 10)
+            // Poll the label (no XCTestExpectation: sending self to it is an error under Swift 6 strict concurrency).
+            let deadline = Date().addingTimeInterval(10)
+            while face.label != label && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
+            XCTAssertEqual(face.label, label, "state \(state) did not reach the face")
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "phone-pet-\(state)"
             shot.lifetime = .keepAlways
