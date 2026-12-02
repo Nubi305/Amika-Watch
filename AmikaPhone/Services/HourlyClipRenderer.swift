@@ -51,7 +51,8 @@ final class HourlyClipRenderer: NSObject {
         if center.delegate == nil { center.delegate = self }
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
         Task {
-            await addCategory()
+            // The hourly category is registered with all the others in Notifications.swift (AmikaNotifications):
+            // a second setNotificationCategories call would overwrite them.
             await prepareNextHour()
         }
     }

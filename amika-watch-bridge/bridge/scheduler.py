@@ -366,12 +366,89 @@ class Scheduler:
 
     async def run_forever(self, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> None:
         while True:
-            try:
-                await self.tick()
-            except Exception as exc:  # one bad tick must not stop the clock
-                log_event(self.ctx.logger, "scheduler tick failed", logging.WARNING, event="scheduled_task",
-                          error_kind=type(exc).__name__)
+            for step in (self.tick, self._watch):
+                try:
+                    await step()
+                except Exception as exc:  # one bad tick must not stop the clock
+                    log_event(self.ctx.logger, "scheduler tick failed", logging.WARNING, event="scheduled_task",
+                              error_kind=type(exc).__name__)
             await sleep(TICK_S)
+
+    async def _watch(self) -> None:
+        watcher = self.ctx.state.get("work_watcher")
+        if watcher is not None:
+            await watcher.poll()
+
+
+class WorkWatcher:
+    """Steal list #1, "Amika calls you when done": a new approval, or a helper job that finished, failed or waits for
+    the user, becomes a `call` alert (quiet hours and Focus make it a notification). Polled on the scheduler's clock.
+    The first look only learns what is already there: nothing old rings at startup. Not proactive (the user started
+    the job), so never capped."""
+
+    def __init__(self, ctx: AppContext, hub: AlertHub):
+        self.ctx = ctx
+        self.hub = hub
+        self.approvals: Optional[set[str]] = None
+        self.jobs: Optional[dict[str, str]] = None
+
+    async def poll(self) -> list[str]:
+        """Returns the alert ids it made."""
+        made: list[str] = []
+        if "approvals" in self.ctx.state and "brain_tools" in self.ctx.state:
+            made += await self._approvals()
+        if "brain_tools" in self.ctx.state:
+            made += await self._jobs()
+        return made
+
+    async def _approvals(self) -> list[str]:
+        from .approvals import list_approvals
+
+        listed = (await list_approvals(self.ctx)).approvals
+        now = {a.id: a for a in listed}
+        known, self.approvals = self.approvals, set(now)
+        if known is None:
+            return []
+        made = []
+        for approval_id in [i for i in now if i not in known]:
+            a = now[approval_id]
+            result = await self.hub.deliver(Alert(kind="call", title=a.title, body=a.detail or "Amika needs your Yes.",
+                                                  deep_link="amika://approvals", category="amika-approval",
+                                                  data={"approval_id": a.id}))
+            made += [result.alert_id] if result.alert_id else []
+        return made
+
+    async def _jobs(self) -> list[str]:
+        from .jobs import to_job
+        from .openamika_tools import BrainUnavailable
+
+        try:
+            raw = (await self.ctx.state["brain_tools"].status())["jobs"]
+        except BrainUnavailable:
+            return []  # her brain is away: keep what we knew, so nothing rings twice when it is back
+        jobs = [to_job(j, self.ctx.now().tzinfo) for j in raw]
+        now = {f"{j.server}/{j.id}": j for j in jobs}
+        known = self.jobs
+        self.jobs = {k: j.state + ("+you" if j.needs_you else "") for k, j in now.items()}
+        if known is None:
+            return []
+        made = []
+        for key, job in now.items():
+            state = self.jobs[key]
+            if known.get(key) == state:
+                continue
+            if job.state == "done":
+                title, body = f"{job.server} is done", job.result or job.task
+            elif job.state == "failed":
+                title, body = f"{job.server} stopped", job.error or job.task
+            elif job.needs_you and job.question:  # an approval of a job rings through _approvals instead
+                title, body = f"{job.server} has a question", job.question
+            else:
+                continue
+            result = await self.hub.deliver(Alert(kind="call", title=title, body=body, deep_link="amika://sparks",
+                                                  category="amika-job", data={"server": job.server, "job": job.id}))
+            made += [result.alert_id] if result.alert_id else []
+        return made
 
 
 def _wipe(conn: sqlite3.Connection) -> int:
@@ -406,6 +483,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     hub: AlertHub = ctx.state["alerts"]  # bridge.alerts registers first (bridge/features.py)
     scheduler = Scheduler(ctx, hub)
     ctx.state["scheduler"] = scheduler
+    ctx.state["work_watcher"] = WorkWatcher(ctx, hub)
     scheduler.register_builtin(BuiltinTask(id=HOURLY_ID, title="Hourly digest", cron="0 * * * *", deliver="notify",
                                            prompt="", runs_on="devices"))
     scheduler.register_builtin(BuiltinTask(id=SUMMARY_ID, title="Daily summary", cron="0 21 * * *", deliver="notify",

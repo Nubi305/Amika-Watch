@@ -63,6 +63,16 @@ struct AlertsTests {
         #expect(cursor.shown.count == AlertsCursor.rememberedIds)
     }
 
+    @Test func cursorStartsAtNowWhenNothingWasFetched() {
+        var cursor = AlertsCursor()
+        cursor.startIfNeeded(at: Date(timeIntervalSince1970: 1_796_155_200.25))
+        #expect(cursor.since == "2026-12-01T20:00:00.250000+00:00")
+        cursor.startIfNeeded(at: Date(timeIntervalSince1970: 0))
+        #expect(cursor.since == "2026-12-01T20:00:00.250000+00:00")  // only once
+        let later = BridgeAlert(id: "n", kind: .notify, title: "t", body: "b", createdAt: "2026-12-01T20:00:01.000000+00:00")
+        #expect(cursor.take([later]).map(\.id) == ["n"] && cursor.since == later.createdAt)
+    }
+
     // MARK: catalog
 
     @Test func oneCatalogHoldsEveryCategoryOnce() {

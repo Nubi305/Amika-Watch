@@ -239,3 +239,35 @@ def test_delete_all_removes_the_users_tasks(tmp_path):
     client.post("/scheduled-tasks", json={"cron": "0 8 * * *", "prompt": "x"}, headers=AUTH)
     assert ctx.storage.wipe_all()["scheduled_tasks"] == 3
     assert client.get("/scheduled-tasks", headers=AUTH).json()["tasks"] == []
+
+
+# ------------------------------------------------------------------------------------------------ "Amika calls you when done" (#1)
+def test_new_approvals_and_finished_jobs_ring_once_and_old_ones_never(tmp_path):
+    from bridge.openamika_tools import BrainUnavailable, MockBrainTools
+
+    client, ctx, _, _ = make(tmp_path)
+    brain = MockBrainTools(now=1_764_619_200.0)
+    ctx.state["brain_tools"] = brain
+    watcher = ctx.state["work_watcher"]
+    assert asyncio.run(watcher.poll()) == []  # what is already there at startup does not ring
+    brain.pending.append({"id": "new01", "ts": 1_764_619_300.0, "server": "gmail", "tool": "send_email",
+                          "arguments": {"to": "a@example.com"}})
+    brain.jobs[0].update(state="done", result="Cafe Lumen, Bean There, Quiet Cup.")
+    brain.jobs.append({"server": "hermes", "job": "j-ask", "task": "Plan the trip", "state": "waiting", "step": "",
+                       "pending": {"id": "q1", "kind": "question", "text": "Which city?"}, "started": 1.0, "updated": 2.0,
+                       "result": None, "error": None})
+    made = asyncio.run(watcher.poll())
+    assert len(made) == 3 and asyncio.run(watcher.poll()) == []  # each once
+    sent = {a["category"] + ":" + a["title"]: a for a in alerts(client)}
+    approval = sent["amika-approval:Let Amika run gmail send_email?"]
+    assert approval["requested_kind"] == "call" and approval["data"] == {"approval_id": "oc-new01"}
+    done = sent["amika-job:hermes is done"]
+    assert done["body"] == "Cafe Lumen, Bean There, Quiet Cup." and done["data"] == {"server": "hermes", "job": "j-run"}
+    assert sent["amika-job:hermes has a question"]["body"] == "Which city?"
+    assert not any(a["proactive"] for a in alerts(client))
+
+    async def down():
+        raise BrainUnavailable("down")
+
+    brain.status = down
+    assert asyncio.run(watcher.poll()) == []  # her brain away: nothing rings, nothing forgotten

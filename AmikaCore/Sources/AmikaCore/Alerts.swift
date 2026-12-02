@@ -182,6 +182,22 @@ public struct AlertsCursor: Codable, Sendable, Equatable {
         if let last = alerts.map(\.createdAt).max(), last > (since ?? "") { since = last }
         return fresh
     }
+
+    /// First fetch after install or Delete All: older alerts are not posted, newer ones are. With nothing fetched
+    /// yet, the cursor starts at `now` (the iPhone's clock; a PC clock behind it by more than the gap could hide an
+    /// alert made in that gap, not measured).
+    public mutating func startIfNeeded(at now: Date) {
+        if since == nil { since = Self.stamp(now) }
+    }
+
+    /// The Bridge's `created_at` form: UTC with microseconds, so the two compare as text.
+    public static func stamp(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS'+00:00'"
+        return formatter.string(from: date)
+    }
 }
 
 // MARK: - Notification categories, one catalog (V15_DESIGN section 9)

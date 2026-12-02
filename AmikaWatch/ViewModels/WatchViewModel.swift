@@ -8,6 +8,8 @@ import AmikaCore
 enum LookPhase: Equatable {
     case idle
     case asking
+    /// v1.5: the iPhone is locked and posted "Amika wants to look"; the user has to tap it (spec 4.7).
+    case waitingForTap
     case sees(String, Date)
     case failed(String)
 
@@ -15,6 +17,7 @@ enum LookPhase: Equatable {
         switch self {
         case .idle: "Look Now"
         case .asking: "Asking phone to look..."
+        case .waitingForTap: PendingLook.watchHint
         case .sees(let text, _): "She sees: \(text)"
         case .failed(let text): text
         }
@@ -188,7 +191,7 @@ final class WatchViewModel {
 
     private func tick() {
         event(.tick)
-        if case .asking = look, Date().timeIntervalSince1970 - lookStartedAt > 10 {
+        if look == .asking || look == .waitingForTap, Date().timeIntervalSince1970 - lookStartedAt > 10 {
             look = .failed("Phone didn't respond - is it locked?")  // spec 16.5
             lab.lookAnswered(ok: false)
             Haptics.play(.failure, enabled: settings.haptics)
@@ -270,6 +273,11 @@ final class WatchViewModel {
         case .talkTimeout(let id, _) where id == talkId:
             event(.timeoutFromPhone)
             Haptics.play(.failure, enabled: settings.haptics)
+        case .lookReply(let r) where r.id == lookId && PendingLook.isWaitingForTap(r):
+            // Not an answer yet: the iPhone asks the user to tap its notification; the 10 s timeout keeps running,
+            // and a later answer with the same id still shows here.
+            if look == .asking { look = .waitingForTap }
+            Haptics.play(.notification, enabled: settings.haptics)
         case .lookReply(let r) where r.id == lookId:
             lab.lookAnswered(ok: r.error.isEmpty)
             if r.error.isEmpty {
