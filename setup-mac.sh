@@ -778,6 +778,24 @@ if [ "$STARTED" = 1 ]; then
     waited=0
     while [ "$waited" -lt "${AMIKA_SETUP_WAIT:-40}" ] && ! http_ok "$BRAIN_PROBE"; do sleep 4; waited=$((waited + 4)); done
 fi
+# Her brain loads the language model (and reads her character into it) once, when it starts. If Ollama or the model
+# arrived after that (you installed Ollama and ran this again), the model is not in memory, and her first reply would
+# pay for the load: on an Intel Mac that is longer than the Bridge waits. So her brain is started again now, and
+# loads it before you say anything. Ollama's own list of loaded models (/api/ps) says whether that is needed.
+model_loaded() {
+    wanted=$MODEL
+    case "$wanted" in *:*) ;; *) wanted="$wanted:latest" ;; esac
+    curl -fsS -m 4 "$OLLAMA_URL/api/ps" 2>/dev/null | grep -Fq "\"$wanted\""
+}
+if [ "$CHECK" = 0 ] && [ "$STARTED" = 0 ] && [ "$TIER" != a ] && [ -f "$(plist_path "$L_BRAIN")" ] \
+    && http_ok "$BRAIN_PROBE" && find_ollama && http_ok "$OLLAMA_URL/api/version" && model_pulled && ! model_loaded; then
+    step "Her brain loads the language model"
+    launchctl kickstart -k "gui/$(id -u)/$L_BRAIN" >/dev/null 2>&1 || true
+    say "ok       her brain was started again so that it loads $MODEL now, not during your first words to her."
+    say "         That takes about a minute (longer on an Intel Mac); until then her first reply is slow."
+    waited=0
+    while [ "$waited" -lt "${AMIKA_SETUP_WAIT:-40}" ] && ! http_ok "$BRAIN_PROBE"; do sleep 4; waited=$((waited + 4)); done
+fi
 # The Bridge leaves its canned replies only once her brain really answers, and only once (the note file bridge-live).
 LIVE_PENDING=0
 if [ "$CHECK" = 0 ] && [ ! -f "$SUPPORT_DIR/bridge-live" ] \
