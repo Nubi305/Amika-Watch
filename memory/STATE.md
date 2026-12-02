@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T18:28:04.423Z"
+updated: "2026-12-02T18:52:21.409Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 1,220 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 1,210 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Weekly usage limit stops Opus sessions until Dec 5 01:00 UTC; Fable 5.2 works. Restarted all stopped work as -b branches on Fable (docs/briefs/CONTINUATIONS.md), started phone-wiring, onboarding, watch-screens, resilience, streaming, and a new end-to-end piece: a day with Amika (docs/briefs/dayinlife.md).
+- **Last step**: User has a Mac laptop and no Windows PC (D-52, F-setup-01): desktop pivoted to a native macOS app (docs/briefs/mac-app.md), companion-web paused, D-51 not implemented. Merged lite and watch-interaction (lead 4bf6a56). Story and studio got fix sessions on Fable.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -23,9 +23,9 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - (none)
 
 ## Next
-- [ ] T-014 15 Fable sessions running (tag fable): perf-b, voice-b, alive-b, alive-art-b, context-b, crisis-b, bridge-ops-b, talkloop-b, heart-b, phone-wiring, onboarding, watch-screens, resilience, streaming, dayinlife; review workflow wddgmqjmj (Fable) on story, lite, watch-interaction, studio
-- [ ] T-009 Merge as reviews pass; perf-b before streaming's Watch side; read lead CI on 419bea4+ and fast-forward main when fully green
-- [ ] T-015 Old Opus sessions told to push local commits as-is and stop when they resume (Dec 5)
+- [ ] T-016 OpenAmika-on-Mac feasibility study (Fable agent) running; then a Mac-first install guide/setup session
+- [ ] T-017 Reviews running: perf cf4b9ff, alive 0daacc3, context a0c47bb (workflow wf1zaex8u); merge as they pass
+- [ ] T-014 Fable sessions: voice-b, alive-art-b, crisis-b, bridge-ops-b, talkloop-b, heart-b, story-b, studio-b, phone-wiring, onboarding, watch-screens, resilience, streaming, dayinlife, desktop (now the native Mac app per D-52); perf-b/alive-b/context-b stopped (originals pushed); companion-web paused
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._

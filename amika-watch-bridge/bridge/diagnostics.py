@@ -31,6 +31,8 @@ CHECKS = (
     "wake_word_test", "wake_false", "mcp_read",
     "voice_at_hour", "battery_companion",
     "snippets_per_hour_ungated", "snippets_per_hour_gated", "speech_gate_chunk_ms", "speech_gate_cpu_ms",
+    "wake_false_analyzer", "wake_false_sfspeech",
+    "kokoro_synthesis_ms",
 )
 Check = Literal[CHECKS]  # type: ignore[valid-type]
 

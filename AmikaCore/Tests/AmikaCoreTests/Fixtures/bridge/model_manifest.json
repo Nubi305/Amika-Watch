@@ -1,0 +1,36 @@
+{
+  "files": [
+    {
+      "group": "kokoro_ane",
+      "local": "kokoro-82m-coreml/ANE/KokoroAlbert.mlmodelc/analytics/coremldata.bin",
+      "path": "ANE/KokoroAlbert.mlmodelc/analytics/coremldata.bin",
+      "ready": false,
+      "repo": "FluidInference/kokoro-82m-coreml",
+      "revision": "2a6fab11d9a58509115c37b56a82a1b3357893b9",
+      "sha256": "14a61873d8759a38b79c93f9021ae865f408f56301209a0168dbfc2283265ccd",
+      "size": 243
+    },
+    {
+      "group": "kokoro_lexicon",
+      "local": "kokoro/us_lexicon_cache.json",
+      "path": "us_lexicon_cache.json",
+      "ready": true,
+      "repo": "FluidInference/kokoro-82m-coreml",
+      "revision": "2a6fab11d9a58509115c37b56a82a1b3357893b9",
+      "sha256": "6b36ba313202227d6914ad32cd684a0304bd2757e9ec4158ea7bc36ec40e224e",
+      "size": 10444631
+    },
+    {
+      "group": "silero_vad",
+      "local": "silero-vad-coreml/silero-vad-unified-256ms-v6.2.1.mlmodelc/analytics/coremldata.bin",
+      "path": "silero-vad-unified-256ms-v6.2.1.mlmodelc/analytics/coremldata.bin",
+      "ready": false,
+      "repo": "FluidInference/silero-vad-coreml",
+      "revision": "b419383c55c110e2c9271fa6ee0ea83d03c70d96",
+      "sha256": "8067594eb3126ab8318af507f0c00cabfed40d5fedb8a0ee5075dd02e903d909",
+      "size": 243
+    }
+  ],
+  "ready_bytes": 10444631,
+  "total_bytes": 10445117
+}

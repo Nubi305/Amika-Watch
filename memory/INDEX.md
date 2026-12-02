@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, setup, 2026-12-02)
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, openamika, 2026-12-02)
 - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
 - F-installer-01 Bridge needs Python 3.12+, not 3.11 (finding, installer, 2026-12-02)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - D-017 The iPhone shows our own Amika by default; OpenAmika's Live2D model is an optional switch (decision, 2026-12-02)
 - D-016 Amika is fully alive: blinks, breathes, lip-syncs, from the locked look (decision, 2026-12-02)
 - D-015 Amika speaks at :00 by herself; build every route that can make the Watch talk (decision, 2026-12-02)
-- D-014 Always Listening built: Watch VAD relays snippets, iPhone verifies on-device (decision, 2026-12-02)
 
 ## Every entry
 
@@ -66,4 +66,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
 - `findings/openamika.md`: 1 finding
   - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
+- `findings/setup.md`: 1 finding
+  - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
 - `ARCHIVE.md`: 4 superseded or retired entries
