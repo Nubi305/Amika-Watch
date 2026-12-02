@@ -6,14 +6,18 @@ import re
 import sys
 from pathlib import Path
 
-for folder in map(Path, sys.argv[1:]):
+
+def rename_all(folder):
+    """Renames the attachments listed in folder/manifest.json; returns the new names."""
+    folder = Path(folder)
     manifest = folder / "manifest.json"
     if not manifest.exists():
-        continue
+        return []
     try:
         tests = json.loads(manifest.read_text())
     except ValueError:
-        continue
+        return []
+    renamed = []
     for test in tests if isinstance(tests, list) else []:
         for attachment in test.get("attachments", []):
             exported = folder / attachment.get("exportedFileName", "")
@@ -23,3 +27,10 @@ for folder in map(Path, sys.argv[1:]):
                 target = folder / (safe if safe.endswith(".png") else safe + ".png")
                 if not target.exists():
                     exported.rename(target)
+                    renamed.append(target.name)
+    return renamed
+
+
+if __name__ == "__main__":
+    for arg in sys.argv[1:]:
+        rename_all(arg)

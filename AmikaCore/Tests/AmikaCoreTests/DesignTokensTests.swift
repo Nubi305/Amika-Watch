@@ -27,7 +27,8 @@ struct DesignTokensTests {
     @Test(arguments: AmikaPalette.all.map(\.name))
     func everyTextColourPassesAAOnEveryBackground(_ name: String) {
         let palette = AmikaPalette.all.first { $0.name == name }!.palette
-        #expect(palette.contrastPairs.count >= 20)
+        // 29 per palette, 203 in all (docs/DESIGN.md quotes this number).
+        #expect(palette.contrastPairs.count == 29)
         for pair in palette.contrastPairs {
             let ratio = Contrast.ratio(pair.text, pair.background)
             #expect(ratio >= 4.5, "\(name): \(pair.name) \(pair.text) on \(pair.background) = \(ratio)")
@@ -42,13 +43,24 @@ struct DesignTokensTests {
                 #expect(names.contains("\(text.name) on background") && names.contains("\(text.name) on surface"), "\(name) \(text.name)")
             }
             #expect(names.contains("onAccent on accentFill"))
+            // Review #3: the bubble timestamp, the neutral/accent chips and the stage caption.
+            for drawn in ["textSecondary on accent wash over background", "textSecondary on its chip over surface",
+                          "accentText on its chip over surface", "textSecondary on stage glow over background",
+                          "textSecondary on stage glow over surface"] {
+                #expect(names.contains(drawn), "\(name) \(drawn)")
+            }
         }
+        #expect(AmikaPalette.all.reduce(0) { $0 + $1.palette.contrastPairs.count } == 203)
     }
 
     @Test func watchPaletteFollowsSpec19_1() {
         let w = AmikaPalette.watch
         #expect(w.background == RGB("#000000") && w.accentFill == RGB("#FF6FAE") && w.text == RGB("#FFFFFF"))
         #expect(w.danger == RGB("#FF453A") && w.warning == RGB("#FFD60A") && w.success == RGB("#30D158"))
+        // Deviation (docs/DESIGN.md): spec 19.1's gray #8E8E93 fails AA on the pink wash, so the Watch uses #AEAEB2.
+        let wash = w.accentFill.over(w.surface, alpha: w.chipTintAlpha)
+        #expect(!Contrast.passesAA(Brand.gray, on: wash))
+        #expect(w.textSecondary == RGB("#AEAEB2") && Contrast.passesAA(w.textSecondary, on: wash))
         // The digest pills keep spec 19.1's colours, and those pass on the Watch's black.
         for urgency in Urgency.allCases {
             #expect(Contrast.passesAA(RGB(DigestText.pill(urgency).colorHex), on: w.background))
@@ -97,8 +109,13 @@ struct DesignTokensTests {
     @Test func hapticMapFollowsSpec19_2() {
         #expect(DesignHaptic.hourly.watch == "notification" && DesignHaptic.sent.watch == "success")
         #expect(DesignHaptic.error.watch == "failure" && DesignHaptic.lookSuccess.watch == "success")
-        #expect(DesignHaptic.needsReply.watch == "retry")
-        let known: Set = ["notification", "retry", "success", "failure", "start", "stop", "click", "directionUp", "directionDown"]
+        // Spec 19.2's names; the Watch player (WatchSystem.swift) plays "alert" as WKHapticType.retry.
+        #expect(DesignHaptic.needsReply.watch == "alert" && DesignHaptic.talkStart.watch == "click")
+        // Same answer as M3's HapticEvent wherever both name the event.
+        let shared: [(DesignHaptic, HapticEvent)] = [(.hourly, .hourly), (.needsReply, .newNeedsReply), (.sent, .sent),
+                                                     (.error, .error), (.talkStart, .talkStart), (.lookSuccess, .lookSuccess)]
+        for (design, m3) in shared { #expect(design.watch == m3.kind.rawValue, "\(design)") }
+        let known: Set = ["notification", "alert", "success", "failure", "start", "stop", "click", "directionUp", "directionDown"]
         #expect(DesignHaptic.allCases.allSatisfy { known.contains($0.watch) && !$0.phone.isEmpty })
     }
 

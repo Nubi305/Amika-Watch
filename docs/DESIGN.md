@@ -21,7 +21,7 @@ interaction, empty/loading/error states, visual QA), 16.9 (accessibility), steal
    minimizes on scroll, `tabBarMinimizeBehavior(.onScrollDown)`), secondary buttons (`.buttonStyle(.glass)`) and the
    Watch's Digest / Look / Settings row (`GlassEffectContainer` + `.glass`) are glass. Cards, bubbles, banners and the
    stage are solid surfaces. The main action (Talk, Look Now, Send) is a solid Amika pink capsule, because text on
-   tinted glass can't be contrast-checked ahead of time and white on pink fails (2.6:1).
+   tinted glass can't be contrast-checked ahead of time and white on pink fails (2.58:1).
 3. **Glanceable Watch.** Pure black (OLED, Always On), the time first at 48 pt, Amika next, then one big Talk button
    (56 pt tall) and three 44 pt glass buttons. Status pills are solid red / yellow / green with dark text, readable
    at a glance and when dimmed.
@@ -38,14 +38,14 @@ libraries (spec 17.2).
 ## Colour
 
 Amika pink `#FF6FAE` is the brand **fill** (Talk button, tint washes, the stage glow). As **text** it is readable
-only on dark grounds (8.1:1 on black, 2.4:1 on white), so light mode writes pink text in deep rose `#B3125A`.
+only on dark grounds (8.1:1 on black, 2.58:1 on white; the CI audit's rendered measure said 2.4:1), so light mode writes pink text in deep rose `#B3125A`.
 
 | Token | Watch (always dark) | iPhone light | iPhone dark |
 |---|---|---|---|
 | background | `#000000` | `#FFF4F8` Amika Pink / `#F2F2F7` Light | `#12080D` Amika Pink / `#000000` Dark |
 | surface (cards) | `#1C1C1E` | `#FFFFFF` | `#24141C` Amika Pink / `#1C1C1E` Dark |
 | text | `#FFFFFF` | `#1C1C1E` | `#FFFFFF` |
-| textSecondary | `#AEAEB2` | `#5E5E63` | `#AEAEB2` |
+| textSecondary | `#AEAEB2` (not spec's `#8E8E93`, see below) | `#58585D` | `#AEAEB2` |
 | accentText | `#FF6FAE` | `#B3125A` | `#FF6FAE` |
 | accentFill | `#FF6FAE` | `#FF6FAE` | `#FF6FAE` |
 | onAccent (text on pink) | `#1A0710` | `#1A0710` | `#1A0710` |
@@ -55,14 +55,18 @@ only on dark grounds (8.1:1 on black, 2.4:1 on white), so light mode writes pink
 | chip / wash tint | 22 % (solid status pills) | 12 % | 16 % |
 
 The Watch keeps spec 19.1's exact red, yellow, green and pink. The iPhone's light mode darkens them so they pass
-as text on white.
+as text on white. **Deviation:** spec 19.1's gray `#8E8E93` passes on black and on cards, but fails AA on the pink
+wash and the stage glow (3.1 to 4.1:1), where the Watch draws bubble times and the stage caption; the Watch uses
+`#AEAEB2` (iOS's secondary label grey). `watchPaletteFollowsSpec19_1` asserts both facts.
 
 **Contrast proof.** `DesignTokensTests.everyTextColourPassesAAOnEveryBackground` checks every text/background pair
-the components draw (`Palette.contrastPairs`: each text colour on the background and on cards, text and pink text
-on the pink wash, each status colour on its own chip, dark text on solid pills and on the pink button) in all seven
-palettes (Watch, and 3 themes x light/dark on iPhone): 168 pairs, all at least 4.5:1 (WCAG AA for body text, so
-also AA for large text). The lowest are 4.6:1 (Watch: pink text on the pink wash over a card) and 4.8:1 (iPhone:
-status text on its own chip). The test fails if anyone adds a colour that doesn't pass. What it does not cover:
+the components draw (`Palette.contrastPairs`: each text colour on the background and on cards; text, pink text
+and secondary text (bubble times) on the pink wash; the stage caption on the stage glow at its strongest
+(`Palette.stageGlowAlpha`, 30 %); each status colour on its own chip; the grey and pink chips on their tint; dark
+text on solid pills and on the pink button) in all seven palettes (Watch, and 3 themes x light/dark on iPhone):
+29 pairs each, 203 in all (both counts asserted by the tests), all at least 4.5:1 (WCAG AA for body text, so also
+AA for large text). The lowest are 4.52:1 (secondary text on the stage glow over a card: Watch and the Dark theme)
+and 4.55:1 (Watch: pink text on the pink wash and on its chip). The test fails if anyone adds a colour that doesn't pass. What it does not cover:
 colours the system draws (tab bar, Form rows, glass buttons), which Apple's own `performAccessibilityAudit` checks
 on CI in light and dark mode.
 
@@ -120,14 +124,16 @@ should be no animation.
 | Event | Watch (`WKHapticType`) | iPhone / SwiftUI (`SensoryFeedback`) |
 |---|---|---|
 | hourly | notification | impact (heavy) |
-| needsReply | retry (strongest repeating pattern) | warning |
+| needsReply | alert (spec 19.2; WatchKit has no `alert`, so `WatchSystem.swift` plays `.retry`) | warning |
 | sent, lookSuccess, approved | success | success |
 | error | failure | error |
-| talkStart / talkStop | start / stop | start / stop |
+| talkStart | click (spec 19.2) | start |
+| talkStop | stop | stop |
 | denied | directionDown | decrease |
 | selection | click | selection |
 
-`DesignHaptic` in AmikaCore (DesignTokens.swift) holds the map; the M3 `HapticEvent` (AccessibilityText.swift) maps events to WatchKit kinds; `.amikaHaptic(_:trigger:enabled:)` plays it and is silent when the user
+`DesignHaptic` in AmikaCore (DesignTokens.swift) holds the map and is tested to agree with the M3 `HapticEvent`
+(AccessibilityText.swift) wherever both name an event; `.amikaHaptic(_:trigger:enabled:)` plays it and is silent when the user
 turned haptics off. The Watch's existing player (`WatchSystem.swift` `Haptics`) keeps spec 19.2's names. Haptics
 can't be felt on a simulator: **not measured** until a real Watch.
 
@@ -140,7 +146,8 @@ can't be felt on a simulator: **not measured** until a real Watch.
 
 ## Amika's art on the stage (D-009)
 
-`Stage(art: "amika_idle") { fallback }` shows the private PNG when the build's asset catalog has it (the git-ignored
+`Stage(art: "amika_idle") { fallback }` shows the private PNG (the Watch home asks for the current state's
+frame, `AvatarState.assetName`, and VoiceOver hears "Amika, talking") when the build's asset catalog has it (the git-ignored
 `PrivateAssets.xcassets`, which only the user's own builds have; the likeness never enters this repository) and the
 fallback otherwise. The fallback today is the existing placeholder (Watch `AvatarView`, iPhone person symbol); the
 pet piece's code-drawn `AmikaFace` / `AmikaAvatar` replace it when that branch is merged. CI never has the PNGs, so
@@ -150,14 +157,17 @@ CI screenshots always show the fallback.
 
 | Screen | Empty | Loading | Error |
 |---|---|---|---|
-| iPhone Home | Amika's bubble "Say Hi to Amika to start" | (no network call of its own) | Watch status chip |
-| iPhone Chat | `EmptyState` "Say Hi to Amika to start" | — (local) | — |
-| iPhone Digest | `EmptyState` "All caught up" | 3 `SkeletonRow`s | `Banner` "Couldn't load messages" + Retry |
+| iPhone Home | Amika's bubble "Say Hi to Amika to start" | a `SkeletonRow` until the first digest | `Banner` with the error, last digest time, Retry |
+| iPhone Chat | `EmptyState` "Say Hi to Amika to start" (no [Talk] button: Talk lives on the Watch; the iPhone types) | — (local) | — |
+| iPhone Digest | `EmptyState` "All caught up", only for a loaded empty digest | 3 `SkeletonRow`s, after 10 s a Retry banner | `Banner` + Retry, never with "All caught up" |
 | iPhone Camera | `EmptyState` "Amika hasn't looked yet - Tap Look Now" | button reads "Amika is looking..." | the answer text |
-| Watch Home | Amika's last line | — | `Banner` (iPhone not connected, queued...) |
-| Watch Digest | `EmptyState` "All caught up" | cached digest + "Updated ... - Tap to retry" | same |
+| Watch Home | Amika's last line | — | `Banner`, coloured by `BannerTone` (Sent green, Queued pink, offline yellow, failures red) |
+| Watch Digest | `EmptyState` "All caught up", only for a loaded empty digest | 2 `SkeletonRow`s on first run; else the cached digest + "Updated ... - Tap to retry" | `Banner` + Retry when nothing is cached |
 | Watch Talk | "Tap to Talk" | Listening / Thinking / Speaking labels (TalkMachine) | failure message |
 | Watch Look | "Look Now" | "Asking phone to look..." | failure text |
+
+Which state a list is in is decided in AmikaCore (`ListScreenState.digest`, `BannerTone`, `HomeGreeting` in
+ScreenStates.swift, tested on Linux), so "an error is never an all-clear" is a test, not a hope.
 
 ## Screenshots and checks (spec 19.5)
 

@@ -56,6 +56,16 @@ struct HomeView: View {
                 } else {
                     ChatBubble(text: "Say Hi to Amika to start", fromAmika: true)
                 }
+                if let error = model.digestError {
+                    // Spec 19.4 Home error: what failed, Retry, and how old the last digest is.
+                    Banner(.error, title: error,
+                           message: model.digest.map { "Last digest at \($0.timestamp)" } ?? "No digest yet",
+                           actionTitle: "Retry") {
+                        Task { await model.refreshDigest(force: true) }
+                    }
+                } else if model.digest == nil {
+                    SkeletonRow(lines: 1)  // Home loading: the digest count is on its way
+                }
                 ViewThatFits {
                     HStack(spacing: AmikaSpacing.s) { homeChips }
                     VStack(alignment: .leading, spacing: AmikaSpacing.s) { homeChips }
@@ -81,18 +91,6 @@ struct HomeView: View {
             StatusChip(digest.needsReplyCount == 0 ? "All caught up" : "\(digest.needsReplyCount) need you",
                        symbol: digest.needsReplyCount == 0 ? AmikaSymbol.done : AmikaSymbol.needsReply,
                        tone: digest.needsReplyCount == 0 ? .success : .danger)
-        }
-    }
-}
-
-/// The Home header's greeting by time of day.
-enum HomeGreeting {
-    static func text(for date: Date, calendar: Calendar = .current) -> String {
-        switch calendar.component(.hour, from: date) {
-        case 5..<12: "Good morning"
-        case 12..<17: "Good afternoon"
-        case 17..<22: "Good evening"
-        default: "Hi, night owl"
         }
     }
 }
@@ -139,23 +137,28 @@ struct PhoneDigestView: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                 }
-                if model.digest == nil && model.digestError == nil && loadingTooLong {
-                    Banner(.warning, title: "Still waiting for the Bridge", message: "Check the PC is on.", actionTitle: "Retry") {
-                        Task { await model.refreshDigest(force: true) }
+                // Spec 19.4, decided in AmikaCore (ListScreenState, tested): an error is never an "All caught up".
+                switch ListScreenState.digest(hasDigest: model.digest != nil, error: model.digestError,
+                                              visibleCount: model.searchedDigest.count, loadingTooLong: loadingTooLong) {
+                case .loading(let slow):
+                    if slow {
+                        Banner(.warning, title: "Still waiting for the Bridge", message: "Check the PC is on.", actionTitle: "Retry") {
+                            Task { await model.refreshDigest(force: true) }
+                        }
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
                     }
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                }
-                if model.digest == nil && model.digestError == nil {
-                    // Loading (spec 19.4): three skeleton rows, not a spinner; after 10 s the banner above offers Retry.
+                    // Three skeleton rows, not a spinner; after 10 s the banner above offers Retry.
                     ForEach(0..<3, id: \.self) { _ in
                         SkeletonRow().listRowSeparator(.hidden).listRowBackground(Color.clear)
                     }
-                } else if model.searchedDigest.isEmpty {
+                case .empty:
                     EmptyState(symbol: AmikaSymbol.done, title: DigestText.allCaughtUp,
                                message: model.digestSearch.isEmpty ? "Amika will tell you when someone needs you." : "No match for that search.")
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
+                case .error, .items:
+                    EmptyView()  // the error Banner is above; rows are below
                 }
                 ForEach(model.searchedDigest) { item in
                     NavigationLink { PhoneThreadView(model: model, item: item) } label: { PhoneDigestRow(item: item) }
@@ -291,7 +294,7 @@ struct PhoneSettingsView: View {
         NavigationStack {
             Form {
                 Section("Bridge") {
-                    TextField("http://192.168.1.10:8000", text: $model.bridgeURL, axis: .vertical)
+                    TextField("http://192.168.1.10:8000", text: $model.bridgeURL)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     SecureField("Bridge API key", text: $model.apiKey)
                     Button("Save & Test Connection") {
@@ -301,7 +304,7 @@ struct PhoneSettingsView: View {
                     LabeledContent("Bridge", value: model.bridgeStatus)
                     LabeledContent("OpenAmika", value: model.openAmikaStatus)
                     if let warning = model.urlWarning {
-                        Banner(.warning, title: warning)  // scales with Dynamic Type and wraps (the audit flagged the old Label)
+                        Label { Text(warning).font(.footnote).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
                     }
                 }
                 Section("Hourly") {

@@ -91,7 +91,7 @@ struct StatusChip: View {
 
 // MARK: AmikaButton
 
-/// Buttons. Primary = the Amika pink capsule with dark text (white on pink fails contrast: 2.6:1).
+/// Buttons. Primary = the Amika pink capsule with dark text (white on pink fails contrast: 2.58:1).
 /// Secondary = Liquid Glass (a control, so glass belongs here). Both at least 44 pt tall (HIG, spec 19.1).
 struct AmikaButton: View {
     enum Kind: Sendable { case primary, secondary, destructive }
@@ -209,7 +209,19 @@ struct ChatBubble: View {
 
 /// A one-line problem with a way out (spec 16.10, 19.4): "Bridge offline" + Retry, never a blank screen.
 struct Banner: View {
-    enum Kind: Sendable { case error, warning, info }
+    enum Kind: Sendable {
+        case error, warning, info, success
+
+        /// From AmikaCore's tested text rule (the Watch model reports banners as strings).
+        init(_ tone: BannerTone) {
+            switch tone {
+            case .error: self = .error
+            case .warning: self = .warning
+            case .info: self = .info
+            case .success: self = .success
+            }
+        }
+    }
 
     let kind: Kind
     let title: String
@@ -231,6 +243,7 @@ struct Banner: View {
         case .error: palette.danger
         case .warning: palette.warning
         case .info: palette.accentText
+        case .success: palette.success
         }
     }
 
@@ -239,6 +252,7 @@ struct Banner: View {
         case .error: "exclamationmark.triangle.fill"
         case .warning: AmikaSymbol.offline
         case .info: "info.circle.fill"
+        case .success: AmikaSymbol.done
         }
     }
 
@@ -390,7 +404,8 @@ struct Stage<Fallback: View>: View {
                 RoundedRectangle(cornerRadius: AmikaRadius.stage, style: .continuous)
                     .fill(Color(palette.surface))
             }
-            RadialGradient(colors: [glow.opacity(amikaOnWatch ? 0.30 : 0.26), glow.opacity(0)],
+            // At most Palette.stageGlowAlpha, the strength the caption's contrast is tested at.
+            RadialGradient(colors: [glow.opacity(amikaOnWatch ? Palette.stageGlowAlpha : 0.26), glow.opacity(0)],
                            center: .center, startRadius: 4, endRadius: height * 0.62)
                 .clipShape(amikaOnWatch ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: AmikaRadius.stage, style: .continuous)))
                 .accessibilityHidden(true)

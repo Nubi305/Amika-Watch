@@ -129,6 +129,11 @@ public struct Palette: Sendable, Equatable {
             let wash = accentFill.over(ground, alpha: chipTintAlpha)
             pairs.append(("text on accent wash over \(groundName)", text, wash))
             pairs.append(("accentText on accent wash over \(groundName)", accentText, wash))
+            pairs.append(("textSecondary on accent wash over \(groundName)", textSecondary, wash))  // bubble time
+            // The stage's fallback caption, at the glow's strongest (centre); the Watch stage sits on the background,
+            // the iPhone's on a card, so both grounds.
+            let glow = accentFill.over(ground, alpha: Palette.stageGlowAlpha)
+            pairs.append(("textSecondary on stage glow over \(groundName)", textSecondary, glow))
             for (statusName, status) in [("danger", danger), ("warning", warning), ("success", success)] {
                 if solidChips {
                     pairs.append(("onAccent on solid \(statusName) chip", onAccent, status))
@@ -138,15 +143,23 @@ public struct Palette: Sendable, Equatable {
             }
         }
         pairs.append(("onAccent on accentFill", onAccent, accentFill))
+        // StatusChip's .neutral and .accent tones are always tinted (never solid), on cards.
+        for (toneName, tone) in [("textSecondary", textSecondary), ("accentText", accentText)] {
+            pairs.append(("\(toneName) on its chip over surface", tone, tone.over(surface, alpha: chipTintAlpha)))
+        }
         return pairs
     }
+
+    /// The stage's pink glow at its centre (Shared/AmikaComponents.swift Stage draws at most this).
+    public static let stageGlowAlpha = 0.30
 }
 
 /// The brand, spec 19.1.
 public enum Brand {
     /// Amika pink, the fill and accent everywhere.
     public static let pink = RGB("#FF6FAE")
-    /// Deep rose: Amika pink readable as text on light backgrounds (the CI audit caught #FF6FAE on white at 2.4:1).
+    /// Deep rose: Amika pink readable as text on light backgrounds (#FF6FAE on white is 2.58:1 by WCAG; the CI audit's rendered
+    /// measure said 2.4:1).
     public static let rose = RGB("#B3125A")
     /// Watch statuses (spec 19.1).
     public static let red = RGB("#FF453A")
@@ -159,6 +172,7 @@ public enum AmikaPalette {
     /// Watch: pure black for OLED and Always On (spec 19.1), white time, gray secondary.
     public static let watch = Palette(
         background: RGB("#000000"), surface: RGB("#1C1C1E"),
+        // Not spec 19.1's #8E8E93: that grey fails AA on the pink wash and stage glow (3.1-4.1:1, tested).
         text: RGB("#FFFFFF"), textSecondary: RGB("#AEAEB2"),
         accentText: Brand.pink, accentFill: Brand.pink, onAccent: RGB("#1A0710"),
         danger: Brand.red, warning: Brand.yellow, success: Brand.green, chipTintAlpha: 0.22, solidChips: true)
@@ -172,7 +186,7 @@ public enum AmikaPalette {
             return Palette(
                 background: blush ? RGB("#FFF4F8") : RGB("#F2F2F7"),
                 surface: RGB("#FFFFFF"),
-                text: RGB("#1C1C1E"), textSecondary: RGB("#5E5E63"),
+                text: RGB("#1C1C1E"), textSecondary: RGB("#58585D"),
                 accentText: Brand.rose, accentFill: Brand.pink, onAccent: RGB("#1A0710"),
                 danger: RGB("#B0121A"), warning: RGB("#8A5300"), success: RGB("#146C2E"), chipTintAlpha: 0.12,
                 solidChips: false)
@@ -294,10 +308,10 @@ public enum DesignHaptic: String, Sendable, CaseIterable {
     public var watch: String {
         switch self {
         case .hourly: "notification"
-        case .needsReply: "retry"  // the strongest repeating pattern WatchKit offers ("alert, 3 taps")
+        case .needsReply: "alert"  // spec 19.2; WKHapticType has no alert, WatchSystem.swift plays it as .retry
         case .sent, .lookSuccess, .approved: "success"
         case .error: "failure"
-        case .talkStart: "start"
+        case .talkStart: "click"  // spec 19.2
         case .talkStop: "stop"
         case .denied: "directionDown"
         case .selection: "click"

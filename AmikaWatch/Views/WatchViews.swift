@@ -52,10 +52,13 @@ struct AmikaHomeView: View {
                         .accessibilityElement(children: .combine)
                     }
                     if let banner = model.banner {
-                        Banner(.warning, title: banner)
+                        Banner(Banner.Kind(BannerTone.of(banner)), title: banner)
                     }
                     NavigationLink { TalkView(model: model) } label: {
-                        Stage(art: "amika_idle") { AvatarView(state: model.talk.state.avatar, size: 96) }
+                        // The private art for the current state (D-009), else the drawn placeholder.
+                        Stage(art: model.talk.state.avatar.assetName, label: "Amika, \(model.talk.state.avatar.rawValue)") {
+                            AvatarView(state: model.talk.state.avatar, size: 96)
+                        }
                     }
                     .buttonStyle(.plain)
                     Text(model.lastAmikaText).amikaFont(AmikaType.watchAmika).lineLimit(3)
@@ -156,9 +159,20 @@ struct DigestListView: View {
                 Button("\(fresh) - Tap to retry", systemImage: AmikaSymbol.retry) { model.refreshDigest() }
                     .amikaFont(AmikaType.watchSnippet)
             }
-            if model.visibleItems.isEmpty {
+            // Spec 19.4 (ListScreenState, tested in AmikaCore): skeletons while the first digest is on its way, the
+            // problem when there is none, "All caught up" only for a real empty digest.
+            switch ListScreenState.digest(hasDigest: model.digest != nil, error: model.digest == nil ? model.banner : nil,
+                                          visibleCount: model.visibleItems.count) {
+            case .loading:
+                ForEach(0..<2, id: \.self) { _ in SkeletonRow().listRowBackground(Color.clear) }
+            case .error(let message):
+                Banner(.error, title: message, actionTitle: "Retry") { model.refreshDigest() }
+                    .listRowBackground(Color.clear)
+            case .empty:
                 EmptyState(symbol: AmikaSymbol.done, title: DigestText.allCaughtUp)
                     .listRowBackground(Color.clear)
+            case .items:
+                EmptyView()
             }
             ForEach(model.visibleItems) { item in
                 NavigationLink { ThreadDetailView(model: model, item: item) } label: { DigestRow(item: item) }
