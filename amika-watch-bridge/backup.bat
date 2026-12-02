@@ -8,7 +8,8 @@ rem consistent even while the Bridge runs). DEST: the argument, else BACKUP_DIR 
 rem The Bridge warns in its log when the newest backup there is older than 7 days.
 rem
 rem The backup holds the API key and recent message snippets, so the new folder is limited to your Windows user
-rem (icacls, spec 20.1 threat 6). Settings -> Delete All does not reach this folder: delete it yourself if needed.
+rem (icacls, spec 20.1 threat 6). Settings -> Delete All deletes these backup folders too (D-29: "This deletes
+rem everything Amika keeps, including backups. It cannot be undone."): only the stamped folders this makes.
 rem
 rem Options (set before running):
 rem   set KEEP=8                  keep the newest 8 backup folders, remove older ones. 0 = keep all.

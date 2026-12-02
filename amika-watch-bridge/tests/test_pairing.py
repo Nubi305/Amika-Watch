@@ -325,3 +325,10 @@ def test_main_pair_explains_a_bridge_bound_to_one_lan_address(monkeypatch, tmp_p
     assert "BRIDGE_HOST is 192.168.1.20" in capsys.readouterr().err
     assert main.pair_in_terminal(["main.py", "--pair"], running=True, out=io.StringIO(), host="0.0.0.0",
                                  fetch=lambda url: "QR")
+
+
+def test_the_qr_offers_the_lan_address_first_and_the_tailnet_https_url_after_it():
+    urls = bridge_urls(8000, "https://my-pc.tail1234.ts.net", lan=lambda: "192.168.1.20", mdns=lambda: None)
+    assert urls == ["http://192.168.1.20:8000", "https://my-pc.tail1234.ts.net"]
+    payload = build_payload("Desk PC", urls, "t" * 32)
+    assert "192.168.1.20" in payload and "my-pc.tail1234.ts.net" in payload

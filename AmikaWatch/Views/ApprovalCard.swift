@@ -144,6 +144,16 @@ final class ApprovalsWatchModel {
         }
     }
 
+    /// Delete All (review N8): no card, no queue, no job list, no note left on the wrist.
+    func wipe() {
+        hideCard()
+        queue = ApprovalQueue()
+        jobs = JobsSummary()
+        hold = ApprovalHold()
+        note = nil
+        requests = [:]
+    }
+
     private func hideCard() {
         card = nil
         ringProgress = 0
