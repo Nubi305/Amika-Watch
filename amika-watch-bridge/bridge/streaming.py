@@ -40,11 +40,14 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from .care_hook import care_json, medical_rule
+from . import medical
+from .care_hook import care_json
 from .features import AppContext
 from .logging_setup import log_event
 from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, OpenAmikaDown, build_context_line
+from .reply_rules import with_english_note
 from .schemas import AudioRequest, TalkContext, TalkRequest
+from .storage import StoreSpec
 
 KEEPALIVE_S = 5.0
 TOOLS_POLL_S = 1.0  # how often a turn in flight looks at her helper jobs and parked tool calls
@@ -109,10 +112,33 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     client, logger, settings = ctx.openamika, ctx.logger, ctx.settings
     app.add_middleware(HangUpWatch)
 
-    def context_line(context: TalkContext) -> str:
-        for enrich in ctx.state.get("talk_context_hooks", ()):  # as /talk does (bridge/health_context.py)
+    def forget_cut_replies(_conn) -> int:
+        """Delete All: what he had heard of a reply he cut off waits in RAM (`client.last_cut`) for /talk/stop."""
+        held = getattr(client, "last_cut", None)
+        count = len(held) if held else 0
+        if held:
+            held.clear()
+        return count
+
+    # RAM only, registered like a table so Delete All reaches it (as bridge/day_context.py does).
+    ctx.storage.register(StoreSpec("cut_replies", "", purge=lambda conn, now: 0, wipe=forget_cut_replies,
+                                   count=lambda conn: len(getattr(client, "last_cut", None) or {})))
+
+    def context_line(context: TalkContext, medical_question: bool) -> str:
+        """Her per-turn context, built as /talk builds it (bridge/app.py): health values when opted in, the day
+        context (bridge/day_context.py: cached values only) and the medical instruction (bridge/medical.py)."""
+        for enrich in ctx.state.get("talk_context_hooks", ()):  # bridge/health_context.py
             context = enrich(context)
-        return build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")))
+        extra = [part for hook in ctx.state.get("context_line_hooks", ()) for part in hook(context)]
+        return build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")), extra=extra,
+                                  medical_question=medical_question)
+
+    def unknown_user(user_id: str) -> Optional[JSONResponse]:
+        """Spec 24.1, as on /talk: one user per Bridge; another id is refused, never mixed into that user's memory."""
+        if user_id in ("main", settings.user_id):
+            return None
+        log_event(logger, "request for another user refused", logging.WARNING, event="unknown_user", error_kind="unknown_user")
+        return JSONResponse({"error": "unknown_user"}, status_code=403)
 
     def remember(session_id: str, role: str, text: str) -> None:
         history = ctx.state.get("chat_history")
@@ -179,7 +205,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     async def events(request: Request, session_id: str, text: str, context: TalkContext, started: float,
                      transcript: Optional[str] = None, stt_ms: Optional[float] = None) -> AsyncIterator[bytes]:
         streamed = hasattr(client, "talk_stream")
-        line = context_line(context)
+        medical_question = medical.is_medical(text)  # asked once per turn, as on /talk (spec 18.2)
+        line = context_line(context, medical_question)
         source = client.talk_stream(text, line, session_id) if streamed else whole_reply(text, line, session_id)
         queue: asyncio.Queue = asyncio.Queue()
         # Crisis care (bridge/crisis.py, when loaded): his words are screened while she answers, as on /talk; the
@@ -188,8 +215,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         crisis = ctx.state.get("crisis_screen")
         if crisis is not None:
             try:
-                rule = medical_rule()
-                screening = crisis.start(text, medical=bool(rule(text)) if rule else False)
+                screening = crisis.start(text, medical=medical_question)
             except Exception as exc:
                 log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
                           error_kind=type(exc).__name__)
@@ -291,6 +317,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                                 remember(session_id, "amika", f"{data['text']} {INTERRUPTED_MARK}")
                         elif not data.get("fallback"):
                             remember(session_id, "amika", data.get("text", ""))
+                    if not data.get("fallback") and data.get("text"):  # spec 16.4-h, as on /talk (bridge/reply_rules.py)
+                        data["text"] = with_english_note(data["text"])
                     log_event(logger, "timing", event="timing", path=request.url.path,
                               **{k: v for k, v in timing.items() if k in ("stt_ms", "brain_ms", "tts_ms", "first_audio_ms")})
                 yield encode(event, data)
@@ -315,6 +343,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
 
     @app.post("/talk/stream", dependencies=ctx.authed)
     async def talk_stream(body: TalkRequest, request: Request):
+        if (refused := unknown_user(body.user_id)) is not None:
+            return refused
         return StreamingResponse(events(request, body.session_id, body.text, body.context, time.monotonic()),
                                  media_type="text/event-stream", headers=SSE_HEADERS)
 

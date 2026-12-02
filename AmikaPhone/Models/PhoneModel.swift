@@ -504,7 +504,8 @@ final class PhoneModel {
         let voice = await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(answer) }
         if let voice { reply.audioBase64 = voice.audio.base64EncodedString() }
         relay(reply, id: id, sessionId: sessionId, mode: .lite, mouth: voice?.mouth)
-        guard let voice, !PhoneListening.shared.isListening else { return }  // the iPhone mic is already busy
+        // Barge-in is for her voice on the Watch; on the iPhone's own turn she speaks here, and Stop is on screen.
+        guard let voice, TurnOrigin(sessionId: sessionId).repliesToWatch, !PhoneListening.shared.isListening else { return }  // or the iPhone mic is already busy
         LiteVoice.shared.listenForBargeIn(id: id, seconds: Double(voice.audio.count) / Double(AudioFormat.replyBytesPerSecond)) { [weak self] id in
             // talk_interrupted to the Watch: it stops her playback (the same message the Watch sends when you tap Stop).
             self?.connectivity.send(.talkInterrupted(id: id, timestamp: Date().timeIntervalSince1970))
@@ -521,8 +522,12 @@ final class PhoneModel {
         // D-57 (docs/VOICE.md, spec 13.8): the iPhone says the reply only while the Watch is on its charger; the Watch
         // shows it. Otherwise the Watch that made the turn speaks it. Every message (and every resend) carries it.
         // A turn already stopped on the Watch (Stop arrived before her reply did) is not said here.
-        let phoneSpeaks = !finishedTalks.contains(id) && PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
+        // A turn made on this iPhone (a reply made here: Amika Lite, an error text) is said here and has no Watch
+        // waiting for it (AmikaCore TurnOrigin).
+        let origin = TurnOrigin(sessionId: sessionId)
+        let phoneSpeaks = !finishedTalks.contains(id) && PhoneTalkVoice.shared.phoneSpeaks(turnId: id, origin: origin, isError: !reply.error.isEmpty, settings: settings)
         if phoneSpeaks { PhoneTalkVoice.shared.say(reply, turnId: id, speed: settings.voiceSpeed) }
+        guard origin.repliesToWatch else { return }
         let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970, mode: mode,
                                mouth: mouth, spokenOnPhone: phoneSpeaks)
         replyRelays.append((id, relay))
@@ -683,9 +688,13 @@ extension PhoneModel {
         guard liteAvailability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why, userText: text, original: original) }
         liteDraft = ""
         do {
-            let answer = try await lite.reply(to: text, sessionId: sessionId, persona: persona, context: liteContext()) { [weak self] partial in
-                self?.liteDraft = partial
+            // D-65 on this path too (AmikaCore Honesty): Lite's model is not amika-brain, so the rule is applied here.
+            let earlier = liteHistory.userTexts(sessionId: sessionId)
+            let holds = Honesty.holdsReply(to: text, earlier: earlier)
+            let raw = try await lite.reply(to: text, sessionId: sessionId, persona: persona, context: liteContext()) { [weak self] partial in
+                if !holds { self?.liteDraft = partial }
             }
+            let answer = Honesty.said(raw, to: text, earlier: earlier)
             liteDraft = ""
             liteHistory.append(LiteTurn(sessionId: sessionId, user: text, amika: answer, at: ISO8601.string(Date(), timeZone: .current)))
             await relayLite(answer, id: id, sessionId: sessionId, userText: text, original: original)
@@ -824,6 +833,12 @@ extension PhoneModel {
         }
         wiring.wipe()  // first: from here nothing is saved again, the emptied Chat included
         chat = []
+        // What is only in memory goes too: typed messages still waiting (they would be sent to the Bridge after the
+        // wipe), her last replies kept for a resend, Watch audio half arrived, a lite reply being written.
+        streaming.clearQueue()
+        replyRelays = []
+        assemblers = [:]
+        liteDraft = ""
         lastLook = nil
         cameraLog = []
         digest = nil
@@ -1077,7 +1092,7 @@ extension PhoneModel {
     private func phoneTurn(text: String?, pcm: Data?) async {
         // One streamed turn at a time: a Watch turn that started meanwhile (during the recording) finishes first.
         while streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }
-        let id = UUID().uuidString, sessionId = "phone-\(id)"
+        let id = UUID().uuidString, sessionId = TurnOrigin.phoneSessionId(turnId: id)
         if let text { chat.append(ChatLine(fromAmika: false, text: text, at: Date())) }
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
             let (relay, _) = await streaming.run(Self.uiTestStream(), id: id, sessionId: sessionId, speakHere: false) { _ in }

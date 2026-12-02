@@ -154,6 +154,16 @@ public enum CrisisBackstop {
         guard reply.care == nil else { return reply }
         var reply = reply
         reply.care = care(forUserText: userText, bridge: original?.care, cardEnabled: settings.crisisCard)
+        // Spec 18.2: a medical question gets the app's fixed note under her reply, also when the reply was made here.
+        // Like the Bridge's, the note does not depend on the card's switch, and an error text gets none.
+        if reply.error.isEmpty, MedicalRule.isMedical(userText) { reply.care = withMedicalNote(reply.care) }
         return reply
+    }
+
+    /// `care` with the medical note in it: the note alone when there is no card.
+    public static func withMedicalNote(_ care: CareNotice?) -> CareNotice {
+        guard var care else { return .medicalOnly }
+        if !care.notes.contains("medical") { care.notes.append("medical") }
+        return care
     }
 }

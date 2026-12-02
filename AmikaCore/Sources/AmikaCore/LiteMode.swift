@@ -290,8 +290,11 @@ public enum LitePrompt {
     static let medicalNote = "You are not a medical professional. If he is worried about his health, encourage him to seek medical help."
 
     /// One turn's prompt: the time now (the instructions were written when the session began) and his words.
+    /// A medical question (MedicalRule, the Bridge's rule) carries the not-a-medical-professional instruction with
+    /// it: the session's instructions were written before he asked, and have it only when health values are in them.
     public static func turn(_ text: String, time: String) -> String {
-        "(now: \(LiteText.clean(time, limit: 64))) " + LiteText.clean(text, limit: 500)
+        let note = MedicalRule.isMedical(text) ? " [\(medicalNote)]" : ""
+        return "(now: \(LiteText.clean(time, limit: 64))) " + LiteText.clean(text, limit: 500) + note
     }
 
     /// The instructions for the on-device session. Never longer than `maxChars`.
