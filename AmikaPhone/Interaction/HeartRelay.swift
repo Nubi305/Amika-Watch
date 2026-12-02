@@ -50,7 +50,7 @@ struct MomentsSettingsSection: View {
         } header: {
             Text("Moments")
         } footer: {
-            Text("At most 2 a day in all, never in quiet hours (bedtime comes as they start), Focus or a workout. The heart check-in says what Amika noticed and offers a minute of breathing. It is not medical advice.")
+            Text(MomentText.limitFooter)
         }
     }
 }

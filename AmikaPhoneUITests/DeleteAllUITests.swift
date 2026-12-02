@@ -37,9 +37,18 @@ final class DeleteAllUITests: XCTestCase {
         let alert = app.alerts["Delete All My Amika Data?"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
         XCTAssertTrue(alert.staticTexts[Self.confirmation].exists, "the confirmation must be D-29 word for word")
-        let field = alert.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 2))
+        // CI run 46930279185: on the first launch after install the alert's field was not under the alert within 2 s
+        // (the second test found it). Look for it in the whole app, longer.
+        var field = alert.textFields.firstMatch
+        let deadline = Date().addingTimeInterval(10)
+        while !field.exists && Date() < deadline {
+            if app.textFields.firstMatch.exists { field = app.textFields.firstMatch; break }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        XCTAssertTrue(field.exists, "the alert must ask to type DELETE")
         field.tap()
+        let tip = app.buttons["Continue"]  // a fresh simulator's first keyboard can show a typing tip over it
+        if tip.waitForExistence(timeout: 1) { tip.tap() }
         field.typeText(word)
         alert.buttons["Delete"].tap()
     }

@@ -510,6 +510,16 @@ public enum ListeningState: Sendable, Equatable {
         }
     }
 
+    /// When the other device needs a new `listening_status`: not for each snippet's listening -> verifying ->
+    /// listening (review N11: two radio messages per snippet), but for a new pause reason.
+    public var statusKey: String {
+        switch self {
+        case .verifying: "listening"
+        case .paused(let reason): "paused.\(reason.rawValue)"
+        default: key
+        }
+    }
+
     /// True while the mic is open for the wake phrase (the pet's listening-for-wake look, the indicator).
     public var isCapturing: Bool {
         switch self {

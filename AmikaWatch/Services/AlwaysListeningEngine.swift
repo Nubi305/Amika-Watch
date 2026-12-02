@@ -473,7 +473,7 @@ final class AlwaysListeningEngine {
     }
 
     private func reportStatusIfChanged() {
-        let key = core.state.key + "\(core.counters.wakes)"  // not per snippet: less radio traffic (review N11)
+        let key = core.state.statusKey + "\(core.counters.wakes)"  // not per snippet: less radio traffic (review N11)
         guard key != lastStatusKey else { return }
         lastStatusKey = key
         let status = ListeningStatus(id: UUID().uuidString, device: "watch", state: core.state, counters: core.counters,
