@@ -176,6 +176,13 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     vision = (env.get("VISION_PROVIDER") or "mock").strip().lower()
     if vision not in VISION_PROVIDERS:
         problems.append(f"VISION_PROVIDER={vision!r} is not one of: {', '.join(VISION_PROVIDERS)}.")
+    elif vision == "ollama":  # the Look route must stay on this PC, like mail triage (R-001, D-01)
+        from .triage_llm import local_model_problem
+        problem = local_model_problem((env.get("OLLAMA_BASE_URL") or "http://127.0.0.1:11434").strip(),
+                                      (env.get("VISION_MODEL") or "qwen2.5vl:7b").strip(),
+                                      var="VISION_MODEL", what="your photos", example="qwen2.5vl:7b")
+        if problem:
+            problems.append(problem)
 
     tz = (env.get("TIMEZONE") or "America/New_York").strip()
     try:
