@@ -260,6 +260,7 @@ class Scheduler:
         self.builtins: dict[str, BuiltinTask] = {}
         self.last_tick: Optional[datetime] = None
         self.running: set[str] = set()
+        self.cron_from_failing: set[str] = set()  # built-ins whose cron_from failure is already logged
 
     # -- registry
     def register_builtin(self, task: BuiltinTask) -> None:
@@ -284,10 +285,13 @@ class Scheduler:
             try:
                 text = builtin.cron_from()
                 Cron.parse(text)
+                self.cron_from_failing.discard(builtin.id)
                 return text
             except Exception as exc:  # a feature's bad schedule: the stored cron is used, and the log says why
-                log_event(self.ctx.logger, "built-in cron_from failed", logging.WARNING, event="scheduled_task",
-                          task_id=builtin.id, error_kind=type(exc).__name__)
+                if builtin.id not in self.cron_from_failing:  # once until it works again, not every minute (re-review)
+                    self.cron_from_failing.add(builtin.id)
+                    log_event(self.ctx.logger, "built-in cron_from failed", logging.WARNING, event="scheduled_task",
+                              task_id=builtin.id, error_kind=type(exc).__name__)
         return row["cron"]
 
     def cron_for(self, row: sqlite3.Row, builtin: Optional[BuiltinTask]) -> Cron:
@@ -338,13 +342,14 @@ class Scheduler:
         while minute <= now:
             local = minute.astimezone(self.tz)
             key = minute_key(local)
-            if local.fold:
-                # The second pass of a fall-back hour: its wall times already ran in the first pass (D-15). The key
-                # alone did not stop it: last_run_key holds only the latest minute (review of v15-alerts).
-                minute += timedelta(minutes=1)
-                continue
+            # The second pass of a fall-back hour (D-15): its wall times run here only for a task that did not run
+            # since the first pass of the same time, i.e. the PC slept through it (re-review). The key alone did not
+            # stop a second run: last_run_key holds only the latest minute (review of v15-alerts).
+            first_pass = local.replace(fold=0).astimezone(timezone.utc) if local.fold else None
             for row in self.rows():
                 if not row["enabled"] or row["last_run_key"] == key or row["id"] in self.running:
+                    continue
+                if first_pass is not None and _ran_since(row["last_run_at"], first_pass):
                     continue
                 builtin = self.builtins.get(row["id"]) if row["builtin"] else None
                 if row["builtin"] and (builtin is None or builtin.runs_on != "bridge"):
@@ -551,6 +556,15 @@ def _wipe(conn: sqlite3.Connection) -> int:
 
 
 STORE = StoreSpec(name="scheduled_tasks", schema=SCHEMA, purge=lambda conn, now: 0, wipe=_wipe)
+
+
+def _ran_since(last_run_at: Optional[str], since: datetime) -> bool:
+    if not last_run_at:
+        return False
+    try:
+        return datetime.fromisoformat(last_run_at) >= since
+    except ValueError:
+        return False
 
 
 def _error(status: int, error: str) -> JSONResponse:

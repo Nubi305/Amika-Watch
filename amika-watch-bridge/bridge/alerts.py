@@ -376,7 +376,8 @@ class AlertHub:
         requested = alert.kind
         quiet = self.quiet_now() and not alert.quiet_exempt
         if alert.proactive and quiet:
-            # Lead decision: her own turns are not sent at night and do not use a slot; they stay in Chat history.
+            # Lead decision: her own turns are not sent at night and do not use a slot. A scheduled prompt task is held
+            # before its inject (scheduler._make_alert), so no night turn is made at all; this catches direct alerts.
             log_event(self.ctx.logger, "proactive alert held for quiet hours", event="alert", status="held", mode=requested)
             return DeliveryResult(False, None, requested, requested, "quiet_hours", False, {}, held=True)
         if alert.proactive and self.proactive_left() <= 0:
