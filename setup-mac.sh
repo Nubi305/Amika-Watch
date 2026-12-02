@@ -1,0 +1,641 @@
+#!/bin/bash
+# Amika on your Mac, in one command. docs/INSTALL.md walks through it.
+#
+#   ./setup-mac.sh                  set everything up, or check an existing setup (a second run changes nothing)
+#   ./setup-mac.sh --check          only look: print what works and the one next step; changes nothing
+#   ./setup-mac.sh --tier NAME      choose what runs instead of letting the script pick: a, b-hybrid or b-lite
+#   ./setup-mac.sh --keep-awake on  keep the Mac awake while it is on the charger (off unless you ask; "off" undoes it)
+#   ./setup-mac.sh --yes            ask nothing: downloads the language model, but never accepts her voice license
+#                                   for you, never turns keep-awake on and never opens an app
+#   ./setup-mac.sh --skip-model     do not download a language model     --skip-voice   do not install her voice
+#   ./setup-mac.sh --uninstall      remove the login items this script added (your data and downloads stay)
+#
+# What it does, in order: looks at this Mac (chip, memory, macOS) and says what it can run; installs the Bridge with
+# amika-watch-bridge/install.sh (a login item); checks for Ollama and tells you how to install it if it is missing
+# (it never installs an app); downloads the free local language model for this Mac with "ollama pull"; installs her
+# voice with OpenAmika's own scripts/setup_tts.py at a pinned commit (you type yes to her personal-use license
+# yourself); installs her brain as a login item; then prints, line by line, what works and the one next step.
+# Never run it with sudo. Written and tested on Linux against fakes of the Mac's tools: a run on a real Mac is
+# not measured yet.
+set -eu
+umask 077
+
+ROOT=$(cd "$(dirname "$0")" && pwd)
+BRIDGE_DIR="$ROOT/amika-watch-bridge"
+BRAIN_DIR="$ROOT/amika-brain"
+
+# ------------------------------------------------------------------ what is pinned
+# OpenAmika, read at this commit (docs/OPENAMIKA_API.md, docs/OPENAMIKA_ON_MAC.md). Never a floating "main".
+OA_URL="https://github.com/zeekk0/OpenAmika"
+OA_COMMIT="eaf2a641ca4e324a7617e4ee5f0f3e134b306402"
+# Free local models only (rule R-001): no cloud model, no key. Download sizes are Ollama's to state: not measured here.
+# The small brain's models follow amika-brain/amika_brain/hardware.py (by memory); setup-mac.sh hands the brain its
+# pick in config.json, so the two cannot disagree.
+MODEL_A="gemma3:27b"        # real OpenAmika needs 27B or more (its README, "Fully Local")
+MODEL_8GB="gemma3:4b"       # under 12 GB of memory
+MODEL_16GB="qwen3:8b"       # 12 to 19 GB
+MODEL_24GB="gemma3:12b"     # 20 GB or more
+OLLAMA_URL="http://127.0.0.1:11434"
+OLLAMA_DOWNLOAD="https://ollama.com/download/mac"
+BRAIN_URL="http://127.0.0.1:5202"
+VOICE_URL="http://127.0.0.1:8002"
+BRIDGE_EXAMPLE_TRIAGE_MODEL="qwen2.5:7b"   # OLLAMA_MODEL in the Bridge's .env.example
+
+# ------------------------------------------------------------------ where things go (all of it is listed to you)
+AGENTS_DIR="$HOME/Library/LaunchAgents"
+SUPPORT_DIR="$HOME/Library/Application Support/Amika"
+BRAIN_HOME="$HOME/Library/Application Support/AmikaBrain"   # amika-brain's own data folder (its default)
+LOG_DIR="$HOME/Library/Logs/Amika"
+OA_DIR="$SUPPORT_DIR/openamika"
+ENGINE_DIR="$OA_DIR/vendor/tts-engine"
+TIER_FILE="$SUPPORT_DIR/tier"
+L_BRIDGE=com.amika.bridge
+L_BRAIN=com.amika.brain
+L_VOICE=com.amika.voice
+L_OPENAMIKA=com.amika.openamika
+L_AWAKE=com.amika.awake
+
+CHECK=0 YES=0 SKIP_MODEL=0 SKIP_VOICE=0 UNINSTALL=0 WANT_TIER="" AWAKE=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --check) CHECK=1 ;;
+        --yes|-y) YES=1 ;;
+        --skip-model) SKIP_MODEL=1 ;;
+        --skip-voice) SKIP_VOICE=1 ;;
+        --uninstall) UNINSTALL=1 ;;
+        --tier) shift; WANT_TIER=${1:-} ;;
+        --tier=*) WANT_TIER=${1#--tier=} ;;
+        --keep-awake) shift; AWAKE=${1:-} ;;
+        --keep-awake=*) AWAKE=${1#--keep-awake=} ;;
+        -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "Unknown option: $1 (see ./setup-mac.sh --help)" >&2; exit 1 ;;
+    esac
+    shift
+done
+case "$WANT_TIER" in ""|a|b-hybrid|b-lite) ;; *) echo "--tier takes a, b-hybrid or b-lite (not '$WANT_TIER')" >&2; exit 1 ;; esac
+case "$AWAKE" in ""|on|off) ;; *) echo "--keep-awake takes on or off (not '$AWAKE')" >&2; exit 1 ;; esac
+
+say() { printf '%s\n' "$*"; }
+step() { printf '\n== %s\n' "$*"; }
+fail() { printf 'PROBLEM  %s\n' "$*" >&2; exit 1; }
+xml() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+http_ok() { curl -fsS -m 4 -o /dev/null "$1" 2>/dev/null; }
+
+# Questions go to you only in a Terminal window, and never with --yes.
+INTERACTIVE=0
+if [ "$YES" = 0 ] && [ -t 0 ]; then INTERACTIVE=1; fi
+# ask "question" default(y|n): 0 for yes. Without a Terminal (or with --yes) the answer is $3, else the default.
+ask() {
+    if [ "$INTERACTIVE" = 0 ]; then [ "${3:-$2}" = y ]; return; fi
+    hint="[y/N]"; [ "$2" = y ] && hint="[Y/n]"
+    printf '%s %s ' "$1" "$hint"
+    read -r answer || answer=""
+    case "$answer" in y|Y|yes|YES|Yes) return 0 ;; n|N|no|NO|No) return 1 ;; *) [ "$2" = y ] ;; esac
+}
+
+# ------------------------------------------------------------------ 0. never as root, only on a Mac
+if [ "$(id -u)" = 0 ]; then
+    fail "Do not run this with sudo or as root: Amika belongs to your own account (her login items, her key and her memory would end up owned by root). Run:  ./setup-mac.sh"
+fi
+OS=$(uname -s)
+if [ "$OS" != Darwin ]; then
+    fail "This script is for a Mac (this is $OS). On Windows or Linux see the end of docs/INSTALL.md."
+fi
+
+# ------------------------------------------------------------------ 1. this Mac
+ARCH=$(uname -m)
+MEM_BYTES=$(sysctl -n hw.memsize 2>/dev/null || echo 0)
+case "$MEM_BYTES" in ""|*[!0-9]*) MEM_BYTES=0 ;; esac
+MEM_GB=$(( (MEM_BYTES + 536870912) / 1073741824 ))
+MACOS=$(sw_vers -productVersion 2>/dev/null || echo "")
+MACOS_MAJOR=${MACOS%%.*}
+case "$MACOS_MAJOR" in ""|*[!0-9]*) MACOS_MAJOR=0 ;; esac
+CHIP="Intel"
+if [ "$ARCH" = arm64 ]; then
+    CHIP="Apple Silicon"
+elif [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = 1 ]; then
+    fail "This Terminal runs under Rosetta (it reports $ARCH on an Apple Silicon Mac), and her voice needs the Mac's own arm64 mode. In Finder: Applications > Utilities > Terminal > File > Get Info, untick 'Open using Rosetta', open a new Terminal window and run ./setup-mac.sh again."
+fi
+
+CAN_HYBRID=0 CAN_A=0
+if [ "$CHIP" = "Apple Silicon" ] && [ "$MACOS_MAJOR" -ge 14 ]; then
+    [ "$MEM_GB" -ge 16 ] && CAN_HYBRID=1
+    [ "$MEM_GB" -ge 32 ] && CAN_A=1
+fi
+why_not() {
+    # Why tier $1 is not offered on this Mac, in one sentence.
+    need=16; [ "$1" = a ] && need=32
+    if [ "$CHIP" != "Apple Silicon" ]; then echo "OpenAmika's voice engine has no build for Intel Macs"
+    elif [ "$MACOS_MAJOR" -lt 14 ]; then echo "her voice engine needs macOS 14 or newer (this is ${MACOS:-unknown})"
+    elif [ "$MEM_GB" = 0 ]; then echo "this Mac's memory could not be read"
+    else echo "it needs $need GB of memory or more (this Mac has $MEM_GB GB)"; fi
+}
+AUTO_TIER=b-lite
+[ "$CAN_HYBRID" = 1 ] && AUTO_TIER=b-hybrid
+SAVED_TIER=""
+[ -f "$TIER_FILE" ] && SAVED_TIER=$(head -n 1 "$TIER_FILE" | tr -d ' \r\n')
+TIER=${WANT_TIER:-${SAVED_TIER:-$AUTO_TIER}}
+case "$TIER" in
+    a) [ "$CAN_A" = 1 ] || { [ -n "$WANT_TIER" ] && fail "Option A (real OpenAmika) cannot run here: $(why_not a). Run ./setup-mac.sh without --tier."; TIER=$AUTO_TIER; } ;;
+    b-hybrid) [ "$CAN_HYBRID" = 1 ] || { [ -n "$WANT_TIER" ] && fail "B-hybrid cannot run here: $(why_not b-hybrid). Run ./setup-mac.sh without --tier."; TIER=$AUTO_TIER; } ;;
+    b-lite) ;;
+    *) TIER=$AUTO_TIER ;;
+esac
+if [ "$TIER" = a ]; then MODEL=$MODEL_A
+elif [ "$MEM_GB" -lt 12 ]; then MODEL=$MODEL_8GB
+elif [ "$MEM_GB" -lt 20 ]; then MODEL=$MODEL_16GB
+else MODEL=$MODEL_24GB; fi
+# A model you put in her brain's config.json yourself wins over the pick.
+if [ "$TIER" != a ] && [ -f "$BRAIN_HOME/config.json" ]; then
+    chosen=$(sed -n 's/.*"model"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$BRAIN_HOME/config.json" | head -n 1)
+    [ -z "$chosen" ] || MODEL=$chosen
+fi
+
+tier_name() {
+    case "$1" in
+        a) echo "Option A: real OpenAmika (her full memory and character) with a 27B language model" ;;
+        b-hybrid) echo "B-hybrid: her own voice, with this project's brain on a small language model" ;;
+        *) echo "B-lite: this project's brain on a small language model, with a stock voice (not her own)" ;;
+    esac
+}
+
+step "This Mac"
+say "chip     $CHIP ($ARCH)"
+if [ "$MEM_GB" = 0 ]; then say "memory   could not be read (sysctl hw.memsize gave nothing)"; else say "memory   $MEM_GB GB"; fi
+say "macOS    ${MACOS:-could not be read}"
+say ""
+say "What it can run:"
+if [ "$CAN_A" = 1 ]; then say "  yes  $(tier_name a)   [./setup-mac.sh --tier a; its authors call macOS untested]"
+else say "  no   Option A, real OpenAmika: $(why_not a)"; fi
+if [ "$CAN_HYBRID" = 1 ]; then say "  yes  $(tier_name b-hybrid)"
+else say "  no   B-hybrid, her own voice: $(why_not b-hybrid)"; fi
+say "  yes  $(tier_name b-lite)"
+say ""
+say "Setting up: $(tier_name "$TIER")"
+say "Language model: $MODEL (free, runs on this Mac with Ollama; nothing is sent to a cloud)"
+if [ "$MEM_GB" -gt 0 ] && [ "$MEM_GB" -lt 8 ]; then
+    say "note     under 8 GB of memory: even B-lite will be slow here (not measured)."
+fi
+
+step "What this script touches"
+say "  $ROOT   (this folder: the Bridge's and the brain's own Python, their .env files)"
+say "  $AGENTS_DIR   (login items named com.amika.*: they start Amika when you log in)"
+say "  $SUPPORT_DIR   (OpenAmika's code and her voice, this script's notes)"
+say "  $BRAIN_HOME   (her memory and her brain's settings)"
+say "  $LOG_DIR and $HOME/Library/Logs/AmikaBridge   (logs)"
+say "  $HOME/.local/share/uv and $HOME/.cache/uv   (the Python that the uv tool downloads; shared with other uv projects)"
+say "  $HOME/.ollama   (the language model, written by Ollama itself when you agree to the download)"
+say "Also: her brain downloads its own small speech models the first time it starts (amika-brain/README.md says where)."
+say "Nothing else, nothing with sudo, no system setting, no firewall rule."
+
+# ------------------------------------------------------------------ launchd helpers
+plist_path() { printf '%s/%s.plist' "$AGENTS_DIR" "$1"; }
+
+# agent_plist LABEL WORKDIR LOGNAME ARG...  prints a launchd agent that runs ARG... at login and restarts it.
+# AGENT_ENV (lines of NAME=value, usually empty) becomes its environment.
+AGENT_ENV=""
+agent_plist() {
+    label=$1 workdir=$2 logname=$3
+    shift 3
+    printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
+        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+        '<plist version="1.0">' '<dict>' \
+        "  <key>Label</key><string>$label</string>" \
+        '  <key>ProgramArguments</key>' '  <array>'
+    for arg in "$@"; do printf '    <string>%s</string>\n' "$(xml "$arg")"; done
+    printf '%s\n' '  </array>'
+    [ -z "$workdir" ] || printf '  <key>WorkingDirectory</key><string>%s</string>\n' "$(xml "$workdir")"
+    if [ -n "$AGENT_ENV" ]; then
+        printf '%s\n' '  <key>EnvironmentVariables</key>' '  <dict>'
+        printf '%s\n' "$AGENT_ENV" | while IFS= read -r pair; do
+            printf '    <key>%s</key><string>%s</string>\n' "$(xml "${pair%%=*}")" "$(xml "${pair#*=}")"
+        done
+        printf '%s\n' '  </dict>'
+    fi
+    printf '%s\n' '  <key>RunAtLoad</key><true/>' '  <key>KeepAlive</key><true/>' \
+        '  <key>ThrottleInterval</key><integer>30</integer>' \
+        "  <key>StandardOutPath</key><string>$(xml "$LOG_DIR/$logname.log")</string>" \
+        "  <key>StandardErrorPath</key><string>$(xml "$LOG_DIR/$logname.log")</string>" \
+        '</dict>' '</plist>'
+}
+
+# install_agent LABEL WORKDIR LOGNAME ARG...: writes that agent only when it differs, then (re)loads it.
+# Sets STARTED=1 when the login item is new or was rewritten (so the health check waits a moment for it).
+STARTED=0
+install_agent() {
+    plist=$(plist_path "$1")
+    mkdir -p "$AGENTS_DIR" "$LOG_DIR"
+    tmp="$plist.tmp.$$"
+    agent_plist "$@" > "$tmp"
+    if [ -f "$plist" ] && cmp -s "$tmp" "$plist"; then
+        rm -f "$tmp"
+        launchctl list "$1" >/dev/null 2>&1 || launchctl load -w "$plist" 2>/dev/null || true
+        return 0
+    fi
+    mv "$tmp" "$plist"
+    chmod 644 "$plist"
+    launchctl unload "$plist" >/dev/null 2>&1 || true
+    launchctl load -w "$plist" || fail "launchctl could not load $plist. Check it with:  plutil -lint \"$plist\""
+    STARTED=1
+}
+
+# remove_agent LABEL WHAT: stops and deletes a login item this script wrote. Quiet when there is none.
+remove_agent() {
+    plist=$(plist_path "$1")
+    [ -f "$plist" ] || return 0
+    launchctl unload -w "$plist" >/dev/null 2>&1 || true
+    rm -f "$plist"
+    say "removed  $2: $plist"
+}
+
+# ------------------------------------------------------------------ keep awake on the charger (opt-in, reversible)
+awake_on() {
+    install_agent "$L_AWAKE" "" awake /usr/bin/caffeinate -s
+    say "ok       keep-awake is on: the Mac stays awake while it is on the charger and you are logged in"
+    say "         (macOS's own caffeinate -s; nothing in System Settings is changed). Closing the lid still sleeps it."
+    say "         Turn it off:  ./setup-mac.sh --keep-awake off"
+}
+awake_off() {
+    if [ -f "$(plist_path "$L_AWAKE")" ]; then remove_agent "$L_AWAKE" "keep-awake (the Mac sleeps as it did before)"
+    else say "ok       keep-awake is off (nothing to remove)"; fi
+}
+if [ -n "$AWAKE" ] && [ "$CHECK" = 0 ] && [ "$UNINSTALL" = 0 ]; then
+    step "Keep awake on the charger"
+    if [ "$AWAKE" = on ]; then awake_on; else awake_off; fi
+    exit 0
+fi
+
+# ------------------------------------------------------------------ --uninstall
+if [ "$UNINSTALL" = 1 ]; then
+    step "Removing the login items this script added"
+    remove_agent "$L_BRAIN" "her brain"
+    remove_agent "$L_VOICE" "her voice server"
+    remove_agent "$L_OPENAMIKA" "OpenAmika"
+    remove_agent "$L_AWAKE" "keep-awake"
+    say "Kept: $SUPPORT_DIR (her voice, her memory), the language model in Ollama, and the Bridge."
+    say "Remove the Bridge's login item:  ./amika-watch-bridge/uninstall.sh"
+    say "Remove her files:  delete the folder  $SUPPORT_DIR"
+    say "Remove the model:  ollama rm $MODEL        Remove Ollama: drag it from Applications to the Trash."
+    exit 0
+fi
+
+# ------------------------------------------------------------------ small helpers for .env files
+# env_get FILE NAME: the value of NAME= in FILE (empty when absent).
+env_get() { [ -f "$1" ] && sed -n "s/^[[:space:]]*$2[[:space:]]*=[[:space:]]*//p" "$1" | tail -n 1 | tr -d '\r'; }
+# env_swap FILE NAME FROM TO: sets NAME=TO only while it still holds FROM (a value you chose is never replaced).
+env_swap() {
+    [ -f "$1" ] || return 1
+    [ "$(env_get "$1" "$2")" = "$3" ] || return 1
+    tmp="$1.tmp.$$"
+    awk -v name="$2" -v value="$4" '
+        !done && $0 ~ "^[ \t]*" name "[ \t]*=" { print name "=" value; done = 1; next } { print }' "$1" > "$tmp"
+    cat "$tmp" > "$1"   # keeps the file's owner-only permissions
+    rm -f "$tmp"
+}
+
+find_uv() {
+    if [ -n "${AMIKA_UV:-}" ]; then UV=$AMIKA_UV; return 0; fi
+    UV=""
+    for candidate in "$BRIDGE_DIR"/.tools/uv-*/uv; do [ -x "$candidate" ] && UV=$candidate; done
+    [ -n "$UV" ]
+}
+
+# ------------------------------------------------------------------ 2. the Bridge
+BRIDGE_PORT=8000
+bridge_port() { p=$(env_get "$BRIDGE_DIR/.env" BRIDGE_PORT || true); BRIDGE_PORT=${p:-8000}; }
+if [ "$CHECK" = 0 ]; then
+    step "The Bridge (what the iPhone and Watch talk to)"
+    [ -f "$BRIDGE_DIR/install.sh" ] || fail "There is no amika-watch-bridge/install.sh next to this script. Run it from a full copy of the Amika-Watch folder."
+    mkdir -p "$LOG_DIR" "$SUPPORT_DIR"
+    say "Installing it (the first time this downloads Python and its packages: a few minutes) ..."
+    if sh "$BRIDGE_DIR/install.sh" --yes --skip-checks > "$LOG_DIR/bridge-install.log" 2>&1; then
+        say "ok       the Bridge is installed, runs now and starts when you log in"
+    else
+        tail -n 15 "$LOG_DIR/bridge-install.log" >&2 || true
+        fail "The Bridge installer stopped (its last lines are above; all of it: $LOG_DIR/bridge-install.log). docs/INSTALL.md, 'When something fails', lists each message. Then run ./setup-mac.sh again."
+    fi
+    printf '%s\n' "$TIER" > "$TIER_FILE"
+fi
+bridge_port
+
+# ------------------------------------------------------------------ 3. Ollama and the language model
+OLLAMA=""
+find_ollama() {
+    OLLAMA=$(command -v ollama 2>/dev/null || true)
+    for app in "/Applications/Ollama.app" "$HOME/Applications/Ollama.app"; do
+        [ -n "$OLLAMA" ] || { [ -x "$app/Contents/Resources/ollama" ] && OLLAMA="$app/Contents/Resources/ollama"; }
+    done
+    [ -n "$OLLAMA" ]
+}
+model_pulled() { "$OLLAMA" list 2>/dev/null | awk 'NR > 1 { print $1 }' | grep -Fqx "$MODEL"; }
+
+if [ "$CHECK" = 0 ]; then
+    step "Ollama (the free program that runs the language model on this Mac)"
+    if ! find_ollama; then
+        say "missing  Ollama is not installed. This script never installs an app for you. To install it:"
+        say "           1. Open  $OLLAMA_DOWNLOAD  in Safari and click Download for macOS."
+        say "           2. Open the downloaded file (in Downloads). Drag Ollama into the Applications folder."
+        say "           3. Open Ollama from Applications once (a small llama appears in the menu bar)."
+        say "           4. Run  ./setup-mac.sh  again: it continues from here."
+    else
+        say "ok       Ollama is installed ($OLLAMA)"
+        if ! http_ok "$OLLAMA_URL/api/version"; then
+            if [ "$INTERACTIVE" = 1 ] && ask "Ollama is not running. Open the Ollama app now?" y; then
+                open -a Ollama >/dev/null 2>&1 || true
+                tries=0
+                while [ "$tries" -lt 15 ] && ! http_ok "$OLLAMA_URL/api/version"; do sleep 2; tries=$((tries + 1)); done
+            fi
+        fi
+        if ! http_ok "$OLLAMA_URL/api/version"; then
+            say "waiting  Ollama is not running: open Ollama from Applications, then run ./setup-mac.sh again."
+        elif model_pulled; then
+            say "ok       the language model $MODEL is already downloaded"
+        elif [ "$SKIP_MODEL" = 1 ]; then
+            say "skipped  the language model (--skip-model). Later:  ollama pull $MODEL"
+        elif ask "Download the language model $MODEL now? It is several GB (Ollama shows the size and progress)." y y; then
+            "$OLLAMA" pull "$MODEL" || say "PROBLEM  'ollama pull $MODEL' did not finish (network, or disk full). Run ./setup-mac.sh again to continue it."
+        else
+            say "skipped  Later:  ollama pull $MODEL"
+        fi
+    fi
+fi
+
+# ------------------------------------------------------------------ 4. OpenAmika's code at the pinned commit
+PY311=""
+ensure_py311() {
+    find_uv || fail "The uv tool was not found in amika-watch-bridge/.tools (the Bridge step puts it there). Run ./setup-mac.sh again."
+    UV_PYTHON_PREFERENCE=only-managed "$UV" python install 3.11 >> "$LOG_DIR/setup.log" 2>&1 \
+        || fail "uv could not download Python 3.11 (network?). See $LOG_DIR/setup.log, then run ./setup-mac.sh again."
+    PY311=$(UV_PYTHON_PREFERENCE=only-managed "$UV" python find 3.11 2>> "$LOG_DIR/setup.log") || PY311=""
+    [ -n "$PY311" ] || fail "uv installed Python 3.11 but cannot find it. See $LOG_DIR/setup.log."
+}
+ensure_openamika() {
+    if [ -d "$OA_DIR/.git" ] && [ "$(git -C "$OA_DIR" rev-parse HEAD 2>/dev/null)" = "$OA_COMMIT" ]; then
+        say "ok       OpenAmika's code is here at the pinned commit ${OA_COMMIT%"${OA_COMMIT#????????}"}"
+        return 0
+    fi
+    command -v git >/dev/null 2>&1 || fail "git is missing. Run  xcode-select --install  (Apple's own command-line tools), then ./setup-mac.sh again."
+    say "Downloading OpenAmika's code (pinned commit ${OA_COMMIT%"${OA_COMMIT#????????}"}) into $OA_DIR ..."
+    mkdir -p "$OA_DIR"
+    [ -d "$OA_DIR/.git" ] || git -C "$OA_DIR" init -q
+    git -C "$OA_DIR" fetch -q --depth 1 "$OA_URL" "$OA_COMMIT" \
+        || fail "Could not download OpenAmika from github.com (network?). Run ./setup-mac.sh again when online."
+    git -C "$OA_DIR" checkout -q --detach FETCH_HEAD
+    [ "$(git -C "$OA_DIR" rev-parse HEAD)" = "$OA_COMMIT" ] \
+        || fail "The OpenAmika download is not the pinned commit. Delete $OA_DIR and run ./setup-mac.sh again."
+    say "ok       OpenAmika's code downloaded"
+}
+
+# ------------------------------------------------------------------ 5. her voice (Option A and B-hybrid)
+voice_installed() { [ -f "$ENGINE_DIR/Speakers/MekaHime_Amika/character.json" ] && [ -x "$ENGINE_DIR/.venv/bin/python" ]; }
+voice_files_here() { [ -f "$ENGINE_DIR/Speakers/MekaHime_Amika/character.json" ]; }
+
+if [ "$CHECK" = 0 ] && [ "$TIER" != b-lite ]; then
+    step "Her voice (OpenAmika's own voice server and Amika's voice)"
+    if [ "$SKIP_VOICE" = 1 ]; then
+        say "skipped  (--skip-voice). Run ./setup-mac.sh again without it to install her voice."
+    elif voice_installed; then
+        say "ok       her voice is installed ($ENGINE_DIR)"
+    elif [ "$INTERACTIVE" = 0 ]; then
+        say "waiting  her voice needs you: its license (MekaHime, personal use) is yours to accept, and this script"
+        say "         never accepts it for you. Run ./setup-mac.sh in a Terminal window and type yes when it is shown."
+    else
+        ensure_openamika
+        ensure_py311
+        # The avatar files belong to OpenAmika's own browser page: only Option A uses them.
+        extra=""
+        [ "$TIER" = a ] || extra="--skip-avatar --skip-paper-doll"
+        say ""
+        say "OpenAmika's own installer runs now. First it shows the license of Amika's voice (MekaHime: personal use"
+        say "only) and asks you to type yes. That answer is yours: read it, then type yes, or anything else to skip."
+        say ""
+        # Her files first (a short download), so that saying no costs nothing; never --accept-voice-license.
+        # shellcheck disable=SC2086  # $extra is two plain flags or nothing
+        (cd "$OA_DIR" && "$PY311" scripts/setup_tts.py --python "$PY311" --assets-only $extra) || true
+        if voice_files_here; then
+            say ""
+            say "Now the voice server itself (PyTorch and GPT-SoVITS: several GB, it can take a long while) ..."
+            # shellcheck disable=SC2086
+            (cd "$OA_DIR" && "$PY311" scripts/setup_tts.py --python "$PY311" $extra) \
+                || say "PROBLEM  OpenAmika's voice installer reported a failed step (its summary is above). Running ./setup-mac.sh again repairs what is missing."
+        else
+            say "waiting  her voice was not downloaded (the license was not accepted, or the download failed)."
+            say "         Amika still works, with the stock voice. Run ./setup-mac.sh again to be asked again."
+        fi
+    fi
+fi
+
+# ------------------------------------------------------------------ 6. her brain
+BRAIN_STATE=""   # set below when the brain cannot be installed yet
+bridge_goes_live() {
+    # Once, when her brain is first installed (the note file bridge-live remembers it, so a "mock" you set later
+    # stays): the Bridge stops giving canned replies and asks her brain instead,
+    # and sorts your mail with the same model (one model in memory, not two).
+    changed=0
+    if env_swap "$BRIDGE_DIR/.env" OPENAMIKA_MODE mock live; then
+        say "ok       Bridge .env: OPENAMIKA_MODE=live (it was mock: canned replies)"; changed=1
+    fi
+    if env_swap "$BRIDGE_DIR/.env" OLLAMA_MODEL "$BRIDGE_EXAMPLE_TRIAGE_MODEL" "$MODEL"; then
+        say "ok       Bridge .env: OLLAMA_MODEL=$MODEL (mail sorting uses the same model as her brain)"; changed=1
+    fi
+    if [ "$changed" = 1 ]; then
+        launchctl kickstart -k "gui/$(id -u)/$L_BRIDGE" >/dev/null 2>&1 || true
+    fi
+}
+
+install_project_brain() {
+    # B-hybrid and B-lite: this project's brain (amika-brain/), speaking OpenAmika's protocol on the same ports.
+    remove_agent "$L_OPENAMIKA" "OpenAmika (this Mac now runs the smaller brain instead)"
+    if [ ! -d "$BRAIN_DIR/amika_brain" ]; then
+        BRAIN_STATE="not in this copy of the folder yet (amika-brain/ is missing: update with  git pull  and run ./setup-mac.sh again)"
+        say "waiting  her brain is $BRAIN_STATE"
+        return 0
+    fi
+    find_uv || fail "The uv tool was not found in amika-watch-bridge/.tools. Run ./setup-mac.sh again."
+    if [ -f "$BRAIN_DIR/uv.lock" ]; then
+        (cd "$BRAIN_DIR" && UV_PYTHON_PREFERENCE=only-managed "$UV" sync --locked --no-dev --quiet) >> "$LOG_DIR/setup.log" 2>&1 \
+            || fail "Could not install her brain's Python packages (network?). See $LOG_DIR/setup.log, then run ./setup-mac.sh again."
+    else
+        (cd "$BRAIN_DIR" && { [ -x .venv/bin/python ] || UV_PYTHON_PREFERENCE=only-managed "$UV" venv --quiet .venv; } \
+            && "$UV" pip install --quiet --python .venv/bin/python -r requirements.txt) >> "$LOG_DIR/setup.log" 2>&1 \
+            || fail "Could not install her brain's Python packages (network?). See $LOG_DIR/setup.log, then run ./setup-mac.sh again."
+    fi
+    [ -x "$BRAIN_DIR/.venv/bin/python" ] || fail "uv finished but amika-brain/.venv/bin/python is missing. Delete amika-brain/.venv and run ./setup-mac.sh again."
+    mkdir -p "$BRAIN_HOME"
+    if [ ! -f "$BRAIN_HOME/config.json" ]; then
+        printf '{\n  "model": "%s"\n}\n' "$MODEL" > "$BRAIN_HOME/config.json"
+        say "ok       her brain's settings written once: $BRAIN_HOME/config.json (model $MODEL; yours to edit)"
+    else
+        say "ok       her brain's settings kept as they are ($BRAIN_HOME/config.json)"
+    fi
+    # Which voice she speaks with is a fact of what is installed, so it goes in the login item, not in your settings.
+    if [ "$TIER" = b-hybrid ] && voice_installed; then
+        install_agent "$L_VOICE" "$ENGINE_DIR" voice "$ENGINE_DIR/.venv/bin/python" main.py \
+            --host 127.0.0.1 --port 8002 --device cpu --character MekaHime_Amika
+        say "ok       her voice server starts when you log in (on the CPU, the setting the study lists)"
+        AGENT_ENV=$(printf '%s\n' "AMIKA_BRAIN_VOICE=openamika" "AMIKA_BRAIN_OPENAMIKA_DIR=$OA_DIR")
+    else
+        remove_agent "$L_VOICE" "her voice server (not used by this setup)"
+        AGENT_ENV="AMIKA_BRAIN_VOICE=kokoro"
+    fi
+    install_agent "$L_BRAIN" "$BRAIN_DIR" brain "$BRAIN_DIR/.venv/bin/python" -m amika_brain
+    AGENT_ENV=""
+    say "ok       her brain starts when you log in"
+    [ ! -f "$SUPPORT_DIR/bridge-live" ] || return 0
+    bridge_goes_live
+    : > "$SUPPORT_DIR/bridge-live"
+}
+
+install_openamika() {
+    # Option A: real OpenAmika, configured as docs/OPENAMIKA_ON_MAC.md lists. Its authors call macOS untested.
+    remove_agent "$L_BRAIN" "the smaller brain (this Mac now runs real OpenAmika instead)"
+    remove_agent "$L_VOICE" "the separate voice server (OpenAmika starts its own)"
+    ensure_openamika
+    if [ ! -x "$OA_DIR/envs/brain/bin/python" ] || [ ! -f "$OA_DIR/settings.json" ]; then
+        if [ "$INTERACTIVE" = 0 ]; then
+            BRAIN_STATE="not installed yet (OpenAmika's installer is long and may ask questions: run ./setup-mac.sh --tier a in a Terminal window)"
+            say "waiting  OpenAmika is $BRAIN_STATE"
+            return 0
+        fi
+        ensure_py311
+        say "Running OpenAmika's own installer (her brain, ears and memory; tens of GB, a long while) ..."
+        # No --cpu: on a Mac that flag asks for CPU-only PyTorch builds that the Mac path does not use.
+        (cd "$OA_DIR" && "$PY311" scripts/setup_core.py --python "$PY311" --vision off --no-token-prompt) \
+            || say "PROBLEM  OpenAmika's installer reported a failed step (its summary is above). Running ./setup-mac.sh --tier a again repairs what is missing."
+    fi
+    if [ ! -x "$OA_DIR/envs/brain/bin/python" ] || [ ! -f "$OA_DIR/settings.json" ]; then
+        BRAIN_STATE="not installed (OpenAmika's installer did not finish)"
+        return 0
+    fi
+    # The settings the study lists: speech and the memory embedder on the CPU at fp32, her voice server on the CPU,
+    # her eyes off (the Bridge has its own vision route). Only these keys are touched; a second run changes nothing.
+    "$OA_DIR/envs/brain/bin/python" - "$OA_DIR/settings.json" <<'EOF' || fail "Could not adjust OpenAmika's settings.json for a Mac."
+import json, sys
+path = sys.argv[1]
+cfg = json.load(open(path, encoding="utf-8-sig"))
+before = json.dumps(cfg, sort_keys=True)
+cfg["speech_device"] = "cpu"
+cfg.setdefault("embedder", {}).update(device="cpu", dtype="fp32")
+cfg.setdefault("vision", {})["enabled"] = False
+command = cfg.get("services", {}).get("tts", {}).get("command")
+if isinstance(command, list) and "--device" not in command:
+    command += ["--device", "cpu"]
+if json.dumps(cfg, sort_keys=True) != before:
+    json.dump(cfg, open(path, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+    print("ok       OpenAmika settings.json: speech and memory on the CPU (fp32), voice server on the CPU, eyes off")
+else:
+    print("ok       OpenAmika settings.json already has the Mac settings")
+EOF
+    if [ -n "$(env_get "$OA_DIR/brain/.env" OPENROUTER_API_KEY || true)" ]; then
+        say "note     OpenAmika's brain/.env holds an OpenRouter key: that is a paid cloud service. This project uses"
+        say "         free local models only; remove the key and choose Ollama on OpenAmika's Setup page."
+    fi
+    install_agent "$L_OPENAMIKA" "$OA_DIR" openamika "$OA_DIR/envs/brain/bin/python" launch.py --no-browser
+    say "ok       OpenAmika starts when you log in (its first start loads several models: minutes)"
+    say "         One step is yours, once: on OpenAmika's Setup page choose Brain > Ollama > Detect models >"
+    say "         Use this model ($MODEL). No key is needed; do not enter an OpenRouter key."
+    [ ! -f "$SUPPORT_DIR/bridge-live" ] || return 0
+    bridge_goes_live
+    : > "$SUPPORT_DIR/bridge-live"
+}
+
+if [ "$CHECK" = 0 ]; then
+    step "Her brain"
+    if [ "$TIER" = a ]; then install_openamika; else install_project_brain; fi
+fi
+
+# ------------------------------------------------------------------ 7. sleep
+if [ "$CHECK" = 0 ]; then
+    step "When the Mac sleeps"
+    say "A sleeping Mac runs nothing: the Bridge, her brain and her voice stop. Your Watch and iPhone then fall back"
+    say "to Lite Amika (short answers made on the iPhone itself) and the hourly clips already downloaded, and come"
+    say "back to full Amika by themselves when the Mac wakes. Her first answer after a wake can be slow."
+    if [ -f "$(plist_path "$L_AWAKE")" ]; then
+        say "ok       keep-awake is on (off again:  ./setup-mac.sh --keep-awake off)"
+    elif ask "Keep the Mac awake while it is on the charger? (You can undo it any time; closing the lid still sleeps it.)" n n; then
+        awake_on
+    else
+        say "off      keep-awake is off. Turn it on any time:  ./setup-mac.sh --keep-awake on"
+    fi
+fi
+
+# ------------------------------------------------------------------ 8. what works
+step "What works now"
+NEXT=""
+next() { [ -n "$NEXT" ] || NEXT=$1; }   # the first thing that is not ready is the one next step
+
+if http_ok "http://127.0.0.1:$BRIDGE_PORT/health"; then
+    BRIDGE_UP=1
+    say "Bridge        ok        answers on this Mac, port $BRIDGE_PORT"
+else
+    BRIDGE_UP=0
+    say "Bridge        PROBLEM   nothing answers on port $BRIDGE_PORT"
+    if [ "$CHECK" = 1 ] && [ ! -f "$BRIDGE_DIR/.env" ]; then next "Run  ./setup-mac.sh  (without --check) to install Amika."
+    else next "Look at $HOME/Library/Logs/AmikaBridge/launchd.log for why the Bridge does not start, then run ./setup-mac.sh again."; fi
+fi
+
+if ! find_ollama; then
+    say "Ollama model  missing   Ollama is not installed"
+    next "Install Ollama: open $OLLAMA_DOWNLOAD, download it, drag Ollama into Applications, open it once. Then run ./setup-mac.sh again."
+elif ! http_ok "$OLLAMA_URL/api/version"; then
+    say "Ollama model  waiting   Ollama is installed but not running"
+    next "Open Ollama from Applications, then run ./setup-mac.sh again."
+elif model_pulled; then
+    say "Ollama model  ok        $MODEL"
+else
+    say "Ollama model  missing   $MODEL is not downloaded yet"
+    next "Run  ./setup-mac.sh  again and say yes to the model download (or:  ollama pull $MODEL )."
+fi
+
+BRAIN_PROBE="$BRAIN_URL/socket.io/?EIO=4&transport=polling"
+# Something was just started: give it a moment before judging it (AMIKA_SETUP_WAIT seconds, 40 unless set).
+if [ "$STARTED" = 1 ]; then
+    waited=0
+    while [ "$waited" -lt "${AMIKA_SETUP_WAIT:-40}" ] && ! http_ok "$BRAIN_PROBE"; do sleep 4; waited=$((waited + 4)); done
+fi
+if http_ok "$BRAIN_PROBE"; then
+    case "$TIER" in a) say "Her brain     ok        real OpenAmika answers on port 5202" ;;
+                    *) say "Her brain     ok        answers on port 5202 (model $MODEL)" ;; esac
+elif [ -n "$BRAIN_STATE" ]; then
+    say "Her brain     waiting   $BRAIN_STATE"
+    next "Her brain is $BRAIN_STATE."
+elif [ -f "$(plist_path "$L_BRAIN")" ] || [ -f "$(plist_path "$L_OPENAMIKA")" ]; then
+    say "Her brain     starting  installed, but not answering on port 5202 yet"
+    next "Give her brain a minute (it loads its models), then run  ./setup-mac.sh --check . Still not answering: look in $LOG_DIR."
+else
+    say "Her brain     missing   not installed"
+    next "Run  ./setup-mac.sh  to install her brain."
+fi
+
+if [ "$TIER" = b-lite ]; then
+    say "Her voice     stock     B-lite speaks with a stock voice (Kokoro), not Amika's own (hers needs Apple Silicon, macOS 14+ and 16 GB)"
+elif http_ok "$VOICE_URL/ping"; then
+    say "Her voice     ok        Amika's own voice answers on port 8002"
+elif voice_installed; then
+    say "Her voice     starting  installed, but not answering on port 8002 yet"
+    next "Give her voice a minute to load, then run  ./setup-mac.sh --check . Still not answering: look in $LOG_DIR/voice.log."
+else
+    say "Her voice     waiting   not installed: its license is yours to accept (Amika speaks with the stock voice until then)"
+    next "Run  ./setup-mac.sh  in a Terminal window and type yes when her voice license is shown."
+fi
+
+if [ "$BRIDGE_UP" = 1 ] && [ "$CHECK" = 0 ] && [ -x "$BRIDGE_DIR/.venv/bin/python" ]; then
+    say "Pairing QR    ok        below; scan it with the Amika app on the iPhone (Settings > Pair Bridge)"
+    say ""
+    "$BRIDGE_DIR/.venv/bin/python" "$BRIDGE_DIR/install_helper.py" pair "$BRIDGE_DIR" \
+        || say "              (the code could not be printed here: open  http://localhost:$BRIDGE_PORT/pair  in Safari on this Mac)"
+elif [ "$BRIDGE_UP" = 1 ]; then
+    say "Pairing QR    ready     run  ./setup-mac.sh  to print it, or open  http://localhost:$BRIDGE_PORT/pair  in Safari on this Mac"
+else
+    say "Pairing QR    waiting   needs the Bridge"
+fi
+
+say ""
+say "If the Mac's firewall is on (System Settings > Network > Firewall), allow incoming connections for the Bridge's"
+say "Python when macOS asks, or the iPhone cannot reach it. docs/INSTALL.md, 'Pairing', has the steps."
+say ""
+if [ -n "$NEXT" ]; then
+    say "Next step: $NEXT"
+else
+    say "Next step: put the apps on your iPhone and Watch (docs/INSTALL.md, step 2), then scan the pairing QR."
+fi

@@ -1,0 +1,560 @@
+"""setup-mac.sh (repo root), run for real on Linux in a temp copy of the repo with a temp HOME and fakes on PATH for
+everything Mac: uname, sysctl, sw_vers, id, launchctl, curl, ollama, git, open, uv, Python 3.11 (OpenAmika's
+setup_tts.py / setup_core.py) and the Bridge's install.sh. What is judged here is the script's logic: the tier it
+picks, that a second run changes nothing, that it refuses root, that her voice license is only ever typed by the
+person, and that nothing lands outside the folders it lists. A run on a real Mac is not measured.
+"""
+import hashlib
+import json
+import os
+import pty
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[2]
+SCRIPT = REPO / "setup-mac.sh"
+pytestmark = pytest.mark.skipif(sys.platform == "win32" or shutil.which("bash") is None, reason="needs bash")
+GB = 1024 ** 3
+COMMIT = "eaf2a641ca4e324a7617e4ee5f0f3e134b306402"
+
+FAKE_BRIDGE_INSTALL = """#!/bin/sh
+HERE=$(cd "$(dirname "$0")" && pwd)
+echo "bridge-install $*" >> "$FAKE_LOG"
+[ -z "${FAKE_BRIDGE_FAILS:-}" ] || { echo "PROBLEM  uv sync failed"; exit 1; }
+[ -f "$HERE/.env" ] || printf 'BRIDGE_PORT=8000\\nOPENAMIKA_MODE=mock\\nOLLAMA_MODEL=qwen2.5:7b\\n' > "$HERE/.env"
+mkdir -p "$HERE/.venv/bin"
+if [ ! -e "$HERE/.venv/bin/python" ]; then
+    printf '#!/bin/sh\\necho "bridge-python $*" >> "$FAKE_LOG"\\necho "[QR CODE]"\\n' > "$HERE/.venv/bin/python"
+    chmod 755 "$HERE/.venv/bin/python"
+fi
+echo "$HERE" > "$FAKE_STATE/up/bridge"
+"""
+
+FAKES = {
+    "uname": 'case "$1" in -m) echo "${FAKE_ARCH:-arm64}" ;; *) echo "${FAKE_OS:-Darwin}" ;; esac',
+    "sysctl": 'case "$2" in hw.memsize) echo "${FAKE_MEM:-17179869184}" ;; hw.optional.arm64) echo "${FAKE_ARM64:-1}" ;; '
+              "*) exit 1 ;; esac",
+    "sw_vers": 'echo "${FAKE_MACOS:-15.5}"',
+    "id": 'if [ "$1" = -u ]; then echo "${FAKE_UID:-501}"; else echo tester; fi',
+    # launchctl: remembers which labels are loaded, so "list LABEL" answers like the real one.
+    "launchctl": """echo "launchctl $*" >> "$FAKE_LOG"
+last=""; for a in "$@"; do last=$a; done
+case "$1" in
+    load) touch "$FAKE_STATE/loaded/$(basename "$last" .plist)" ;;
+    unload) rm -f "$FAKE_STATE/loaded/$(basename "$last" .plist)" ;;
+    list) [ -e "$FAKE_STATE/loaded/$2" ] || exit 1 ;;
+esac""",
+    # curl: a URL answers when a file in up/ names its service.
+    "curl": """last=""; for a in "$@"; do last=$a; done
+case "$last" in
+    *:11434/*) [ -e "$FAKE_STATE/up/ollama" ] ;;
+    *:5202/*) [ -e "$FAKE_STATE/up/brain" ] ;;
+    *:8002/*) [ -e "$FAKE_STATE/up/voice" ] ;;
+    */health) [ -e "$FAKE_STATE/up/bridge" ] ;;
+    *) exit 7 ;;
+esac""",
+    "ollama": """echo "ollama $*" >> "$FAKE_LOG"
+case "$1" in
+    list) echo "NAME ID SIZE MODIFIED"; cat "$FAKE_STATE/models" 2>/dev/null ;;
+    pull) echo "$2 abc 5GB now" >> "$FAKE_STATE/models" ;;
+esac""",
+    "git": """echo "git $*" >> "$FAKE_LOG"
+dir=$2
+case "$3" in
+    init) mkdir -p "$dir/.git" ;;
+    fetch) ;;
+    checkout) echo "%s" > "$dir/.git/FAKE_HEAD" ;;
+    rev-parse) cat "$dir/.git/FAKE_HEAD" 2>/dev/null || exit 1 ;;
+esac""" % COMMIT,
+    "open": 'echo "open $*" >> "$FAKE_LOG"; touch "$FAKE_STATE/up/ollama"',
+    "fake-uv": """echo "uv $*" >> "$FAKE_LOG"
+case "$1 $2" in
+    "python find") echo "$FAKE_BIN/python311" ;;
+    "sync --locked"|"venv --quiet") mkdir -p .venv/bin; printf '#!/bin/sh\\n' > .venv/bin/python; chmod 755 .venv/bin/python ;;
+esac""",
+    # OpenAmika's installers, as far as setup-mac.sh can tell them apart: setup_tts.py asks for "yes" on its own
+    # stdin (the person's keyboard) unless her files are already there; setup_core.py makes envs/ and settings.json.
+    "python311": """echo "python311 $*" >> "$FAKE_LOG"
+case "$*" in *--accept-voice-license*) echo "LICENSE ACCEPTED BY A FLAG" >> "$FAKE_LOG" ;; esac
+case "$1" in
+    scripts/setup_tts.py)
+        voice=vendor/tts-engine/Speakers/MekaHime_Amika
+        if [ ! -f "$voice/character.json" ]; then
+            printf 'type yes to accept: '
+            read -r answer
+            echo "license-answer $answer" >> "$FAKE_LOG"
+            if [ "$answer" = yes ]; then mkdir -p "$voice"; echo '{}' > "$voice/character.json"; fi
+        fi
+        case "$*" in
+            *--assets-only*) ;;
+            *) mkdir -p vendor/tts-engine/.venv/bin
+               printf '#!/bin/sh\\n' > vendor/tts-engine/.venv/bin/python; chmod 755 vendor/tts-engine/.venv/bin/python ;;
+        esac ;;
+    scripts/setup_core.py)
+        mkdir -p envs/brain/bin brain
+        ln -sf "$FAKE_REAL_PYTHON" envs/brain/bin/python
+        cat > settings.json <<'EOF'
+{"speech_device": "cuda:0", "embedder": {"device": "cuda", "dtype": "fp16", "port": 8011},
+ "vision": {"enabled": true},
+ "services": {"tts": {"command": ["vendor/tts-engine/.venv/bin/python", "main.py", "--port", "8002"]}}}
+EOF
+        ;;
+esac""",
+}
+
+
+@pytest.fixture
+def mac(tmp_path):
+    """A temp "Mac": HOME, a repo copy holding setup-mac.sh and a fake Bridge installer, and the fakes on PATH."""
+    home = tmp_path / "home"
+    home.mkdir()
+    repo = tmp_path / "Amika Watch"  # a space in the path, as in many real home folders
+    (repo / "amika-watch-bridge").mkdir(parents=True)
+    shutil.copy(SCRIPT, repo / "setup-mac.sh")
+    (repo / "amika-watch-bridge" / "install.sh").write_text(FAKE_BRIDGE_INSTALL)
+    (repo / "amika-watch-bridge" / "install_helper.py").write_text("")
+    bin_dir = tmp_path / "fakebin"
+    bin_dir.mkdir()
+    for name, body in FAKES.items():
+        path = bin_dir / name
+        path.write_text(f"#!/bin/sh\n{body}\n")
+        path.chmod(0o755)
+    state = tmp_path / "state"
+    (state / "up").mkdir(parents=True)
+    (state / "loaded").mkdir()
+    log = tmp_path / "calls.log"
+    env = {"HOME": str(home), "PATH": f"{bin_dir}{os.pathsep}/usr/bin{os.pathsep}/bin", "FAKE_LOG": str(log),
+           "FAKE_STATE": str(state), "FAKE_BIN": str(bin_dir), "AMIKA_UV": str(bin_dir / "fake-uv"),
+           "FAKE_REAL_PYTHON": os.path.realpath(sys.executable), "AMIKA_SETUP_WAIT": "0"}
+    if os.environ.get("LD_LIBRARY_PATH"):  # some CI Pythons need it to start (the fake setup_core.py links to ours)
+        env["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
+    return {"home": home, "repo": repo, "bin": bin_dir, "state": state, "log": log, "env": env, "tmp": tmp_path}
+
+
+def run(mac, *args, typed=None, **extra_env):
+    """Runs setup-mac.sh. `typed` (a string) makes stdin a terminal with those keystrokes waiting in it."""
+    env = {**mac["env"], **{k: str(v) for k, v in extra_env.items()}}
+    command = ["bash", str(mac["repo"] / "setup-mac.sh"), *args]
+    if typed is None:
+        return subprocess.run(command, env=env, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+    master, slave = pty.openpty()
+    try:
+        os.write(master, typed.encode())
+        return subprocess.run(command, env=env, capture_output=True, text=True, timeout=60, stdin=slave)
+    finally:
+        os.close(master)
+        os.close(slave)
+
+
+def calls(mac):
+    return mac["log"].read_text().splitlines() if mac["log"].exists() else []
+
+
+def snapshot(*roots):
+    """Every file under the roots with a hash of its bytes (the call log and service state live elsewhere)."""
+    out = {}
+    for root in roots:
+        for path in sorted(root.rglob("*")):
+            if path.is_symlink():
+                out[str(path)] = "link:" + os.readlink(path)
+            elif path.is_file():
+                out[str(path)] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return out
+
+
+def add_brain(mac):
+    brain = mac["repo"] / "amika-brain"
+    (brain / "amika_brain").mkdir(parents=True)
+    (brain / "uv.lock").write_text("")
+    return brain
+
+
+def agents(mac):
+    folder = mac["home"] / "Library" / "LaunchAgents"
+    return sorted(p.name for p in folder.glob("*.plist")) if folder.exists() else []
+
+
+def line(result, label):
+    """The health line that starts with `label`."""
+    found = [text for text in result.stdout.splitlines() if text.startswith(label)]
+    assert len(found) == 1, result.stdout
+    return found[0]
+
+
+# ------------------------------------------------------------------ what this Mac can run
+@pytest.mark.parametrize("arch, gb, macos, tier, model", [
+    ("arm64", 8, "15.5", "B-lite", "gemma3:4b"),
+    ("arm64", 16, "15.5", "B-hybrid", "qwen3:8b"),
+    ("arm64", 18, "14.0", "B-hybrid", "qwen3:8b"),
+    ("arm64", 24, "26.1", "B-hybrid", "gemma3:12b"),
+    ("arm64", 32, "15.5", "B-hybrid", "gemma3:12b"),  # A is offered, never picked without --tier a
+    ("arm64", 16, "13.6", "B-lite", "qwen3:8b"),      # her voice engine needs macOS 14; the model follows memory
+    ("x86_64", 64, "15.5", "B-lite", "gemma3:12b"),   # Intel: no voice engine build, whatever the memory
+])
+def test_tier_follows_chip_memory_and_macos(mac, arch, gb, macos, tier, model):
+    result = run(mac, "--check", FAKE_ARCH=arch, FAKE_MEM=gb * GB, FAKE_MACOS=macos, FAKE_ARM64=int(arch == "arm64"))
+    assert result.returncode == 0, result.stderr
+    assert f"memory   {gb} GB" in result.stdout
+    assert f"Setting up: {tier}" in result.stdout
+    assert f"Language model: {model}" in result.stdout
+
+
+def test_what_it_can_run_is_said_plainly(mac):
+    small = run(mac, "--check", FAKE_MEM=8 * GB).stdout
+    assert "no   Option A, real OpenAmika: it needs 32 GB of memory or more (this Mac has 8 GB)" in small
+    assert "no   B-hybrid, her own voice: it needs 16 GB of memory or more (this Mac has 8 GB)" in small
+    big = run(mac, "--check", FAKE_MEM=48 * GB).stdout
+    assert "yes  Option A: real OpenAmika" in big and "macOS untested" in big
+    intel = run(mac, "--check", FAKE_ARCH="x86_64", FAKE_ARM64=0, FAKE_MEM=32 * GB).stdout
+    assert "chip     Intel (x86_64)" in intel
+    assert intel.count("no build for Intel Macs") == 2
+
+
+def test_option_a_only_on_request_and_only_where_it_fits(mac):
+    asked = run(mac, "--check", "--tier", "a", FAKE_MEM=36 * GB)
+    assert "Setting up: Option A" in asked.stdout and "Language model: gemma3:27b" in asked.stdout
+    refused = run(mac, "--check", "--tier", "a", FAKE_MEM=16 * GB)
+    assert refused.returncode == 1
+    assert "PROBLEM  Option A (real OpenAmika) cannot run here: it needs 32 GB" in refused.stderr
+    assert run(mac, "--check", "--tier=b-hybrid", FAKE_MEM=8 * GB).returncode == 1
+    assert run(mac, "--check", "--tier", "huge").returncode == 1
+
+
+def test_memory_that_cannot_be_read_means_b_lite(mac):
+    result = run(mac, "--check", FAKE_MEM="unknown")
+    assert "memory   could not be read" in result.stdout and "Setting up: B-lite" in result.stdout
+
+
+def test_rosetta_terminal_is_stopped_with_the_fix(mac):
+    result = run(mac, FAKE_ARCH="x86_64", FAKE_ARM64=1)
+    assert result.returncode == 1 and "Rosetta" in result.stderr and "Get Info" in result.stderr
+    assert calls(mac) == []
+
+
+# ------------------------------------------------------------------ refusals
+def test_refuses_root_before_doing_anything(mac):
+    result = run(mac, "--yes", FAKE_UID=0)
+    assert result.returncode == 1
+    assert "Do not run this with sudo or as root" in result.stderr
+    assert calls(mac) == [] and snapshot(mac["home"]) == {}
+
+
+def test_refuses_anything_but_a_mac(mac):
+    result = run(mac, "--yes", FAKE_OS="Linux")
+    assert result.returncode == 1 and "for a Mac (this is Linux)" in result.stderr
+    assert calls(mac) == []
+
+
+def test_unknown_option(mac):
+    assert run(mac, "--frobnicate").returncode == 1
+    assert run(mac, "--keep-awake", "maybe").returncode == 1
+
+
+def test_bridge_failure_stops_with_its_last_lines(mac):
+    result = run(mac, "--yes", FAKE_BRIDGE_FAILS=1)
+    assert result.returncode == 1
+    assert "PROBLEM  uv sync failed" in result.stderr and "The Bridge installer stopped" in result.stderr
+    assert not any(c.startswith("ollama pull") for c in calls(mac))
+
+
+# ------------------------------------------------------------------ Ollama: told how, never installed
+def test_missing_ollama_gets_instructions_and_nothing_is_installed(mac):
+    (mac["bin"] / "ollama").unlink()
+    result = run(mac, "--yes")
+    assert result.returncode == 0, result.stderr
+    assert "This script never installs an app for you" in result.stdout
+    assert "https://ollama.com/download/mac" in result.stdout and "Drag Ollama into the Applications folder" in result.stdout
+    assert "Ollama model  missing   Ollama is not installed" in result.stdout
+    assert not any(c.startswith(("ollama", "open")) for c in calls(mac))
+
+
+def test_ollama_installed_but_not_running(mac):
+    # --yes never opens an app; in a Terminal the person is asked first.
+    result = run(mac, "--yes")
+    assert "waiting  Ollama is not running" in result.stdout
+    assert not any(c.startswith("open") for c in calls(mac))
+    asked = run(mac, typed="y\ny\nno\nn\n")  # open Ollama, the model, her license (no), keep awake
+    assert "open -a Ollama" in calls(mac)
+    assert line(asked, "Ollama model").split()[2] == "ok"
+
+
+def test_model_is_pulled_once(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    first = run(mac, "--yes")
+    assert "ollama pull qwen3:8b" in calls(mac)
+    assert "Ollama model  ok        qwen3:8b" in first.stdout
+    second = run(mac, "--yes")
+    assert calls(mac).count("ollama pull qwen3:8b") == 1
+    assert "the language model qwen3:8b is already downloaded" in second.stdout
+
+
+def test_skip_model_and_declined_model(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    run(mac, "--yes", "--skip-model")
+    run(mac, typed="n\nno\nn\n")
+    assert not any(c.startswith("ollama pull") for c in calls(mac))
+
+
+# ------------------------------------------------------------------ her voice: the license is the person's to type
+def test_voice_license_is_never_accepted_without_the_person(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    result = run(mac, "--yes")
+    assert result.returncode == 0, result.stderr
+    assert "never accepts it for you" in result.stdout
+    assert not any(c.startswith("python311") for c in calls(mac))
+    assert "Her voice     waiting   not installed: its license is yours to accept" in result.stdout
+    assert "com.amika.voice.plist" not in agents(mac)
+
+
+def test_typing_yes_installs_her_voice_and_no_flag_ever_accepts_it(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    result = run(mac, typed="y\nyes\nn\n")
+    assert result.returncode == 0, result.stderr
+    log = calls(mac)
+    assert "license-answer yes" in log
+    assert not any("accept-voice-license" in c or "LICENSE ACCEPTED BY A FLAG" in c for c in log)
+    tts = [c for c in log if c.startswith("python311 scripts/setup_tts.py")]
+    assert len(tts) == 2 and "--assets-only" in tts[0] and "--assets-only" not in tts[1]
+    assert all("--skip-avatar --skip-paper-doll" in c and "--cpu" not in c for c in tts)
+    assert f"fetch -q --depth 1 https://github.com/zeekk0/OpenAmika {COMMIT}" in " ".join(log)
+    assert "her voice server starts when you log in" in result.stdout
+    plist = (mac["home"] / "Library/LaunchAgents/com.amika.voice.plist").read_text()
+    assert "<string>--device</string>\n    <string>cpu</string>" in plist and "MekaHime_Amika" in plist
+
+
+def test_typing_anything_else_skips_her_voice_and_the_big_download(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    result = run(mac, typed="y\nmaybe later\nn\n")
+    assert result.returncode == 0, result.stderr
+    tts = [c for c in calls(mac) if c.startswith("python311 scripts/setup_tts.py")]
+    assert len(tts) == 1 and "--assets-only" in tts[0]
+    assert "her voice was not downloaded" in result.stdout
+    assert "Run  ./setup-mac.sh  in a Terminal window and type yes" in result.stdout or "Her brain is" in result.stdout
+
+
+def test_b_lite_never_touches_her_voice(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    result = run(mac, typed="y\nn\n", FAKE_MEM=8 * GB)
+    assert not any(c.startswith(("python311", "git")) for c in calls(mac))
+    assert "Her voice     stock     B-lite speaks with a stock voice (Kokoro), not Amika's own" in result.stdout
+    assert agents(mac) == ["com.amika.brain.plist"]
+    plist = (mac["home"] / "Library/LaunchAgents/com.amika.brain.plist").read_text()
+    assert "<key>AMIKA_BRAIN_VOICE</key><string>kokoro</string>" in plist and "OPENAMIKA_DIR" not in plist
+    assert json.loads((mac["home"] / "Library/Application Support/AmikaBrain/config.json").read_text()) == {"model": "gemma3:4b"}
+
+
+# ------------------------------------------------------------------ her brain, and a second run changes nothing
+def test_brain_missing_from_the_folder_is_said_not_failed(mac):
+    result = run(mac, "--yes")
+    assert result.returncode == 0
+    assert "Her brain     waiting   not in this copy of the folder yet" in result.stdout
+    assert (mac["repo"] / "amika-watch-bridge/.env").read_text().count("OPENAMIKA_MODE=mock") == 1
+
+
+def test_full_run_then_second_run_changes_nothing(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    brain = add_brain(mac)
+    first = run(mac, typed="y\nyes\nn\n")
+    assert first.returncode == 0, first.stderr
+    assert agents(mac) == ["com.amika.brain.plist", "com.amika.voice.plist"]
+    plist = (mac["home"] / "Library/LaunchAgents/com.amika.brain.plist").read_text()
+    assert f"<string>{brain}/.venv/bin/python</string>\n    <string>-m</string>\n    <string>amika_brain</string>" in plist
+    # Her own voice server is installed, so her brain must not start its stock voice on the same port.
+    assert "<key>AMIKA_BRAIN_VOICE</key><string>openamika</string>" in plist
+    assert f"<key>AMIKA_BRAIN_OPENAMIKA_DIR</key><string>{mac['home']}/Library/Application Support/Amika/openamika</string>" in plist
+    assert f"<key>WorkingDirectory</key><string>{brain}</string>" in plist
+    bridge_env = (mac["repo"] / "amika-watch-bridge/.env").read_text()
+    assert "OPENAMIKA_MODE=live" in bridge_env and "OLLAMA_MODEL=qwen3:8b" in bridge_env
+    assert any(c.startswith("launchctl kickstart -k gui/501/com.amika.bridge") for c in calls(mac))
+    assert "Pairing QR    ok" in first.stdout and "[QR CODE]" in first.stdout
+    assert first.stdout.count("Next step:") == 1
+
+    for name in ("brain", "voice"):
+        (mac["state"] / "up" / name).touch()
+    before, log_before = snapshot(mac["home"], mac["repo"]), calls(mac)
+    second = run(mac, typed="n\n")  # the one question left: keep awake?
+    assert second.returncode == 0, second.stderr
+    after = snapshot(mac["home"], mac["repo"])
+    changed = {p for p in before.keys() | after.keys() if before.get(p) != after.get(p)}
+    assert {Path(p).name for p in changed} <= {"bridge-install.log", "setup.log"}, changed
+    new = calls(mac)[len(log_before):]
+    assert not any(c.startswith(("launchctl load", "launchctl unload", "launchctl kickstart", "ollama pull",
+                                 "python311", "git -C")) and "rev-parse" not in c for c in new), new
+    for label in ("Bridge", "Ollama model", "Her brain", "Her voice", "Pairing QR"):
+        assert line(second, label).split()[2 if " " in label else 1] == "ok", second.stdout
+    assert "Next step: put the apps on your iPhone and Watch" in second.stdout
+
+
+def test_a_chosen_env_value_is_never_replaced(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    env_file = mac["repo"] / "amika-watch-bridge" / ".env"
+    env_file.write_text("BRIDGE_PORT=8000\nOPENAMIKA_MODE=mock\nOLLAMA_MODEL=llama3.2:3b\n")
+    config = mac["home"] / "Library/Application Support/AmikaBrain/config.json"
+    config.parent.mkdir(parents=True)
+    config.write_text('{"model": "mine:1b", "city": "Lisbon"}\n')
+    result = run(mac, "--yes", FAKE_MEM=8 * GB)
+    assert env_file.read_text() == "BRIDGE_PORT=8000\nOPENAMIKA_MODE=live\nOLLAMA_MODEL=llama3.2:3b\n"
+    assert config.read_text() == '{"model": "mine:1b", "city": "Lisbon"}\n'
+    assert "Language model: mine:1b" in result.stdout and "ollama pull mine:1b" in calls(mac)
+    # "live" is set once: a "mock" the person sets afterwards stays.
+    env_file.write_text(env_file.read_text().replace("=live", "=mock"))
+    run(mac, "--yes", FAKE_MEM=8 * GB)
+    assert "OPENAMIKA_MODE=mock" in env_file.read_text()
+
+
+def test_check_changes_nothing(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    run(mac, "--yes")
+    before, log_before = snapshot(mac["home"], mac["repo"]), calls(mac)
+    result = run(mac, "--check")
+    assert result.returncode == 0, result.stderr
+    assert snapshot(mac["home"], mac["repo"]) == before
+    new = calls(mac)[len(log_before):]
+    assert all(c == "ollama list" for c in new), new
+    assert "Pairing QR    ready" in result.stdout and "[QR CODE]" not in result.stdout
+    fresh = run({**mac, "env": {**mac["env"], "HOME": str(mac["tmp"] / "nohome")}}, "--check")
+    assert not (mac["tmp"] / "nohome").exists()
+    assert "Next step:" in fresh.stdout
+
+
+# ------------------------------------------------------------------ only where it says
+def test_everything_lands_in_the_folders_it_lists(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    outside_before = snapshot(mac["tmp"])
+    result = run(mac, "--keep-awake", "on")
+    result = run(mac, typed="y\nyes\ny\n")
+    assert result.returncode == 0, result.stderr
+    listed = [text.split("   ")[0].strip() for text in result.stdout.split("== What this script touches")[1]
+              .split("Nothing else")[0].splitlines() if text.startswith("  ")]
+    home, repo = str(mac["home"]), str(mac["repo"])
+    allowed = [repo, f"{home}/Library/LaunchAgents", f"{home}/Library/Application Support/Amika",
+               f"{home}/Library/Application Support/AmikaBrain", f"{home}/Library/Logs/Amika"]
+    for folder in allowed:
+        assert any(folder in entry for entry in listed), (folder, listed)
+    ours = {str(mac["log"]), str(mac["state"])}
+    for path in snapshot(mac["tmp"]).keys() - outside_before.keys():
+        if any(path.startswith(o) for o in ours):
+            continue
+        assert any(path.startswith(folder + "/") for folder in allowed), f"{path} is outside the listed folders"
+    assert "Nothing else, nothing with sudo" in result.stdout
+    assert not any("sudo" in c or "pmset" in c for c in calls(mac))
+
+
+# ------------------------------------------------------------------ sleep
+def test_sleep_is_explained_and_keep_awake_is_opt_in_and_reversible(mac):
+    result = run(mac, "--yes")
+    assert "fall back" in result.stdout and "Lite Amika" in result.stdout
+    assert "keep-awake is off" in result.stdout and "com.amika.awake.plist" not in agents(mac)
+
+    on = run(mac, "--keep-awake", "on")
+    assert on.returncode == 0, on.stderr
+    plist = (mac["home"] / "Library/LaunchAgents/com.amika.awake.plist").read_text()
+    assert "<string>/usr/bin/caffeinate</string>\n    <string>-s</string>" in plist
+    assert "Closing the lid still sleeps it" in on.stdout and "--keep-awake off" in on.stdout
+    assert "ok       keep-awake is on" in run(mac, "--yes").stdout
+
+    off = run(mac, "--keep-awake=off")
+    assert "removed  keep-awake" in off.stdout and "com.amika.awake.plist" not in agents(mac)
+    assert any(c.startswith("launchctl unload -w") and "com.amika.awake" in c for c in calls(mac))
+    assert "nothing to remove" in run(mac, "--keep-awake", "off").stdout
+
+
+def test_keep_awake_question_in_a_terminal(mac):
+    (mac["bin"] / "ollama").unlink()
+    run(mac, typed="y\n", FAKE_MEM=8 * GB)  # Ollama is missing, so the only question is keep-awake
+    assert "com.amika.awake.plist" in agents(mac)
+
+
+# ------------------------------------------------------------------ Option A
+def test_option_a_uses_the_studys_settings(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    result = run(mac, "--tier", "a", typed="y\nyes\nn\n", FAKE_MEM=36 * GB)
+    assert result.returncode == 0, result.stderr
+    log = calls(mac)
+    assert "ollama pull gemma3:27b" in log
+    core = [c for c in log if c.startswith("python311 scripts/setup_core.py")]
+    assert len(core) == 1 and "--vision off" in core[0] and "--no-token-prompt" in core[0]
+    assert not any("--cpu" in c for c in log if c.startswith("python311"))
+    tts = [c for c in log if c.startswith("python311 scripts/setup_tts.py")]
+    assert tts and not any("--skip-avatar" in c or "accept-voice-license" in c for c in tts)
+    openamika = mac["home"] / "Library/Application Support/Amika/openamika"
+    cfg = json.loads((openamika / "settings.json").read_text())
+    assert cfg["speech_device"] == "cpu"
+    assert cfg["embedder"] == {"device": "cpu", "dtype": "fp32", "port": 8011}
+    assert cfg["vision"]["enabled"] is False
+    assert cfg["services"]["tts"]["command"][-2:] == ["--device", "cpu"]
+    assert not (openamika / "brain" / ".env").exists()  # no OpenRouter key is ever written
+    assert agents(mac) == ["com.amika.openamika.plist"]
+    plist = (mac["home"] / "Library/LaunchAgents/com.amika.openamika.plist").read_text()
+    assert "<string>launch.py</string>\n    <string>--no-browser</string>" in plist
+    assert "Brain > Ollama > Detect models" in result.stdout and "do not enter an OpenRouter key" in result.stdout
+    assert "OLLAMA_MODEL=gemma3:27b" in (mac["repo"] / "amika-watch-bridge/.env").read_text()
+
+    # The choice is remembered, and a second run rewrites nothing in settings.json.
+    settings_before = (openamika / "settings.json").read_bytes()
+    again = run(mac, "--yes", FAKE_MEM=36 * GB)
+    assert "Setting up: Option A" in again.stdout and "already has the Mac settings" in again.stdout
+    assert (openamika / "settings.json").read_bytes() == settings_before
+    assert len([c for c in calls(mac) if c.startswith("python311 scripts/setup_core.py")]) == 1
+
+    # Back to the small brain: OpenAmika's login item goes, with a line saying so.
+    back = run(mac, "--yes", "--tier", "b-hybrid", FAKE_MEM=36 * GB)
+    assert "removed  OpenAmika (this Mac now runs the smaller brain instead)" in back.stdout
+    assert agents(mac) == ["com.amika.brain.plist", "com.amika.voice.plist"]
+
+
+def test_an_openrouter_key_is_called_out(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    run(mac, "--tier", "a", typed="y\nyes\nn\n", FAKE_MEM=36 * GB)
+    key_file = mac["home"] / "Library/Application Support/Amika/openamika/brain/.env"
+    key_file.write_text("OPENROUTER_API_KEY=sk-or-something\n")
+    result = run(mac, "--yes", FAKE_MEM=36 * GB)
+    assert "paid cloud service" in result.stdout and "free local models only" in result.stdout
+    assert key_file.read_text() == "OPENROUTER_API_KEY=sk-or-something\n"  # reported, never edited
+
+
+# ------------------------------------------------------------------ uninstall
+def test_uninstall_removes_only_the_login_items(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    run(mac, typed="y\nyes\ny\n")
+    assert len(agents(mac)) == 3
+    voice = mac["home"] / "Library/Application Support/Amika/openamika/vendor/tts-engine/Speakers/MekaHime_Amika"
+    result = run(mac, "--uninstall")
+    assert result.returncode == 0, result.stderr
+    assert agents(mac) == [] and voice.is_dir()
+    assert (mac["home"] / "Library/Application Support/AmikaBrain/config.json").exists()
+    assert "./amika-watch-bridge/uninstall.sh" in result.stdout
+
+
+# ------------------------------------------------------------------ the script itself
+def test_shellcheck_clean():
+    shellcheck = shutil.which("shellcheck")
+    if shellcheck is None:
+        if os.environ.get("CI"):
+            pytest.fail("shellcheck is missing on the CI runner (ubuntu images ship it)")
+        pytest.skip("shellcheck is not installed here")
+    result = subprocess.run([shellcheck, str(SCRIPT)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout
+
+
+def test_no_bash_4_only_syntax_and_no_silent_installs():
+    # macOS ships bash 3.2; and the script must never install an app, use sudo or accept her license.
+    text = SCRIPT.read_text()
+    code = "\n".join(t for t in text.splitlines() if not t.lstrip().startswith("#"))
+    for banned in ("declare -A", "mapfile", "readarray", "${!", ",,}", "^^}", "&>>", "brew install", "sudo ", "pmset",
+                   "curl | sh", "installer -pkg"):
+        assert banned not in code.replace("with sudo", "").replace("nothing with sudo", ""), banned
+    assert "--accept-voice-license" not in code
+    assert text.startswith("#!/bin/bash\n") and os.access(SCRIPT, os.X_OK)
