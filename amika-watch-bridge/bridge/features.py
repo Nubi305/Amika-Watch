@@ -58,6 +58,7 @@ FEATURES: list[str] = [
     "bridge.data_lifecycle",  # DELETE /data, daily 03:00 purge, backup reminder
     "bridge.ops",  # GET /debug, LAN-only guard, file permissions, API key reload
     "bridge.discovery",  # Bonjour _amika._tcp
+    "bridge.ideas",  # Quick Idea (#17): POST/GET /ideas, 30-day retention
     # v1.5 approvals and helper jobs (docs/V15_DESIGN.md sections 2, 3)
     "bridge.openamika_tools", "bridge.approvals", "bridge.jobs",
     "bridge.diagnostics",  # Amika Lab reports (docs/LAB.md)

@@ -24,6 +24,9 @@ public enum WCMessage: Sendable, Equatable {
     case talkInterrupted(id: String, timestamp: TimeInterval)
     case healthUpdate(HealthUpdate)
     case bridgeStatus(BridgeStatus)
+    case sendToPhone(PhoneHandoff)
+    case quickIdea(QuickIdea)
+    case quickIdeaAck(id: String, timestamp: TimeInterval)
     // v1.5 approvals and helper jobs (Approvals.swift)
     case approvalsRequest(id: String, timestamp: TimeInterval)
     case approvalsPush(ApprovalsPush)
@@ -49,6 +52,9 @@ public enum WCMessage: Sendable, Equatable {
         case .talkInterrupted: "talk_interrupted"
         case .healthUpdate: "health_update"
         case .bridgeStatus: "bridge_status"
+        case .sendToPhone: "send_to_phone"
+        case .quickIdea: "quick_idea"
+        case .quickIdeaAck: "quick_idea_ack"
         case .approvalsRequest: "approvals_request"
         case .approvalsPush: "approvals_push"
         case .approvalDecision: "approval_decision"
@@ -352,6 +358,13 @@ extension WCMessage {
         case .bridgeStatus(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "bridge_connected": m.bridgeConnected,
                   "openamika_connected": m.openAmikaConnected]
+        case .sendToPhone(let m):
+            d += ["id": m.id, "text": m.text, "timestamp": m.timestamp]
+        case .quickIdea(let m):
+            d += ["id": m.id, "text": m.text, "created_at": m.createdAt.timeIntervalSince1970,
+                  "timestamp": m.createdAt.timeIntervalSince1970]
+        case .quickIdeaAck(let id, let timestamp):
+            d += ["id": id, "timestamp": timestamp]
         case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
             d += approvalsDictionary() ?? [:]
         case .unknown:
@@ -425,6 +438,16 @@ extension WCMessage {
         case "bridge_status":
             self = .bridgeStatus(BridgeStatus(id: id, timestamp: ts, bridgeConnected: r.bool("bridge_connected") ?? false,
                                               openAmikaConnected: r.bool("openamika_connected") ?? false))
+        case "send_to_phone":
+            guard !id.isEmpty, let text = r.string("text") else { return nil }
+            self = .sendToPhone(PhoneHandoff(id: id, text: text, timestamp: ts))
+        case "quick_idea":
+            guard !id.isEmpty, let text = r.string("text"), let created = r.double("created_at") else { return nil }
+            self = .quickIdea(QuickIdea(id: id, text: String(text.prefix(QuickIdea.maxLength)),
+                                        createdAt: Date(timeIntervalSince1970: created)))
+        case "quick_idea_ack":
+            guard !id.isEmpty else { return nil }
+            self = .quickIdeaAck(id: id, timestamp: ts)
         default:
             if let decoded = WCMessage.approvalsMessage(type: type, d) {
                 guard let message = decoded else { return nil }

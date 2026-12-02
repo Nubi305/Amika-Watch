@@ -131,7 +131,7 @@ struct AccessibilityTextTests {
                 #expect(!label.trimmingCharacters(in: .whitespaces).isEmpty, "\(control)")
             }
         }
-        #expect(WatchControl.allCases.count == 24)
+        #expect(WatchControl.allCases.count == 29)  // 24 (M3) + 5 v1.5 interaction controls
     }
 
     @Test func theSpecsExamples() {

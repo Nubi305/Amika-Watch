@@ -176,6 +176,23 @@ def test_m6_response_fixtures_match_the_bridge(make_client, auth, settings):
     assert busy.status_code == 409
     check("delete_response_busy.json", busy.json())
 
+
+# Quick Idea (#17, bridge/ideas.py): request and responses shared with AmikaCore's IdeaTests.
+IDEA_REQUEST = {"id": "7A0E1C2B-0000-4000-8000-0000000000AA", "text": "Ask Amika about the trip budget",
+                "created_at": "2026-12-01T14:58:00-05:00", "source": "watch"}
+
+
+def test_idea_fixtures_match_the_bridge(client, auth):
+    from bridge.ideas import IdeaRequest
+
+    assert IdeaRequest.model_validate(IDEA_REQUEST).model_dump() == IDEA_REQUEST
+    check("idea_request.json", IDEA_REQUEST)
+    created = client.post("/ideas", json=IDEA_REQUEST, headers=auth)
+    assert created.status_code == 201
+    check("idea_response.json", created.json())
+    check("ideas_list.json", client.get("/ideas", params={"since": "2026-12-01T00:00:00Z"}, headers=auth).json())
+
+
 # --- v1.5 approvals and helper jobs (docs/V15_DESIGN.md sections 2, 3), from the mock brain ---
 
 def test_approvals_and_jobs_fixtures_match_the_bridge(settings, log_dir, auth):

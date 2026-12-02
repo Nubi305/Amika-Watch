@@ -350,6 +350,19 @@ struct PhoneSettingsView: View {
                     Toggle("Amika voice with VoiceOver", isOn: $model.settings.voiceWithVoiceOver)
                     Toggle("Haptics", isOn: $model.settings.haptics)
                 }
+                Section {
+                    Picker("Talk mode", selection: $model.settings.talkMode) {
+                        ForEach(TalkMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .accessibilityIdentifier("talkModePicker")
+                    Text(model.settings.talkMode.detail).font(.footnote)
+                    LabeledContent("Quick Ideas", value: model.ideaRelay.waitingLine ?? "All sent")
+                    if let problem = model.ideaRelay.lastError { Text(problem).font(.footnote) }  // refused, dropped or Bridge off
+                } header: {
+                    Text("Watch Talk")
+                } footer: {
+                    Text("Hands-free: Double Tap the Talk button, or run \"Talk to Amika\" from the Shortcuts app.")
+                }
                 Section("Privacy") {
                     Toggle("Health Context", isOn: $model.settings.healthContext)
                     FaceIDLockToggle()
