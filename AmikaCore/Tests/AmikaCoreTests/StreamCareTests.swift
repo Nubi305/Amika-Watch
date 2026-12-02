@@ -143,9 +143,9 @@ struct StreamCareTests {
     @Test func theIPhonePutsTheCardOnTheStreamedLineAndHandsHisWordsToTheRelay() throws {
         let model = try DayContextWipeTests.source("AmikaPhone/Models/PhoneModel.swift")
         let finish = try DayContextWipeTests.body(of: "finishStreamedTurn", in: model).joined(separator: "\n")
-        #expect(finish.contains("let care = relay.careNotice"))
-        #expect(finish.contains("ChatLine(fromAmika: true, text: said, at: Date(), care: care)"))
-        #expect(finish.contains("StreamRelay.stoppedLine"))
+        // Which line and which care is StreamRelay.chatLine's (tested below); the iPhone only appends it.
+        #expect(finish.contains("if let line = relay.chatLine"))
+        #expect(finish.contains("ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care)"))
         // Both streamed turns (the Watch's and the iPhone's own) hand over the typed words and the switch.
         #expect(model.components(separatedBy: "userText: text").count >= 3)
         #expect(model.components(separatedBy: "crisisCard: settings.crisisCard").count == 3)
@@ -162,5 +162,58 @@ struct StreamCareTests {
         let after = watch[stopped.upperBound...]
         let end = try #require(after.range(of: "event(.replyCancelled)"))
         #expect(after[..<end.lowerBound].contains("if let care = r.care { lastCare = care }"))
+    }
+
+    // MARK: her line in Chat (StreamRelay.chatLine)
+
+    private func stoppedWithNothing(userText: String, care: StreamCare? = nil, cardOn: Bool = true) -> StreamRelay {
+        var relay = StreamRelay(id: "t", sessionId: "s")
+        relay.userText = userText
+        relay.crisisCard = cardOn
+        _ = relay.consume(done("", care: care, error: "interrupted"), now: 1)
+        return relay
+    }
+
+    @Test func aTurnWhereSheSaidSomethingAddsHerLineWithItsCare() throws {
+        var relay = StreamRelay(id: "t", sessionId: "s")
+        _ = relay.consume(.text("I'm here."), now: 1)
+        _ = relay.consume(done("I'm here.", care: Self.flagged), now: 2)
+        let line = try #require(relay.chatLine)
+        #expect(line.text == "I'm here." && line.care?.showsCard == true)
+
+        var plain = StreamRelay(id: "t", sessionId: "s")
+        plain.userText = Self.everyday
+        _ = plain.consume(.text("Traffic again?"), now: 1)
+        _ = plain.consume(done("Traffic again?"), now: 2)
+        let other = try #require(plain.chatLine)
+        #expect(other.text == "Traffic again?" && other.care == nil)
+    }
+
+    @Test func stoppedAfterPartOfHerReplyTheLineIsWhatHeHeard() throws {
+        var relay = StreamRelay(id: "t", sessionId: "s")
+        relay.userText = Self.plain
+        _ = relay.consume(.text("I'm here. Tell me more about"), now: 1)
+        _ = relay.consume(done("I'm here.", error: "interrupted"), now: 2)
+        let line = try #require(relay.chatLine)
+        #expect(line.text == "I'm here." && line.care?.showsCard == true)  // the Bridge sent none: the phrase rule's
+    }
+
+    @Test func stoppedBeforeSheSaidAnythingTheCardStillGetsALine() throws {
+        let fromBridge = try #require(stoppedWithNothing(userText: Self.everyday, care: Self.flagged).chatLine)
+        #expect(fromBridge.text == StreamRelay.stoppedLine && fromBridge.care?.showsCard == true)
+        let fromPhrases = try #require(stoppedWithNothing(userText: Self.plain).chatLine)
+        #expect(fromPhrases.text == StreamRelay.stoppedLine && fromPhrases.care?.sources == ["phrase"])
+    }
+
+    @Test func stoppedBeforeSheSaidAnythingAMedicalNoteAloneAddsNoLine() {
+        let medical = StreamCare(kind: "medical", notes: ["medical"])
+        #expect(stoppedWithNothing(userText: "is this rash normal", care: medical).chatLine == nil)
+        #expect(stoppedWithNothing(userText: Self.everyday).chatLine == nil)  // nothing due at all
+    }
+
+    @Test func stoppedBeforeSheSaidAnythingWithTheCardOffAddsNoLine() {
+        #expect(stoppedWithNothing(userText: Self.plain, cardOn: false).chatLine == nil)
+        // The Bridge's verdict too: with the card off in Settings there is nothing to show beside the line.
+        #expect(stoppedWithNothing(userText: Self.plain, care: Self.flagged, cardOn: false).chatLine == nil)
     }
 }

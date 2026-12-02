@@ -1,5 +1,12 @@
 {
   "cloud": {
     "pushNotes": true
+  },
+  "home": "claude/epic-brown-wgr4lg",
+  "models": [
+    "claude-cli:haiku"
+  ],
+  "budget": {
+    "weeklyUsd": 15
   }
 }

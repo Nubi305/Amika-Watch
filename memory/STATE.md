@@ -10,7 +10,7 @@ newest: 2026-12-02
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The lead's second batch is built and pushed (`b67b7e6`); the Swift side has not been compiled or run yet, and the Intel table is still pending. Tests on the build machine: Bridge 2548 passed, 19 skipped; amika-brain and CI tools 342 passed, 1 skipped. - **The three fixes to the rule:** - "Who is writing the report for Monday?" no longer counts as the question. - "Is this a real girl or a machine?" now does. - A leftover fragment like "I'm..." is dropped. - A test holds that only his messages, never her replies, can set up a role-play. - **Lite on the iPhone:** `AmikaCore/Sources/AmikaCore/Honesty.swift` is the same rule, with its patterns generated from `amika-brain/amika_brain/honesty.py`. Both sides are scored on one shared vector file, `AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json`. It is applied in `AmikaPhone/Services/LiteAmika.swift`, and a reply to that question is not shown while it is being written. - **Intel voice order (D-69):** with `voice: auto` on an Intel Mac, live replies use Kokoro before her own Genie voice. The new setting `own_voice_live` turns her own voice on for live replies anyway; it is off on Intel and on elsewhere. Two runs are still going, and I send the lead one report when both end: - **CI 46986692996** is the first compile and `swift test` of the Swift code. - **Intel run 46977029603** gives the new table: persona read at start, the 6 and 4 thread rows, and the honesty check. It runs on the earlier commit `3e51690`, so it has the first version of the rule, not these fixes.
+- **Last step**: Lead at 34b5b005: mouth compile fix, crisis-b, mac-setup art pack and voice check, approval card, honesty rule merged; crisis card wired through streamed turns (D-68); Intel voice numbers and D-69. context-librarian updated to 0.2.0+ae86f7dd27, home branch set to the lead. Five workers started with handoff briefs (docs/briefs): art-proof, seams, character, presence, motion. alive-art-b's cba91c32 duplicates 6db33461 already on the lead: not to be merged or redone.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -22,7 +22,10 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - (none)
 
 ## Next
-- [ ] T-018 When run 46957712756 (4af8f5e) apple job reports: push the merged lead without [skip ci] (it holds context, talkloop, studio, alive, story, heart D-62, voice follow-ups); route failures; then merge perf-b 34eff5b, onboarding f969e98 + PC->Mac sweep, bridge-ops-b after r3, mac-setup after r2, isolation fixes; fast-forward main only on a fully green lead run.
+- [ ] T-021 Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
+- [ ] T-022 Read Intel run 46986686477 (one whole Talk through Bridge and brain)
+- [ ] T-023 Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
+- [ ] T-024 Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._

@@ -73,6 +73,7 @@ jobs:
       - run: python -m pytest .github/scripts -q -p no:cacheprovider  # CI tools' own tests (ci_summary)
       - run: python3 .github/scripts/lint_plists.py
       - run: python3 .github/scripts/lint_isolation.py  # framework callbacks from @MainActor code are @Sendable (docs/ISOLATION.md)
+      - run: python3 .github/scripts/lint_unwrapped_self.py  # `self?.` after `guard let self`: a compile error app code only meets on macOS
       - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
         run: |
           cd amika-watch-bridge && bandit -q -r bridge main.py -b bandit-baseline.json

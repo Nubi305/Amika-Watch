@@ -74,11 +74,65 @@ jobs:
           except Exception as error:
               print("not measured:", error)
           EOF
+      # On demand only: the whole way once, as the iPhone would ask. Ollama and the model come from the step above;
+      # setup-mac.sh runs again so the Bridge, her brain and her voice see them, then three Talks go to the Bridge
+      # (the first is the slowest: her brain's first turn). Says how long each whole reply took and whether sound
+      # came back. The key is read from .env and never printed. This runner has 4 cores: not the user's Mac.
+      - name: one Talk through the Bridge and her brain (on demand; never fails the run)
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          set -u
+          curl -fsS -m 5 http://127.0.0.1:11434/api/version > /dev/null \
+            || { echo "not measured: Ollama is not running on this runner (the step above says why)"; exit 0; }
+          AMIKA_SETUP_WAIT=120 AMIKA_VOICE_WAIT=180 ./setup-mac.sh --yes --skip-voice > talk-setup.log 2>&1 || true
+          grep -E "^(Ollama model|Her brain|Her voice|Look) " talk-setup.log || echo "not measured: setup-mac.sh printed no health lines"
+          grep -E "TALK_TIMEOUT_S|started again so that it loads" talk-setup.log || true
+          # her brain loads the model when it starts: wait until Ollama lists it as loaded (up to 6 minutes)
+          waited=0
+          until curl -fsS -m 4 http://127.0.0.1:11434/api/ps | grep -q '"gemma3:4b"' || [ "$waited" -ge 360 ]; do sleep 10; waited=$((waited + 10)); done
+          if curl -fsS -m 4 http://127.0.0.1:11434/api/ps | grep -q '"gemma3:4b"'; then echo "the model was in memory after ${waited} s"; else echo "the model was not in memory after ${waited} s: the first Talk pays for the load"; fi
+          python3 - <<'EOF'
+          import base64, json, time, urllib.error, urllib.request
+          env = dict(line.strip().split("=", 1) for line in open("amika-watch-bridge/.env") if "=" in line and not line.lstrip().startswith("#"))
+          key, port = env.get("BRIDGE_API_KEY", "").strip("\"'"), env.get("BRIDGE_PORT", "8000") or "8000"
+          print("the Bridge waits TALK_TIMEOUT_S=%s for her reply" % env.get("TALK_TIMEOUT_S", "(unset)"))
+          for number, text in enumerate(("Good morning, Amika.", "What should I have for lunch?", "Goodnight."), start=1):
+              # the shape of the apps' own request (AmikaCore's contract fixture bridge/talk_request.json)
+              body = json.dumps({"user_id": "main", "session_id": "6F1C2D3E-0000-4000-8000-00000000000%d" % number, "text": text,
+                                 "context": {"time": "2026-12-01T08:05:00-05:00", "timezone": "America/New_York",
+                                             "device": "phone", "quiet_hours": False, "workout_active": False}}).encode()
+              request = urllib.request.Request("http://127.0.0.1:%s/talk" % port, data=body,
+                                               headers={"X-API-Key": key, "Content-Type": "application/json"})
+              started = time.monotonic()
+              status = 200
+              try:
+                  try:
+                      with urllib.request.urlopen(request, timeout=300) as response:
+                          answer = json.load(response)
+                  except urllib.error.HTTPError as refused:  # a fallback reply comes as 503 with the same body
+                      status, answer = refused.code, json.loads(refused.read() or b"{}")
+              except Exception as error:
+                  print("talk %d: not measured: no answer from the Bridge (%s)" % (number, type(error).__name__))
+                  continue
+              took = time.monotonic() - started
+              if not isinstance(answer, dict) or "text" not in answer:
+                  print("talk %d: not measured: the Bridge answered HTTP %d %s in %.1f s" % (
+                      number, status, json.dumps(answer)[:200], took))
+                  continue
+              audio = len(base64.b64decode(answer.get("audio_base64") or ""))
+              print("talk %d: HTTP %d, whole reply in %.1f s; fallback=%s error=%r; %d characters of text; sound: %s (macos-15-intel, processor only)" % (
+                  number, status, took, answer.get("fallback"), answer.get("error", ""), len(answer.get("text") or ""),
+                  "%.1f s (%d bytes, %s)" % (audio / 48000, audio, answer.get("audio_format")) if audio else "none came back"))
+          EOF
       - name: logs
         if: always()
         run: |
           tail -n 60 "$HOME/Library/Logs/Amika/setup.log" 2>/dev/null || true
           tail -n 40 "$HOME/Library/Logs/Amika/brain.log" 2>/dev/null || true
+          grep -v "aiohttp.access" "$HOME/Library/Logs/Amika/brain.log" 2>/dev/null | tail -n 30 || true
+          grep -hE "talk|openamika" "$HOME"/Library/Logs/AmikaBridge/*.log 2>/dev/null | tail -n 30 || true
           tail -n 30 "$HOME/Library/Logs/Amika/bridge-install.log" 2>/dev/null || true
       - name: remove the login items
         if: always()

@@ -778,6 +778,24 @@ if [ "$STARTED" = 1 ]; then
     waited=0
     while [ "$waited" -lt "${AMIKA_SETUP_WAIT:-40}" ] && ! http_ok "$BRAIN_PROBE"; do sleep 4; waited=$((waited + 4)); done
 fi
+# Her brain loads the language model (and reads her character into it) once, when it starts. If Ollama or the model
+# arrived after that (you installed Ollama and ran this again), the model is not in memory, and her first reply would
+# pay for the load: on an Intel Mac that is longer than the Bridge waits. So her brain is started again now, and
+# loads it before you say anything. Ollama's own list of loaded models (/api/ps) says whether that is needed.
+model_loaded() {
+    wanted=$MODEL
+    case "$wanted" in *:*) ;; *) wanted="$wanted:latest" ;; esac
+    curl -fsS -m 4 "$OLLAMA_URL/api/ps" 2>/dev/null | grep -Fq "\"$wanted\""
+}
+if [ "$CHECK" = 0 ] && [ "$STARTED" = 0 ] && [ "$TIER" != a ] && [ -f "$(plist_path "$L_BRAIN")" ] \
+    && http_ok "$BRAIN_PROBE" && find_ollama && http_ok "$OLLAMA_URL/api/version" && model_pulled && ! model_loaded; then
+    step "Her brain loads the language model"
+    launchctl kickstart -k "gui/$(id -u)/$L_BRAIN" >/dev/null 2>&1 || true
+    say "ok       her brain was started again so that it loads $MODEL now, not during your first words to her."
+    say "         That takes about a minute (longer on an Intel Mac); until then her first reply is slow."
+    waited=0
+    while [ "$waited" -lt "${AMIKA_SETUP_WAIT:-40}" ] && ! http_ok "$BRAIN_PROBE"; do sleep 4; waited=$((waited + 4)); done
+fi
 # The Bridge leaves its canned replies only once her brain really answers, and only once (the note file bridge-live).
 LIVE_PENDING=0
 if [ "$CHECK" = 0 ] && [ ! -f "$SUPPORT_DIR/bridge-live" ] \
@@ -851,8 +869,30 @@ if [ "$TIER" != a ] && [ -f "$SUPPORT_DIR/brain-text-only" ]; then
     say "Her voice     PROBLEM   her brain's ears and stock voice are not installed: their packages have no build for this Mac yet"
     next "Her brain answers typed messages only on this Mac for now (pip's reason: $LOG_DIR/setup.log). Update this folder (git pull) and run ./setup-mac.sh again when a fix lands."
 elif [ "$TIER" = b-lite ]; then
-    say "Her voice     stock     B-lite speaks with a stock voice (Kokoro), not Amika's own (hers needs Apple Silicon, macOS 14+ and 16 GB)"
-elif http_ok "$VOICE_URL/ping"; then
+    # B-lite: her brain serves the stock voice itself. "ok" only when it really spoke one test line just now
+    # (amika-watch-bridge/voice_check.py: a WAV with sound came back; it is not played and not kept).
+    not_hers="the stock voice (Kokoro), not Amika's own: hers needs Apple Silicon, macOS 14+ and 16 GB"
+    if [ ! -x "$BRAIN_DIR/.venv/bin/python" ] || [ ! -f "$BRIDGE_DIR/voice_check.py" ]; then
+        say "Her voice     stock     B-lite speaks with $not_hers"
+    elif ! http_ok "$VOICE_URL/ping"; then
+        say "Her voice     starting  the stock voice does not answer on port 8002 yet"
+        next "Give her voice a minute to load, then run  ./setup-mac.sh --check . Still not answering: look in $LOG_DIR/brain.log."
+    else
+        spoke=$("$BRAIN_DIR/.venv/bin/python" -I "$BRIDGE_DIR/voice_check.py" "$VOICE_URL" "${AMIKA_VOICE_WAIT:-60}" 2>/dev/null | head -n 1 || true)
+        case "$spoke" in
+            "ok "*)
+                # shellcheck disable=SC2086
+                set -- $spoke
+                say "Her voice     ok        spoke a test line: $3 s of sound, made in $2 s. This is $not_hers" ;;
+            "timeout "*)
+                say "Her voice     PROBLEM   the stock voice answers but did not speak a test line within ${spoke#timeout } s"
+                next "Her voice is too slow or stuck: run  ./setup-mac.sh --check  once more (the first line after a start is the slowest); still so: look in $LOG_DIR/brain.log." ;;
+            *)
+                say "Her voice     PROBLEM   the stock voice answers but could not speak a test line (${spoke:-the check did not run})"
+                next "Her voice cannot speak: look in $LOG_DIR/brain.log for the reason, then run ./setup-mac.sh again." ;;
+        esac
+    fi
+elif voice_installed && http_ok "$VOICE_URL/ping"; then   # without her voice installed, port 8002 is the stock voice
     say "Her voice     ok        Amika's own voice answers on port 8002"
 elif voice_installed; then
     say "Her voice     starting  installed, but not answering on port 8002 yet"

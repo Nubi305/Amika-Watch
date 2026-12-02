@@ -1,4 +1,4 @@
-"""amika-studio voice|lipsync|motion|all (docs/STUDIO.md).
+"""amika-studio voice|lines|lipsync|motion|all (docs/STUDIO.md).
 
 Each job checks the computer (an NVIDIA GPU and its free VRAM through nvidia-smi, or an Apple Silicon Mac and its
 memory) and free disk before it starts, resumes after an interruption (a rerun skips finished steps whose files are
@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from typing import Optional, Sequence
 
-from . import lipsync, motion, preflight, voice
+from . import lines, lipsync, motion, preflight, voice
 from .common import DEFAULT_OUT, Out, StudioError
 from .download import fetch, missing_bytes
 from .pins import GENIE_DATA, WAN22_TI2V_5B
@@ -79,6 +79,11 @@ def _parser() -> argparse.ArgumentParser:
 
     voice_args(sub.add_parser("voice", help="her voice as ONNX on the CPU (Genie-TTS), the Bridge's fallback"))
     lipsync_args(sub.add_parser("lipsync", help="the uLipSync vowel profile from her voice"))
+    ln = sub.add_parser("lines", help="fixed lines made ahead of time in her own voice (the hourly time lines; D-69)")
+    ln.add_argument("--lines", type=Path, help="a text file with more lines, one per row (greetings, the wind-down)")
+    ln.add_argument("--no-hourly", action="store_true", help="skip the built-in hourly time lines")
+    ln.add_argument("--language", default="English", choices=lines.LANGUAGES, help="the language of the lines")
+    ln.add_argument("--voice-python", help="python of the voice venv; default: studio/.venv-voice when it exists")
     s = sub.add_parser("motion", help="the motion library (Wan 2.2 TI2V-5B) and its manifests")
     motion_args(s)
     s.add_argument("--list", action="store_true", help="list the clips and exit")
@@ -118,6 +123,16 @@ def job_voice(args, out: Out, *, worker_cmd: Optional[list[str]] = None, **pf) -
         out.say("dry run: tiny stand-in voice files (not a voice), nothing converted")
     return voice.run(out_dir, out, openamika_dir=openamika, character=args.character, worker_cmd=cmd,
                      allow_unpinned=allow, gpu_voice=gpu, dry_run=args.dry_run)
+
+
+def job_lines(args, out: Out, *, worker_cmd: Optional[list[str]] = None, **hooks) -> dict:
+    out.say("== lines ==")
+    texts = ([] if args.no_hourly else lines.hourly_lines()) + (lines.read_lines_file(args.lines) if args.lines else [])
+    if not texts:
+        raise StudioError("no lines to make: --no-hourly was given without --lines FILE")
+    return lines.run(_out_dir(args), out, texts=texts, language=args.language,
+                     worker_cmd=worker_cmd or voice.default_worker_cmd(args.voice_python),
+                     force_memory=args.force_vram, dry_run=args.dry_run, **hooks)
 
 
 def _dry_openamika(out_dir: Path) -> Path:
@@ -247,6 +262,9 @@ def main(argv: Optional[Sequence[str]] = None, out: Optional[Out] = None, **hook
         _inside_repo_guard(out_dir)
         if args.job in ("voice", "all"):
             job_voice(args, out, **{k: v for k, v in hooks.items() if k in ("worker_cmd", "run_cmd", "free_of", "system")})
+        if args.job == "lines":
+            job_lines(args, out, **{k: v for k, v in hooks.items()
+                                    if k in ("worker_cmd", "memory", "pressure", "talking", "sleep", "quiet_s", "wait_talk_s")})
         if args.job in ("lipsync", "all"):
             job_lipsync(args, out, **{k: v for k, v in hooks.items() if k in ("run_cmd", "free_of", "system")})
         if args.job in ("motion", "all"):
