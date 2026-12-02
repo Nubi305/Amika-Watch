@@ -396,6 +396,41 @@ def test_export_includes_a_journal_when_one_exists(client):
     assert client.get("/export", headers=AUTH).json()["journal"] == [{"id": 1, "at": "2026-12-01", "text": "A good day"}]
 
 
+def test_every_table_in_the_database_is_exported_or_says_why_not(client):
+    from bridge import export
+
+    ctx = client.app.state.ctx
+    tables = {r["name"] for r in ctx.storage.query("SELECT name FROM sqlite_master WHERE type = 'table'")
+              if not r["name"].startswith("sqlite_")}
+    exported = {q.split(" FROM ")[1].split()[0] for q in export.QUERIES.values()}
+    undecided = tables - exported - set(export.NOT_EXPORTED)
+    assert not undecided, f"decide in bridge/export.py whether GET /export holds: {sorted(undecided)}"
+    body = client.get("/export", headers=AUTH).json()
+    assert set(export.QUERIES) <= set(body)
+
+
+def test_export_holds_the_v15_stores(client):
+    ctx = client.app.state.ctx
+    made = client.post("/scheduled-tasks", json={"cron": "0 9 * * *", "prompt": "Remind me to stretch"}, headers=AUTH)
+    assert made.status_code in (200, 201), made.text
+    ctx.storage.execute(
+        "INSERT INTO approvals (id, kind, title, detail, risk, payload, created_at, expires_at) "
+        "VALUES ('a1', 'send_mail', 'Send the reply?', 'To Mike', 'low', '{\"internal\": \"payload-secret\"}', "
+        "'2026-12-01T10:00:00', '2026-12-01T10:05:00')")
+    r = client.get("/export", headers=AUTH)
+    body = r.json()
+    mine = [t for t in body["scheduled_tasks"] if t["prompt"] == "Remind me to stretch"]
+    assert len(mine) == 1 and mine[0]["enabled"] is True and mine[0]["builtin"] is False
+    assert body["approvals"] == [{"id": "a1", "kind": "send_mail", "title": "Send the reply?", "detail": "To Mike",
+                                  "risk": "low", "created_at": "2026-12-01T10:00:00",
+                                  "expires_at": "2026-12-01T10:05:00", "decision": None, "decided_at": None}]
+    assert "payload-secret" not in r.text
+    assert body["alerts"] == [] or all(set(a) == {"id", "kind", "title", "body", "category", "proactive", "created_at"}
+                                       for a in body["alerts"])
+    assert list(body)[:11] == ["format", "exported_at", "bridge_version", "user_id", "chat_history", "digest_marks",
+                               "muted_senders", "settings", "ideas", "feedback", "journal"]
+
+
 def test_export_is_refused_from_a_public_address(make_client):
     from fastapi.testclient import TestClient
 

@@ -287,7 +287,7 @@ It also logs `openamika_api_changed` when the field names of OpenAmika's health 
 
 | Method | Path | Behaviour |
 |---|---|---|
-| GET | `/export` | Spec 20.3 (GDPR / CCPA): one JSON of everything the Bridge keeps about you: `chat_history`, `digest_marks`, `muted_senders`, `settings`, `ideas`, `feedback`, `journal` (if a feature adds one), `user_id`. Not in it because never stored: mail bodies, photos, audio, health values; nor the mail tokens. Authed, LAN / Tailscale only, `Cache-Control: no-store`, logged as counts only. |
+| GET | `/export` | Spec 20.3 (GDPR / CCPA): one JSON of everything the Bridge keeps about you: `chat_history`, `digest_marks`, `muted_senders`, `settings`, `ideas`, `feedback`, `journal` (if a feature adds one), `scheduled_tasks`, `alerts`, `proactive_claims`, `approvals` (without the internal payload), `lab_runs`, `user_id`. A test fails when a new table in bridge.db is neither exported nor listed with a reason in `bridge/export.py`. Not in it because never stored: mail bodies, photos, audio, health values; nor the mail tokens. Authed, LAN / Tailscale only, `Cache-Control: no-store`, logged as counts only. |
 
 `/debug` also shows `user_id`, `gmail` / `outlook` status, the PC's `pc` load (CPU %, RAM, from psutil), the `gpu`
 reading, and the OpenAmika watch and version fields. Every bridge.log line has `ts` with the UTC offset

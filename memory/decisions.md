@@ -101,10 +101,12 @@ Why: the spec audit (docs/SPEC_STATUS.md 2.19) listed deviations with no D-numbe
 ## D-020 Tailscale via tailscale serve, not tailscale cert
 Away-from-home access (D-34) uses tailscale serve --bg <port>: the Bridge has no TLS; serve terminates and renews HTTPS itself and sets X-Forwarded-For to the tailnet caller (tailscale ipn/ipnlocal/serve.go), which uvicorn trusts only from 127.0.0.1, so the LAN guard (100.64.0.0/10) judges the real caller. Opt-in: install.sh --tailscale / install.ps1 -Tailscale; never installs Tailscale. Rejected: tailscale cert (Bridge TLS code + manual 90-day renewal).
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 ## D-022 ipa.yml runs only by hand and on main
 Per the lead's CI rule (2026-12-02, macOS runners are the bottleneck): ipa.yml triggers are workflow_dispatch and push to main only, never claude/**; the gate job is gone. One branch run (e8c4be0) was already queued when the rule arrived and was left to finish as the only evidence before main.
+
+<!-- librarian {"since":"2026-12-02","evidence":[]} -->
 
 ## D-023 bridge-ops: GPU guard, user id, version pin choices
 GPU guard refuses only Look (non-GET heavy routes) and only to callers with a valid key, 503 pc_busy Retry-After 60; /talk and /audio can never be marked heavy. BRIDGE_USER_ID: 'main' is an alias for the configured user, any other user_id gets 403 unknown_user (one memory per user). OpenAmika has no version API: version = git commit read from OPENAMIKA_DIR vs pin eaf2a641, plus a hash of /health JSON key names and the persona hash; changes are logged. Rejected: probing a version endpoint (none exists). English-only line is added by the script of her answer (non-Latin share > 0.3); Latin-script languages are not caught. Digest sections always carry all three kinds in order; apps hide empty ones.

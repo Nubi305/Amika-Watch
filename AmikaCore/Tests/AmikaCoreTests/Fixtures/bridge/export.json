@@ -1,4 +1,6 @@
 {
+  "alerts": [],
+  "approvals": [],
   "bridge_version": "0.1.0",
   "chat_history": [
     {
@@ -47,6 +49,7 @@
     }
   ],
   "journal": [],
+  "lab_runs": [],
   "muted_senders": [],
   "not_included": [
     "mail bodies (never stored)",
@@ -54,6 +57,42 @@
     "audio (never stored)",
     "health values (never stored)",
     "mail tokens (secrets)"
+  ],
+  "proactive_claims": [],
+  "scheduled_tasks": [
+    {
+      "builtin": true,
+      "created_at": "2026-12-01T20:00:00+00:00",
+      "cron": "0 * * * *",
+      "deliver": "notify",
+      "enabled": true,
+      "id": "builtin-hourly",
+      "last_run_at": null,
+      "last_status": null,
+      "prompt": ""
+    },
+    {
+      "builtin": true,
+      "created_at": "2026-12-01T20:00:00+00:00",
+      "cron": "0 21 * * *",
+      "deliver": "notify",
+      "enabled": true,
+      "id": "builtin-daily-summary",
+      "last_run_at": null,
+      "last_status": null,
+      "prompt": ""
+    },
+    {
+      "builtin": true,
+      "created_at": "2026-12-01T20:00:00+00:00",
+      "cron": "0 23 * * *",
+      "deliver": "notify",
+      "enabled": true,
+      "id": "builtin-heart-bedtime",
+      "last_run_at": null,
+      "last_status": null,
+      "prompt": ""
+    }
   ],
   "settings": {
     "always_listening": false,
