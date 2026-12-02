@@ -233,7 +233,8 @@ parsed (`swiftc -parse`) and read, not built or run.
   Written first against the loop as shipped, five of the seven failed (nothing after the lost chunk played; with chunk 0
   lost nothing played at all). With the lab on the shared type the downlink numbers above are unchanged (lossy
   131 -> 67 skipped, ci-lossy 333 -> 197, cut in time 0, every reply finished, 400 seeds each), and the gate re-run
-  is within 2 ms of `perf/budget.json` (not re-recorded): they now describe the loop that ships. What the wiring in
+  is within 2 ms of `perf/budget.json` (not re-recorded): they now describe the loop that ships. The 50-run end-to-end
+  `lossy` table above was not re-run with the shared type. What the wiring in
   WatchViewModel does with a `Step` (the player, the lip-sync clock, `chunk_missing`) is pinned by string checks in
   `test_latency_lab.py`, not executed.
 - **B2 (blocking): a `talk_timeout` while still listening left the mic running.** TalkMachine went to "didn't hear"
