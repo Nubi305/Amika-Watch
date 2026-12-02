@@ -56,7 +56,7 @@ struct MacHomeView: View {
     var body: some View {
         VStack(spacing: AmikaSpacing.m) {
             HStack(alignment: .center, spacing: AmikaSpacing.xl) {
-                MacFace(state: model.pet, mouth: model.mouth, size: 180)
+                MacFace(state: model.pet, size: 180)
                 VStack(alignment: .leading, spacing: AmikaSpacing.s) {
                     Text(model.phase.caption.isEmpty ? (model.lastLine.isEmpty ? "Hi. I'm here." : model.lastLine) : model.phase.caption)
                         .amikaFont(AmikaType.phoneHeadline)

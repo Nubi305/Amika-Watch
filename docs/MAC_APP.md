@@ -6,10 +6,11 @@ Sandbox on). It talks to the Bridge on the same Mac directly through AmikaCore's
 
 How to build and run it, for someone who has never used Xcode: [BUILD_ON_MAC.md](BUILD_ON_MAC.md), section 4.
 
-**State (2026-12-02): not compiled yet. No Xcode build or UI test of the Mac app has finished (the macOS CI runs
-were cancelled or are still queued). The rules in AmikaCore are tested on Linux; `MacModel.swift` type-checks on Linux
-against stand-ins for the AppKit pieces; the windows, audio, hotkey and Keychain code is checked by reading only.
-Nothing here has run on the user's Mac.** See "Not measured" at the end.
+**State (2026-12-02): does not compile yet. The first Xcode build (run 46973143909, macos-15, Xcode 26.3) failed in
+`Shared/AmikaFace.swift`, which had started to use the alive runtime the Mac target did not list; that is fixed in
+the sources and waits for the next build. No UI test has run. The rules in AmikaCore are tested on Linux;
+`MacModel.swift` type-checks on Linux against stand-ins for the AppKit pieces; the windows, audio, hotkey and Keychain
+code is checked by reading only. Nothing here has run on the user's Mac.** See "Not measured" at the end.
 
 ## What it is
 
@@ -132,13 +133,15 @@ Messages in dark) and on the desk window, and attach screenshots.
 | The main and desk windows are AppKit windows hosting SwiftUI; the only SwiftUI scene is the menu bar extra. | They must be opened from places with no SwiftUI environment: the hotkey, a notification click, a double-click on the desk. | SwiftUI `Window` scenes with `openWindow`. |
 | The Talk button is press-to-start, press-to-send; only the hotkey is hold-to-talk. | Hold gestures are hard with VoiceOver and Switch Control. | Hold-to-talk everywhere. |
 | Resampling to 24 kHz is done in AmikaCore (average when going down). | Tested on Linux; no `AVAudioConverter` state on the audio thread. | `AVAudioConverter`. |
-| From `Shared/` the target takes only `AmikaFace.swift`, `AmikaDesign.swift`, `AmikaComponents.swift`. Two edits there for macOS Sequoia (D-61): the glass button style falls back to bordered below macOS 26, and the scroll edge effect is skipped on macOS. iOS and watchOS get the same code as before. | The rest is WidgetKit, the App Group and the Live Activity. | Compiling all of `Shared/`. |
+| From `Shared/` the target takes `AmikaFace.swift`, `AmikaDesign.swift`, `AmikaComponents.swift` and the alive runtime they draw with (`AliveAvatar.swift`, `ArtPackDisplay.swift`, `LipSyncClock.swift`, `PetStore.swift`). Two edits there for macOS Sequoia (D-61): the glass button style falls back to bordered below macOS 26, and the scroll edge effect is skipped on macOS. iOS and watchOS get the same code as before. | The rest is WidgetKit, the App Group and the Live Activity. | Compiling all of `Shared/`. |
 
 ## Not built yet
 
-- **The alive stage and private art pack** (`GET /art/manifest`, `/art/file`, AliveDirector, LipSync): those are on the
-  alive branches, not on the lead. The Mac shows the drawn face with a loudness-driven mouth. When alive merges, the
-  stage goes into `MacFaceView.swift`.
+- **The private art pack on the Mac:** the Mac shows the same alive drawn face as the Watch and the iPhone
+  (`Shared/AliveAvatar.swift`: blinks, breath, sway, and her mouth following her voice's samples through
+  `VoiceMouth`). It does not download or read the art pack (`GET /art/manifest`, `/art/file`), and pack images are
+  only decoded with UIKit today, so on the Mac she is always the drawn face. The hourly clip is not analysed for
+  lip-sync: her mouth flaps gently for it.
 - **Our Story, calendar, weather:** the lead's Bridge has no routes for them; the window says so.
 - **Jobs, ideas, scheduled tasks, Look:** not in this piece.
 - Streaming replies (the streaming piece): the Mac waits for the whole answer.

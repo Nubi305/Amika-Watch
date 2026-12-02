@@ -124,6 +124,11 @@ targets:
       - Shared/AmikaFace.swift
       - Shared/AmikaDesign.swift
       - Shared/AmikaComponents.swift
+      # The alive runtime AmikaFace.swift draws with (D-27): the same alive face as the Watch and the iPhone.
+      - Shared/AliveAvatar.swift
+      - Shared/ArtPackDisplay.swift
+      - Shared/LipSyncClock.swift
+      - Shared/PetStore.swift
     dependencies:
       - package: AmikaCore
     settings:

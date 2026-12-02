@@ -90,10 +90,21 @@ final class MacPlayer {
               let player = try? AVAudioPlayer(data: data) else { return }
         self.player = player
         player.isMeteringEnabled = true
+        // Her mouth (Shared/AliveAvatar.swift VoiceMouth): the reply's samples are analysed before they play, and the
+        // face reads the shape at the player's own position. An hourly WAV is not analysed: she flaps gently.
+        let voice = VoiceMouth.shared
+        voice.begin()
+        if wav == nil, let pcm, sampleRate == AudioFormat.sampleRate {
+            voice.append(pcm)
+            voice.finish()
+            voice.position = { [weak player] in player.flatMap { $0.isPlaying ? $0.currentTime : nil } }
+        }
         guard player.play() else {
             self.player = nil
+            voice.stop()
             return
         }
+        voice.playing()
         let task = Task { @MainActor [weak self] in
             var mouth = 0.0
             while let current = self?.player, current === player, current.isPlaying, !Task.isCancelled {
@@ -106,13 +117,17 @@ final class MacPlayer {
         }
         watcher = task
         await task.value
-        if self.player === player { self.player = nil }
+        if self.player === player {
+            self.player = nil
+            VoiceMouth.shared.stop()
+        }
     }
 
     /// Talking over her stops her at once.
     func stop() {
         player?.stop()
         player = nil
+        VoiceMouth.shared.stop()
         watcher?.cancel()
         watcher = nil
     }

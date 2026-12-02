@@ -133,7 +133,7 @@ struct MacDeskView: View {
                         .background(Color(palette.surface), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .accessibilityIdentifier("deskCaption")
                 }
-                MacFace(state: model.pet, mouth: model.mouth, size: face)
+                MacFace(state: model.pet, size: face)
                     .overlay(MacDeskDragArea { model.showMain?(nil) })
                     .accessibilityAction(named: "Open Amika") { model.showMain?(nil) }
                     .accessibilityHint("Double-click to open Amika. Drag to move her.")
