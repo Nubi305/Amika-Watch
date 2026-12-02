@@ -38,6 +38,13 @@ final class SpeechRouteGuard {
         guard !asking,
               SpeechRouteChange.action(oldDeviceUnavailable: oldDeviceUnavailable, oldOutputs: oldOutputs,
                                        speaking: speaking) == .pauseAndAsk else { return }
+        pauseAndAsk()
+    }
+
+    /// Pauses whatever of hers is playing and asks "Continue on Watch speaker?". The hook for the watch-interaction
+    /// piece's AudioDisruptionPolicy, once the two observers are one (agreed with that session; whoever merges second).
+    func pauseAndAsk() {
+        guard !asking else { return }
         talkVoice?()?.pauseForRoute()
         HourVoice.shared.pauseForRoute()
         asking = true
