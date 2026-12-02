@@ -1,0 +1,14 @@
+{
+  "error": "",
+  "ok": true,
+  "stored": true,
+  "weather": {
+    "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)",
+    "enabled": true,
+    "error": "",
+    "summary": "overcast, 14C now, dry for the next 12 hours",
+    "temperature": 14.2,
+    "unit": "C",
+    "updated_at": "2026-12-01T15:00:00-05:00"
+  }
+}

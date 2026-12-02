@@ -116,6 +116,11 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     case voiceAtHour = "voice_at_hour"
     /// Voice at :00: Companion Mode's battery drain per hour (a Companion Mode battery run).
     case batteryCompanion = "battery_companion"
+    // Alive Amika (D-27, AliveLab.swift): 10 s of her talking with lip-sync on each device.
+    case aliveFrameWatch = "alive_frame_watch"
+    case aliveCPUWatch = "alive_cpu_watch"
+    case aliveFramePhone = "alive_frame_phone"
+    case aliveCPUPhone = "alive_cpu_phone"
     // Speech gate (Silero VAD before a wake snippet leaves the Watch, docs/ALWAYS_LISTENING.md)
     case snippetsPerHourUngated = "snippets_per_hour_ungated"
     case snippetsPerHourGated = "snippets_per_hour_gated"
@@ -156,6 +161,8 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .mcpRead: "Ask her: What's my Mac doing?"
         case .voiceAtHour: "She spoke at :00"
         case .batteryCompanion: "Companion Mode battery"
+        case .aliveFrameWatch, .aliveFramePhone: "Alive Amika: frame interval"
+        case .aliveCPUWatch, .aliveCPUPhone: "Alive Amika: CPU"
         case .snippetsPerHourUngated: "Wake snippets per hour, no gate"
         case .snippetsPerHourGated: "Wake snippets per hour, speech gate"
         case .speechGateChunkMs: "Speech gate: ms per 32 ms chunk"
@@ -169,8 +176,8 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     /// Where the check is run (where its numbers are taken).
     public var device: LabDevice {
         switch self {
-        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .wakeFalseAnalyzer, .wakeFalseSFSpeech,
-             .kokoroSynthesisMs: .phone
+        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .aliveFramePhone, .aliveCPUPhone,
+             .wakeFalseAnalyzer, .wakeFalseSFSpeech, .kokoroSynthesisMs: .phone
         default: .watch
         }
     }
@@ -181,7 +188,7 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .micLevel: .dbfs
         case .snippetsPerHourUngated, .snippetsPerHourGated: .perHour
         case .batteryWatch, .batteryPhone, .batteryCompanion: .pctPerHour
-        case .batteryWatchExtra4h, .batteryPhoneExtra4h, .batteryWatch8h: .pct
+        case .batteryWatchExtra4h, .batteryPhoneExtra4h, .batteryWatch8h, .aliveCPUWatch, .aliveCPUPhone: .pct
         default: .ms
         }
     }
@@ -212,6 +219,8 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
             "Turn on Companion Mode (or the smart alarm) and wear the Watch. Each hour she speaks, the delay from :00 to her voice is recorded."
         case .batteryCompanion:
             "Start a battery run of kind Companion Mode with Companion Mode running. The Watch samples its battery every 10 minutes."
+        case .aliveFrameWatch, .aliveCPUWatch, .aliveFramePhone, .aliveCPUPhone:
+            "Tap Run. Amika talks for 10 s with lip-sync on a test sound (muted). Timed: the gap between frames, and the app's CPU."
         case .snippetsPerHourUngated, .snippetsPerHourGated:
             "Turn on Always Listening on the Watch and leave it in a normal room (fan, music, TV) for an hour or more. Both rates come from the same listening: every snippet the energy VAD cut, and those the speech gate let through. Tap Save."
         case .kokoroSynthesisMs:

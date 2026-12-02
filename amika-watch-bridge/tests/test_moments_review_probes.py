@@ -114,9 +114,13 @@ def test_bedtime_through_real_scheduler_counts_once_and_not_downgraded(make, box
     alerts = client.get("/alerts", headers=H).json()
     print("started", started, "alerts", [(a["kind"], a["body"], a["proactive"]) for a in alerts["alerts"]],
           "today", hub.proactive_today())
+    # D-62: the task still runs at quiet-hours start, sends nothing and takes no slot (it sent one `notify` alert and
+    # counted 1 before; the devices send the wind-down themselves now).
     assert "builtin-heart-bedtime" in started
-    assert [a["kind"] for a in alerts["alerts"] if a["body"] == moments.BEDTIME_TEXT] == ["notify"]
-    assert hub.proactive_today() == 1
+    assert [a["kind"] for a in alerts["alerts"] if a["body"] == moments.BEDTIME_TEXT] == []
+    assert hub.proactive_today() == 0
+    row = sched.row("builtin-heart-bedtime")
+    assert row["last_status"] == "nothing_to_send"
 
 
 def test_bedtime_spends_the_last_slot_of_a_day_whose_cap_is_used(make, box):

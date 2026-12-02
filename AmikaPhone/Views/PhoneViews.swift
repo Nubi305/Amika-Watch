@@ -51,7 +51,7 @@ struct HomeView: View {
                 }
                 Stage(art: nil) {
                     VStack(spacing: AmikaSpacing.s) {
-                        AmikaAvatar(state: model.petState, size: 220)
+                        HomeAvatar(state: model.petState, size: 220, client: { try? model.client() })
                         Text("Amika").amikaFont(AmikaType.phoneTitle).foregroundStyle(colors.text)
                     }
                 }
@@ -85,6 +85,7 @@ struct HomeView: View {
                 }
                 ListeningHomeLine(model: model)  // Always Listening status, only when it is on (D-007)
                 HelpersRow(phone: model)  // v1.5 approvals and jobs (HelpersRow.swift)
+                JournalHomeRow(model: model)  // Our Story (JournalView.swift, docs/STORY.md)
             }
             .padding(.horizontal, AmikaSpacing.phonePadding)
             .padding(.vertical, AmikaSpacing.l)
@@ -388,6 +389,14 @@ struct PhoneSettingsView: View {
                     Toggle("Quiet Hours", isOn: $model.settings.quietHours.enabled)
                     Toggle("Haptics only", isOn: $model.settings.hapticsOnly)
                 }
+                Section {
+                    ArtPackRow()
+                    Live2DToggle()
+                } header: {
+                    Text("Amika")
+                } footer: {
+                    Text("Amika's art downloads from your PC through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.")
+                }
                 Section("Voice") {
                     Toggle("Amika voice", isOn: $model.settings.voice)
                     Picker("Voice speed", selection: $model.settings.voiceSpeed) {
@@ -421,6 +430,7 @@ struct PhoneSettingsView: View {
                     Toggle("Outlook", isOn: $model.settings.outlook)
                     Toggle("iMessage (requires Mac Bridge)", isOn: $model.settings.iMessage)
                 }
+                DayContextSettingsSection(model: model)  // calendar, weather, home (docs/CONTEXT.md)
                 LiteSettingsSection(model: model)
                 MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
                 Section("Appearance") {
