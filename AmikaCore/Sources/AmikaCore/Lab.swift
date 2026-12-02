@@ -628,7 +628,7 @@ public enum LabAudioLevel {
 
     /// The test tone for the speaker check: 440 Hz with 10 ms fades, 24 kHz mono PCM16 (the format of her voice).
     public static func tone(hz: Double = 440, seconds: Double = 0.6, volume: Double = 0.4) -> Data {
-        let rate = Double(AudioFormat.sampleRate)
+        let rate = Double(AudioFormat.replySampleRate)
         let count = Int(rate * seconds)
         let fade = max(1, Int(rate * 0.01))
         var data = Data(capacity: count * 2)

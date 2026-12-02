@@ -125,6 +125,8 @@ final class StreamingRelay {
     @ObservationIgnored private let capture = PhoneWakeCapture()
     @ObservationIgnored private var current: (id: String, sessionId: String)?
     @ObservationIgnored private var stopped = false
+    /// The running (or last) turn's relay, kept for the Watch's `chunk_missing`.
+    @ObservationIgnored private var relayed: StreamRelay?
     /// After Stop the Bridge ends the stream itself; if it has not by then, the turn is closed here.
     @ObservationIgnored private var stopDeadline = Date.distantFuture
     static let stopGrace: TimeInterval = 2
@@ -152,8 +154,12 @@ final class StreamingRelay {
     /// voice on the iPhone; `divert` sees what speech to text heard and may take the turn away (a spoken Look).
     /// The relay it returns says how the turn ended and whether anything went out.
     func run(_ events: AsyncThrowingStream<StreamEvent, Error>, id: String, sessionId: String, speakHere: Bool,
-             divert: ((String) -> Bool)? = nil, toWatch: (TalkReplyChunk) -> Void) async -> (relay: StreamRelay, diverted: Bool) {
+             spokenOnPhone: Bool = false, divert: ((String) -> Bool)? = nil,
+             toWatch: (TalkReplyChunk) -> Void) async -> (relay: StreamRelay, diverted: Bool) {
         var relay = StreamRelay(id: id, sessionId: sessionId)
+        relay.spokenOnPhone = spokenOnPhone
+        relayed = nil
+        defer { relayed = relay }
         current = (id, sessionId)
         stopped = false
         note = nil
@@ -178,6 +184,7 @@ final class StreamingRelay {
                     break
                 }
                 for chunk in chunks { toWatch(chunk) }
+                if !chunks.isEmpty { relayed = relay }
                 if speakHere, !stopped, case .sentence(let sentence) = event, let audio = sentence.audio { voice.enqueue(audio) }
                 status.phase = relay.phase
                 if case .text = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }
@@ -202,6 +209,12 @@ final class StreamingRelay {
     }
 
     /// Stop: her voice here ends now. The caller also tells the Bridge (POST /talk/stop), which ends the stream.
+    /// The Watch lost a chunk of her voice in a streamed turn: the message to send again, once per index.
+    func retransmit(id: String, index: Int) -> TalkReplyChunk? {
+        guard relayed?.id == id else { return nil }
+        return relayed?.retransmit(index: index)
+    }
+
     func markStopped() {
         stopped = true
         stopDeadline = Date().addingTimeInterval(Self.stopGrace)

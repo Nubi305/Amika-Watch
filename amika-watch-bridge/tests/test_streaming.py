@@ -197,6 +197,13 @@ def test_audio_stream_says_what_it_heard_first(oa, log_dir):
         done = events[-1][1]
         assert events[-1][0] == "done" and done["transcript"] == "What is my dog's name?" and done["timing"]["stt_ms"] > 0
         assert history(client)[0] == ("user", "What is my dog's name?")
+        assert oa.gateway.uploads[-1]["rate"] == 24_000   # no audio_format: an older app, 24 kHz
+        # D-47: a 16 kHz upload reaches speech to text as 16 kHz, and its 16 s cap counts at that rate.
+        slow = {**audio, "audio_format": "pcm16_16k_mono"}
+        assert parse(client.post("/audio/stream", json=slow, headers=AUTH).text)[0][0] == "transcript"
+        assert oa.gateway.uploads[-1]["rate"] == 16_000
+        too_long = {**slow, "audio_base64": base64.b64encode(b"\x01\x00" * (16_000 * 16 + 1)).decode()}
+        assert client.post("/audio/stream", json=too_long, headers=AUTH).status_code == 413
         oa.gateway.transcript = ""
         nothing = parse(client.post("/audio/stream", json=audio, headers=AUTH).text)
         assert nothing[-1][1]["text"] == DID_NOT_HEAR and nothing[-1][1]["error"] == "stt_empty"

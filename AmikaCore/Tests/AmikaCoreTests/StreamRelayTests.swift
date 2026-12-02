@@ -45,6 +45,31 @@ struct StreamRelayTests {
         #expect(early.hasSentAnything)  // so the caller does not answer the old way after a Stop
     }
 
+    @Test("A chunk the Watch lost is sent again once, the last one still closing the reply; D-57 rides on every message")
+    func resendsAndSpokenOnPhone() {
+        var relay = StreamRelay(id: "t1", sessionId: "s1")
+        relay.spokenOnPhone = true
+        var sent = relay.consume(.text("Hello. "), now: 100)
+        sent += relay.consume(.sentence(StreamSentence(index: 0, text: "Hello.", audioBase64: pcm(20_000))), now: 100)
+        #expect(sent.compactMap(\.audioChunk).count == 2)  // the third piece is held back
+        let held = relay.retransmit(index: 2)
+        #expect(held == nil)                               // not sent yet: nothing to resend
+        let first = relay.retransmit(index: 1)
+        #expect(first?.audioChunkIndex == 1 && first?.audioChunk?.count == 9_600 && first?.textIsFinal == false)
+        let twice = relay.retransmit(index: 1)
+        #expect(twice == nil)
+        sent += relay.consume(.done(StreamDone(text: "Hello. ")), now: 101)
+        let last = relay.retransmit(index: 2)
+        #expect(last?.audioIsFinal == true && last?.textIsFinal == true && last?.audioTotalChunks == 3)
+        let never = relay.retransmit(index: 9)
+        #expect(never == nil)
+        #expect(sent.allSatisfy(\.spokenOnPhone) && first?.spokenOnPhone == true && last?.spokenOnPhone == true)
+
+        var quiet = StreamRelay(id: "t2", sessionId: "s1")
+        let plain = quiet.consume(.text("Hi"), now: 100)
+        #expect(plain.allSatisfy { !$0.spokenOnPhone })
+    }
+
     @Test("Her words go out at once, her voice sentence by sentence, and the last chunk closes text and audio")
     func streamsATurn() {
         var relay = StreamRelay(id: "t1", sessionId: "s1")

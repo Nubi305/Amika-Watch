@@ -39,6 +39,12 @@ final class PhoneModel {
     private let connectivity: PhoneConnectivityManager
     private let camera = CameraManager()
     private var assemblers: [String: (assembler: ChunkAssembler, sessionId: String)] = [:]
+    /// Each talk's upload rate, from its chunks' `audio_format` (D-47: 16 kHz; an older Watch sends 24 kHz).
+    private var talkRates: [String: Int] = [:]
+    /// Turns already sent to the Bridge or given up: a late resend for one is dropped, never a second turn (review B1).
+    private var finishedTalks = FinishedTalks()
+    /// Her last replies to the Watch, kept so a `chunk_missing` is answered (docs/PERF.md). Oldest dropped after 4.
+    private var replyRelays: [(id: String, relay: ReplyRelay)] = []
     /// Per talk id: the iPhone hears the end of speech and tells the Watch (speech_ended), which may miss it on its own.
     @ObservationIgnored private var speechEnds: [String: PhoneSpeechEnd] = [:]
     private var digestETag: String?
@@ -211,17 +217,19 @@ final class PhoneModel {
     private func handle(_ message: WCMessage) {
         switch message {
         case .talkRequest(let chunk):
+            guard !finishedTalks.contains(chunk.id) else { break }  // a late resend after the turn finished (review B1)
             PhoneTalkVoice.shared.noteTurn(id: chunk.id, charging: chunk.context.charging)
-            var entry = assemblers[chunk.id] ?? (ChunkAssembler(startedAt: Date().timeIntervalSince1970), chunk.sessionId)
+            var entry = assemblers[chunk.id] ?? (ChunkAssembler.iPhone(startedAt: Date().timeIntervalSince1970), chunk.sessionId)
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
                                 at: Date().timeIntervalSince1970)
             assemblers[chunk.id] = entry
             if chunk.streams { streamingIds.insert(chunk.id) }  // v1.5 streaming
+            talkRates[chunk.id] = chunk.sampleRate
             if chunk.isFinal {
                 speechEnds[chunk.id] = nil
             } else {
                 var end = speechEnds[chunk.id] ?? PhoneSpeechEnd()
-                if end.add(index: chunk.chunkIndex, data: chunk.audioData) {
+                if end.add(index: chunk.chunkIndex, data: chunk.audioData, sampleRate: chunk.sampleRate) {
                     connectivity.send(.speechEnded(id: chunk.id, timestamp: Date().timeIntervalSince1970))
                 }
                 speechEnds[chunk.id] = end
@@ -241,13 +249,28 @@ final class PhoneModel {
                     await answerText(id: request.id, sessionId: request.sessionId, text: request.text)
                 }
             }
+        case .talkStart(let id, let sessionId, _):
+            // The 5 s "no chunk" clock starts now, so a turn whose chunks are all lost times out (spec 22.3; audit 22.3-u6).
+            if assemblers[id] == nil, !finishedTalks.contains(id) {
+                assemblers[id] = (ChunkAssembler.iPhone(startedAt: Date().timeIntervalSince1970), sessionId)
+            }
         case .talkInterrupted(let id, _):
             assemblers[id] = nil
+            talkRates[id] = nil
+            finishedTalks.insert(id)
+            replyRelays.removeAll { $0.id == id }
             LiteVoice.shared.stopListening()  // you stopped her on the Watch: no barge-in needed
             speechEnds[id] = nil
             petCancelled()
             streamingIds.remove(id)
             if streaming.currentId == id { stopAmika() }  // v1.5 streaming: Stop on the Watch ends her turn on the Bridge
+        case .chunkMissing(let id, let index, _):
+            // The Watch lost a chunk of her voice (spec 22.3 TTS step 4): send it again, once.
+            if let i = replyRelays.firstIndex(where: { $0.id == id }), let again = replyRelays[i].relay.retransmit(index: index) {
+                connectivity.send(.talkReply(again))
+            } else if let again = streaming.retransmit(id: id, index: index) {  // v1.5 streaming: a streamed turn
+                connectivity.send(.talkReply(again))
+            }
         case .digestRequest:
             Task { await refreshDigest() }
         case .replyRequest(let ask):
@@ -306,9 +329,13 @@ final class PhoneModel {
                 for index in indices { connectivity.send(.chunkMissing(id: id, missingIndex: index, timestamp: now)) }
             case .complete(let pcm), .proceedWithGaps(let pcm, _):
                 assemblers[id] = nil
-                Task { await answerAudio(id: id, sessionId: entry.sessionId, pcm: pcm) }
+                finishedTalks.insert(id)
+                let rate = talkRates.removeValue(forKey: id) ?? AudioFormat.uploadSampleRate
+                Task { await answerAudio(id: id, sessionId: entry.sessionId, pcm: pcm, sampleRate: rate) }
             case .timedOut:
                 assemblers[id] = nil
+                talkRates[id] = nil
+                finishedTalks.insert(id)
                 connectivity.send(.talkTimeout(id: id, timestamp: now))
                 petCancelled()
             }
@@ -322,17 +349,21 @@ final class PhoneModel {
                            quietHours: settings.quietHours.contains(Date(), calendar: .current))
     }
 
-    private func answerAudio(id: String, sessionId: String, pcm: Data) async {
+    private func answerAudio(id: String, sessionId: String, pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async {
         // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
-        if case .lite(let why) = await liteRoute() { await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why); return }
-        if streams, await streamToWatch(id: id, sessionId: sessionId, text: nil, pcm: pcm) { return }  // v1.5 streaming
+        if case .lite(let why) = await liteRoute() {
+            await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why, sampleRate: sampleRate)
+            return
+        }
+        if streams, await streamToWatch(id: id, sessionId: sessionId, text: nil, pcm: pcm, sampleRate: sampleRate) { return }  // v1.5 streaming
         petWaitingOnBridge()
         let decision: TurnDecision
         var original: TalkResponse?  // what the Watch got before lite: relayed unchanged when lite can't run
         do {
             lab.talkMark(id, "bridge_sent")
-            let (response, timing) = try await client().audioTimed(AudioRequest(sessionId: sessionId, pcm: pcm, context: context()))
+            let (response, timing) = try await client().audioTimed(AudioRequest(sessionId: sessionId, pcm: pcm, context: context(),
+                                                                                    sampleRate: sampleRate))
             lab.talkMark(id, "bridge_replied")
             lab.talkServerTiming(id, timing)
             original = response.reply
@@ -357,7 +388,8 @@ final class PhoneModel {
             decision = liteSwitch.record(.unreachable, now: nowStamp)
         }
         switch decision {
-        case .answerInLite(let why): await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why, original: original)
+        case .answerInLite(let why):
+            await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why, original: original, sampleRate: sampleRate)
         case .showError(let message): relay(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
         case .useBridgeReply: break
         }
@@ -402,45 +434,28 @@ final class PhoneModel {
         if let voice { reply.audioBase64 = voice.audio.base64EncodedString() }
         relay(reply, id: id, sessionId: sessionId, mode: .lite, mouth: voice?.mouth)
         guard let voice, !PhoneListening.shared.isListening else { return }  // the iPhone mic is already busy
-        LiteVoice.shared.listenForBargeIn(id: id, seconds: Double(voice.audio.count) / Double(AudioFormat.bytesPerSecond)) { [weak self] id in
+        LiteVoice.shared.listenForBargeIn(id: id, seconds: Double(voice.audio.count) / Double(AudioFormat.replyBytesPerSecond)) { [weak self] id in
             // talk_interrupted to the Watch: it stops her playback (the same message the Watch sends when you tap Stop).
             self?.connectivity.send(.talkInterrupted(id: id, timestamp: Date().timeIntervalSince1970))
         }
     }
 
+    /// AmikaCore ReplyRelay builds the messages and keeps them for one resend each.
     private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full, mouth: LipSync? = nil) {
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode))
         lab.talkMark(id, "reply_sent")
         defer { lab.talkRelayed(id) }
         petReplied(mood: AvatarState(bridge: reply.avatarState),
-                   speakingFor: Double(reply.audio?.count ?? 0) / Double(AudioFormat.bytesPerSecond))
+                   speakingFor: Double(reply.audio?.count ?? 0) / Double(AudioFormat.replyBytesPerSecond))
         // D-57 (docs/VOICE.md, spec 13.8): the iPhone says the reply only while the Watch is on its charger; the Watch
-        // shows it. Otherwise the Watch that made the turn speaks it.
+        // shows it. Otherwise the Watch that made the turn speaks it. Every message (and every resend) carries it.
         let onPhone = PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
         if onPhone { PhoneTalkVoice.shared.say(reply, speed: settings.voiceSpeed) }
-        let chunks = AudioChunker.split(reply.audio ?? Data())
-        let total = chunks.count
-        let now = Date().timeIntervalSince1970
-        if chunks.isEmpty {
-            var only = TalkReplyChunk(id: id, sessionId: sessionId, textChunk: reply.text, textIsFinal: true, audioChunk: nil,
-                                      audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true,
-                                      avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error, timestamp: now)
-            only.mode = mode
-            only.spokenOnPhone = onPhone
-            connectivity.send(.talkReply(only))
-            return
-        }
-        for (index, chunk) in chunks.enumerated() {
-            var part = TalkReplyChunk(id: id, sessionId: sessionId, textChunk: index == 0 ? reply.text : "",
-                                      textIsFinal: index == 0, audioChunk: chunk, audioChunkIndex: index,
-                                      audioTotalChunks: total, audioIsFinal: index == total - 1,
-                                      avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error,
-                                      timestamp: now)
-            part.spokenOnPhone = onPhone
-            part.mode = mode
-            if index == 0 { part.mouth = mouth }
-            connectivity.send(.talkReply(part))
-        }
+        let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970, mode: mode,
+                               mouth: mouth, spokenOnPhone: onPhone)
+        replyRelays.append((id, relay))
+        if replyRelays.count > 4 { replyRelays.removeFirst() }
+        for message in relay.messages { connectivity.send(.talkReply(message)) }
     }
 
     // MARK: - v1.5 Look by voice (AmikaCore SpokenRequest)
@@ -573,10 +588,11 @@ extension PhoneModel {
                            lastLookDescription: lastLook?.text)
     }
 
-    fileprivate func liteAudio(id: String, sessionId: String, pcm: Data, why: LiteReason, original: TalkResponse? = nil) async {
+    fileprivate func liteAudio(id: String, sessionId: String, pcm: Data, why: LiteReason, original: TalkResponse? = nil,
+                               sampleRate: Int = AudioFormat.uploadSampleRate) async {
         guard lite.availability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why, original: original) }
         do {
-            let heard = try await LiteListener.transcribe(pcm)
+            let heard = try await LiteListener.transcribe(pcm, sampleRate: sampleRate)
             chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: .lite))  // typed turns: handle(.textRequest) adds it
             await liteText(id: id, sessionId: sessionId, text: heard, why: why, original: original)
         } catch LiteError.speechUnavailable {
@@ -795,7 +811,8 @@ extension PhoneModel {
         do {
             var context = context()
             context.device = "phone"  // the user is talking to the iPhone, not the Watch (review N8)
-            let response = try await client().audio(AudioRequest(sessionId: UUID().uuidString, pcm: pcm, context: context))
+            let response = try await client().audio(AudioRequest(sessionId: UUID().uuidString, pcm: pcm, context: context,
+                                                                 sampleRate: PhoneWakeCapture.sampleRate))
             if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
             chat.append(ChatLine(fromAmika: true, text: response.reply.text, at: Date()))
             return response.reply
@@ -814,7 +831,8 @@ extension PhoneModel {
     /// A Watch turn through the Bridge's stream: her words and her voice reach the Watch as they are made.
     /// False when nothing of hers went out (Bridge or brain down, or the turn became a Look that failed to start):
     /// the caller then answers the old way, which also decides about Lite Amika.
-    fileprivate func streamToWatch(id: String, sessionId: String, text: String?, pcm: Data?) async -> Bool {
+    fileprivate func streamToWatch(id: String, sessionId: String, text: String?, pcm: Data?,
+                                   sampleRate: Int = AudioFormat.uploadSampleRate) async -> Bool {
         if streaming.isBusy {
             stopAmika()  // he talked over her: the older turn ends first (the Bridge answers a Stop within milliseconds)
             for _ in 0..<20 where streaming.isBusy { try? await Task.sleep(for: .milliseconds(50)) }
@@ -822,14 +840,14 @@ extension PhoneModel {
         guard let bridge = try? client(), !streaming.isBusy else { return false }
         petWaitingOnBridge()
         lab.talkMark(id, "bridge_sent")
-        let events = pcm.map { bridge.audioStream(AudioRequest(sessionId: sessionId, pcm: $0, context: context())) }
+        let events = pcm.map { bridge.audioStream(AudioRequest(sessionId: sessionId, pcm: $0, context: context(), sampleRate: sampleRate)) }
             ?? bridge.talkStream(TalkRequest(sessionId: sessionId, text: text ?? "", context: context()))
         var look: CameraSide?
         var first = true
         // D-57: the iPhone says the reply only while the Watch is on its charger (the same decision as `relay`); the
         // Watch still gets every message, marked so it shows the reply and stays silent.
         let onPhone = PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
-        let (relay, diverted) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: onPhone, divert: { heard in
+        let (relay, diverted) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: onPhone, spokenOnPhone: onPhone, divert: { heard in
             // A spoken "Amika, look" is a Look, not a Talk (as in answerAudio): the stream is dropped before she answers.
             guard case .look(let side) = SpokenRequest.route(heard) else { return false }
             look = side
@@ -840,8 +858,6 @@ extension PhoneModel {
                 lab.talkMark(id, "bridge_replied")
                 lab.talkMark(id, "reply_sent")
             }
-            var chunk = chunk
-            chunk.spokenOnPhone = onPhone
             connectivity.send(.talkReply(chunk))
         })
         // Messages typed on the iPhone while the Watch's turn ran are sent now, oldest first.
@@ -948,7 +964,9 @@ extension PhoneModel {
         var outcome = BridgeOutcome.unreachable
         var fallbackLine = BridgeError.unreachable("").userMessage
         if let bridge = try? client() {
-            let events = pcm.map { bridge.audioStream(AudioRequest(sessionId: sessionId, pcm: $0, context: context)) }
+            let events = pcm.map {
+                bridge.audioStream(AudioRequest(sessionId: sessionId, pcm: $0, context: context, sampleRate: PhoneWakeCapture.sampleRate))
+            }
                 ?? bridge.talkStream(TalkRequest(sessionId: sessionId, text: text ?? "", context: context))
             let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: settings.voice && !quiet) { _ in }
             if relay.hasSentAnything {

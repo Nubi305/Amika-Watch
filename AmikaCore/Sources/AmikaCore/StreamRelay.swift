@@ -31,6 +31,8 @@ public struct StreamRelay: Sendable {
     public let id: String
     public let sessionId: String
     public var mode: ReplyMode = .full
+    /// D-57: the iPhone says this reply and the Watch only shows it. Rides on every message and every resend.
+    public var spokenOnPhone = false
     /// Her words so far, as the Watch has them.
     public private(set) var text = ""
     /// What speech to text heard (spoken turns).
@@ -44,6 +46,9 @@ public struct StreamRelay: Sendable {
     public private(set) var audioBytes = 0
     public private(set) var approvals: [Approval] = []
     private var held: Data?
+    /// The audio messages handed out, by chunk index, for `chunk_missing` (spec 22.3 TTS step 4).
+    private var sentAudio: [Int: TalkReplyChunk] = [:]
+    private var resent: Set<Int> = []
     private var sentSomething = false
     private var gotTextEvents = false
 
@@ -148,6 +153,14 @@ public struct StreamRelay: Sendable {
         return [last(fallback: false, error: "interrupted", now: now)]
     }
 
+    /// The message to send again for a `chunk_missing`, once per index; nil when that chunk has not gone out (yet) or
+    /// was already resent. As ReplyRelay.retransmit for a whole reply.
+    public mutating func retransmit(index: Int) -> TalkReplyChunk? {
+        guard let message = sentAudio[index], !resent.contains(index) else { return nil }
+        resent.insert(index)
+        return message
+    }
+
     private mutating func breakOff(now: TimeInterval) -> [TalkReplyChunk] {
         outcome = .brokeOff
         phase = .idle
@@ -170,6 +183,7 @@ public struct StreamRelay: Sendable {
         final.audioIsFinal = true
         final.fallback = fallback
         final.error = error
+        if final.audioChunk != nil { sentAudio[final.audioChunkIndex] = final }  // a resend of the last chunk still ends the reply
         return final
     }
 
@@ -177,6 +191,7 @@ public struct StreamRelay: Sendable {
         var out = chunk(text: "", audio: data, now: now)
         out.audioChunkIndex = audioChunksSent
         audioChunksSent += 1
+        sentAudio[out.audioChunkIndex] = out
         return out
     }
 
@@ -185,6 +200,7 @@ public struct StreamRelay: Sendable {
                                  audioChunkIndex: audioChunksSent, audioTotalChunks: -1, audioIsFinal: false,
                                  avatarState: avatarState, fallback: false, error: "", timestamp: now)
         out.mode = mode
+        out.spokenOnPhone = spokenOnPhone
         return out
     }
 }

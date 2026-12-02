@@ -278,6 +278,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     async def audio_stream(body: AudioRequest, request: Request):
         """/audio's checks and speech to text, then the reply as a stream. The PCM stays in RAM and is wiped."""
         from .app import MAX_AUDIO_BYTES
+        from .schemas import MAX_UPLOAD_S
 
         started = time.monotonic()
         try:
@@ -287,13 +288,13 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         try:
             if not pcm or len(pcm) % 2:
                 return JSONResponse({"error": "audio_not_pcm16"}, status_code=400)
-            if len(pcm) > MAX_AUDIO_BYTES:
+            if len(pcm) > MAX_AUDIO_BYTES or len(pcm) > MAX_UPLOAD_S * body.sample_rate * 2:
                 return JSONResponse({"error": "audio_too_long"}, status_code=413)
             give_way = getattr(client, "give_way", None)
             if give_way is not None:  # he is talking again: the turn in flight gives way while his words are read
                 give_way()
             try:
-                transcript = await asyncio.wait_for(client.transcribe(pcm), settings.talk_timeout_s)
+                transcript = await asyncio.wait_for(client.transcribe(pcm, sample_rate=body.sample_rate), settings.talk_timeout_s)
                 problem = ""
             except (OpenAmikaDown, asyncio.TimeoutError):
                 transcript, problem = "", "openamika_down"
