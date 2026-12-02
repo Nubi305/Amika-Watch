@@ -23,24 +23,26 @@ How an entry is made, and what the check does and does not stop (brief, must 4):
 2. The local Ollama model writes sentences, each citing the fact ids it uses. Text from the user or the camera is
    marked UNTRUSTED (bridge/sanitize.py).
 3. Every sentence is checked against the facts it cites (`grounded`), on its NFKC, casefolded text, so fullwidth
-   letters and other scripts are read like any word. A sentence that fails is dropped:
-   - Each clause (split at "and", "but", "or" and punctuation) must come from ONE cited fact: every word that is
-     not in FREE_WORDS must be in that fact (the same word or its regular plural / singular; no verb forms), and
-     every number (digits or a number word; "no" / "none" count as 0) must be in that fact with the same thing
-     after it ("3 times in 1 conversation" does not allow "1 time in 3 conversations").
-   - FREE_WORDS holds articles, a few joining words and prepositions, "you" and "today". Negations, action and
-     reporting verbs, do / have, time and quantity words and names are not in it.
-   - A "You said" or "Idea" fact (the user's own words) can be used in one way only: the whole quote, word for
-     word, inside quotation marks, right after "you said" / "you told Amika" / "idea" (or joined to the quote
-     before it by "and"), followed by nothing but the end or a new clause starting with "you". A retelling of
-     the user's words is dropped, so a wish is never written as something that happened.
+   letters and other scripts are read like any word. A sentence can only be made of these parts, and is dropped
+   otherwise:
+   - a COUNT FACT, restated: the fact's own words in the fact's own order, from its first word (singular /
+     plural and "three" for 3 allowed, "her" for Amika, "no" only for 0). It may stop where the fact itself starts
+     a new count with "and", and may leave off a last "in 1 conversation"; nothing else may be left out, moved or
+     added, except the FREE_WORDS (a, an, the, today, also, too, your). Several such clauses need "and", "but" or
+     punctuation between them; after a "you" clause the next may drop its "you".
+   - the USER'S OWN WORDS (a "You said" or "Idea" fact): the whole quote, word for word, inside quotation marks,
+     right after "you said" / "you mentioned" / "you told Amika" (a talk line) or "idea" / "you saved the idea" /
+     "... ideas:" (an idea), or joined by "and" to a quote of the same kind. Before the introduction only the parts
+     above may stand; after the closing mark only the end, or a separator and a clause that itself starts with
+     "you".
    - Any character that is not a letter, digit, space or plain punctuation must be in the cited fact; no link;
      at most 240 characters.
    The title is always the date (the model's is not used). With no sentence left, or Ollama down or not local,
    the entry is the plain list of facts (`written_by: "plain"`).
-   What this does not stop: a clause that puts one count fact's own words in another order ("Amika asked you to
-   look 1 time" from "You asked Amika to look 1 time", "You needed a reply" from the digest fact). It also drops
-   many true sentences; the plain list is the floor. Tests: test_journal.py.
+   So a kept sentence is a list of the cited facts' own statements and the user's quotes; the model chooses which,
+   in what order, and how they are joined. What this does not stop: the joining itself can mislead ("You talked
+   with Amika 3 times but saved 2 ideas"), and a quote is shown as said even when it was a joke. It drops most
+   free retellings, true or not; the plain list is the floor. Tests: test_journal.py.
 
 Entry content is never logged (counts and statuses only). Entries are purged after the retention setting
 (default 365 days); Delete All removes them, with their postcards, and a run that was writing during Delete All
@@ -86,24 +88,20 @@ _NUMBER = re.compile(r"\d+(?:[.:]\d+)?")
 _WORD = re.compile(r"[^A-Za-z ]+")
 _TOKEN = re.compile(r"\d+(?:[.:]\d+)?|[^\W\d_]+")  # a number, or a run of letters in any script
 CONTINUE_WITHIN = timedelta(hours=48)  # the next page starts where the last stopped, if that is this recent
-# Words a sentence may use without its cited fact holding them: articles, a few joining words and prepositions,
-# "you", and "today" (the page is that day's page). Nothing else is free: a negation, an action or reporting verb,
-# do / have, a time or quantity word ("tonight", "before", "all", "over"), a person or Amika's name must be in the
-# cited fact. Keep this list closed-class; a word that can change what happened does not belong here.
-FREE_WORDS = frozenset("""
-a an the and or but also too to of in at with on this that these those it its
-you your yours yourself today
-""".split())
-# Forms of "be": free, except in a sentence that quotes the user ("... and it was." would claim the quote happened).
-BE_WORDS = frozenset("is was were be been being are".split())
-SHE_WORDS = frozenset({"she", "her", "hers"})  # free only when the cited fact names Amika
+# The only words a sentence may add to a fact's own words, anywhere: articles, "today" (the page is that day's
+# page), "also", "too", "your". Everything else has to be the fact's own words, in the fact's order (see `grounded`).
+# Keep this list tiny; a word that can change what happened does not belong here.
+FREE_WORDS = frozenset("a an the today also too your".split())
+AMIKA_WORDS = frozenset({"her"})  # "her" may stand where the fact says "Amika"
+# What separates two clauses of a sentence. Not "or": "3 times or you saved 2 ideas" is no longer a statement.
+_SEPARATORS = frozenset({"and", "but"})
 NUMBER_WORDS = {"zero": 0, "once": 1, "one": 1, "single": 1, "twice": 2, "two": 2, "couple": 2, "pair": 2,
                 "thrice": 3, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
                 "eleven": 11, "twelve": 12, "dozen": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
                 "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30,
                 "forty": 40, "fifty": 50, "hundred": 100, "thousand": 1000}
 ZERO_WORDS = frozenset({"no", "none"})  # in a sentence these count as 0, so "no ideas" needs a fact that says 0
-TIMES_WORDS = frozenset({"once", "twice", "thrice"})  # a number and its thing in one word: "twice" is "2 times"
+TIMES_WORDS = {"once": ["1", "time"], "twice": ["2", "times"], "thrice": ["3", "times"]}  # a number and its thing
 # Characters a sentence may hold besides letters, digits and spaces. Anything else (an emoji, a symbol, a combining
 # mark) must be in the cited fact.
 _PLAIN_PUNCTUATION = frozenset(".,;:!?'\"()-‘’“”–—…")
@@ -114,10 +112,9 @@ _QUOTE_INTRO = {
     "talk": re.compile(r"\byou\s+(?:also\s+)?(?:said|mentioned|told\s+amika)(?:\s+that)?\s*[:,]?\s*$"),
     "idea": re.compile(r"\b(?:(?:you\s+)?(?:also\s+)?saved\s+)?(?:(?:the|an|this|your)\s+)?idea\s*[:,]?\s*$"),
 }
+_IDEAS_LIST = re.compile(r"\bideas\s*:\s*$")  # 'You saved 2 ideas: "a" and "b"': the count clause stays to be checked
 _QUOTE_JOINER = re.compile(r"^\s*(?:[,;]|,?\s*and)\s*$")  # "You said "a" and "b"": the second quote of the same kind
-# What may follow a quote: the end, or a new clause about "you". Not "... 3 times", "... to Amika", "... and it was".
-_AFTER_QUOTE = re.compile(r"^\s*[.!?,;]?\s*(?:and)?\s*$|^\s*[,;.]?\s*(?:and\s+)?(?:today\s+)?you\s")
-_CLAUSE = re.compile(r"[,;:.!?()]|\band\b|\bbut\b|\bor\b")
+_SENTENCE_TOKEN = re.compile(r"\d+(?:[.:]\d+)?|[^\W\d_]+|[,;:.!?()\u2013\u2014-]")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 SCHEMA = """
@@ -146,9 +143,10 @@ SYSTEM_PROMPT = (
     "Use ONLY the facts given. Each fact has an id like F1. Every sentence must cite, in `facts`, the ids of the "
     "facts it uses. Do not add any event, person, place, time, number or feeling that is not in the cited facts. "
     "At most 6 sentences, each under 200 characters. No links. "
-    "Stay close to each fact's own words and keep each number with the thing it counts; do not say 'not', 'no' or "
-    "'never'. A fact that starts with 'You said' or 'Idea' holds the user's own words: use it only by copying the "
-    "quoted words whole and unchanged, in double quotes, right after 'You said' or 'Idea:'. Never retell, shorten "
+    "Restate each fact in its own words and its own order: do not change, move, add or leave out words (you may "
+    "join facts with 'and'). Do not say 'not', 'no' or 'never'. A fact that starts with 'You said' or 'Idea' holds "
+    "the user's own words: use it only by copying the quoted words whole and unchanged, in double quotes, right "
+    "after 'You said' or 'Idea:'. Never retell, shorten "
     "or act on them: a wish is not something that happened. " + UNTRUSTED_RULE
 )
 
@@ -369,10 +367,6 @@ def _fold(text: str) -> str:
     return " ".join(folded.split())
 
 
-def _tokens(folded: str) -> List[str]:
-    return _TOKEN.findall(folded.replace("'s ", " ").replace("’s ", " "))
-
-
 def _singular(word: str) -> str:
     """A regular English plural's singular ("ideas" -> "idea", "replies" -> "reply"); any other word unchanged.
     Verb forms are deliberately not matched: "reply" in a fact does not allow "replied"."""
@@ -387,39 +381,97 @@ def _singular(word: str) -> str:
     return word
 
 
-def _related(a: str, b: str) -> bool:
-    """The same word, or the singular and plural of one word."""
-    return a == b or _singular(a) == b or a == _singular(b) or _singular(a) == _singular(b)
+def _same(word: str, held: str) -> bool:
+    """A sentence's word against a fact's: the same word, its singular / plural, or "her" for "Amika"."""
+    return word == held or _singular(word) == _singular(held) or (held == "amika" and word in AMIKA_WORDS)
 
 
-def _reading(folded: str, free: frozenset[str], zero_words: bool) -> tuple[List[str], List[tuple[str, Optional[str]]]]:
-    """(content words, numbers) of folded text. A number is paired with the thing it counts, the next content word:
-    "3 times in 1 conversation" is [("3", "times"), ("1", "conversation")]. Words in `free` are skipped.
-    `zero_words`: read "no" / "none" as 0 (for a sentence; a fact has to say 0 itself)."""
-    def number(token: str) -> Optional[str]:
-        if token[0].isdigit():
-            return token
-        if token in NUMBER_WORDS:
-            return str(NUMBER_WORDS[token])
-        return "0" if zero_words and token in ZERO_WORDS else None
-
-    tokens = _tokens(folded)
-    words = [t for t in tokens if number(t) is None and t not in free]
-    numbers: List[tuple[str, Optional[str]]] = []
-    for i, token in enumerate(tokens):
-        value = number(token)
-        if value is None:
+def _words(folded: str, sentence: bool) -> List[str]:
+    """The words of folded text, in order, without FREE_WORDS; numbers as digits ("three" -> "3", "twice" ->
+    "2", "times"). In a sentence "no" / "none" are 0 (a fact has to say 0 itself) and clause separators ("and",
+    "but", punctuation) are kept as "|"; in a fact, punctuation is dropped and "and" stays a word."""
+    out: List[str] = []
+    for token in (_SENTENCE_TOKEN if sentence else _TOKEN).findall(folded):
+        if token in FREE_WORDS:
             continue
-        counted = "times" if token in TIMES_WORDS else next(
-            (t for t in tokens[i + 1:] if number(t) is None and t not in free), None)
-        numbers.append((value, counted))
-    return words, numbers
+        if token in TIMES_WORDS:
+            out += TIMES_WORDS[token]
+        elif token in NUMBER_WORDS:
+            out.append(str(NUMBER_WORDS[token]))
+        elif sentence and token in ZERO_WORDS:
+            out.append("0")
+        elif sentence and (token in _SEPARATORS or not (token[0].isalnum())):
+            out.append("|")
+        else:
+            out.append(token)
+    return out
 
 
-def _without_quotes(sentence: str, quotes: List[tuple[str, str]]) -> Optional[str]:
-    """`sentence` (folded) with each cited quote and its introduction cut out, or None when a quote is not there
-    exactly: whole, word for word, inside quotation marks, and introduced by "you said" / "idea" (or joined to the
-    quote before it by "and"). `quotes` is [(kind, folded quote)]."""
+def _fact_clauses(texts: List[str]) -> List[List[str]]:
+    """Every way a sentence may state one of the cited count facts: its words in its order, from its first word,
+    whole; or stopped where the fact itself starts a new count with "and" ("... 2 messages still needed a reply"
+    without "and 1 was waiting ..."); or without a last "in 1 conversation". Never from the middle: the second
+    half of a fact does not stand alone, and a time phrase stays with its own fact."""
+    allowed: List[List[str]] = []
+    for text in texts:
+        words = _words(_fold(text), sentence=False)
+        stops = [i for i, word in enumerate(words) if word == "and" and i + 1 < len(words) and words[i + 1][0].isdigit()]
+        for stop in stops + [len(words)]:
+            form = [w for i, w in enumerate(words[:stop]) if i not in stops]
+            if not form:
+                continue
+            allowed.append(form)
+            counted = lambda words: len(words) >= 2 and words[-2][0].isdigit() and not words[-1][0].isdigit()  # noqa: E731
+            if counted(form) and not form[-3][0].isdigit() and counted(form[:-3]):
+                allowed.append(form[:-3])  # "... 3 times" without "in 1 conversation"
+    return allowed
+
+
+def _follows_facts(words: List[str], allowed: List[List[str]], must_start_with_you: bool = False) -> bool:
+    """True when `words` (from `_words`, sentence form) is nothing but allowed clauses, one after another with a
+    separator between them. Inside a clause, separators are ignored ("running and yoga"). A clause that starts with
+    "you" may drop it right after another "you" clause ("You saved 2 ideas and talked with Amika 3 times")."""
+    def match(at: int, clause: List[str]) -> Optional[int]:
+        for held in clause:
+            while at < len(words) and words[at] == "|":
+                at += 1
+            if held == "and":  # an "and" inside a workout's name ("Track and Field"): the sentence has it as "|"
+                if at == 0 or words[at - 1] != "|":
+                    return None
+                continue
+            if at >= len(words) or not _same(words[at], held):
+                return None
+            at += 1
+        return at
+
+    def parse(at: int, after_you: bool, first: bool) -> bool:
+        separated = first
+        while at < len(words) and words[at] == "|":
+            at, separated = at + 1, True
+        if at == len(words):
+            return True
+        if not separated:
+            return False
+        for clause in allowed:
+            forms = [(clause, clause[0] == "you")]
+            if after_you and clause[0] == "you" and len(clause) > 1:
+                forms.append((clause[1:], True))
+            for form, you in forms:
+                if must_start_with_you and first and not (you and form is clause):
+                    continue
+                end = match(at, form)
+                if end is not None and parse(end, you, False):
+                    return True
+        return False
+
+    return parse(0, False, True)
+
+
+def _without_quotes(sentence: str, quotes: List[tuple[str, str]]) -> Optional[List[str]]:
+    """The parts of `sentence` (folded) around its cited quotes, each quote and its introduction cut out; or None
+    when a quote is not there exactly: whole, word for word, inside quotation marks, and introduced by "you said" /
+    "idea" (or joined to the quote before it by "and", or listed after "... ideas:"). `quotes` is [(kind, folded
+    quote)]. The first part is what stands before the first quote; every other part follows a quote."""
     spans: List[tuple[int, int, str]] = []
     for kind, quote in quotes:
         at = sentence.find(quote)
@@ -434,7 +486,7 @@ def _without_quotes(sentence: str, quotes: List[tuple[str, str]]) -> Optional[st
         else:
             return None
     spans.sort()
-    rest: List[str] = []
+    parts: List[str] = []
     previous_end, previous_kind = 0, None
     for start, end, kind in spans:
         if start < previous_end:
@@ -445,16 +497,12 @@ def _without_quotes(sentence: str, quotes: List[tuple[str, str]]) -> Optional[st
             before = before[: intro.start()]
         elif previous_kind == kind and _QUOTE_JOINER.match(before):
             before = ""
-        else:
+        elif not (kind == "idea" and _IDEAS_LIST.search(before)):
             return None
-        if previous_kind is not None and not _AFTER_QUOTE.match(before):
-            return None
-        rest.append(before)
+        parts.append(before)
         previous_end, previous_kind = end, kind
-    if not _AFTER_QUOTE.match(sentence[previous_end:]):
-        return None
-    rest.append(sentence[previous_end:])
-    return " , ".join(rest)
+    parts.append(sentence[previous_end:])
+    return parts
 
 
 def grounded(text: str, cited: List[JournalFact]) -> bool:
@@ -470,34 +518,27 @@ def grounded(text: str, cited: List[JournalFact]) -> bool:
             return False  # a quote fact this check cannot read: never guess
         else:
             plain.append(fact.text)
-    rest = _without_quotes(sentence, quotes) if quotes else sentence
-    if rest is None:
+    parts = _without_quotes(sentence, quotes) if quotes else [sentence]
+    if parts is None:
         return False
-    sources = [_fold(text) for text in plain]
-    held = "".join(sources)
-    for ch in rest:
+    held = "".join(_fold(text) for text in plain)
+    for ch in "".join(parts):
         category = unicodedata.category(ch)
         if not (category[0] == "L" or category == "Nd" or ch == " " or ch in _PLAIN_PUNCTUATION or ch in held):
             return False
-    free = FREE_WORDS if quotes else FREE_WORDS | BE_WORDS
-    readings = [_reading(source, free, zero_words=False) for source in sources]
-    # Each clause must come from ONE cited fact, so two facts cannot be mixed into a third claim
-    # ("look 2 times" + "2 ideas" is not "look 2 times at 2 ideas").
-    return all(_clause_grounded(clause, free, readings) for clause in _CLAUSE.split(rest))
-
-
-def _clause_grounded(clause: str, free: frozenset[str], readings: List[tuple[List[str], List[tuple[str, Optional[str]]]]]) -> bool:
-    words, numbers = _reading(clause, free | SHE_WORDS, zero_words=True)
-    she = [t for t in _tokens(clause) if t in SHE_WORDS]
-    if not words and not numbers and not she:
-        return True  # only free words
-    for held_words, held_numbers in readings:
-        if she and "amika" not in held_words:
-            continue
-        if all(counted is not None and any(value == v and c is not None and _related(counted, c) for v, c in held_numbers)
-               for value, counted in numbers) and all(any(_related(w, h) for h in held_words) for w in words):
-            return True
-    return False
+    allowed = _fact_clauses(plain)
+    if not quotes and all(word == "|" for word in _words(sentence, sentence=True)):
+        return False  # "Today.": says nothing
+    for index, part in enumerate(parts):
+        words = _words(part, sentence=True)
+        if index and any(word != "|" for word in words):
+            # After a quote: a separator, then a clause that says "you" itself. Never "... at the end of the day",
+            # "... 3 times", "... and it was".
+            if words[0] != "|" or not _follows_facts(words, allowed, must_start_with_you=True):
+                return False
+        elif not _follows_facts(words, allowed):
+            return False
+    return True
 
 
 def checked_sentences(answer: Any, facts: List[JournalFact]) -> List[JournalSentence]:

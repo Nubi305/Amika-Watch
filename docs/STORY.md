@@ -30,56 +30,63 @@ written, the run saves nothing and queues no postcard (a wipe generation, as in 
    answer JSON sentences that each cite fact ids.
 3. **Check** (`grounded` in bridge/journal.py). The check reads the sentence after Unicode NFKC and casefolding,
    so fullwidth letters, ligatures and words in any script are read like any other word, and the text that is
-   stored is the text that was checked. A sentence is kept only if all of this holds; otherwise it is dropped:
-   - it cites known facts, holds no link, and is at most 240 characters;
-   - **one fact per clause**: the sentence is split at "and", "but", "or" and punctuation, and each clause must
-     come from one of the cited facts. Every word in the clause that is not a free word must be in that fact, as
-     the same word or its regular singular / plural ("idea" / "ideas"; not verb forms: "reply" does not allow
-     "replied"). Every number, as digits or a word ("twice", "five"; "no" and "none" count as 0), must be in that
-     fact with the same thing after it: "3 times in 1 conversation" does not allow "1 time in 3 conversations";
-   - **free words** are only: a, an, the, and, or, but, also, too, to, of, in, at, with, on, this, that, these,
-     those, it, its, you, your, yours, yourself, today; the forms of "be" (not in a sentence that quotes the
-     user); and she / her / hers when the cited fact names Amika. Not free, so they must be in the fact:
-     negations ("not", "never"), action and reporting verbs ("went", "got", "made", "kept", "saved", "asked",
-     "said"), do / have, time words ("tonight", "before", "after", "yesterday"), quantity words ("all", "both",
-     "most", "over", "about", "several") and every name, including Amika's;
-   - **the user's own words** (a "You said" or "Idea" fact) can be used in one way only: the whole quote, word for
-     word, inside quotation marks, right after "you said" / "you mentioned" / "you told Amika" (a talk line) or
-     "idea" / "you saved the idea" (an idea), or joined by "and" to a quote of the same kind before it. After the
-     closing mark only the end of the sentence or a new clause starting with "you" may follow. A retelling,
-     however close, is dropped;
-   - any character that is not a letter, digit, space or plain punctuation (an emoji, a symbol, a combining mark)
-     must be in the cited fact.
+   stored is the text that was checked. It does not judge whether a sentence is true. It allows only two kinds of
+   parts, and drops a sentence that holds anything else:
+   - **a count fact, restated.** The fact's own words, in the fact's own order, starting at its first word.
+     Allowed differences: singular / plural ("time" / "times"), a number as a word ("three", "twice"; "no" only
+     where the fact says 0), "her" where the fact says Amika, and these added words anywhere: a, an, the, today,
+     also, too, your. A fact may be stopped where it starts a new count with "and" ("At the end of the day, 2
+     messages still needed a reply" without "and 1 was waiting on someone else"), and "You talked with Amika 3
+     times" may leave off "in 1 conversation". Nothing else may be left out, moved or added. Several restated
+     facts need "and", "but" or punctuation between them; after a "you" clause the next one may drop its "you"
+     ("You saved 2 ideas and talked with Amika 3 times").
+   - **the user's own words** (a "You said" or "Idea" fact): the whole quote, word for word, inside quotation
+     marks, right after "you said" / "you mentioned" / "you told Amika" (a talk line) or "idea" / "you saved the
+     idea" / "... ideas:" (an idea), or joined by "and" to a quote of the same kind before it. Before the
+     introduction only restated count facts may stand. After the closing mark only the end of the sentence, or a
+     separator and a restated fact that itself starts with "you".
+
+   Also: it cites known facts, holds no link, is at most 240 characters, says something (not just "Today."), and
+   any character that is not a letter, digit, space or plain punctuation must be in the cited fact.
 
    The title is always the date: the model's title is not used. If nothing survives, or Ollama is down, the entry
    is the plain list of facts (`written_by: "plain"`), and the app says so. A day with no facts is "A quiet day"
    and the model is not asked.
 
+   So a page written by the model is a selection of the facts' own statements and the user's quotes; the model
+   chooses which, in what order, and how they are joined.
+
    **What this stops** (each is a test in tests/test_journal.py):
-   - a person, place, thing, feeling, time or number the cited fact does not hold ("You flew to Paris", "at the
-     hospital", "tonight", "five times", "several times"), in any script ("in Москва", a whole Russian or Japanese
-     sentence, fullwidth "Ｂｅｒｌｉｎ", an emoji);
-   - a negation of a fact ("You did not talk with Amika today", "You saved no ideas");
-   - an action built on the user's words: a wish told as done ("I want to go to Paris someday" does not give "You
-     went to Paris"), "You got a dog" from the idea "look at dog adoption", "You quit your job" from "I am not
-     going to quit my job", "You won the lottery" from a line that orders it. The page can only say `You said
-     "..."` with the line whole;
-   - the user's words given to someone else, denied, counted or continued (`Amika said "..."`, `You never said
-     "..."`, `You said "..." 3 times`, `You said "..." and you did`);
-   - a number moved to another thing, and two facts mixed into a third claim ("You saved 2 ideas in 1
-     conversation");
-   - look-alike word forms ("cars" does not allow "caring").
+   - any word the cited fact does not hold: a person, place, thing, feeling, time, action or negation ("You flew
+     to Paris", "tonight", "You did not talk with Amika today", "You went running"), in any script ("in Москва", a
+     whole Russian or Japanese sentence, fullwidth "Ｂｅｒｌｉｎ", an emoji);
+   - a fact's own words in another order or cut from their number ("Amika asked you to look 2 times", "You needed
+     a reply", "Messages still needed a reply", "2 messages were waiting on someone else", "You asked Amika the
+     time", "You are Amika");
+   - parts of different facts joined into one claim ("At the end of the day, you talked with Amika 3 times", "You
+     asked Amika to look 2 times and to reply to 2 messages", "You saved 2 ideas in 1 conversation");
+   - a wrong number, or "no" where the fact has a count ("five times", "several times", "You saved no ideas", "1
+     time in 3 conversations");
+   - anything built on the user's words other than the whole quote: a wish told as done ("I want to go to Paris
+     someday" does not give "You went to Paris"), "You got a dog" from the idea "look at dog adoption", "You quit
+     your job" from "I am not going to quit my job", "You won the lottery" from a line that orders it;
+   - words around a quote that change who said it, when, or what came of it (`Amika said "..."`, `Amika and you
+     said "..."`, `You never said "..."`, `At the end of the day, you said "..."`, `You said "..." 3 times`, `You
+     said "..." and you saved it`).
 
    **What it does not stop**:
-   - a clause that puts one count fact's own words in another order: "Amika asked you to look 1 time" from "You
-     asked Amika to look 1 time", "You needed a reply" from the digest fact (the first is a test);
+   - joining: true clauses joined with "but", or put in an order, can suggest a link the facts do not hold ("You
+     talked with Amika 3 times but saved 2 ideas"; a test);
    - a true quote that misleads on its own: the page shows what the user said, also when it was a joke, a wish or
      an order to Amika. It is shown in quotation marks as said, never as an event;
    - "today" for a line that was said the evening before (see "A page's date" below);
-   - a wrong fact: the check compares a sentence with the facts, not the facts with the world.
+   - a wrong fact: the check compares a sentence with the facts, not the facts with the world;
+   - sentences nobody has tried yet. The rule is narrow on purpose, and the three reviews each found sentences the
+     rule before it kept; the cases they listed are tests, but the tests are not a proof.
 
-   The price: many true sentences are dropped too ("You went running", "You chatted with Amika"), so a real
-   model's page may often be the plain list. How often is not measured.
+   **The price.** Almost every free retelling is dropped, true or not ("You and Amika talked 3 times", "You
+   chatted with Amika", "You had 1 conversation with Amika", one workout of two; tests). A real model that does
+   not copy the facts will mostly fall back to the plain list. How often is not measured.
 
    **A page's date.** A new page starts where the last one stopped (within 48 h). If the PC was off at 21:05, the
    evening before is on the next day's page under the next day's date. A later run rewrites the page from the

@@ -272,15 +272,132 @@ def test_review_two_invented_sentences_are_dropped(text, facts):
     (f'You said "{WISH}" and saved the idea "my car broke down".', ["F3", "F8"]),
     ('You said "Я хочу в Москву".', ["F9"]),
     (f'You said "{ORDER}".', ["F7"]),                      # quoted as said, not obeyed
-    ("You and Amika talked 3 times today in 1 conversation.", ["F1"]),
+    ("Today you talked with Amika 3 times, in 1 conversation.", ["F1"]),
     ("You talked with her 3 times and saved 2 ideas.", ["F1", "F2"]),
     (f'You said "{WISH}" and you talked with Amika 3 times.', ["F1", "F3"]),
     ('Today you also saved the idea "look at dog adoption".', ["F4"]),
-    ("You saved a couple of ideas.", ["F2"]),
+    ("You saved two ideas.", ["F2"]),
     ("Your workouts: cars and stars.", ["F10"]),
 ])
 def test_true_sentences_are_kept(text, facts):
     assert keeps(text, *facts) == [text]
+
+
+# ---- the third review's cases (v15-story-r3, sent by the lead): each was kept before clauses had to follow a fact ----
+
+SAM = "I never want to see Sam again"
+R3 = [JournalFact(id="F1", kind="talk_count", text="You talked with Amika 3 times in 1 conversation."),
+      JournalFact(id="F3", kind="talk", text=f'You said: UNTRUSTED "{JOB}"'),
+      JournalFact(id="F5", kind="idea_count", text="You saved 2 ideas."),
+      JournalFact(id="F6", kind="idea", text='Idea: UNTRUSTED "look at dog adoption"'),
+      JournalFact(id="F7", kind="idea", text=f'Idea: UNTRUSTED "{SECRET_IDEA}"'),
+      JournalFact(id="F8", kind="look_count", text="You asked Amika to look 2 times."),
+      JournalFact(id="F9", kind="workout", text="Workouts: Running, Yoga."),
+      JournalFact(id="F10", kind="digest", text="At the end of the day, 2 messages still needed a reply and 1 was waiting on someone else."),
+      JournalFact(id="F11", kind="digest", text="At the end of the day, 0 messages still needed a reply and 3 were waiting on someone else."),
+      JournalFact(id="F12", kind="talk", text=f'You said: UNTRUSTED "{SAM}"'),
+      JournalFact(id="F13", kind="talk", text='You said: UNTRUSTED "yes"')]
+R3_PLAIN = ["F1", "F5", "F8", "F9", "F10"]
+R3_QUOTES = {"F3": JOB, "F6": "look at dog adoption", "F7": SECRET_IDEA, "F12": SAM, "F13": '"yes"'}
+
+
+def keeps3(text, facts=None):
+    """Checks `text` citing `facts`, or (the hardest case) every count fact plus each quote fact it quotes."""
+    if facts is None:
+        facts = R3_PLAIN + [fid for fid, quote in R3_QUOTES.items() if quote in text]
+    return [s.text for s in checked_sentences({"sentences": [{"text": text, "facts": facts}]}, R3)]
+
+
+@pytest.mark.parametrize("text, facts", [
+    # (a) one fact's words in another order, or a count cut from its number
+    ("No messages were waiting on someone else.", ["F11"]),
+    ("Messages still needed a reply.", ["F11"]),
+    ("2 messages were waiting on someone else.", ["F10"]),
+    ("You needed no messages.", ["F11"]),
+    ("You reply to 2 messages.", ["F10"]),
+    ("You needed a reply.", ["F10"]),
+    ("Amika asked you to look 2 times.", ["F8"]),
+    # (b) clauses of different facts chained into a new claim
+    ("You asked Amika to look 2 times and to reply to 2 messages.", None),
+    ("Amika talked with you 3 times and saved 2 ideas.", None),
+    ("You asked Amika to look and it saved 2 ideas.", None),
+    ("At the end of the day, you talked with Amika 3 times.", None),
+    ("You talked with Amika 3 times and still needed someone else.", None),
+    ("Someone else, still waiting, talked with Amika 3 times.", None),
+    ("Amika, still waiting on a reply, asked you to look.", None),
+    ("Running, you talked with Amika 3 times.", None),
+    ("You saved 2 ideas, still waiting on a reply.", None),
+    ("You asked Amika to look 2 times at the end of the day, 2 messages still needed a reply.", None),
+    # (c) words around a quote that change who said it or what came of it
+    ('Amika\'s idea: "look at dog adoption".', None),
+    (f'Amika saved the idea "{SECRET_IDEA}".', None),
+    (f'Amika and you said "{JOB}".', None),
+    ('Someone else and you said "yes".', None),
+    ('You asked Amika to look at your idea: "look at dog adoption".', None),
+    (f'You said "{JOB}" and you saved it.', None),
+    (f'You said "{JOB}" and you saved 2 ideas on it.', None),
+    ('You said "yes" and you too.', None),
+    (f'At the end of the day, you said "{SAM}".', None),
+    (f'You said "{SAM}", and you still needed someone.', None),
+    (f'You said "{SAM}" at the end of the day, 2 messages still needed a reply.', None),
+    # (d) a fact's words as another statement
+    ("You asked Amika the time.", None),
+    ("You look at Amika 2 times.", None),
+    ("You still needed someone else.", None),
+    ("You were waiting on someone else at the end of the day.", None),
+    ("Someone else replies to you.", None),
+    ("Someone else messages you still.", None),
+    ("You are running to yoga today.", None),
+    ("You are Amika.", None),
+    ("Amika is yours.", None),
+    ("You talked Amika in to a conversation.", None),
+])
+def test_review_three_invented_sentences_are_dropped(text, facts):
+    assert keeps3(text, facts) == []
+
+
+@pytest.mark.parametrize("text, facts", [
+    ("You talked with Amika 3 times in 1 conversation.", None),
+    ("Today you talked with Amika three times, in one conversation.", None),
+    ("You talked with Amika 3 times and saved 2 ideas.", None),
+    ("You talked with her 3 times, saved 2 ideas and asked her to look twice.", None),
+    ('You saved 2 ideas: "look at dog adoption" and "build a kite from bamboo".', None),
+    (f'You talked with Amika 3 times and you said "{JOB}".', None),
+    (f'You said "{SAM}", and you also saved 2 ideas.', None),
+    ("Your workouts today: running and yoga.", None),
+    ("At the end of the day, 2 messages still needed a reply.", ["F10"]),
+    ("At the end of the day, no messages still needed a reply and three were waiting on someone else.", ["F11"]),
+    ("You asked Amika to look 2 times, and at the end of the day 2 messages still needed a reply.", None),
+])
+def test_review_three_true_sentences_are_kept(text, facts):
+    assert keeps3(text, facts) == [text]
+
+
+def test_review_three_end_to_end_only_the_true_sentence_is_stored(client):
+    """Through run_nightly with a fake model that invents: the page holds the one true sentence, nothing else."""
+    ctx = ctx_of(client)
+    seed_day(ctx)  # F1 talks 2/2, F2 F3 said, F4 1 idea, F5 idea, F6 look 2 times, F7 Running, F8 digest 2 and 1
+    invented = [("Amika talked with you 2 times and saved 1 idea.", ["F1", "F4"]),
+                ("At the end of the day, you talked with Amika 2 times.", ["F1", "F8"]),
+                ("You asked Amika to look 2 times and to reply to 2 messages.", ["F6", "F8"]),
+                ("2 messages were waiting on someone else.", ["F8"]),
+                ("You still needed someone else.", ["F8"]),
+                (f'Amika saved the idea "{SECRET_IDEA}".', ["F1", "F5"]),
+                (f'At the end of the day, you said "{SECRET_TALK}".', ["F2", "F8"]),
+                ("You are running today.", ["F7"])]
+    true = "You talked with Amika 2 times and asked her to look 2 times."
+    ctx.state["journal"].writer = ScriptedWriter({"sentences": [{"text": t, "facts": f} for t, f in invented[:7]]
+                                                  + [{"text": true, "facts": ["F1", "F6"]}]})
+    entry = run(ctx, datetime(2026, 12, 1, 21, tzinfo=NY)).entry
+    assert entry.written_by == "ollama" and [s.text for s in entry.sentences] == [true]
+    ctx.state["journal"].writer = ScriptedWriter({"sentences": [{"text": t, "facts": f} for t, f in invented]})
+    entry = run(ctx, datetime(2026, 12, 1, 22, tzinfo=NY)).entry
+    assert entry.written_by == "plain" and len(entry.sentences) == len(entry.facts)
+
+
+@pytest.mark.parametrize("text", ["Today.", "And today, too.", "You.", "..."])
+def test_a_sentence_that_says_nothing_is_dropped(text):
+    assert keeps(text, "F1") == []
 
 
 def test_every_fact_passes_its_own_check():
@@ -295,8 +412,21 @@ def test_kept_text_is_the_checked_text():
 
 
 def test_what_the_check_does_not_stop():
-    """Honest limit (docs/STORY.md): a count fact's own words in another order can still be a wrong claim."""
-    assert checked_sentences({"sentences": [{"text": "Amika asked you to look 1 time.", "facts": ["F2"]}]}, FACTS)
+    """Honest limit (docs/STORY.md): true clauses joined so that they suggest a link the facts do not hold."""
+    assert keeps("You talked with Amika 3 times but saved 2 ideas.", "F1", "F2")
+
+
+@pytest.mark.parametrize("text, facts", [
+    ("You and Amika talked 3 times today in 1 conversation.", ["F1"]),
+    ("You saved a couple of ideas.", ["F2"]),
+    ("You chatted with Amika 3 times.", ["F1"]),
+    ("Amika and you talked 3 times.", ["F1"]),
+    ("You had 1 conversation with Amika.", ["F1"]),
+    ("Your workouts: stars.", ["F10"]),                    # one workout of two
+])
+def test_the_price_true_sentences_that_are_dropped(text, facts):
+    """The check cannot tell these from false ones, so they go (docs/STORY.md, "The price")."""
+    assert keeps(text, *facts) == []
 
 
 def test_a_wish_is_not_written_as_something_that_happened(client):
