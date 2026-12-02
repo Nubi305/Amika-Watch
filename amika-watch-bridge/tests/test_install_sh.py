@@ -303,3 +303,33 @@ def test_linux_with_systemd_writes_and_removes_a_user_unit(setup):
     assert "systemctl --user enable amika-bridge.service" in calls(setup)
     assert run(setup, "uninstall.sh", os_name="Linux").returncode == 0
     assert not unit.exists() and "systemctl --user disable --now amika-bridge.service" in calls(setup)
+
+
+def test_the_guard_model_is_optional_and_only_fetched_with_the_flag(setup):
+    """D-52: the default install works with no model; --guard runs the verified download and `ollama create`."""
+    tool = setup["tmp"] / "fake_guard_tool.py"
+    tool.write_text(f'import sys\nopen(r"{setup["log"]}", "a").write("guardtool " + " ".join(sys.argv[1:]) + "\\n")\n')
+    fake(setup["bin"], "ollama", f'echo "ollama $*" >> "{setup["log"]}"')
+    env = {"AMIKA_GUARD_TOOL": str(tool)}
+    plain = run(setup, "install.sh", "--no-start", "--skip-checks", **env)
+    assert plain.returncode == 0, plain.stdout + plain.stderr
+    assert "The crisis card works now, from a list of explicit phrases" in plain.stdout and "./install.sh --guard" in plain.stdout
+    assert "guardtool" not in setup["log"].read_text() and "ollama create" not in setup["log"].read_text()
+    asked = run(setup, "install.sh", "--no-start", "--skip-checks", "--guard", **env)
+    assert asked.returncode == 0, asked.stdout + asked.stderr
+    log = setup["log"].read_text()
+    assert f"guardtool --dir {setup['bridge']}/models" in log
+    assert f"ollama create amika-guard -f {setup['bridge']}/models/Modelfile.amika-guard" in log
+    assert "ok       amika-guard is in Ollama" in asked.stdout
+
+
+def test_a_failed_guard_download_or_no_ollama_never_fails_the_install(setup):
+    tool = setup["tmp"] / "failing_guard_tool.py"
+    tool.write_text("import sys\nprint('REFUSED: sha256 mismatch. The file was deleted.')\nsys.exit(1)\n")
+    fake(setup["bin"], "ollama", f'echo "ollama $*" >> "{setup["log"]}"')
+    refused = run(setup, "install.sh", "--no-start", "--skip-checks", "--guard", AMIKA_GUARD_TOOL=str(tool))
+    assert refused.returncode == 0 and "PROBLEM  The guard model was not set up" in refused.stdout
+    assert "ollama create" not in setup["log"].read_text()  # nothing unverified is ever loaded
+    none = run(setup, "install.sh", "--no-start", "--skip-checks", "--guard", AMIKA_OLLAMA=str(setup["bin"] / "no-ollama-here"),
+               AMIKA_GUARD_TOOL=str(tool))
+    assert none.returncode == 0 and "skipped  Ollama is not installed" in none.stdout

@@ -29,7 +29,12 @@ struct CrisisCardView: View {
             }
             .accessibilityElement(children: .combine)
             ForEach(amikaOnWatch ? card.compactRows : card.rows) { row in
-                CrisisRowButton(row: row)
+                // The Watch has no browser: a web row is shown as words to read, not a button that does nothing.
+                if amikaOnWatch, row.opensWebPage {
+                    CrisisRowText(row: row)
+                } else {
+                    CrisisRowButton(row: row)
+                }
             }
             Text(card.countryNote)
                 .amikaFont(amikaOnWatch ? AmikaType.watchCaption : AmikaType.phoneCaption)
@@ -68,6 +73,27 @@ private struct CrisisRowButton: View {
     }
 }
 
+private struct CrisisRowText: View {
+    let row: CrisisCard.Row
+    @Environment(\.amikaPalette) var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(row.title)
+                .amikaFont(AmikaType.watchDigestName)
+                .foregroundStyle(Color(palette.text))
+            Text(row.watchDetail)
+                .amikaFont(AmikaType.watchCaption)
+                .foregroundStyle(Color(palette.textSecondary))
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(row.watchAccessibilityLabel)
+        .accessibilityIdentifier("crisisRowText-\(row.id)")
+    }
+}
+
 /// The Settings rows (iPhone): the switch and the country, with where the country came from.
 struct CrisisSettingsRows: View {
     @Binding var settings: AmikaSettings
@@ -76,17 +102,12 @@ struct CrisisSettingsRows: View {
         Toggle("Crisis support card", isOn: $settings.crisisCard)
             .accessibilityIdentifier("crisisCardToggle")
         Picker("Helpline country", selection: $settings.crisisCountry) {
-            Text(regionLabel).tag("")
+            Text("\(HelplineTable.lookup(CrisisCountry.defaultCode).country) (default)").tag("")
             ForEach(CrisisCountry.choices.map { $0.code }, id: \.self) { code in
                 Text(HelplineTable.lookup(code).country).tag(code)
             }
         }
         .accessibilityIdentifier("crisisCountryPicker")
-    }
-
-    private var regionLabel: String {
-        let (helpline, source) = CrisisCountry.resolve(setting: "", deviceRegion: Locale.current.region?.identifier)
-        return source == .deviceRegion ? "From this iPhone's region (\(helpline.country))" : "Not chosen"
     }
 }
 

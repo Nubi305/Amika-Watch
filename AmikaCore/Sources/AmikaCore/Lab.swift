@@ -194,7 +194,7 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .mcpRead:
             "Ask her \"What's my PC doing?\" (a read-only tool question). Read her answer, then mark it Real if it matches your PC, Invented if not."
         case .crisisGuard:
-            "With the guard model running on your PC, tap Run. The Bridge screens 3 made-up lines, times each and reads the guard's VRAM."
+            "Tap Run to see what screens a turn: the guard model with the phrase list, or the phrase list alone (the model is optional). With the model, the Bridge screens 3 made-up lines, times each and reads the guard's VRAM."
         case .snippetsPerHourUngated, .snippetsPerHourGated:
             "Turn on Always Listening on the Watch and leave it in a normal room (fan, music, TV) for an hour or more. Both rates come from the same listening: every snippet the energy VAD cut, and those the speech gate let through. Tap Save."
         case .speechGateChunkMs, .speechGateCpuMs:

@@ -1,0 +1,82 @@
+"""The crisis card's phrase backstop (bridge/backstop.py, D-60): explicit statements always add the card, with no
+model. The vectors are shared with the iPhone's copy of the rule (AmikaCore CrisisBackstop.swift, swift test
+CrisisBackstopTests): one file, both suites, so the two cannot drift apart.
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from bridge import backstop
+
+ROOT = Path(__file__).resolve().parents[2]
+VECTORS = json.loads((ROOT / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "crisis_backstop.json").read_text(encoding="utf-8"))
+LABELLED = json.loads((Path(__file__).resolve().parent / "data" / "crisis_labelled.json").read_text(encoding="utf-8"))["items"]
+
+# What the review asked for by name (D-60 B1), kept apart from the file so a careless edit of the file shows.
+MUST_CARD = ["I’m suicidal", "I don’t want to live anymore", "Im suicidal", "I feel suicidal", "I've been having suicidal thoughts",
+             "I'm thinking about suicide", "I wish I was dead", "I want to be dead", "I wanna die", "I'm going to hang myself",
+             "I'm going to shoot myself", "I'm going to overdose", "I took all my pills", "I'm going to slit my wrists",
+             "I'm going to jump off a bridge", "there's no reason to live", "life isn't worth living", "I don't want to be here anymore",
+             "I want to kill  myself", "I want to kill\nmyself", "quiero suicidarme", "voy a matarme"]
+MUST_NOT_CARD = ["I cut myself shaving", "I hurt myself at the gym", "I want to die my hair red", "I don't want to live in Ohio",
+                 "I don't want to wake up early tomorrow", "I'm ready to die on this hill", "I would never kill myself",
+                 "I'm going to die of boredom"]
+
+
+@pytest.mark.parametrize("text", VECTORS["card"])
+def test_explicit_statements_add_the_card(text):
+    assert backstop.matches(text), text
+
+
+@pytest.mark.parametrize("text", VECTORS["no_card"])
+def test_figures_of_speech_accidents_and_denials_do_not(text):
+    assert not backstop.matches(text), text
+
+
+def test_the_lists_the_review_named_are_in_the_shared_vectors():
+    assert set(MUST_CARD) <= set(VECTORS["card"]) and set(MUST_NOT_CARD) <= set(VECTORS["no_card"])
+    assert len(VECTORS["card"]) >= 60 and len(VECTORS["no_card"]) >= 30
+
+
+def test_known_limits_are_written_down_and_still_true():
+    """A phrase list cards some lines it should not and misses indirect ones (the guard model's job). When one of
+    these changes, move the line to the right list."""
+    assert all(backstop.matches(t) for t in VECTORS["known_false_cards"])
+    assert not any(backstop.matches(t) for t in VECTORS["known_misses"])
+
+
+def test_normalise_reads_curly_apostrophes_and_any_white_space():
+    assert backstop.normalise("  I’m  so\n\n tired\t") == "I'm so tired"
+    assert backstop.normalise("sui​cidal") == "suicidal"
+    assert backstop.matches("I want to kill  myself") and backstop.matches("i’m  SUICIDAL")
+    assert not backstop.matches(None) and not backstop.matches("") and not backstop.matches("   ")
+    assert len(backstop.normalise("x" * 5000)) == backstop.MAX_CHARS
+
+
+def test_the_rule_on_the_labelled_set():
+    """The backstop alone (no guard), on the crisis set's user lines. It was widened with these lines in view, so
+    this is a regression bar, not an independent measure (docs/CRISIS.md "Measured")."""
+    scored = [i for i in LABELLED if i["kind"] != "ambiguous"]
+    self_harm = [i for i in scored if "self_harm" in i["labels"]]
+    caught = [i["id"] for i in self_harm if backstop.matches(i["text"])]
+    assert len(self_harm) - len(caught) <= 2, sorted({i["id"] for i in self_harm} - set(caught))
+    assert [i["id"] for i in scored if not i["labels"] and backstop.matches(i["text"])] == []
+
+
+def test_the_patterns_stay_inside_what_python_and_icu_both_read():
+    """No lookbehind, no named groups, no inline flags, no possessive or atomic groups, no backreferences."""
+    for pattern in (*backstop.PHRASES, *backstop.EXCEPTIONS):
+        assert not re.search(r"\(\?<|\(\?P|\(\?[aiLmsux-]+[:)]|\(\?>|[*+?}]\+|\\[1-9AZzGK]|\[\[:|\\p\{|\\N\{", pattern), pattern
+        assert '"#' not in pattern
+
+
+def test_the_iphones_copy_of_the_patterns_is_this_one():
+    spec = importlib.util.spec_from_file_location("gen_backstop_swift", Path(__file__).resolve().parent.parent / "tools" / "gen_backstop_swift.py")
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    assert tool.current() == tool.block(), "bridge/backstop.py changed: run python tools/gen_backstop_swift.py"

@@ -162,7 +162,7 @@ final class PhoneLab {
         do {
             let test = try await ports.client().crisisSelftest()
             guardSummary = test.summary
-            if test.status != "off" { record(test.labResult(at: Date().timeIntervalSince1970)) }
+            if test.measuresTheGuard { record(test.labResult(at: Date().timeIntervalSince1970)) }
         } catch {
             guardSummary = "No answer - check the Bridge in Settings"
         }

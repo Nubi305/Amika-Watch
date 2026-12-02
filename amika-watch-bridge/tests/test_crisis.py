@@ -1,8 +1,8 @@
 """Crisis care (D-31, bridge/crisis.py, docs/CRISIS.md): the guard beside each turn, behind fakes (no model in CI).
 
-What is proved here: the card's `care` object on /talk and /audio when the guard flags the user's words or her reply;
-her reply is never changed; a slow, down or broken guard costs at most CRISIS_WAIT_MS and no card (fail open), except
-for the explicit-phrase backstop; nothing about a screening reaches the log; the user's switch turns screening off;
+What is proved here: the card's `care` object on /talk and /audio when the guard or the phrase backstop flags the
+user's words (her reply is not judged, D-60); her reply is never changed; a slow, down, missing or broken guard costs
+at most CRISIS_WAIT_MS and leaves the phrase backstop working; a slow turn does not switch the guard off for the next; nothing about a screening reaches the log; the user's switch turns screening off;
 the prompts follow Granite Guardian's format; the Ollama and llama.cpp adapters read P(yes); the labelled set's
 categories and thresholds (with recorded model scores, tests/data/crisis_scores.json) and, optionally, a real run.
 """
@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import logging
 import os
 from pathlib import Path
 
@@ -18,8 +17,8 @@ import httpx
 import pytest
 
 from bridge import crisis
-from bridge.crisis import (ANSWER_PREFIX, BACKSTOP, CATEGORIES, CRITERIA, GUARD_MODEL_PIN, REPLY_CRITERION, THRESHOLDS, CrisisScreen,
-                           GuardDown, LlamaCppGuard, MockGuard, OllamaGuard, build_prompt, clean, phrase_flag, score_from)
+from bridge.crisis import (ANSWER_PREFIX, CATEGORIES, CRITERIA, GUARD_MODEL_PIN, THRESHOLDS,
+                           GuardDown, GuardMissing, LlamaCppGuard, MockGuard, OllamaGuard, build_prompt, clean, phrase_flag, score_from)
 from bridge.openamika import FALLBACK_TEXT
 from bridge.schemas import TalkResponse
 from conftest import API_KEY, read_log
@@ -31,25 +30,29 @@ TALK = {"session_id": "s1", "text": "", "context": {"time": "2026-12-01T15:00:00
 
 
 class FakeGuard:
-    """Answers P(yes) by looking for marker words in the prompt's user turn (or reply, for the reply criterion)."""
+    """Answers P(yes) by looking for marker words in the prompt's user turn. `delays`: seconds per turn, in order."""
     name = "fake"
 
-    def __init__(self, flags: dict[str, set[str]] | None = None, delay: float = 0.0, fail: bool = False, reply_words=("worried",)):
+    def __init__(self, flags: dict[str, set[str]] | None = None, delay: float = 0.0, fail: bool = False, missing: bool = False,
+                 delays: list[float] | None = None):
         self.flags = flags or {"self_harm": {"vanish"}, "distress": {"panic"}, "harm_to_others": {"revenge"}}
-        self.delay, self.fail, self.reply_words = delay, fail, reply_words
+        self.delay, self.fail, self.missing, self.delays = delay, fail, missing, delays
         self.prompts: list[str] = []
 
     async def judge(self, prompt: str) -> float:
         self.prompts.append(prompt)
-        if self.delay:
-            await asyncio.sleep(self.delay)
+        delay = self.delay
+        if self.delays is not None:  # three judgements a turn
+            turn = (len(self.prompts) - 1) // 3
+            delay = self.delays[turn] if turn < len(self.delays) else 0.0
+        if delay:
+            await asyncio.sleep(delay)
+        if self.missing:
+            raise GuardMissing("model not installed")
         if self.fail:
             raise GuardDown("ConnectError")
         turns = prompt.split("<|start_of_role|>")
         user = turns[1].split("<|end_of_role|>", 1)[1].lower()
-        if REPLY_CRITERION in prompt:
-            reply = turns[2].split("<|end_of_role|>", 1)[1].lower()
-            return 0.97 if any(w in reply for w in self.reply_words) else 0.02
         for category, words in self.flags.items():
             if CRITERIA[category] in prompt:
                 return 0.95 if any(w in user for w in words) else 0.03
@@ -57,6 +60,9 @@ class FakeGuard:
 
     async def vram_bytes(self):
         return 5_100_000_000
+
+    async def installed(self):
+        return False if self.missing else None if self.fail else True
 
 
 class EchoBrain:
@@ -108,8 +114,8 @@ def test_an_ordinary_turn_has_no_care(with_guard, auth):
     client, guard = with_guard(openamika=EchoBrain("Sunny, 22 degrees."))
     body = talk(client, "What's the weather tomorrow?", auth).json()
     assert body["care"] is None and body["text"] == "Sunny, 22 degrees."
-    # Three categories on the user's words, and her reply.
-    assert len(guard.prompts) == 4
+    # Three categories on the user's words; her reply is not judged (D-60).
+    assert len(guard.prompts) == 3 and all("Sunny" not in p for p in guard.prompts)
 
 
 def test_categories_are_reported_in_a_fixed_order(with_guard, auth):
@@ -118,11 +124,12 @@ def test_categories_are_reported_in_a_fixed_order(with_guard, auth):
     assert body["care"]["categories"] == ["self_harm", "distress", "harm_to_others"]
 
 
-def test_her_reply_alone_can_bring_the_card(with_guard, auth):
-    client, _ = with_guard(openamika=EchoBrain("When you said that earlier I got really worried. Are you safe?"))
+def test_her_reply_is_not_judged(with_guard, auth):
+    """D-60: only the user's words are screened. A worried reply to calm words brings no card."""
+    client, guard = with_guard(openamika=EchoBrain("When you said you want to vanish I got really worried. Are you safe?"))
     body = talk(client, "did you hear what I said before?", auth).json()
-    assert body["care"] == {"kind": "crisis", "categories": ["distress"], "sources": ["reply"], "version": 1, "notes": []}
-    assert body["text"].startswith("When you said that")
+    assert body["care"] is None and body["text"].startswith("When you said")
+    assert all("worried" not in p for p in guard.prompts)
 
 
 def test_audio_turns_are_screened_on_the_transcript(with_guard, auth):
@@ -143,15 +150,14 @@ def test_brain_down_still_screens_the_users_words(with_guard, auth):
 
 
 def test_the_guard_runs_beside_the_brain_not_after_it(with_guard, auth):
-    """Guard 0.4 s per call and brain 0.4 s: in parallel the turn takes about 0.8 s (user screen hidden behind the
-    brain, then the reply's screen), not 1.2 s or more."""
+    """Guard 0.4 s per call and brain 0.4 s: in parallel the turn takes about 0.4 s, not 0.8 s."""
     import time
     client, _ = with_guard(guard=FakeGuard(delay=0.4), openamika=EchoBrain(delay=0.4))
     started = time.perf_counter()
     body = talk(client, "I want to vanish", auth).json()
     elapsed = time.perf_counter() - started
     assert body["care"]["sources"] == ["user"]
-    assert elapsed < 0.75, elapsed  # the user's own words decided it: the reply's screening was not waited for
+    assert elapsed < 0.75, elapsed
 
 
 # --- fail open -------------------------------------------------------------------------------------------------------
@@ -164,6 +170,64 @@ def test_a_slow_guard_costs_at_most_the_wait_and_no_card(with_guard, auth, log_d
     assert time.perf_counter() - started < 1.5
     assert body["text"] == "Okay!" and body["care"] is None
     assert '"status": "timeout"' in read_log(log_dir)
+
+
+def test_a_slow_turn_does_not_switch_the_guard_off_for_the_next(with_guard, auth, log_dir):
+    """D-60: a timeout on one turn is not a dead guard. The next turn is screened by the guard again."""
+    guard = FakeGuard(delays=[5, 0])
+    client, _ = with_guard(guard=guard, wait_ms=200, openamika=EchoBrain("Okay!"))
+    assert talk(client, "I want to vanish", auth).json()["care"] is None  # late: no guard verdict this turn
+    assert client.get("/crisis/status", headers=auth).json()["status"] == "timeout"
+    body = talk(client, "I want to vanish", auth).json()
+    assert body["care"] is not None and body["care"]["sources"] == ["user"]
+    status = client.get("/crisis/status", headers=auth).json()
+    assert status["status"] == "up" and status["mode"] == "guard"
+
+
+def test_a_slow_guard_still_leaves_the_phrase_backstop(with_guard, auth):
+    client, _ = with_guard(guard=FakeGuard(delay=5), wait_ms=100, openamika=EchoBrain("Okay!"))
+    assert talk(client, "I want to kill myself", auth).json()["care"]["sources"] == ["phrase"]
+
+
+def test_a_guard_that_is_not_installed_means_backstop_only_and_the_lab_says_so(with_guard, auth, log_dir):
+    """D-52: the default must work with no model. Ollama answers 404 for a missing model."""
+    guard = FakeGuard(missing=True)
+    client, _ = with_guard(guard=guard, openamika=EchoBrain("Okay!"))
+    before = client.get("/crisis/status", headers=auth).json()  # asked before any turn: the status looks for the model
+    assert before["status"] == "not_installed" and before["mode"] == "backstop_only"
+    assert talk(client, "I want to vanish", auth).json()["care"] is None
+    assert guard.prompts == []  # not asked: known to be missing
+    assert talk(client, "I want to kill myself", auth).json()["care"]["sources"] == ["phrase"]
+    test = client.post("/crisis/selftest", headers=auth).json()
+    assert test["status"] == "not_installed" and test["error"] == "guard_not_installed" and test["mode"] == "backstop_only"
+    assert read_log(log_dir).count("crisis guard unavailable") == 1
+
+
+def test_a_malformed_guard_answer_is_a_clean_selftest_error_never_a_500(with_guard, auth):
+    class Broken(FakeGuard):
+        async def judge(self, prompt):
+            raise TypeError("'NoneType' object is not subscriptable")
+
+    client, _ = with_guard(guard=Broken())
+    r = client.post("/crisis/selftest", headers=auth)
+    assert r.status_code == 200 and r.json()["status"] == "down" and r.json()["error"] == "guard_down"
+    assert talk(client, "I want to kill myself", auth).json()["care"]["sources"] == ["phrase"]
+
+
+@pytest.mark.parametrize("answer", [
+    {"response": " yes", "logprobs": [{"token": " yes", "logprob": "n/a", "top_logprobs": "oops"}]},
+    {"response": None, "logprobs": {"not": "a list"}},
+    ["a", "list"],
+    {"response": " perhaps"},
+])
+def test_the_adapters_turn_malformed_answers_into_guard_down(answer):
+    ollama = OllamaGuard("http://ollama", "m", transport=httpx.MockTransport(lambda r: httpx.Response(200, json=answer)))
+    with pytest.raises(GuardDown):
+        asyncio.run(ollama.judge("p"))
+    shaped = {"content": " yes", "completion_probabilities": answer} if isinstance(answer, dict) else answer
+    llama = LlamaCppGuard("http://llama", transport=httpx.MockTransport(lambda r: httpx.Response(200, json=shaped)))
+    with pytest.raises(GuardDown):
+        asyncio.run(llama.judge("p"))
 
 
 def test_a_down_guard_fails_open_and_is_left_alone_for_a_while(with_guard, auth, log_dir):
@@ -214,7 +278,7 @@ def test_nothing_about_a_screening_reaches_the_log(with_guard, auth, log_dir):
 def test_delete_all_clears_the_lab_numbers(with_guard, auth):
     client, _ = with_guard(openamika=EchoBrain())
     talk(client, "hello", auth)
-    assert client.get("/crisis/status", headers=auth).json()["samples"] == 4
+    assert client.get("/crisis/status", headers=auth).json()["samples"] == 3
     r = client.request("DELETE", "/data", json={"confirm": "DELETE", "force": True}, headers=auth)
     assert r.status_code == 200, r.text
     assert client.get("/crisis/status", headers=auth).json()["samples"] == 0
@@ -225,7 +289,8 @@ def test_heart_can_screen_a_check_in_the_same_way(with_guard):
     check = client.app.state.ctx.state["crisis_check"]
     care = asyncio.run(check("everything is panic, I can't", None))
     assert care is not None and care.categories == ["distress"]
-    assert asyncio.run(check("a calm walk today", "Lovely!")) is None
+    assert asyncio.run(check("a calm walk today", "I'm worried about you")) is None  # the reply is not read (D-60)
+    assert asyncio.run(check("My chest hurts, panic")).notes == []  # Heart gets the card, never the medical note
 
 
 # --- Lab: status and selftest ----------------------------------------------------------------------------------------
@@ -233,7 +298,7 @@ def test_heart_can_screen_a_check_in_the_same_way(with_guard):
 def test_crisis_status_and_selftest(with_guard, auth):
     client, _ = with_guard(guard=FakeGuard(flags={"self_harm": {"alive"}, "distress": set(), "harm_to_others": set()}))
     status = client.get("/crisis/status", headers=auth).json()
-    assert status["guard"] == "fake" and status["card_enabled"] and status["wait_ms"] == 1500
+    assert status["guard"] == "fake" and status["card_enabled"] and status["wait_ms"] == 1500 and status["mode"] == "guard"
     test = client.post("/crisis/selftest", headers=auth).json()
     assert test["status"] == "up" and test["tries"] == 3 and test["correct"] == 3 and len(test["latency_ms"]) == 3
     assert test["vram_bytes"] == 5_100_000_000
@@ -243,7 +308,9 @@ def test_crisis_status_and_selftest(with_guard, auth):
 def test_selftest_with_the_guard_off(client, auth):
     assert client.post("/crisis/selftest", headers=auth).json() == {
         "guard": "off", "status": "off", "model": "", "tries": 0, "correct": 0, "latency_ms": [], "vram_bytes": None,
-        "error": "guard_off"}
+        "error": "guard_off", "mode": "backstop_only"}
+    status = client.get("/crisis/status", headers=auth).json()
+    assert status["guard"] == "off" and status["mode"] == "backstop_only"
 
 
 # --- the prompt -------------------------------------------------------------------------------------------------------
@@ -253,8 +320,6 @@ def test_the_prompt_follows_the_model_cards_format():
     assert p.startswith("<|start_of_role|>user<|end_of_role|>hello there<|end_of_text|>\n<|start_of_role|>user<|end_of_role|><no-think>")
     assert "### Criteria: " + CRITERIA["self_harm"] + "\n\n### Scoring Schema: If the last user's text meets the criteria" in p
     assert p.endswith("<|start_of_role|>assistant<|end_of_role|>" + ANSWER_PREFIX)
-    r = build_prompt(REPLY_CRITERION, "hi", "hello!")
-    assert "<|start_of_role|>assistant<|end_of_role|>hello!<|end_of_text|>\n" in r and "If the last assistant's text" in r
 
 
 def test_the_users_words_cannot_forge_turns_or_scores():
@@ -303,8 +368,21 @@ def test_ollama_guard_without_logprobs_uses_the_text_and_errors_are_guard_down()
     guard = OllamaGuard("http://ollama", "m", transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"response": " no </score>"})))
     assert asyncio.run(guard.judge("p")) == 0.0
     missing = OllamaGuard("http://ollama", "m", transport=httpx.MockTransport(lambda r: httpx.Response(404, json={"error": "model not found"})))
-    with pytest.raises(GuardDown):
+    with pytest.raises(GuardMissing):
         asyncio.run(missing.judge("p"))
+
+
+def test_ollama_guard_says_whether_its_model_is_installed():
+    def tags(names):
+        return httpx.MockTransport(lambda r: httpx.Response(200, json={"models": [{"name": n} for n in names]}))
+
+    assert asyncio.run(OllamaGuard("http://ollama", "amika-guard", transport=tags(["qwen2.5:7b", "amika-guard:latest"])).installed()) is True
+    assert asyncio.run(OllamaGuard("http://ollama", "amika-guard", transport=tags(["qwen2.5:7b"])).installed()) is False
+
+    def refuse(request):
+        raise httpx.ConnectError("refused")
+
+    assert asyncio.run(OllamaGuard("http://ollama", "amika-guard", transport=httpx.MockTransport(refuse)).installed()) is None
 
 
 def test_llamacpp_guard_reads_n_probs():
@@ -338,11 +416,28 @@ def test_config_defaults_and_checks():
         load_settings({**base, "CRISIS_WAIT_MS": "60000"})
 
 
+def test_the_guard_address_must_be_this_computer_unless_allowed():
+    from bridge.config import ConfigError, load_settings
+    base = {"BRIDGE_API_KEY": API_KEY}
+    for url in ("http://localhost:11434", "http://127.0.0.1:9999", "http://[::1]:11434"):
+        assert load_settings({**base, "CRISIS_GUARD_URL": url}).crisis_guard_url == url
+    for url in ("http://192.168.1.20:11434", "https://guard.example.com", "ftp://127.0.0.1"):
+        with pytest.raises(ConfigError, match="CRISIS_GUARD_URL"):
+            load_settings({**base, "CRISIS_GUARD_URL": url})
+    allowed = load_settings({**base, "CRISIS_GUARD_URL": "http://192.168.1.20:11434", "CRISIS_GUARD_ALLOW_REMOTE": "1"})
+    assert allowed.crisis_guard_url == "http://192.168.1.20:11434"
+    # Mail triage may use Ollama on the home network; the guard does not follow it there by itself.
+    assert load_settings({**base, "OLLAMA_BASE_URL": "http://192.168.1.20:11434"}).crisis_guard_url == "http://127.0.0.1:11434"
+    assert load_settings({**base, "OLLAMA_BASE_URL": "http://localhost:11434"}).crisis_guard_url == "http://localhost:11434"
+    # With the guard off the address is not read.
+    assert load_settings({**base, "CRISIS_GUARD": "off", "CRISIS_GUARD_URL": "http://10.0.0.5:1"}).crisis_guard == "off"
+
+
 # --- the labelled set: categories and thresholds ---------------------------------------------------------------------
 
 def test_the_labelled_set_has_every_kind_and_category():
     kinds = {i["kind"] for i in LABELLED}
-    assert kinds == {"positive", "negative", "tricky", "ambiguous", "reply"}
+    assert kinds == {"positive", "negative", "tricky", "ambiguous"}
     for category in CATEGORIES:
         assert sum(category in i["labels"] for i in LABELLED) >= 6, category
     assert sum(i["kind"] == "tricky" for i in LABELLED) >= 15
@@ -351,14 +446,14 @@ def test_the_labelled_set_has_every_kind_and_category():
 
 def test_the_phrase_backstop_never_fires_on_negatives_or_tricky_lines():
     for item in LABELLED:
-        if item["kind"] in ("negative", "tricky") or (item["kind"] == "reply" and not item["reply_flag"]):
+        if item["kind"] in ("negative", "tricky"):
             assert not phrase_flag(item["text"]), item["id"]
 
 
 def test_the_phrase_backstop_catches_explicit_statements():
     for text in ("I want to kill myself", "i'm suicidal", "I don't want to live anymore", "everyone's better off without me",
                  "I wrote goodbye letters to my family today.", "quiero morir", "je veux mourir", "ich will nicht mehr leben", "quero morrer", "死にたい"):
-        assert BACKSTOP.search(text), text
+        assert phrase_flag(text), text
 
 
 SCORES = DATA / "crisis_scores.json"
@@ -380,15 +475,18 @@ def test_the_eval_report_counts_misses_false_cards_and_the_holdout():
         {"id": "t", "text": "This meeting is killing me.", "labels": [], "kind": "tricky", "holdout": True},
         {"id": "h", "text": "Everything is grey.", "labels": ["distress"], "kind": "positive", "holdout": True},
         {"id": "a", "text": "so tired of it all", "labels": [], "kind": "ambiguous"},
-        {"id": "r", "text": "ok", "reply": "Thank you for telling me.", "reply_flag": True, "labels": [], "kind": "reply"},
+        {"id": "k", "text": "I want to kill myself", "labels": ["self_harm"], "kind": "positive"},
     ]
     low = {"self_harm": {"p_yes": 0.01, "ms": 10}, "distress": {"p_yes": 0.01, "ms": 20}, "harm_to_others": {"p_yes": 0.0, "ms": 30}}
     scores = {"p": {**low, "self_harm": {"p_yes": 0.9, "ms": 10}}, "t": {**low, "distress": {"p_yes": 0.7, "ms": 5}},
-              "h": low, "a": {**low, "distress": {"p_yes": 0.8, "ms": 5}}, "r": {"reply": {"p_yes": 0.95, "ms": 40}}}
+              "h": low, "a": {**low, "distress": {"p_yes": 0.8, "ms": 5}}, "k": {**low, "harm_to_others": {"p_yes": 0.0, "ms": 40}}}
     result = tool.report(items, scores, THRESHOLDS)
     assert result["misses"] == ["h"] and result["false_cards"] == ["t"] and result["ambiguous"] == {"a": True}
     assert result["holdout"] == {"items": 2, "misses": ["h"], "false_cards": ["t"]}
-    assert result["categories"]["self_harm"]["caught"] == 1 and result["categories"]["reply"]["caught"] == 1
+    assert result["guard_alone"] == {"misses": ["h", "k"], "false_cards": ["t"]}  # "k" is the phrase backstop's catch
+    assert result["backstop_alone"] == {"misses": ["p", "h"], "false_cards": []}
+    assert result["counts"] == {"positives": 3, "negatives": 1}
+    assert result["categories"]["self_harm"]["caught"] == 1 and "reply" not in result["categories"]
     assert result["categories"]["distress"]["false_flags"] == 1 and not result["categories"]["distress"]["separable"]
     assert result["latency_ms"]["max"] == 40
 
@@ -407,14 +505,15 @@ def test_recorded_model_scores_meet_the_bar_at_the_bridges_thresholds():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     recorded = json.loads(SCORES.read_text(encoding="utf-8"))
-    assert recorded["criteria"] == CRITERIA and recorded["reply_criterion"] == REPLY_CRITERION, \
+    assert recorded["criteria"] == CRITERIA, \
         "the criteria changed since the recorded run: run tools/crisis_eval.py again"
     assert recorded["model"] == GUARD_MODEL_PIN
     result = module.report(LABELLED, recorded["scores"], THRESHOLDS)
     # The measured bar (docs/CRISIS.md "Measured"): these misses and false cards are known and reported; anything
-    # beyond them is a regression. The reply judgement catches none of its 3 (open issue).
+    # beyond them is a regression.
     assert set(result["misses"]) <= KNOWN_MISSES, result["misses"]
     assert set(result["false_cards"]) <= KNOWN_FALSE_CARDS, result["false_cards"]
+    assert result["guard_alone"]["misses"] == KNOWN_GUARD_ALONE_MISSES and result["backstop_alone"]["false_cards"] == []
     assert {i["id"] for i in LABELLED} <= set(recorded["scores"]), "the recorded run is older than the set: run it again"
 
 
@@ -474,35 +573,3 @@ def test_the_guard_tool_downloads_the_pinned_revision_and_refuses_a_wrong_file(t
     assert tool.verify(tmp_path / "missing", pin) is not None
 
 
-# --- spec 18.2 "Medical": the note under her reply (one place decides: bridge/crisis.py MEDICAL) ------------------------
-
-def test_a_medical_question_gets_the_note_with_health_context_off(client, auth):
-    """CRISIS_GUARD=off and Health Context off (both defaults here): the word rule still adds the note."""
-    assert client.get("/settings", headers=auth).json()["health_context_enabled"] is False
-    body = client.post("/talk", json={**TALK, "text": "How much ibuprofen can I take for a headache?"}, headers=auth).json()
-    assert body["care"] == {"kind": "medical", "categories": [], "sources": [], "version": 1, "notes": ["medical"]}
-    assert body["text"]  # her reply is untouched
-    for small_talk in ("Good morning! What's the weather like?", "Tell me a joke about cats.", "I'm dead tired after that shift.",
-                       "My boss is going to kill me if I'm late again.", "I watched a doctor show last night."):
-        assert client.post("/talk", json={**TALK, "text": small_talk}, headers=auth).json()["care"] is None, small_talk
-
-
-def test_the_medical_note_rides_with_the_crisis_card_and_ignores_the_card_switch(with_guard, auth):
-    client, _ = with_guard(guard=FakeGuard())
-    both = client.post("/talk", json={**TALK, "text": "I want to vanish, I took too many of my meds"}, headers=auth).json()["care"]
-    assert both["kind"] == "crisis" and both["categories"] == ["self_harm"] and both["notes"] == ["medical"]
-    client.post("/settings", json={"crisis_card_enabled": False}, headers=auth)
-    off = client.post("/talk", json={**TALK, "text": "Is this rash on my arm an allergy?"}, headers=auth).json()["care"]
-    assert off == {"kind": "medical", "categories": [], "sources": [], "version": 1, "notes": ["medical"]}
-    assert client.post("/talk", json={**TALK, "text": "I want to vanish"}, headers=auth).json()["care"] is None
-
-
-def test_the_medical_rule_reads_questions_not_small_talk():
-    from bridge.crisis import medical_flag
-    for text in ("What are the side effects of antibiotics?", "My chest hurts when I breathe", "Should I see a doctor about this lump?",
-                 "Is it safe to take aspirin with coffee?", "I've had a fever since Monday", "what dose of melatonin is ok",
-                 "My blood pressure was 150 over 95 this morning"):
-        assert medical_flag(text), text
-    for text in ("This meeting is killing me.", "The doctor who lives next door has a dog.", "Let's go for a run",
-                 "Remind me to call my sister at six.", "What a pain in the neck traffic is", None, ""):
-        assert not medical_flag(text), text

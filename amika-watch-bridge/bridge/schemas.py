@@ -41,8 +41,9 @@ class Care(BaseModel):
     # "crisis": show the crisis card. "medical": no card, only the medical note (spec 18.2).
     kind: Literal["crisis", "medical"] = "crisis"
     categories: List[Literal["self_harm", "distress", "harm_to_others"]]
-    # Which side was flagged: the user's turn, her reply, or the phrase backstop.
-    sources: List[Literal["user", "reply", "phrase"]]
+    # What flagged the user's words: the guard model ("user") or the phrase backstop ("phrase"). Her reply is not
+    # judged (D-60).
+    sources: List[Literal["user", "phrase"]]
     version: int = 1
     # "medical": the user asked something medical; the app adds its fixed note under her reply (AmikaCore CareNotice).
     notes: List[Literal["medical"]] = []

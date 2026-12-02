@@ -104,7 +104,7 @@ final class WatchViewModel {
 
     /// The crisis card beside her last reply, in the user's country (Settings on the iPhone), or nil.
     var crisisCard: CrisisCard? {
-        CrisisCard.forReply(lastCare, settings: settings, deviceRegion: Locale.current.region?.identifier)
+        CrisisCard.forReply(lastCare, settings: settings)
     }
 
     var visibleItems: [DigestItem] { filter.apply(digest?.items ?? []) }

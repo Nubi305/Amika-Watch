@@ -9,7 +9,7 @@ from __future__ import annotations
 import base64
 from typing import Protocol
 
-from . import timing
+from . import medical, timing
 from .audio import tone_pcm16
 from .sanitize import UNTRUSTED_RULE, clean_untrusted, untrusted
 from .schemas import TalkContext, TalkResponse
@@ -19,8 +19,8 @@ THINKING_TEXT = "Amika is thinking..."  # spec 4.6, after 10 s
 DID_NOT_HEAR = "I didn't catch that - try again"  # spec 16.10
 # Spec 18.2 "Medical": the note is decided in one place, bridge/crisis.py (MEDICAL), and shown by the app under her
 # reply for any medical question, with or without Health Context.
-# MEDICAL_NOTE is an instruction to her, kept for bridge/moments.py's sleep line (Heart); the user-facing note is
-# crisis.py's.
+# Spec 18.2: an instruction to her, added by build_context_line when bridge/medical.py says so (health values in the
+# context, or a medical question). bridge/moments.py's sleep line uses it too. The note the user sees is the app's.
 MEDICAL_NOTE = "You are not a medical professional. If he is worried about his health, encourage him to seek medical help."
 
 
@@ -43,9 +43,11 @@ class OpenAmikaClient(Protocol):
         ...
 
 
-def build_context_line(ctx: TalkContext, include_health: bool) -> str:
+def build_context_line(ctx: TalkContext, include_health: bool, medical_question: bool = False) -> str:
     """The per-turn context for OpenAmika's `message.context` (spec 18.2). Never the raw photo, audio, GPS or
-    message bodies. Health only when the user turned Health Context on (spec 2.7, 17.8)."""
+    message bodies. Health only when the user turned Health Context on (spec 2.7, 17.8). `medical_question`: what
+    medical.is_medical said about the user's words (the caller asks it once); with it, or with health values in the
+    context, she is told she is not a medical professional."""
     parts = [f"time {clean_untrusted(ctx.time, 64)}", f"timezone {clean_untrusted(ctx.timezone, 64)}",
              f"he is talking to you through his {'Apple Watch' if ctx.device == 'watch' else 'iPhone'}"]
     if ctx.location_city:
@@ -68,6 +70,8 @@ def build_context_line(ctx: TalkContext, include_health: bool) -> str:
     line = "[Context: " + "; ".join(parts) + "]"
     if outside:
         line += " " + UNTRUSTED_RULE
+    if medical.instruct(bool(health), medical_question):
+        line += " " + MEDICAL_NOTE
     return line
 
 

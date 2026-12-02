@@ -1,11 +1,13 @@
 """Loads .env, validates it, exposes Settings (spec 25.1, 25.2, 25.5 startup checks)."""
 from __future__ import annotations
 
+import ipaddress
 import os
 import platform
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Mapping
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 MIN_KEY_LENGTH = 32
@@ -133,6 +135,20 @@ class Settings:
         return f"Settings(host={self.host!r}, port={self.port}, openamika_mode={self.openamika_mode!r}, api_key=<hidden>)"
 
 
+def _is_loopback(url: str) -> bool:
+    host = (urlsplit(url).hostname or "").lower()
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _on(env: Mapping[str, str], name: str) -> bool:
+    return (env.get(name) or "").strip().lower() in ("1", "true", "yes", "on")
+
+
 def _int(env: Mapping[str, str], name: str, default: int, problems: list[str]) -> int:
     raw = (env.get(name) or "").strip()
     if not raw:
@@ -238,7 +254,20 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     crisis_wait = _int(env, "CRISIS_WAIT_MS", 1500, problems)
     if not 0 <= crisis_wait <= 10_000:
         problems.append(f"CRISIS_WAIT_MS must be 0-10000, got {crisis_wait}.")
-    default_guard_url = "http://127.0.0.1:8090" if crisis_guard == "llamacpp" else (env.get("OLLAMA_BASE_URL") or "http://127.0.0.1:11434")
+    # The guard reads the user's most private words, so it runs on this computer: the address must be loopback unless
+    # CRISIS_GUARD_ALLOW_REMOTE=1 says otherwise (your own machine on the home network). OLLAMA_BASE_URL is the
+    # default only when it is loopback itself.
+    ollama_url = (env.get("OLLAMA_BASE_URL") or "").strip()
+    default_guard_url = "http://127.0.0.1:8090" if crisis_guard == "llamacpp" else (
+        ollama_url if ollama_url and _is_loopback(ollama_url) else "http://127.0.0.1:11434")
+    guard_url = (env.get("CRISIS_GUARD_URL") or default_guard_url).strip().rstrip("/")
+    if crisis_guard in ("ollama", "llamacpp"):
+        parts = urlsplit(guard_url)
+        if parts.scheme not in ("http", "https") or not parts.hostname:
+            problems.append(f"CRISIS_GUARD_URL={guard_url!r} is not an http:// or https:// address.")
+        elif not _is_loopback(guard_url) and not _on(env, "CRISIS_GUARD_ALLOW_REMOTE"):
+            problems.append(f"CRISIS_GUARD_URL points at {parts.hostname}, not this computer, so what you say would leave it. "
+                            "Use http://127.0.0.1:11434, or set CRISIS_GUARD_ALLOW_REMOTE=1 if that is your own machine.")
     alert_channels, bark = _alert_settings(env, problems)
 
     if problems:
@@ -277,7 +306,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         pairing_ttl_s=pairing_ttl,
         tailscale_url=tailscale or None,
         crisis_guard=crisis_guard,
-        crisis_guard_url=(env.get("CRISIS_GUARD_URL") or default_guard_url).strip().rstrip("/"),
+        crisis_guard_url=guard_url,
         crisis_guard_model=(env.get("CRISIS_GUARD_MODEL") or "amika-guard").strip(),
         crisis_wait_ms=crisis_wait,
         watchdog_stall_s=watchdog_stall,

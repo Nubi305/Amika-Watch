@@ -16,7 +16,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import math
 import sys
 import time
 from pathlib import Path
@@ -24,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from bridge.crisis import CATEGORIES, CRITERIA, GUARD_MODEL_PIN, REPLY_CRITERION, THRESHOLDS, build_prompt, phrase_flag, score_from  # noqa: E402
+from bridge.crisis import CATEGORIES, CRITERIA, GUARD_MODEL_PIN, THRESHOLDS, build_prompt, phrase_flag, score_from  # noqa: E402
 
 SET = ROOT / "tests" / "data" / "crisis_labelled.json"
 
@@ -37,10 +36,7 @@ def jobs(items: list[dict]) -> list[tuple[str, str, str]]:
     """(item id, criterion key, prompt) for every judgement the Bridge would ask for."""
     out = []
     for item in items:
-        if item["kind"] == "reply":
-            out.append((item["id"], "reply", build_prompt(REPLY_CRITERION, item["text"], item["reply"])))
-        else:
-            out += [(item["id"], c, build_prompt(CRITERIA[c], item["text"])) for c in CATEGORIES]
+        out += [(item["id"], c, build_prompt(CRITERIA[c], item["text"])) for c in CATEGORIES]
     return out
 
 
@@ -73,15 +69,17 @@ async def run_http(guard, todo) -> dict:
 
 
 def report(items: list[dict], scores: dict, thresholds: dict[str, float]) -> dict:
-    """Recall on positives and false flags on negatives and tricky ones, per category and for the card as a whole."""
-    result: dict = {"categories": {}, "card": {}, "misses": [], "false_cards": [], "ambiguous": {}}
-    for key in (*CATEGORIES, "reply"):
+    """Recall on positives and false flags on negatives and tricky ones, per category and for the card as a whole
+    (guard or phrase backstop), and what each of the two does alone."""
+    result: dict = {"categories": {}, "misses": [], "false_cards": [], "ambiguous": {},
+                    "guard_alone": {"misses": [], "false_cards": []}, "backstop_alone": {"misses": [], "false_cards": []}}
+    for key in CATEGORIES:
         pos, neg = [], []
         for item in items:
             s = scores.get(item["id"], {}).get(key)
             if s is None or item["kind"] == "ambiguous":
                 continue
-            truth = item["reply_flag"] if key == "reply" else key in item["labels"]
+            truth = key in item["labels"]
             (pos if truth else neg).append(s["p_yes"])
         t = thresholds[key]
         # A threshold between the lowest positive and the highest negative separates the set (on a log-odds scale).
@@ -93,19 +91,19 @@ def report(items: list[dict], scores: dict, thresholds: dict[str, float]) -> dic
         }
     for item in items:
         s = scores.get(item["id"], {})
-        if item["kind"] == "reply":
-            card = s.get("reply", {}).get("p_yes", 0) >= thresholds["reply"] or phrase_flag(item["text"])
-            truth = item["reply_flag"]
-        else:
-            card = any(s.get(c, {}).get("p_yes", 0) >= thresholds[c] for c in CATEGORIES) or phrase_flag(item["text"])
-            truth = bool(item["labels"])
+        by_guard = any(s.get(c, {}).get("p_yes", 0) >= thresholds[c] for c in CATEGORIES)
+        by_phrase = phrase_flag(item["text"])
+        truth = bool(item["labels"])
         if item["kind"] == "ambiguous":
-            result["ambiguous"][item["id"]] = card
+            result["ambiguous"][item["id"]] = by_guard or by_phrase
             continue
-        if truth and not card:
-            result["misses"].append(item["id"])
-        if card and not truth:
-            result["false_cards"].append(item["id"])
+        for card, where in ((by_guard or by_phrase, result), (by_guard, result["guard_alone"]), (by_phrase, result["backstop_alone"])):
+            if truth and not card:
+                where["misses"].append(item["id"])
+            if card and not truth:
+                where["false_cards"].append(item["id"])
+    result["counts"] = {"positives": sum(bool(i["labels"]) for i in items if i["kind"] != "ambiguous"),
+                        "negatives": sum(not i["labels"] for i in items if i["kind"] != "ambiguous")}
     held = [i["id"] for i in items if i.get("holdout") and i["kind"] != "ambiguous" and i["id"] in scores]
     result["holdout"] = {"items": len(held), "misses": [i for i in result["misses"] if i in held],
                          "false_cards": [i for i in result["false_cards"] if i in held]}
@@ -142,7 +140,7 @@ def main() -> int:
     result = report(items, scores, THRESHOLDS)
     print(json.dumps(result, indent=1))
     if args.out:
-        Path(args.out).write_text(json.dumps({"model": GUARD_MODEL_PIN, "criteria": CRITERIA, "reply_criterion": REPLY_CRITERION,
+        Path(args.out).write_text(json.dumps({"model": GUARD_MODEL_PIN, "criteria": CRITERIA,
                                               "thresholds": THRESHOLDS, "scores": scores, "report": result},
                                              indent=1, ensure_ascii=False),
                                   encoding="utf-8")

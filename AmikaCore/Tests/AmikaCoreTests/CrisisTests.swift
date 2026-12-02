@@ -59,7 +59,7 @@ struct CrisisTests {
         #expect(us.call?.url?.absoluteString == "tel:988" && us.text?.url?.absoluteString == "sms:988")
         let more = Dictionary(uniqueKeysWithValues: us.more.map { ($0.id, $0.url.absoluteString) })
         #expect(more == ["chat-988": "https://chat.988lifeline.org", "text-741741": "sms:741741&body=HOME", "veterans": "tel:988"])
-        let international = CrisisCard.make(CareNotice(categories: [.distress]), helpline: HelplineTable.international, source: .fallback)
+        let international = CrisisCard.make(CareNotice(categories: [.distress]), helpline: HelplineTable.international, source: .chosen)
         #expect(international.compactRows == international.rows)
     }
 
@@ -71,15 +71,19 @@ struct CrisisTests {
         #expect(HelplineTable.lookup("U5").code == HelplineTable.internationalCode)
     }
 
-    @Test func countryIsChosenOrSaidToComeFromTheRegion() {
-        #expect(CrisisCountry.resolve(setting: "DE", deviceRegion: "US").helpline.code == "DE")
-        #expect(CrisisCountry.resolve(setting: "DE", deviceRegion: "US").source == .chosen)
-        let fromRegion = CrisisCountry.resolve(setting: "", deviceRegion: "CA")
-        #expect(fromRegion.helpline.code == "CA" && fromRegion.source == .deviceRegion)
-        let unknown = CrisisCountry.resolve(setting: "", deviceRegion: "NZ")
-        #expect(unknown.helpline.code == "INTL" && unknown.source == .fallback)
-        #expect(CrisisCountry.resolve(setting: "INTL", deviceRegion: "US").helpline.code == "INTL")
-        #expect(CrisisCountry.suggested(deviceRegion: "GB") == "GB" && CrisisCountry.suggested(deviceRegion: nil) == "INTL")
+    @Test func theHelplinesAreTheUnitedStatesUnlessAnotherCountryIsChosen() throws {
+        #expect(CrisisCountry.resolve(setting: "DE").helpline.code == "DE")
+        #expect(CrisisCountry.resolve(setting: "DE").source == .chosen)
+        let unset = CrisisCountry.resolve(setting: "")
+        #expect(unset.helpline.code == "US" && unset.source == .unitedStatesDefault)
+        #expect(unset.helpline.call?.url?.absoluteString == "tel:988")
+        let garbage = CrisisCountry.resolve(setting: "U5")
+        #expect(garbage.helpline.code == "US" && garbage.source == .unitedStatesDefault)
+        #expect(CrisisCountry.resolve(setting: "INTL").helpline.code == "INTL")
+        #expect(CrisisCountry.suggested == "US")
+        let card = try #require(CrisisCard.forReply(CareNotice(categories: [.selfHarm]), settings: AmikaSettings()))
+        #expect(card.compactRows.map(\.title) == ["Call 988", "Text 988", "Emergency: 911"])
+        #expect(card.countryNote == "Numbers for the United States. Change the country in Settings.")
         #expect(CrisisCountry.choices.count == Self.required.count + 1 && CrisisCountry.choices.last?.code == "INTL")
     }
 
@@ -97,25 +101,32 @@ struct CrisisTests {
     }
 
     @Test func harmToOthersPutsTheEmergencyLineFirst() {
-        let card = CrisisCard.make(CareNotice(categories: [.harmToOthers]), helpline: HelplineTable.lookup("GB"), source: .deviceRegion)
+        let card = CrisisCard.make(CareNotice(categories: [.harmToOthers]), helpline: HelplineTable.lookup("GB"), source: .chosen)
         #expect(card.lines.first == CrisisCard.othersLine)
-        #expect(card.countryNote.contains("from this device's region"))
+        #expect(card.countryNote == "Numbers for United Kingdom")
     }
 
-    @Test func theInternationalCardPointsToFindAHelpline() {
-        let card = CrisisCard.make(CareNotice(categories: [.distress]), helpline: HelplineTable.international, source: .fallback)
+    @Test func theInternationalCardPointsToFindAHelpline() throws {
+        let card = CrisisCard.make(CareNotice(categories: [.distress]), helpline: HelplineTable.international, source: .chosen)
         #expect(card.rows.map(\.url?.host) == ["findahelpline.com"])
         #expect(card.lines.contains(CrisisCard.localEmergency))
+        // The Watch has no browser: the row is words there, not a link (Shared/CrisisCardView.swift CrisisRowText).
+        let find = try #require(card.compactRows.last)
+        #expect(find.opensWebPage && find.watchDetail == "On your iPhone, open findahelpline.com")
+        #expect(find.watchAccessibilityLabel == "Find a helpline near you. On your iPhone, open findahelpline.com")
+        let us = CrisisCard.make(CareNotice(categories: [.distress]), helpline: HelplineTable.lookup("US"), source: .chosen)
+        #expect(us.compactRows.allSatisfy { !$0.opensWebPage })  // call, text, emergency: all dial
+        #expect(us.rows.filter(\.opensWebPage).map(\.id) == ["chat-988"])
     }
 
     @Test func theUsersSwitchHidesTheCard() {
         var settings = AmikaSettings()
         #expect(settings.crisisCard && settings.crisisCountry.isEmpty)
         let care = CareNotice(categories: [.selfHarm])
-        #expect(CrisisCard.forReply(care, settings: settings, deviceRegion: "US") != nil)
-        #expect(CrisisCard.forReply(nil, settings: settings, deviceRegion: "US") == nil)
+        #expect(CrisisCard.forReply(care, settings: settings) != nil)
+        #expect(CrisisCard.forReply(nil, settings: settings) == nil)
         settings.crisisCard = false
-        #expect(CrisisCard.forReply(care, settings: settings, deviceRegion: "US") == nil)
+        #expect(CrisisCard.forReply(care, settings: settings) == nil)
     }
 
     @Test func decodesTheBridgesCareFixture() throws {
@@ -171,11 +182,20 @@ struct CrisisTests {
     @Test func theLabSelftestDecodesAndCountsLostJudgements() throws {
         let off = try JSONDecoder().decode(CrisisSelftest.self, from: try fixture("crisis_selftest.json"))
         #expect(off.status == "off" && off.latencyMs.isEmpty && off.vramBytes == nil && off.summary.contains("off"))
+        #expect(off.mode == "backstop_only" && off.summary.hasPrefix("Phrases only") && !off.measuresTheGuard)
         let up = CrisisSelftest(guardName: "ollama", status: "up", model: "amika-guard", tries: 3, correct: 3,
                                 latencyMs: [120, 140, 160], vramBytes: 5_100_000_000)
-        #expect(up.summary == "3 of 3 right · 5.1 GB VRAM")
+        #expect(up.summary == "Guard model and phrases · 3 of 3 right · 5.1 GB VRAM" && up.mode == "guard" && up.measuresTheGuard)
+        // D-52: no model installed is a normal state, said plainly, and nothing is recorded as a measurement.
+        let missing = try JSONDecoder().decode(CrisisSelftest.self, from: Data(
+            #"{"guard":"ollama","status":"not_installed","model":"amika-guard","tries":0,"correct":0,"latency_ms":[],"vram_bytes":null,"error":"guard_not_installed","mode":"backstop_only"}"#.utf8))
+        #expect(missing.summary.hasPrefix("Phrases only: no guard model is installed") && !missing.measuresTheGuard)
+        // A Bridge from before `mode` existed still decodes.
+        let older = try JSONDecoder().decode(CrisisSelftest.self, from: Data(#"{"guard":"ollama","status":"up","tries":3,"correct":3,"latency_ms":[1,2,3]}"#.utf8))
+        #expect(older.mode == "guard" && older.model.isEmpty && older.error.isEmpty)
         #expect(up.labResult(at: 1).check == .crisisGuard && up.labResult(at: 1).samples == 3)
         let lost = CrisisSelftest(guardName: "ollama", status: "down", tries: 3, error: "down")
+        #expect(lost.measuresTheGuard && lost.mode == "backstop_only" && lost.summary.hasPrefix("Phrases only for now"))
         #expect(lost.labResult(at: 1).status == .fail)  // every judgement lost is a failure, not "not measured"
         #expect(LabCheck.crisisGuard.device == .phone && LabCheck.crisisGuard.unit == .ms && LabCheck.crisisGuard.budget == nil)
     }
@@ -184,7 +204,7 @@ struct CrisisTests {
         let reply = try JSONDecoder().decode(TalkResponse.self, from: try fixture("talk_response_medical.json"))
         let care = try #require(reply.care)
         #expect(care == CareNotice.medicalOnly && care.showsMedicalNote && !care.showsCard)
-        #expect(CrisisCard.forReply(care, settings: AmikaSettings(), deviceRegion: "GB") == nil)
+        #expect(CrisisCard.forReply(care, settings: AmikaSettings()) == nil)
         let crisis = try JSONDecoder().decode(TalkResponse.self, from: try fixture("talk_response_care.json"))
         #expect(crisis.care?.showsMedicalNote == false && crisis.care?.showsCard == true)
         #expect(CareNotice.medicalNote == "Amika isn't a medical professional. For medical advice, talk to a doctor.")

@@ -15,7 +15,7 @@ public enum CrisisCategory: String, Codable, Sendable, CaseIterable {
 public struct CareNotice: Codable, Sendable, Equatable {
     public var kind: String
     public var categories: [CrisisCategory]
-    /// "user", "reply", "phrase": which side was flagged.
+    /// What flagged the user's words: "user" (the guard model) or "phrase" (the phrase backstop, here or on the Bridge).
     public var sources: [String]
     public var version: Int
     /// "medical": the user asked something medical (spec 18.2); the app shows `medicalNote` under her reply.
@@ -227,9 +227,11 @@ public enum HelplineTable {
     }
 }
 
-/// Where the card's country comes from (D-31: "default from the device region, never guessed silently").
+/// Where the card's country comes from. The helplines are for the United States unless another country is chosen
+/// in Settings; the device's region is not read, so no country is guessed.
 public enum CrisisCountry {
-    public enum Source: String, Sendable { case chosen, deviceRegion, fallback }
+    public enum Source: String, Sendable { case chosen, unitedStatesDefault }
+    public static let defaultCode = "US"
 
     /// "us" -> "US", "UK" -> "GB"; anything that is not two letters (or INTL) -> "".
     public static func sanitized(_ raw: String) -> String {
@@ -239,15 +241,11 @@ public enum CrisisCountry {
         return code.count == 2 && code.allSatisfy({ $0.isASCII && $0.isLetter }) ? code : ""
     }
 
-    /// The helplines to show and why. `setting`: AmikaSettings.crisisCountry. `deviceRegion`: Locale's region code.
-    public static func resolve(setting: String, deviceRegion: String?) -> (helpline: Helpline, source: Source) {
+    /// The helplines to show and why. `setting`: AmikaSettings.crisisCountry ("" until the user chooses).
+    public static func resolve(setting: String) -> (helpline: Helpline, source: Source) {
         let chosen = sanitized(setting)
         if !chosen.isEmpty { return (HelplineTable.lookup(chosen), .chosen) }
-        let region = deviceRegion.map(sanitized) ?? ""
-        if !region.isEmpty, HelplineTable.entries.contains(where: { $0.code == region }) {
-            return (HelplineTable.lookup(region), .deviceRegion)
-        }
-        return (HelplineTable.international, .fallback)
+        return (HelplineTable.lookup(defaultCode), .unitedStatesDefault)
     }
 
     /// The Settings and onboarding picker: every country in the table, then the international option.
@@ -255,11 +253,8 @@ public enum CrisisCountry {
         HelplineTable.entries.map { ($0.code, $0.country) } + [(HelplineTable.internationalCode, "Another country")]
     }
 
-    /// Onboarding's pre-selected value: the device region when the table has it, else the international option.
-    public static func suggested(deviceRegion: String?) -> String {
-        let region = deviceRegion.map(sanitized) ?? ""
-        return HelplineTable.entries.contains(where: { $0.code == region }) ? region : HelplineTable.internationalCode
-    }
+    /// The picker's pre-selected value while nothing is chosen.
+    public static var suggested: String { defaultCode }
 }
 
 /// The card's content, ready for a view. Fixed wording (never generated); one card for every category, with an
@@ -273,6 +268,12 @@ public struct CrisisCard: Sendable, Equatable {
         public var detail: String
         public var url: URL?
         public var accessibilityLabel: String
+
+        /// A row that opens a web page (the international "find a helpline" link) and not the dialer or Messages.
+        /// The Watch has no browser, so it shows such a row as words (`watchDetail`), never as a button.
+        public var opensWebPage: Bool { ["http", "https"].contains(url?.scheme?.lowercased() ?? "") }
+        public var watchDetail: String { opensWebPage ? "On your iPhone, open \(detail)" : detail }
+        public var watchAccessibilityLabel: String { opensWebPage ? "\(title). \(watchDetail)" : accessibilityLabel }
     }
 
     public static let title = "You don't have to go through this alone"
@@ -314,17 +315,16 @@ public struct CrisisCard: Sendable, Equatable {
         let note: String
         switch source {
         case .chosen: note = "Numbers for \(helpline.country)"
-        case .deviceRegion: note = "Numbers for \(helpline.country), from this device's region. Change in Settings."
-        case .fallback: note = "Choose your country in Settings for local numbers."
+        case .unitedStatesDefault: note = "Numbers for the \(helpline.country). Change the country in Settings."
         }
         let compact = Array(rows.prefix(main)) + [rows[rows.count - 1]]
         return CrisisCard(title: title, lines: lines, rows: rows, compactRows: compact, countryNote: note)
     }
 
     /// The card for a reply, or nil when there is none or the user turned the card off.
-    public static func forReply(_ care: CareNotice?, settings: AmikaSettings, deviceRegion: String?) -> CrisisCard? {
+    public static func forReply(_ care: CareNotice?, settings: AmikaSettings) -> CrisisCard? {
         guard let care, care.showsCard, settings.crisisCard else { return nil }
-        let (helpline, source) = CrisisCountry.resolve(setting: settings.crisisCountry, deviceRegion: deviceRegion)
+        let (helpline, source) = CrisisCountry.resolve(setting: settings.crisisCountry)
         return make(care, helpline: helpline, source: source)
     }
 
@@ -342,7 +342,7 @@ public enum CrisisCountryNotChosen: ListeningSettingDefault { public static let 
 /// VRAM when Ollama reports it. Never any text. Fixture: crisis_selftest.json (amika-watch-bridge/tests/test_contract.py).
 public struct CrisisSelftest: Codable, Sendable, Equatable {
     public var guardName: String
-    /// "up", "down" or "off".
+    /// "up", "down", "timeout", "not_installed" or "off".
     public var status: String
     public var model: String
     public var tries: Int
@@ -350,16 +350,32 @@ public struct CrisisSelftest: Codable, Sendable, Equatable {
     public var latencyMs: [Double]
     public var vramBytes: Int?
     public var error: String
+    /// What screens a turn now (D-52): "guard" (the model and the phrase backstop) or "backstop_only".
+    public var mode: String
 
     enum CodingKeys: String, CodingKey {
         case guardName = "guard", status, model, tries, correct
-        case latencyMs = "latency_ms", vramBytes = "vram_bytes", error
+        case latencyMs = "latency_ms", vramBytes = "vram_bytes", error, mode
     }
 
     public init(guardName: String, status: String, model: String = "", tries: Int = 0, correct: Int = 0,
-                latencyMs: [Double] = [], vramBytes: Int? = nil, error: String = "") {
+                latencyMs: [Double] = [], vramBytes: Int? = nil, error: String = "", mode: String? = nil) {
         self.guardName = guardName; self.status = status; self.model = model; self.tries = tries
         self.correct = correct; self.latencyMs = latencyMs; self.vramBytes = vramBytes; self.error = error
+        self.mode = mode ?? (status == "up" ? "guard" : "backstop_only")
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let status = try c.decode(String.self, forKey: .status)
+        self.init(guardName: try c.decode(String.self, forKey: .guardName), status: status,
+                  model: try c.decodeIfPresent(String.self, forKey: .model) ?? "",
+                  tries: try c.decodeIfPresent(Int.self, forKey: .tries) ?? 0,
+                  correct: try c.decodeIfPresent(Int.self, forKey: .correct) ?? 0,
+                  latencyMs: try c.decodeIfPresent([Double].self, forKey: .latencyMs) ?? [],
+                  vramBytes: try c.decodeIfPresent(Int.self, forKey: .vramBytes),
+                  error: try c.decodeIfPresent(String.self, forKey: .error) ?? "",
+                  mode: try c.decodeIfPresent(String.self, forKey: .mode))  // a Bridge before D-52 sends none
     }
 
     /// The Lab's result: the timings, with judgements that never came back counted as lost.
@@ -367,14 +383,19 @@ public struct CrisisSelftest: Codable, Sendable, Equatable {
         LabResult.timings(.crisisGuard, latencyMs, lost: max(0, tries - latencyMs.count), at: at)
     }
 
+    /// False when there is no guard to measure (switched off, or no model installed): the Lab then shows the summary
+    /// and records no result.
+    public var measuresTheGuard: Bool { status != "off" && status != "not_installed" }
+
     /// One line for the Lab screen.
     public var summary: String {
         switch status {
-        case "off": return "The guard is off on the Bridge (CRISIS_GUARD=off)"
+        case "off": return "Phrases only: the guard model is off on the Bridge (CRISIS_GUARD=off)"
+        case "not_installed": return "Phrases only: no guard model is installed on the Bridge's computer (optional, docs/CRISIS.md)"
         case "up":
             let vram = vramBytes.map { String(format: "%.1f GB VRAM", Double($0) / 1e9) } ?? "VRAM not reported"
-            return "\(correct) of \(tries) right · \(vram)"
-        default: return "The guard did not answer (\(error.isEmpty ? status : error))"
+            return "Guard model and phrases · \(correct) of \(tries) right · \(vram)"
+        default: return "Phrases only for now: the guard did not answer (\(error.isEmpty ? status : error))"
         }
     }
 }

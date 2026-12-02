@@ -1,7 +1,7 @@
 import asyncio
 import base64
 
-from bridge.openamika import FALLBACK_TEXT, THINKING_TEXT, OpenAmikaDown, build_context_line
+from bridge.openamika import FALLBACK_TEXT, MEDICAL_NOTE, THINKING_TEXT, OpenAmikaDown, build_context_line
 from bridge.schemas import TalkContext, TalkResponse
 
 BODY = {"session_id": "s1", "text": "Hi Amika", "context": {"time": "2026-12-01T15:00:00-05:00", "device": "watch"}}
@@ -65,12 +65,14 @@ def test_context_line_leaves_health_out_unless_opted_in():
     ctx = TalkContext(time="2026-12-01T15:00:00-05:00", heart_rate=92, steps_today=6500, workout_active=True,
                       workout_type="Running", location_city="Miami")
     off = build_context_line(ctx, include_health=False)
-    assert "92" not in off and "6500" not in off and "Running" not in off
+    assert "92" not in off and "6500" not in off and "Running" not in off and MEDICAL_NOTE not in off
     assert "Miami" in off and "Apple Watch" in off
     on = build_context_line(ctx, include_health=True)
     assert "heart rate 92" in on and "steps today 6500" in on and "in a workout (Running)" in on
-    # Spec 18.2's medical note is decided in bridge/crisis.py (tests/test_crisis.py), not in her prompt.
-    assert "medical" not in on and "medical" not in off
+    assert MEDICAL_NOTE in on  # spec 18.2: with health values she is told she is not a medical professional
+    # A medical question (bridge/medical.py decides, /talk passes it in) brings the same line without health values.
+    asked = build_context_line(ctx, include_health=False, medical_question=True)
+    assert MEDICAL_NOTE in asked and "92" not in asked
 
 
 def test_context_line_says_phone_when_on_phone_and_quiet_hours():

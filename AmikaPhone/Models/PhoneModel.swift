@@ -341,7 +341,10 @@ final class PhoneModel {
         }
         switch decision {
         case .answerInLite(let why): await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why, original: original)
-        case .showError(let message): relay(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
+        case .showError(let message):
+            // No transcript here (the Bridge never heard it): only a `care` the Bridge sent with its failure rides along.
+            relay(onPhone(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), userText: nil, original: original),
+                  id: id, sessionId: sessionId)
         case .useBridgeReply: break
         }
     }
@@ -368,9 +371,18 @@ final class PhoneModel {
         }
         switch decision {
         case .answerInLite(let why): await liteText(id: id, sessionId: sessionId, text: text, why: why, original: original)
-        case .showError(let message): relay(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
+        case .showError(let message):
+            relay(onPhone(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), userText: text, original: original),
+                  id: id, sessionId: sessionId)
         case .useBridgeReply: break
         }
+    }
+
+    /// A reply made on this iPhone (Amika Lite, an error text) with the crisis card it is due (D-60): the Bridge did
+    /// not screen it, so the phrase backstop reads the user's words here, and a `care` the Bridge sent with its
+    /// failed answer is carried over. One place: AmikaCore CrisisBackstop.screened.
+    private func onPhone(_ reply: TalkResponse, userText: String?, original: TalkResponse?) -> TalkResponse {
+        CrisisBackstop.screened(reply, userText: userText, original: original, settings: settings)
     }
 
     /// Her reply to the Watch as talk_reply messages: the text with the first audio chunk, then the rest (spec 22.2, 22.3).
@@ -525,7 +537,7 @@ extension PhoneModel {
     }
 
     fileprivate func liteAudio(id: String, sessionId: String, pcm: Data, why: LiteReason, original: TalkResponse? = nil) async {
-        guard lite.availability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why, original: original) }
+        guard lite.availability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why, userText: nil, original: original) }
         do {
             let heard = try await LiteListener.transcribe(pcm)
             chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: .lite))  // typed turns: handle(.textRequest) adds it
@@ -541,29 +553,30 @@ extension PhoneModel {
 
     fileprivate func liteText(id: String, sessionId: String, text: String, why: LiteReason, original: TalkResponse? = nil) async {
         liteAvailability = lite.availability
-        guard liteAvailability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why, original: original) }
+        guard liteAvailability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why, userText: text, original: original) }
         liteDraft = ""
         do {
             let answer = try await lite.reply(to: text, sessionId: sessionId, persona: persona, context: liteContext()) { [weak self] partial in
                 self?.liteDraft = partial
             }
             liteDraft = ""
-            relay(.lite(answer), id: id, sessionId: sessionId, mode: .lite)
+            relay(onPhone(.lite(answer), userText: text, original: original), id: id, sessionId: sessionId, mode: .lite)
             liteHistory.append(LiteTurn(sessionId: sessionId, user: text, amika: answer, at: ISO8601.string(Date(), timeZone: .current)))
             saveLiteHistory()
         } catch LiteError.refused {
             liteDraft = ""
-            relay(.lite(LiteText.refused), id: id, sessionId: sessionId, mode: .lite)
+            relay(onPhone(.lite(LiteText.refused), userText: text, original: original), id: id, sessionId: sessionId, mode: .lite)
         } catch {
             liteDraft = ""
-            liteUnavailable(id: id, sessionId: sessionId, why: why, original: original)
+            liteUnavailable(id: id, sessionId: sessionId, why: why, userText: text, original: original)
         }
     }
 
     /// Lite can't answer on this iPhone: the Watch gets exactly what it got before Lite Amika (the Bridge's own
     /// fallback reply, or the error's text), so nothing is worse. One decision about "down": ErrorMatrix's.
-    private func liteUnavailable(id: String, sessionId: String, why: LiteReason, original: TalkResponse?) {
-        relay(original ?? TalkResponse(text: why.fallbackText, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
+    private func liteUnavailable(id: String, sessionId: String, why: LiteReason, userText: String?, original: TalkResponse?) {
+        let reply = original ?? TalkResponse(text: why.fallbackText, avatarState: "sad", fallback: true, error: "bridge")
+        relay(onPhone(reply, userText: userText, original: original), id: id, sessionId: sessionId)
     }
 
     /// The Bridge answered again: lite turns go to its chat history (POST /chat/history), and back in the queue if

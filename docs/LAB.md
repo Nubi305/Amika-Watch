@@ -175,10 +175,12 @@ they are not stored on the iPhone, not added to Chat and not in the report (only
 the Bridge's `/talk` to OpenAmika (session `lab-<id>`); whether OpenAmika's own memory keeps them is **not checked**.
 Whether answering truly needs a tool is also not checked: that is what you are judging.
 
-### 11. Crisis guard (iPhone, the PC's guard model)
+### 11. Crisis guard (iPhone, the guard model on the Bridge's computer)
 
-iPhone Lab > **Crisis guard** > **Run guard selftest** (check `crisis_guard`, D-31, docs/CRISIS.md). Start the guard
-model on the PC first (`ollama create amika-guard ...`, docs/CRISIS.md "Install").
+iPhone Lab > **Crisis guard** > **Run guard selftest** (check `crisis_guard`, D-31, docs/CRISIS.md). The guard model
+is optional (`./install.sh --guard`, docs/CRISIS.md "Install"). The line under the button says what screens a turn
+now: "Guard model and phrases", or "Phrases only" with the reason (no model installed, switched off, or not
+answering). With phrases only, the crisis card still comes for explicit statements; there is nothing to time.
 
 The Bridge judges 3 made-up lines with the guard (`POST /crisis/selftest`):
 
