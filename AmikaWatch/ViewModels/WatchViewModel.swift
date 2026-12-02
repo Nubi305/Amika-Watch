@@ -807,7 +807,7 @@ extension WatchViewModel {
     func watchAudioDisruptions() {
         // Posted on a secondary thread: read the value there, act on the main actor.
         let interruption = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification,
-                                                                  object: nil, queue: nil) { [weak self] note in
+                                                                  object: nil, queue: nil) { @Sendable [weak self] note in
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             let began = raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began
             Task { @MainActor in self?.audioDisrupted(began ? .interruptionBegan : .interruptionEnded) }
