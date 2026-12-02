@@ -401,9 +401,10 @@ public enum MomentText {
             : "Hi. It's \(TimeText.spoken(date, calendar: calendar, clock: clock))."
     }
 
-    /// The iPhone's Settings > Moments footer. "2 a day" is the shared count; with Health Context off the heart
-    /// check-in is the Watch's own and comes on top (D-49).
-    public static let limitFooter = "At most 3 moments a day. The morning greeting and the heart check-in share 2 a day with Amika's other alerts; with Health Context off, or when Amika's computer can't be reached, the heart check-in comes from your Watch itself, once a day. The bedtime wind-down comes from your Watch (your iPhone without the Watch app) as quiet hours start. Never in quiet hours otherwise, in Focus or a workout. The heart check-in says what Amika noticed and offers a minute of breathing. It is not medical advice."
+    /// The iPhone's Settings > Moments footer. At most 3 a day in all (D-62): the morning greeting and the heart
+    /// check-in within the Bridge's shared 2, or the check-in from the Watch itself once a day (D-49, D-54; it is then
+    /// the day's check-in), plus the device's bedtime wind-down.
+    public static let limitFooter = "At most 3 moments a day. The morning greeting and the heart check-in share 2 a day with Amika's other alerts; with Health Context off, or when Amika's computer can't be reached, the heart check-in comes from your Watch itself, once a day. The bedtime wind-down comes from your Watch (your iPhone without the Watch app) as quiet hours start. Apart from that, nothing comes in quiet hours or in Focus, and the heart check-in waits while you are moving and for 30 minutes after a workout. The heart check-in says what Amika noticed and offers a minute of breathing. It is not medical advice."
 
     /// Words a stress check-in must never use (tested): she notices, she does not diagnose.
     public static let diagnosisWords = ["stress", "anxiety", "anxious", "panic", "attack", "arrhythmia", "condition",
@@ -938,6 +939,46 @@ public struct BedtimeNotice: Sendable, Equatable {
 
     /// As the alerts piece posts links: a tap opens the moment (Watch) or Amika's tab (iPhone).
     public var userInfo: [String: String] { ["deep_link": deepLink] }
+
+    /// nil: every night (one request, `identifier`). 1...7 (Calendar's weekday): that weekday only, one of the six
+    /// requests of a plan that leaves tonight out (BedtimeSchedule.plan, review NB4).
+    public var weekday: Int?
+
+    /// The request this notice is pending under.
+    public var requestIdentifier: String {
+        weekday.map { BedtimeNotice.identifier + "-w\($0)" } ?? BedtimeNotice.identifier
+    }
+
+    /// Every identifier a bedtime request can have: what a re-plan and a wipe remove by name, without listing first.
+    public static let allIdentifiers: [String] = [identifier] + (1...7).map { identifier + "-w\($0)" }
+}
+
+/// What a device remembers of its bedtime notice, so that moving quiet hours later the same evening does not bring a
+/// second wind-down (review NB4). Saved by the apps; Delete All and Forget moments remove it.
+public struct BedtimeMemory: Codable, Sendable, Equatable {
+    /// The time last planned, and since when.
+    public var hour: Int?
+    public var minute: Int?
+    public var since: Date?
+    /// The last time a notice is taken to have fired (its time passed while it was planned).
+    public var shown: Date?
+    /// The one occurrence left out of the plan now pending.
+    public var skipped: Date?
+
+    public init(hour: Int? = nil, minute: Int? = nil, since: Date? = nil, shown: Date? = nil, skipped: Date? = nil) {
+        self.hour = hour
+        self.minute = minute
+        self.since = since
+        self.shown = shown
+        self.skipped = skipped
+    }
+}
+
+/// What a device should have pending after a re-plan: add `requests`, remove `remove` (by identifier, no listing).
+public struct BedtimePlan: Sendable, Equatable {
+    public var requests: [BedtimeNotice]
+    public var remove: [String]
+    public var memory: BedtimeMemory
 }
 
 public enum BedtimeSchedule {
@@ -961,6 +1002,70 @@ public enum BedtimeSchedule {
         let q = settings.quietHours
         guard sends(device), settings.momentBedtime, q.enabled, q.start != q.end else { return nil }
         return BedtimeNotice(hour: q.start.hour, minute: q.start.minute)
+    }
+
+    /// A second wind-down within this long of the last one is the same evening (review NB4).
+    public static let sameEvening: TimeInterval = 12 * 3600
+
+    /// Right after Delete All the settings are the defaults (bedtime on, quiet hours 23:00): what the device plans at
+    /// once, without waiting for a settings save (review NB2).
+    public static func afterDeleteAll(device: Device, now: Date, calendar: Calendar) -> BedtimePlan {
+        plan(settings: AmikaSettings(), device: device, memory: BedtimeMemory(), now: now, calendar: calendar)
+    }
+
+    /// The re-plan (launch, a settings change, the Watch appearing or leaving, after a wipe). Normally one request that
+    /// repeats every night. When the notice already fired this evening and its next time is still within
+    /// `sameEvening` of that (quiet hours were moved later), tonight is left out: six weekly requests, one for each
+    /// other weekday, until a later re-plan puts the nightly one back. The system has no "repeat from tomorrow", and
+    /// this way no night but tonight is lost even if the app is not opened again for a week.
+    public static func plan(settings: AmikaSettings, device: Device, memory: BedtimeMemory, now: Date,
+                            calendar: Calendar) -> BedtimePlan {
+        var memory = memory
+        // Did the plan that was pending fire? Its last time up to now, if it was planned before that and not left out.
+        if let h = memory.hour, let m = memory.minute, let since = memory.since,
+           let last = lastFire(BedtimeNotice(hour: h, minute: m), upTo: now, calendar: calendar),
+           since < last, memory.skipped != last, memory.shown.map({ $0 < last }) ?? true {
+            memory.shown = last
+        }
+        guard let notice = notice(settings: settings, device: device) else {
+            memory.hour = nil
+            memory.minute = nil
+            memory.since = nil
+            memory.skipped = nil
+            return BedtimePlan(requests: [], remove: BedtimeNotice.allIdentifiers, memory: memory)
+        }
+        let next = fireDates(notice, after: now, count: 1, calendar: calendar).first
+        var skip: Date?
+        if let next, let shown = memory.shown, next.timeIntervalSince(shown) < sameEvening { skip = next }
+        if memory.hour != notice.hour || memory.minute != notice.minute || memory.skipped != skip || memory.since == nil {
+            memory.since = now
+        }
+        memory.hour = notice.hour
+        memory.minute = notice.minute
+        memory.skipped = skip
+        var requests = [notice]
+        if let skip {
+            let left = calendar.component(.weekday, from: skip)
+            requests = (1...7).filter { $0 != left }.map { day in
+                var one = notice
+                one.weekday = day
+                return one
+            }
+        }
+        let keep = Set(requests.map(\.requestIdentifier))
+        return BedtimePlan(requests: requests, remove: BedtimeNotice.allIdentifiers.filter { !keep.contains($0) }, memory: memory)
+    }
+
+    /// The last time a nightly notice fell at or before `now` (today's, else yesterday's).
+    static func lastFire(_ notice: BedtimeNotice, upTo now: Date, calendar: Calendar) -> Date? {
+        let day = calendar.startOfDay(for: now)
+        for offset in [0, -1, -2] {
+            if let d = calendar.date(byAdding: .day, value: offset, to: day),
+               let t = MomentPolicy.at(ClockTime(hour: notice.hour, minute: notice.minute), on: d, calendar: calendar), t <= now {
+                return t
+            }
+        }
+        return nil
     }
 
     /// The next `count` times a nightly notice falls after `now`, by this package's own clock rule (a time inside a
@@ -990,4 +1095,11 @@ public enum MomentNotifications {
 
     /// Forget moments removes these, delivered or pending: they carry the moment's text.
     public static func ours(_ identifiers: [String]) -> [String] { identifiers.filter { $0.hasPrefix(prefix) } }
+
+    /// For a wipe that lists pending requests first (it has to wait for the list): ours but the bedtime requests.
+    /// Those the wipe removes by name at once and plans again, and a settings sync landing while the list is fetched
+    /// must not lose the newly planned one (review NB3).
+    public static func listed(_ identifiers: [String]) -> [String] {
+        ours(identifiers).filter { !BedtimeNotice.allIdentifiers.contains($0) }
+    }
 }

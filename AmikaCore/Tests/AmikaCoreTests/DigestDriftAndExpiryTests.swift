@@ -130,7 +130,7 @@ final class M3SteppingClock: @unchecked Sendable {
     }
 }
 
-@Suite("PC clock drift (spec 18.7)")
+@Suite("Mac clock drift (spec 18.7)")
 struct ClockDriftTests {
     let local = at(2026, 12, 1, 15, 12)
 
@@ -138,7 +138,7 @@ struct ClockDriftTests {
         let health = try JSONDecoder().decode(HealthResponse.self, from: try fixture("health.json"))
         let drift = try #require(ClockDrift.measure(serverTime: health.serverTime, sentAt: local, receivedAt: local))
         #expect(drift.offset == -12 * 60 && !drift.isAhead && drift.isOff)
-        #expect(drift.warning == "PC clock is off by 12 min - Fix PC clock for correct hourly")
+        #expect(drift.warning == "Mac clock is off by 12 min - Fix Mac clock for correct hourly")
     }
 
     @Test func onlyAboveFiveMinutes() {
@@ -147,11 +147,11 @@ struct ClockDriftTests {
             return ClockDrift.measure(serverTime: server, sentAt: local, receivedAt: local)?.warning
         }
         #expect(warning(299) == nil && warning(300) == nil && warning(-300) == nil)
-        #expect(warning(301) == "PC clock is off by 5 min - Fix PC clock for correct hourly")
-        #expect(warning(-330) == "PC clock is off by 6 min - Fix PC clock for correct hourly")
-        #expect(warning(90 * 60) == "PC clock is off by 1 h 30 min - Fix PC clock for correct hourly")
-        #expect(warning(2 * 3600) == "PC clock is off by 2 h - Fix PC clock for correct hourly")
-        #expect(warning(-3 * 86_400) == "PC clock is off by 3 days - Fix PC clock for correct hourly")
+        #expect(warning(301) == "Mac clock is off by 5 min - Fix Mac clock for correct hourly")
+        #expect(warning(-330) == "Mac clock is off by 6 min - Fix Mac clock for correct hourly")
+        #expect(warning(90 * 60) == "Mac clock is off by 1 h 30 min - Fix Mac clock for correct hourly")
+        #expect(warning(2 * 3600) == "Mac clock is off by 2 h - Fix Mac clock for correct hourly")
+        #expect(warning(-3 * 86_400) == "Mac clock is off by 3 days - Fix Mac clock for correct hourly")
     }
 
     @Test func comparesWithTheMiddleOfTheRoundTrip() throws {
@@ -187,7 +187,7 @@ struct ClockDriftTests {
         _ = try await client.health()
         let drift = try #require(observer.latest)
         #expect(drift.offset == -12 * 60 - 5 && drift.measuredAt == local.addingTimeInterval(10))
-        #expect(drift.warning == "PC clock is off by 12 min - Fix PC clock for correct hourly")
+        #expect(drift.warning == "Mac clock is off by 12 min - Fix Mac clock for correct hourly")
     }
 
     @Test func theClientCanCheckOnDemand() async throws {

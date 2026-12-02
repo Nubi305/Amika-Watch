@@ -69,7 +69,7 @@ struct DesignShowcase: View {
                 }
 
                 AmikaSectionHeader(title: "States")
-                Banner(.error, title: "Bridge offline", message: "Check the PC is on. Last digest 1h ago.",
+                Banner(.error, title: "Bridge offline", message: "Check the Mac is on. Last digest 1h ago.",
                        actionTitle: "Retry") { pressed += 1 }
                 Banner(.info, title: "Watch not connected")
                 SkeletonRow()

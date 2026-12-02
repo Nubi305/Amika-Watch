@@ -126,7 +126,7 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
     }
 
     @Test func theDigestErrorOffersReconnectNotOnlyRetry() {
-        let down = DigestProblem.problems(error: "Bridge offline - Check PC is on", disconnected: [])
+        let down = DigestProblem.problems(error: "Bridge offline - Check Mac is on", disconnected: [])
         #expect(down.map(\.fix) == [.retry] && down[0].buttonTitle == "Retry" && !down[0].isWarning)
         let expired = DigestProblem.problems(error: nil, disconnected: [.gmail])
         #expect(expired.map(\.title) == ["Gmail disconnected - Reconnect"])
@@ -139,7 +139,7 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
     @Test func settingsShowsEachAccountsEmailAndWhatCanBeDone() throws {
         let rows = MailAccountRow.rows(try sources("connected", "not_connected"))
         #expect(rows[0] == MailAccountRow(source: .gmail, detail: "Connected - me@example.com", canDisconnect: true, needsReconnect: false))
-        #expect(rows[1].detail == "Not connected - run python -m bridge.connect outlook on the PC" && !rows[1].canDisconnect)
+        #expect(rows[1].detail == "Not connected - run python -m bridge.connect outlook on the Mac" && !rows[1].canDisconnect)
         let expired = MailAccountRow.rows(try sources("disconnected", "throttled"))
         #expect(expired[0].needsReconnect && expired[0].canDisconnect && expired[0].detail == "Gmail disconnected - Reconnect")
         #expect(expired[1].detail == "Outlook busy - retrying")
@@ -213,7 +213,7 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
                              bridge: bridge, mail: mail,
                              watch: WatchLink(supported: true, activated: true, paired: true, appInstalled: true, reachable: false),
                              healthContextOn: true, lastError: lastError, lastErrorAt: lastError == nil ? nil : t0.addingTimeInterval(-180),
-                             lastDigestAt: "2026-12-01T15:00:00-05:00", clockWarning: "PC clock is off by 12 min - Fix PC clock for correct hourly",
+                             lastDigestAt: "2026-12-01T15:00:00-05:00", clockWarning: "Mac clock is off by 12 min - Fix Mac clock for correct hourly",
                              liteNow: false)
     }
 
@@ -240,15 +240,15 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
 
     @Test func rowsCoverWhatTheSpecAsksOfDebug() throws {
         let bridge = try JSONDecoder().decode(DebugInfo.self, from: try fixture("debug.json"))
-        let rows = DebugReport.rows(snapshot(bridge: bridge, lastError: "Bridge offline - Check PC is on"), now: t0)
+        let rows = DebugReport.rows(snapshot(bridge: bridge, lastError: "Bridge offline - Check Mac is on"), now: t0)
         let titles = rows.map(\.title)
         for wanted in ["iPhone and Watch app", "Watch link", "Bridge", "Bridge version", "OpenAmika", "Gmail", "Outlook",
-                       "Health Context", "Last digest", "Last error (iPhone)", "Last error (Bridge)", "PC clock"] {
+                       "Health Context", "Last digest", "Last error (iPhone)", "Last error (Bridge)", "Mac clock"] {
             #expect(titles.contains(wanted), "missing \(wanted)")
         }
         #expect(Set(titles).count == titles.count)  // titles are the rows' ids
         func value(_ title: String) -> String? { rows.first { $0.title == title }?.value }
-        #expect(value("Last error (iPhone)") == "Bridge offline - Check PC is on (3m ago)")
+        #expect(value("Last error (iPhone)") == "Bridge offline - Check Mac is on (3m ago)")
         #expect(value("Bridge version") == "0.1.0")
         #expect(value("OpenAmika") == "Mock Amika (Bridge test mode)")  // the Bridge's own word wins over the last /health
         #expect(value("Health Context") == "On, last sent 0 s ago")
@@ -261,7 +261,7 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
     }
 
     @Test func theBugReportCarriesNoAddressAndSaysWhatItLeavesOut() {
-        let text = DebugReport.text(snapshot(bridge: nil, lastError: "Bridge offline - Check PC is on"), now: t0)
+        let text = DebugReport.text(snapshot(bridge: nil, lastError: "Bridge offline - Check Mac is on"), now: t0)
         #expect(text.hasPrefix("Amika Watch bug report\n"))
         #expect(text.contains("No messages, photos, audio, health values, keys or addresses"))
         #expect(text.contains("Gmail: Connected\n"))
@@ -275,7 +275,7 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
         trouble.record(.unreachable("x"), now: t0)
         trouble.record(.unreachable("x"), now: t0)
         #expect(trouble.movedPrompt(saved: saved) == nil)
-        #expect(trouble.hints.contains { $0.hasPrefix("PC asleep?") })
+        #expect(trouble.hints.contains { $0.hasPrefix("Mac asleep?") })
         trouble.record(.unreachable("x"), now: t0)
         #expect(trouble.movedPrompt(saved: saved) == "Bridge moved? Re-scan")
         trouble.record(.unauthorized, now: t0)  // it answered: not a move
@@ -291,7 +291,7 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
         #expect(FeedbackForm.request(said: "  \n", shouldSay: "x") == nil)
         let request = FeedbackForm.request(said: " " + String(repeating: "a", count: 2_500), shouldSay: " better ", sessionId: "s")
         #expect(request?.said.count == 2_000 && request?.shouldSay == "better" && request?.sessionId == "s")
-        #expect(FeedbackForm.failure(.unreachable("x")) == "Not sent - Bridge offline - Check PC is on")
+        #expect(FeedbackForm.failure(.unreachable("x")) == "Not sent - Bridge offline - Check Mac is on")
     }
 
     @Test func exportIsOfferedOnlyWhenTheBridgeSaysItHasIt() throws {
@@ -444,7 +444,7 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
         let export = try await client.exportData(now: t0)
         #expect(export.contentType == "application/json" && export.filename.hasSuffix(".json") && !export.data.isEmpty)
         #expect(ClockDrift.warning(serverTime: try await client.health().serverTime, now: t0)
-            == "PC clock is off by 12 min - Fix PC clock for correct hourly")
+            == "Mac clock is off by 12 min - Fix Mac clock for correct hourly")
     }
 }
 
@@ -492,5 +492,29 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
         #expect(MutedSenders.unmuteTitle("sam@example.com") == "Unmute sam@example.com")
         #expect(MutedSenders.unmuted("sam@example.com", response: DigestActionResponse(success: true)) == "Unmuted sam@example.com")
         #expect(MutedSenders.unmuted("sam@example.com", response: DigestActionResponse(success: false, error: "bad")) == "Not unmuted: bad")
+    }
+}
+
+@Suite struct ReplySuggestionTests {
+    private func item(known: Bool = true, urgency: Urgency = .needsReply, suggestion: String? = "On it.") -> DigestItem {
+        DigestItem(id: "g1", senderName: "Sam", senderEmail: "sam@example.com", subject: "Hi", snippet: "text", urgency: urgency,
+                   urgencyReason: "", suggestedReply: suggestion, receivedAt: "2026-12-02T10:00:00Z", source: .gmail, senderKnown: known)
+    }
+
+    @Test func aKnownSenderGetsTheChip() {
+        #expect(ReplySuggestion.shown(for: item()) == "On it.")
+    }
+
+    @Test func aStrangerNeverGetsOneEvenIfTheItemCarriesIt() {
+        #expect(ReplySuggestion.shown(for: item(known: false)) == nil)
+    }
+
+    @Test func aSuspiciousMessageNeverGetsOne() {
+        #expect(ReplySuggestion.shown(for: item(urgency: .suspicious)) == nil)
+    }
+
+    @Test func noneOrBlankShowsNoChip() {
+        #expect(ReplySuggestion.shown(for: item(suggestion: nil)) == nil)
+        #expect(ReplySuggestion.shown(for: item(suggestion: "  ")) == nil)
     }
 }

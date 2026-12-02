@@ -14,10 +14,10 @@ docs/briefs/phone-wiring.md). Rules and every text live in `AmikaCore/Sources/Am
 | Talk on the iPhone | Amika tab | `PhoneTalk` |
 | Digest: Reconnect or Retry banner, source filter, paperclip and invite badges, "N more - Open Gmail to see all", 50 items kept 7 days | Digest tab | `DigestProblem`, `DigestSourceFilter`, `MailLinks`, `DigestCache` |
 | Thread: Mark Done, Snooze 1h, Mute Sender (thread screen and long-press); a failed reply keeps its draft and offers Retry | Digest > a thread | `ThreadAction`, `ReplyOutcome` |
-| Reconnect: the PC step (`python -m bridge.connect gmail`), Check Again | sheet | `MailReconnect` |
+| Reconnect: the Mac step (`python -m bridge.connect gmail`), Check Again | sheet | `MailReconnect` |
 | Accounts: each account's address and state, Disconnect | Settings > Message sources > Accounts | `MailAccountRow`, `MailDisconnect` |
 | Quiet Hours start and end | Settings > Hourly > Quiet Hours times | `ClockTime`, `QuietHours.note` |
-| PC clock warning, hints after a failed test, "Bridge moved? Re-scan", OpenAmika down in the spec's words | Settings > Bridge | `ConnectionTrouble`, `OpenAmikaStatus` |
+| Mac clock warning, hints after a failed test, "Bridge moved? Re-scan", OpenAmika down in the spec's words | Settings > Bridge | `ConnectionTrouble`, `OpenAmikaStatus` |
 | Debug info, Report Bug (copy, share) | Settings > Debug > Debug Info | `DebugSnapshot`, `DebugReport` |
 | Send Feedback; Export My Data only when the Bridge offers it | Settings > Debug > Feedback & My Data | `FeedbackForm`, `ExportData` |
 | Camera permission row with Open Settings; Desk Mode placeholder; log capped at 50 entries, 7 days | Camera tab | `CameraPermission`, `DeskMode`, `CameraLog` |
@@ -41,7 +41,7 @@ docs/briefs/phone-wiring.md). Rules and every text live in `AmikaCore/Sources/Am
    iPhone's Always Listening holds the microphone. Rejected: hold to talk.
 4. **Desk Mode is a labelled line, not a disabled switch.** A switch that does nothing misleads (the reason D-45
    hid the iMessage switch). Whether a greyed switch would also fail the contrast audit was not tried.
-5. **Mail sign-in stays on the PC (D-42).** Reconnect shows the command to run there and then checks again; the
+5. **Mail sign-in stays on the Mac (D-42).** Reconnect shows the command to run there and then checks again; the
    iPhone never opens a sign-in page.
 6. **The UI tests use a Bridge inside the app** (`-AmikaUITestBridge`, AmikaCore `UITestBridge`, an
    `HTTPTransport`), so the real client code decodes every answer. Nothing a UI test shows is saved, except in the
@@ -52,8 +52,13 @@ docs/briefs/phone-wiring.md). Rules and every text live in `AmikaCore/Sources/Am
 8. **A muted sender can be unmuted** in Settings > Message sources > Accounts > Muted senders. Mute Sender itself
    stays one tap (its result line says where to undo it). Rejected: a confirmation on every mute.
 9. **Chat history and the iPhone's lines are matched one to one, within an hour.** The two times come from two
-   clocks, so a 5-minute window doubled every turn when the PC clock was off. A matched line keeps its Lite label
+   clocks, so a 5-minute window doubled every turn when the Mac clock was off. A matched line keeps its Lite label
    (the Bridge's history carries no mode).
+
+10. **No suggested-reply chip for a sender never written to, or for a suspicious message** (D-53, D-59), even when
+    an item carries one (`ReplySuggestion`). The thread screen shows the warning line (`DigestWarningText.note`).
+    The source filter applies to the suspicious section too; the "N more" row and the problem banners are not
+    shown for the Demo digest.
 
 ## Not measured
 

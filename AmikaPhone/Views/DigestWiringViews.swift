@@ -101,10 +101,13 @@ struct ThreadScreen: View {
             } header: {
                 Text("\(item.senderName) - \(item.subject)")
             }
+            if let note = DigestWarningText.note(for: item) {  // D-53 suspicious / D-59 a sender never written to
+                Section { Label(note, systemImage: "exclamationmark.shield.fill").accessibilityIdentifier("threadWarning") }
+            }
             Section {
                 TextField("Reply", text: $draft, axis: .vertical)
                     .accessibilityIdentifier("replyField")
-                if let suggestion = item.suggestedReply {
+                if let suggestion = ReplySuggestion.shown(for: item) {  // none for a stranger or a suspicious message (D-59)
                     Button(suggestion, systemImage: AmikaSymbol.amika) { draft = suggestion }  // a chip, never auto-sent (spec 19.3)
                         .buttonStyle(.glass)
                         .accessibilityIdentifier("suggestedReplyChip")

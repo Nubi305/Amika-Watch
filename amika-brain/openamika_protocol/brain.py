@@ -3,9 +3,18 @@
 - `message` {text, turn_id, context, channel, voice}: a new message drops every turn not yet protected (and stops its
   generation, with no `end`), then `begin` {turn_id, proactive: false}, `surface_done` {turn_id, mode: "say", reply,
   tone, raw}, `end` {turn_id}. An empty text is an `error` ("text 必填"). A model failure: `error`, then `end`.
+- `inject` {text, turn_id?, context?} (webui.py ws_inject; the Bridge's scheduled tasks and daily summary): a note
+  that makes her speak first. Acks {ok: true, turn_id} ({ok: false} for an empty note), then `begin` {turn_id,
+  proactive: true}, `deep_done` {turn_id, speech, segments: [{text, tone}]}, `end`. The note is not a user message:
+  it drops no turn. Protected like any other turn, it joins her history.
 - `protect`: keeps the latest turn in her history; acks {ok: true}, or {ok: false} and an `error` when there is none.
 - `speech_done` {turn_id}: the reply was handed out; with protect and a complete reply the turn is archived.
 - `standin_reset` (stand-in only, for the evals): forget every turn; acks {ok: true}.
+- `POST /api/build_f/wipe` (OpenAmika's memory wipe, as the Bridge's Delete All calls it: header
+  `X-Build-F-Action: wipe-memory`, body {confirmation: "WIPE"}): forgets every turn -> {ok, backup_id}; 403 without
+  the header, 400 without the word. The gateway has the same route (gateway.py).
+- `GET /standin/seen` (stand-in only, for the day-in-life run): {turns: how many she remembers, messages: [{text,
+  context}] every message that reached her since the last wipe}.
 
 History is one conversation (OpenAmika has one companion, and the Bridge's link carries no session id): the protected,
 complete turns, the last `max_turns` of them, go to the model with each new message.
@@ -47,6 +56,11 @@ class Brain:
         self.app = web.Application()
         self.sio.attach(self.app)
         self.app.router.add_get("/api/evo/health", self._health)
+        self.app.router.add_post("/api/build_f/wipe", self.wipe)
+        self.app.router.add_get("/standin/seen", self._seen)
+        self.seen: list[dict[str, str]] = []
+        self.wipes = 0
+        self.injects = 0
         sio = self.sio
 
         @sio.on("message")
@@ -57,10 +71,26 @@ class Brain:
             if not text:
                 await sio.emit("error", {"message": "text 必填", "turn_id": turn_id}, to=sid)
                 return
+            self.seen.append({"text": text, "context": str(data.get("context") or "")})
             self._drop_unprotected()
             turn = Turn(turn_id, text)
             self.history.append(turn)
             self.tasks[turn_id] = asyncio.get_running_loop().create_task(self._run(sid, turn, str(data.get("context") or "")))
+
+        @sio.on("inject")
+        async def inject(sid, data=None):
+            data = data if isinstance(data, dict) else {}
+            self.events.append("inject")
+            note = str(data.get("text") or "").strip()
+            if not note:
+                return {"ok": False}
+            self.injects += 1
+            turn = Turn(str(data.get("turn_id") or f"inject-{self.injects}"), note)
+            context = str(data.get("context") or "")
+            self.seen.append({"text": note, "context": context})
+            self.history.append(turn)
+            self.tasks[turn.turn_id] = asyncio.get_running_loop().create_task(self._run(sid, turn, context, proactive=True))
+            return {"ok": True, "turn_id": turn.turn_id}
 
         @sio.on("protect")
         async def protect(sid, _data=None):
@@ -97,6 +127,23 @@ class Brain:
         self.history.clear()
         self.tasks.clear()
 
+    async def wipe(self, request: web.Request) -> web.Response:
+        if request.headers.get("X-Build-F-Action") != "wipe-memory":
+            return web.json_response({"ok": False, "error": "forbidden"}, status=403)
+        try:
+            body = await request.json()
+        except ValueError:
+            body = None
+        if not isinstance(body, dict) or body.get("confirmation") != "WIPE":
+            return web.json_response({"ok": False, "error": "confirmation required"}, status=400)
+        self.reset()
+        self.seen.clear()
+        self.wipes += 1
+        return web.json_response({"ok": True, "backup_id": f"standin-backup-{self.wipes}", "memory": {"turns": 0}, "usage": {}})
+
+    async def _seen(self, _request: web.Request) -> web.Response:
+        return web.json_response({"turns": len(self.kept()), "messages": self.seen})
+
     async def _health(self, _request: web.Request) -> web.Response:
         return web.json_response({"app": "openamika-standin", "component": "brain", "status": "ok"})
 
@@ -117,18 +164,21 @@ class Brain:
         if turn.protected and turn.complete and turn.speech_done:
             turn.archived = True
 
-    async def _run(self, sid: str, turn: Turn, context: str) -> None:
+    async def _run(self, sid: str, turn: Turn, context: str, proactive: bool = False) -> None:
         async def emit(event: str, payload: Optional[dict] = None) -> None:
             await self.sio.emit(event, {**(payload or {}), "turn_id": turn.turn_id}, to=sid)
 
         try:
-            await emit("begin", {"proactive": False})
+            await emit("begin", {"proactive": proactive})
             history = [(t.text, t.reply) for t in self.history if t is not turn and t.protected and t.complete and t.reply]
             reply = await asyncio.to_thread(self.mind.reply, history[-self.max_turns:], turn.text, context, turn.stop)
             if turn.stop.is_set():
                 return  # dropped by a newer message: no `end` (PROTOCOL 1.3)
             turn.reply = reply
-            await emit("surface_done", {"mode": "say", "reply": reply, "tone": tone_of(reply), "raw": f"mode: say\nreply: {reply}"})
+            if proactive:
+                await emit("deep_done", {"speech": reply, "segments": [{"text": reply, "tone": tone_of(reply)}]})
+            else:
+                await emit("surface_done", {"mode": "say", "reply": reply, "tone": tone_of(reply), "raw": f"mode: say\nreply: {reply}"})
             turn.complete = True
             self._archive(turn)
             await emit("end")

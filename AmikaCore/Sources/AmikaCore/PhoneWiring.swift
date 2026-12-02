@@ -212,8 +212,8 @@ public enum MailReconnect {
 
     public static func steps(_ source: MessageSource) -> [String] {
         [
-            "Sign-in happens on your PC, so your \(source.displayName) password and token never touch this iPhone.",
-            "On the PC, open a terminal in the amika-watch-bridge folder.",
+            "Sign-in happens on your Mac, so your \(source.displayName) password and token never touch this iPhone.",
+            "On the Mac, open a terminal in the amika-watch-bridge folder.",
             "Run: \(command(source))",
             "Sign in to \(source.displayName) in the browser window that opens.",
             "Back here, tap Check Again.",
@@ -256,7 +256,7 @@ public struct DigestProblem: Sendable, Equatable {
         let failed = error.map { !$0.isEmpty } ?? false
         var all = disconnected.map { source in
             DigestProblem(title: failed ? "Couldn't load messages - \(source.displayName) disconnected" : MailReconnect.badge(source),
-                          message: failed ? error : "Its messages are missing until you sign in again on the PC.",
+                          message: failed ? error : "Its messages are missing until you sign in again on the Mac.",
                           fix: .reconnect(source), isWarning: !failed)
         }
         if all.isEmpty, failed {
@@ -292,7 +292,7 @@ public struct MailAccountRow: Sendable, Equatable, Identifiable {
             return MailAccountRow(source: source, detail: MailReconnect.badge(source), canDisconnect: true, needsReconnect: true)
         case "not_connected":
             let detail = mode == "mock" ? "Sample messages (the Bridge is in mock mode)"
-                : "Not connected - run \(MailReconnect.command(source)) on the PC"
+                : "Not connected - run \(MailReconnect.command(source)) on the Mac"
             return MailAccountRow(source: source, detail: detail, canDisconnect: false, needsReconnect: false)
         default:
             let state = status.badge ?? "Connected"
@@ -304,7 +304,7 @@ public struct MailAccountRow: Sendable, Equatable, Identifiable {
 
 public enum MailDisconnect {
     public static func confirmation(_ source: MessageSource) -> String {
-        "The Bridge deletes its \(source.displayName) sign-in. Amika stops reading and sending \(source.displayName) mail until you connect it again on the PC."
+        "The Bridge deletes its \(source.displayName) sign-in. Amika stops reading and sending \(source.displayName) mail until you connect it again on the Mac."
     }
 
     /// Google access is revoked by the Bridge. Microsoft's sign-in service offers no revoke for one app's token
@@ -374,7 +374,7 @@ public struct ReplyOutcome: Sendable, Equatable {
         case "source_disconnected":
             return failed("Not sent - \(MailReconnect.badge(source))", retry: true, reconnect: source)
         case "source_not_connected":
-            return failed("Not sent - \(source.displayName) is not connected on the PC", retry: false)
+            return failed("Not sent - \(source.displayName) is not connected on the Mac", retry: false)
         case "source_throttled":
             return failed("Not sent - \(source.displayName) is busy. Try again in a minute", retry: true)
         case "unknown_thread":
@@ -554,7 +554,7 @@ public enum DebugReport {
             rows.append(DebugRow(title: "Bridge up for", value: uptime(bridge.uptimeS)))
             if let backup = bridge.backupWarning { rows.append(DebugRow(title: "Backup", value: backup)) }
         }
-        if let clock = s.clockWarning { rows.append(DebugRow(title: "PC clock", value: clock)) }
+        if let clock = s.clockWarning { rows.append(DebugRow(title: "Mac clock", value: clock)) }
         if s.liteNow { rows.append(DebugRow(title: "Lite Amika", value: "Answering on this iPhone now")) }
         return rows
     }
@@ -595,8 +595,8 @@ public enum DebugReport {
 public enum FeedbackForm {
     /// The Bridge's MAX_TEXT (bridge/schemas.py).
     public static let maxLength = 2_000
-    public static let intro = "Tell Amika's keeper what she got wrong. It is saved on your PC only, for review."
-    public static let sent = "Thanks - saved on your PC"
+    public static let intro = "Tell Amika's keeper what she got wrong. It is saved on your Mac only, for review."
+    public static let sent = "Thanks - saved on your Mac"
 
     /// nil until there is something to send. Text is trimmed and cut to what the Bridge accepts.
     public static func request(said: String, shouldSay: String, sessionId: String? = nil) -> FeedbackRequest? {
@@ -619,7 +619,7 @@ public struct ExportedData: Sendable, Equatable {
 public enum ExportData {
     public static let capability = "export"
     public static let title = "Export My Data"
-    public static let note = "Chat history, digest history and settings from your PC. No photos or audio: none are kept."
+    public static let note = "Chat history, digest history and settings from your Mac. No photos or audio: none are kept."
 
     /// The button exists only when the Bridge says it has GET /export (GET /debug `capabilities`): never a dead button.
     public static func isAvailable(_ debug: DebugInfo?) -> Bool { debug?.capabilities?.contains(capability) == true }
@@ -827,7 +827,7 @@ extension HomeText {
 extension MailReconnect {
     /// After "Check Again" on the Reconnect sheet.
     public static func checked(_ source: MessageSource, connected: Bool) -> String {
-        connected ? "\(source.displayName) is connected again" : "\(source.displayName) is still disconnected - finish the sign-in on the PC, then check again"
+        connected ? "\(source.displayName) is connected again" : "\(source.displayName) is still disconnected - finish the sign-in on the Mac, then check again"
     }
 }
 
@@ -842,5 +842,15 @@ public enum MutedSenders {
     public static func unmuted(_ sender: String, response: DigestActionResponse) -> String {
         guard response.success else { return "Not unmuted: \(response.error.isEmpty ? "the Bridge refused" : response.error)" }
         return response.applied ? "Unmuted \(sender)" : "A newer change from another device was kept"
+    }
+}
+
+/// D-53 / D-59: the suggested-reply chip on a thread. The Bridge drafts none for a sender never written to or for a
+/// suspicious message; the screens hold to that even if an item carries one (an older Bridge, a cached digest).
+public enum ReplySuggestion {
+    public static func shown(for item: DigestItem) -> String? {
+        guard item.senderKnown, item.urgency != .suspicious else { return nil }
+        guard let text = item.suggestedReply, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return text
     }
 }

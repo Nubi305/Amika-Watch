@@ -436,7 +436,7 @@ final class CompanionMode: NSObject {
         let decision = route(for: hour)
         if decision.route == .silent {
             HourVoice.shared.playHapticsOnly(hour: hour, settings: settings, mute: muteProvider?(), conditions: DeviceState.conditions(),
-                                             needsReply: HourlyScheduler.shared.inputs?().digest?.needsReplyCount ?? 0)
+                                             needsReply: HourlyScheduler.shared.inputs?().digest?.alertingCount ?? 0)  // D-59
             return
         }
         guard decision.route == .companion else { return }

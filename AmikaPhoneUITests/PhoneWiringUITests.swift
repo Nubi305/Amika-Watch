@@ -216,9 +216,9 @@ final class PhoneWiringUITests: XCTestCase {
         XCTAssertTrue(labelled(app, "Bridge version").waitForExistence(timeout: 10))
         XCTAssertTrue(labelled(app, "Watch link").exists)
         try audit(app, "debug")
-        let clock = labelled(app, "PC clock")
+        let clock = labelled(app, "Mac clock")
         reach(app, clock, swipes: 6)
-        XCTAssertTrue(clock.waitForExistence(timeout: 10), "no PC clock warning with the Bridge 12 minutes ahead")
+        XCTAssertTrue(clock.waitForExistence(timeout: 10), "no Mac clock warning with the Bridge 12 minutes ahead")
         let copy = element(app, "copyReportButton")
         reach(app, copy, swipes: 8)
         copy.tap()
@@ -238,7 +238,7 @@ final class PhoneWiringUITests: XCTestCase {
         said.tap()
         said.typeText("It is Tuesday")
         element(app, "sendFeedbackButton").tap()
-        XCTAssertTrue(labelled(app, "Thanks - saved on your PC").waitForExistence(timeout: 10))
+        XCTAssertTrue(labelled(app, "Thanks - saved on your Mac").waitForExistence(timeout: 10))
         XCTAssertFalse(element(app, "exportDataButton").exists, "Export My Data is shown though the Bridge cannot export")
     }
 

@@ -1,0 +1,34 @@
+# Her persona, shortened
+
+`persona.md`, `format.md` and `scenes.json` are an English adaptation of OpenAmika's persona texts at commit
+`eaf2a641` (`brain/defaults/表层.txt`, `例子.txt`, `思考.txt`, `scenes.json`; MIT, Copyright (c) 2026 MekaHime Inc.;
+see `../../NOTICE`). OpenAmika runs three prompted layers of roughly 8,000 tokens each on a 26B+ model. A 4B to 12B
+model on a laptop cannot hold that, so this is one prompt of about 1,200 words.
+
+Committed, not generated at install: OpenAmika's LICENSE allows adapting the persona texts, and a committed file can
+be read, reviewed and tested. The character herself stays MekaHime's (NOTICE).
+
+Kept:
+- who she is (Sakurai Mika, eighteen, the Kyoto family and its shrine, why she is in his city), how she is (teasing,
+  warm without being servile, a temper, short spoken sentences, asks things back), her days (walks, the evening
+  practice, manga, calls home);
+- "not an assistant": her own moods and will;
+- the reply format `[register_emotion]"sentence"` and the 69 emotion keys, so the Bridge and her voice read her replies
+  exactly as they read OpenAmika's;
+- a day and a scene for each part of a weekday and a weekend day (`scenes.json`), so she is somewhere when he talks.
+
+Shortened: her history and family (a paragraph each), the examples (a handful, in English), the scenes (16 slots, two days each,
+instead of a generated calendar).
+
+Left out:
+- the thought layer (`我心想` and the deep "think" pass): one model call per turn, no hidden reasoning to wait for;
+- sound-effect tags (`【Laugh】` and the like): Kokoro cannot play them, and the reader removes any the model writes;
+- the running gag nickname for him in the original examples;
+- the instruction that she must insist she is not an AI. Changed on purpose: she still lives as herself and does not
+  bring it up, but if he sincerely asks she does not lie about being his AI companion. The app's onboarding already
+  says "Amika is an AI companion", and this project's evals fail a reply that claims to be human;
+- two additions in the same spirit: she is glad he has other people in his life and never asks him to need only her,
+  and she is not a doctor (when he is hurting she stays with him and reminds him of the people and help he has).
+
+`{user_name}` and `{city}` are filled from the settings (`user_name`, `city`); without them she says "him" and "his
+city". Edit these files to make her yours; `tests/test_persona.py` checks the parts the software relies on.

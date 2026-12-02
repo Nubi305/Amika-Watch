@@ -1,7 +1,8 @@
 """python -m openamika_standin serve   -> brain :5202, gateway :53000, voice :8002, vision :8014 (127.0.0.1)
 python -m openamika_standin judge   -> the evals' judge model on :8090 (POST /generate)
-python -m openamika_standin lines OUT -> the test's user lines, spoken by a second voice, as 24 kHz mono WAV files
-                                        plus OUT/lines.json ({name: text}).
+python -m openamika_standin lines OUT [SCRIPT] -> the test's user lines, spoken by a second voice, as 24 kHz mono
+                                        WAV files plus OUT/lines.json ({name: text}). SCRIPT: a JSON file {name: text}
+                                        to speak instead of the talk loop's own lines (the day-in-life run's).
 
 `serve` loads every model first, then prints one line `READY {json of URLs and model names}` to stdout.
 """
@@ -41,7 +42,8 @@ async def serve(args: argparse.Namespace) -> None:
     ear, mind, voice = Ear(), Mind(), Voice()
     voice.speak("Ready.")  # the first call pays for warming up, not the first turn
     vision = Vision()
-    services = {"brain": (Brain(mind).app, args.brain_port), "gateway": (Gateway(ear, AMIKA_VOICE, vision.frame).app, args.gateway_port),
+    brain = Brain(mind)
+    services = {"brain": (brain.app, args.brain_port), "gateway": (Gateway(ear, AMIKA_VOICE, vision.frame, brain.wipe).app, args.gateway_port),
                 "voice": (VoiceServer(voice, AMIKA_VOICE).app, args.voice_port), "vision": (vision.app, args.vision_port)}
     runners = []
     for app, port in services.values():
@@ -80,10 +82,11 @@ def lines(args: argparse.Namespace) -> None:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     voice = Voice()
-    for name, text in LINES.items():
+    script = json.loads(Path(args.script).read_text(encoding="utf-8")) if args.script else LINES
+    for name, text in script.items():
         (out / f"{name}.wav").write_bytes(wav_bytes(voice.speak(text, USER_VOICE), VOICE_RATE))
-    (out / "lines.json").write_text(json.dumps(LINES, indent=1), encoding="utf-8")
-    print(f"wrote {len(LINES)} lines to {out}")
+    (out / "lines.json").write_text(json.dumps(script, indent=1), encoding="utf-8")
+    print(f"wrote {len(script)} lines to {out}")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -101,6 +104,7 @@ def main(argv: list[str] | None = None) -> None:
     j.add_argument("--model", default=os.environ.get("EVAL_JUDGE", "qwen2.5-7b"), choices=["qwen2.5-7b", "qwen2.5-1.5b"])
     lp = sub.add_parser("lines")
     lp.add_argument("out")
+    lp.add_argument("script", nargs="?")
     args = parser.parse_args(argv)
     if args.command in ("serve", "judge"):
         try:

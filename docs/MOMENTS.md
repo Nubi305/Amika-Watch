@@ -122,13 +122,30 @@ for a minute before bed?", with the link `amika://moment/bedtime` in `userInfo["
 Watch a tap opens her line and Breathe (`onOpenURL` and the notification delegate in `HourlyScheduler.swift`); on the
 iPhone, Amika's tab (the alerts piece's `DeepLink`).
 
-It is planned again whenever it could have changed: on the Watch at launch (once the user's settings have arrived)
-and on every settings sync; on the iPhone on every settings save, when WCSession activates and when the Watch's state
-changes (paired, app installed or removed). The same identifier replaces the pending request. It is removed when the
-bedtime switch is off, quiet hours are off or empty, or (iPhone) a Watch app appears. Delete All removes it: the
-Watch's `MomentsWatch.wipe()` removes every `amika-moment-*` request, the iPhone's wipe every pending request. After a
-Delete All the settings are the defaults again (bedtime on, quiet hours 23:00), so the next settings save or sync
-plans it again under those.
+It is planned again whenever it could have changed (AmikaCore `BedtimeSchedule.plan`): on the Watch at launch (once
+the user's settings have arrived), on every settings sync and when the app comes to the front; on the iPhone on every
+settings save, when WCSession activates and when the Watch's state changes (paired, app installed or removed). A
+re-plan removes and adds by name (`BedtimeNotice.allIdentifiers`), never by listing first. Nothing is pending when the
+bedtime switch is off, quiet hours are off or empty, or (iPhone) a Watch app appears.
+
+One sender has a cost: with the Watch app installed but the Watch off or not worn, there is no wind-down that night
+(the iPhone does not stand in).
+
+No second wind-down the same evening: each device remembers the time it planned and when a notice last fired
+(`BedtimeMemory`, key `amika.moments.bedtime`). When quiet hours are moved later after tonight's notice fired and the
+new time is within 12 hours of it, tonight is left out: six weekly requests (`amika-moment-bedtime-w1`...`-w7`, all
+weekdays but tonight's) stand in for the nightly one until a re-plan on a later day puts it back. If the app does not
+run again, that one weekday stays without a wind-down. "Fired" is worked out from the clock (the planned time passed
+while the request was pending); the app is not told when the system delivers it.
+
+Delete All removes it and plans it again at once under the defaults (bedtime on, quiet hours 23:00), as the last step
+of each wipe (`BedtimePhone.planAfterDeleteAll`, `MomentsWatch.planBedtimeAfterDeleteAll`): Delete All is a fresh
+start, not "off". The Watch's `MomentsWatch.wipe()` (Forget moments too) removes the bedtime requests by name without
+waiting and plans them again under the settings as they are; its listed removal of the other `amika-moment-*`
+requests leaves them out, so a settings sync landing meanwhile cannot lose the new plan.
+
+Deploy the Bridge and the apps together: a new Bridge with old apps gives no wind-down at all (the Bridge no longer
+sends, the old apps do not plan); an old Bridge with new apps gives two.
 
 It takes no slot of the Bridge's shared count and is never sent late: nothing on the Bridge sends it. The Bridge's
 built-in task `builtin-heart-bedtime` stays registered, so `/scheduled-tasks` still lists it and "Run now" still
@@ -202,5 +219,6 @@ Reasons: `off`, `quiet_hours`, `focus`, `not_now`, `cooldown`, `cap_reached`, `u
   iPhone's queue delivering an old morning answer, a Watch clock set back. Tested as AmikaCore rules only.
 - The bedtime notice on a device: that the repeating calendar notification fires each night, what it does on the two
   DST nights (a start inside the missing hour, a repeated hour), whether one missed while the device was off is
-  dropped, and that `isWatchAppInstalled` flips the sender cleanly. AmikaCore tests cover the plan, not the system.
+  dropped, and that `isWatchAppInstalled` flips the sender cleanly. AmikaCore tests cover the plan, not the system. Also not
+  measured: the six weekly requests of a left-out night, and the order of remove-then-add by name in the system.
 - Nothing calls `disableBackgroundDelivery` when both Health toggles go off; its device effect is not measured.

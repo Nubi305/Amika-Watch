@@ -177,6 +177,8 @@ Drafts of `README.md`, `PRIVACY.md`, `CHANGELOG.md` and `KNOWN_ISSUES.md` exist 
 
 ### 2.9 NEW piece `resilience`: make the apps notice network, WatchConnectivity and failure states
 
+_Built on `claude/v15-resilience` (docs/RESILIENCE.md): every row below has code; the rules are tested in AmikaCore, the app side by source scans and by UI tests that run only on the macOS CI; nothing measured on a device._
+
 | Imp | Spec | Gap | Evidence |
 |---|---|---|---|
 | M | 16.10-b, 16.3-d, 20.1 T7, 21.4 cellular | No `NWPathMonitor`. Nothing shows "No internet" or "Airplane Mode"; the cellular refresh cadence is never applied; the public Wi-Fi warning appears only when the URL is set | `ErrorMatrix.swift:88-90`; `DigestDiff.swift:67-91`; `BackgroundRefreshPlanner.swift:16-21` |

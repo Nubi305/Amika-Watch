@@ -63,6 +63,7 @@ struct HomeView: View {
                 } else {
                     ChatBubble(text: HomeText.chatEmpty, fromAmika: true)
                 }
+                LinkBanners()  // resilience: Airplane Mode, No internet, PC asleep, public Wi-Fi, storage, Low Power
                 if let error = model.digestError {
                     // Spec 19.4 Home error: what failed, Retry, and how old the last digest is.
                     Banner(.error, title: error,
@@ -70,8 +71,8 @@ struct HomeView: View {
                            actionTitle: "Retry") {
                         Task { await model.refreshDigest(force: true) }
                     }
-                } else {
-                    HomeWaiting(model: model)  // Home loading; after 10 s "Tap to retry" (spec 19.4)
+                } else if model.shownDigest == nil {
+                    HomeWaiting(model: model)  // Home loading; after 10 s "Tap to retry" (spec 19.4). Not in Demo Mode.
                 }
                 ViewThatFits {
                     HStack(spacing: AmikaSpacing.s) { homeChips }
@@ -98,7 +99,7 @@ struct HomeView: View {
     @ViewBuilder private var homeChips: some View {
         StatusChip(model.watchReachable ? "Watch connected" : "Watch not connected", symbol: AmikaSymbol.watch,
                    tone: model.watchReachable ? .success : .neutral)
-        if let digest = model.digest {
+        if let digest = model.shownDigest {  // in Demo Mode the mock digest (labelled on the Digest tab)
             StatusChip(digest.needsReplyCount == 0 ? "All caught up" : "\(digest.needsReplyCount) need you",
                        symbol: digest.needsReplyCount == 0 ? AmikaSymbol.done : AmikaSymbol.needsReply,
                        tone: digest.needsReplyCount == 0 ? .success : .danger)
@@ -119,6 +120,7 @@ struct ChatView: View {
                 LazyVStack(spacing: AmikaSpacing.s) {
                     if model.chat.isEmpty {
                         EmptyState(symbol: AmikaSymbol.chat, title: HomeText.chatEmpty, message: HomeText.chatEmptyMessage)
+                        if model.isDemoMode { DemoChatTry(model: model) }  // Demo Mode's mock reply (spec 16.2)
                     } else if lines.isEmpty {
                         EmptyState(symbol: "magnifyingglass", title: HomeText.noChatMatches)
                     }
@@ -172,14 +174,19 @@ struct PhoneDigestView: View {
                 }
                 .listRowBackground(Color(palette.surface))
                 DigestSourcePicker(wiring: model.wiring).listRowBackground(Color(palette.surface))
-                // Spec 19.4 Digest Error: Reconnect when a sign-in expired, else Retry (DigestWiringViews.swift).
-                DigestProblemBanners(model: model) { reconnecting = $0 }
+                if model.showsDemoDigest {
+                    DemoDigestHeader().listRowSeparator(.hidden).listRowBackground(Color.clear)  // spec 16.2: labelled Demo
+                } else {
+                    // Spec 19.4 Digest Error: Reconnect when a sign-in expired, else Retry (DigestWiringViews.swift).
+                    DigestProblemBanners(model: model) { reconnecting = $0 }
+                }
                 // Spec 19.4, decided in AmikaCore (ListScreenState, tested): an error is never an "All caught up".
-                switch ListScreenState.digest(hasDigest: model.digest != nil, error: model.digestError,
+                switch ListScreenState.digest(hasDigest: model.shownDigest != nil,
+                                              error: model.showsDemoDigest ? nil : model.digestError,
                                               visibleCount: visible.count, loadingTooLong: loadingTooLong) {
                 case .loading(let slow):
                     if slow {
-                        Banner(.warning, title: "Still waiting for the Bridge", message: "Check the PC is on.", actionTitle: "Retry") {
+                        Banner(.warning, title: "Still waiting for the Bridge", message: "Check the Mac is on.", actionTitle: "Retry") {
                             Task { await model.refreshDigest(force: true) }
                         }
                         .listRowSeparator(.hidden)
@@ -197,12 +204,26 @@ struct PhoneDigestView: View {
                 case .error, .items:
                     EmptyView()  // the error Banner is above; rows are below
                 }
-                ForEach(visible) { item in
+                ForEach(visible.suspiciousApart.regular) { item in
                     NavigationLink { ThreadScreen(model: model, item: item) } label: { PhoneDigestRow(item: item) }
                         .contextMenu { ThreadActionMenu(model: model, item: item) }
                         .listRowBackground(Color(palette.surface))
                 }
-                DigestMoreRow(digest: model.digest).listRowBackground(Color(palette.surface))
+                // The real mailbox's "N more" only: the Demo digest has no mailbox behind it.
+                DigestMoreRow(digest: model.showsDemoDigest ? nil : model.digest).listRowBackground(Color(palette.surface))
+                // D-53: messages that read like orders to an AI, apart and under a warning. Never counted or spoken.
+                if !visible.suspiciousApart.suspicious.isEmpty {
+                    Section {
+                        Banner(.warning, title: DigestWarningText.suspiciousTitle, message: DigestWarningText.suspiciousMessage)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                        ForEach(visible.suspiciousApart.suspicious) { item in
+                            NavigationLink { ThreadScreen(model: model, item: item) } label: { PhoneDigestRow(item: item) }
+                                .contextMenu { ThreadActionMenu(model: model, item: item) }
+                                .listRowBackground(Color(palette.surface))
+                        }
+                    }
+                }
             }
             .amikaScreenBackground()
             .sheet(item: $reconnecting) { source in ReconnectSheet(model: model, source: source) }
@@ -225,6 +246,8 @@ struct PhoneDigestView: View {
 struct PhoneDigestRow: View {
     let item: DigestItem
     @Environment(\.amikaPalette) var palette
+    /// At the accessibility text sizes the snippet is not cut to two lines (meant for the audit's "Text clipped" check; not yet run in CI).
+    @Environment(\.dynamicTypeSize) var typeSize
 
     var body: some View {
         let colors = palette.colors
@@ -235,7 +258,9 @@ struct PhoneDigestRow: View {
                 Text(item.source.rawValue.capitalized).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
             }
             Text(item.subject).amikaFont(AmikaType.phoneCallout).foregroundStyle(colors.text)
-            Text(item.snippet).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary).lineLimit(2)
+            Text(item.snippet).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                .fixedSize(horizontal: false, vertical: true)
             ViewThatFits {
                 HStack(spacing: AmikaSpacing.s) { StatusChip(item.urgency); ItemBadges(item: item) }
                 VStack(alignment: .leading, spacing: AmikaSpacing.xs) { StatusChip(item.urgency); ItemBadges(item: item) }
@@ -370,6 +395,7 @@ struct PhoneSettingsView: View {
                     if let warning = model.urlWarning {
                         Text(warning).font(.footnote).foregroundStyle(.primary)
                     }
+                    PublicWiFiNote()  // resilience: this Wi-Fi is not home (spec 20.1 threat 7)
                     NavigationLink { PairingView(model: model) } label: { Text("Pair Bridge").font(.body) }
                         .accessibilityIdentifier("pairBridgeButton")
                 }
@@ -386,7 +412,7 @@ struct PhoneSettingsView: View {
                 } header: {
                     Text("Amika")
                 } footer: {
-                    Text("Amika's art downloads from your PC through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.")
+                    Text("Amika's art downloads from your Mac through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.")
                 }
                 Section("Voice") {
                     Toggle("Amika voice", isOn: $model.settings.voice)
@@ -435,6 +461,7 @@ struct PhoneSettingsView: View {
                 }
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
+                    ShowSetupAgainRow()  // spec 16.2: first-run again (Onboarding/OnboardingViews.swift)
                     SideloadExpiryRow()
                 }
                 Section("Debug") {
@@ -444,6 +471,7 @@ struct PhoneSettingsView: View {
                         .accessibilityIdentifier("debugInfoLink")
                     NavigationLink("Feedback & My Data") { FeedbackScreen(model: model) }
                         .accessibilityIdentifier("feedbackLink")
+                    WatchLinkRows()  // resilience: activation, paired, Watch app installed (spec 17.6)
                 }
                 AlwaysListeningSettingsSection(model: model)
             }

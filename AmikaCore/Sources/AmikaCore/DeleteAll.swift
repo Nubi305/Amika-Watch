@@ -58,7 +58,7 @@ public enum DeleteAll {
 
     /// The Bridge did not answer (the PC is off): this iPhone and the Watch are wiped all the same.
     public static let bridgeUnreachable = Outcome(
-        line: "This iPhone and the Watch are wiped, but the Bridge could not be reached - delete again when the PC is on")
+        line: "This iPhone and the Watch are wiped, but the Bridge could not be reached - delete again when the Mac is on")
 
     /// Every key of the app's own UserDefaults domain (and of its App Group) except `keptKeys`: whatever key a future
     /// piece adds, it goes too, without being listed anywhere.
@@ -102,6 +102,8 @@ public enum DeleteAll {
         "AmikaWatch/Services/HourlyVoiceClips.swift FileManager.default.urls(for:": .watchClips,
         "AmikaWatch/Services/HourlyScheduler.swift center.add(": .notifications,
         "AmikaWatch/Services/MomentsWatch.swift .add(UNNotificationRequest": .notifications,
+        "AmikaWatch/ViewModels/WatchViewModel.swift .add(UNNotificationRequest": .notifications,
+        "AmikaPhone/Interaction/WatchThreadRelay.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Interaction/HeartRelay.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Interaction/HeartRelay.swift center.add(": .notifications,
         "AmikaWatch/Services/MomentsWatch.swift center.add(": .notifications,
