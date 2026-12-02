@@ -21,10 +21,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-installer-01 Bridge needs Python 3.12+, not 3.11 (finding, installer, 2026-12-02)
 - F-install-01 No-Mac install: AltStore/SideStore can't install Watch apps; CI-built app has no private art (finding, install, 2026-12-02)
 - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign (finding, hourly, 2026-12-02)
-- F-audio-01 D-47 upload rate travels in audio_format (finding, audio, 2026-12-02)
 - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps (finding, heart, 2026-12-02)
 - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801) (finding, crisis, 2026-12-02)
-- F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5 (finding, ci, 2026-12-02)
 
 ## Every entry
 
@@ -55,10 +53,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-019 Spec-audit decisions D-39..D-45: hourly clips, Lite prompt, talk timers, mail tokens on PC, no private APIs, naming, iMe
   - D-020 Tailscale via tailscale serve, not tailscale cert
   - D-022 ipa.yml runs only by hand and on main
-- `findings/ci.md`: 1 finding
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
 - `findings/audio.md`: 1 finding
   - F-audio-01 D-47 upload rate travels in audio_format
+- `findings/ci.md`: 1 finding
+  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
 - `findings/crisis.md`: 1 finding
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
 - `findings/heart.md`: 1 finding
