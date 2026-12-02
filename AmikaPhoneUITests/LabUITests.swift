@@ -55,10 +55,11 @@ final class PhoneLabUITests: XCTestCase {
 
     func testLabPassesTheAccessibilityAudit() throws {
         let app = openLab()
+        AuditRules.settle(app)
+        // Lab is pushed inside Settings, so the tab bar is still on screen (AuditRules.swift).
+        let tabBar = app.tabBars.firstMatch.frame
         try app.performAccessibilityAudit { issue in
-            let element = issue.element
-            print("AUDIT [Lab] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' type=\(element?.elementType.rawValue ?? 0) frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)")
-            return false
+            AuditRules.handle(issue, prefix: "AUDIT", screen: "Lab", tabBar: tabBar)
         }
     }
 }

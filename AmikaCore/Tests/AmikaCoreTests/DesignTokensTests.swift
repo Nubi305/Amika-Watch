@@ -16,6 +16,26 @@ struct DesignTokensTests {
         #expect(Contrast.passesAA(RGB("#949494"), on: RGB("#FFFFFF"), large: true))
     }
 
+    /// Review r2 B3: the iPhone Home rows CI's dark audit flagged ("Bridge offline - Check PC is on", "No digest yet",
+    /// "Nothing to approve", "No jobs running") draw palette colours on the opaque palette surface: Banner title =
+    /// text, Banner message = textSecondary (Shared/AmikaComponents.swift Banner), helpers buttons = text
+    /// (AmikaCardButtonStyle). Each passes 4.5:1 in every theme, dark included, with no system colour involved.
+    @Test func homeBannerAndHelperButtonsPassAAInEveryPhoneTheme() {
+        for theme in AmikaTheme.allCases {
+            for scheme in [Scheme.light, .dark] {
+                let p = AmikaPalette.phone(theme, scheme)
+                for (what, text) in [("Banner title / helper button", p.text), ("Banner message", p.textSecondary)] {
+                    let ratio = Contrast.ratio(text, p.surface)
+                    #expect(ratio >= 4.5, "\(theme) \(scheme) \(what): \(ratio)")
+                }
+            }
+        }
+        // The blush dark theme the audit ran in: white on #24141C and #AEAEB2 on #24141C.
+        let dark = AmikaPalette.phone(.pink, .dark)
+        #expect(Contrast.ratio(dark.text, dark.surface) > 15)
+        #expect(Contrast.ratio(dark.textSecondary, dark.surface) > 7)
+    }
+
     @Test func hexRoundTripsAndBlends() {
         #expect(RGB("#FF6FAE").hex == "#FF6FAE" && RGB("b3125a").hex == "#B3125A")
         #expect(RGB("#FFFFFF").over(RGB("#000000"), alpha: 0.5).hex == "#808080")
