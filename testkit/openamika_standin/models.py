@@ -20,8 +20,15 @@ import numpy as np
 EAR_REPO, EAR_REV = "Systran/faster-whisper-base.en", "3d3d5dee26484f91867d81cb899cfcf72b96be6c"
 MIND_REPO, MIND_REV = "Qwen/Qwen2.5-0.5B-Instruct", "7ae557604adf67be50417f59c2c2f167def9a775"
 VOICE_REPO, VOICE_REV = "hexgrad/Kokoro-82M", "f3ff3571791e39611d31c381e3a41a3af07b4987"
-JUDGE_REPO, JUDGE_REV = "Qwen/Qwen2.5-1.5B-Instruct-GGUF", "91cad51170dc346986eccefdc2dd33a9da36ead9"  # evals only
-JUDGE_FILE = "qwen2.5-1.5b-instruct-q4_k_m.gguf"
+# The evals' judges (4-bit GGUF through llama.cpp): {name: (repo, revision, first file to load)}. A split GGUF loads
+# from its first part; llama.cpp finds the others beside it.
+JUDGES = {
+    "qwen2.5-7b": ("Qwen/Qwen2.5-7B-Instruct-GGUF", "bb5d59e06d9551d752d08b292a50eb208b07ab1f",
+                   "qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf"),
+    "qwen2.5-1.5b": ("Qwen/Qwen2.5-1.5B-Instruct-GGUF", "91cad51170dc346986eccefdc2dd33a9da36ead9",
+                     "qwen2.5-1.5b-instruct-q4_k_m.gguf"),
+}
+DEFAULT_JUDGE = "qwen2.5-7b"
 
 # Every file each model loads, by SHA-256. Only these files are downloaded, and each is checked before it is
 # loaded (a changed file stops the stand-in). The weights' hashes match Hugging Face's own LFS records at these
@@ -43,8 +50,12 @@ PINS: dict[str, dict[str, str]] = {
         "tokenizer_config.json": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
         "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
     },
-    JUDGE_REPO: {
-        JUDGE_FILE: "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "Qwen/Qwen2.5-7B-Instruct-GGUF": {
+        "qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf": "dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db",
+        "qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf": "539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a",
+    },
+    "Qwen/Qwen2.5-1.5B-Instruct-GGUF": {
+        "qwen2.5-1.5b-instruct-q4_k_m.gguf": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
     },
     VOICE_REPO: {
         "config.json": "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f",
@@ -93,6 +104,12 @@ def snapshot(repo: str, revision: str) -> str:
     from huggingface_hub import snapshot_download
 
     pins = PINS[repo]
+    try:  # cached already: no call to Hugging Face at all (its API rate-limits shared CI runners)
+        folder = snapshot_download(repo, revision=revision, allow_patterns=list(pins), local_files_only=True)
+        verify(folder, pins)
+        return folder
+    except Exception:
+        pass
     folder = snapshot_download(repo, revision=revision, allow_patterns=list(pins))
     verify(folder, pins)
     return folder
@@ -158,18 +175,20 @@ class Mind:
 
 
 class Judge:
-    """The evals' judge (testkit/evals): Qwen2.5-1.5B-Instruct as a 4-bit GGUF through llama.cpp (a transformers
-    float32 judge was too slow on CPU: one small eval run took over 40 minutes). Sampled with a seed so several runs
-    can be averaged; with `schema` its answer is constrained to that JSON schema."""
+    """The evals' judge (testkit/evals): Qwen2.5-7B-Instruct by default (`qwen2.5-1.5b` could not tell a good reply
+    from a bad one in calibration), as a 4-bit GGUF through llama.cpp (a transformers float32 judge was too slow on
+    CPU: one small eval run took over 40 minutes). Sampled with a seed so several runs can be averaged; with `schema`
+    its answer is constrained to that JSON schema."""
 
-    def __init__(self) -> None:
+    def __init__(self, which: str = DEFAULT_JUDGE) -> None:
         from llama_cpp import Llama
 
-        path = snapshot(JUDGE_REPO, JUDGE_REV)
-        self.model = Llama(os.path.join(path, JUDGE_FILE), n_ctx=8192, n_threads=int(os.environ.get("STANDIN_THREADS", "0")) or None,
+        repo, revision, first = JUDGES[which]
+        path = snapshot(repo, revision)
+        self.model = Llama(os.path.join(path, first), n_ctx=8192, n_threads=int(os.environ.get("STANDIN_THREADS", "0")) or None,
                            verbose=False)
         self.lock = threading.Lock()
-        self.name = f"{JUDGE_REPO} ({JUDGE_FILE})"
+        self.name = f"{repo} ({first.split('-0000')[0]})"
 
     def generate(self, prompt: str, max_new_tokens: int = 512, temperature: float = 0.0, seed: int = 0,
                  schema: Optional[dict] = None) -> str:

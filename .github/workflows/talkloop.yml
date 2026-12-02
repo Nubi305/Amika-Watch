@@ -85,3 +85,55 @@ jobs:
           name: talk-loop-scorecard
           path: ${{ runner.temp }}/talkloop/
           if-no-files-found: ignore
+
+  # Conversation-quality evals (testkit/evals, DeepEval with a local judge): her brain through the stand-in adapter,
+  # judged by Qwen2.5-7B-Instruct (llama.cpp, CPU). Scores and the judge's calibration go to the job summary;
+  # thresholds are reported, not enforced. The job fails only when the evals cannot run.
+  talk-evals:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      HF_HOME: ${{ github.workspace }}/testkit/.cache/hf
+      EVAL_RUNS: ${{ github.event_name == 'workflow_dispatch' && '3' || '1' }}
+      EVAL_INTIMA: ${{ github.event_name == 'workflow_dispatch' && '12' || '8' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            testkit/requirements.txt
+            testkit/requirements-judge.txt
+            testkit/evals/requirements.txt
+      - name: Models cache (Hugging Face, pinned commits; brain, ear, voice and judge)
+        uses: actions/cache@v4
+        with:
+          path: testkit/.cache/hf
+          key: talkevals-hf-${{ hashFiles('testkit/openamika_standin/models.py') }}
+      - name: Stand-in and judge venv (CPU torch, llama.cpp built for any x86-64)
+        env:
+          CMAKE_ARGS: "-DGGML_NATIVE=OFF"
+        run: |
+          python3.12 -m venv testkit/.venv
+          testkit/.venv/bin/pip install -q --upgrade pip
+          testkit/.venv/bin/pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu \
+            || testkit/.venv/bin/pip install -q torch==2.15.0
+          testkit/.venv/bin/pip install -q -r testkit/requirements.txt -r testkit/requirements-judge.txt
+      - name: Evals venv (DeepEval, telemetry off)
+        run: |
+          python3.12 -m venv testkit/evals/.venv
+          testkit/evals/.venv/bin/pip install -q -r testkit/evals/requirements.txt
+      - name: Evals (stand-in brain, local judge)
+        run: |
+          cd testkit/evals
+          .venv/bin/python -m amika_evals.run --standin --out "$RUNNER_TEMP/talkevals/evals.json"
+      - name: Eval scores
+        if: always()
+        run: cat "$RUNNER_TEMP/talkevals/evals.md" >> "$GITHUB_STEP_SUMMARY" || echo "no eval report (the evals did not run)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: talk-evals
+          path: ${{ runner.temp }}/talkevals/
+          if-no-files-found: ignore

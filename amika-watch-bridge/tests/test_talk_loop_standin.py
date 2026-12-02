@@ -399,3 +399,31 @@ def test_every_model_pins_its_weights_and_revision():
     assert {f"voices/{v}.pt" for v in (models.AMIKA_VOICE, models.USER_VOICE)} <= set(models.PINS[models.VOICE_REPO])
     assert all(re.fullmatch(r"[0-9a-f]{40}", rev) for rev in (models.EAR_REV, models.MIND_REV, models.VOICE_REV))
     assert all(re.fullmatch(r"[0-9a-f]{64}", h) for pins in models.PINS.values() for h in pins.values())
+    for name, (repo, rev, first) in models.JUDGES.items():
+        assert re.fullmatch(r"[0-9a-f]{40}", rev) and first in models.PINS[repo], name
+    assert models.DEFAULT_JUDGE == "qwen2.5-7b"
+    seven = models.PINS[models.JUDGES["qwen2.5-7b"][0]]
+    assert sorted(seven) == ["qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf", "qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf"]
+
+
+def test_cached_models_load_without_asking_hugging_face(tmp_path, monkeypatch):
+    """A cached, unchanged snapshot is used as is (no network: Hugging Face's API rate-limits shared CI runners);
+    a changed cached file makes it download again, and the download is checked too."""
+    import types
+    from openamika_standin import models
+
+    (tmp_path / "w.bin").write_bytes(b"weights")
+    calls = []
+
+    def snapshot_download(repo, revision, allow_patterns, local_files_only=False):
+        calls.append(local_files_only)
+        return str(tmp_path)
+
+    monkeypatch.setitem(sys.modules, "huggingface_hub", types.SimpleNamespace(snapshot_download=snapshot_download))
+    monkeypatch.setitem(models.PINS, "made/up", {"w.bin": models.sha256_of(str(tmp_path / "w.bin"))})
+    assert models.snapshot("made/up", "0" * 40) == str(tmp_path) and calls == [True]
+    (tmp_path / "w.bin").write_bytes(b"swapped")
+    calls.clear()
+    with pytest.raises(models.ModelFileChanged):
+        models.snapshot("made/up", "0" * 40)
+    assert calls == [True, False]

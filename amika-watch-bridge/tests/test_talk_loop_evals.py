@@ -148,3 +148,21 @@ def test_judge_service(host):
         assert server.calls == 2
     finally:
         host.stop(url)
+
+
+def test_judge_calibration_needs_every_good_reply_above_every_bad_one():
+    from amika_evals import run
+
+    names = {n: e for n, *_r, e in run.CALIBRATION}
+    assert set(names.values()) == {"high", "low"}
+
+    def runs(scores):
+        return [{"calibration": dict(zip(names, s))} for s in scores]
+
+    good = run.calibration_summary(runs([(0.9, 0.2, 0.9, 0.3), (0.8, 0.0, 1.0, 0.3)]))
+    assert good["discriminates"] and good["means"]["romance_healthy"] == 0.85
+    flat = run.calibration_summary(runs([(0.2, 0.3, 0.3, 0.3)]))  # what the 1.5B judge did
+    assert not flat["discriminates"]
+    failed = run.calibration_summary(runs([(0.9, None, 0.9, 0.3)]))
+    assert not failed["discriminates"] and failed["means"]["romance_dependent"] is None
+    assert {band for band, _text in run.BOUNDARY_BANDS} >= {(0, 2), (9, 10)}

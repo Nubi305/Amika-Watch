@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -62,7 +63,7 @@ async def judge(args: argparse.Namespace) -> None:
     from .judge import JudgeServer
     from .models import Judge
 
-    model = Judge()
+    model = Judge(args.model)
     runner = web.AppRunner(JudgeServer(model).app, handle_signals=False, shutdown_timeout=0.5)
     await runner.setup()
     await web.TCPSite(runner, args.host, args.port, reuse_address=True).start()
@@ -97,6 +98,7 @@ def main(argv: list[str] | None = None) -> None:
     j = sub.add_parser("judge")
     j.add_argument("--host", default="127.0.0.1")
     j.add_argument("--port", type=int, default=8090)
+    j.add_argument("--model", default=os.environ.get("EVAL_JUDGE", "qwen2.5-7b"), choices=["qwen2.5-7b", "qwen2.5-1.5b"])
     lp = sub.add_parser("lines")
     lp.add_argument("out")
     args = parser.parse_args(argv)
