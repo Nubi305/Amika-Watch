@@ -90,3 +90,8 @@ Recorded in docs/DECISIONS.md as D-31..D-38. Crisis card (Granite Guardian besid
 Why: the user, 2026-12-02, to the eight recommendations in docs/REUSE.md section 6: "Yes to all".
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+## D-019 LipSync vowels: uLipSync port at 12 kHz/512, synthetic default profile; timings path
+Adopted uLipSync (MIT, hecomi) MFCC + profile matching in AmikaCore/ULipSync.swift, replacing the LPC formant templates. Analysis 12 kHz, 512-sample frame (not 16 kHz/1024: less delay and Watch CPU), pair-average instead of the 149-tap low-pass. Default profile calibrated on synthetic VowelSynth vowels, standardized, no N; Kokoro install was refused in the container so no stand-in calibration. Measured synthetic: 91% grid (LPC templates 93%), open -3/close +38 ms, release 0.2% real time. MouthTrack(timings:loudness:) adds the Preston Blair path (MBP->closed, FV->barely-open i, 30 ms anticipation, 2/30 s crossfade); not wired, no producer sends timings. Anime2.5DRig spike (REUSE item 5) deferred: needs the art session's PSD and a device.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
