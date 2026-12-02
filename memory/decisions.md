@@ -97,3 +97,13 @@ Recorded in docs/DECISIONS.md D-39..D-45 on 2026-12-02. D-39 hourly clips are th
 Why: the spec audit (docs/SPEC_STATUS.md 2.19) listed deviations with no D-number; each is a technical trade-off the lead decides under R-006.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+## D-020 Tailscale via tailscale serve, not tailscale cert
+Away-from-home access (D-34) uses tailscale serve --bg <port>: the Bridge has no TLS; serve terminates and renews HTTPS itself and sets X-Forwarded-For to the tailnet caller (tailscale ipn/ipnlocal/serve.go), which uvicorn trusts only from 127.0.0.1, so the LAN guard (100.64.0.0/10) judges the real caller. Opt-in: install.sh --tailscale / install.ps1 -Tailscale; never installs Tailscale. Rejected: tailscale cert (Bridge TLS code + manual 90-day renewal).
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-021 ipa.yml gate: branch pushes build only when ipa.yml/check_ipa.py change
+A push paths filter would also filter main, so a Linux gate job decides: main and workflow_dispatch always build; a claude/** push builds only when it changes .github/workflows/ipa.yml or .github/scripts/check_ipa.py (workflow_dispatch works only for workflows on the default branch).
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
