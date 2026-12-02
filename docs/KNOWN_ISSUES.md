@@ -1,7 +1,7 @@
 # Known issues
 
 What does not work yet, what has not been measured, and what a free Apple ID cannot do. It describes this branch
-(`claude/epic-brown-wgr4lg` at `471ba43`). Pieces still on other branches are listed in README.md, "In progress".
+(`claude/epic-brown-wgr4lg`, 2026-12-02). Pieces still on other branches are listed in README.md, "In progress".
 Each line names where it was found, so it can be checked.
 
 ## Device-only (needs your Watch and iPhone)
@@ -11,7 +11,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **The basics:** speaker, mic, haptics, WatchConnectivity between real devices, battery. Amika Lab measures each
   one on your devices; every check reads "not measured" until you run it (docs/LAB.md).
 - **Install:** a real build and sideload with a free Apple ID, and the Watch app installing from the iPhone
-  (docs/INSTALL.md).
+  (docs/INSTALL.md). **Without a Mac there is no tested way yet:** AltStore and SideStore cannot install a Watch app,
+  the Mac path needs a Mac, and the Windows candidate (WatchBridge) has never been tried with Amika. A CI-built `.ipa`
+  for Windows and Amika's art loaded from your PC are in progress. A CI-built app has no private art (D-009), so until
+  then it shows the drawn face.
+- **Lock screens:** sender names on the Smart Stack card, the rectangular complication and the iPhone widgets are
+  marked privacy-sensitive, so they should be hidden while the device is locked; not measured on a device.
 - **Hourly:** the tap and chime at :00; whether a background refresh at :45 happens with Amika on the watch face;
   the iPhone waking for the Watch's report; the clip arriving before :00; the time from tap to voice (docs/HOURLY.md,
   section 3).
