@@ -291,6 +291,8 @@ def test_alerts_and_scheduled_task_fixtures_match_the_bridge(settings, log_dir, 
     check("scheduled_task_update_request.json", update)
     created = client.post("/scheduled-tasks", json=create, headers=auth).json()
     tasks = client.get("/scheduled-tasks", headers=auth).json()
+    # Only this piece's built-ins and the user's task: other features' built-ins (heart, story) must not move the fixture.
+    tasks["tasks"] = [t for t in tasks["tasks"] if t["id"] in ("builtin-hourly", "builtin-daily-summary", created["id"])]
     for task in tasks["tasks"]:
         if task["id"] == created["id"]:
             task["id"] = "st-fixture"

@@ -61,8 +61,8 @@ def test_next_run_skips_a_missing_spring_time_and_takes_a_repeated_one_once():
 def test_crud_and_builtins(tmp_path):
     client, ctx, clock, log_dir = make(tmp_path)
     listed = client.get("/scheduled-tasks", headers=AUTH).json()["tasks"]
-    assert [t["id"] for t in listed] == [HOURLY_ID, SUMMARY_ID]
-    hourly, summary = listed
+    assert [t["id"] for t in listed][:2] == [HOURLY_ID, SUMMARY_ID]  # other features' built-ins (heart, story) follow
+    hourly, summary = listed[:2]
     assert hourly["runs_on"] == "devices" and hourly["builtin"] and hourly["cron"] == "0 * * * *"
     assert summary["cron"] == "0 21 * * *" and summary["next_run"] == "2026-12-01T21:00:00-05:00" and not summary["proactive"]
 
@@ -237,7 +237,8 @@ def test_a_builtin_run_may_send_nothing(tmp_path):
 def test_delete_all_removes_the_users_tasks(tmp_path):
     client, ctx, _, _ = make(tmp_path)
     client.post("/scheduled-tasks", json={"cron": "0 8 * * *", "prompt": "x"}, headers=AUTH)
-    assert ctx.storage.wipe_all()["scheduled_tasks"] == 3
+    stored = len(ctx.storage.query("SELECT id FROM scheduled_tasks"))  # 2 built-ins (+ other features') and the user's
+    assert stored >= 3 and ctx.storage.wipe_all()["scheduled_tasks"] == stored
     assert client.get("/scheduled-tasks", headers=AUTH).json()["tasks"] == []
 
 
