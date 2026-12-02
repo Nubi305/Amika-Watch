@@ -851,8 +851,30 @@ if [ "$TIER" != a ] && [ -f "$SUPPORT_DIR/brain-text-only" ]; then
     say "Her voice     PROBLEM   her brain's ears and stock voice are not installed: their packages have no build for this Mac yet"
     next "Her brain answers typed messages only on this Mac for now (pip's reason: $LOG_DIR/setup.log). Update this folder (git pull) and run ./setup-mac.sh again when a fix lands."
 elif [ "$TIER" = b-lite ]; then
-    say "Her voice     stock     B-lite speaks with a stock voice (Kokoro), not Amika's own (hers needs Apple Silicon, macOS 14+ and 16 GB)"
-elif http_ok "$VOICE_URL/ping"; then
+    # B-lite: her brain serves the stock voice itself. "ok" only when it really spoke one test line just now
+    # (amika-watch-bridge/voice_check.py: a WAV with sound came back; it is not played and not kept).
+    not_hers="the stock voice (Kokoro), not Amika's own: hers needs Apple Silicon, macOS 14+ and 16 GB"
+    if [ ! -x "$BRAIN_DIR/.venv/bin/python" ] || [ ! -f "$BRIDGE_DIR/voice_check.py" ]; then
+        say "Her voice     stock     B-lite speaks with $not_hers"
+    elif ! http_ok "$VOICE_URL/ping"; then
+        say "Her voice     starting  the stock voice does not answer on port 8002 yet"
+        next "Give her voice a minute to load, then run  ./setup-mac.sh --check . Still not answering: look in $LOG_DIR/brain.log."
+    else
+        spoke=$("$BRAIN_DIR/.venv/bin/python" -I "$BRIDGE_DIR/voice_check.py" "$VOICE_URL" "${AMIKA_VOICE_WAIT:-60}" 2>/dev/null | head -n 1 || true)
+        case "$spoke" in
+            "ok "*)
+                # shellcheck disable=SC2086
+                set -- $spoke
+                say "Her voice     ok        spoke a test line: $3 s of sound, made in $2 s. This is $not_hers" ;;
+            "timeout "*)
+                say "Her voice     PROBLEM   the stock voice answers but did not speak a test line within ${spoke#timeout } s"
+                next "Her voice is too slow or stuck: run  ./setup-mac.sh --check  once more (the first line after a start is the slowest); still so: look in $LOG_DIR/brain.log." ;;
+            *)
+                say "Her voice     PROBLEM   the stock voice answers but could not speak a test line (${spoke:-the check did not run})"
+                next "Her voice cannot speak: look in $LOG_DIR/brain.log for the reason, then run ./setup-mac.sh again." ;;
+        esac
+    fi
+elif voice_installed && http_ok "$VOICE_URL/ping"; then   # without her voice installed, port 8002 is the stock voice
     say "Her voice     ok        Amika's own voice answers on port 8002"
 elif voice_installed; then
     say "Her voice     starting  installed, but not answering on port 8002 yet"
