@@ -5,6 +5,8 @@ on:
     branches: [main, "claude/**"]
     paths-ignore: ["docs/**", "memory/**", "**/*.md", "AMIKA_WATCH_SPEC.md"]
   workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * *"  # daily: the experiments that need a macOS runner but can't gate a push (wc-pair)
 
 # A newer push to the same branch replaces the run in progress (macOS runners are the scarce part).
 concurrency:
@@ -12,6 +14,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # macOS runners are the scarce part (about 15 sessions push here): each macOS job runs only when the branch touches
+  # what it tests. The lead branch and main always run everything (D-019 needs a full green run there). The diff is the
+  # branch's whole change against the lead, not just this push, so an app branch gets app CI on every push.
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      apple: ${{ steps.f.outputs.apple }}
+      installer: ${{ steps.f.outputs.installer }}
+      experiments: ${{ steps.f.outputs.experiments }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: f
+        run: |
+          set -eu
+          ref="${GITHUB_REF#refs/heads/}"
+          full=false
+          case "$ref" in main|claude/epic-brown-wgr4lg) full=true ;; esac
+          [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && full=true
+          if [ "$full" = false ] && git fetch -q origin claude/epic-brown-wgr4lg 2>/dev/null; then
+            files=$(git diff --name-only "$(git merge-base FETCH_HEAD HEAD)" HEAD)
+          else
+            files=$(git ls-files)
+          fi
+          match() { [ "$full" = true ] || printf '%s\n' "$files" | grep -Eq "$1"; }
+          app='^(AmikaCore/|AmikaWatch/|AmikaPhone/|Amika[A-Za-z]*UITests/|Shared/|Config/|project\.yml|\.github/workflows/ci\.yml|\.github/scripts/(pick_|name_screens|screens_from_log|wc_pair))'
+          inst='^(amika-watch-bridge/(install|uninstall|install_helper|requirements|start-bridge|com\.amika)|resideload\.sh|\.github/workflows/ci\.yml)'
+          if match "$app"; then echo apple=true >> "$GITHUB_OUTPUT"; else echo apple=false >> "$GITHUB_OUTPUT"; fi
+          if match "$inst"; then echo installer=true >> "$GITHUB_OUTPUT"; else echo installer=false >> "$GITHUB_OUTPUT"; fi
+          case "${GITHUB_EVENT_NAME}" in schedule|workflow_dispatch) echo experiments=true >> "$GITHUB_OUTPUT" ;; *) echo experiments=false >> "$GITHUB_OUTPUT" ;; esac
+          echo "ref=$ref full=$full"; cat "$GITHUB_OUTPUT"
+
   bridge:
     runs-on: ubuntu-24.04
     steps:
@@ -21,11 +56,18 @@ jobs:
           python-version: "3.13"
       - run: pip install -r amika-watch-bridge/requirements-dev.txt
       - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main --cov-fail-under=80
+      - run: python -m pytest .github/scripts -q -p no:cacheprovider  # CI tools' own tests (ci_summary)
       - run: python3 .github/scripts/lint_plists.py
+      - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
+        run: |
+          cd amika-watch-bridge && bandit -q -r bridge main.py -b bandit-baseline.json
+          pip-audit -r requirements.txt
       - name: "Art tests (no models; torch and diffusers are stubbed)"
         run: pip install pillow==13.0.0 pytest==9.1.1 && python -m pytest art -q
 
   apple:
+    needs: changes
+    if: needs.changes.outputs.apple == 'true'
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -122,6 +164,8 @@ jobs:
   # Watch app on its own, not through the iPhone). So the job prints "not measured: <reason>" and does not fail the
   # run; it goes green by itself the day a pong comes back. The real numbers come from Lab check 1 on devices.
   wc-pair:
+    needs: changes
+    if: needs.changes.outputs.experiments == 'true'
     runs-on: macos-26
     timeout-minutes: 45
     continue-on-error: true
@@ -183,3 +227,132 @@ jobs:
             tail -40 build/wc.log
             exit 1
           fi
+
+  # Installer piece (docs/INSTALL.md): the one-command setup really run on clean runners, in a temp copy.
+  install-lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck install.sh, uninstall.sh, resideload.sh
+        run: |
+          command -v shellcheck || sudo apt-get install -y shellcheck
+          shellcheck --version | head -2
+          shellcheck amika-watch-bridge/install.sh amika-watch-bridge/uninstall.sh resideload.sh
+
+  install-windows:
+    needs: changes
+    if: needs.changes.outputs.installer == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: install.ps1, /health 200, 401 without key, second run changes nothing, uninstall.ps1
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'amika bridge'
+          Copy-Item -Recurse amika-watch-bridge $work
+          Set-Location $work
+          # Windows PowerShell 5.1, as on a clean Windows. The runner is an Administrator: -Firewall yes adds the rule.
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Yes -Firewall yes -SkipChecks
+          if ($LASTEXITCODE -ne 0) { throw "install.ps1 exited $LASTEXITCODE" }
+          $health = Invoke-WebRequest http://127.0.0.1:8000/health -UseBasicParsing -SkipHttpErrorCheck
+          if ($health.StatusCode -ne 200) { throw "/health answered $($health.StatusCode)" }
+          $noKey = Invoke-WebRequest http://127.0.0.1:8000/settings -UseBasicParsing -SkipHttpErrorCheck
+          if ($noKey.StatusCode -ne 401) { throw "/settings without a key answered $($noKey.StatusCode)" }
+          $key = ((Get-Content .env | Where-Object { $_ -match '^BRIDGE_API_KEY=' }) -split '=', 2)[1]
+          $withKey = Invoke-WebRequest http://127.0.0.1:8000/settings -UseBasicParsing -SkipHttpErrorCheck -Headers @{ 'X-API-Key' = $key }
+          if ($withKey.StatusCode -ne 200) { throw "/settings with the key answered $($withKey.StatusCode)" }
+          $lnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'Amika Bridge.lnk'
+          if (-not (Test-Path $lnk)) { throw 'no Startup shortcut' }
+          $rule = Get-NetFirewallRule -DisplayName 'Amika Bridge'
+          if ("$($rule.Profile)" -ne 'Private') { throw "firewall rule profile is $($rule.Profile)" }
+          $envHash = (Get-FileHash .env).Hash
+          $out = powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Yes -SkipChecks | Out-String
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) { throw "second install.ps1 exited $LASTEXITCODE" }
+          if ((Get-FileHash .env).Hash -ne $envHash) { throw '.env changed on the second run' }
+          foreach ($want in 'its key is kept', 'already installed in .venv', 'Startup shortcut already in place', 'already running', "rule 'Amika Bridge' already exists") {
+            if ($out -notmatch [regex]::Escape($want)) { throw "second run did not say: $want" }
+          }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
+          if ($LASTEXITCODE -ne 0) { throw "uninstall.ps1 exited $LASTEXITCODE" }
+          if (Test-Path $lnk) { throw 'Startup shortcut still there' }
+          if (Get-NetFirewallRule -DisplayName 'Amika Bridge' -ErrorAction SilentlyContinue) { throw 'firewall rule still there' }
+          if (-not (Test-Path .env)) { throw 'uninstall removed .env without -Purge' }
+          Start-Sleep 2
+          $gone = $false
+          try { Invoke-WebRequest http://127.0.0.1:8000/health -UseBasicParsing -TimeoutSec 3 | Out-Null } catch { $gone = $true }
+          if (-not $gone) { throw 'the Bridge still answers after uninstall' }
+          Write-Host 'install-windows: all checks passed'
+      - name: Bridge diagnostics on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP 'amika bridge'
+          Get-Content (Join-Path $env:APPDATA 'AmikaBridge\logs\bridge.log') -Tail 40 -ErrorAction SilentlyContinue
+          Set-Location $work
+          $p = Start-Process .venv\Scripts\python.exe -ArgumentList 'main.py' -NoNewWindow -PassThru `
+            -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          Start-Sleep 30
+          Get-Content out.txt, err.txt -ErrorAction SilentlyContinue
+          try { (Invoke-WebRequest http://127.0.0.1:8000/health -UseBasicParsing).Content } catch { "health: $_" }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+
+  install-macos:
+    needs: changes
+    if: needs.changes.outputs.installer == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: install.sh with launchctl, /health 200, 401 without key, second run changes nothing, uninstall.sh
+        run: |
+          set -eu
+          WORK="$RUNNER_TEMP/amika bridge"
+          cp -R amika-watch-bridge "$WORK"
+          cd "$WORK"
+          PLIST="$HOME/Library/LaunchAgents/com.amika.bridge.plist"
+          AMIKA_PYTHON="$(command -v python3)" ./install.sh --yes --skip-checks
+          launchctl list | grep com.amika.bridge
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/settings)" = 401
+          KEY=$(sed -n 's/^BRIDGE_API_KEY=//p' .env)
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "X-API-Key: $KEY" http://127.0.0.1:8000/settings)" = 200
+          test "$(stat -f %Lp .env)" = 600
+          BEFORE=$(shasum .env "$PLIST")
+          ./install.sh --yes --skip-checks | tee second.log
+          test "$(shasum .env "$PLIST")" = "$BEFORE"
+          grep -q "its key is kept" second.log
+          grep -q "login item already in place" second.log
+          grep -q "already running" second.log
+          ./uninstall.sh
+          test ! -e "$PLIST"
+          if launchctl list | grep -q com.amika.bridge; then echo "agent still loaded"; exit 1; fi
+          test -f .env
+          sleep 2
+          if curl -s -m 3 http://127.0.0.1:8000/health; then echo "the Bridge still answers"; exit 1; fi
+          echo "install-macos: all checks passed"
+      - name: launchd log on failure
+        if: failure()
+        run: cat "$HOME/Library/Logs/AmikaBridge/launchd.log" || true
+      - name: resideload.sh (no iPhone on a runner, so only --dry-run and the clear failure)
+        run: |
+          set -u
+          AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.example ./resideload.sh --dry-run | tee dry.log
+          grep -q "+ xcodebuild build" dry.log
+          set +e
+          AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.example ./resideload.sh 2> real.log
+          CODE=$?
+          set -e
+          cat real.log
+          test "$CODE" = 1
+          grep -q "No iPhone found" real.log
+          ./resideload.sh 2> noteam.log || true
+          grep -q "No team: set AMIKA_TEAM_ID" noteam.log

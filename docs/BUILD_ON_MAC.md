@@ -17,13 +17,15 @@ git clone https://github.com/Nubi305/Amika-Watch && cd Amika-Watch
 git checkout claude/epic-brown-wgr4lg
 ```
 
-Edit `Config/Base.xcconfig`: set `AMIKA_BUNDLE_PREFIX` (e.g. `com.yourname`) and `DEVELOPMENT_TEAM` (Xcode >
-Settings > Accounts; a free Apple ID works for 7-day sideloads).
+Create `Config/Local.xcconfig` (git ignores it; never put your team ID in a committed file) with two lines:
+`AMIKA_BUNDLE_PREFIX = com.<you>` and `DEVELOPMENT_TEAM = <your team ID>` (Xcode > Settings > Accounts; a free Apple
+ID works for 7-day sideloads). Or skip this and use `resideload.sh` with `AMIKA_TEAM_ID` and `AMIKA_BUNDLE_PREFIX` set in
+your shell (docs/INSTALL.md).
 
 ## 2. Test
 
 ```bash
-(cd AmikaCore && swift test)                                     # expect 71 passed
+(cd AmikaCore && swift test)                                     # expect 506 passed (Dec 2026)
 xcodegen                                                         # writes AmikaWatch.xcodeproj
 xcodebuild test -scheme AmikaPhone -destination 'platform=iOS Simulator,name=iPhone 17'
 xcodebuild test -scheme AmikaWatch -destination 'platform=watchOS Simulator,name=Apple Watch Series 11 (46mm)'
