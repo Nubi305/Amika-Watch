@@ -5,7 +5,7 @@ import PackageDescription
 
 let package = Package(
     name: "AmikaCore",
-    platforms: [.iOS("26.5"), .watchOS("26.5"), .macOS("15.0")],
+    platforms: [.iOS("26.0"), .watchOS("26.0"), .macOS("15.0")],
     products: [.library(name: "AmikaCore", targets: ["AmikaCore"])],
     targets: [
         .target(name: "AmikaCore"),
