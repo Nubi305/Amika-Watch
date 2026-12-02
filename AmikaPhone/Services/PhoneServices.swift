@@ -1,0 +1,186 @@
+// NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Verify with xcodebuild on a Mac.
+import AVFoundation
+import Foundation
+import Security
+import UIKit
+import WatchConnectivity
+import AmikaCore
+
+/// iPhone side of WatchConnectivity (spec 22.1). Digest and settings use the queued channels; Talk/Look replies use sendMessage.
+@MainActor
+final class PhoneConnectivityManager: NSObject {
+    static let shared = PhoneConnectivityManager()
+
+    var onMessage: (@MainActor (WCMessage) -> Void)?
+    var onWatchReachability: (@MainActor (Bool) -> Void)?
+    private(set) var watchReachable = false
+
+    func activate() {
+        guard WCSession.isSupported() else { return }
+        WCSession.default.delegate = self
+        WCSession.default.activate()
+    }
+
+    /// Immediate (talk_reply, look_reply, chunk_missing, talk_timeout). Always with an error handler (spec 22.5).
+    func send(_ message: WCMessage) {
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable else { return }
+        session.sendMessage(message.dictionary(), replyHandler: nil) { error in
+            print("[amika] sendMessage failed: \(error.localizedDescription)")
+        }
+    }
+
+    /// Spec 22.1: digest goes with transferUserInfo (queued, delivered in order, survives the Watch app being closed).
+    func pushDigest(_ push: DigestPush) {
+        guard WCSession.default.activationState == .activated else { return }
+        WCSession.default.transferUserInfo(WCMessage.digestPush(push).dictionary())
+    }
+
+    /// Spec 22.2 / D-14: settings go with updateApplicationContext (latest wins).
+    func pushSettings(_ sync: SettingsSync) {
+        guard WCSession.default.activationState == .activated else { return }
+        try? WCSession.default.updateApplicationContext(WCMessage.settings(sync).dictionary())
+    }
+
+    /// Replies that must arrive even if the Watch is away.
+    func sendOrQueue(_ message: WCMessage) {
+        if WCSession.default.isReachable { send(message) } else { WCSession.default.transferUserInfo(message.dictionary()) }
+    }
+
+    fileprivate func received(_ message: WCMessage) { onMessage?(message) }
+
+    fileprivate func reachability(_ reachable: Bool) {
+        watchReachable = reachable
+        onWatchReachability?(reachable)
+    }
+}
+
+extension PhoneConnectivityManager: WCSessionDelegate {
+    nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        let reachable = session.isReachable
+        Task { @MainActor in self.reachability(reachable) }
+    }
+
+    nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
+
+    nonisolated func sessionDidDeactivate(_ session: WCSession) {
+        session.activate()  // the user switched Watches: reactivate for the new one (spec 16.1)
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        let reachable = session.isReachable
+        Task { @MainActor in self.reachability(reachable) }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) { deliver(message) }
+
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { deliver(userInfo) }
+
+    nonisolated private func deliver(_ dictionary: [String: Any]) {
+        guard let message = WCMessage(dictionary: dictionary) else { return }
+        Task { @MainActor in self.received(message) }
+    }
+}
+
+/// The Bridge API key lives in the Keychain, never in UserDefaults (spec 16.13).
+enum KeychainManager {
+    private static let service = "amika.bridge"
+
+    static func save(_ value: String, account: String = "apiKey") -> Bool {
+        let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                   kSecAttrAccount as String: account]
+        SecItemDelete(base as CFDictionary)
+        guard !value.isEmpty else { return true }
+        var add = base
+        add[kSecValueData as String] = Data(value.utf8)
+        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
+    }
+
+    static func read(account: String = "apiKey") -> String? {
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                    kSecAttrAccount as String: account, kSecReturnData as String: true,
+                                    kSecMatchLimit as String: kSecMatchLimitOne]
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+}
+
+/// AVFoundation objects used only on the camera queue.
+private struct CaptureParts: @unchecked Sendable {
+    let session: AVCaptureSession
+    let output: AVCapturePhotoOutput
+}
+
+enum CameraError: Error, Equatable {
+    case denied
+    case unavailable
+    case captureFailed
+}
+
+/// One still photo per Look (spec 4.7, 16.5, 17.10): session started only for the shot and stopped right after,
+/// no flash, downscaled to 1024 px JPEG 70%, never written to the Photos library or disk.
+final class CameraManager: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Sendable {
+    private let queue = DispatchQueue(label: "amika.camera")
+    private var continuation: CheckedContinuation<Data, Error>?
+
+    static func authorization() async -> Bool {
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized: return true
+        case .notDetermined: return await AVCaptureDevice.requestAccess(for: .video)
+        default: return false
+        }
+    }
+
+    func takePhoto(camera: CameraSide) async throws -> Data {
+        guard await Self.authorization() else { throw CameraError.denied }
+        let position: AVCaptureDevice.Position = camera == .front ? .front : .back
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position),
+              let input = try? AVCaptureDeviceInput(device: device) else { throw CameraError.unavailable }
+        let session = AVCaptureSession()
+        session.sessionPreset = .photo
+        let output = AVCapturePhotoOutput()
+        guard session.canAddInput(input), session.canAddOutput(output) else { throw CameraError.unavailable }
+        session.addInput(input)
+        session.addOutput(output)
+        let parts = CaptureParts(session: session, output: output)
+        let jpeg: Data = try await withCheckedThrowingContinuation { continuation in
+            queue.async {
+                self.continuation = continuation
+                parts.session.startRunning()
+                let settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])
+                settings.flashMode = .off  // spec 16.5: never flash
+                settings.photoQualityPrioritization = .balanced
+                parts.output.capturePhoto(with: settings, delegate: self)
+            }
+        }
+        queue.async { parts.session.stopRunning() }  // spec 17.10: the session runs only for the shot
+        return try Self.shrink(jpeg)
+    }
+
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
+        queue.async {
+            if let data = photo.fileDataRepresentation(), error == nil {
+                self.continuation?.resume(returning: data)
+            } else {
+                self.continuation?.resume(throwing: CameraError.captureFailed)
+            }
+            self.continuation = nil
+        }
+    }
+
+    /// Upright, at most 1024 px, JPEG 70% (spec 16.5). Re-encoding through UIImage leaves the GPS metadata behind;
+    /// the Bridge strips metadata again regardless.
+    static func shrink(_ jpeg: Data) throws -> Data {
+        guard let image = UIImage(data: jpeg) else { throw CameraError.captureFailed }
+        let longest = max(image.size.width, image.size.height)
+        let scale = min(1, 1024 / max(longest, 1))
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let resized = UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+        guard let out = resized.jpegData(compressionQuality: 0.7) else { throw CameraError.captureFailed }
+        return out
+    }
+}

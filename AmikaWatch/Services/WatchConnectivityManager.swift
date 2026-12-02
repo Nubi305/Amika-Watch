@@ -1,0 +1,99 @@
+// NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Verify with xcodebuild on a Mac.
+import Foundation
+import WatchConnectivity
+import AmikaCore
+
+/// The Watch's only line to the outside (spec 2.2, 22.1): WatchConnectivity to the iPhone.
+@MainActor
+final class WatchConnectivityManager: NSObject {
+    static let shared = WatchConnectivityManager()
+
+    var onMessage: (@MainActor (WCMessage) -> Void)?
+    var onReachability: (@MainActor (Bool) -> Void)?
+    var onActivationFailed: (@MainActor (String) -> Void)?
+
+    private(set) var isReachable = false
+    private(set) var isActivated = false
+    /// Digest / reply / look requests made while the iPhone was away (spec 17.6: max 5, oldest dropped).
+    private var queue = OfflineQueue<WCMessage>()
+
+    /// Spec 22.1: activate on launch, before any UI.
+    func activate() {
+        guard WCSession.isSupported() else { return }
+        WCSession.default.delegate = self
+        WCSession.default.activate()
+    }
+
+    /// Immediate send (Talk, Look). Always with an error handler (spec 22.5 rule).
+    func send(_ message: WCMessage, onError: @escaping @Sendable (Error) -> Void) {
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable else {
+            onError(WCError(.notReachable))
+            return
+        }
+        session.sendMessage(message.dictionary(), replyHandler: nil, errorHandler: onError)
+    }
+
+    /// Sends now if the iPhone is reachable, else queues it. Returns false when queued.
+    @discardableResult
+    func sendOrQueue(_ message: WCMessage) -> Bool {
+        if isReachable {
+            send(message) { [weak self] _ in Task { @MainActor in self?.queue.enqueue(message) } }
+            return true
+        }
+        queue.enqueue(message)
+        return false
+    }
+
+    private func flushQueue() {
+        for message in queue.drain() { sendOrQueue(message) }
+    }
+
+    fileprivate func received(_ message: WCMessage) {
+        onMessage?(message)
+    }
+
+    fileprivate func reachabilityChanged(_ reachable: Bool) {
+        isReachable = reachable
+        onReachability?(reachable)
+        if reachable { flushQueue() }
+    }
+
+    fileprivate func activationCompleted(activated: Bool, reachable: Bool, error: String?) {
+        isActivated = activated
+        if let error { onActivationFailed?(error) }
+        reachabilityChanged(reachable)
+    }
+}
+
+extension WatchConnectivityManager: WCSessionDelegate {
+    nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        let activated = activationState == .activated
+        let reachable = session.isReachable
+        let text = error?.localizedDescription
+        Task { @MainActor in self.activationCompleted(activated: activated, reachable: reachable, error: text) }
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        let reachable = session.isReachable
+        Task { @MainActor in self.reachabilityChanged(reachable) }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        deliver(message)
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        deliver(userInfo)
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        deliver(applicationContext)
+    }
+
+    /// Dictionaries are not Sendable: decode here, hop to the main actor with the typed message.
+    nonisolated private func deliver(_ dictionary: [String: Any]) {
+        guard let message = WCMessage(dictionary: dictionary) else { return }
+        Task { @MainActor in self.received(message) }
+    }
+}

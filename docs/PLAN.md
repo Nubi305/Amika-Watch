@@ -8,7 +8,7 @@ Goal: Amika Watch v1 as in `AMIKA_WATCH_SPEC.md`; done = spec section 13, checke
 |---|---|---|
 | **M0** | OpenAmika API discovery → `docs/OPENAMIKA_API.md` | Done from source. Running it (M0-2, M0-4) waits for the user's PC at M4. |
 | **M1 (first, done 2026-12-02)** | Bridge skeleton (`amika-watch-bridge/`, layout of spec 25.1): config, auth + rate limit, no-PII logging, schemas (25.4), `/health`, `/talk`, `/hourly-digest`, `/reply`, `/look` returning mock data, OpenAmika down → `fallbackText` | `pytest` here, plus `uvicorn` and the curl checks of 25.7 |
-| M2 (in progress) | Watch + Phone apps (watchGPT pattern) on the mock Bridge. Done: `AmikaCore` logic package (68 tests). Next: app targets | `xcodebuild test` + simulator **on the user's Mac**. Shared logic (time formatting, digest sort, quiet hours, settings sync, audio chunking) kept in a plain Swift package so it has unit tests. |
+| M2 (code written, waiting on Mac build) | Watch + Phone apps on the mock Bridge. Done and tested here: `AmikaCore` (71 tests), Bridge `/audio`, both vision routes. Written, not compiled: Watch + iPhone apps (XcodeGen `project.yml`), UI tests. Next: the user runs docs/BUILD_ON_MAC.md | `xcodebuild test` + simulator **on the user's Mac**. Shared logic (time formatting, digest sort, quiet hours, settings sync, audio chunking) kept in a plain Swift package so it has unit tests. |
 | M2b | Look end to end | Needs the vision fallback approved (D-06); real iPhone |
 | M3 | Complication + hourly | Real Watch |
 | M4 | Real OpenAmika: Socket.IO talk, STT, TTS, avatar state | Bridge tests with a fake brain here, then the user's PC |

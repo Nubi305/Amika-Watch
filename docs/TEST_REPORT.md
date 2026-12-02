@@ -46,3 +46,14 @@ Where: the Linux build container, Swift 6.2.4 (swift.org release, signature chec
 - **swift test:** 68 passed (the shared fixtures were regenerated with a real JPEG).
 - **Not measured:** either route against a real Ollama or OpenAmika, how long they take, and the language
   OpenAmika answers in.
+
+## M2, part 2 — app targets (2026-12-02)
+
+- **Written, NOT compiled:** `AmikaWatch/`, `AmikaPhone/`, two UI test targets, `project.yml`. Linux has no
+  SwiftUI, WatchConnectivity, AVFoundation or WatchKit.
+- **Checked here:** every app source file parses (`swiftc -parse`). Both view models (`WatchViewModel`, `PhoneModel`)
+  type-check against the real AmikaCore under Swift 6 strict concurrency, with small stand-ins for the
+  Apple-framework services: 0 errors, 0 warnings.
+- **swift test:** 71 passed. **pytest:** 70 passed.
+- **Not run:** `xcodebuild`, the UI tests, anything on a device. The steps are in `docs/BUILD_ON_MAC.md`.
+  `main` is not fast-forwarded past this code until they pass (D-07).

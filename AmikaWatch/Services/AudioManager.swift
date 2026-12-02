@@ -1,0 +1,187 @@
+// NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Verify with xcodebuild on a Mac.
+import AVFoundation
+import Foundation
+import AmikaCore
+
+/// Mic in, her voice out, on the Watch (spec 4.6, 22.3, 22.4). PCM stays in memory; nothing is written to disk.
+/// The recorder runs its tap on the audio thread, so it lives outside the main actor.
+final class MicRecorder: @unchecked Sendable {
+    private let engine = AVAudioEngine()
+    private let lock = NSLock()
+    private var converter: AVAudioConverter?
+    private var pending = Data()
+    private var heardVoice = false
+    private var lastVoiceAt = Date()
+    private let output = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(AudioFormat.sampleRate),
+                                       channels: 1, interleaved: true)!
+
+    /// Called with each full 9,600-byte chunk, on the audio thread.
+    var onChunk: (@Sendable (Data) -> Void)?
+    /// Called once after 1.5 s of silence following speech (spec 4.6 VAD).
+    var onSilence: (@Sendable () -> Void)?
+
+    func start() throws {
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { throw AmikaAudioError.noMicrophone }
+        converter = AVAudioConverter(from: format, to: output)
+        lock.withLock {
+            pending = Data()
+            heardVoice = false
+            lastVoiceAt = Date()
+        }
+        input.installTap(onBus: 0, bufferSize: 1_024, format: format) { [weak self] buffer, _ in
+            self?.consume(buffer)
+        }
+        engine.prepare()
+        try engine.start()
+    }
+
+    /// Stops and returns whatever is left (the final, possibly short, chunk).
+    func stop() -> Data {
+        engine.inputNode.removeTap(onBus: 0)
+        engine.stop()
+        return lock.withLock {
+            let rest = pending
+            pending = Data()
+            return rest
+        }
+    }
+
+    private func consume(_ buffer: AVAudioPCMBuffer) {
+        guard let converter else { return }
+        let ratio = output.sampleRate / buffer.format.sampleRate
+        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32
+        guard let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity) else { return }
+        var fed = false
+        var error: NSError?
+        converter.convert(to: converted, error: &error) { _, status in
+            if fed { status.pointee = .noDataNow; return nil }
+            fed = true
+            status.pointee = .haveData
+            return buffer
+        }
+        guard error == nil, let samples = converted.int16ChannelData?[0], converted.frameLength > 0 else { return }
+        let count = Int(converted.frameLength)
+        let bytes = Data(bytes: samples, count: count * 2)
+        var peak: Int32 = 0
+        for i in 0..<count { peak = max(peak, abs(Int32(samples[i]))) }
+
+        var ready: [Data] = []
+        var silent = false
+        lock.withLock {
+            if peak > 1_500 {
+                heardVoice = true
+                lastVoiceAt = Date()
+            } else if heardVoice, Date().timeIntervalSince(lastVoiceAt) >= 1.5 {
+                silent = true
+                heardVoice = false
+            }
+            pending.append(bytes)
+            while pending.count >= wcMaxChunkBytes {
+                ready.append(pending.prefix(wcMaxChunkBytes))
+                pending.removeFirst(wcMaxChunkBytes)
+            }
+        }
+        for chunk in ready { onChunk?(Data(chunk)) }
+        if silent { onSilence?() }
+    }
+}
+
+enum AmikaAudioError: Error {
+    case noMicrophone
+}
+
+/// Her voice: streamed PCM chunks played gaplessly, or the system voice when the Bridge sent no audio.
+@MainActor
+final class VoicePlayer: NSObject {
+    private let engine = AVAudioEngine()
+    private let node = AVAudioPlayerNode()
+    private let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(AudioFormat.sampleRate),
+                                       channels: 1, interleaved: false)!
+    private let speech = AVSpeechSynthesizer()
+    private var scheduled = 0
+    private var finishedScheduling = false
+    var onFinished: (@MainActor () -> Void)?
+    var onFailed: (@MainActor () -> Void)?
+    var volume: Float = 1 { didSet { node.volume = volume } }
+
+    override init() {
+        super.init()
+        engine.attach(node)
+        engine.connect(node, to: engine.mainMixerNode, format: format)
+        speech.delegate = self
+    }
+
+    /// Spec 22.4: play-and-record, so she can be heard while the mic is ready. Routes to AirPods when connected.
+    static func activateSession() throws {
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.playAndRecord, mode: .voiceChat)
+        try session.setActive(true)
+    }
+
+    static func deactivateSession() {
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    func reset() {
+        node.stop()
+        speech.stopSpeaking(at: .immediate)
+        scheduled = 0
+        finishedScheduling = false
+    }
+
+    /// Plays 16-bit PCM chunks in order; `isLast` marks the end of her reply.
+    func enqueue(_ chunks: [Data], isLast: Bool) {
+        do {
+            if !engine.isRunning { try engine.start() }
+            for chunk in chunks {
+                guard let buffer = floatBuffer(from: chunk) else { continue }
+                scheduled += 1
+                node.scheduleBuffer(buffer) { [weak self] in
+                    Task { @MainActor in self?.bufferDone() }
+                }
+            }
+            if isLast { finishedScheduling = true }
+            if !node.isPlaying { node.play() }
+        } catch {
+            onFailed?()
+        }
+    }
+
+    /// Spec 4.6 fallback: no audio from the Bridge, so the system voice reads her text. Never silent.
+    func speak(_ text: String, speed: VoiceSpeed) {
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+        utterance.rate = speed.speechRate
+        speech.speak(utterance)
+    }
+
+    func stop() {
+        reset()
+        onFinished?()
+    }
+
+    private func bufferDone() {
+        scheduled -= 1
+        if scheduled <= 0, finishedScheduling { onFinished?() }
+    }
+
+    private func floatBuffer(from pcm: Data) -> AVAudioPCMBuffer? {
+        let frames = pcm.count / 2
+        guard frames > 0, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)),
+              let channel = buffer.floatChannelData?[0] else { return nil }
+        buffer.frameLength = AVAudioFrameCount(frames)
+        pcm.withUnsafeBytes { raw in
+            let samples = raw.bindMemory(to: Int16.self)
+            for i in 0..<frames { channel[i] = Float(Int16(littleEndian: samples[i])) / 32_768 }
+        }
+        return buffer
+    }
+}
+
+extension VoicePlayer: AVSpeechSynthesizerDelegate {
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in self.onFinished?() }
+    }
+}

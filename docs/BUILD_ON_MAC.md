@@ -1,0 +1,44 @@
+# Build and test on your Mac
+
+The Watch and iPhone apps were written in a Linux container that has no Xcode, so **they have not been compiled
+yet** (docs/DECISIONS.md D-07). `main` holds only what was tested; the app code is on branch
+`claude/epic-brown-wgr4lg` until these steps pass on your Mac.
+
+What was checked on Linux: `AmikaCore` (all the logic: 71 tests pass), the Bridge (70 tests pass), every app
+source file parses, and the two view models type-check against AmikaCore under Swift 6 strict concurrency.
+Not checked: the SwiftUI screens and the Apple-framework services (WatchConnectivity, AVFoundation, WatchKit).
+
+## 1. Once
+
+```bash
+xcode-select -p                      # Xcode 26.5 or newer
+brew install xcodegen
+git clone https://github.com/Nubi305/Amika-Watch && cd Amika-Watch
+git checkout claude/epic-brown-wgr4lg
+```
+
+Edit `Config/Base.xcconfig`: set `AMIKA_BUNDLE_PREFIX` (e.g. `com.yourname`) and `DEVELOPMENT_TEAM` (Xcode >
+Settings > Accounts; a free Apple ID works for 7-day sideloads).
+
+## 2. Test
+
+```bash
+(cd AmikaCore && swift test)                                     # expect 71 passed
+xcodegen                                                         # writes AmikaWatch.xcodeproj
+xcodebuild test -scheme AmikaPhone -destination 'platform=iOS Simulator,name=iPhone 17'
+xcodebuild test -scheme AmikaWatch -destination 'platform=watchOS Simulator,name=Apple Watch Series 11 (46mm)'
+```
+
+(Use simulator names from `xcrun simctl list devices`.) Send me the first error of any step that fails; I fix it
+here and you run it again. When all three pass, tell me and I fast-forward `main`.
+
+## 3. Try Talk end to end (mock Bridge)
+
+1. On the PC (or the Mac): `cd amika-watch-bridge`, follow its README, run `python main.py`.
+2. Run the iPhone app on your phone (it installs the Watch app too). Settings tab: Bridge URL
+   `http://<PC-IP>:8000`, the API key from `.env`, then **Save & Test Connection** → "Connected".
+3. On the Watch: Tap to Talk, say anything, tap again. Expected: "Thinking...", then a short tone (the mock's
+   voice) on the **Watch speaker** and the text "Hi, it's Amika (mock Bridge). I heard: (mock transcript …)".
+4. iPhone Camera tab > Look Now: a description comes back (mock text unless `VISION_PROVIDER` is set).
+
+Anything that differs, or doesn't happen, is worth a message: it is the first time this code meets a device.

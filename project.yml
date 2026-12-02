@@ -1,0 +1,84 @@
+# Xcode project for Amika Watch, generated with XcodeGen: `brew install xcodegen && xcodegen` (on a Mac).
+# NOT COMPILED YET: written on Linux, where Apple's frameworks do not exist (docs/DECISIONS.md D-07).
+# Set your bundle prefix and team in Config/Base.xcconfig first.
+name: AmikaWatch
+options:
+  deploymentTarget:
+    iOS: "26.5"
+    watchOS: "26.5"
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+    CODE_SIGN_STYLE: Automatic
+packages:
+  AmikaCore:
+    path: AmikaCore
+targets:
+  AmikaPhone:
+    type: application
+    platform: iOS
+    sources: [AmikaPhone]
+    dependencies:
+      - package: AmikaCore
+      - target: AmikaWatch
+        embed: true
+    settings:
+      base:
+        PRODUCT_NAME: Amika
+        PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch
+        INFOPLIST_FILE: AmikaPhone/Info.plist
+        TARGETED_DEVICE_FAMILY: "1"
+  AmikaWatch:
+    type: application
+    platform: watchOS
+    sources: [AmikaWatch]
+    dependencies:
+      - package: AmikaCore
+    settings:
+      base:
+        PRODUCT_NAME: Amika
+        PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.watchkitapp
+        INFOPLIST_FILE: AmikaWatch/Info.plist
+        SKIP_INSTALL: YES
+  AmikaPhoneUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [AmikaPhoneUITests]
+    dependencies:
+      - target: AmikaPhone
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.uitests
+        TEST_TARGET_NAME: AmikaPhone
+  AmikaWatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources: [AmikaWatchUITests]
+    dependencies:
+      - target: AmikaWatch
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.watchkitapp.uitests
+        TEST_TARGET_NAME: AmikaWatch
+schemes:
+  AmikaPhone:
+    build:
+      targets:
+        AmikaPhone: all
+        AmikaWatch: all
+    test:
+      targets: [AmikaPhoneUITests]
+  AmikaWatch:
+    build:
+      targets:
+        AmikaWatch: all
+    test:
+      targets: [AmikaWatchUITests]

@@ -1,0 +1,7 @@
+// Change these two lines before building (spec 6.1: "replace yourname with real").
+// AMIKA_BUNDLE_PREFIX: reverse-DNS you own, e.g. com.yourname. Bundle IDs become:
+//   iPhone  $(AMIKA_BUNDLE_PREFIX).amikawatch
+//   Watch   $(AMIKA_BUNDLE_PREFIX).amikawatch.watchkitapp
+// DEVELOPMENT_TEAM: your Apple team ID (Xcode > Settings > Accounts). A free Apple ID works for 7-day sideloads.
+AMIKA_BUNDLE_PREFIX = com.yourname
+DEVELOPMENT_TEAM =
