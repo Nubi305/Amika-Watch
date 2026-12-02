@@ -276,9 +276,9 @@ final class WatchViewModel {
             }
         case .talkInterrupted(let id, _) where id == talkId:
             // The iPhone heard you speak over her lite reply (barge-in, docs/LITE.md): her voice stops, the text stays.
+            // VoicePlayer.stop() already reports .audioFinished once: a second one would start a second listen in Voice Chat.
             player.stop()
             LipSyncClock.shared.stop()
-            event(.audioFinished)
         case .talkTimeout(let id, _) where id == talkId:
             event(.timeoutFromPhone)
             Haptics.play(.failure, enabled: settings.haptics)
@@ -552,7 +552,7 @@ extension WatchViewModel {
         switch talk.state {
         case .failed where !Self.isFailed(before):
             talkInput(.turnFailed)
-        case .idle where e == .audioFinished:
+        case .idle where TalkMachine.replyEnded(by: e, from: before):
             talkInput(.replyFinished)
         default:
             break
