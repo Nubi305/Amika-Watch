@@ -16,10 +16,12 @@ struct AmikaWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if ProcessInfo.processInfo.arguments.contains("-AmikaHourlyList") {
-                NavigationStack { HourlyScheduleView(slots: HourlyScheduleView.uiTestSlots()) }
+            if ProcessInfo.processInfo.arguments.contains("-AmikaDesignShowcase") {
+                DesignShowcase().amikaWatchStyle()
+            } else if ProcessInfo.processInfo.arguments.contains("-AmikaHourlyList") {
+                NavigationStack { HourlyScheduleView(slots: HourlyScheduleView.uiTestSlots()) }.amikaWatchStyle()
             } else {
-                AmikaHomeView(model: model)
+                AmikaHomeView(model: model).amikaWatchStyle()
                     // Hourly start-up once launch has finished: it books a background refresh through
                     // WKApplication.shared(), which must not be touched from App.init.
                     .task { model.startHourly() }

@@ -54,4 +54,6 @@ requests==2.34.2
 urllib3==2.8.0
 charset-normalizer==3.5.3
 zeroconf==0.154.0
+# Pair by QR: QR code as SVG and terminal text. Pure Python, no dependencies, BSD licence.
+segno==1.6.6
 ifaddr==0.2.0

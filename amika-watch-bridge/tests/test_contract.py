@@ -175,6 +175,54 @@ def test_m6_response_fixtures_match_the_bridge(make_client, auth, settings):
     busy = live.request("DELETE", "/data", json=REQUESTS["delete_request.json"][1], headers=auth)
     assert busy.status_code == 409
     check("delete_response_busy.json", busy.json())
+
+# --- v1.5 approvals and helper jobs (docs/V15_DESIGN.md sections 2, 3), from the mock brain ---
+
+def test_approvals_and_jobs_fixtures_match_the_bridge(settings, log_dir, auth):
+    from fastapi.testclient import TestClient
+
+    from bridge.app import create_app
+    from bridge.logging_setup import setup_logging
+    from bridge.openamika_tools import MockBrainTools
+    from bridge.schemas import ApprovalDecision, JobAction, JobAnswer
+    from bridge.storage import Storage
+    from conftest import NOW
+
+    app = create_app(settings, logger=setup_logging(log_dir, [settings.api_key], to_stdout=False), now=lambda: NOW,
+                     storage=Storage(None))
+    app.state.ctx.state["brain_tools"] = MockBrainTools(now=NOW.timestamp())
+    client = TestClient(app)
+    check("approvals_response.json", client.get("/approvals", headers=auth).json())
+    check("jobs_response.json", client.get("/jobs", headers=auth).json())
+    decision = {"decision": "approve", "text": None}
+    assert ApprovalDecision.model_validate(decision).model_dump() == decision
+    check("approval_decision_request.json", decision)
+    check("job_answer_request.json", JobAnswer(text="Rome").model_dump())
+    check("job_action_request.json", JobAction(server="hermes", job="j-q", text="Rome").model_dump())
+    check("action_result.json", client.post("/approvals/oc-mock01", json={"decision": "approve"}, headers=auth).json())
+    check("action_result_unknown.json", client.post("/approvals/oc-mock01", json={"decision": "approve"}, headers=auth).json())
+
+
+# Lite Amika (docs/LITE.md): the persona summary the iPhone caches, decoded by AmikaCore's LiteModeTests.
+def test_persona_summary_fixture_matches_the_bridge(client, auth):
+    check("persona_summary.json", client.get("/persona/summary", headers=auth).json())
+
+
+# Lite Amika's history upload (docs/LITE.md): the body AmikaCore encodes, and what the Bridge answers.
+def test_lite_history_fixtures_match_the_bridge(client, auth):
+    body = json.loads((FIXTURES / "lite_history_request.json").read_text(encoding="utf-8"))
+    check("lite_history_response.json", client.post("/chat/history", json=body, headers=auth).json())
+
+
+# Amika Lab (docs/LAB.md): the report the iPhone posts and what the Bridge answers, decoded by AmikaCore LabTests.
+def test_diagnostics_fixtures_match_the_bridge(client, auth):
+    from test_diagnostics import RUN
+
+    check("diagnostics_request.json", RUN)
+    check("diagnostics_post_response.json", client.post("/diagnostics", json=RUN, headers=auth).json())
+    check("diagnostics_list.json", client.get("/diagnostics", headers=auth).json())
+
+
 # --- hourly clip (docs/HOURLY.md), appended by the hourly piece ---
 HOURLY_CLIP_REQUEST = {"text": "It's 3pm. You have 2 that need you: Sarah about dinner, Mike about code.",
                        "hour": "2026-12-01T15:00:00-05:00"}

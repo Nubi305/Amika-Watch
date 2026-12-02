@@ -13,6 +13,8 @@ final class PhoneConnectivityManager: NSObject {
 
     var onMessage: (@MainActor (WCMessage) -> Void)?
     var onWatchReachability: (@MainActor (Bool) -> Void)?
+    /// Amika Lab messages (lab_*), handed over before WCMessage decoding (docs/LAB.md).
+    var onLab: (@MainActor (LabWire) -> Void)?
     private(set) var watchReachable = false
 
     func activate() {
@@ -47,6 +49,13 @@ final class PhoneConnectivityManager: NSObject {
         if WCSession.default.isReachable { send(message) } else { WCSession.default.transferUserInfo(message.dictionary()) }
     }
 
+    /// A Lab message to the Watch (pong, Talk marks): sendMessage, dropped when the Watch is away.
+    func sendLab(_ wire: LabWire) {
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable else { return }
+        session.sendMessage(wire.dictionary(), replyHandler: nil) { _ in }
+    }
+
     fileprivate func received(_ message: WCMessage) { onMessage?(message) }
 
     fileprivate func reachability(_ reachable: Bool) {
@@ -77,6 +86,10 @@ extension PhoneConnectivityManager: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { deliver(userInfo) }
 
     nonisolated private func deliver(_ dictionary: [String: Any]) {
+        if let lab = LabWire(dictionary: dictionary) {
+            Task { @MainActor in self.onLab?(lab) }
+            return
+        }
         if let report = WatchStateReport(dictionary: dictionary) {  // hourly: charging = off the wrist (docs/HOURLY.md)
             Task { @MainActor in HourlyClipRenderer.shared.watchReported(report) }
             return

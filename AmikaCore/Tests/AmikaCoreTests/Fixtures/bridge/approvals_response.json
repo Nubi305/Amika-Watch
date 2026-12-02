@@ -1,0 +1,27 @@
+{
+  "approvals": [
+    {
+      "created_at": "2026-12-01T14:58:00-05:00",
+      "detail": "to: sam@example.com, subject: Dinner, body: 7 works for me.",
+      "expires_at": null,
+      "id": "oc-mock01",
+      "job": null,
+      "risk": "high",
+      "server": "gmail",
+      "source": "openamika_call",
+      "title": "Let Amika run gmail send_email?"
+    },
+    {
+      "created_at": "2026-12-01T14:59:30-05:00",
+      "detail": "Book Luigi's, 7pm, 2 people?",
+      "expires_at": null,
+      "id": "oj-hermes-j-ok-ap1",
+      "job": "j-ok",
+      "risk": "high",
+      "server": "hermes",
+      "source": "openamika_job",
+      "title": "hermes asks: OK to go on?"
+    }
+  ],
+  "openamika": "mock"
+}

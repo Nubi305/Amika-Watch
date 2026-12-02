@@ -16,7 +16,13 @@ struct AmikaPhoneApp: App {
 
     var body: some Scene {
         WindowGroup {
-            PhoneRootView(model: model)
+            if ProcessInfo.processInfo.arguments.contains("-AmikaDesignShowcase") {
+                DesignShowcase().amikaTheme()
+            } else {
+                PhoneRootView(model: model)
+                    // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
+                    .onChange(of: scenePhase) { _, phase in if phase == .active { model.publishPet() } }
+            }
         }
         // Hourly (docs/HOURLY.md): re-book the iPhone's own hours on each return to the foreground and at its
         // background refresh (spec 18.6), not only when the Watch reports in (review B2).
