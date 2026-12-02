@@ -358,6 +358,7 @@ final class WatchViewModel {
         var ports = WatchLabPorts()
         ports.send = { [weak self] wire in self?.connectivity.sendLab(wire) ?? false }
         ports.transfer = { [weak self] wire in self?.connectivity.transferLab(wire) }
+        ports.lastErrorCode = { [weak self] in self?.connectivity.lastLabErrorCode }
         ports.playPCM = { [weak self] pcm in
             guard let self else { return }
             try? VoicePlayer.activateSession()
