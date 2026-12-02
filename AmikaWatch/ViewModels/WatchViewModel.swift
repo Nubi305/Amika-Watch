@@ -93,7 +93,7 @@ final class WatchViewModel {
         watchAudioDisruptions()
         if uiTestMode { iPhoneReachable = true }
         if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") {
-            lastAmikaText = "I'm here, the short version of me. Your PC is asleep."
+            lastAmikaText = "I'm here, the short version of me. Your Mac is asleep."
             lastReplyMode = .lite
         }
         configureLab()
@@ -409,7 +409,7 @@ final class WatchViewModel {
             bridgeConnected = status.bridgeConnected
             openAmikaConnected = status.openAmikaConnected
             if !status.bridgeConnected {
-                banner = digestFreshness.map { "Bridge offline - \($0.lowercased())" } ?? "Bridge offline - Check PC is on"
+                banner = digestFreshness.map { "Bridge offline - \($0.lowercased())" } ?? "Bridge offline - Check Mac is on"
             } else if !status.openAmikaConnected {
                 banner = "Amika is sleeping - her brain is down"
             } else if banner?.hasPrefix("Bridge offline") == true || banner?.hasPrefix("Amika is sleeping") == true {
@@ -506,6 +506,7 @@ final class WatchViewModel {
         if let groupID = PetStore.groupID, let group = PetStore.shared, let domain = group.persistentDomain(forName: groupID) {
             for key in DeleteAll.keysToRemove(from: domain.keys) { group.removeObject(forKey: key) }
         }
+        WatchFirstRunStore.shared.deletedAll()  // spec 20.2: first run starts again (Views/WatchFirstRunView.swift)
     }
 
     private var now: TimeInterval { Date().timeIntervalSince1970 }
@@ -712,7 +713,9 @@ extension WatchViewModel {
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
         scheduler.scheduleNextRefresh()
         Task {
-            await scheduler.requestPermission()
+            // Not while first run is on screen: its Notifications step asks, with why (spec 16.2), then replans.
+            // Afterwards this is the fallback for a skipped step.
+            if WatchFirstRunStore.shared.mayAskInContext { await scheduler.requestPermission() }
             await scheduler.replan()
         }
     }

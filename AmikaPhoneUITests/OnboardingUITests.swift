@@ -1,0 +1,252 @@
+// Runs on the macOS CI runner (.github/workflows/ci.yml); not compiled in the Linux container.
+import XCTest
+
+/// First run on the iPhone (spec 16.2, 16.15, 19.3, 20.2; docs/briefs/onboarding.md): every step from a fresh install,
+/// the way out to Demo Mode with its mock digest and mock reply, resuming, "Show setup again", and starting over after
+/// Delete All. `-AmikaResetOnboarding` is the fresh install (first-run is off in the simulator without it, so every
+/// other UI test launches straight into the app); `-AmikaUITest` answers the permission prompts without the system
+/// alerts and keeps the Bridge test off the network (`-AmikaUITestBridgeOK`: the Bridge answers).
+/// Apple's accessibility audit runs on every step with the shared AuditRules.
+final class OnboardingUITests: XCTestCase {
+    private static let largest = "UICTContentSizeCategoryAccessibilityXXXL"
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func launch(_ arguments: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest"] + arguments
+        app.launch()
+        return app
+    }
+
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "onboarding-\(name)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func audit(_ app: XCUIApplication, _ screen: String) throws {
+        AuditRules.settle(app, timeout: 5)
+        try app.performAccessibilityAudit { issue in
+            AuditRules.handle(issue, prefix: "AUDIT-ONBOARDING", screen: screen, tabBar: .zero)
+        }
+    }
+
+    /// At the largest text size: nothing clipped on this step (no ignore rules for this one).
+    private func auditClipped(_ app: XCUIApplication, _ screen: String) {
+        AuditRules.settle(app, timeout: 5)
+        let clipped = Collected()
+        do {
+            try app.performAccessibilityAudit(for: .textClipped) { issue in
+                print("AUDIT-ONBOARDING-CLIPPED [\(screen)] \(issue.compactDescription) | label='\(issue.element?.label ?? "")' id='\(issue.element?.identifier ?? "")' frame=\(issue.element?.frame ?? .zero)")
+                clipped.items.append(issue.element?.label ?? issue.compactDescription)
+                return true
+            }
+        } catch {
+            XCTFail("\(screen): the text-clipped audit could not run: \(error)")
+        }
+        XCTAssertEqual(clipped.items, [], "\(screen): text clipped at the largest text size")
+    }
+
+    private final class Collected: @unchecked Sendable {  // only touched on the test's thread
+        var items: [String] = []
+    }
+
+    /// Scrolls the control into reach, then taps it.
+    private func tap(_ app: XCUIApplication, _ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        let button = app.buttons[id].firstMatch
+        _ = button.waitForExistence(timeout: 10)
+        for _ in 0..<14 where !(button.exists && button.isHittable) { app.swipeUp() }
+        XCTAssertTrue(button.exists && button.isHittable, "\(id) is not reachable", file: file, line: line)
+        button.tap()
+    }
+
+    private func waitForTitle(_ app: XCUIApplication, _ title: String, file: StaticString = #filePath, line: UInt = #line) {
+        let predicate = NSPredicate(format: "identifier == 'onboardingTitle' AND label == %@", title)
+        XCTAssertTrue(app.staticTexts.matching(predicate).firstMatch.waitForExistence(timeout: 10),
+                      "the step '\(title)' did not show", file: file, line: line)
+    }
+
+    private func labelled(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// Welcome and the disclaimer, then on to the first permission.
+    private func passWelcome(_ app: XCUIApplication) {
+        waitForTitle(app, "Meet Amika on your wrist")
+        tap(app, "onboardingNext")
+        waitForTitle(app, "Before we start")
+        tap(app, "onboardingAgree")
+        waitForTitle(app, "Notifications")
+    }
+
+    private func skipToDemoMode(_ app: XCUIApplication) {
+        passWelcome(app)
+        tap(app, "onboardingDemo")
+        XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 10), "Demo Mode must land in the app")
+    }
+
+    /// Every step in order, with what each must say. `check` runs on each step once it is on screen.
+    private func walkWholeFlow(_ app: XCUIApplication, check: (String) throws -> Void) rethrows {
+        waitForTitle(app, "Meet Amika on your wrist")
+        XCTAssertTrue(labelled(app, "Hi, I'm Amika").exists, "her welcome line")
+        XCTAssertFalse(app.buttons["onboardingDemo"].exists, "no Demo Mode skip before the disclaimer")
+        try check("welcome")
+        tap(app, "onboardingHearHer")
+        tap(app, "onboardingNext")
+
+        waitForTitle(app, "Before we start")
+        XCTAssertTrue(labelled(app, "Amika is an AI companion, not a medical professional.").exists)
+        XCTAssertTrue(labelled(app, "not for children").exists)
+        try check("disclaimer")
+        tap(app, "onboardingAgree")
+
+        waitForTitle(app, "Notifications")
+        XCTAssertTrue(labelled(app, "So Amika can tap you every hour").exists)
+        XCTAssertFalse(app.buttons["onboardingSkip"].exists, "notifications has no Skip (spec 16.2)")
+        try check("notifications")
+        tap(app, "onboardingAllow")
+
+        waitForTitle(app, "Microphone")
+        XCTAssertTrue(labelled(app, "Audio is processed and deleted, never stored").exists, "spec 20.3")
+        try check("microphone")
+        tap(app, "onboardingAllow")
+
+        waitForTitle(app, "Health")
+        XCTAssertTrue(labelled(app, "Amika's health comments are not medical advice.").exists)
+        try check("health")
+        tap(app, "onboardingSkip")
+
+        waitForTitle(app, "Camera")
+        XCTAssertTrue(labelled(app, "Each photo is deleted right after Amika looks").exists)
+        try check("camera")
+        tap(app, "onboardingAllow")
+
+        waitForTitle(app, "Gmail / Outlook")
+        try check("mail")
+        tap(app, "onboardingAllow")
+
+        waitForTitle(app, "Connect the Bridge")
+        XCTAssertTrue(labelled(app, "find devices on your local network").exists, "local network, asked in context")
+        XCTAssertFalse(app.buttons["onboardingNext"].exists, "Continue needs a passing test")
+        try check("bridge")
+        tap(app, "onboardingTest")
+        XCTAssertTrue(labelled(app, "Connected").waitForExistence(timeout: 10))
+        tap(app, "onboardingNext")
+
+        waitForTitle(app, "Try her out")
+        tap(app, "onboardingTry-talk")
+        XCTAssertTrue(labelled(app, "Demo: This is Demo Mode").waitForExistence(timeout: 10))
+        tap(app, "onboardingTry-digest")
+        XCTAssertTrue(labelled(app, "Sarah Lee").waitForExistence(timeout: 10), "the mock digest")
+        try check("try")
+        tap(app, "onboardingNext")
+
+        waitForTitle(app, "Pick your defaults")
+        try check("defaults")
+        tap(app, "onboardingFinish")
+        XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 10), "Finish must land on Home")
+    }
+
+    func testAFreshInstallWalksEveryStepAndEveryStepPassesTheAudit() throws {
+        let app = launch(["-AmikaResetOnboarding", "-AmikaUITestBridgeOK"])
+        try walkWholeFlow(app) { step in
+            shot(app, step)
+            try audit(app, step)
+        }
+        // Finished: the next launch goes straight to the app.
+        app.terminate()
+        let again = launch(["-AmikaOnboarding"])
+        XCTAssertTrue(again.tabBars.buttons["Amika"].waitForExistence(timeout: 10))
+        XCTAssertFalse(again.staticTexts["onboardingTitle"].exists)
+    }
+
+    func testEveryStepWorksAtTheLargestTextSize() {
+        let app = launch(["-AmikaResetOnboarding", "-AmikaUITestBridgeOK", "-UIPreferredContentSizeCategoryName", Self.largest])
+        walkWholeFlow(app) { step in
+            shot(app, "xxxl-\(step)")
+            auditClipped(app, step)
+        }
+    }
+
+    func testAFailedBridgeTestSaysWhyAndHowToFix() throws {
+        let app = launch(["-AmikaResetOnboarding"])
+        passWelcome(app)
+        tap(app, "onboardingAllow")  // notifications
+        tap(app, "onboardingAllow")  // microphone (the Watch asks)
+        tap(app, "onboardingSkip")   // health
+        tap(app, "onboardingSkip")   // camera
+        tap(app, "onboardingAllow")  // mail
+        waitForTitle(app, "Connect the Bridge")
+        tap(app, "onboardingTest")
+        XCTAssertTrue(labelled(app, "Bridge offline - Check Mac is on").waitForExistence(timeout: 10), "the exact error")
+        XCTAssertTrue(labelled(app, "Mac asleep?").exists, "how to fix")
+        XCTAssertFalse(app.buttons["onboardingNext"].exists)
+        shot(app, "bridge-failed")
+        try audit(app, "bridge-failed")
+        tap(app, "onboardingDemo")
+        XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 10))
+    }
+
+    func testDemoModeShowsTheMockDigestAndAMockReply() throws {
+        let app = launch(["-AmikaResetOnboarding"])
+        skipToDemoMode(app)
+        XCTAssertTrue(labelled(app, "Demo Mode - Connect Bridge in Settings").waitForExistence(timeout: 10))
+
+        app.tabBars.buttons["Digest"].tap()
+        XCTAssertTrue(labelled(app, "Made-up messages").waitForExistence(timeout: 10), "the mock digest is labelled Demo")
+        XCTAssertTrue(labelled(app, "Sarah Lee").exists && labelled(app, "Mike Chen").exists && labelled(app, "Ana Ruiz").exists)
+        XCTAssertFalse(labelled(app, "Couldn't load messages").exists, "Demo Mode is not an error")
+        shot(app, "demo-digest")
+        try audit(app, "demo-digest")
+
+        app.tabBars.buttons["Chat"].tap()
+        tap(app, "demoSayHi")
+        XCTAssertTrue(labelled(app, "You: Hi Amika").waitForExistence(timeout: 10))
+        XCTAssertTrue(labelled(app, "Amika: This is Demo Mode").exists, "the mock reply")
+        shot(app, "demo-chat")
+        try audit(app, "demo-chat")
+    }
+
+    func testFirstRunResumesWhereItStopped() {
+        let app = launch(["-AmikaResetOnboarding"])
+        passWelcome(app)
+        tap(app, "onboardingAllow")
+        waitForTitle(app, "Microphone")
+        app.terminate()
+        let again = launch(["-AmikaOnboarding"])
+        waitForTitle(again, "Microphone")
+    }
+
+    func testShowSetupAgainAndStartingOverAfterDeleteAll() {
+        let app = launch(["-AmikaResetOnboarding", "-AmikaUITestDeleteBusy"])
+        skipToDemoMode(app)
+
+        app.tabBars.buttons["Settings"].tap()
+        tap(app, "showSetupAgain")
+        waitForTitle(app, "Meet Amika on your wrist")
+        skipToDemoMode(app)
+
+        // Delete All (the busy Bridge stand-in, then forced): the result stays readable; leaving Settings starts over.
+        app.tabBars.buttons["Settings"].tap()
+        tap(app, "deleteAllButton")
+        let alert = app.alerts["Delete All My Amika Data?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        let field = alert.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 2))
+        field.tap()
+        field.typeText("DELETE")
+        alert.buttons["Delete"].tap()
+        tap(app, "deleteAllForceButton")
+        let warning = app.alerts["Delete anyway?"]
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        warning.buttons["Delete anyway"].tap()
+        XCTAssertTrue(app.staticTexts["All Amika data deleted"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["onboardingTitle"].exists, "first-run must not cover the result")
+        app.tabBars.buttons["Amika"].tap()
+        waitForTitle(app, "Meet Amika on your wrist")
+    }
+}

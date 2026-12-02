@@ -89,7 +89,7 @@ public enum ErrorMatrix {
             r(failure, "16.10", watch: "No internet", lastDigest: true, phone: "No internet", recovery: "Retry on WiFi back",
               retry: .whenReconnected)
         case .bridgeDown:
-            r(failure, "16.10", watch: "Bridge offline", lastDigest: true, phone: "Bridge offline - Check PC is on",
+            r(failure, "16.10", watch: "Bridge offline", lastDigest: true, phone: "Bridge offline - Check Mac is on",
               recovery: "Retry every 5 min, backoff", retry: .every(seconds: 300, backoff: true, cap: 3600))
         case .openAmikaDown:
             r(failure, "16.10", watch: "Amika is sleeping", phone: "OpenAmika down - Restart OpenAmika", log: "OpenAmika 503",
@@ -125,8 +125,8 @@ public enum ErrorMatrix {
             r(failure, "16.10", watch: "Storage full - clearing old digest", phone: nil, recovery: "Auto-purge >7 days",
               retry: .none)
         case .pcAsleep:
-            r(failure, "16.10", watch: "PC asleep - Wake PC to talk to Amika", phone: "PC asleep - Wake PC to talk to Amika",
-              recovery: "Wake PC, or use Phone-only mode", retry: .none)
+            r(failure, "16.10", watch: "Mac asleep - Wake Mac to talk to Amika", phone: "Mac asleep - Wake Mac to talk to Amika",
+              recovery: "Wake Mac, or use Phone-only mode", retry: .none)
         case .wcSessionNotActivated:
             r(failure, "22.5", watch: "Watch not paired - Check iPhone", phone: nil, phoneDoes: "Log error",
               recovery: "User must re-pair", retry: .none)

@@ -174,7 +174,9 @@ final class HourlyClipRenderer: NSObject {
         let pending = await center.pendingNotificationRequests().map(\.identifier)
         center.removePendingNotificationRequests(withIdentifiers: HourlyRuntime.staleIdentifiers(pending: pending, keep: ids, phone: true))
         guard !notes.isEmpty else { return [] }
-        _ = try? await center.requestAuthorization(options: [.alert, .sound])
+        // Not while first-run is on screen: its Notifications step asks, with why (spec 16.2). Afterwards this is the
+        // fallback for a skipped step.
+        if PhoneOnboarding.shared.mayAskInContext { _ = try? await center.requestAuthorization(options: [.alert, .sound]) }
         let conditions = DeviceConditions(lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
         for (note, id) in zip(notes, ids) {
             let speaks = HourlyRuntime.speaks(note, calendar: calendar, settings: model.settings, mute: effectiveMute(),

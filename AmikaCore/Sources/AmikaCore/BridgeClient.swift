@@ -54,7 +54,7 @@ public enum BridgeError: Error, Equatable, Sendable {
         switch self {
         case .unauthorized: "Bridge auth failed - Check API key"
         case .rateLimited: "Too many wrong keys - Bridge blocked this phone for 10 minutes"
-        case .unreachable: "Bridge offline - Check PC is on"
+        case .unreachable: "Bridge offline - Check Mac is on"
         case .badStatus(let status): "Bridge error \(status)"
         case .invalidResponse: "Bridge sent something unexpected - Update the Bridge"
         case .insecureURL(let reason): reason

@@ -195,7 +195,7 @@ def live_summary(items: list[DigestItem], status: dict[str, str]) -> str | None:
         notes.append(note if read or items else note + " I'll try again soon.")
     if gone:
         one = len(gone) == 1
-        notes.append(f"{' and '.join(gone)} {'is' if one else 'are'} disconnected. Reconnect {'it' if one else 'them'} on the PC.")
+        notes.append(f"{' and '.join(gone)} {'is' if one else 'are'} disconnected. Reconnect {'it' if one else 'them'} on the Mac.")
     if read or items:  # the usual line about what is shown, then what could not be read
         notes.insert(0, summary_line(order_items(items)))
     return " ".join(notes)

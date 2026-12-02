@@ -26,6 +26,7 @@ struct AmikaHomeView: View {
                     if let banner = model.banner {
                         Banner(Banner.Kind(BannerTone.of(banner)), title: banner)
                     }
+                    WatchDemoHomeRow(model: model)  // Demo Mode (spec 16.2), only with no Bridge and no digest
                     // v1.5 #26: hold Amika to talk, let go to send (or tap, per the Talk mode setting). The hold area
                     // wraps design's stage; the Talk screen opens from "Tap to Talk" below.
                     HoldToTalkArea(model: model) {

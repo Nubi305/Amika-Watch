@@ -118,7 +118,7 @@ final class PhoneModel {
             bridgeStatus = error.userMessage
             if case .unreachable = error { liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp) }
         } catch {
-            bridgeStatus = "Bridge offline - Check PC is on"
+            bridgeStatus = "Bridge offline - Check Mac is on"
             liteSwitch.recordHealth(reachable: false, openamika: nil, now: nowStamp)
         }
         liteAvailability = lite.availability
@@ -149,9 +149,10 @@ final class PhoneModel {
         }
     }
 
-    var searchedDigest: [DigestItem] { DigestText.search(digest?.items ?? [], query: digestSearch) }
+    var searchedDigest: [DigestItem] { DigestText.search(shownDigest?.items ?? [], query: digestSearch) }
 
     func sendReply(_ item: DigestItem, text: String) async -> String {
+        if DemoMode.isDemo(item) { return DemoMode.replyNotSent }  // a made-up thread (Demo Mode, spec 16.2)
         do {
             let result = try await client().reply(ReplyRequest(threadId: item.id, source: item.source, text: text, confirmed: true))
             if result.success { await refreshDigest(force: true) }
@@ -691,6 +692,7 @@ extension PhoneModel {
         }
         await wipeThisPhone()
         connectivity.sendDeleteAll(.deleteAll(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
+        PhoneOnboarding.shared.deletedAll()  // spec 20.2: first-run starts again (Onboarding/PhoneOnboarding.swift)
         return outcome
     }
 
@@ -753,7 +755,7 @@ extension PhoneModel {
     /// -AmikaUITest -AmikaSeedLite: one lite exchange in Chat, so the UI test can see the label.
     fileprivate func seedLiteForUITest() {
         chat.append(ChatLine(fromAmika: false, text: "Are you there?", at: Date(), mode: .lite))
-        chat.append(ChatLine(fromAmika: true, text: "I'm here, the short version of me. Your PC is asleep.", at: Date(), mode: .lite))
+        chat.append(ChatLine(fromAmika: true, text: "I'm here, the short version of me. Your Mac is asleep.", at: Date(), mode: .lite))
     }
 }
 
@@ -772,12 +774,22 @@ extension PhoneModel {
         apiKey = result.apiKey
         saveConnection()
         await testConnection()
+        await PhoneOnboarding.shared.pairedByCode()  // first-run's Bridge step shows the result at once
     }
 
     /// Spec 16.2, AmikaCore DemoMode: no key yet, or the Bridge can't be reached and there is no real digest.
     var isDemoMode: Bool {
         let reachable: Bool? = bridgeStatus == "Not checked" ? nil : bridgeStatus.hasPrefix("Connected")
         return DemoMode.shouldUse(bridgeConfigured: !apiKey.isEmpty, bridgeReachable: reachable, hasRealDigest: digest != nil)
+    }
+
+    /// Demo Mode's "say hi" in Chat: a mock exchange from AmikaCore's Demo data. Returns her line (spoken by the view).
+    @discardableResult
+    func addDemoExchange() -> String {
+        let reply = DemoMode.reply(to: DemoMode.sayHi).text
+        chat.append(ChatLine(fromAmika: false, text: DemoMode.sayHi, at: Date()))
+        chat.append(ChatLine(fromAmika: true, text: reply, at: Date()))
+        return reply
     }
 }
 
@@ -817,7 +829,7 @@ extension PhoneModel {
             chat.append(ChatLine(fromAmika: true, text: error.userMessage, at: Date()))
             return TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge")
         } catch {
-            return TalkResponse(text: "Bridge offline - Check PC is on", avatarState: "sad", fallback: true, error: "bridge")
+            return TalkResponse(text: "Bridge offline - Check Mac is on", avatarState: "sad", fallback: true, error: "bridge")
         }
     }
 }
