@@ -1,5 +1,6 @@
 {
-  "digest_id": "33316df7e7927481",
+  "alert_count": 3,
+  "digest_id": "9e5847436cc13bda",
   "items": [
     {
       "has_attachment": false,
@@ -8,6 +9,7 @@
       "priority": "medium",
       "received_at": "2026-12-01T14:45:00-05:00",
       "sender_email": "lee@example.org",
+      "sender_known": true,
       "sender_name": "Lee Wong",
       "snippet": "Lee invited you",
       "source": "outlook",
@@ -23,6 +25,7 @@
       "priority": "medium",
       "received_at": "2026-12-01T14:15:00-05:00",
       "sender_email": "ravi@example.org",
+      "sender_known": true,
       "sender_name": "Ravi Shah",
       "snippet": "See attached draft",
       "source": "outlook",
@@ -38,6 +41,7 @@
       "priority": "medium",
       "received_at": "2026-12-01T13:30:00-05:00",
       "sender_email": "mike@example.org",
+      "sender_known": true,
       "sender_name": "Mike Chen",
       "snippet": "Can you look at the PR before standup?",
       "source": "outlook",
@@ -49,6 +53,32 @@
   ],
   "more_count": 0,
   "needs_reply_count": 3,
+  "sections": [
+    {
+      "item_ids": [
+        "o-invite",
+        "o-files",
+        "o-mike"
+      ],
+      "kind": "needs_reply",
+      "title": "NEEDS REPLY"
+    },
+    {
+      "item_ids": [],
+      "kind": "waiting",
+      "title": "WAITING"
+    },
+    {
+      "item_ids": [],
+      "kind": "suspicious",
+      "title": "SUSPICIOUS"
+    },
+    {
+      "item_ids": [],
+      "kind": "done",
+      "title": "DONE"
+    }
+  ],
   "source_status": {
     "gmail": "disconnected",
     "outlook": "connected"

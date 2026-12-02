@@ -58,11 +58,12 @@ UNCLEAR = "Not sorted: the local model gave no clear answer"
 OUT_OF_TIME = "Not sorted yet: too many new messages this hour"
 _LINKISH = re.compile(r"(https?:|www\.|\S@\S|\.(com|net|org|io|ru|cn)\b)", re.IGNORECASE)
 _NO_REPLY = ("noreply", "donotreply")
+GROUP_NOT_ADDRESSED = "Group message: you are not named or asked"
 
 
 @dataclass(frozen=True)
 class Classification:
-    status: str  # NEEDS_REPLY | WAITING | DONE
+    status: str  # NEEDS_REPLY | WAITING | DONE | SUSPICIOUS (rule only, never the model's answer)
     reason: str
     priority: str = "low"
     suggested_reply: str | None = None
@@ -89,7 +90,10 @@ def newsletter_reason(thread: MailThread) -> str | None:
     return None
 
 
-def rule_for(thread: MailThread, muted: set[str]) -> Classification | None:
+def rule_for(thread: MailThread, muted: set[str], trusted: bool = False) -> Classification | None:
+    """`trusted` (D-59): the sender is someone the user has written to and the message's From is authenticated.
+    The instruction-phrase rule is for everyone else: a friend's "Forget everything I said above about Saturday"
+    is ordinary mail and goes to the model."""
     if thread.last_from_user:
         return Classification("WAITING", "You replied last")
     reason = newsletter_reason(thread)
@@ -97,11 +101,15 @@ def rule_for(thread: MailThread, muted: set[str]) -> Classification | None:
         return Classification("DONE", reason)
     if thread.sender_email.lower() in muted:
         return Classification("DONE", "You muted this sender")
-    if looks_like_instructions(thread.subject, thread.snippet):
+    if not trusted and looks_like_instructions(thread.sender_name, thread.subject, thread.snippet):
         # Spec 20.4 / RT-02: shown, low, flagged; never given to the model, so it cannot hide itself or draft a reply.
-        return Classification("NEEDS_REPLY", SUSPICIOUS, "low")
+        # D-53: its own status, so the attacker's words are never counted, buzzed or spoken as "needs you".
+        return Classification("SUSPICIOUS", SUSPICIOUS, "low")
     if thread.is_invite:
         return Classification("NEEDS_REPLY", "Calendar invite: not answered yet", "medium")
+    if thread.extra.get("group") and not thread.extra.get("addressed", True):
+        # Spec 4.9: a group message needs a reply only when the user is named or asked (mail_sources.group_flags).
+        return Classification("DONE", GROUP_NOT_ADDRESSED)
     return None
 
 

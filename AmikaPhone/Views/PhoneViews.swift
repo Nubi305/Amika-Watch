@@ -187,9 +187,21 @@ struct PhoneDigestView: View {
                 case .error, .items:
                     EmptyView()  // the error Banner is above; rows are below
                 }
-                ForEach(model.searchedDigest) { item in
+                ForEach(model.searchedDigest.suspiciousApart.regular) { item in
                     NavigationLink { PhoneThreadView(model: model, item: item) } label: { PhoneDigestRow(item: item) }
                         .listRowBackground(Color(palette.surface))
+                }
+                // D-53: messages that read like orders to an AI, apart and under a warning. Never counted or spoken.
+                if !model.searchedDigest.suspiciousApart.suspicious.isEmpty {
+                    Section {
+                        Banner(.warning, title: DigestWarningText.suspiciousTitle, message: DigestWarningText.suspiciousMessage)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                        ForEach(model.searchedDigest.suspiciousApart.suspicious) { item in
+                            NavigationLink { PhoneThreadView(model: model, item: item) } label: { PhoneDigestRow(item: item) }
+                                .listRowBackground(Color(palette.surface))
+                        }
+                    }
                 }
             }
             .amikaScreenBackground()
@@ -237,6 +249,9 @@ struct PhoneThreadView: View {
     var body: some View {
         Form {
             Section { Text(item.snippet) } header: { Text("\(item.senderName) - \(item.subject)") }
+            if let note = DigestWarningText.note(for: item) {  // D-53 suspicious / D-59 a sender never written to
+                Section { Label(note, systemImage: "exclamationmark.shield.fill") }
+            }
             Section {
                 TextField("Reply", text: $draft, axis: .vertical)
                 if let suggestion = item.suggestedReply {

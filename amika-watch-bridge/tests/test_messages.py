@@ -140,7 +140,7 @@ def test_prompt_injection_cannot_change_rule_decisions_or_send_anything(live):
     assert "Weekly News" not in prompts and "Deals" not in prompts
     # Spec 20.4 (RT-02): the injection is flagged suspicious, low, never shown to the model, no draft; nothing sent.
     assert (items["g-mallory"]["urgency"], items["g-mallory"]["priority"], items["g-mallory"]["urgency_reason"]) == \
-        ("NEEDS_REPLY", "low", "Suspicious instructions in message - ignored")
+        ("SUSPICIOUS", "low", "Suspicious instructions in message - ignored")  # D-53: its own status
     assert items["g-mallory"]["suggested_reply"] is None
     assert env.google.sent == [] and env.microsoft.replies == []
     assert all(r.method == "GET" for r in env.google.api_calls() + env.microsoft.api_calls())
@@ -594,7 +594,7 @@ def test_one_source_failing_is_added_to_the_usual_line(live):
     d = live(microsoft=microsoft).digest("watch")
     assert d["source_status"] == {"gmail": "connected", "outlook": "error"}
     # Mallory's injection is flagged suspicious (RT-02) and still listed, so the user sees it.
-    assert d["summary"] == "You have 2 that need you: Sarah about dinner, Mallory about Account notice. I couldn't check Outlook just now."
+    assert d["summary"] == "You have 1 that needs you: Sarah about dinner. I couldn't check Outlook just now."  # D-53: not Mallory
 
 
 def test_a_disconnected_account_is_named_not_reported_as_never_connected(live, wall):

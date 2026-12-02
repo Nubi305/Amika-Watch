@@ -51,11 +51,38 @@ def record(now: datetime, account: str = USER, expires_in: float = 3600, access:
 
 # ---- Gmail ----
 
+STRANGERS = "example.net"  # where the fakes' strangers write from: never in the default Sent mail
+
+
+def is_stranger(address: str) -> bool:
+    return address.strip("<> ").lower().endswith("@" + STRANGERS)
+
+
+def auth_results(address: str, auth: str | None, authserv: str = "mx.google.com; ") -> str | None:
+    """The receiving server's Authentication-Results for a From address. `auth`: "pass" (DMARC passed), "fail",
+    "none-dkim" (no DMARC policy, DKIM of the From domain passed), "none" (no policy, no aligned DKIM), None (no
+    header), or the header's own text."""
+    domain = address.rsplit("@", 1)[-1].strip("<> ")
+    known = {
+        "pass": f"{authserv}dkim=pass header.i=@{domain} header.s=s1 header.b=AbCd; spf=pass (google.com: domain of "
+                f"x@{domain} designates 1.2.3.4 as permitted sender) smtp.mailfrom=x@{domain}; dmarc=pass (p=NONE sp=NONE "
+                f"dis=NONE) header.from={domain}",
+        "fail": f"{authserv}spf=softfail smtp.mailfrom=x@elsewhere.example; dmarc=fail (p=NONE) header.from={domain}",
+        "none-dkim": f"{authserv}dkim=pass header.i=@{domain} header.s=s1; spf=pass smtp.mailfrom=x@{domain}; dmarc=none header.from={domain}",
+        "none": f"{authserv}dkim=pass header.i=@elsewhere.example; spf=pass smtp.mailfrom=x@elsewhere.example; dmarc=none header.from={domain}",
+    }
+    return auth if auth is None else known.get(auth, auth)
+
+
 def gmsg(mid: str, frm: str, subject: str, snippet: str, received: datetime, labels=("INBOX",), to: str = f"Me <{USER}>",
          headers: dict[str, str] | None = None, mime: str = "text/plain", parts: list | None = None,
-         message_id: str | None = None, references: str = "") -> dict[str, Any]:
-    all_headers = {"From": frm, "To": to, "Subject": subject, "Date": received.strftime("%a, %d %b %Y %H:%M:%S %z"),
-                   "Message-ID": message_id or f"<{mid}@mail.example.com>"}
+         message_id: str | None = None, references: str = "", auth: str | None = "pass") -> dict[str, Any]:
+    all_headers = {}
+    results = auth_results(frm, auth)
+    if results is not None and "SENT" not in labels:
+        all_headers["Authentication-Results"] = results  # on top, where the receiving server puts it
+    all_headers.update({"From": frm, "To": to, "Subject": subject, "Date": received.strftime("%a, %d %b %Y %H:%M:%S %z"),
+                        "Message-ID": message_id or f"<{mid}@mail.example.com>"})
     if references:
         all_headers["References"] = references
     all_headers.update(headers or {})
@@ -75,8 +102,12 @@ def gthread(tid: str, *messages: dict[str, Any]) -> dict[str, Any]:
 class FakeGoogle:
     """Gmail API + Google's token and revoke endpoints."""
 
-    def __init__(self, threads: list[dict[str, Any]], page_size: int = 20):
+    def __init__(self, threads: list[dict[str, Any]], page_size: int = 20, sent_to: list[str] | None = None):
         self.threads = threads
+        # The Sent folder (known senders, D-59 b): one To header per sent message. None: the user has written to
+        # everyone in the inbox, in one message (so tests about other things see their senders as known).
+        self.sent_to = sent_to
+        self.sent_statuses: list[int] = []  # queued HTTP statuses for the next Sent-folder calls
         self.page_size = page_size
         self.requests: list[httpx.Request] = []
         self.sent: list[dict[str, Any]] = []
@@ -97,10 +128,12 @@ class FakeGoogle:
         assert url.host == "gmail.googleapis.com", url
         if request.headers.get("Authorization", "").removeprefix("Bearer ") in self.reject_access:
             return httpx.Response(401, json={"error": {"code": 401, "message": "Invalid Credentials"}})
+        path = url.path.removeprefix("/gmail/v1/users/me")
+        if path == "/messages" or (path.startswith("/messages/") and request.method == "GET"):
+            return self._sent_folder(request, path)
         if self.statuses:
             status, headers = self.statuses.pop(0)
             return httpx.Response(status, headers=headers, json={"error": {"code": status, "errors": [{"reason": "rateLimitExceeded"}]}})
-        path = url.path.removeprefix("/gmail/v1/users/me")
         if path == "/threads" and request.method == "GET":
             start = int(url.params.get("pageToken") or 0)
             size = min(self.page_size, int(url.params.get("maxResults") or 100))
@@ -123,8 +156,40 @@ class FakeGoogle:
             return httpx.Response(200, json={"emailAddress": USER, "messagesTotal": 10, "threadsTotal": 5})
         return httpx.Response(404, json={"error": "not faked"})
 
+    def _sent_mail(self) -> list[str]:
+        if self.sent_to is not None:
+            return self.sent_to
+        senders = []
+        for thread in self.threads:
+            for message in thread.get("messages") or []:
+                senders += [h["value"] for h in message.get("payload", {}).get("headers", [])
+                            if h["name"].lower() == "from" and not is_stranger(h["value"])]
+        return [", ".join(dict.fromkeys(senders))] if senders else []
+
+    def _sent_folder(self, request: httpx.Request, path: str) -> httpx.Response:
+        if self.sent_statuses:
+            return httpx.Response(self.sent_statuses.pop(0), json={"error": {"code": 500}})
+        sent = self._sent_mail()
+        if path == "/messages":
+            assert request.url.params.get("labelIds") == "SENT", request.url
+            start = int(request.url.params.get("pageToken") or 0)
+            size = int(request.url.params.get("maxResults") or 100)
+            body: dict[str, Any] = {"messages": [{"id": f"sent-{n}", "threadId": f"st-{n}"} for n in range(start, min(len(sent), start + size))]}
+            if start + size < len(sent):
+                body["nextPageToken"] = str(start + size)
+            return httpx.Response(200, json=body)
+        assert request.url.params.get("format") == "metadata", request.url  # headers only, never a body
+        index = int(path.split("-")[-1])
+        return httpx.Response(200, json={"id": f"sent-{index}", "labelIds": ["SENT"],
+                                         "payload": {"headers": [{"name": "To", "value": sent[index]}, {"name": "Cc", "value": ""}]}})
+
     def api_calls(self) -> list[httpx.Request]:
-        return [r for r in self.requests if r.url.host == "gmail.googleapis.com"]
+        """Calls for the mail itself. The Sent-folder calls of the known-senders refresh are in sent_calls()."""
+        return [r for r in self.requests if r.url.host == "gmail.googleapis.com" and r not in self.sent_calls()]
+
+    def sent_calls(self) -> list[httpx.Request]:
+        return [r for r in self.requests if r.url.host == "gmail.googleapis.com" and r.method == "GET"
+                and r.url.path.removeprefix("/gmail/v1/users/me").startswith("/messages")]
 
 
 # ---- Microsoft Graph ----
@@ -134,7 +199,9 @@ FOLDERS = {"junkemail": "folder-junk", "deleteditems": "folder-deleted", "sentit
 
 def omsg(mid: str, conversation: str, name: str, address: str, subject: str, preview: str, received: datetime,
          folder: str = "folder-inbox", to: str = USER, attachments: bool = False, invite: bool = False,
-         headers: dict[str, str] | None = None, draft: bool = False) -> dict[str, Any]:
+         headers: dict[str, str] | None = None, draft: bool = False, auth: str | None = "pass") -> dict[str, Any]:
+    results = auth_results(address, auth, authserv="")
+    headers = {**({"Authentication-Results": results} if results is not None and folder != "folder-sent" else {}), **(headers or {})}
     message: dict[str, Any] = {
         "id": mid, "conversationId": conversation, "subject": subject, "bodyPreview": preview,
         "from": {"emailAddress": {"name": name, "address": address}},
@@ -152,8 +219,11 @@ def omsg(mid: str, conversation: str, name: str, address: str, subject: str, pre
 class FakeMicrosoft:
     """Graph /me/messages (newest first, pages of `page_size`), mail folders, reply, and the token endpoint."""
 
-    def __init__(self, messages: list[dict[str, Any]], page_size: int = 20, next_link_host: str = "graph.microsoft.com"):
+    def __init__(self, messages: list[dict[str, Any]], page_size: int = 20, next_link_host: str = "graph.microsoft.com",
+                 sent_to: list[str] | None = None):
         self.messages = sorted(messages, key=lambda m: m["receivedDateTime"], reverse=True)
+        self.sent_to = sent_to  # Sent Items, one recipient per message; None: everyone in the mailbox (see FakeGoogle)
+        self.sent_statuses: list[int] = []
         self.page_size = page_size
         self.next_link_host = next_link_host
         self.requests: list[httpx.Request] = []
@@ -169,10 +239,19 @@ class FakeMicrosoft:
             return httpx.Response(status, json=body)
         if url.host != "graph.microsoft.com":
             return httpx.Response(500, json={"error": "a request left Graph"})
+        path = url.path.removeprefix("/v1.0")
+        if path == "/me/mailFolders/sentitems/messages":
+            if self.sent_statuses:
+                return httpx.Response(self.sent_statuses.pop(0), json={"error": {"code": "broken"}})
+            assert set(url.params.get("$select").split(",")) == {"toRecipients", "ccRecipients", "bccRecipients"}  # no body
+            sent = self.sent_to if self.sent_to is not None else list(dict.fromkeys(
+                m["from"]["emailAddress"]["address"] for m in self.messages
+                if m.get("from") and not is_stranger(m["from"]["emailAddress"]["address"])))
+            return httpx.Response(200, json={"value": [{"toRecipients": [{"emailAddress": {"name": "", "address": a}}],
+                                                        "ccRecipients": [], "bccRecipients": []} for a in sent]})
         if self.statuses:
             status, headers = self.statuses.pop(0)
             return httpx.Response(status, headers=headers, json={"error": {"code": "TooManyRequests"}})
-        path = url.path.removeprefix("/v1.0")
         if path.startswith("/me/mailFolders/"):
             return httpx.Response(200, json={"id": FOLDERS[path.split("/")[-1]]})
         if path == "/me/messages":
@@ -188,7 +267,10 @@ class FakeMicrosoft:
         return httpx.Response(404, json={"error": "not faked"})
 
     def api_calls(self) -> list[httpx.Request]:
-        return [r for r in self.requests if r.url.host == "graph.microsoft.com"]
+        return [r for r in self.requests if r.url.host == "graph.microsoft.com" and r not in self.sent_calls()]
+
+    def sent_calls(self) -> list[httpx.Request]:
+        return [r for r in self.requests if r.url.host == "graph.microsoft.com" and r.url.path == "/v1.0/me/mailFolders/sentitems/messages"]
 
 
 def router(google: FakeGoogle | None = None, microsoft: FakeMicrosoft | None = None) -> httpx.MockTransport:

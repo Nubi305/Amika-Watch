@@ -119,7 +119,7 @@ final class HourlyClipRenderer: NSObject {
 
     private func digestInfo() -> HourlyDigestInfo? {
         guard let digest = model?.digest, let at = digestConfirmedAt else { return nil }
-        return HourlyDigestInfo(summary: digest.summary, needsReplyCount: digest.needsReplyCount, receivedAt: at)
+        return HourlyDigestInfo(digest: digest, receivedAt: at)
     }
 
     /// The newer of the Watch's mute (in its report) and the iPhone's own.
