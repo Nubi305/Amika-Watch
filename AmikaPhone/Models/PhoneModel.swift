@@ -719,6 +719,7 @@ extension PhoneModel {
         digest = nil
         digestETag = nil
         settings = AmikaSettings()
+        BedtimePhone.planAfterDeleteAll()  // heart (D-62, review NB2): the defaults (bedtime on) take effect at once
     }
 
     /// -AmikaUITest -AmikaSeedLite: one lite exchange in Chat, so the UI test can see the label.

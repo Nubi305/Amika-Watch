@@ -226,7 +226,7 @@ extension AmikaNotifications: UNUserNotificationCenterDelegate {
         let request = notification.request
         let shown = request.content.categoryIdentifier == HourlyNotification.categoryIdentifier
             || request.identifier.hasPrefix(AlertNotificationContent.identifierPrefix)
-            || request.identifier == BedtimeNotice.identifier  // heart (D-62): the iPhone's own wind-down
+            || BedtimeNotice.allIdentifiers.contains(request.identifier)  // heart (D-62): the iPhone's own wind-down
         completionHandler(shown ? [.banner, .list, .sound] : [])
     }
 }

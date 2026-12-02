@@ -433,6 +433,7 @@ final class WatchViewModel {
         if let id = Bundle.main.bundleIdentifier, let domain = UserDefaults.standard.persistentDomain(forName: id) {
             for key in DeleteAll.keysToRemove(from: domain.keys) { UserDefaults.standard.removeObject(forKey: key) }
         }
+        MomentsWatch.shared.planBedtimeAfterDeleteAll()  // heart (D-62, review NB2): the defaults take effect at once
     }
 
     private var now: TimeInterval { Date().timeIntervalSince1970 }
