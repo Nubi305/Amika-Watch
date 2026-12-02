@@ -20,11 +20,16 @@ struct AmikaWatchApp: App {
                 DesignShowcase().amikaWatchStyle()
             } else if ProcessInfo.processInfo.arguments.contains("-AmikaHourlyList") {
                 NavigationStack { HourlyScheduleView(slots: HourlyScheduleView.uiTestSlots()) }.amikaWatchStyle()
+            } else if ProcessInfo.processInfo.arguments.contains("-AmikaUITestBreathing") {
+                NavigationStack { BreathingView() }.amikaWatchStyle()  // heart: the shortened session (docs/MOMENTS.md)
+            } else if ProcessInfo.processInfo.arguments.contains("-AmikaUITestMorning") {
+                NavigationStack { MorningView() }.amikaWatchStyle()
             } else {
                 AmikaHomeView(model: model).amikaWatchStyle()
                     // Hourly start-up once launch has finished: it books a background refresh through
                     // WKApplication.shared(), which must not be touched from App.init.
                     .task { model.startHourly() }
+                    .task { model.startMoments() }  // heart & rituals (docs/MOMENTS.md)
             }
         }
         // Hourly: the wake at about :45 (spec 4.4 step 8: the next one is booked first thing, docs/HOURLY.md 1c).

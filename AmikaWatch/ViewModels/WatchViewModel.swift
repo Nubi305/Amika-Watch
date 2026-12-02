@@ -309,6 +309,7 @@ final class WatchViewModel {
             IdeaStore.shared.acknowledge(id)
         default:
             ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
+            MomentsWatch.shared.handle(message)  // v1.5 heart & rituals (docs/MOMENTS.md)
         }
     }
 
@@ -531,5 +532,18 @@ extension WatchViewModel {
             await scheduler.requestPermission()
             await scheduler.replan()
         }
+    }
+}
+
+// MARK: - heart & rituals (docs/MOMENTS.md), appended by the heart piece
+
+extension WatchViewModel {
+    /// Hands MomentsWatch and HealthKitManager the current settings, then starts HealthKit (asks once).
+    func startMoments() {
+        MomentsWatch.shared.settings = { [weak self] in self?.settings ?? AmikaSettings() }
+        let health = HealthKitManager.shared
+        health.settings = { [weak self] in self?.settings ?? AmikaSettings() }
+        health.onStressPattern = { MomentsWatch.shared.stressPatternSeen() }
+        health.start()
     }
 }

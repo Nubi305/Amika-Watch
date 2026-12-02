@@ -1,0 +1,155 @@
+// Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI. Device behaviour is not measured.
+import Foundation
+import Observation
+import UserNotifications
+import WatchKit
+import AmikaCore
+
+/// Heart & rituals on the Watch (docs/MOMENTS.md). AmikaCore MomentPolicy decides locally (toggle, quiet hours,
+/// workout, cooldown); then one moment_request goes to the iPhone, which asks the Bridge's scheduler (the only
+/// proactive counter). Only an allowed moment_push shows anything. No iPhone, no Bridge, no answer within 30 s:
+/// no moment. Bedtime is not started here: the Bridge's scheduler sends it at quiet-hours start (an iPhone
+/// notification the Watch mirrors), and the Breathe button is always there.
+@MainActor
+@Observable
+final class MomentsWatch {
+    static let shared = MomentsWatch()
+
+    private enum Keys {
+        static let ledger = "amika.moments.ledger"
+        static let disclaimer = "amika.moments.disclaimerShown"
+    }
+
+    /// The moment on screen (an allowed push), and whether the health disclaimer comes first.
+    private(set) var presented: MomentPush?
+    private(set) var showingDisclaimer = false
+    /// The morning brief text for MorningView (on demand or the morning moment).
+    private(set) var morningText: String?
+    private(set) var morningLoading = false
+
+    var settings: () -> AmikaSettings = { AmikaSettings() }
+
+    private var ledger: MomentLedger
+    private var waiting: [String: MomentAsk] = [:]
+    private let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
+
+    init() {
+        if let data = UserDefaults.standard.data(forKey: Keys.ledger), let saved = try? JSONDecoder().decode(MomentLedger.self, from: data) {
+            ledger = saved
+        } else {
+            ledger = MomentLedger()
+        }
+        let args = ProcessInfo.processInfo.arguments
+        if uiTest, args.contains("-AmikaUITestStress") {
+            presented = MomentPush(id: "ui", kind: .stress, allowed: true, reason: "", text: MomentText.stressCheckIn, timestamp: 0)
+            showingDisclaimer = true
+        }
+        if uiTest, args.contains("-AmikaUITestMorning") {
+            morningText = "Good morning. It's 7:05am. You slept 7h 12m. 2 messages need you, first Sarah about dinner."
+        }
+    }
+
+    private var disclaimerShown: Bool {
+        get { UserDefaults.standard.bool(forKey: Keys.disclaimer) }
+        set { UserDefaults.standard.set(newValue, forKey: Keys.disclaimer) }
+    }
+
+    // MARK: - triggers
+
+    /// The app came to the front (a wrist raise with Amika on screen): maybe the morning moment.
+    func wristRaised() {
+        guard !uiTest else { return }
+        Task { await consider(.morning) }
+    }
+
+    /// HealthKitManager saw the stress pattern.
+    func stressPatternSeen() {
+        Task { await consider(.stress) }
+    }
+
+    func consider(_ kind: MomentKind, now: Date = Date()) async {
+        let health = HealthKitManager.shared
+        let conditions = MomentConditions(now: now, calendar: .current, settings: settings(), focus: false,
+                                          workoutActive: health.workoutActive, lastWorkoutEnded: health.lastWorkoutEnded)
+        guard MomentPolicy.localBlock(kind, conditions, ledger: ledger) == nil else { return }
+        // Asked once per window: a second wrist raise while the first ask is out does not ask again.
+        guard !waiting.values.contains(where: { $0.kind == kind && !$0.onDemand }) else { return }
+        let sleep = kind == .morning ? await health.sleepLastNight(now: now) : nil
+        ask(MomentAsk(id: UUID().uuidString, kind: kind, timestamp: now.timeIntervalSince1970, sleepMinutes: sleep))
+    }
+
+    /// MorningView opened: the brief on demand (not proactive, the Bridge does not count it).
+    func openMorning() {
+        guard !uiTest else { return }
+        morningLoading = true
+        Task {
+            let sleep = await HealthKitManager.shared.sleepLastNight()
+            ask(MomentAsk(id: UUID().uuidString, kind: .morning, timestamp: Date().timeIntervalSince1970, sleepMinutes: sleep,
+                          onDemand: true))
+        }
+    }
+
+    private func ask(_ request: MomentAsk) {
+        waiting[request.id] = request
+        WatchConnectivityManager.shared.send(.momentRequest(request), onError: { [weak self] _ in
+            Task { @MainActor in self?.unanswered(request.id) }
+        })
+        Task {
+            try? await Task.sleep(for: .seconds(30))
+            unanswered(request.id)
+        }
+    }
+
+    /// No answer: no moment. The on-demand brief falls back to the time, from the Watch.
+    private func unanswered(_ id: String) {
+        guard let request = waiting.removeValue(forKey: id) else { return }
+        if request.onDemand {
+            morningLoading = false
+            morningText = MomentText.morningFallback(at: Date(), calendar: .current, clock: HourClock.preferred())
+        }
+    }
+
+    // MARK: - answers (WatchViewModel hands every message it does not handle itself)
+
+    func handle(_ message: WCMessage) {
+        guard case .momentPush(let push) = message, let request = waiting.removeValue(forKey: push.id) else { return }
+        if request.onDemand {
+            morningLoading = false
+            morningText = push.allowed && !push.text.isEmpty
+                ? push.text : MomentText.morningFallback(at: Date(), calendar: .current, clock: HourClock.preferred())
+            return
+        }
+        guard push.allowed else { return }  // cap reached, off, no scheduler: nothing shows
+        ledger.record(push.kind, at: Date())
+        if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: Keys.ledger) }
+        if push.kind == .morning { morningText = push.text }
+        present(push)
+    }
+
+    private func present(_ push: MomentPush) {
+        presented = push
+        showingDisclaimer = HealthDisclaimer.shouldShow(alreadyShown: disclaimerShown, kind: push.kind)
+        Haptics.play(.notification, enabled: settings().haptics)
+        if WKApplication.shared().applicationState != .active { notify(push) }
+    }
+
+    /// In the background: a plain local notification (no category: the notification categories are the alerts piece's).
+    private func notify(_ push: MomentPush) {
+        let content = UNMutableNotificationContent()
+        content.title = "Amika"
+        content.body = push.kind == .stress && !disclaimerShown ? "\(push.text) \(MomentText.healthDisclaimer)" : push.text
+        content.threadIdentifier = "Amika"
+        content.interruptionLevel = .active
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "amika-moment-\(push.id)", content: content, trigger: nil))
+    }
+
+    func acknowledgeDisclaimer() {
+        disclaimerShown = true
+        showingDisclaimer = false
+    }
+
+    func dismiss() {
+        presented = nil
+        showingDisclaimer = false
+    }
+}

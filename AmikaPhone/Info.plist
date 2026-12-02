@@ -35,7 +35,7 @@
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>When your PC is asleep, Lite Amika turns what you say on your Watch into text on this iPhone, on device only.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>So Amika knows your heart rate and whether you are in a workout. Amika's health comments are not medical advice.</string>
+	<string>Amika reads your heart rate, steps, active energy, workouts and (if you allow it) sleep, to notice when you might like a breathing minute and to say how you slept. It stays on your devices and your PC. Not medical advice.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Amika does not write health data; iOS asks for this text alongside reading.</string>
 	<key>NSLocalNetworkUsageDescription</key>

@@ -237,6 +237,7 @@ final class PhoneModel {
             connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
             Task { await flushIdeas() }
         default:
+            if HeartRelay.handle(message, model: self) { return }  // v1.5 heart & rituals (HeartRelay.swift)
             SparksModel.shared.attach(self)  // v1.5 approvals and jobs (SparksView.swift)
             SparksModel.shared.handle(message)
         }

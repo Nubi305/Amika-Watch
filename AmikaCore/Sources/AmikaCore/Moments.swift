@@ -28,6 +28,7 @@ public enum MomentBlock: String, Sendable, Equatable, Codable {
     case capReached = "cap_reached"  // the Bridge's scheduler said no (2 a day)
     case unreachable       // iPhone or Bridge away: no answer, no moment
     case healthOff = "health_off"  // stress check-in needs Health access
+    case noScheduler = "no_scheduler"  // the Bridge has no scheduler yet (the alerts piece): no answer, no moment
 }
 
 // MARK: - stress check-in rule
@@ -46,29 +47,34 @@ public struct HeartSample: Sendable, Equatable, Codable {
 /// "Sustained high heart rate while still for N minutes". Not a medical rule: a simple pattern that makes her ask.
 /// Every reading in the last `minutes` is at least `thresholdBPM`, the readings cover the window (the first within
 /// `coverSlack` of its start, the last within `coverSlack` of now), there are at least `minSamples` of them, the
-/// steps over the window are at most `maxSteps` (still), and no workout is running. Unknown steps = not still.
+/// steps over the window are at most `maxSteps` and the active energy at most `maxActiveKcal` (still: cycling has no
+/// steps but burns energy), and no workout is running. Unknown steps = not still; unknown energy = not used.
 public struct StressRule: Sendable, Equatable, Codable {
     public var thresholdBPM: Double
     public var minutes: Double
     public var maxSteps: Double
     public var minSamples: Int
     public var coverSlack: TimeInterval
+    public var maxActiveKcal: Double
 
     public init(thresholdBPM: Double = 100, minutes: Double = 10, maxSteps: Double = 60, minSamples: Int = 3,
-                coverSlack: TimeInterval = 180) {
+                coverSlack: TimeInterval = 180, maxActiveKcal: Double = 25) {
         self.thresholdBPM = thresholdBPM
         self.minutes = minutes
         self.maxSteps = maxSteps
         self.minSamples = minSamples
         self.coverSlack = coverSlack
+        self.maxActiveKcal = maxActiveKcal
     }
 
     public static let standard = StressRule()
 
     public var window: TimeInterval { minutes * 60 }
 
-    public func matches(samples: [HeartSample], stepsInWindow: Double?, workoutActive: Bool, now: Date) -> Bool {
+    public func matches(samples: [HeartSample], stepsInWindow: Double?, workoutActive: Bool, now: Date,
+                        activeKcalInWindow: Double? = nil) -> Bool {
         guard !workoutActive, let steps = stepsInWindow, steps.isFinite, steps >= 0, steps <= maxSteps else { return false }
+        if let kcal = activeKcalInWindow, !kcal.isFinite || kcal > maxActiveKcal { return false }
         let start = now.addingTimeInterval(-window)
         let inWindow = samples.filter { $0.at >= start && $0.at <= now && $0.bpm.isFinite }.sorted { $0.at < $1.at }
         guard inWindow.count >= minSamples, let first = inWindow.first, let last = inWindow.last else { return false }
@@ -86,13 +92,17 @@ public struct MomentConditions: Sendable, Equatable {
     public var settings: AmikaSettings
     public var focus: Bool
     public var workoutActive: Bool
+    /// When the last workout ended: heart rate stays up for a while after one, which is not a reason to ask.
+    public var lastWorkoutEnded: Date?
 
-    public init(now: Date, calendar: Calendar, settings: AmikaSettings, focus: Bool = false, workoutActive: Bool = false) {
+    public init(now: Date, calendar: Calendar, settings: AmikaSettings, focus: Bool = false, workoutActive: Bool = false,
+                lastWorkoutEnded: Date? = nil) {
         self.now = now
         self.calendar = calendar
         self.settings = settings
         self.focus = focus
         self.workoutActive = workoutActive
+        self.lastWorkoutEnded = lastWorkoutEnded
     }
 }
 
@@ -112,6 +122,8 @@ public struct MomentLedger: Sendable, Equatable, Codable {
 public enum MomentPolicy {
     /// No second stress check-in within 3 hours of the last.
     public static let stressCooldown: TimeInterval = 3 * 3600
+    /// No stress check-in in the 30 minutes after a workout ends (recovery heart rate).
+    public static let afterWorkout: TimeInterval = 30 * 60
     /// The bedtime wind-down may start in the first 15 minutes of quiet hours, no later.
     public static let bedtimeWindow: TimeInterval = 15 * 60
     /// The morning moment: the first wrist raise in the 4 hours after quiet hours end.
@@ -134,6 +146,7 @@ public enum MomentPolicy {
         switch kind {
         case .stress:
             if c.workoutActive { return .workout }
+            if let ended = c.lastWorkoutEnded, c.now >= ended, c.now.timeIntervalSince(ended) < afterWorkout { return .workout }
             if c.settings.quietHours.contains(c.now, calendar: c.calendar) { return .quietHours }
             if let last = ledger.lastShown(.stress), c.now.timeIntervalSince(last) < stressCooldown, c.now >= last { return .cooldown }
         case .morning:
@@ -356,12 +369,15 @@ public struct MomentAsk: Sendable, Equatable {
     public var timestamp: TimeInterval
     /// Last night's sleep, minutes, only for the morning moment and only with Health Context on.
     public var sleepMinutes: Int?
+    /// The user opened it (the morning brief on demand): not proactive, the cap is not asked.
+    public var onDemand: Bool
 
-    public init(id: String, kind: MomentKind, timestamp: TimeInterval, sleepMinutes: Int? = nil) {
+    public init(id: String, kind: MomentKind, timestamp: TimeInterval, sleepMinutes: Int? = nil, onDemand: Bool = false) {
         self.id = id
         self.kind = kind
         self.timestamp = timestamp
         self.sleepMinutes = sleepMinutes
+        self.onDemand = onDemand
     }
 }
 
@@ -390,7 +406,7 @@ extension WCMessage {
     func momentsDictionary() -> [String: Any]? {
         switch self {
         case .momentRequest(let m):
-            var d: [String: Any] = ["id": m.id, "kind": m.kind.rawValue, "timestamp": m.timestamp]
+            var d: [String: Any] = ["id": m.id, "kind": m.kind.rawValue, "timestamp": m.timestamp, "on_demand": m.onDemand]
             if let s = m.sleepMinutes { d["sleep_minutes"] = s }
             return d
         case .momentPush(let m):
@@ -410,7 +426,8 @@ extension WCMessage {
         case "moment_request":
             guard !id.isEmpty, let kind = r.string("kind").flatMap(MomentKind.init(rawValue:)) else { return .some(nil) }
             let sleep = r.int("sleep_minutes").flatMap { (0...1440).contains($0) ? $0 : nil }
-            return .some(.momentRequest(MomentAsk(id: id, kind: kind, timestamp: ts, sleepMinutes: sleep)))
+            return .some(.momentRequest(MomentAsk(id: id, kind: kind, timestamp: ts, sleepMinutes: sleep,
+                                                  onDemand: r.bool("on_demand") ?? false)))
         case "moment_push":
             guard !id.isEmpty, let kind = r.string("kind").flatMap(MomentKind.init(rawValue:)) else { return .some(nil) }
             return .some(.momentPush(MomentPush(id: id, kind: kind, allowed: r.bool("allowed") ?? false,
@@ -517,5 +534,61 @@ extension AmikaSettings {
         momentMorning = r.bool("moment_morning_enabled") ?? momentMorning
         momentStress = r.bool("moment_stress_enabled") ?? momentStress
         momentBedtime = r.bool("moment_bedtime_enabled") ?? momentBedtime
+    }
+}
+
+// MARK: - sleep (the morning brief's "you slept 7h 12m")
+
+public enum SleepTotal {
+    /// Minutes asleep from HealthKit's asleep intervals, overlaps counted once (several sources can record the same
+    /// night). Intervals that are empty or reversed are ignored. nil when there are none.
+    public static func minutes(_ intervals: [(start: Date, end: Date)]) -> Int? {
+        let valid = intervals.filter { $0.end > $0.start }.sorted { $0.start < $1.start }
+        guard !valid.isEmpty else { return nil }
+        var total: TimeInterval = 0
+        var current = valid[0]
+        for next in valid.dropFirst() {
+            if next.start <= current.end {
+                current.end = max(current.end, next.end)
+            } else {
+                total += current.end.timeIntervalSince(current.start)
+                current = next
+            }
+        }
+        total += current.end.timeIntervalSince(current.start)
+        return min(1440, Int((total / 60).rounded()))
+    }
+}
+
+
+// MARK: - the iPhone relay (moment_request -> Bridge -> moment_push; health_update -> /health-context)
+
+public enum MomentRelay {
+    /// One moment_request, one moment_push. On demand: the morning brief (GET /moments/morning, not counted).
+    /// Otherwise the claim (POST /moments/claim: the Bridge's scheduler decides). Any failure answers "not allowed,
+    /// unreachable": the Watch shows nothing (it fails closed), except the on-demand brief, which falls back to the time.
+    /// Runs on the caller's actor (#isolation), so the iPhone's main-actor closures need not be Sendable.
+    public static func answer(_ ask: MomentAsk, now: Date,
+                              claim: (MomentClaimRequest) async throws -> MomentClaimResponse,
+                              morning: () async throws -> MorningBrief,
+                              isolation: isolated (any Actor)? = #isolation) async -> MomentPush {
+        let stamp = now.timeIntervalSince1970
+        let refused = MomentPush(id: ask.id, kind: ask.kind, allowed: false, reason: MomentBlock.unreachable.rawValue, text: "",
+                                 timestamp: stamp)
+        if ask.onDemand {
+            guard ask.kind == .morning, let brief = try? await morning() else { return refused }
+            return MomentPush(id: ask.id, kind: .morning, allowed: true, reason: "", text: brief.text, timestamp: stamp)
+        }
+        guard let response = try? await claim(MomentClaimRequest(ask)), response.id == ask.id,
+              var push = response.push(at: stamp), push.kind == ask.kind else { return refused }
+        if !push.allowed { push.text = "" }
+        return push
+    }
+
+    /// health_update from the Watch goes on to the Bridge's /health-context only with Health Context on (spec 2.7).
+    public static func healthContext(_ update: HealthUpdate, settings: AmikaSettings) -> HealthContextRequest? {
+        guard settings.healthContext else { return nil }
+        return HealthContextRequest(heartRate: update.heartRate, stepsToday: update.stepsToday, workoutActive: update.workoutActive,
+                                    workoutType: update.workoutType)
     }
 }

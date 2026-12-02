@@ -52,6 +52,10 @@ struct MomentsTests {
         junk.append(HeartSample(at: now.addingTimeInterval(-60), bpm: .nan))
         #expect(rule.matches(samples: junk, stepsInWindow: 0, workoutActive: false, now: now))
         #expect(!rule.matches(samples: highSamples(until: now), stepsInWindow: -1, workoutActive: false, now: now))
+        // Cycling: no steps, but energy burned: not still. Unknown energy: steps decide.
+        #expect(!rule.matches(samples: highSamples(until: now), stepsInWindow: 0, workoutActive: false, now: now, activeKcalInWindow: 80))
+        #expect(rule.matches(samples: highSamples(until: now), stepsInWindow: 0, workoutActive: false, now: now, activeKcalInWindow: 12))
+        #expect(!rule.matches(samples: highSamples(until: now), stepsInWindow: 0, workoutActive: false, now: now, activeKcalInWindow: .nan))
     }
 
     // MARK: toggles, Focus, workout, quiet hours, cooldown
@@ -86,6 +90,11 @@ struct MomentsTests {
         ledger.record(.stress, at: now)
         #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(3600)), ledger: ledger) == .cooldown)
         #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(3 * 3600)), ledger: ledger) == nil)
+        // Recovery after a workout is not a reason to ask.
+        let afterRun = MomentConditions(now: now, calendar: ny, settings: AmikaSettings(), lastWorkoutEnded: now.addingTimeInterval(-600))
+        #expect(MomentPolicy.localBlock(.stress, afterRun, ledger: MomentLedger()) == .workout)
+        let later = MomentConditions(now: now, calendar: ny, settings: AmikaSettings(), lastWorkoutEnded: now.addingTimeInterval(-1900))
+        #expect(MomentPolicy.localBlock(.stress, later, ledger: MomentLedger()) == nil)
         // A clock set back before the last check-in does not lock the moment out.
         #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(-60)), ledger: ledger) == nil)
     }
@@ -305,6 +314,8 @@ struct MomentsTests {
         #expect(WCMessage(dictionary: ["type": "moment_push", "id": "a", "kind": "nap"]) == nil)
         let odd = WCMessage(dictionary: ["type": "moment_request", "id": "a", "kind": "morning", "sleep_minutes": 9000])
         #expect(odd == .momentRequest(MomentAsk(id: "a", kind: .morning, timestamp: 0, sleepMinutes: nil)))
+        let onDemand = WCMessage.momentRequest(MomentAsk(id: "b", kind: .morning, timestamp: 1, onDemand: true))
+        #expect(WCMessage(dictionary: onDemand.dictionary()) == onDemand)
     }
 
     @Test func claimRequestSendsSleepOnlyForMorning() throws {
@@ -365,5 +376,71 @@ struct MomentsTests {
         let sent = try #require(transport.sent.first)
         #expect(sent.method == "POST" && sent.url.path == "/moments/claim")
     }
-}
 
+    @Test func sleepMinutesCountOverlapsOnce() {
+        let night = at(2026, 12, 1, 23, 30)
+        let h = 3600.0
+        #expect(SleepTotal.minutes([]) == nil)
+        #expect(SleepTotal.minutes([(night, night.addingTimeInterval(7 * h))]) == 420)
+        // Watch and iPhone both recorded the night, overlapping: counted once.
+        #expect(SleepTotal.minutes([(night, night.addingTimeInterval(4 * h)), (night.addingTimeInterval(3 * h), night.addingTimeInterval(7 * h)),
+                                    (night.addingTimeInterval(7.5 * h), night.addingTimeInterval(8 * h))]) == 450)
+        #expect(SleepTotal.minutes([(night, night.addingTimeInterval(-h))]) == nil)
+        #expect(SleepTotal.minutes([(night, night.addingTimeInterval(30 * h))]) == 1440)
+    }
+
+    // MARK: - iPhone relay
+
+    struct Down: Error {}
+
+    @Test func relayPassesTheBridgesAnswerAndFailsClosed() async throws {
+        let now = at(2026, 12, 2, 14, 0)
+        let ask = MomentAsk(id: "m-1", kind: .stress, timestamp: now.timeIntervalSince1970)
+        let brief = try JSONDecoder().decode(MorningBrief.self, from: try fixture("morning_brief.json"))
+        var sent: MomentClaimRequest?
+        let yes = await MomentRelay.answer(ask, now: now, claim: { request in
+            sent = request
+            return MomentClaimResponse(id: request.id, kind: "stress", allowed: true, reason: "", text: MomentText.stressCheckIn)
+        }, morning: { brief })
+        #expect(sent == MomentClaimRequest(ask))
+        #expect(yes.allowed && yes.text == MomentText.stressCheckIn && yes.kind == .stress)
+        // Cap reached: not allowed, and no text reaches the Watch.
+        let no = await MomentRelay.answer(ask, now: now, claim: { _ in
+            MomentClaimResponse(id: "m-1", kind: "stress", allowed: false, reason: "cap_reached", text: "something")
+        }, morning: { brief })
+        #expect(!no.allowed && no.text.isEmpty && no.block == .capReached)
+        // Bridge down, or an answer for another id or kind: unreachable, nothing shows.
+        for claim: (MomentClaimRequest) async throws -> MomentClaimResponse in [
+            { _ in throw Down() },
+            { _ in MomentClaimResponse(id: "other", kind: "stress", allowed: true, reason: "", text: "x") },
+            { _ in MomentClaimResponse(id: "m-1", kind: "morning", allowed: true, reason: "", text: "x") },
+        ] {
+            let down = await MomentRelay.answer(ask, now: now, claim: claim, morning: { brief })
+            #expect(!down.allowed && down.block == .unreachable && down.text.isEmpty)
+        }
+    }
+
+    @Test func relayOnDemandMorningSkipsTheClaim() async throws {
+        let now = at(2026, 12, 2, 7, 5)
+        let brief = try JSONDecoder().decode(MorningBrief.self, from: try fixture("morning_brief.json"))
+        let ask = MomentAsk(id: "m-2", kind: .morning, timestamp: now.timeIntervalSince1970, sleepMinutes: 432, onDemand: true)
+        var claimed = false
+        let push = await MomentRelay.answer(ask, now: now, claim: { _ in
+            claimed = true
+            throw Down()
+        }, morning: { brief })
+        #expect(!claimed)
+        #expect(push.allowed && push.text == brief.text)
+        let down = await MomentRelay.answer(ask, now: now, claim: { _ in throw Down() }, morning: { throw Down() })
+        #expect(!down.allowed && down.block == .unreachable)
+    }
+
+    @Test func healthUpdateGoesOnOnlyWithHealthContext() {
+        let update = HealthUpdate(id: "h", timestamp: 0, heartRate: 72, stepsToday: 4000, workoutActive: false, workoutType: nil)
+        var s = AmikaSettings()
+        s.healthContext = false
+        #expect(MomentRelay.healthContext(update, settings: s) == nil)
+        s.healthContext = true
+        #expect(MomentRelay.healthContext(update, settings: s) == HealthContextRequest(heartRate: 72, stepsToday: 4000))
+    }
+}

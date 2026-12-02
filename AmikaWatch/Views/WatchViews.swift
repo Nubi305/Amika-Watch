@@ -80,6 +80,7 @@ struct AmikaHomeView: View {
                         .buttonStyle(.glass)
                     }
                     JobsHomeRow()  // v1.5 approvals and jobs (JobsView.swift)
+                    MomentsHomeRow()  // v1.5 heart & rituals: Breathe, Morning, moments (MorningView.swift)
                 }
                 .padding(.horizontal, AmikaSpacing.watchPadding)
             }

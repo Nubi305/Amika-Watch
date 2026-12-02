@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import re
+import sys
+import types
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -21,23 +24,33 @@ NY = ZoneInfo("America/New_York")
 UTC = ZoneInfo("UTC")
 
 
-class FakeScheduler:
-    def __init__(self, answer: bool = True):
-        self.answer = answer
-        self.calls: list[tuple[datetime, str, bool]] = []
-        self.builtins: list[dict] = []
-
-    def claim_proactive(self, now, kind, *, quiet_exempt=False):
-        self.calls.append((now, kind, quiet_exempt))
-        return self.answer
-
-    def register_builtin(self, **task):
-        self.builtins.append(task)
+class Delivered:
+    def __init__(self, capped: bool):
+        self.capped = capped
 
 
-class AsyncScheduler(FakeScheduler):
-    async def claim_proactive(self, now, kind, *, quiet_exempt=False):  # type: ignore[override]
-        return super().claim_proactive(now, kind, quiet_exempt=quiet_exempt)
+class FakeHub:
+    """bridge/alerts.py AlertHub's interface for other features: quiet_now, focus_now, proactive_left, deliver."""
+
+    def __init__(self, left: int = 2, quiet: bool = False, focus: bool = False, capped: bool = False):
+        self.left, self.quiet, self.focus, self.capped = left, quiet, focus, capped
+        self.alerts: list = []
+
+    def quiet_now(self):
+        return self.quiet
+
+    def focus_now(self):
+        return self.focus
+
+    def proactive_left(self):
+        return self.left
+
+    async def deliver(self, alert):
+        if self.capped:
+            return Delivered(True)
+        self.alerts.append(alert)
+        self.left -= int(alert.proactive)
+        return Delivered(False)
 
 
 class Reply:
@@ -97,47 +110,50 @@ def set_settings(client, **changes):
 
 # --- the cap is the scheduler's ---
 
-def test_no_scheduler_means_no_moment(app_for):
+def test_no_alerts_hub_means_no_moment(app_for):
     client = app_for()
+    ctx_of(client).state.pop("alerts", None)
     r = claim(client)
     assert r.status_code == 200
     assert r.json() == {"id": "A1", "kind": "stress", "allowed": False, "reason": "no_scheduler", "text": ""}
 
 
-def test_claim_asks_the_scheduler_once_per_id(app_for, box):
+def test_an_allowed_moment_is_counted_by_the_hub_once_per_id(app_for):
     client = app_for()
-    sched = FakeScheduler()
-    ctx_of(client).state["scheduler"] = sched
+    hub = FakeHub()
+    ctx_of(client).state["alerts"] = hub
     first = claim(client).json()
     assert first["allowed"] is True and first["text"] == moments.STRESS_TEXT
-    assert sched.calls == [(box["now"], "moment_stress", False)]
+    # Counted by delivering it: passive (waits in the app, no push), proactive, linked to the moment.
+    [alert] = hub.alerts
+    assert (alert.kind, alert.proactive, alert.body, alert.deep_link) == ("passive", True, moments.STRESS_TEXT,
+                                                                          "amika://moment/stress")
     # The Watch resends the same claim (it lost the answer): not counted again, same answer.
     assert claim(client).json() == first
-    assert len(sched.calls) == 1
-    # A new id is a new claim.
-    claim(client, claim_id="A2")
-    assert len(sched.calls) == 2
+    assert len(hub.alerts) == 1
+    # A new id is a new claim; the third of the day is refused by the hub's count.
+    assert claim(client, claim_id="A2").json()["allowed"] is True
+    assert claim(client, claim_id="A3").json()["reason"] == "cap_reached"
+    assert len(hub.alerts) == 2
 
 
-def test_cap_reached_is_passed_on(app_for):
+def test_the_hub_says_no(app_for):
     client = app_for()
-    ctx_of(client).state["scheduler"] = FakeScheduler(answer=False)
-    assert claim(client).json() == {"id": "A1", "kind": "stress", "allowed": False, "reason": "cap_reached", "text": ""}
-
-
-def test_an_async_scheduler_works_too(app_for):
-    client = app_for()
-    ctx_of(client).state["scheduler"] = AsyncScheduler()
-    assert claim(client).json()["allowed"] is True
+    for n, (hub, reason) in enumerate([(FakeHub(left=0), "cap_reached"), (FakeHub(quiet=True), "quiet_hours"),
+                                       (FakeHub(focus=True), "focus"), (FakeHub(capped=True), "cap_reached")]):
+        ctx_of(client).state["alerts"] = hub
+        answer = claim(client, claim_id=f"H{n}").json()
+        assert answer["allowed"] is False and answer["reason"] == reason and answer["text"] == ""
+        assert hub.alerts == []
 
 
 def test_each_toggle_switches_off_only_its_moment(app_for):
     client = app_for()
-    sched = FakeScheduler()
-    ctx_of(client).state["scheduler"] = sched
+    hub = FakeHub()
+    ctx_of(client).state["alerts"] = hub
     set_settings(client, moment_stress_enabled=False)
     assert claim(client, "stress", "S1").json()["reason"] == "off"
-    assert sched.calls == []  # an off moment never touches the cap
+    assert hub.alerts == []  # an off moment never touches the cap
     assert claim(client, "morning", "M1").json()["allowed"] is True
     set_settings(client, moment_morning_enabled=False, moment_stress_enabled=True)
     assert claim(client, "morning", "M2").json()["reason"] == "off"
@@ -152,41 +168,35 @@ def test_bad_claims_are_refused(app_for):
     assert client.post("/moments/claim", json={"id": "x", "kind": "stress"}).status_code == 401
 
 
-# --- bedtime: only at quiet-hours start, the one moment allowed in quiet hours ---
+# --- bedtime: the scheduler's task, the minute before quiet hours start ---
 
-def test_bedtime_claim_only_in_its_window(app_for, box):
+def test_the_watch_never_claims_bedtime(app_for, box):
     client = app_for()
-    sched = FakeScheduler()
-    ctx_of(client).state["scheduler"] = sched
-    box["now"] = datetime(2026, 12, 1, 22, 59, tzinfo=NY)
-    assert claim(client, "bedtime", "B1").json()["reason"] == "not_now"
-    box["now"] = datetime(2026, 12, 1, 23, 5, tzinfo=NY)
-    answer = claim(client, "bedtime", "B2").json()
-    assert answer["allowed"] is True and answer["text"] == moments.BEDTIME_TEXT
-    assert sched.calls[-1][1:] == ("moment_bedtime", True)  # quiet_exempt only for bedtime
-    box["now"] = datetime(2026, 12, 1, 23, 15, tzinfo=NY)
-    assert claim(client, "bedtime", "B3").json()["reason"] == "not_now"
+    hub = FakeHub()
+    ctx_of(client).state["alerts"] = hub
+    for minute in (59, 0, 5):
+        box["now"] = datetime(2026, 12, 1, 22 if minute == 59 else 23, minute, tzinfo=NY)
+        assert claim(client, "bedtime", f"B{minute}").json()["reason"] == "not_now"
+    assert hub.alerts == []
 
 
-def test_bedtime_task(app_for, box):
+def test_bedtime_task(app_for):
     client = app_for()
     ctx = ctx_of(client)
-    sched = FakeScheduler()
-    ctx.state["scheduler"] = sched
-    alert = asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 1, 23, 0, tzinfo=NY)))
-    assert (alert.kind, alert.body, alert.deep_link) == ("notify", moments.BEDTIME_TEXT, "amika://moment/bedtime")
-    assert sched.calls == [(datetime(2026, 12, 1, 23, 0, tzinfo=NY), "moment_bedtime", True)]
-    # Not bedtime: no alert, and the cap is not asked.
-    assert asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 1, 21, 0, tzinfo=NY))) is None
-    assert len(sched.calls) == 1
-    sched.answer = False
-    assert asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 2, 23, 1, tzinfo=NY))) is None
+    alert = asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 1, 22, 59, tzinfo=NY)))
+    assert (alert.kind, alert.body, alert.deep_link, alert.proactive) == ("notify", moments.BEDTIME_TEXT,
+                                                                          "amika://moment/bedtime", True)
+    # Any other minute (it runs every minute): nothing. At 23:00 the hub would make it a silent passive.
+    for hour, minute in [(21, 0), (22, 58), (23, 0), (23, 1), (3, 0)]:
+        assert asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 1, hour, minute, tzinfo=NY))) is None
+    # Toggle off, or quiet hours off: never.
     set_settings(client, moment_bedtime_enabled=False)
-    sched.answer = True
-    assert asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 3, 23, 1, tzinfo=NY))) is None
-    del ctx.state["scheduler"]
-    set_settings(client, moment_bedtime_enabled=True)
-    assert asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 4, 23, 1, tzinfo=NY))) is None
+    assert asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 2, 22, 59, tzinfo=NY))) is None
+    set_settings(client, moment_bedtime_enabled=True, quiet_hours_enabled=False)
+    assert asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 3, 22, 59, tzinfo=NY))) is None
+    # It follows the user's quiet-hours start, no re-registering.
+    set_settings(client, quiet_hours_enabled=True, quiet_start="21:30")
+    assert asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 4, 21, 29, tzinfo=NY))) is not None
 
 
 def test_next_bedtime_follows_settings_midnight_and_dst(app_for):
@@ -218,37 +228,67 @@ def test_next_bedtime_follows_settings_midnight_and_dst(app_for):
     assert moments.next_bedtime(ctx, at(2026, 12, 1, 15, 0)) is None
 
 
-def test_bedtime_window_once_per_night_across_dst(app_for):
-    """Minute by minute over both DST nights: the window opens once a night."""
+def test_bedtime_due_once_per_night_across_dst(app_for):
+    """Minute by minute over both DST nights: due in exactly one minute a night, the one before quiet hours."""
     client = app_for()
     ctx = ctx_of(client)
     for quiet_start, night in [("01:30", datetime(2026, 10, 31, 20, 0, tzinfo=NY)),
                                ("02:30", datetime(2026, 3, 7, 20, 0, tzinfo=NY)),
-                               ("23:00", datetime(2026, 10, 31, 20, 0, tzinfo=NY))]:
+                               ("23:00", datetime(2026, 10, 31, 20, 0, tzinfo=NY)),
+                               ("00:00", datetime(2026, 12, 1, 20, 0, tzinfo=NY))]:
         set_settings(client, quiet_start=quiet_start)
-        opened = 0
-        was = False
+        due = []
         t = night.astimezone(UTC)
         for _ in range(10 * 60):
-            now = t.astimezone(NY)
-            inside = moments.in_bedtime_window(ctx, now)
-            opened += inside and not was
-            was = inside
+            if moments.bedtime_due(ctx, t.astimezone(NY)):
+                due.append(t)
             t += timedelta(minutes=1)
-        assert opened == 1, quiet_start
+        assert len(due) == 1, quiet_start
+        assert moments.next_bedtime(ctx, due[0]).astimezone(UTC) - due[0] == timedelta(minutes=1), quiet_start
 
 
-def test_the_scheduler_gets_the_bedtime_task(app_for):
+class FakeScheduler:
+    def __init__(self):
+        self.builtins: list = []
+
+    def register_builtin(self, task):
+        self.builtins.append(task)
+
+
+def test_the_scheduler_gets_the_bedtime_task(app_for, monkeypatch):
     client = app_for()
     ctx = ctx_of(client)
-    # Registered before the scheduler existed: left for it to pick up.
-    assert ctx.state["scheduler_builtins"][0]["task_id"] == "moments.bedtime"
+    try:
+        from bridge.scheduler import BuiltinTask  # the alerts piece's, once merged
+    except ImportError:  # before the merge: the same fields (bridge/scheduler.py on claude/v15-alerts)
+        @dataclass
+        class BuiltinTask:  # type: ignore[no-redef]
+            id: str
+            title: str
+            cron: str
+            deliver: str = "notify"
+            prompt: str = ""
+            proactive: bool = False
+            enabled: bool = True
+            runs_on: str = "bridge"
+            run: object = None
+            context: object = None
+
+        module = types.ModuleType("bridge.scheduler")
+        module.BuiltinTask = BuiltinTask
+        monkeypatch.setitem(sys.modules, "bridge.scheduler", module)
+    ctx.state.pop("scheduler", None)
+    assert moments.register_with_scheduler(ctx) is False  # no scheduler: nothing, and no count of our own
     sched = FakeScheduler()
     ctx.state["scheduler"] = sched
     assert moments.register_with_scheduler(ctx) is True
-    task = sched.builtins[0]
-    assert task["task_id"] == "moments.bedtime" and task["run"] is moments.bedtime_winddown
-    assert task["next_run"] is moments.next_bedtime
+    [task] = sched.builtins
+    assert (task.id, task.cron, task.deliver, task.proactive, task.runs_on) == ("builtin-bedtime", "* * * * *", "notify",
+                                                                                True, "bridge")
+    assert task.id.startswith("builtin-")
+    alert = asyncio.run(task.run(datetime(2026, 12, 1, 22, 59, tzinfo=NY)))
+    assert alert.body == moments.BEDTIME_TEXT
+    assert asyncio.run(task.run(datetime(2026, 12, 1, 12, 0, tzinfo=NY))) is None
 
 
 # --- the morning brief ---
@@ -320,7 +360,7 @@ def test_morning_brief_falls_back_when_her_voice_fails(app_for):
 
 def test_morning_claim_carries_the_brief(app_for, box):
     client = app_for()
-    ctx_of(client).state["scheduler"] = FakeScheduler()
+    ctx_of(client).state["alerts"] = FakeHub()
     box["now"] = datetime(2026, 12, 2, 7, 5, tzinfo=NY)
     answer = claim(client, "morning", "M1", sleep_minutes=400).json()
     assert answer["allowed"] is True and answer["text"].startswith("Good morning. It's 7:05am.")
@@ -331,7 +371,7 @@ def test_morning_claim_carries_the_brief(app_for, box):
 
 def test_the_log_holds_no_text_and_no_health(app_for, log_dir):
     client = app_for()
-    ctx_of(client).state["scheduler"] = FakeScheduler()
+    ctx_of(client).state["alerts"] = FakeHub()
     set_settings(client, health_context_enabled=True)
     claim(client, "morning", "M1", sleep_minutes=433)
     claim(client, "stress", "S1")
@@ -343,15 +383,15 @@ def test_the_log_holds_no_text_and_no_health(app_for, log_dir):
 
 def test_delete_all_forgets_claims(app_for):
     client = app_for()
-    sched = FakeScheduler()
-    ctx_of(client).state["scheduler"] = sched
+    hub = FakeHub()
+    ctx_of(client).state["alerts"] = hub
     claim(client)
     assert ctx_of(client).state["moment_claims"].answers
     r = client.request("DELETE", "/data", json={"confirm": "DELETE", "force": True}, headers={"X-API-Key": API_KEY})
     assert r.status_code == 200, r.text
     assert not ctx_of(client).state["moment_claims"].answers
     claim(client)
-    assert len(sched.calls) == 2
+    assert len(hub.alerts) == 2
 
 
 def test_claim_memory_purges_after_a_day():

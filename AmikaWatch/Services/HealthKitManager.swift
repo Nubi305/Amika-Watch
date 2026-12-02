@@ -1,0 +1,197 @@
+// Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI. Device behaviour is not measured.
+import Foundation
+import HealthKit
+import WatchKit
+import AmikaCore
+
+/// HealthKit on the Watch (spec 4.8, 17.8): exactly the spec's read types (heart rate, steps, active energy, workouts,
+/// optional sleep), nothing written. Health data stays on the user's devices and Bridge (spec 2.7): a health_update
+/// goes to the iPhone, and on to the Bridge's /health-context, only with Health Context on (AmikaCore
+/// HealthSamplingPolicy decides when). The stress check-in reads heart rate, steps and energy here and never sends
+/// them anywhere: only "a moment, please" goes to the iPhone.
+///
+/// Authorization is asked once (never again: spec 17.8). HealthKit does not tell an app whether reading was denied
+/// (Apple hides it); a denied type just returns no samples, so "denied" looks like "no data" and nothing crashes.
+/// Background delivery: heart rate and workouts at most hourly (spec 4.8; it shares the background refresh budget).
+///
+/// Workouts: no public API shows another app's workout while it runs, so `workoutActive` stays false (its start is
+/// not seen: not measured whether any other signal exists). The end of a workout (a new HKWorkout sample) is seen
+/// through an observer query and sent at once. So the stress rule does not rely on it: it also refuses while moving
+/// (steps, active energy) and for 30 minutes after a workout ends.
+@MainActor
+final class HealthKitManager {
+    static let shared = HealthKitManager()
+
+    private enum Keys {
+        static let asked = "amika.health.asked"
+    }
+
+    let reader = HealthReader()
+    private(set) var asked = UserDefaults.standard.bool(forKey: Keys.asked)
+    private(set) var workoutActive = false
+    private(set) var lastWorkoutEnded: Date?
+    private var policy = HealthSamplingPolicy()
+    private var ticker: Timer?
+    private var lastStressCheck = Date.distantPast
+    private var started = false
+
+    /// Set by the Watch view model: the current settings.
+    var settings: () -> AmikaSettings = { AmikaSettings() }
+    /// The stress check-in pattern matched (MomentsWatch asks the Bridge's cap).
+    var onStressPattern: () -> Void = {}
+
+    var available: Bool { HKHealthStore.isHealthDataAvailable() }
+    /// Asked and available. Reading may still have been denied: that shows as no data.
+    var authorized: Bool { available && asked }
+    var statusLine: String {
+        if !available { return "Health not available" }
+        return asked ? "Health asked (denied types show no data)" : "Health not asked yet"
+    }
+
+    private var needed: Bool { settings().healthContext || settings().momentStress }
+
+    /// Called once launch has finished. Nothing in UI-test mode (no prompt on CI).
+    func start() {
+        guard !started, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
+        started = true
+        Task {
+            await requestAuthorizationIfNeeded()
+            guard authorized else { return }
+            reader.observe(onHeartRate: { [weak self] in Task { @MainActor in await self?.wake() } },
+                           onWorkout: { [weak self] in Task { @MainActor in await self?.workoutSaved() } })
+            ticker = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+                Task { @MainActor in await self?.wake() }
+            }
+            await wake()
+        }
+    }
+
+    /// Asks once; never again, whatever the answer (spec 17.8).
+    func requestAuthorizationIfNeeded() async {
+        guard available, needed, !asked else { return }
+        await reader.requestAuthorization()
+        asked = true
+        UserDefaults.standard.set(true, forKey: Keys.asked)
+    }
+
+    /// The minute tick, a background delivery, or the app coming to the front.
+    func wake(now: Date = Date()) async {
+        guard authorized else { return }
+        let s = settings()
+        let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        if let trigger = policy.check(now: now, workoutActive: workoutActive, settings: s, authorized: authorized, lowPower: lowPower) {
+            await sendHealthUpdate(now: now, trigger: trigger)
+        }
+        // The stress rule every 5 minutes at most; never in Low Power (spec 16.3: no health polling).
+        guard s.momentStress, !lowPower, now.timeIntervalSince(lastStressCheck) >= 300 || now < lastStressCheck else { return }
+        lastStressCheck = now
+        let rule = StressRule.standard
+        let start = now.addingTimeInterval(-rule.window - rule.coverSlack)
+        let samples = await reader.heartSamples(from: start, to: now)
+        guard samples.contains(where: { $0.bpm >= rule.thresholdBPM }) else { return }
+        let steps = await reader.sum(.stepCount, unit: .count(), from: now.addingTimeInterval(-rule.window), to: now)
+        let kcal = await reader.sum(.activeEnergyBurned, unit: .kilocalorie(), from: now.addingTimeInterval(-rule.window), to: now)
+        // No step samples in the window is how sitting still looks (HealthKit gives no sum), so nil counts as 0.
+        if rule.matches(samples: samples, stepsInWindow: steps ?? 0, workoutActive: workoutActive, now: now, activeKcalInWindow: kcal) {
+            onStressPattern()
+        }
+    }
+
+    /// A workout was saved: it just ended. Tell the iPhone at once (spec 4.8) when Health Context is on.
+    private func workoutSaved() async {
+        guard let ended = await reader.latestWorkoutEnd(), Date().timeIntervalSince(ended) < 15 * 60 else { return }
+        lastWorkoutEnded = ended
+        workoutActive = false
+        if settings().healthContext { await sendHealthUpdate(now: Date(), trigger: .workoutEnded) }
+    }
+
+    private func sendHealthUpdate(now: Date, trigger: HealthTrigger) async {
+        guard settings().healthContext else { return }
+        let heart = await reader.latestHeartRate(since: now.addingTimeInterval(-15 * 60))
+        let steps = await reader.sum(.stepCount, unit: .count(), from: Calendar.current.startOfDay(for: now), to: now)
+        let reading = HealthReading(heartRate: heart, stepsToday: steps, workoutActive: workoutActive, workoutType: nil)
+        WatchConnectivityManager.shared.sendOrQueue(HealthSamplingPolicy.message(reading, id: UUID().uuidString, at: now))
+    }
+
+    /// Last night's sleep, for the morning brief (only asked with Health Context on).
+    func sleepLastNight(now: Date = Date()) async -> Int? {
+        guard authorized, settings().healthContext else { return nil }
+        return await reader.sleepMinutes(from: now.addingTimeInterval(-18 * 3600), to: now)
+    }
+}
+
+/// The HealthKit reads, off the main actor. Returns plain values (Sendable); every failure is "no data".
+final class HealthReader: @unchecked Sendable {
+    private let store = HKHealthStore()
+
+    /// Spec 17.8, exactly. No blood pressure, ECG, oxygen.
+    static var readTypes: Set<HKObjectType> {
+        [HKQuantityType(.heartRate), HKQuantityType(.stepCount), HKQuantityType(.activeEnergyBurned),
+         HKObjectType.workoutType(), HKCategoryType(.sleepAnalysis)]
+    }
+
+    private static let bpm = HKUnit.count().unitDivided(by: .minute())
+
+    func requestAuthorization() async {
+        do {
+            try await store.requestAuthorization(toShare: [], read: Self.readTypes)
+        } catch {
+            // No crash, no retry: the features that need Health stay quiet.
+        }
+    }
+
+    /// Observer queries with hourly background delivery (never .immediate: spec 4.8, 17.8).
+    func observe(onHeartRate: @escaping @Sendable () -> Void, onWorkout: @escaping @Sendable () -> Void) {
+        let heart = HKQuantityType(.heartRate)
+        let workout = HKObjectType.workoutType()
+        store.execute(HKObserverQuery(sampleType: heart, predicate: nil) { _, completion, _ in
+            completion()
+            onHeartRate()
+        })
+        store.execute(HKObserverQuery(sampleType: workout, predicate: nil) { _, completion, _ in
+            completion()
+            onWorkout()
+        })
+        store.enableBackgroundDelivery(for: heart, frequency: .hourly) { _, _ in }
+        store.enableBackgroundDelivery(for: workout, frequency: .hourly) { _, _ in }
+    }
+
+    func heartSamples(from start: Date, to end: Date) async -> [HeartSample] {
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictEndDate)
+        let descriptor = HKSampleQueryDescriptor(predicates: [.quantitySample(type: HKQuantityType(.heartRate), predicate: predicate)],
+                                                 sortDescriptors: [SortDescriptor(\.endDate, order: .forward)], limit: 200)
+        guard let samples = try? await descriptor.result(for: store) else { return [] }
+        return samples.map { HeartSample(at: $0.endDate, bpm: $0.quantity.doubleValue(for: Self.bpm)) }
+    }
+
+    func latestHeartRate(since start: Date) async -> Double? {
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: Date(), options: .strictEndDate)
+        let descriptor = HKSampleQueryDescriptor(predicates: [.quantitySample(type: HKQuantityType(.heartRate), predicate: predicate)],
+                                                 sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 1)
+        return (try? await descriptor.result(for: store))?.first?.quantity.doubleValue(for: Self.bpm)
+    }
+
+    func sum(_ id: HKQuantityTypeIdentifier, unit: HKUnit, from start: Date, to end: Date) async -> Double? {
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
+        let descriptor = HKStatisticsQueryDescriptor(predicate: .quantitySample(type: HKQuantityType(id), predicate: predicate),
+                                                     options: .cumulativeSum)
+        return (try? await descriptor.result(for: store))?.sumQuantity()?.doubleValue(for: unit)
+    }
+
+    func latestWorkoutEnd() async -> Date? {
+        let descriptor = HKSampleQueryDescriptor(predicates: [.workout()], sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)],
+                                                 limit: 1)
+        return (try? await descriptor.result(for: store))?.first?.endDate
+    }
+
+    func sleepMinutes(from start: Date, to end: Date) async -> Int? {
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
+        let descriptor = HKSampleQueryDescriptor(predicates: [.categorySample(type: HKCategoryType(.sleepAnalysis), predicate: predicate)],
+                                                 sortDescriptors: [SortDescriptor(\.startDate, order: .forward)])
+        guard let samples = try? await descriptor.result(for: store) else { return nil }
+        let asleep = samples.filter { sample in
+            HKCategoryValueSleepAnalysis(rawValue: sample.value).map { HKCategoryValueSleepAnalysis.allAsleepValues.contains($0) } ?? false
+        }
+        return SleepTotal.minutes(asleep.map { (start: $0.startDate, end: $0.endDate) })
+    }
+}
