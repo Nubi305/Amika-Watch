@@ -50,6 +50,26 @@ final class DesignUITests: XCTestCase {
             app.navigationBars.buttons.firstMatch.tap()
         }
 
+        // Voice at :00 (docs/VOICE.md): Settings > Amika at :00, Start Companion Mode (no workout session in UI tests).
+        app.buttons["Settings"].firstMatch.tap()
+        let voiceRow = app.buttons["voiceAtHourRow"].firstMatch
+        _ = voiceRow.waitForExistence(timeout: 5)
+        for _ in 0..<8 where !(voiceRow.exists && voiceRow.isHittable) { app.swipeUp() }
+        XCTAssertTrue(voiceRow.exists, "missing Amika at :00 row")
+        voiceRow.tap()
+        let start = app.buttons["companionStartButton"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "missing Start Companion Mode")
+        shot("voice-at-hour")
+        try audit(app, "voice-at-hour")
+        start.tap()
+        XCTAssertTrue(app.buttons["companionStopButton"].firstMatch.waitForExistence(timeout: 10), "Companion Mode did not start")
+        shot("voice-at-hour-running")
+        try audit(app, "voice-at-hour-running")
+        for _ in 0..<3 where !app.buttons["Talk, double-tap to talk to Amika"].firstMatch.exists {
+            let back = app.navigationBars.buttons.firstMatch
+            if back.exists { back.tap() } else { break }
+        }
+
         app.buttons["Talk, double-tap to talk to Amika"].firstMatch.tap()
         XCTAssertTrue(app.buttons["talkButton"].waitForExistence(timeout: 10))
         shot("talk")
