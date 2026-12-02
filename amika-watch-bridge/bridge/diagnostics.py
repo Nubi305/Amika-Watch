@@ -29,6 +29,7 @@ CHECKS = (
     "digest_fetch", "look_end_to_end",
     "battery_watch", "battery_phone", "battery_watch_extra_4h", "battery_phone_extra_4h", "battery_watch_8h",
     "wake_word_test", "wake_false", "mcp_read",
+    "snippets_per_hour_ungated", "snippets_per_hour_gated", "speech_gate_chunk_ms", "speech_gate_cpu_ms",
 )
 Check = Literal[CHECKS]  # type: ignore[valid-type]
 
@@ -57,7 +58,7 @@ class DiagnosticResult(BaseModel):
     max_ms: Optional[float] = Field(default=None, ge=-MAX_MS, le=MAX_MS)
     mean_ms: Optional[float] = Field(default=None, ge=-MAX_MS, le=MAX_MS)
     value: Optional[float] = Field(default=None, ge=-1_000, le=1_000_000)
-    unit: Literal["ms", "pct_per_hour", "pct", "dbfs", "count"]
+    unit: Literal["ms", "pct_per_hour", "pct", "dbfs", "count", "per_hour"]
     budget: Optional[float] = Field(default=None, ge=0, le=MAX_MS)
     budget_source: Optional[str] = Field(default=None, pattern=r"^[0-9.]{1,8}$")
     label: Optional[str] = Field(default=None, max_length=500)

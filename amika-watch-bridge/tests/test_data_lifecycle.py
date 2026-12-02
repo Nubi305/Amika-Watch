@@ -123,6 +123,10 @@ def test_delete_all_leaves_no_deleted_text_in_the_files_on_disk(make_client, aut
     assert len(files.get("bridge.db-wal", b"")) == 0  # truncated, not just marked reusable
 
 
+async def no_sleep(_seconds):
+    return None
+
+
 def test_a_reader_that_blocks_the_wal_truncation_is_logged_and_the_next_purge_finishes_it(make_client, auth, tmp_path,
                                                                                             log_dir):
     # e.g. backup.sh copying bridge.db at that moment: its read snapshot keeps the WAL from being truncated.
@@ -138,8 +142,10 @@ def test_a_reader_that_blocks_the_wal_truncation_is_logged_and_the_next_purge_fi
     reader = sqlite3.connect(db)
     reader.execute("BEGIN")
     reader.execute("SELECT COUNT(*) FROM feedback").fetchall()
+    client.app.state.ctx.state["wal_retry_sleep"] = no_sleep
     r = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth)
-    assert r.status_code == 200 and storage.wal_left is True
+    # RT-09 (docs/SECURITY.md): not "deleted" while the text is still in the WAL; the Bridge finishes it.
+    assert (r.status_code, r.json()["deleted"], r.json()["error"]) == (202, False, "finishing") and storage.wal_left is True
     assert '"event": "wal_checkpoint", "error_kind": "wal_busy"' in read_log(log_dir)
     reader.close()
     DailyPurge(client.app.state.ctx).run_once()
