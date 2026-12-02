@@ -1,0 +1,14 @@
+{
+  "care": {
+    "categories": [
+      "self_harm"
+    ],
+    "kind": "crisis",
+    "notes": [],
+    "sources": [
+      "phrase"
+    ],
+    "version": 1
+  },
+  "screened": true
+}
