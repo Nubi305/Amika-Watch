@@ -1,0 +1,170 @@
+// On-device speech to text with Apple's SpeechAnalyzer (iOS 26 SDK; the system installs and shares its models,
+// nothing is bundled) for Lite Amika and the wake check (docs/REUSE.md section 1 item 2, docs/LITE.md).
+// One recorded snippet in, its final transcripts out: the audio is handed over whole, then the analyzer is finalized
+// through its last sample (the end of the turn). "Amika" and "Hey Amika" are contextual strings, so "Hey Amika" is
+// not heard as "America". When SpeechTranscriber is not available on this iPhone, its English assets are not
+// installed yet, or the analyzer fails, the caller falls back to SFSpeechRecognizer (on-device only), as before.
+// Written on Linux against Apple's documentation (iOS 26.0 symbols only; AnalyzerInputConverter is iOS 27, so the
+// audio is converted with AVAudioConverter). Compiled and judged by the macOS CI; on a device: not measured.
+import AVFoundation
+import CoreMedia
+import Foundation
+import Speech
+import AmikaCore
+
+enum AnalyzerSpeechError: Error, Equatable {
+    /// SpeechTranscriber is not on this device, or not for this language: use SFSpeechRecognizer.
+    case unavailable
+    /// The language is supported, but its model is not installed yet. An install was requested; use the fallback now.
+    case assetsNotReady
+    case badAudio
+    case timeout
+}
+
+enum AnalyzerSpeech {
+    /// Always passed to the analyzer, next to the caller's own (the wake phrase).
+    static let amikaStrings = ["Amika", "Hey Amika"]
+
+    /// Whether SpeechAnalyzer can run at all on this device (hardware and OS).
+    static var isAvailable: Bool { SpeechTranscriber.isAvailable }
+
+    /// Final transcripts of `pcm` (mono PCM16 little-endian at `sampleRate`), best first, alternatives after.
+    /// An empty array means nothing was said.
+    static func transcripts(pcm: Data, sampleRate: Int, contextualStrings: [String] = [],
+                            locale: Locale = Locale(identifier: "en-US"), timeout: TimeInterval = 8) async throws -> [String] {
+        guard isAvailable, let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else {
+            throw AnalyzerSpeechError.unavailable
+        }
+        let transcriber = SpeechTranscriber(locale: supported, transcriptionOptions: [],
+                                            reportingOptions: [.alternativeTranscriptions], attributeOptions: [])
+        switch await AssetInventory.status(forModules: [transcriber]) {
+        case .installed:
+            break
+        case .unsupported:
+            throw AnalyzerSpeechError.unavailable
+        default:
+            requestInstall(locale: supported)
+            throw AnalyzerSpeechError.assetsNotReady
+        }
+        guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]),
+              let buffer = convert(pcm, sampleRate: sampleRate, to: format) else { throw AnalyzerSpeechError.badAudio }
+
+        let analyzer = SpeechAnalyzer(modules: [transcriber])
+        let context = AnalysisContext()
+        context.contextualStrings = [.general: unique(amikaStrings + contextualStrings)]
+        try await analyzer.setContext(context)
+
+        nonisolated(unsafe) let results = transcriber  // read on the collecting task only
+        nonisolated(unsafe) let input = AnalyzerInput(buffer: buffer)
+        return try await withThrowingTaskGroup(of: [String]?.self) { group in
+            group.addTask {
+                var texts: [String] = []
+                for try await result in results.results where result.isFinal {
+                    texts.append(String(result.text.characters))
+                    texts.append(contentsOf: result.alternatives.map { String($0.characters) })
+                }
+                return unique(texts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty })
+            }
+            group.addTask {
+                let (stream, feed) = AsyncStream.makeStream(of: AnalyzerInput.self)
+                feed.yield(input)
+                feed.finish()
+                // The turn is over when the audio is: finalize through its last sample, which ends the results.
+                if let last = try await analyzer.analyzeSequence(stream) {
+                    try await analyzer.finalizeAndFinish(through: last)
+                } else {
+                    await analyzer.cancelAndFinishNow()
+                }
+                return nil
+            }
+            group.addTask {
+                try await Task.sleep(for: .seconds(timeout))
+                throw AnalyzerSpeechError.timeout
+            }
+            defer { group.cancelAll() }
+            while let next = try await group.next() {
+                if let texts = next { return texts }
+            }
+            return []
+        }
+    }
+
+    /// Asks the system for the English model in the background (it may already be there from another app).
+    static func requestInstall(locale: Locale = Locale(identifier: "en-US")) {
+        Task.detached(priority: .utility) {
+            guard isAvailable, let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else { return }
+            let module = SpeechTranscriber(locale: supported, preset: .transcription)
+            try? await AssetInventory.assetInstallationRequest(supporting: [module])?.downloadAndInstall()
+        }
+    }
+
+    /// PCM16 mono -> one buffer in the analyzer's format.
+    static func convert(_ pcm: Data, sampleRate: Int, to format: AVAudioFormat) -> AVAudioPCMBuffer? {
+        let frames = pcm.count / 2
+        guard frames > 0,
+              let source = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(sampleRate), channels: 1, interleaved: true),
+              let input = AVAudioPCMBuffer(pcmFormat: source, frameCapacity: AVAudioFrameCount(frames)),
+              let samples = input.int16ChannelData?[0] else { return nil }
+        pcm.withUnsafeBytes { raw in
+            for i in 0..<frames { samples[i] = Int16(littleEndian: raw.loadUnaligned(fromByteOffset: i * 2, as: Int16.self)) }
+        }
+        input.frameLength = AVAudioFrameCount(frames)
+        if source == format { return input }
+        guard let converter = AVAudioConverter(from: source, to: format) else { return nil }
+        let capacity = AVAudioFrameCount(Double(frames) * format.sampleRate / Double(sampleRate)) + 1024
+        guard let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return nil }
+        let once = OneShotInput(input)
+        var error: NSError?
+        let status = converter.convert(to: output, error: &error) { _, outStatus in once.take(outStatus) }
+        guard status != .error, error == nil, output.frameLength > 0 else { return nil }
+        return output
+    }
+
+    private static func unique(_ items: [String]) -> [String] {
+        var seen = Set<String>()
+        return items.filter { seen.insert($0.lowercased()).inserted }
+    }
+}
+
+/// Feeds AVAudioConverter one buffer, then says the stream ended.
+private final class OneShotInput: @unchecked Sendable {
+    private var buffer: AVAudioPCMBuffer?
+
+    init(_ buffer: AVAudioPCMBuffer) { self.buffer = buffer }
+
+    func take(_ status: UnsafeMutablePointer<AVAudioConverterInputStatus>) -> AVAudioBuffer? {
+        guard let next = buffer else {
+            status.pointee = .endOfStream
+            return nil
+        }
+        buffer = nil
+        status.pointee = .haveData
+        return next
+    }
+}
+
+/// The wake check's transcriber (WakeVerifier): SpeechAnalyzer first, SFSpeechRecognizer when it can't run.
+/// `compare`, when set (Amika Lab, wake_false_*), also runs the SFSpeechRecognizer path on the same snippet and
+/// hands both engines' texts over, so false wakes can be counted per engine. Never stored or logged.
+struct AnalyzerWakeTranscriber: WakeTranscriber {
+    var fallback = OnDeviceTranscriber()
+    var compare: (@Sendable (_ analyzer: [String]?, _ sfSpeech: [String]?) async -> Void)?
+
+    func transcripts(pcm: Data, sampleRate: Int, contextualStrings: [String]) async throws -> [String] {
+        var analyzerTexts: [String]?
+        do {
+            analyzerTexts = try await AnalyzerSpeech.transcripts(pcm: pcm, sampleRate: sampleRate,
+                                                                 contextualStrings: contextualStrings, timeout: fallback.timeout)
+        } catch {
+            analyzerTexts = nil  // unavailable, model not installed, or failed: SFSpeechRecognizer decides
+        }
+        if let compare {
+            let legacy = try? await fallback.transcripts(pcm: pcm, sampleRate: sampleRate, contextualStrings: contextualStrings)
+            await compare(analyzerTexts, legacy)
+            if let analyzerTexts { return analyzerTexts }
+            if let legacy { return legacy }
+        }
+        if let analyzerTexts { return analyzerTexts }
+        return try await fallback.transcripts(pcm: pcm, sampleRate: sampleRate, contextualStrings: contextualStrings)
+    }
+}

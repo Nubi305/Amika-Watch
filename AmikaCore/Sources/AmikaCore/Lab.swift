@@ -110,6 +110,10 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     case wakeFalse = "wake_false"
     /// A read-only tool question ("What's my PC doing?"): the user marks her answer real or invented.
     case mcpRead = "mcp_read"
+    /// Lite Amika (docs/LITE.md): the same snippets checked by SpeechAnalyzer and by SFSpeechRecognizer; each one's
+    /// wakes while the user never says the wake word, i.e. its false wakes.
+    case wakeFalseAnalyzer = "wake_false_analyzer"
+    case wakeFalseSFSpeech = "wake_false_sfspeech"
 
     public var title: String {
         switch self {
@@ -136,20 +140,22 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .wakeWordTest: "Wake word: 20 tries"
         case .wakeFalse: "Wake word: false wakes"
         case .mcpRead: "Ask her: What's my PC doing?"
+        case .wakeFalseAnalyzer: "Wake word: false wakes, SpeechAnalyzer"
+        case .wakeFalseSFSpeech: "Wake word: false wakes, SFSpeechRecognizer"
         }
     }
 
     /// Where the check is run (where its numbers are taken).
     public var device: LabDevice {
         switch self {
-        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead: .phone
+        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .wakeFalseAnalyzer, .wakeFalseSFSpeech: .phone
         default: .watch
         }
     }
 
     public var unit: LabUnit {
         switch self {
-        case .speaker, .haptics, .wakeWordTest, .wakeFalse, .mcpRead: .count
+        case .speaker, .haptics, .wakeWordTest, .wakeFalse, .mcpRead, .wakeFalseAnalyzer, .wakeFalseSFSpeech: .count
         case .micLevel: .dbfs
         case .batteryWatch, .batteryPhone: .pctPerHour
         case .batteryWatchExtra4h, .batteryPhoneExtra4h, .batteryWatch8h: .pct
@@ -175,6 +181,8 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
             "Start a battery run on the iPhone with a label. It samples every 10 minutes while the Lab is open."
         case .wakeWordTest: "Say the wake word when asked, 20 times. Each try waits 5 s for her to wake."
         case .wakeFalse: "Tap She woke by mistake whenever she wakes without the wake word."
+        case .wakeFalseAnalyzer, .wakeFalseSFSpeech:
+            "Turn on Always Listening on the iPhone, tap Start comparing and don't say the wake word for an hour (TV or talk nearby is fine). Every snippet is checked by both engines; each wake counts as false."
         case .mcpRead:
             "Ask her \"What's my PC doing?\" (a read-only tool question). Read her answer, then mark it Real if it matches your PC, Invented if not."
         }
@@ -358,6 +366,9 @@ public struct LabResult: Codable, Sendable, Equatable, Identifiable {
         case .dbfs: return "\(Self.fixed(value, 1)) dBFS peak"
         case .count:
             if check == .wakeFalse { return "\(Int(value ?? 0)) false wakes" }
+            if check == .wakeFalseAnalyzer || check == .wakeFalseSFSpeech {
+                return "\(Int(value ?? 0)) false wakes in \(samples) snippets"
+            }
             return "\(Int(value ?? 0)) of \(samples)"
         }
     }
@@ -921,5 +932,42 @@ public struct DiagnosticsStored: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case ok, stored
         case runId = "run_id"
+    }
+}
+
+// MARK: - wake engines compared (Lite Amika, docs/LITE.md)
+
+/// Counts, per speech engine, the wakes on snippets the user marked as a no-wake-word run. Only counts: never text.
+public struct WakeEngineTally: Codable, Sendable, Equatable {
+    public private(set) var running = false
+    public private(set) var snippets = 0
+    public private(set) var analyzerWakes = 0
+    public private(set) var sfSpeechWakes = 0
+    /// Snippets where SpeechAnalyzer could not run (not available, model not installed): not counted for it.
+    public private(set) var analyzerMissing = 0
+    public private(set) var sfSpeechMissing = 0
+
+    public init() {}
+
+    public mutating func start() { self = WakeEngineTally(); running = true }
+    public mutating func stop() { running = false }
+
+    /// One snippet: whether each engine would have woken (nil: that engine gave no answer).
+    public mutating func record(analyzer: Bool?, sfSpeech: Bool?) {
+        guard running else { return }
+        snippets += 1
+        if let analyzer { if analyzer { analyzerWakes += 1 } } else { analyzerMissing += 1 }
+        if let sfSpeech { if sfSpeech { sfSpeechWakes += 1 } } else { sfSpeechMissing += 1 }
+    }
+
+    /// The two Lab rows. An engine that answered no snippet is "not measured".
+    public func results(at now: TimeInterval) -> [LabResult] {
+        [row(.wakeFalseAnalyzer, wakes: analyzerWakes, answered: snippets - analyzerMissing, at: now),
+         row(.wakeFalseSFSpeech, wakes: sfSpeechWakes, answered: snippets - sfSpeechMissing, at: now)]
+    }
+
+    private func row(_ check: LabCheck, wakes: Int, answered: Int, at now: TimeInterval) -> LabResult {
+        guard answered > 0 else { return LabResult(check: check, status: .notMeasured, samples: 0, measuredAt: now) }
+        return LabResult(check: check, status: .info, samples: answered, value: Double(wakes), measuredAt: now)
     }
 }
