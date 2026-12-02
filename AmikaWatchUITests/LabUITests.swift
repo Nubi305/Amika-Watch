@@ -9,7 +9,7 @@ final class WatchLabUITests: XCTestCase {
         "talk_watch_to_phone", "talk_phone_wait", "talk_bridge", "talk_stt", "talk_brain", "talk_tts", "talk_phone_to_watch", "talk_playback_start", "talk_total",
         "digest_fetch", "look_end_to_end",
         "battery_watch", "battery_phone", "battery_watch_extra_4h", "battery_phone_extra_4h", "battery_watch_8h",
-        "wake_word_test", "wake_false", "mcp_read",
+        "wake_word_test", "wake_false", "mcp_read", "crisis_guard",
         "voice_at_hour", "battery_companion",
         "alive_frame_watch", "alive_cpu_watch", "alive_frame_phone", "alive_cpu_phone",
         "snippets_per_hour_ungated", "snippets_per_hour_gated", "speech_gate_chunk_ms", "speech_gate_cpu_ms",

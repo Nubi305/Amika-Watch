@@ -20,7 +20,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   2026-12-02): both are at or below Xcode 26.3's 26.2 SDKs and above the apps' 26.0 minimum, so Xcode 26.3 should
   install to them; not measured on the devices. If either is updated past what Xcode 26.3 supports (26.4 or later,
   or 27), that may stop working: not measured, so keep automatic updates off until the apps are installed. Her brain
-  on an Intel Mac runs on the CPU only (Ollama has no GPU support there): reply speed is not measured.
+  on an Intel Mac runs on the CPU only (Ollama has no GPU support there). Measured on GitHub's Intel Mac runner (4
+  cores, 14 GB; your Mac has 6 cores and is not measured): a reply from gemma3:4b takes about 8 s (run 46958678644);
+  Kokoro speaks faster than real time (0.74) with the first sound after 1.4 s; her own voice on the CPU is 1.5 to 3.8
+  times slower than it plays and needs about 5.4 GB (run 46971494324, with a stand-in voice model). So on this Mac a
+  live reply is spoken in the Kokoro voice, and her own voice is for lines made ahead of time (D-69).
+- **Crisis card on streamed replies (D-68):** fixed on 2026-12-02 after merging streaming and crisis care; the card
+  now rides on streamed turns to the iPhone's Chat and the Watch. Tested on Linux with the real screen on every Talk
+  path; not yet seen on a simulator or a device.
 - **Lock screens:** sender names on the Smart Stack card, the rectangular complication and the iPhone widgets are
   marked privacy-sensitive, so they should be hidden while the device is locked; not measured on a device.
 - **Hourly:** the tap and chime at :00; whether a background refresh at :45 happens with Amika on the watch face;
@@ -139,5 +146,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **No free tool proven to install the Watch app** other than Xcode. AltStore cannot; WatchBridge is untested
   (docs/REUSE.md).
 - **No App Store crash reports** for sideloaded apps (docs/REUSE.md, section 5).
+- **Outlook Disconnect does not revoke at Microsoft:** Microsoft's sign-in service lists no revocation endpoint, so
+  the Bridge deletes its Outlook sign-in and the app tells the user to remove the app in their Microsoft account's
+  app permissions (docs/PHONE_WIRING.md, decision 2).
+- **Talk on the iPhone has no Lite fallback:** with the Mac asleep the Talk button says "Bridge offline - Check Mac is
+  on" instead of answering as Lite Amika (docs/PHONE_WIRING.md).
 - **Public Wi-Fi is told by subnet**, not by network name: a network with your home's address range passes as home.
   A crash while the app is in the background is not noticed (docs/RESILIENCE.md).

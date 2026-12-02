@@ -189,6 +189,23 @@ the alive drawn Amika (docs/ALIVE.md). Keep the screen on and the app in front.
 No spec budget: both show **Measured**, never Pass. Your private layered art is not what this check draws (it draws
 the drawn face, the same on every install); with private art installed, the sprite player's cost is **not measured**.
 
+### 12. Crisis guard (iPhone, the guard model on the Bridge's computer)
+
+iPhone Lab > **Crisis guard** > **Run guard selftest** (check `crisis_guard`, D-31, docs/CRISIS.md). The guard model
+is optional (`./install.sh --guard`, docs/CRISIS.md "Install"). The line under the button says what screens a turn
+now: "Guard model and phrases", or "Phrases only" with the reason (no model installed, switched off, not
+answering, or answering later than replies wait for it). With phrases only, the crisis card still comes for explicit statements; there is nothing to time.
+
+The Bridge judges 3 made-up lines with the guard (`POST /crisis/selftest`):
+
+- Each judgement is timed.
+- The guard's VRAM is read from Ollama's `/api/ps`.
+- The screen shows how many it got right.
+
+No spec budget, so the result is reported as measured. If every judgement is lost, the check fails. On a real turn
+the guard has `CRISIS_WAIT_MS` (1500 ms) after her reply to finish; a p50 well under that means the card won't be
+skipped. Only the timings go in the report, never a line or a score.
+
 ## Checked automatically on CI
 
 The `wc-pair` job of `.github/workflows/ci.yml` pairs an iPhone and a Watch simulator, runs both apps, and has

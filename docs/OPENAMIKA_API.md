@@ -284,4 +284,48 @@ only); `tts` runs from her first voice request to the last audio, so it overlaps
   (which then ends as "Amika is thinking…" at the timeout): one brain, one conversation.
 - Her word map (`config/word_replace.json`, e.g. how she pronounces his name) and her 【SFX】 sounds are not applied
   to Watch audio.
-- Interrupting her (spec 18.2 Stop → `my_partial`) is not built.
+- Interrupting her (spec 18.2 Stop → `my_partial`) is built in the Bridge (v1.5 streaming, `bridge/streaming.py`,
+  `bridge/interruption.py`), tested against fakes and the stand-in only. Her brain has no stop message: the Bridge
+  ends its own turn at once, sends nothing, and puts `my_partial` (her last ~4 words he heard, estimated from what
+  was sent and `played_ms`) on the next `message`. A new `message` cancels a turn that is not yet protected. Voice
+  already asked of her voice server for later sentences cannot be cancelled; the Bridge drops it.
+- Streamed turns: `protect` goes out when her first sentence goes to the client, `speech_done` after `done`. Only
+  `surface_done` / `deep_done` are read; `surface_chunk` / `deep_chunk` are not parsed (they can carry thoughts).
+
+## 12. Live dialog — `ws://127.0.0.1:53000/ws/dialog` (read from speech/api.py; relayed by the Bridge's `WS /live`, tested against a stand-in only)
+
+One client at a time, for the whole of OpenAmika (history and voice detection are global). A second client gets
+`{"type":"ai_error","code":"pet_session",...}` when her desktop window holds the seat, or
+`{"type":"ai_error","message":"OpenAmika is open in another tab. Disconnect it first."}`, then close code 1008.
+
+Client to OpenAmika:
+
+| Frame | Meaning |
+|---|---|
+| binary | microphone, 16 kHz mono 16-bit PCM (cut into 512-sample frames on the server) |
+| `{"type":"text","text"}` | a typed line (at most 12,000 characters); also `inject` |
+| `{"type":"stop"}` | commit the utterance in progress now (only while he is speaking or in a short pause) |
+| `{"type":"tts_playing","turn_id","idx"}`, `tts_finished` | a sentence started / ended on the speaker; used to work out where she was cut off |
+| `{"type":"settings",...}`, `reset`, `timeline_reset` | not used by the Bridge |
+
+OpenAmika to client:
+
+| Message | Meaning | Bridge |
+|---|---|---|
+| `ready {sample_rate, frame_samples, format, brain, tts}` | brain and voice connected | becomes its own `ready` |
+| `speech_start {continuation?}` | he started speaking (`continuation`: new speech joined to a committed turn she has not answered) | passed on |
+| `partial {text, trivial?}` | guess at a short pause | passed on (`text` only); Smart Turn asked |
+| `cancel` | he spoke again inside the short pause | passed on |
+| `commit {text, turn_id}` | his turn, final | `transcript` (empty text: `cancel`) |
+| `ai_begin {turn_id}` | her turn starts | `status thinking` |
+| `ai_surface_chunk`, `ai_surface_done`, `ai_deep_chunk`, `ai_deep_done` | her brain's text as it comes | dropped (can carry reasoning) |
+| `tts_audio {turn_id, idx, text, emotion, kind, pause_after, audio_format, audio_duration, audio_b64}` | one spoken sentence (`audio_format` `wav` unless the server is set to `opus`) | `sentence`, voice as 24 kHz PCM |
+| `tts_error {turn_id, idx, error}` | that sentence has no voice | `sentence_failed` |
+| `tts_sfx` | a sound effect file on the PC | dropped |
+| `stop_audio` | stop playing | passed on |
+| `ai_end {turn_id}` | her turn is over | `done` |
+| `ai_error {message}` | brain trouble | `error brain_error` (her message is not passed on) |
+| `ai_call_receipt`, `ai_timeline`, `ai_timeline_void` | telemetry | dropped |
+
+There is no client message that stops her; she is interrupted by speech (the server's own voice detection and
+gate) or by her brain.

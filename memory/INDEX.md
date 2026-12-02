@@ -8,12 +8,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not (finding, voice, 2026-12-02)
 - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code (finding, voice, 2026-12-02)
 - F-voice-01 Stale Watch report moved Talk replies to the iPhone (finding, voice, 2026-12-02)
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, setup, 2026-12-02)
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, setup, 2026-12-02)
 - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, perf, 2026-12-02)
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, openamika, 2026-12-02)
+- F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-02)
 - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-02)
 - F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, mail, 2026-12-02)
 - F-mac-02 The user's iPhone and Watch are on 26.1 (finding, mac, 2026-12-02)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
 - F-journal-01 Journal grounding still keeps recombined count facts (finding, journal, 2026-12-02)
 - F-installer-01 Bridge needs Python 3.12+, not 3.11 (finding, installer, 2026-12-02)
-- F-install-01 No-Mac install: AltStore/SideStore can't install Watch apps; CI-built app has no private art (finding, install, 2026-12-02)
-- F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign (finding, hourly, 2026-12-02)
 
 ## Every entry
 
@@ -57,6 +57,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-024 setup-mac.sh on an Intel Mac: gemma3:4b on the processor, Xcode 26.3 check, device versions
   - D-025 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
   - D-026 Our Story grounding v3: a sentence restates count facts in their own order or quotes the user whole
+- `findings/art.md`: 1 finding
+  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
 - `findings/audio.md`: 1 finding
   - F-audio-01 D-47 upload rate travels in audio_format
 - `findings/ci.md`: 1 finding
@@ -80,8 +82,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-02 The user's iPhone and Watch are on 26.1
 - `findings/mail.md`: 1 finding
   - F-mail-01 Instruction regex misses 18 of 25 rewrites
-- `findings/merge.md`: 1 finding
+- `findings/merge.md`: 2 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
+  - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
 - `findings/openamika.md`: 1 finding
   - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
 - `findings/perf.md`: 1 finding
@@ -89,7 +92,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/setup.md`: 2 findings
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
-- `findings/voice.md`: 2 findings
+- `findings/voice.md`: 3 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
+  - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
 - `ARCHIVE.md`: 4 superseded or retired entries

@@ -2,6 +2,7 @@
   "audio_base64": null,
   "audio_format": "pcm16_24k_mono",
   "avatar_state": "sad",
+  "care": null,
   "emotion": "",
   "error": "openamika_down",
   "fallback": true,

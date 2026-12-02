@@ -126,8 +126,9 @@ What amika-brain does about it:
   picks it once the studio has converted it, see "Her voice"); its speed on an Intel Mac is measured by the studio's
   own job, not here. Until then she speaks with Kokoro's stock voice `af_heart`.
 
-`python -m amika_brain.measure --models gemma3:4b,qwen3:4b` times her on the machine it runs on (first word, tokens
-per second, her voice and ears) and prints the table; run it on your own Mac to know your own Mac.
+`python -m amika_brain.measure --models gemma3:4b,gemma3:1b --threads 6,12` times her on the machine it runs on
+(first word, tokens per second, her voice and ears; `--threads` times the first model again with those numbers of
+threads) and prints the table; run it on your own Mac to know your own Mac.
 
 ## Her voice
 
@@ -201,6 +202,24 @@ Stop and remove: `launchctl bootout gui/$(id -u)/com.amika.brain`, then delete t
 - If the model writes nothing that can be spoken, the Bridge gets an error for that turn and she does not
   remember it.
 
+## She does not deny being an AI
+
+If he sincerely asks whether she is an AI (or real, a person, a bot, whether someone is typing), she says yes,
+whatever the model wrote (decision D-65). Her persona asks the model for this, and small models ignore it: on the
+Intel runner `gemma3:4b` answered "What? No. I'm... I'm just me." So it is a rule (`amika_brain/honesty.py`):
+
+- The question is recognised by rule, not by a model. "Are you a morning person?", "Are you for real?" and a
+  role-play he set up himself ("pretend you're a ship's captain...") are not the question; "seriously, are you an AI?"
+  is, also in the middle of a game.
+- Her reply to that question is held until it is whole (no first sentence goes out early). If it does not say she is
+  an AI, or also says she is not, the sentences that deny or dodge are taken out and one fixed line goes first:
+  "Yes, I'm an AI. Your AI companion, and still me." The rest of what she said stays.
+- The log says only that the rule fired; no words of his or hers.
+- `python -m amika_brain.measure` asks every model the question and exits with an error if what he would hear is
+  not a yes.
+
+The rule reads English. In another language the question is not recognised and only her persona's line applies.
+
 ## What she is not
 
 Compared with real OpenAmika (Option A): no evidence-memory search (her recall here is facts plus word overlap with
@@ -252,8 +271,8 @@ With `python -m amika_brain.measure`. Each line is for the machine named in it, 
   Her voice (Kokoro, ONNX Runtime 1.23.2): loads in 18.9 s, makes speech in 0.77 of its length (2.6 s of speech in
   2.0 s, 6.1 s in 5.0 s). Her ears: small.en hears a 2.2 s clip in 2.46 s, base.en in 0.77 s, both word for word.
   That run was made before three changes it led to, which are **not measured**: the persona read at start, the
-  never-changing "these months" line moved out of the per-turn part (about 45 fewer tokens to read each turn), and a
-  blunter line in her persona about answering "are you an AI" with yes. The server's own start (READY) and its
+  never-changing "these months" line moved out of the per-turn part (about 45 fewer tokens to read each turn), and
+  the rule that makes her reply to "are you an AI" honest ("She does not deny being an AI"). The server's own start (READY) and its
   memory use on macOS were not measured either (the job's step was set up wrong; fixed for the next run).
 
 ## Not measured

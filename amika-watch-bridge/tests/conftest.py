@@ -36,6 +36,7 @@ def log_dir(tmp_path: Path) -> Path:
 def settings(log_dir: Path):
     # BONJOUR off: a test that runs the app's lifespan must not multicast on the build machine's network.
     return load_settings({"BRIDGE_API_KEY": API_KEY, "BRIDGE_LOG_DIR": str(log_dir), "TALK_TIMEOUT_S": "1", "BONJOUR": "off",
+                          "CRISIS_GUARD": "off",  # no model in tests; tests/test_crisis.py puts a fake guard in
                           "WATCHDOG_STALL_S": "0",  # off: a slow test must never os._exit the test run
                           "BACKUP_DIR": str(log_dir.parent / "backups")})
 
@@ -174,6 +175,11 @@ def log_leaks(paths, needles) -> list[str]:
             if any(n in content for n in needles):
                 leaks.append(line)
     return leaks
+
+
+def pytest_configure(config):
+    # tests/test_crisis.py: the optional run of the real guard model on the labelled set (CRISIS_GUARD_LIVE).
+    config.addinivalue_line("markers", "guard_model: needs the crisis guard model (skipped unless CRISIS_GUARD_LIVE is set)")
 
 
 @pytest.fixture(autouse=True)

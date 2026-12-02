@@ -279,6 +279,15 @@ public final class BridgeClient: Sendable {
         return try Self.decode(DiagnosticsList.self, response.body)
     }
 
+    /// Crisis care Lab check (D-31): the guard screens 3 made-up lines on the PC (POST /crisis/selftest).
+    /// A CPU-only guard can take tens of seconds per line, so this waits longer than a normal call.
+    public func crisisSelftest() async throws -> CrisisSelftest {
+        let response = try await send("POST", "crisis/selftest", timeout: Self.crisisSelftestTimeout)
+        try Self.check(response, allow: [200])
+        return try Self.decode(CrisisSelftest.self, response.body)
+    }
+
+    public static let crisisSelftestTimeout: TimeInterval = 180
     /// The Live2D switch (D-28): which of OpenAmika's models the Bridge can serve (GET /live2d/models).
     public func live2dModels() async throws -> Live2DModelsResponse {
         let response = try await send("GET", "live2d/models")
@@ -315,6 +324,11 @@ public final class BridgeClient: Sendable {
     }
 
     // MARK: - plumbing
+
+    /// An authenticated request whose body is not JSON the client decodes (GET /export).
+    func raw(_ method: String, _ path: String, timeout: TimeInterval? = nil) async throws -> HTTPResponse {
+        try await send(method, path, timeout: timeout)
+    }
 
     private func send(_ method: String, _ path: String, headers: [String: String] = [:], body: Data? = nil,
                       authenticated: Bool = true, timeout: TimeInterval? = nil) async throws -> HTTPResponse {
@@ -660,6 +674,159 @@ extension BridgeClient {
         let response = try await send("POST", "scheduled-tasks/" + Self.pathSegment(id) + "/run")
         try Self.check(response, allow: [200])
         return try Self.decode(ScheduledTaskRun.self, response.body)
+    }
+}
+
+// MARK: - streamed talk (docs/V15_DESIGN.md section 1), appended by the streaming piece
+
+extension BridgeClient {
+    /// The longest silence a stream may have before it counts as dead. The Bridge sends a keep-alive every 5 s.
+    public static let streamIdleTimeout: TimeInterval = 20
+
+    /// Her reply as it is made: status lines, her words, then each sentence with her voice, then `done` (or `error`).
+    /// Throws before the first event when the Bridge refuses (401, 429, another status) or cannot be reached, and
+    /// `BridgeError.unreachable` when the stream breaks off before `done`. Cancelling the task that reads it closes
+    /// the stream, which the Bridge takes as a Stop.
+    public func talkStream(_ request: TalkRequest) -> AsyncThrowingStream<StreamEvent, Error> {
+        events("talk/stream") { try Self.encode(request) }
+    }
+
+    /// The Watch's spoken turn, streamed: `transcript` first, then as `talkStream`.
+    public func audioStream(_ request: AudioRequest) -> AsyncThrowingStream<StreamEvent, Error> {
+        events("audio/stream") { try Self.encode(request) }
+    }
+
+    /// Stop (spec 18.2): the turn in flight ends at once and her brain is told where she was cut off.
+    public func stopTalk(sessionId: String, playedMs: Int? = nil) async throws -> TalkStopResponse {
+        let response = try await send("POST", "talk/stop", body: try Self.encode(TalkStopRequest(sessionId: sessionId, playedMs: playedMs)))
+        try Self.check(response, allow: [200])
+        return try Self.decode(TalkStopResponse.self, response.body)
+    }
+
+    private func events(_ path: String, body: @escaping @Sendable () throws -> Data) -> AsyncThrowingStream<StreamEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    var parser = StreamEventParser()
+                    var ended = false
+                    func deliver(_ events: [StreamEvent]) {
+                        for event in events where !ended {
+                            continuation.yield(event)
+                            ended = event.isLast
+                        }
+                    }
+                    let payload = try body()
+                    if let streaming = transport as? HTTPStreamTransport {
+                        let response = try await streamRequest(streaming, path, payload)
+                        try Self.check(HTTPResponse(status: response.status, headers: response.headers), allow: [200])
+                        for try await chunk in response.body {
+                            deliver(parser.feed(chunk))
+                            if ended { break }
+                        }
+                    } else {
+                        let response = try await send("POST", path, body: payload, timeout: Self.streamIdleTimeout)
+                        try Self.check(response, allow: [200])
+                        deliver(parser.feed(response.body))
+                    }
+                    deliver(parser.finish())
+                    continuation.finish(throwing: ended ? nil : BridgeError.unreachable("the stream ended before her reply did"))
+                } catch let error as BridgeError {
+                    continuation.finish(throwing: error)
+                } catch is CancellationError {
+                    continuation.finish(throwing: CancellationError())
+                } catch {
+                    continuation.finish(throwing: BridgeError.unreachable(String(describing: error)))
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    private func streamRequest(_ streaming: HTTPStreamTransport, _ path: String, _ body: Data) async throws -> HTTPStreamResponse {
+        guard let url = URL(string: path, relativeTo: baseURL.appendingSlash()) else { throw BridgeError.invalidResponse }
+        let headers = ["X-API-Key": apiKey, "Content-Type": "application/json", "Accept": "text/event-stream"]
+        return try await streaming.stream(HTTPRequest(method: "POST", url: url.absoluteURL, headers: headers, body: body,
+                                                      timeout: Self.streamIdleTimeout))
+    }
+}
+
+extension URLSessionTransport: HTTPStreamTransport {
+    /// The body as URLSession receives it. One session per stream, ephemeral and without a cache like `session`;
+    /// ending or dropping the returned stream cancels the request.
+    public func stream(_ request: HTTPRequest) async throws -> HTTPStreamResponse {
+        var urlRequest = URLRequest(url: request.url, timeoutInterval: request.timeout)
+        urlRequest.httpMethod = request.method
+        urlRequest.httpBody = request.body
+        for (name, value) in request.headers { urlRequest.setValue(value, forHTTPHeaderField: name) }
+        let receiver = StreamReceiver()
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        let session = URLSession(configuration: configuration, delegate: receiver, delegateQueue: nil)
+        let task = session.dataTask(with: urlRequest)
+        let body = AsyncThrowingStream<Data, Error> { continuation in
+            receiver.attach(continuation)
+            continuation.onTermination = { _ in
+                task.cancel()
+                session.finishTasksAndInvalidate()
+            }
+        }
+        return try await withTaskCancellationHandler {
+            let (status, headers) = try await withCheckedThrowingContinuation { (head: CheckedContinuation<(Int, [String: String]), Error>) in
+                receiver.awaitHead(head)
+                task.resume()
+            }
+            return HTTPStreamResponse(status: status, headers: headers, body: body)
+        } onCancel: {
+            task.cancel()
+            session.finishTasksAndInvalidate()
+        }
+    }
+}
+
+/// URLSession's delegate for one streamed response: the status line first, then the body in the order it arrives.
+final class StreamReceiver: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    private let lock = NSLock()
+    private var head: CheckedContinuation<(Int, [String: String]), Error>?
+    private var body: AsyncThrowingStream<Data, Error>.Continuation?
+
+    func attach(_ continuation: AsyncThrowingStream<Data, Error>.Continuation) {
+        lock.withLock { body = continuation }
+    }
+
+    func awaitHead(_ continuation: CheckedContinuation<(Int, [String: String]), Error>) {
+        lock.withLock { head = continuation }
+    }
+
+    private func takeHead() -> CheckedContinuation<(Int, [String: String]), Error>? {
+        lock.withLock {
+            defer { head = nil }
+            return head
+        }
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+                    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+        if let http = response as? HTTPURLResponse {
+            var headers: [String: String] = [:]
+            for (key, value) in http.allHeaderFields {
+                if let key = key as? String, let value = value as? String { headers[key] = value }
+            }
+            takeHead()?.resume(returning: (http.statusCode, headers))
+        } else {
+            takeHead()?.resume(throwing: BridgeError.invalidResponse)
+        }
+        completionHandler(.allow)
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        _ = lock.withLock { body }?.yield(data)
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        takeHead()?.resume(throwing: error ?? BridgeError.invalidResponse)
+        lock.withLock { body }?.finish(throwing: error)
+        session.finishTasksAndInvalidate()
     }
 }
 
