@@ -44,12 +44,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 ## Known bugs
 
 - **Delete All on the iPhone (with the Watch and backups) is new and not run on a device.** It wipes the iPhone,
-  tells the Watch twice (message and queued transfer), deletes the Bridge's data and backups (D-29), and keeps the
-  Bridge address and the Face ID lock. Known gaps from its review (docs/reviews/v15-redteam.md and re-review): a Quick
-  Idea arriving from the Watch during the Bridge call can survive the wipe; a Watch wipe is not sent while
-  WatchConnectivity isn't activated; an hourly clip already in flight can land after it; the iPhone's helper-jobs
-  screen and a Talk turn in progress keep their content in memory until the app restarts; Delete All can hold the
-  Bridge for about 5 s when another program reads its database.
+  tells the Watch twice (message and queued transfer, or at activation), deletes the Bridge's data and backups (D-29),
+  and keeps the Bridge address and the Face ID lock. A Quick Idea said before it is dropped, one said during it waits;
+  an hourly clip made before it is dropped by the Watch (docs/reviews/v15-redteam-r2.md). Not measured on devices:
+  WatchConnectivity delivery order, and whether a clip can still arrive after the queued wipe.
 - **Delete All while a backup runs** leaves deleted text in `bridge.db-wal` until a background finisher clears it
   (every 5 s for an hour; docs/SECURITY.md RT-09).
 - **No onboarding screen.** The first-run steps and the "Amika is an AI companion, not a medical professional"
@@ -63,6 +61,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   flight (12.9 s in CI's talk loop, 17-22 s in earlier runs; docs/TALK_LOOP.md). The streaming piece adds cancel.
 - **/audio time varies a lot** in the talk loop: 8.7-11.7 s in CI, 5.5-30 s on a cloud CPU, against a stand-in brain on
   CPU. Your PC's GPU numbers are not measured.
+- **Stress check-in shown twice (rare).** Turning Health Context off while a stress check-in is waiting for the PC's
+  answer can show two check-ins minutes apart (docs/reviews/v15-heart-r5.md B5). Fix in progress.
 - **Health Context sends nothing yet.** No app imports HealthKit on this branch (that is the heart piece), so the
   Bridge's `/health-context` gets no values (docs/LITE.md).
 - **The hourly is not in her voice.** No voice is plugged into the Bridge's `/hourly/clip`, so the hourly uses the

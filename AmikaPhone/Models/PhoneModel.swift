@@ -268,6 +268,7 @@ final class PhoneModel {
                 connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
             }
         default:
+            if HeartRelay.handle(message, model: self) { return }  // v1.5 heart & rituals (HeartRelay.swift)
             SparksModel.shared.attach(self)  // v1.5 approvals and jobs (SparksView.swift)
             SparksModel.shared.handle(message)
         }
@@ -656,8 +657,8 @@ extension PhoneModel {
     private func wipeThisPhone() async {
         wipeLite()  // again: a lite turn may have been saved while the Bridge was answering
         ideaRelay.wipe()
-        URLCache.shared.removeAllCachedResponses()
-        SparksModel.shared.wipe()  // approvals, jobs and helpers on screen (re-review note 5)  // the Bridge's own session keeps none; anything else (review N5)
+        URLCache.shared.removeAllCachedResponses()  // the Bridge's own session keeps none; anything else (review N5)
+        SparksModel.shared.wipe()  // approvals, jobs and helpers on screen (re-review note 5)
         await HourlyClipRenderer.shared.wipe()  // Library/Sounds and its pending notifications
         await AmikaNotifications.shared.wipe()  // alert notifications and the pending Look
         AlertsFetcher.shared.wipe()  // the alerts cursor (AmikaNotifications.wipe does it too; harmless twice)

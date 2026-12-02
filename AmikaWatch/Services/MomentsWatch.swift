@@ -1,0 +1,208 @@
+// Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI. Device behaviour is not measured.
+import Foundation
+import Observation
+import UserNotifications
+import WatchKit
+import AmikaCore
+
+/// Heart & rituals on the Watch (docs/MOMENTS.md). AmikaCore MomentPolicy decides locally (toggle, quiet hours,
+/// workout, cooldown); then one moment_request goes to the iPhone, which asks the Bridge's scheduler (the only
+/// proactive counter). With Health Context off a stress check-in is not asked at all: the Watch shows it itself,
+/// once a day (D-49). Only an allowed moment_push shows anything. No iPhone, no Bridge, no answer within 30 s:
+/// no moment. Bedtime is not started here: the Bridge's scheduler sends it at quiet-hours start (an iPhone
+/// notification the Watch mirrors), and the Breathe button is always there.
+@MainActor
+@Observable
+final class MomentsWatch {
+    static let shared = MomentsWatch()
+
+    private enum Keys {
+        static let ledger = "amika.moments.ledger"
+        static let disclaimer = "amika.moments.disclaimerShown"
+    }
+
+    /// The moment on screen (an allowed push), and whether the health disclaimer comes first.
+    private(set) var presented: MomentPush?
+    private(set) var showingDisclaimer = false
+    /// The morning brief text for MorningView (on demand or the morning moment).
+    private(set) var morningText: String?
+    private(set) var morningLoading = false
+
+    var settings: () -> AmikaSettings = { AmikaSettings() }
+
+    private var ledger: MomentLedger
+    private var waiting: [String: MomentAsk] = [:]
+    private var askIds = MomentAskIds()
+    private let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
+
+    init() {
+        if let data = UserDefaults.standard.data(forKey: Keys.ledger), let saved = try? JSONDecoder().decode(MomentLedger.self, from: data) {
+            ledger = saved
+        } else {
+            ledger = MomentLedger()
+        }
+        let args = ProcessInfo.processInfo.arguments
+        if uiTest, args.contains("-AmikaUITestStress") {
+            presented = MomentPush(id: "ui", kind: .stress, allowed: true, reason: "", text: MomentText.stressCheckIn, timestamp: 0)
+            showingDisclaimer = true
+        }
+        if uiTest, args.contains("-AmikaUITestMorning") {
+            morningText = "Good morning. It's 7:05am. You slept 7h 12m. 2 messages need you, first Sarah about dinner."
+        }
+    }
+
+    private var disclaimerShown: Bool {
+        get { UserDefaults.standard.bool(forKey: Keys.disclaimer) }
+        set { UserDefaults.standard.set(newValue, forKey: Keys.disclaimer) }
+    }
+
+    // MARK: - triggers
+
+    /// The app came to the front (a wrist raise with Amika on screen): maybe the morning moment.
+    func wristRaised() {
+        guard !uiTest else { return }
+        Task { await consider(.morning) }
+    }
+
+    /// HealthKitManager saw the stress pattern.
+    func stressPatternSeen() {
+        Task { await consider(.stress) }
+    }
+
+    func consider(_ kind: MomentKind, now: Date = Date()) async {
+        let health = HealthKitManager.shared
+        let conditions = MomentConditions(now: now, calendar: .current, settings: settings(), focus: false,
+                                          workoutActive: health.exercising, lastWorkoutEnded: health.lastWorkoutEnded)
+        guard MomentPolicy.localBlock(kind, conditions, ledger: ledger) == nil else { return }
+        // D-49: with Health Context off a stress check-in stays on the Watch (once a day, MomentPolicy): nothing is sent.
+        if MomentPolicy.watchOnly(kind, conditions.settings), let push = MomentPolicy.watchOnlyPush(kind, at: now) {
+            ledger.record(kind, at: now)
+            saveLedger()
+            present(push)
+            return
+        }
+        // Asked once per window: a second wrist raise while the first ask is out does not ask again.
+        guard !waiting.values.contains(where: { $0.kind == kind && !$0.onDemand }) else { return }
+        let sleep = kind == .morning ? await health.sleepLastNight(now: now) : nil
+        // The same id while unanswered (a lost push): the Bridge answers it again from memory, uncounted.
+        let id = askIds.id(for: kind, now: now, make: { UUID().uuidString })
+        ask(MomentAsk(id: id, kind: kind, timestamp: now.timeIntervalSince1970, sleepMinutes: sleep))
+    }
+
+    /// MorningView opened: the brief on demand (not proactive, the Bridge does not count it).
+    func openMorning() {
+        guard !uiTest else { return }
+        morningLoading = true
+        morningText = nil  // not the last brief while the new one loads
+        Task {
+            let sleep = await HealthKitManager.shared.sleepLastNight()
+            ask(MomentAsk(id: UUID().uuidString, kind: .morning, timestamp: Date().timeIntervalSince1970, sleepMinutes: sleep,
+                          onDemand: true))
+        }
+    }
+
+    private func ask(_ request: MomentAsk) {
+        waiting[request.id] = request
+        WatchConnectivityManager.shared.send(.momentRequest(request), onError: { [weak self] _ in
+            Task { @MainActor in self?.unanswered(request.id) }
+        })
+        Task {
+            try? await Task.sleep(for: .seconds(MomentPolicy.watchWait))
+            unanswered(request.id)
+        }
+    }
+
+    /// No answer: no moment. The on-demand brief falls back to the time, from the Watch.
+    private func unanswered(_ id: String) {
+        guard let request = waiting.removeValue(forKey: id) else { return }
+        if request.onDemand {
+            morningLoading = false
+            morningText = MomentText.briefFallback(at: Date(), calendar: .current, clock: HourClock.preferred(), settings: settings())
+        }
+    }
+
+    // MARK: - answers (WatchViewModel hands every message it does not handle itself)
+
+    func handle(_ message: WCMessage) {
+        guard case .momentPush(let push) = message else { return }
+        let request = waiting.removeValue(forKey: push.id)
+        if request?.onDemand == true {
+            morningLoading = false
+            morningText = push.allowed && !push.text.isEmpty
+                ? push.text : MomentText.briefFallback(at: Date(), calendar: .current, clock: HourClock.preferred(), settings: settings())
+            return
+        }
+        // Any id this Watch asked, however late (r4 note 1): recorded; shown only in time (r4 note 3, MomentPolicy).
+        guard let what = MomentPolicy.handling(push, askedAt: askIds.asked(push.id)?.at, waiting: request != nil, now: Date())
+        else { return }
+        // "unreachable" (the iPhone gave up on the Bridge, which may still have counted it): keep the id for a resend.
+        if push.reason != MomentBlock.unreachable.rawValue { askIds.answered(push.id) }
+        if what.record { ledger.record(push.kind, at: Date()) }  // a refused morning too: not asked on every foreground
+        if what.refuse { ledger.refuse(push.kind, at: Date()) }  // a refused stress check-in: not asked again today
+        saveLedger()
+        guard what.present else { return }  // refused, or too late to show
+        if push.kind == .morning { morningText = push.text }
+        present(push)
+    }
+
+    private func saveLedger() {
+        if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: Keys.ledger) }
+    }
+
+    private func present(_ push: MomentPush, sound: Bool = true) {
+        presented = push
+        showingDisclaimer = HealthDisclaimer.shouldShow(alreadyShown: disclaimerShown, kind: push.kind)
+        guard sound else { return }  // the user opened it
+        Haptics.play(.notification, enabled: settings().haptics)
+        if WKApplication.shared().applicationState != .active { notify(push) }
+    }
+
+    /// In the background: a plain local notification (no category: the notification categories are the alerts piece's).
+    private func notify(_ push: MomentPush) {
+        let content = UNMutableNotificationContent()
+        content.title = "Amika"
+        content.body = push.kind == .stress && !disclaimerShown ? "\(push.text) \(MomentText.healthDisclaimer)" : push.text
+        content.threadIdentifier = "Amika"
+        content.interruptionLevel = .active
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: MomentNotifications.identifier(for: push.id), content: content, trigger: nil))
+    }
+
+    /// amika://moment/bedtime (the wind-down notification, mirrored from the iPhone): her line and Breathe.
+    func open(_ url: URL) {
+        guard let kind = MomentLink.kind(for: url) else { return }
+        if kind == .morning { return }  // Morning is its own screen on the home row
+        if let push = MomentLink.push(for: kind, at: Date().timeIntervalSince1970) { present(push, sound: false) }
+    }
+
+    func acknowledgeDisclaimer() {
+        disclaimerShown = true
+        showingDisclaimer = false
+    }
+
+    func dismiss() {
+        presented = nil
+        showingDisclaimer = false
+    }
+
+    /// For the Watch's Delete All (like HourlyScheduler.wipe): when moments were shown, the disclaimer flag, the
+    /// moment on screen and any ask still out. Called by the Watch's Delete All (WatchViewModel.wipeThisWatch).
+    func wipe() {
+        ledger = MomentLedger()
+        waiting = [:]
+        askIds = MomentAskIds()
+        presented = nil
+        showingDisclaimer = false
+        morningText = nil
+        morningLoading = false
+        UserDefaults.standard.removeObject(forKey: Keys.ledger)
+        UserDefaults.standard.removeObject(forKey: Keys.disclaimer)
+        // The moment notifications carry its text (a stress check-in's too): delivered and pending go.
+        let center = UNUserNotificationCenter.current()
+        Task {
+            let delivered = await center.deliveredNotifications().map(\.request.identifier)
+            let pending = await center.pendingNotificationRequests().map(\.identifier)
+            center.removeDeliveredNotifications(withIdentifiers: MomentNotifications.ours(delivered))
+            center.removePendingNotificationRequests(withIdentifiers: MomentNotifications.ours(pending))
+        }
+    }
+}

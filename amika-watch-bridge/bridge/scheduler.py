@@ -297,10 +297,10 @@ class Scheduler:
     def cron_for(self, row: sqlite3.Row, builtin: Optional[BuiltinTask]) -> Cron:
         return Cron.parse(self.cron_text(row, builtin))
 
-    def claim_proactive(self, now: datetime, kind: str, *, quiet_exempt: bool = False) -> bool:
+    def claim_proactive(self, now: datetime, kind: str, *, quiet_exempt: bool = False, private: bool = False) -> bool:
         """The one proactive counter (AlertHub.claim_proactive): for heart's moments and anything not sent as an
         Alert with proactive=True. An Alert sent after a successful claim goes with proactive=False (already counted)."""
-        return self.hub.claim_proactive(kind, now, quiet_exempt=quiet_exempt)
+        return self.hub.claim_proactive(kind, now, quiet_exempt=quiet_exempt, private=private)
 
     def wipe_rows(self, conn: sqlite3.Connection) -> int:
         """Delete All: the user's tasks go; every built-in is back at its default (enabled, cron) with no run history,

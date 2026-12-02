@@ -25,7 +25,8 @@ struct PhoneRootView: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .amikaTheme()  // palette, tint and the user's theme (Shared/AmikaDesign.swift, steal list #38)
-        .demoModeBanner(model.isDemoMode)
+        // The Demo Mode banner is set per screen (inside each NavigationStack, below its bar): on the TabView it
+        // didn't inset the tabs' content on iOS 26 and covered "Good morning" (CI audit, lead run 46865233056).
         .amikaAppLock()
     }
 }
@@ -88,6 +89,7 @@ struct HomeView: View {
             .padding(.horizontal, AmikaSpacing.phonePadding)
             .padding(.vertical, AmikaSpacing.l)
         }
+        .demoModeBanner(model.isDemoMode)  // a top inset of the ScrollView: content starts below it
         .amikaScreenBackground()
     }
 
@@ -132,6 +134,7 @@ struct ChatView: View {
             }
             .defaultScrollAnchor(model.chat.isEmpty ? .center : .bottom)
             .amikaScreenBackground()
+            .demoModeBanner(model.isDemoMode)
             .navigationTitle("Chat")
         }
     }
@@ -195,6 +198,7 @@ struct PhoneDigestView: View {
                 try? await Task.sleep(for: .seconds(10))
                 loadingTooLong = true
             }
+            .demoModeBanner(model.isDemoMode)
             .navigationTitle(model.digest.map { "\($0.needsReplyCount) need you" } ?? "Digest")
         }
     }
@@ -271,11 +275,14 @@ struct CameraView: View {
                         }
                     } else {
                         // Compact on purpose: rows pushed below the fold under large text fail Apple's audit.
+                        // Vertical fixedSize: without it the audit flags a Label in a List row as "Text clipped"
+                        // (the Home helper Labels, which have it, pass).
                         Label {
                             Text("Amika hasn't looked yet - Tap Look Now").amikaFont(AmikaType.phoneBody)
                         } icon: {
                             Image(systemName: AmikaSymbol.look).foregroundStyle(Color(palette.accentText))
                         }
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                     AmikaButton(looking ? "Amika is looking..." : "Look Now", systemImage: AmikaSymbol.camera) {
                         looking = true
@@ -302,6 +309,7 @@ struct CameraView: View {
             .onChange(of: model.settings) { model.pushSettings() }
             .headerProminence(.increased)
             .amikaScreenBackground()
+            .demoModeBanner(model.isDemoMode)
             .navigationTitle("Eyes")
         }
     }
@@ -377,6 +385,7 @@ struct PhoneSettingsView: View {
                     Toggle("iMessage (requires Mac Bridge)", isOn: $model.settings.iMessage)
                 }
                 LiteSettingsSection(model: model)
+                MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
                 Section("Appearance") {
                     // Steal list #38: Amika Pink (follows light/dark) / Dark / Light. Applied by .amikaTheme().
                     Picker("Theme", selection: $theme) {
@@ -397,6 +406,7 @@ struct PhoneSettingsView: View {
             .onChange(of: model.settings) { model.pushSettings() }
             .headerProminence(.increased)
             .amikaScreenBackground()
+            .demoModeBanner(model.isDemoMode)
             .navigationTitle("Settings")
         }
     }
