@@ -6,8 +6,11 @@ import AmikaCore
 
 // Hands-free ways in (steal list #5, docs/V15_DESIGN.md section 7). This piece builds no always-on "Hey Amika" wake
 // word: watchOS gives third-party apps no on-device keyword detector, and spec 16.4 forbids always-on listening by
-// default (battery and privacy). Siri ("Hey Siri, talk to Amika") and the Action Button on Apple Watch Ultra run these
-// intents. The opt-in Always Listening switch (D-007) is a separate engine that calls WatchViewModel.startTurnFromWake().
+// default (battery and privacy). These intents run from the Shortcuts app and, where the system allows, from Siri
+// phrases and the Action Button (Ultra). NOT MEASURED: whether Siri phrases and the Action Button reach them on a free
+// Apple ID (Personal Team, no Siri capability; memory/findings/listening.md). Apple's App Shortcuts page names no Siri
+// capability requirement; the Siri capability is documented for SiriKit authorization. This app adds no Siri entitlement.
+// The opt-in Always Listening switch (D-007) is a separate engine that calls WatchViewModel.startTurnFromWake().
 
 /// Requests from intents, picked up by the Home screen once the app is in front.
 @MainActor
