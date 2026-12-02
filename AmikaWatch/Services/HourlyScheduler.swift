@@ -169,6 +169,9 @@ final class HourlyScheduler: NSObject {
         guard HourlyRuntime.speaksAt(hour, calendar: .current, settings: settings, mute: arrived ? mute : nil,
                                      conditions: conditions),
               isTalking?() != true else { return }
+        // Voice at :00 (docs/VOICE.md): Companion Mode or the smart alarm may have said this hour already.
+        guard HourlyRuntime.shouldSpeak(hour: hour, onArrival: arrived, spokenHours: HourVoice.shared.spokenHours) else { return }
+        HourVoice.shared.markSpoken(hour)
         if HourlyVoiceClips.shared.play(hour: hour) { return }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: "en-US")

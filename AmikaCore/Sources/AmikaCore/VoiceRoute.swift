@@ -1,0 +1,337 @@
+import Foundation
+
+// Amika speaks at :00 by herself (D-26, docs/VOICE.md). HourlyRuntime stays the planner of the hourly: which hours
+// notify (M3's HourlyNotificationPlan), the voice rules (HourlyPolicy) and which device is the speaker. This file adds
+// the routes it chooses between for her voice at the top of the hour, the guards of Companion Mode (a workout session
+// that keeps the Watch app running, so she can speak through the Watch speaker), the smart-alarm chain (experiment)
+// and the Lab numbers of the two (she spoke at :00; Companion Mode's battery per hour). Plain logic, tested on Linux;
+// the Watch and iPhone files only carry out what it decides.
+
+/// How her voice reaches the user at the top of an hour.
+public enum VoiceRoute: String, Codable, Sendable, CaseIterable {
+    /// Companion Mode: a workout session keeps the Watch app running, and she speaks at :00 through the Watch speaker
+    /// (or the AirPods connected to the Watch; the system picks the route).
+    case companion
+    /// The smart-alarm chain (experiment): an extended runtime session armed for this hour starts just before :00,
+    /// taps with the system alarm alert and she speaks.
+    case smartAlarm = "smart_alarm"
+    /// The iPhone's hourly notification with her clip as its sound: the Watch is off the wrist (charging), absent or
+    /// silent for 2 h (HourlyRuntime.speaker == .phone). Through the iPhone speaker, or AirPods connected to it.
+    case phone
+    /// The last fallback: the Watch's own notification taps at :00 (system sound) and she speaks when it is tapped.
+    case tapToHear = "tap_to_hear"
+    /// Her voice is held back this hour (quiet hours, voice off, mute, haptics only, VoiceOver, a workout...).
+    case silent
+
+    /// The line in Settings and in the Debug row ("At 3pm: ...").
+    public var title: String {
+        switch self {
+        case .companion: "Watch speaker (Companion Mode)"
+        case .smartAlarm: "Watch speaker (smart alarm, experiment)"
+        case .phone: "iPhone (Watch off the wrist)"
+        case .tapToHear: "Tap the hourly to hear her"
+        case .silent: "Silent"
+        }
+    }
+
+    /// True for the routes where she speaks at :00 without a tap.
+    public var speaksByHerself: Bool {
+        switch self {
+        case .companion, .smartAlarm, .phone: true
+        case .tapToHear, .silent: false
+        }
+    }
+
+    /// True for the routes the Watch app plays itself at :00 (the Lab times these).
+    public var playedByTheWatch: Bool { self == .companion || self == .smartAlarm }
+}
+
+/// What the devices know at the moment the route is chosen.
+public struct VoiceRouteState: Sendable, Equatable {
+    /// HourlyRuntime.speaker: the Watch, or the iPhone when the Watch is off the wrist / absent / silent.
+    public var speaker: HourlySpeaker
+    /// A Companion Mode workout session is running now.
+    public var companionRunning: Bool
+    /// The hour a smart-alarm session is armed for, if any.
+    public var smartAlarmArmedFor: Date?
+    /// A voiced clip (her voice, not the chime) exists for the hour on the device that would play it.
+    public var hasClip: Bool
+
+    public init(speaker: HourlySpeaker = .watch, companionRunning: Bool = false, smartAlarmArmedFor: Date? = nil,
+                hasClip: Bool = false) {
+        self.speaker = speaker
+        self.companionRunning = companionRunning
+        self.smartAlarmArmedFor = smartAlarmArmedFor
+        self.hasClip = hasClip
+    }
+}
+
+public struct VoiceRouteDecision: Sendable, Equatable {
+    public var route: VoiceRoute
+    /// Why this route (for the Debug row and the Lab), never content.
+    public var reason: String
+    /// The routes tried before this one and why they were passed over, in order (Debug).
+    public var passedOver: [String]
+
+    public init(route: VoiceRoute, reason: String, passedOver: [String] = []) {
+        self.route = route
+        self.reason = reason
+        self.passedOver = passedOver
+    }
+}
+
+extension HourlyRuntime {
+    /// Which route carries her voice at `hour`. Order: the voice rules first (HourlyPolicy: a silent hour stays
+    /// silent on every route); then the iPhone when it is the speaker; then, with the Watch worn, Companion Mode, the
+    /// armed smart alarm, and tap-to-hear last. Each route needs its own switch. AirPods connected to the Watch get the
+    /// Watch routes by themselves (the system picks the output); an iPhone notification's sound cannot be sent to
+    /// AirPods (docs/VOICE.md, spike d).
+    ///
+    /// `conditions.workoutActive` is the user's own workout. Companion Mode's session is not one: the caller must not
+    /// set it for that session (else spec 4.4's "in a workout, only haptic" would silence the very route it enables).
+    public static func voiceRoute(at hour: Date, calendar: Calendar, settings: AmikaSettings, mute: HourlyMute?,
+                                  conditions: DeviceConditions, state: VoiceRouteState) -> VoiceRouteDecision {
+        let policy = HourlyPolicy.decide(at: hour, calendar: calendar, settings: settings, mute: mute, conditions: conditions,
+                                         needsReply: 0)
+        guard policy.speak else { return VoiceRouteDecision(route: .silent, reason: policy.reason) }
+        var passed: [String] = []
+
+        if state.speaker == .phone {
+            if settings.phoneVoice {
+                return VoiceRouteDecision(route: .phone, reason: state.hasClip ? "Watch off the wrist" : "Watch off the wrist; no clip yet, default sound")
+            }
+            return VoiceRouteDecision(route: .tapToHear, reason: "Watch off the wrist; her voice on the iPhone is off",
+                                      passedOver: ["phone: switch off"])
+        }
+
+        if settings.companionMode {
+            if state.companionRunning {
+                return VoiceRouteDecision(route: .companion, reason: "Companion Mode is running", passedOver: passed)
+            }
+            passed.append("companion: not running")
+        } else {
+            passed.append("companion: switch off")
+        }
+
+        if settings.smartAlarmChain {
+            if let armed = state.smartAlarmArmedFor, abs(armed.timeIntervalSince(hour)) < 1 {
+                return VoiceRouteDecision(route: .smartAlarm, reason: "smart alarm armed for this hour", passedOver: passed)
+            }
+            passed.append("smart alarm: not armed for this hour")
+        } else {
+            passed.append("smart alarm: switch off")
+        }
+
+        return VoiceRouteDecision(route: .tapToHear, reason: "no route speaks by herself", passedOver: passed)
+    }
+
+    /// The hourly arrived while the app is open, or Companion Mode / the smart alarm reached :00: she says the hour
+    /// only once. A tap on the notification always plays it (the user asked).
+    public static func shouldSpeak(hour: Date, onArrival: Bool, spokenHours: [Date]) -> Bool {
+        guard onArrival else { return true }
+        return !spokenHours.contains { abs($0.timeIntervalSince(hour)) < 1 }
+    }
+
+    /// The hours already spoken, kept short: only those within the last day.
+    public static func rememberSpoken(_ hour: Date, in spoken: [Date], now: Date) -> [Date] {
+        (spoken + [hour]).filter { now.timeIntervalSince($0) < 24 * 3600 }.suffix(48).map { $0 }
+    }
+}
+
+// MARK: - Companion Mode
+
+/// Why Companion Mode may not run (or must end) now. A tap cannot override these.
+public enum CompanionStop: String, Codable, Sendable, Equatable, CaseIterable {
+    case switchOff = "switch_off"
+    case lowBattery = "low_battery"
+    case lowPowerMode = "low_power_mode"
+    /// Quiet hours are her bedtime too: it ends when they start and cannot start inside them.
+    case bedtime
+    /// On the charger = off the wrist (the only public sign, docs/HOURLY.md 1d): the iPhone speaks instead.
+    case charging
+    /// The user's own workout is running: the Watch allows one workout session at a time.
+    case userWorkout = "user_workout"
+    case healthDenied = "health_denied"
+    case unsupported
+
+    public var text: String {
+        switch self {
+        case .switchOff: "Companion Mode is off. Turn it on in the iPhone app."
+        case .lowBattery: "Stopped: battery below your floor."
+        case .lowPowerMode: "Stopped: Low Power Mode is on."
+        case .bedtime: "Stopped for the night (quiet hours)."
+        case .charging: "Stopped: the Watch is charging."
+        case .userWorkout: "Paused: a workout is running."
+        case .healthDenied: "Needs Health access to run a workout session."
+        case .unsupported: "Not available on this Watch."
+        }
+    }
+}
+
+public enum CompanionModeState: Sendable, Equatable {
+    case off
+    /// Allowed: waits for the Start tap (watchOS starts a workout session from the app in the foreground).
+    case ready
+    case running(since: TimeInterval)
+    case stopped(CompanionStop)
+
+    public var isRunning: Bool {
+        if case .running = self { return true }
+        return false
+    }
+
+    public var statusText: String {
+        switch self {
+        case .off: CompanionStop.switchOff.text
+        case .ready: "Ready. Tap Start: she speaks every hour until bedtime."
+        case .running: "On: she speaks at :00 on the Watch speaker."
+        case .stopped(let reason): reason.text
+        }
+    }
+}
+
+public enum CompanionGuard {
+    /// Default battery floor (percent): Companion Mode ends below it. A workout session keeps the heart-rate sensor and
+    /// the app running, so it costs battery; its cost per hour is not measured (Lab: Companion Mode battery).
+    public static let defaultBatteryFloor = 30
+
+    /// What stops Companion Mode now, if anything. Battery unknown (the simulator) is not a stop.
+    public static func stop(now: Date, calendar: Calendar, settings: AmikaSettings, batteryPercent: Int?, charging: Bool,
+                            lowPowerMode: Bool, userWorkout: Bool = false) -> CompanionStop? {
+        if !settings.companionMode { return .switchOff }
+        if charging { return .charging }
+        if lowPowerMode { return .lowPowerMode }
+        if let batteryPercent, settings.companionBatteryFloor > 0, batteryPercent < settings.companionBatteryFloor { return .lowBattery }
+        if settings.quietHours.contains(now, calendar: calendar) { return .bedtime }
+        if userWorkout { return .userWorkout }
+        return nil
+    }
+
+    /// The state after a check: running stays running unless something stops it; a stop never restarts by itself.
+    public static func next(_ state: CompanionModeState, stop: CompanionStop?, now: Date) -> CompanionModeState {
+        switch (state, stop) {
+        case (.running, nil): state
+        case (_, .some(let reason)): reason == .switchOff ? .off : .stopped(reason)
+        case (_, nil): .ready
+        }
+    }
+
+    /// When the running session should next check its guards and speak: the sooner of the next top of the hour and a
+    /// minute from now (battery and bedtime are checked every minute).
+    public static func nextCheck(after now: Date, calendar: Calendar) -> Date {
+        let hour = HourlySchedule.hoursAhead(after: now, count: 1, calendar: calendar).first ?? now.addingTimeInterval(3600)
+        return min(hour, now.addingTimeInterval(60))
+    }
+
+    /// The top of the hour `now` is at, if it is within `window` after it: the moment to speak. A check that wakes
+    /// late (the system delayed the timer) still speaks within the window, never an hour late.
+    public static func hourToSpeak(now: Date, calendar: Calendar, window: TimeInterval = 120) -> Date? {
+        // Minutes and seconds back from now, not a date rebuilt from its components: on a fall-back night the
+        // repeated 1am would otherwise always resolve to the first one (found by a test).
+        let parts = calendar.dateComponents([.minute, .second, .nanosecond], from: now)
+        let intoHour = Double((parts.minute ?? 0) * 60 + (parts.second ?? 0)) + Double(parts.nanosecond ?? 0) / 1e9
+        let top = now.addingTimeInterval(-intoHour)
+        let late = now.timeIntervalSince(top)
+        return late >= 0 && late <= window ? top : nil
+    }
+}
+
+// MARK: - smart-alarm chain (experiment)
+
+public enum SmartAlarmPlan {
+    /// The session starts this long before :00, so it is running (and the audio session is up) when the hour comes.
+    public static let lead: TimeInterval = 60
+    /// watchOS schedules a smart-alarm session at most 36 hours ahead (docs/HOURLY.md 1c).
+    public static let maxAhead: TimeInterval = 36 * 3600
+
+    /// The next hour to arm: the first planned hour after `now` whose voice rules let her speak, whose start (hour -
+    /// lead) is still ahead, within 36 hours. Nil when none (quiet all day, voice off, muted).
+    public static func nextHour(after now: Date, calendar: Calendar, settings: AmikaSettings, mute: HourlyMute?) -> Date? {
+        guard settings.smartAlarmChain else { return nil }
+        let slots = HourlyNotificationPlan.plan(after: now, hours: 36, calendar: calendar, clock: .twentyFour, settings: settings,
+                                                mute: mute, digest: nil)
+        return slots.lazy.compactMap(\.notification).map(\.fireDate).first { hour in
+            hour.addingTimeInterval(-lead) > now.addingTimeInterval(5)
+                && hour.timeIntervalSince(now) <= maxAhead
+                && HourlyRuntime.speaksAt(hour, calendar: calendar, settings: settings, mute: mute, conditions: DeviceConditions())
+        }
+    }
+
+    public static func startDate(for hour: Date) -> Date { hour.addingTimeInterval(-lead) }
+}
+
+/// What the chain knows between sessions (saved on the Watch).
+public struct SmartAlarmChainState: Codable, Sendable, Equatable {
+    public var armedFor: Date?
+    /// Hours spoken through the chain.
+    public var spoken: Int
+    /// Times a session could not arm the next one (the chain then needs the app opened).
+    public var armFailures: Int
+    /// The last failure ("start(at:) refused in the background"), never content.
+    public var lastError: String
+
+    public init(armedFor: Date? = nil, spoken: Int = 0, armFailures: Int = 0, lastError: String = "") {
+        self.armedFor = armedFor
+        self.spoken = spoken
+        self.armFailures = armFailures
+        self.lastError = lastError
+    }
+
+    /// An armed hour that has passed (by more than the session's 30 minutes) is no longer armed.
+    public func current(now: Date) -> SmartAlarmChainState {
+        var copy = self
+        if let armed = armedFor, now.timeIntervalSince(armed) > 30 * 60 { copy.armedFor = nil }
+        return copy
+    }
+
+    public var statusText: String {
+        if let armedFor {
+            return "Armed for \(Int(armedFor.timeIntervalSince1970))"  // the view formats the time; this is for tests/Debug
+        }
+        return armFailures > 0 ? "Not armed: open Amika to arm the next hour" : "Not armed"
+    }
+}
+
+// MARK: - Lab: she spoke at :00, Companion Mode's battery
+
+/// One hour that a Watch route was meant to speak: when her audio started (nil = it did not).
+public struct VoiceAtHourSample: Codable, Sendable, Equatable {
+    public var hour: TimeInterval
+    public var audioStart: TimeInterval?
+    public var route: VoiceRoute
+
+    public init(hour: TimeInterval, audioStart: TimeInterval?, route: VoiceRoute) {
+        self.hour = hour
+        self.audioStart = audioStart
+        self.route = route
+    }
+
+    /// Audio start minus the top of the hour, in ms (negative = before :00).
+    public var delayMs: Double? { audioStart.map { ($0 - hour) * 1000 } }
+}
+
+public enum VoiceLab {
+    /// Samples kept (two days of hours).
+    public static let keep = 48
+
+    public static func add(_ sample: VoiceAtHourSample, to samples: [VoiceAtHourSample]) -> [VoiceAtHourSample] {
+        let others = samples.filter { abs($0.hour - sample.hour) >= 1 }
+        return Array((others + [sample]).sorted { $0.hour < $1.hour }.suffix(keep))
+    }
+
+    /// "She spoke at :00": the delay from the top of the hour to her audio starting, per hour a Watch route was meant
+    /// to speak. An hour where nothing started counts as lost; all lost is a Fail. No spec budget (Measured).
+    public static func spokeAtHourResult(_ samples: [VoiceAtHourSample], at now: TimeInterval) -> LabResult {
+        guard !samples.isEmpty else { return .notMeasured(.voiceAtHour) }
+        let delays = samples.compactMap(\.delayMs)
+        return LabResult.timings(.voiceAtHour, delays, lost: samples.count - delays.count, at: now)
+    }
+
+    /// Companion Mode's drain in %/hour: the latest finished-or-running Companion battery run with a slope.
+    public static func companionBatteryResult(_ runs: [BatteryRun], at now: TimeInterval) -> LabResult {
+        guard let run = runs.last(where: { $0.device == .watch && $0.kind == .companionMode && $0.drainPerHour != nil }) else {
+            return .notMeasured(.batteryCompanion)
+        }
+        return LabResult.number(.batteryCompanion, run.drainPerHour, samples: run.samples.count, label: run.label, at: now)
+    }
+}

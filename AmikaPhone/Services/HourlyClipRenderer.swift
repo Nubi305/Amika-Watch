@@ -167,7 +167,8 @@ final class HourlyClipRenderer: NSObject {
             let content = UNMutableNotificationContent()
             content.title = note.title
             content.body = HourlyRuntime.body(for: note, clips: clips)
-            switch HourlyRuntime.sound(for: note, speaks: speaks, clips: clips, customSounds: true) {
+            // Voice at :00 (docs/VOICE.md): "Her voice on the iPhone" off = the default sound, the line as text.
+            switch HourlyRuntime.sound(for: note, speaks: speaks && model.settings.phoneVoice, clips: clips, customSounds: true) {
             case .clip(let fileName): content.sound = UNNotificationSound(named: UNNotificationSoundName(fileName))
             case .systemDefault: content.sound = .default
             case .silent: content.sound = nil

@@ -5,6 +5,7 @@ import WatchConnectivity
 @main
 struct AmikaWatchApp: App {
     @State private var model: WatchViewModel
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
@@ -25,6 +26,8 @@ struct AmikaWatchApp: App {
                     // Hourly start-up once launch has finished: it books a background refresh through
                     // WKApplication.shared(), which must not be touched from App.init.
                     .task { model.startHourly() }
+                    // Voice at :00: the smart alarm can be armed only while the app is active (docs/VOICE.md).
+                    .onChange(of: scenePhase) { _, phase in if phase == .active { model.voiceRoutesRefresh() } }
             }
         }
         // Hourly: the wake at about :45 (spec 4.4 step 8: the next one is booked first thing, docs/HOURLY.md 1c).

@@ -110,6 +110,10 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     case wakeFalse = "wake_false"
     /// A read-only tool question ("What's my PC doing?"): the user marks her answer real or invented.
     case mcpRead = "mcp_read"
+    /// Voice at :00 (docs/VOICE.md): her audio start minus the top of the hour, per hour a Watch route was meant to speak.
+    case voiceAtHour = "voice_at_hour"
+    /// Voice at :00: Companion Mode's battery drain per hour (a Companion Mode battery run).
+    case batteryCompanion = "battery_companion"
 
     public var title: String {
         switch self {
@@ -136,6 +140,8 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .wakeWordTest: "Wake word: 20 tries"
         case .wakeFalse: "Wake word: false wakes"
         case .mcpRead: "Ask her: What's my PC doing?"
+        case .voiceAtHour: "She spoke at :00"
+        case .batteryCompanion: "Companion Mode battery"
         }
     }
 
@@ -151,7 +157,7 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         switch self {
         case .speaker, .haptics, .wakeWordTest, .wakeFalse, .mcpRead: .count
         case .micLevel: .dbfs
-        case .batteryWatch, .batteryPhone: .pctPerHour
+        case .batteryWatch, .batteryPhone, .batteryCompanion: .pctPerHour
         case .batteryWatchExtra4h, .batteryPhoneExtra4h, .batteryWatch8h: .pct
         default: .ms
         }
@@ -177,6 +183,10 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .wakeFalse: "Tap She woke by mistake whenever she wakes without the wake word."
         case .mcpRead:
             "Ask her \"What's my PC doing?\" (a read-only tool question). Read her answer, then mark it Real if it matches your PC, Invented if not."
+        case .voiceAtHour:
+            "Turn on Companion Mode (or the smart alarm) and wear the Watch. Each hour she speaks, the delay from :00 to her voice is recorded."
+        case .batteryCompanion:
+            "Start a battery run of kind Companion Mode with Companion Mode running. The Watch samples its battery every 10 minutes."
         }
     }
 
@@ -200,7 +210,7 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     /// fetch with no answer). With every try lost the check fails rather than reading "not measured".
     public var failsWhenAllLost: Bool {
         switch self {
-        case .wcRoundTrip, .lookEndToEnd, .digestFetch: true
+        case .wcRoundTrip, .lookEndToEnd, .digestFetch, .voiceAtHour: true
         default: false
         }
     }
@@ -208,6 +218,9 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     /// The Talk legs that subtract two devices' clocks. Within the clock offset's error (RTT/2) a short leg can
     /// come out negative; it is kept as measured, not clamped, and the Bridge accepts signed values for these.
     public var crossesClocks: Bool { self == .talkWatchToPhone || self == .talkPhoneToWatch }
+
+    /// Timings that may be negative: the cross-clock Talk legs, and her voice starting just before :00.
+    public var allowsNegativeMs: Bool { crossesClocks || self == .voiceAtHour }
 
     /// The checks a device's Lab screen runs itself.
     public static func runOn(_ device: LabDevice) -> [LabCheck] { allCases.filter { $0.device == device } }
@@ -633,12 +646,15 @@ public enum BatteryRunKind: String, Codable, Sendable, CaseIterable {
     case amikaIdle = "amika_idle"
     /// Anything else the user wants to compare, named by its label ("Always Listening on").
     case custom
+    /// Voice at :00 (docs/VOICE.md): Companion Mode running (a workout session keeps the app awake).
+    case companionMode = "companion_mode"
 
     public var title: String {
         switch self {
         case .baseline: "Baseline (no Amika)"
         case .amikaIdle: "Amika idle (on face, no Talk)"
         case .custom: "Custom"
+        case .companionMode: "Companion Mode on"
         }
     }
 }

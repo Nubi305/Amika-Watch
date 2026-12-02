@@ -270,6 +270,8 @@ struct WatchSettingsView: View {
             Text("Change settings in the Amika app on your iPhone.").font(.footnote).foregroundStyle(.secondary)
             NavigationLink("Always Listening") { AlwaysListeningWatchView(engine: model.alwaysListening) }
                 .accessibilityIdentifier("alwaysListeningRow")
+            NavigationLink("Amika at :00") { VoiceAtHourWatchView(companion: model.companionMode, chain: model.smartAlarmChain) }
+                .accessibilityIdentifier("voiceAtHourRow")
             Section("Debug") {
                 NavigationLink("Lab") { WatchLabView(lab: model.lab) }
                     .accessibilityIdentifier("labLink")
