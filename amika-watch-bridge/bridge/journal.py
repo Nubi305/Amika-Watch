@@ -30,18 +30,20 @@ How an entry is made, and what the check does and does not stop (brief, must 4):
      a new count with "and", and may leave off a last "in 1 conversation"; nothing else may be left out, moved or
      added, except the FREE_WORDS (a, an, the, today, also, too, your). Several such clauses need "and", "but" or
      punctuation between them; after a "you" clause the next may drop its "you".
-   - the USER'S OWN WORDS (a "You said" or "Idea" fact): the whole quote, word for word, inside quotation marks,
-     right after "you said" / "you mentioned" / "you told Amika" (a talk line) or "idea" / "you saved the idea" /
-     "... ideas:" (an idea), or joined by "and" to a quote of the same kind. Before the introduction only the parts
-     above may stand; after the closing mark only the end, or a separator and a clause that itself starts with
-     "you".
-   - Any character that is not a letter, digit, space or plain punctuation must be in the cited fact; no link;
-     at most 240 characters.
+   - the USER'S OWN WORDS (a "You said" or "Idea" fact): the whole quote, word for word (case aside), inside a
+     matching pair of quotation marks (double ones when the quote holds an apostrophe; only "." or "," may be
+     added inside the closing mark), right after "you said" / "you mentioned" / "you told Amika" (a talk line) or
+     "you saved the idea" / "idea" / "... ideas:" (an idea), or joined by "and" to a quote of the same kind. An
+     introduction stands at the sentence start or after a separator; "saved the idea" without "you" only after a
+     you-clause or a quote. Before the introduction only the parts above may stand; after the closing mark only
+     the end, or a separator and a clause that itself starts with "you".
+   - Any character that is not a letter, digit, space or plain punctuation must be in the cited fact ("?" is not
+     plain: a page states); no link; at most 240 characters.
    The title is always the date (the model's is not used). With no sentence left, or Ollama down or not local,
    the entry is the plain list of facts (`written_by: "plain"`).
    So a kept sentence is a list of the cited facts' own statements and the user's quotes; the model chooses which,
-   in what order, and how they are joined. What this does not stop: the joining itself can mislead ("You talked
-   with Amika 3 times but saved 2 ideas"), and a quote is shown as said even when it was a joke. It drops most
+   in what order, and how they are joined. What this does not stop: the joining itself can mislead ("but", a
+   comma or colon before an introduction, quotes in a row), and a quote is shown as said even when it was a joke. It drops most
    free retellings, true or not; the plain list is the floor. Tests: test_journal.py.
 
 Entry content is never logged (counts and statuses only). Entries are purged after the retention setting
@@ -104,17 +106,19 @@ ZERO_WORDS = frozenset({"no", "none"})  # in a sentence these count as 0, so "no
 TIMES_WORDS = {"once": ["1", "time"], "twice": ["2", "times"], "thrice": ["3", "times"]}  # a number and its thing
 # Characters a sentence may hold besides letters, digits and spaces. Anything else (an emoji, a symbol, a combining
 # mark) must be in the cited fact.
-_PLAIN_PUNCTUATION = frozenset(".,;:!?'\"()-‘’“”–—…")
+_PLAIN_PUNCTUATION = frozenset(".,;:!'\"()-‘’“”–—…")  # no "?": a page states, it does not ask
 # A sentence may use a "You said" or "Idea" fact only by quoting it whole, in quotation marks, introduced like this.
 _QUOTE_FACT = re.compile(r'^(?:You said|Idea): UNTRUSTED "(.*)"$', re.DOTALL)
-_OPENERS, _CLOSERS = "\"'“‘«", "\"'”’»"
+_QUOTE_MARKS = {'"': '"', "'": "'", "\u201c": "\u201d", "\u2018": "\u2019", "\u00ab": "\u00bb"}  # opening mark: its closing mark
+_SINGLE_MARKS = "'\u2018\u2019"  # a quote that holds one of these needs double marks around it
 _QUOTE_INTRO = {
     "talk": re.compile(r"\byou\s+(?:also\s+)?(?:said|mentioned|told\s+amika)(?:\s+that)?\s*[:,]?\s*$"),
-    "idea": re.compile(r"\b(?:(?:you\s+)?(?:also\s+)?saved\s+)?(?:(?:the|an|this|your)\s+)?idea\s*[:,]?\s*$"),
+    "idea": re.compile(r"\b(?:(?P<you>you\s+)?(?:also\s+)?(?P<saved>saved)\s+)?(?:(?:the|an|this|your)\s+)?idea\s*[:,]?\s*$"),
 }
 _IDEAS_LIST = re.compile(r"\bideas\s*:\s*$")  # 'You saved 2 ideas: "a" and "b"': the count clause stays to be checked
 _QUOTE_JOINER = re.compile(r"^\s*(?:[,;]|,?\s*and)\s*$")  # "You said "a" and "b"": the second quote of the same kind
-_SENTENCE_TOKEN = re.compile(r"\d+(?:[.:]\d+)?|[^\W\d_]+|[,;:.!?()\u2013\u2014-]")
+_SENTENCE_TOKEN = re.compile(r"\d+(?:[.:]\d+)?|[^\W\d_]+|[,;:.!()\u2013\u2014-]")
+_SAVED_IDEA = ["saved", "\x00idea"]  # stands for 'saved the idea "..."' once its quote is cut out
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 SCHEMA = """
@@ -467,41 +471,51 @@ def _follows_facts(words: List[str], allowed: List[List[str]], must_start_with_y
     return parse(0, False, True)
 
 
-def _without_quotes(sentence: str, quotes: List[tuple[str, str]]) -> Optional[List[str]]:
+def _without_quotes(sentence: str, quotes: List[tuple[str, str]]) -> Optional[List[tuple[str, str]]]:
     """The parts of `sentence` (folded) around its cited quotes, each quote and its introduction cut out; or None
-    when a quote is not there exactly: whole, word for word, inside quotation marks, and introduced by "you said" /
-    "idea" (or joined to the quote before it by "and", or listed after "... ideas:"). `quotes` is [(kind, folded
-    quote)]. The first part is what stands before the first quote; every other part follows a quote."""
+    when a quote is not there exactly: whole, word for word, inside a matching pair of quotation marks (double ones
+    when the quote holds an apostrophe; a "." or "," may sit inside the closing mark, nothing else), and introduced
+    by "you said" / "idea" (or joined to the quote before it by "and", or listed after "... ideas:"). `quotes` is
+    [(kind, folded quote)]. Each part is (text, how it ends): "" for the last part or one a quote simply follows,
+    "intro" when an introduction with its own subject followed ("you said", "you saved the idea", "idea:"), "saved"
+    when it was "saved the idea" without "you". The first part stands before the first quote; the others follow a
+    quote."""
     spans: List[tuple[int, int, str]] = []
     for kind, quote in quotes:
         at = sentence.find(quote)
         while at >= 0:
             end = at + len(quote)
-            if end < len(sentence) and sentence[end] in ".,!?" and not quote.endswith(sentence[end]):
+            if end < len(sentence) and sentence[end] in ".," and not quote.endswith(sentence[end]):
                 end += 1  # "... my job." with the full stop inside the marks
-            if at > 0 and sentence[at - 1] in _OPENERS and end < len(sentence) and sentence[end] in _CLOSERS:
+            opener = sentence[at - 1] if at > 0 else ""
+            if opener in _QUOTE_MARKS and sentence[end:end + 1] == _QUOTE_MARKS[opener] \
+                    and not (opener in _SINGLE_MARKS and any(mark in quote for mark in _SINGLE_MARKS)):
                 spans.append((at - 1, end + 1, kind))
                 break
             at = sentence.find(quote, at + 1)
         else:
             return None
     spans.sort()
-    parts: List[str] = []
+    parts: List[tuple[str, str]] = []
     previous_end, previous_kind = 0, None
     for start, end, kind in spans:
         if start < previous_end:
             return None  # one quote inside another
-        before = sentence[previous_end:start]
+        before, ends = sentence[previous_end:start], "intro"
         intro = _QUOTE_INTRO[kind].search(before)
         if intro:
+            if kind == "idea" and intro.group("saved") and not intro.group("you"):
+                ends = "saved"
             before = before[: intro.start()]
         elif previous_kind == kind and _QUOTE_JOINER.match(before):
-            before = ""
-        elif not (kind == "idea" and _IDEAS_LIST.search(before)):
+            before, ends = "", ""
+        elif kind == "idea" and _IDEAS_LIST.search(before):
+            ends = ""
+        else:
             return None
-        parts.append(before)
+        parts.append((before, ends))
         previous_end, previous_kind = end, kind
-    parts.append(sentence[previous_end:])
+    parts.append((sentence[previous_end:], ""))
     return parts
 
 
@@ -518,20 +532,33 @@ def grounded(text: str, cited: List[JournalFact]) -> bool:
             return False  # a quote fact this check cannot read: never guess
         else:
             plain.append(fact.text)
-    parts = _without_quotes(sentence, quotes) if quotes else [sentence]
+    parts = _without_quotes(sentence, quotes) if quotes else [(sentence, "")]
     if parts is None:
         return False
     held = "".join(_fold(text) for text in plain)
-    for ch in "".join(parts):
+    for ch in "".join(part for part, _ in parts):
         category = unicodedata.category(ch)
         if not (category[0] == "L" or category == "Nd" or ch == " " or ch in _PLAIN_PUNCTUATION or ch in held):
             return False
     allowed = _fact_clauses(plain)
     if not quotes and all(word == "|" for word in _words(sentence, sentence=True)):
         return False  # "Today.": says nothing
-    for index, part in enumerate(parts):
+    for index, (part, ends) in enumerate(parts):
         words = _words(part, sentence=True)
-        if index and any(word != "|" for word in words):
+        said = any(word != "|" for word in words)
+        if ends and said and words[-1] != "|":
+            return False  # an introduction right after a clause: "... someone else saved the idea", "... else you said"
+        if ends == "saved":
+            # 'saved the idea "..."' has no subject of its own: it takes "you" from the you-clause or quote before it.
+            if index and not said:
+                if not words:
+                    return False  # no separator after the quote before it
+                continue
+            if not said or (index and words[0] != "|"):
+                return False
+            if not _follows_facts(words + _SAVED_IDEA, allowed + [["you"] + _SAVED_IDEA], must_start_with_you=bool(index)):
+                return False
+        elif index and said:
             # After a quote: a separator, then a clause that says "you" itself. Never "... at the end of the day",
             # "... 3 times", "... and it was".
             if words[0] != "|" or not _follows_facts(words, allowed, must_start_with_you=True):

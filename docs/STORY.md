@@ -40,14 +40,22 @@ written, the run saves nothing and queues no postcard (a wipe generation, as in 
      times" may leave off "in 1 conversation". Nothing else may be left out, moved or added. Several restated
      facts need "and", "but" or punctuation between them; after a "you" clause the next one may drop its "you"
      ("You saved 2 ideas and talked with Amika 3 times").
-   - **the user's own words** (a "You said" or "Idea" fact): the whole quote, word for word, inside quotation
-     marks, right after "you said" / "you mentioned" / "you told Amika" (a talk line) or "idea" / "you saved the
-     idea" / "... ideas:" (an idea), or joined by "and" to a quote of the same kind before it. Before the
-     introduction only restated count facts may stand. After the closing mark only the end of the sentence, or a
-     separator and a restated fact that itself starts with "you".
+   - **the user's own words** (a "You said" or "Idea" fact): the whole line, inside a matching pair of quotation
+     marks (double ones when the line holds an apostrophe). The words are the user's, compared after NFKC and
+     casefolding, so capitals may differ; a "." or "," may sit just inside the closing mark, nothing else (no "?"
+     or "!", which would change what was said). The quote must come right after its introduction:
+     - a talk line: "you said" / "you mentioned" / "you told Amika";
+     - an idea: "you saved the idea", "idea:" or "the idea", or listed after "... ideas:";
+     - "saved the idea" without "you" only after a restated fact that starts with "you", or after another quote,
+       and a separator ("You asked Amika to look 2 times and saved the idea ...");
+     - or joined by "and" to a quote of the same kind before it.
+     An introduction stands at the start of the sentence or after a separator, never right after another clause's
+     last word. After the closing mark only the end of the sentence, or a separator and a restated fact that
+     itself starts with "you".
 
    Also: it cites known facts, holds no link, is at most 240 characters, says something (not just "Today."), and
-   any character that is not a letter, digit, space or plain punctuation must be in the cited fact.
+   any character that is not a letter, digit, space or plain punctuation must be in the cited fact. A question
+   mark is not plain punctuation: a page states, it does not ask.
 
    The title is always the date: the model's title is not used. If nothing survives, or Ollama is down, the entry
    is the plain list of facts (`written_by: "plain"`), and the app says so. A day with no facts is "A quiet day"
@@ -70,23 +78,29 @@ written, the run saves nothing and queues no postcard (a wipe generation, as in 
    - anything built on the user's words other than the whole quote: a wish told as done ("I want to go to Paris
      someday" does not give "You went to Paris"), "You got a dog" from the idea "look at dog adoption", "You quit
      your job" from "I am not going to quit my job", "You won the lottery" from a line that orders it;
-   - words around a quote that change who said it, when, or what came of it (`Amika said "..."`, `Amika and you
-     said "..."`, `You never said "..."`, `At the end of the day, you said "..."`, `You said "..." 3 times`, `You
-     said "..." and you saved it`).
+   - words written around a quote that change who said or saved it, when, or what came of it (`Amika said "..."`,
+     `Amika and you said "..."`, `You never said "..."`, `At the end of the day, you said "..."`, `... someone else
+     saved the idea "..."`, `You said "..." 3 times`, `You said "..." and you saved it`), and a "?" or "!" put
+     inside the marks or a "?" after a sentence.
 
    **What it does not stop**:
-   - joining: true clauses joined with "but", or put in an order, can suggest a link the facts do not hold ("You
-     talked with Amika 3 times but saved 2 ideas"; a test);
+   - joining. Every part is true, but how parts are joined can suggest a link the facts do not hold. With "but" or
+     by order: "You talked with Amika 3 times but saved 2 ideas" (a test). With a comma or colon before an
+     introduction: `... 1 was waiting on someone else, idea: "..."` can be read as someone else's idea, and
+     `At the end of the day, 2 messages still needed a reply: you said "..."` as a reply. With quotes in a row:
+     `You said "a" and "b"` can read as one remark. The fourth review found 34 of 224 new invented sentences
+     kept, mostly joins of this kind (its count, at 229ff69, before the fixes to introductions and "?");
    - a true quote that misleads on its own: the page shows what the user said, also when it was a joke, a wish or
      an order to Amika. It is shown in quotation marks as said, never as an event;
    - "today" for a line that was said the evening before (see "A page's date" below);
    - a wrong fact: the check compares a sentence with the facts, not the facts with the world;
-   - sentences nobody has tried yet. The rule is narrow on purpose, and the three reviews each found sentences the
-     rule before it kept; the cases they listed are tests, but the tests are not a proof.
+   - sentences nobody has tried yet. The rule is narrow on purpose, and the reviews each found sentences the
+     rule before it kept (four reviews by now); the cases they listed are tests, but the tests are not a proof.
 
    **The price.** Almost every free retelling is dropped, true or not ("You and Amika talked 3 times", "You
-   chatted with Amika", "You had 1 conversation with Amika", one workout of two; tests). A real model that does
-   not copy the facts will mostly fall back to the plain list. How often is not measured.
+   chatted with Amika", "You had 1 conversation with Amika", one workout of two; tests). The fourth review
+   measured 17 of 50 plausible true sentences kept. A real model that does not copy the facts will mostly fall
+   back to the plain list. How often with a real Ollama is not measured.
 
    **A page's date.** A new page starts where the last one stopped (within 48 h). If the PC was off at 21:05, the
    evening before is on the next day's page under the next day's date. A later run rewrites the page from the

@@ -373,6 +373,57 @@ def test_review_three_true_sentences_are_kept(text, facts):
     assert keeps3(text, facts) == [text]
 
 
+# ---- the fourth review's cases (sent by the lead): kept by the check at 229ff69 ----
+
+DIGEST = "At the end of the day, 2 messages still needed a reply and 1 was waiting on someone else"
+APOSTROPHE = [JournalFact(id="F1", kind="talk", text='You said: UNTRUSTED "I\'m fine"'),
+              JournalFact(id="F2", kind="talk", text='You said: UNTRUSTED "fine\' and \'I quit"')]
+
+
+@pytest.mark.parametrize("text", [
+    # B1: a count clause's last noun becomes who saved the user's idea
+    f'{DIGEST} saved the idea "look at dog adoption".',
+    f'{DIGEST}, also saved your idea "{SECRET_IDEA}".',
+    f'{DIGEST}\' idea: "look at dog adoption".',
+    f'Workouts: running, yoga saved the idea "{SECRET_IDEA}".',
+    f'Workouts: running, yoga, and saved the idea "{SECRET_IDEA}".',
+    f'{DIGEST} idea "look at dog adoption".',
+    f'{DIGEST} you said "{JOB}".',
+    f'Saved the idea "{SECRET_IDEA}".',
+    # NB1 / NB2: a question mark turns a statement into a question
+    f'You said "{JOB}?"',
+    f'You said "{JOB}!"',
+    "You talked with Amika 3 times?",
+    "You saved 2 ideas? You talked with Amika 3 times.",
+    f'You said "{JOB}"?',
+])
+def test_review_four_invented_sentences_are_dropped(text):
+    assert keeps3(text) == []
+
+
+@pytest.mark.parametrize("text", [
+    f'You asked Amika to look 2 times and saved the idea "{SECRET_IDEA}".',
+    f'You asked Amika to look 2 times, and you also saved the idea "{SECRET_IDEA}".',
+    f'You talked with Amika 3 times. Idea: "look at dog adoption".',
+    f'{DIGEST}, and you said "{JOB}."',
+    f'You said "{JOB}" and saved the idea "{SECRET_IDEA}".',
+    f'You said "{JOB}", and you talked with Amika 3 times and saved the idea "{SECRET_IDEA}".',
+])
+def test_review_four_true_sentences_are_kept(text):
+    assert keeps3(text) == [text]
+
+
+def test_a_quote_with_an_apostrophe_needs_double_marks():
+    """NB4: with single marks a reader cannot tell where "I'm fine" ends, and a quote could fake its own end."""
+    check = lambda text, fact: bool(checked_sentences({"sentences": [{"text": text, "facts": [fact]}]}, APOSTROPHE))  # noqa: E731
+    assert check('You said "I\'m fine".', "F1") and check("You said “I'm fine”.", "F1")
+    assert not check("You said 'I'm fine'.", "F1")
+    assert not check("You said ‘I'm fine’.", "F1")
+    assert not check("You said 'fine' and 'I quit'.", "F2")       # the whole line, read as two quotes
+    assert check('You said "fine\' and \'I quit".', "F2")
+    assert not check('You said "I\'m fine\'.', "F1")               # marks that do not match
+
+
 def test_review_three_end_to_end_only_the_true_sentence_is_stored(client):
     """Through run_nightly with a fake model that invents: the page holds the one true sentence, nothing else."""
     ctx = ctx_of(client)
@@ -414,6 +465,9 @@ def test_kept_text_is_the_checked_text():
 def test_what_the_check_does_not_stop():
     """Honest limit (docs/STORY.md): true clauses joined so that they suggest a link the facts do not hold."""
     assert keeps("You talked with Amika 3 times but saved 2 ideas.", "F1", "F2")
+    assert keeps3(f'{DIGEST}, idea: "look at dog adoption".')            # reads like someone else's idea
+    assert keeps3(f'At the end of the day, 2 messages still needed a reply: you said "{JOB}".')  # reads like a reply
+    assert keeps3(f'You said "{JOB}" and "{SAM}".')                      # reads like one remark
 
 
 @pytest.mark.parametrize("text, facts", [
