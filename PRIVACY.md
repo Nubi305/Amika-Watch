@@ -110,3 +110,20 @@ heart rate or health is not medical advice. Amika Watch is for personal use by a
 
 Amika does not yet watch for a crisis: a crisis card beside her reply is in progress (D-31). If you are in danger or
 thinking about hurting yourself, call your local emergency number or a crisis line now.
+
+## Our Story (the journal)
+
+Each night around 9 pm the Bridge writes a page about your day with Amika (docs/STORY.md). A page **quotes your own
+words**: up to 6 things you said to her and up to 5 Quick Ideas you saved that day, word for word, plus the types of
+your workouts (only while Health Context is on) and how many messages needed a reply (counts only: never a sender or
+subject). Pages are kept in `bridge.db` for as long as the "Keep pages" setting says (1 year unless you change it, 1
+month to 10 years; Our Story > Keep pages), so your words stay that long even though the chat history itself keeps only
+its newest 500 lines. Turning Health Context off stops new workouts from being written, but pages already written keep the workout types they name until the page is purged or you use Delete All. The page is written by Ollama on your PC, or is the plain list of facts when Ollama is off. The
+log never holds a page's words. Delete All deletes every page, its postcard, the day's counters and the setting.
+<!-- bridge/journal.py; AmikaPhone/Views/JournalView.swift -->
+
+**Postcards** (off unless you set `COMFYUI_URL`): your own ComfyUI on this PC or your home network paints one picture
+per page from fixed words (never your sentences). The Bridge keeps the picture with the page. ComfyUI also keeps its
+own copy (`amika_postcard_*.png` in its output folder) and the job in its history. Delete All asks ComfyUI to forget
+those jobs and deletes the `amika_postcard_*` files if you set `COMFYUI_OUTPUT_DIR`; without it the Bridge cannot reach
+them: delete them from ComfyUI's output folder by hand. <!-- bridge/postcard.py -->

@@ -263,6 +263,25 @@ def test_hourly_clip_fixtures(client, auth):
     check("hourly_clip_response.json", normalize("hourly_clip", response))
 
 
+# --- Our Story journal (docs/STORY.md), appended by the story piece ---
+
+def test_journal_fixtures(client, auth):
+    from test_journal import EchoWriter, seed_day
+
+    ctx = client.app.state.amika_ctx
+    seed_day(ctx)
+    ctx.state["journal"].writer = EchoWriter()
+    with client:  # the run is a background task: one event loop for it and the requests
+        run = client.post("/journal/run", headers=auth)
+        assert run.status_code == 202
+        check("journal_run_response.json", run.json())
+
+        async def finished():
+            await ctx.state["journal"].task
+
+        client.portal.call(finished)
+        check("journal_list.json", client.get("/journal", params={"days": 7}, headers=auth).json())
+    check("journal_settings.json", client.get("/journal/settings", headers=auth).json())
 # --- heart & rituals (docs/MOMENTS.md), appended by the heart piece ---
 # The iPhone's settings dictionary now carries the moment toggles too (AmikaCore Moments.swift).
 REQUESTS["settings_request.json"][1].update({"moment_morning_enabled": True, "moment_stress_enabled": False,

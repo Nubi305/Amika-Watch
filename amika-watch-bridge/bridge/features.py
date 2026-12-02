@@ -80,4 +80,7 @@ FEATURES.append("bridge.moments")  # heart & rituals: POST /moments/claim, GET /
 FEATURES.append("bridge.fallback_voice")  # Amika Studio (docs/STUDIO.md): her voice on the CPU when her voice server is down
 FEATURES.append("bridge.model_files")  # GET /models/manifest, /models/files/{sha256}: Lite voice + VAD, pinned (docs/LITE.md)
 FEATURES.append("bridge.day_context")  # calendar, weather, home in her context (docs/CONTEXT.md, D-36..D-38)
+# Our Story (docs/STORY.md): the nightly journal, then its optional postcard (COMFYUI_URL, off by default).
+FEATURES.append("bridge.journal")
+FEATURES.append("bridge.postcard")
 FEATURES.append("bridge.hardening")  # red team (docs/SECURITY.md): body cap, no browser requests; outermost of the features

@@ -366,7 +366,7 @@ def test_delete_all_keeps_every_builtin_at_its_default_and_they_still_run(tmp_pa
     tick(ctx, datetime(2026, 12, 1, 23, 0, tzinfo=NY))
     assert ctx.storage.wipe_all()["scheduled_tasks"] == 1  # the user's one task
     rows = {t["id"]: t for t in client.get("/scheduled-tasks", headers=AUTH).json()["tasks"]}
-    assert set(rows) == {HOURLY_ID, SUMMARY_ID, "builtin-heart-bedtime"}
+    assert set(rows) == {HOURLY_ID, SUMMARY_ID, "builtin-heart-bedtime", "builtin-story-journal"}
     assert rows[SUMMARY_ID]["cron"] == "0 21 * * *" and rows[SUMMARY_ID]["enabled"]  # the user's edit was data too
     assert rows["builtin-heart-bedtime"]["last_run_at"] is None and rows["builtin-heart-bedtime"]["last_status"] is None
     tick(ctx, datetime(2026, 12, 2, 23, 0, tzinfo=NY))  # no restart needed
