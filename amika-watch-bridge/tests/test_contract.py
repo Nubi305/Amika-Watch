@@ -428,7 +428,7 @@ def _lines(messages) -> str:
 def test_live_fixtures_match_the_bridge(client, auth):
     import asyncio
 
-    from test_live_dialog import PET, TAB, FakeDialog, FakeModel, Rig, tts_audio
+    from test_live_dialog import PET, TAB, FakeDialog, FakeModel, Rig, bye, gone, tts_audio
 
     turn = "20261202-101500-1"
 
@@ -453,6 +453,7 @@ def test_live_fixtures_match_the_bridge(client, auth):
         ready = ws.receive_json()
         with client.websocket_connect("/live", headers=auth) as second:
             phone_busy = second.receive_json()
+        bye(ws)
     refusals = []
     for dialog in (FakeDialog(first=PET, refuse=True), FakeDialog(first=TAB, refuse=True), None, FakeDialog(fail=OSError("down"))):
         if dialog is None:
@@ -461,6 +462,7 @@ def test_live_fixtures_match_the_bridge(client, auth):
         state["live_connect"] = dialog
         with client.websocket_connect("/live", headers=auth) as ws:
             refusals.append(ws.receive_json())
+            gone(ws)
     check_text("live_session.jsonl", _lines([ready] + asyncio.run(session()).client))
     check_text("live_refusals.jsonl", _lines(refusals))
 

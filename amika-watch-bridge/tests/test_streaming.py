@@ -182,8 +182,9 @@ def test_brain_down_broken_and_silent(oa, log_dir):
         assert silent[0] == "done" and silent[1]["text"] == NO_REPLY_TEXT and silent[1]["error"] == "empty_reply"
         oa.host.stop(oa.brain_url)
         assert stream(client, "Hello")[-1] == ("error", {"error": "openamika_down", "fallback_text": FALLBACK_TEXT})
-        # Nothing of hers went out in any of them: only his lines are kept.
-        assert [role for role, _ in history(client)] == ["user", "user", "user"]
+        # Nothing of hers went out in any of them. A turn that failed outright keeps no line here: the iPhone asks it
+        # again through POST /talk, which writes the line itself (no duplicate). The turn that ended keeps his line.
+        assert history(client) == [("user", "be silent")]
         assert client.get("/avatar-state", headers=AUTH).json()["state"] == "sad"
 
 

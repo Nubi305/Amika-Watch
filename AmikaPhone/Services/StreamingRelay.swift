@@ -130,6 +130,14 @@ final class StreamingRelay {
     /// After Stop the Bridge ends the stream itself; if it has not by then, the turn is closed here.
     @ObservationIgnored private var stopDeadline = Date.distantFuture
     static let stopGrace: TimeInterval = 2
+    /// Ends the running turn's event stream from outside (the Stop grace ran out; keep-alive lines are not events).
+    @ObservationIgnored private var endStream: (() -> Void)?
+    @ObservationIgnored private var turnSerial = 0
+    /// The last turn the Watch plays, kept after its stream ended: the Watch may still be playing her voice, and its
+    /// Stop must still reach the Bridge (POST /talk/stop cuts her line in the history to what he heard).
+    @ObservationIgnored private var watchTurn: (id: String, sessionId: String, playsUntil: Date)?
+    /// Added to the length of her voice: the Watch starts playing a little after the first chunk went out.
+    static let watchPlaybackSlack: TimeInterval = 10
     @ObservationIgnored private var recordingDone: CheckedContinuation<Data?, Never>?
     @ObservationIgnored private var observer: NSObjectProtocol?
 
@@ -167,8 +175,27 @@ final class StreamingRelay {
         status.phase = .thinking
         if speakHere { voice.begin() }
         var diverted = false
+        // The events pass through a second stream that Stop can end: the Bridge's stream may stay open and silent.
+        let (feed, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
+        let pump = Task {
+            do {
+                for try await event in events { input.yield(event) }
+                input.finish()
+            } catch {
+                input.finish(throwing: error)
+            }
+        }
+        turnSerial += 1
+        endStream = {
+            input.finish()
+            pump.cancel()  // closing the Bridge's stream counts as Stop there
+        }
+        defer {
+            pump.cancel()
+            endStream = nil
+        }
         do {
-            for try await event in events {
+            for try await event in feed {
                 if stopped {
                     // Stopped: nothing more of this reply is shown or sent. Only the Bridge's end of the turn counts
                     // (it carries what he had heard); if that does not come in time the turn is closed below.
@@ -205,6 +232,10 @@ final class StreamingRelay {
         draft.reset()
         status.phase = .idle
         current = nil
+        watchTurn = nil
+        if !speakHere, !stopped, !diverted, relay.audioChunksSent > 0 {
+            watchTurn = (id, sessionId, Date().addingTimeInterval(relay.spokenSeconds + Self.watchPlaybackSlack))
+        }
         return (relay, diverted)
     }
 
@@ -215,9 +246,22 @@ final class StreamingRelay {
         return relayed?.retransmit(index: index)
     }
 
+    /// A Stop from the Watch for a turn whose stream already ended: the session to tell the Bridge about, once.
+    func finishedWatchTurn(_ id: String) -> String? {
+        guard let turn = watchTurn, turn.id == id else { return nil }
+        watchTurn = nil
+        return Date() <= turn.playsUntil ? turn.sessionId : nil
+    }
+
     func markStopped() {
         stopped = true
         stopDeadline = Date().addingTimeInterval(Self.stopGrace)
+        let turn = turnSerial
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(Self.stopGrace))
+            guard let self, self.turnSerial == turn, self.stopped else { return }
+            self.endStream?()  // the Bridge did not end the turn in time: it is closed here
+        }
         voice.stop()
         interruption.dismiss()
     }

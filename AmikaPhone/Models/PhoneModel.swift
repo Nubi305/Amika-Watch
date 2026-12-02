@@ -263,7 +263,12 @@ final class PhoneModel {
             speechEnds[id] = nil
             petCancelled()
             streamingIds.remove(id)
-            if streaming.currentId == id { stopAmika() }  // v1.5 streaming: Stop on the Watch ends her turn on the Bridge
+            if streaming.currentId == id {
+                stopAmika()  // v1.5 streaming: Stop on the Watch ends her turn on the Bridge
+            } else if let session = streaming.finishedWatchTurn(id) {
+                // The stream had ended and the Watch was still playing: the Bridge cuts her line to what he heard.
+                Task { _ = try? await client().stopTalk(sessionId: session, playedMs: nil) }
+            }
         case .chunkMissing(let id, let index, _):
             // The Watch lost a chunk of her voice (spec 22.3 TTS step 4): send it again, once.
             if let i = replyRelays.firstIndex(where: { $0.id == id }), let again = replyRelays[i].relay.retransmit(index: index) {

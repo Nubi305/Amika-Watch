@@ -194,8 +194,16 @@ def register(app: FastAPI, ctx: AppContext) -> None:
 
         if transcript is not None:
             yield encode("transcript", {"text": transcript})
-        if streamed:
-            remember(session_id, "user", text)
+        user_kept = not streamed
+
+        def keep_user_line() -> None:
+            # Written when her answer starts, not before: a turn that fails with nothing sent is asked again by the
+            # iPhone through POST /talk or /audio, which writes the line itself (review: no duplicate user line).
+            nonlocal user_kept
+            if not user_kept:
+                user_kept = True
+                remember(session_id, "user", text)
+
         task = asyncio.get_running_loop().create_task(pump())
         tools_task = asyncio.get_running_loop().create_task(watch_tools(queue)) if streamed else None
         first_audio_ms: Optional[float] = None
@@ -230,6 +238,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                                            "fallback_text": THINKING_TEXT if timeout else FALLBACK_TEXT})
                     return
                 event, data = item
+                if event in ("text", "sentence", "done"):
+                    keep_user_line()
                 if event == "sentence":
                     ctx.state["avatar"] = (data.get("avatar_state", "talking"), ctx.now())
                     if first_audio_ms is None and data.get("audio_base64"):
@@ -267,6 +277,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             if streamed and not finished:  # the listener hung up mid-reply: what he had heard stays in the history
                 heard = getattr(client, "last_cut", {}).pop(session_id, "")
                 if heard:
+                    keep_user_line()
                     remember(session_id, "amika", f"{heard} {INTERRUPTED_MARK}")
 
     @app.post("/talk/stream", dependencies=ctx.authed)

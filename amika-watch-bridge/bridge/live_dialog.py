@@ -355,8 +355,11 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         log_event(logger, "smart turn", event="live_smart_turn", status="on" if state["smart_turn"] else "off")
     occupied = {"now": False}
 
-    async def refuse(ws: WebSocket, error: str, message: str, **more: Any) -> None:
+    async def say_error(ws: WebSocket, error: str, message: str, **more: Any) -> None:
         await ws.send_json({"type": "error", "error": error, "message": message, **more})
+
+    async def refuse(ws: WebSocket, error: str, message: str, **more: Any) -> None:
+        await say_error(ws, error, message, **more)
         await ws.close(code=1008)
 
     @app.websocket("/live")
@@ -376,6 +379,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         clock = state["live_clock"]
         started = clock()
         upstream = None
+        close_code = 1008              # the socket is closed last, after her seat is free (review B1)
         relay: Optional[LiveRelay] = None
         try:
             try:
@@ -385,17 +389,17 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             except Exception as exc:
                 log_event(logger, "live: OpenAmika not reachable", logging.WARNING, event="live_error",
                           session_id=session_id, error_kind=type(exc).__name__)
-                await refuse(ws, "openamika_down", "Amika's PC is not answering. Talk the usual way for now.")
+                await say_error(ws, "openamika_down", "Amika's PC is not answering. Talk the usual way for now.")
                 return
             owner = busy_owner(first)
             if owner is not None:
                 log_event(logger, "live: seat taken", event="live_busy", session_id=session_id, source=owner)
-                await refuse(ws, "live_busy", BUSY_LINES[owner], owner=owner)
+                await say_error(ws, "live_busy", BUSY_LINES[owner], owner=owner)
                 return
             if first.get("type") != "ready" or not first.get("brain", True):
                 log_event(logger, "live: OpenAmika not ready", logging.WARNING, event="live_error",
                           session_id=session_id, error_kind="not_ready")
-                await refuse(ws, "openamika_down", "Amika's PC is not ready. Talk the usual way for now.")
+                await say_error(ws, "openamika_down", "Amika's PC is not ready. Talk the usual way for now.")
                 return
 
             async def to_upstream(message: Any) -> None:
@@ -431,6 +435,14 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                             await relay.client_message(message)
 
             async def from_upstream() -> str:
+                try:
+                    return await read_upstream()
+                except Exception as exc:   # her socket dropped without a goodbye: the same as a clean close
+                    if isinstance(exc, ConnectionError) or type(exc).__name__.startswith("ConnectionClosed"):
+                        return "openamika_closed"
+                    raise
+
+            async def read_upstream() -> str:
                 async for raw in upstream:
                     if isinstance(raw, (bytes, bytearray)):
                         continue
@@ -448,10 +460,14 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 return "idle"
 
             tasks = [asyncio.create_task(job()) for job in (from_client, from_upstream, watch_idle)]
-            done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-            for task in pending:
-                task.cancel()
-            await asyncio.gather(*pending, return_exceptions=True)
+            try:
+                done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                done = {task for task in tasks if task in done}
+            finally:                       # also when this handler is itself cancelled (server shutdown)
+                for task in tasks:
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
             finished = next(iter(done))
             reason = "error" if finished.exception() else finished.result()
             if finished.exception() and not isinstance(finished.exception(), WebSocketDisconnect):
@@ -460,9 +476,11 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             if reason in ("openamika_closed", "idle", "frame_too_large", "error"):
                 try:
                     error = {"openamika_closed": "openamika_down", "idle": "idle"}.get(reason, "live_failed")
-                    await refuse(ws, error, "The live conversation ended.")
+                    await say_error(ws, error, "The live conversation ended.")
                 except Exception:
                     pass
+            if reason == "client_left":
+                close_code = 1000
             log_event(logger, "live ended", event="live_ended", session_id=session_id, status=reason,
                       duration_ms=int((clock() - started) * 1000), count=relay.sentences)
         finally:
@@ -474,3 +492,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 except Exception:
                     pass
             occupied["now"] = False
+            try:
+                await ws.close(code=close_code)   # last: whoever sees this close can connect again at once
+            except Exception:
+                pass

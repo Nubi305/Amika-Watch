@@ -711,6 +711,67 @@ struct SkipWhenDryTests {
     }
 }
 
+/// v1.5 streaming: text that arrives in parts keeps Thinking alive; silence still gives up after 30 s.
+@Suite("A streamed reply is not too slow")
+struct ReplyProgressTests {
+    @Test func partsOfHerTextRestartTheGiveUpClock() {
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.tick, now: 12)
+        #expect(m.state == .thinking(since: 1, slow: true))
+        m.handle(.replyProgress, now: 25)
+        #expect(m.state == .thinking(since: 25, slow: true))  // the label does not flip back
+        m.handle(.tick, now: 40)  // 39 s after the turn, 15 s after her last words
+        #expect(m.state == .thinking(since: 25, slow: true))
+        m.handle(.replyProgress, now: 50)
+        m.handle(.reply(text: "A long answer.", hasAudio: false, fallback: false), now: 70)
+        #expect(m.state == .speaking(text: "A long answer.", fallback: true))
+    }
+
+    @Test func aStreamThatGoesQuietStillGivesUp() {
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.replyProgress, now: 5)
+        m.handle(.tick, now: 34.9)
+        #expect(m.state == .thinking(since: 5, slow: true))
+        m.handle(.tick, now: 35)
+        #expect(m.state == .failed(.tooSlow))
+    }
+
+    @Test func aTurnStoppedBeforeAnythingCameEndsThinkingQuietly() {
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        m.handle(.recordingEnded(hadAudio: true), now: 1)
+        m.handle(.replyCancelled, now: 3)
+        #expect(m.state == .idle)
+        m.handle(.tick, now: 60)
+        #expect(m.state == .idle)
+        // Only Thinking: a reply that is showing or playing is not cleared by it.
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 61)
+        m.handle(.replyCancelled, now: 62)
+        #expect(m.state == .listening(startedAt: 61))
+        m.handle(.recordingEnded(hadAudio: true), now: 63)
+        m.handle(.reply(text: "Hi", hasAudio: true, fallback: false), now: 64)
+        m.handle(.replyCancelled, now: 65)
+        #expect(m.state == .speaking(text: "Hi", fallback: false))
+    }
+
+    @Test func progressOutsideThinkingChangesNothing() {
+        var m = TalkMachine()
+        m.handle(.replyProgress, now: 1)
+        #expect(m.state == .idle)
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 2)
+        m.handle(.replyProgress, now: 3)
+        #expect(m.state == .listening(startedAt: 2))
+        m.handle(.recordingEnded(hadAudio: true), now: 4)
+        m.handle(.audioPlaying(playsUntil: 8), now: 5)
+        m.handle(.replyProgress, now: 6)
+        #expect(m.state == .speaking(text: "", fallback: false))
+    }
+}
+
 /// Re-review N1: her voice playing moves Thinking to Speaking even if the chunk with her text never comes.
 @Suite("Speaking starts with her voice")
 struct SpeakingStartsWithVoiceTests {

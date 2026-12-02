@@ -493,6 +493,19 @@ def answering(message):
     return []
 
 
+def gone(ws) -> int:
+    """Reads until the Bridge closes the socket, which it does last, after her seat on the PC is free (review B1)."""
+    while True:
+        message = ws.receive()
+        if message["type"] == "websocket.close":
+            return message.get("code", 1000)
+
+
+def bye(ws) -> int:
+    ws.send_json({"type": "bye"})
+    return gone(ws)
+
+
 @pytest.fixture
 def live(client):
     def start(dialog: FakeDialog, model=None, clock=None):
@@ -528,7 +541,7 @@ def test_live_round_trip_typed_line_her_sentence_and_no_reasoning(live, auth, lo
         ws.send_json({"type": "text", "text": "hello amika PRIVATE-WORDS"})
         got = [ws.receive_json() for _ in range(5)]
         ws.send_json({"type": "playing", "turn_id": "T1-0", "index": 0})
-        ws.send_json({"type": "bye"})
+        assert bye(ws) == 1000
     assert [m["type"] for m in got] == ["transcript", "status", "status", "sentence", "done"]
     assert got[3]["text"] == "Hello Rod." and len(base64.b64decode(got[3]["audio_base64"])) == 24_000
     assert "SECRET-REASONING" not in json.dumps(got)
@@ -563,8 +576,10 @@ def test_live_one_client_at_a_time_and_the_seat_is_free_again_afterwards(live, a
             error = second.receive_json()
             assert (error["error"], error["owner"]) == ("live_busy", "phone")
         assert dialog.opened == 1
+        bye(first)
     with client.websocket_connect("/live", headers=auth) as again:
         assert again.receive_json()["type"] == "ready"
+        bye(again)
     assert dialog.opened == 2 and dialog.closed == 2
 
 
@@ -574,10 +589,12 @@ def test_live_when_openamika_is_down_or_not_ready(live, auth):
         client = live(dialog)
         with client.websocket_connect("/live", headers=auth) as ws:
             error = ws.receive_json()
+            assert gone(ws) == 1008
         assert error["error"] == "openamika_down" and "PC" in error["message"]
     client = live(FakeDialog())                        # and the seat was not left taken by the failures
     with client.websocket_connect("/live", headers=auth) as ws:
         assert ws.receive_json()["type"] == "ready"
+        bye(ws)
 
 
 def test_live_ends_when_openamika_closes(live, auth):
@@ -598,6 +615,7 @@ def test_live_ends_after_thirty_silent_seconds_and_frees_her_seat(live, auth):
         ws.receive_json()
         clock.t += 31
         assert ws.receive_json()["error"] == "idle"     # within a second of real time: the check runs every second
+        assert gone(ws) == 1008
     assert dialog.closed == 1
 
 
@@ -608,6 +626,7 @@ def test_live_refuses_an_oversized_frame(live, auth):
         ws.receive_json()
         ws.send_bytes(b"\0" * (live_dialog.FRAME_MAX_BYTES + 2))
         assert ws.receive_json()["error"] == "live_failed"
+        gone(ws)
     assert dialog.sent == [] and dialog.closed == 1
 
 
@@ -625,5 +644,53 @@ def test_live_early_stop_through_the_route(live, auth):
         assert ws.receive_json()["smart_turn"] is True
         ws.send_bytes(tone(0.5))
         got = [ws.receive_json() for _ in range(3)]
+        bye(ws)
     assert [m["type"] for m in got] == ["partial", "end_of_turn", "transcript"]
-    assert {"type": "stop"} in dialog.sent
+    assert {"type": "stop"} in dialog.sent and dialog.closed == 1
+
+
+class ConnectionClosedError(Exception):
+    """Named like the websockets library's error for a socket that dropped without a close frame."""
+
+
+class SlowDialog(FakeDialog):
+    """OpenAmika's socket takes a while to close; `drops` ends it the way a lost connection does."""
+
+    def __init__(self, *args, drops: bool = False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.drops = drops
+
+    async def __anext__(self):
+        item = await self.queue.get()
+        if item is None:
+            if self.drops:
+                raise ConnectionClosedError()
+            raise StopAsyncIteration
+        return item
+
+    async def close(self):
+        await asyncio.sleep(0.2)
+        await super().close()
+
+
+def test_live_closes_the_client_only_after_her_seat_is_free(live, auth):
+    # Review B1: with a slow close upstream, the client still sees its close after the seat is free, every time.
+    dialog = SlowDialog()
+    client = live(dialog)
+    for n in (1, 2, 3):
+        with client.websocket_connect("/live", headers=auth) as ws:
+            assert ws.receive_json()["type"] == "ready"
+            assert bye(ws) == 1000
+            assert dialog.closed == n
+    assert dialog.opened == 3
+
+
+def test_live_a_dropped_openamika_socket_is_openamika_down(live, auth):
+    dialog = SlowDialog(react=lambda message: [None] if isinstance(message, dict) else [], drops=True)
+    client = live(dialog)
+    with client.websocket_connect("/live", headers=auth) as ws:
+        ws.receive_json()
+        ws.send_json({"type": "end_turn"})
+        assert ws.receive_json()["error"] == "openamika_down"
+        assert gone(ws) == 1008
+    assert dialog.closed == 1
