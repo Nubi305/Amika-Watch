@@ -251,7 +251,23 @@ never plays, when a reply plays but never reaches its end ("never finished", rev
 reaches the Bridge twice (review B1). The link part is virtual time and repeats exactly; only the real HTTP call
 and the fake's real sleeps vary (a few ms on this container), so the tolerance covers a slower runner.
 `AmikaSim --policy reviewed` replays the code as reviewed at 8b52e1c: on `ci-lossy` it fails this gate (3 replies
-never finish, 10 s p50 past budget), so the gate sees B2.
+never finish, 10 s p50 past budget; with the D-47 budget, 3 never finish and the 3 s and 10 s p50 are past it), so the
+gate sees B2.
+
+**Budget since D-47** (docs/DECISIONS.md): the lab's upload is 16 kHz mono PCM16 in 6,400-byte (0.2 s) chunks, as
+the apps now send it; it was 24 kHz in 9,600-byte chunks. Re-recorded on the build container, simulated, not
+measured on devices. p50 ms, before -> after:
+
+| | 1 s | 3 s | 10 s | 15 s |
+|---|---|---|---|---|
+| ci | 3,619 -> 3,580 | 3,749 -> 3,694 | 4,215 -> 4,099 | 4,550 -> 4,389 |
+| ci-lossy | 3,618 -> 3,581 | 3,951 -> 3,873 | 4,339 -> 4,219 | 4,552 -> 4,389 |
+
+The gain is the LAN hop (15 s: 386 -> 262 ms, i.e. 2 ms + a 960 KB vs 640 KB body at 2.5 MB/s) and the
+Watch->iPhone tail on 120 KB/s (144 -> 117 ms: 60 ms + the last full chunk and the empty final one, 9,600 vs 6,400 B
+plus 2 x 250 B overhead). The fake's STT time stays 150 ms + 40 ms per second of speech (15 s: 751 ms),
+which shows the Bridge hands the 16 kHz rate through to speech to text (if it took the upload for 24 kHz, 15 s would
+read as 10 s). On the 40 KB/s `slow` link the effect is larger: see the upload format study below.
 
 **What the gate runs:** the lab's model of PhoneModel and WatchViewModel (`AmikaSimKit/Relay.swift`) driving the
 real AmikaCore types (`ChunkAssembler`, `ReplyRelay`, `PlaybackBuffer`, `FinishedTalks`) and the real Bridge, not
@@ -386,4 +402,5 @@ How to read it:
 - **Under loss, p95 is set by the gap-request and end-probe waits** (0.3 s, 0.6 s, 2 s back-off), not by the format.
 - **On the Bridge side:** `transcribe()` sends WAV. The OpenAmika gateway takes files that `soundfile` can read and resamples to 16 kHz itself (docs/OPENAMIKA_API.md, lines 79 and 87). So 24 kHz gives the STT nothing more than 16 kHz does.
 - **A compressed upload would need decoding on the Bridge first.** As far as I know, `soundfile` does not decode AAC; I did not check that here.
+- **Decided:** D-47 (16 kHz PCM16 upload, replies stay 24 kHz, no compression for now). The lab's uplink now defaults to it; the 24 kHz numbers above came from the explicit 48,000 B/s parameters.
 - **AAC encoding on watchOS is not verified.** AVAudioConverter is listed for watchOS 2.0+, but I found no Apple source saying it can *encode* AAC on watchOS 26. That needs a device test.

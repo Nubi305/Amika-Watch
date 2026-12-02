@@ -1007,7 +1007,7 @@ public struct UtteranceRecorder: Sendable {
     private var heard = false
     private var finished = false
 
-    public init(sampleRate: Int = AudioFormat.sampleRate) {
+    public init(sampleRate: Int = AudioFormat.sampleRate) {  // the iPhone passes AudioFormat.uploadSampleRate (D-47)
         self.sampleRate = sampleRate
         var config = EnergyVAD.Config()
         config.hangFrames = 75  // 1.5 s of 20 ms frames, as the Watch Talk turn (spec 4.6)

@@ -45,7 +45,7 @@ struct WCMessageTests {
         for key in ["session_id", "audio_format", "audio_data", "chunk_index", "total_chunks", "is_final", "context"] {
             #expect(d[key] != nil, "missing \(key)")
         }
-        #expect(d["audio_format"] as? String == "pcm16_24k_mono")
+        #expect(d["audio_format"] as? String == "pcm16_16k_mono")  // D-47
         #expect((d["context"] as? [String: Any])?["heart_rate"] as? Int == 92)
     }
 
@@ -540,5 +540,71 @@ struct MessageSizeTests {
             print("SIZE \(message.type): \(bytes) bytes as a binary plist")
             #expect(bytes < 65_536, "sendMessage's limit (spec 17.6)")
         }
+    }
+}
+
+/// D-47: the mic upload is 16 kHz, her replies stay 24 kHz.
+@Suite("Upload and reply formats (D-47)")
+struct UploadReplyFormatTests {
+    @Test func theTwoFormats() {
+        #expect(AudioFormat.uploadSampleRate == 16_000 && AudioFormat.uploadBytesPerSecond == 32_000)
+        #expect(AudioFormat.replySampleRate == 24_000 && AudioFormat.replyBytesPerSecond == 48_000)
+        #expect(AudioFormat.sampleRate == AudioFormat.replySampleRate && AudioFormat.bytesPerSecond == AudioFormat.replyBytesPerSecond)
+        #expect(AudioFormat.uploadChunkBytes == 6_400 && wcMaxChunkBytes == 9_600)  // both 0.2 s
+        #expect(AudioFormat.maxUploadBytes == 480_000)
+        #expect(AudioFormat.uploadSeconds(ofBytes: 480_000) == 15)
+        #expect(WAV.duration(ofPCMBytes: 48_000) == 1)  // playback durations are reply-rate
+    }
+
+    @Test func formatNames() {
+        #expect(AudioFormat.pcmFormatName(sampleRate: 16_000) == "pcm16_16k_mono")
+        #expect(AudioFormat.pcmFormatName(sampleRate: 24_000) == "pcm16_24k_mono")
+        #expect(AudioFormat.sampleRate(ofFormatName: "pcm16_16k_mono") == 16_000)
+        #expect(AudioFormat.sampleRate(ofFormatName: "pcm16_24k_mono") == 24_000)
+        #expect(AudioFormat.sampleRate(ofFormatName: "aac_32k") == nil)
+        #expect(AudioFormat.sampleRate(ofFormatName: "pcm16_xk_mono") == nil)
+    }
+
+    @Test func audioRequestSaysItsRate() throws {
+        let ctx = TalkContext(time: "t", timezone: "z", device: "watch")
+        let now = AudioRequest(sessionId: "s", pcm: Data(count: 4), context: ctx)
+        #expect(now.audioFormat == "pcm16_16k_mono" && now.sampleRate == 16_000)
+        let old = AudioRequest(sessionId: "s", pcm: Data(count: 4), context: ctx, sampleRate: 24_000)
+        #expect(old.audioFormat == "pcm16_24k_mono")
+        let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(now)) as! [String: Any]
+        #expect(json["audio_format"] as? String == "pcm16_16k_mono")
+    }
+
+    @Test func talkRequestCarriesTheRate() throws {
+        let chunk = TalkChunk(id: "a", sessionId: "s", audioData: Data(count: AudioFormat.uploadChunkBytes), chunkIndex: 0,
+                              totalChunks: -1, isFinal: false, timestamp: 1, context: WatchContext())
+        #expect(chunk.sampleRate == 16_000)
+        var d = WCMessage.talkRequest(chunk).dictionary()
+        #expect(d["audio_format"] as? String == "pcm16_16k_mono")
+        #expect(WCMessage(dictionary: d) == .talkRequest(chunk))
+        // An older Watch: "pcm16_24k_mono", or no audio_format at all, is 24 kHz.
+        d["audio_format"] = "pcm16_24k_mono"
+        guard case .talkRequest(let old)? = WCMessage(dictionary: d) else { Issue.record("not a talk_request"); return }
+        #expect(old.sampleRate == 24_000)
+        d.removeValue(forKey: "audio_format")
+        guard case .talkRequest(let older)? = WCMessage(dictionary: d) else { Issue.record("not a talk_request"); return }
+        #expect(older.sampleRate == 24_000)
+    }
+
+    @Test func aFullUploadChunkStillFitsOneMessage() throws {
+        let chunk = TalkChunk(id: UUID().uuidString, sessionId: UUID().uuidString, audioData: Data(count: AudioFormat.uploadChunkBytes),
+                              chunkIndex: 74, totalChunks: 75, isFinal: true, timestamp: 1_764_600_000, context: WatchContext())
+        let size = try PropertyListSerialization.data(fromPropertyList: WCMessage.talkRequest(chunk).dictionary(),
+                                                      format: .binary, options: 0).count
+        #expect(size < 10_240)
+    }
+
+    @Test func aRecorderAtTheUploadRateCapsAtTenSecondsOf16k() {
+        var r = UtteranceRecorder(sampleRate: AudioFormat.uploadSampleRate)
+        let loud = [Int16](repeating: 0, count: 0) + (0..<16_000).map { Int16(8_000 * sin(Double($0) * 0.3)) }
+        var outcome = UtteranceRecorder.Outcome.recording
+        for _ in 0..<11 where outcome == .recording { outcome = r.feed(loud) }
+        guard case .done(let samples) = outcome else { Issue.record("not done: \(outcome)"); return }
+        #expect(samples.count == AudioFormat.uploadSampleRate * 10)
     }
 }

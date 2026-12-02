@@ -86,8 +86,8 @@ class SlowOpenAmika:
     async def health(self) -> str:
         return "up"
 
-    async def transcribe(self, pcm: bytearray) -> str:
-        seconds = len(pcm) / (SAMPLE_RATE * 2)
+    async def transcribe(self, pcm: bytearray, sample_rate: int = SAMPLE_RATE) -> str:
+        seconds = len(pcm) / (sample_rate * 2)
         self.last = TurnTiming()
         started = self._clock()
         await self._sleep(self.delays.stt_s(seconds))

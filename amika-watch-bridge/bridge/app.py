@@ -23,7 +23,7 @@ from .storage import Storage
 from .logging_setup import hash_ip, log_event, setup_logging
 from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, OpenAmikaClient, OpenAmikaDown, build_context_line, make_openamika
 from .schemas import (AudioRequest, AudioResponse, DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
-                      TalkRequest, TalkResponse)
+                      TalkRequest, TalkResponse, MAX_UPLOAD_S)
 from .triage import MockInbox, build_digest
 from .vision import COULD_NOT_SEE, DARK_THRESHOLD, TOO_DARK, Describer, PhotoError, make_describer, photo_in_memory, prepare, wipe
 
@@ -128,10 +128,11 @@ def create_app(
         try:
             if not pcm or len(pcm) % 2:
                 return JSONResponse({"error": "audio_not_pcm16"}, status_code=400)
-            if len(pcm) > MAX_AUDIO_BYTES:
+            if len(pcm) > MAX_AUDIO_BYTES or len(pcm) > MAX_UPLOAD_S * body.sample_rate * 2:
                 return JSONResponse({"error": "audio_too_long"}, status_code=413)
             try:
-                transcript = await asyncio.wait_for(openamika.transcribe(pcm), request_scope.remaining(settings.talk_timeout_s))
+                transcript = await asyncio.wait_for(openamika.transcribe(pcm, sample_rate=body.sample_rate),
+                                                    request_scope.remaining(settings.talk_timeout_s))
             except (OpenAmikaDown, asyncio.TimeoutError):
                 reply = AudioResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down")
                 log_event(logger, "audio fallback", logging.WARNING, event="talk_fallback", session_id=body.session_id, error_kind="stt")

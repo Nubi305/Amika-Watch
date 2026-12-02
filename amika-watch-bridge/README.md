@@ -41,6 +41,7 @@ from one IP within 60 s block that IP for 10 minutes (429).
 |---|---|---|
 | GET | `/health` | `{status, openamika, gmail, outlook, server_time, version}` |
 | POST | `/talk` | `TalkRequest` → `TalkResponse` (mock text + 0.4 s 24 kHz tone). OpenAmika down or slower than `TALK_TIMEOUT_S` → 503 with `fallback: true` and `fallbackText`. |
+| POST | `/audio` | `{session_id, audio_base64, audio_format, context}` → `TalkResponse` + `transcript`. `audio_format`: `pcm16_16k_mono` (current apps, D-47) or `pcm16_24k_mono` (older apps; also when left out). The PCM goes to speech to text at that rate; more than 16 s at that rate is 413 `audio_too_long`. Her reply audio stays 24 kHz. |
 | GET | `/hourly-digest?device=watch\|phone&force_refresh=` | `DigestResponse`: Watch 10 items / 120-char snippets, Phone 50 / 200. Sends an `ETag`; `If-None-Match` gives 304. |
 | POST | `/reply` | `{thread_id, source, text, confirmed}`. Refused without `confirmed: true`. Mock: moves the thread to WAITING. |
 | POST | `/look` | `{photo_base64}` → `LookResponse`. The photo stays in RAM and is wiped after vision; nothing is written to disk. |

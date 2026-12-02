@@ -18,7 +18,7 @@ final class PhoneWakeCapture: @unchecked Sendable {
         case request
     }
 
-    static let sampleRate = AudioFormat.sampleRate
+    static let sampleRate = AudioFormat.uploadSampleRate  // what it records is posted to /audio (D-47)
     private let engine = AVAudioEngine()
     private let lock = NSLock()
     private var converter: AVAudioConverter?

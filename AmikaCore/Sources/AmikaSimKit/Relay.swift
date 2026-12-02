@@ -105,7 +105,7 @@ public struct UplinkOutcome: Sendable {
 /// `dropAudio` (tests only): every voice chunk is lost on the way, `talk_start` is not.
 public func simulateUplink(seconds: Double, profile: LinkProfile, policy: RelayPolicy, rng: inout SeededRandom,
                            horizon: Double = 30, dropAudio: Bool = false,
-                           bytesPerSecond: Int = AudioFormat.bytesPerSecond, chunkBytes: Int = wcMaxChunkBytes,
+                           bytesPerSecond: Int = AudioFormat.uploadBytesPerSecond, chunkBytes: Int = AudioFormat.uploadChunkBytes,
                            encoderDelay: Double = 0) -> UplinkOutcome {
     enum Event { case watchSends(TalkChunk), phoneGets(TalkChunk), watchGetsMissing(Int), phoneTick
         case watchSendsStart, phoneGetsStart, watchGetsTimeout }
@@ -125,7 +125,7 @@ public func simulateUplink(seconds: Double, profile: LinkProfile, policy: RelayP
     queue.push(seconds + encoderDelay, .watchSends(TalkChunk(id: id, sessionId: session, audioData: rest, chunkIndex: parts.count,
                                               totalChunks: parts.count + 1, isFinal: true, timestamp: seconds, context: WatchContext())))
     // Upload-format study (lead, 2026-12-02): a compressed source is modelled as `bytesPerSecond` of encoded bytes,
-    // each chunk leaving `encoderDelay` after its audio was spoken. Defaults are today's 24 kHz PCM16, no encoder.
+    // each chunk leaving `encoderDelay` after its audio was spoken. Defaults are the app's upload (D-47: 16 kHz PCM16), no encoder.
     var sent: [Int: Data] = [:]
     var up = SerialLink(model: profile.up), down = SerialLink(model: profile.down)
     var assembler: ChunkAssembler?

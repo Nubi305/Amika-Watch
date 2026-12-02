@@ -38,6 +38,8 @@ final class PhoneModel {
     private let connectivity: PhoneConnectivityManager
     private let camera = CameraManager()
     private var assemblers: [String: (assembler: ChunkAssembler, sessionId: String)] = [:]
+    /// Each talk's upload rate, from its chunks' `audio_format` (D-47: 16 kHz; an older Watch sends 24 kHz).
+    private var talkRates: [String: Int] = [:]
     /// Turns already sent to the Bridge or given up: a late resend for one is dropped, never a second turn (review B1).
     private var finishedTalks = FinishedTalks()
     /// Her last replies to the Watch, kept so a `chunk_missing` is answered (docs/PERF.md). Oldest dropped after 4.
@@ -192,6 +194,7 @@ final class PhoneModel {
             entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
                                 at: Date().timeIntervalSince1970)
             assemblers[chunk.id] = entry
+            talkRates[chunk.id] = chunk.sampleRate
             if chunk.isFinal { lab.talkMark(chunk.id, "received") }
             petAudioArrived()
             checkAssemblers()
@@ -212,6 +215,7 @@ final class PhoneModel {
             }
         case .talkInterrupted(let id, _):
             assemblers[id] = nil
+            talkRates[id] = nil
             finishedTalks.insert(id)
             replyRelays.removeAll { $0.id == id }
             petCancelled()
@@ -276,9 +280,11 @@ final class PhoneModel {
             case .complete(let pcm), .proceedWithGaps(let pcm, _):
                 assemblers[id] = nil
                 finishedTalks.insert(id)
-                Task { await answerAudio(id: id, sessionId: entry.sessionId, pcm: pcm) }
+                let rate = talkRates.removeValue(forKey: id) ?? AudioFormat.uploadSampleRate
+                Task { await answerAudio(id: id, sessionId: entry.sessionId, pcm: pcm, sampleRate: rate) }
             case .timedOut:
                 assemblers[id] = nil
+                talkRates[id] = nil
                 finishedTalks.insert(id)
                 connectivity.send(.talkTimeout(id: id, timestamp: now))
                 petCancelled()
@@ -293,15 +299,19 @@ final class PhoneModel {
                            quietHours: settings.quietHours.contains(Date(), calendar: .current))
     }
 
-    private func answerAudio(id: String, sessionId: String, pcm: Data) async {
+    private func answerAudio(id: String, sessionId: String, pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async {
         // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
-        if case .lite(let why) = await liteRoute() { await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why); return }
+        if case .lite(let why) = await liteRoute() {
+            await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why, sampleRate: sampleRate)
+            return
+        }
         petWaitingOnBridge()
         let decision: TurnDecision
         var original: TalkResponse?  // what the Watch got before lite: relayed unchanged when lite can't run
         do {
             lab.talkMark(id, "bridge_sent")
-            let (response, timing) = try await client().audioTimed(AudioRequest(sessionId: sessionId, pcm: pcm, context: context()))
+            let (response, timing) = try await client().audioTimed(AudioRequest(sessionId: sessionId, pcm: pcm, context: context(),
+                                                                                    sampleRate: sampleRate))
             lab.talkMark(id, "bridge_replied")
             lab.talkServerTiming(id, timing)
             original = response.reply
@@ -326,7 +336,8 @@ final class PhoneModel {
             decision = liteSwitch.record(.unreachable, now: nowStamp)
         }
         switch decision {
-        case .answerInLite(let why): await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why, original: original)
+        case .answerInLite(let why):
+            await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why, original: original, sampleRate: sampleRate)
         case .showError(let message): relay(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
         case .useBridgeReply: break
         }
@@ -366,7 +377,7 @@ final class PhoneModel {
         lab.talkMark(id, "reply_sent")
         defer { lab.talkRelayed(id) }
         petReplied(mood: AvatarState(bridge: reply.avatarState),
-                   speakingFor: Double(reply.audio?.count ?? 0) / Double(AudioFormat.bytesPerSecond))
+                   speakingFor: Double(reply.audio?.count ?? 0) / Double(AudioFormat.replyBytesPerSecond))
         let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970, mode: mode)
         replyRelays.append((id, relay))
         if replyRelays.count > 4 { replyRelays.removeFirst() }
@@ -494,10 +505,11 @@ extension PhoneModel {
                            lastLookDescription: lastLook?.text)
     }
 
-    fileprivate func liteAudio(id: String, sessionId: String, pcm: Data, why: LiteReason, original: TalkResponse? = nil) async {
+    fileprivate func liteAudio(id: String, sessionId: String, pcm: Data, why: LiteReason, original: TalkResponse? = nil,
+                               sampleRate: Int = AudioFormat.uploadSampleRate) async {
         guard lite.availability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why, original: original) }
         do {
-            let heard = try await LiteListener.transcribe(pcm)
+            let heard = try await LiteListener.transcribe(pcm, sampleRate: sampleRate)
             chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: .lite))  // typed turns: handle(.textRequest) adds it
             await liteText(id: id, sessionId: sessionId, text: heard, why: why, original: original)
         } catch LiteError.speechUnavailable {
@@ -624,7 +636,8 @@ extension PhoneModel {
         do {
             var context = context()
             context.device = "phone"  // the user is talking to the iPhone, not the Watch (review N8)
-            let response = try await client().audio(AudioRequest(sessionId: UUID().uuidString, pcm: pcm, context: context))
+            let response = try await client().audio(AudioRequest(sessionId: UUID().uuidString, pcm: pcm, context: context,
+                                                                 sampleRate: PhoneWakeCapture.sampleRate))
             if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
             chat.append(ChatLine(fromAmika: true, text: response.reply.text, at: Date()))
             return response.reply

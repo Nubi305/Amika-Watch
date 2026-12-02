@@ -46,6 +46,13 @@ REQUESTS = {
         "context": {"time": "2026-12-01T15:00:00-05:00", "timezone": "America/New_York", "device": "watch",
                     "heart_rate": None, "workout_active": False, "workout_type": None, "steps_today": None,
                     "location_city": None, "last_look_description": None, "digest_summary": None, "quiet_hours": False}}),
+    # D-47: what current apps send (16 kHz upload); audio_request.json stays as older apps send it.
+    "audio_request_16k.json": (AudioRequest, {
+        "session_id": "6F1C2D3E-0000-4000-8000-000000000001", "audio_format": "pcm16_16k_mono",
+        "audio_base64": base64.b64encode(b"\x01\x00" * 16_000).decode(),
+        "context": {"time": "2026-12-01T15:00:00-05:00", "timezone": "America/New_York", "device": "watch",
+                    "heart_rate": None, "workout_active": False, "workout_type": None, "steps_today": None,
+                    "location_city": None, "last_look_description": None, "digest_summary": None, "quiet_hours": False}}),
     "reply_request.json": (ReplyRequest, {"thread_id": "mock-g-1", "source": "gmail", "text": "Yes, 7 works.", "confirmed": True}),
     "look_request.json": (LookRequest, {"user_id": "main", "photo_base64": JPEG_B64, "source": "watch_button"}),
     # M5 message triage (bridge/messages.py)

@@ -83,9 +83,11 @@ public struct TalkChunk: Sendable, Equatable {
     public var isFinal: Bool
     public var timestamp: TimeInterval
     public var context: WatchContext
+    /// The mic's rate, sent as `audio_format` (D-47: 16 kHz). A chunk from an older Watch says 24 kHz or nothing (= 24 kHz).
+    public var sampleRate: Int
 
     public init(id: String, sessionId: String, audioData: Data, chunkIndex: Int, totalChunks: Int, isFinal: Bool,
-                timestamp: TimeInterval, context: WatchContext) {
+                timestamp: TimeInterval, context: WatchContext, sampleRate: Int = AudioFormat.uploadSampleRate) {
         self.id = id
         self.sessionId = sessionId
         self.audioData = audioData
@@ -94,6 +96,7 @@ public struct TalkChunk: Sendable, Equatable {
         self.isFinal = isFinal
         self.timestamp = timestamp
         self.context = context
+        self.sampleRate = sampleRate
     }
 }
 
@@ -323,7 +326,8 @@ extension WCMessage {
         var d: [String: Any] = ["type": type, "protocol_version": wcProtocolVersion]
         switch self {
         case .talkRequest(let m):
-            d += ["id": m.id, "session_id": m.sessionId, "audio_format": "pcm16_24k_mono", "audio_data": m.audioData,
+            d += ["id": m.id, "session_id": m.sessionId, "audio_format": AudioFormat.pcmFormatName(sampleRate: m.sampleRate),
+                  "audio_data": m.audioData,
                   "chunk_index": m.chunkIndex, "total_chunks": m.totalChunks, "is_final": m.isFinal, "timestamp": m.timestamp,
                   "context": m.context.dictionary()]
         case .textRequest(let m):
@@ -394,8 +398,10 @@ extension WCMessage {
         case "talk_request":
             guard let session = r.string("session_id"), let audio = d["audio_data"] as? Data, let index = r.int("chunk_index"),
                   let total = r.int("total_chunks"), let final = r.bool("is_final") else { return nil }
+            let rate = r.string("audio_format").flatMap(AudioFormat.sampleRate(ofFormatName:)) ?? AudioFormat.replySampleRate
             self = .talkRequest(TalkChunk(id: id, sessionId: session, audioData: audio, chunkIndex: index, totalChunks: total,
-                                          isFinal: final, timestamp: ts, context: WatchContext(d["context"] as? [String: Any] ?? [:])))
+                                          isFinal: final, timestamp: ts, context: WatchContext(d["context"] as? [String: Any] ?? [:]),
+                                          sampleRate: rate))
         case "text_request":
             guard let session = r.string("session_id"), let text = r.string("text") else { return nil }
             self = .textRequest(TextRequest(id: id, sessionId: session, text: text, timestamp: ts,

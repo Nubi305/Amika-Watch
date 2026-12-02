@@ -12,10 +12,13 @@ final class MicRecorder: @unchecked Sendable {
     private var pending = Data()
     private var heardVoice = false
     private var lastVoiceAt = Date()
-    private let output = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(AudioFormat.sampleRate),
+    /// D-47: the upload is 16 kHz mono PCM16. The mic runs at the hardware's own rate (the input node's tap must use
+    /// its format), and AVAudioConverter does the sample-rate conversion only, as it already did to 24 kHz before;
+    /// AlwaysListeningEngine records its wake snippets at 16 kHz the same way.
+    private let output = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(AudioFormat.uploadSampleRate),
                                        channels: 1, interleaved: true)!
 
-    /// Called with each full 9,600-byte chunk, on the audio thread.
+    /// Called with each full `AudioFormat.uploadChunkBytes` (6,400-byte, 0.2 s) chunk, on the audio thread.
     var onChunk: (@Sendable (Data) -> Void)?
     /// Called once after 1.5 s of silence following speech (spec 4.6 VAD).
     var onSilence: (@Sendable () -> Void)?
@@ -73,9 +76,9 @@ final class MicRecorder: @unchecked Sendable {
                 heardVoice = false
             }
             pending.append(bytes)
-            while pending.count >= wcMaxChunkBytes {
-                ready.append(pending.prefix(wcMaxChunkBytes))
-                pending.removeFirst(wcMaxChunkBytes)
+            while pending.count >= AudioFormat.uploadChunkBytes {
+                ready.append(pending.prefix(AudioFormat.uploadChunkBytes))
+                pending.removeFirst(AudioFormat.uploadChunkBytes)
             }
         }
         for chunk in ready { onChunk?(Data(chunk)) }
@@ -112,7 +115,7 @@ enum AmikaAudioError: Error {
 final class VoicePlayer: NSObject {
     private let engine = AVAudioEngine()
     private let node = AVAudioPlayerNode()
-    private let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(AudioFormat.sampleRate),
+    private let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(AudioFormat.replySampleRate),
                                        channels: 1, interleaved: false)!
     private let speech = AVSpeechSynthesizer()
     private var scheduled = 0

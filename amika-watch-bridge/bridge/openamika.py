@@ -34,8 +34,9 @@ class OpenAmikaClient(Protocol):
     async def talk(self, text: str, context_line: str, session_id: str) -> TalkResponse:
         ...
 
-    async def transcribe(self, pcm: bytearray) -> str:
-        """Speech to text for 24 kHz mono 16-bit PCM. "" when nothing was heard."""
+    async def transcribe(self, pcm: bytearray, sample_rate: int = 24_000) -> str:
+        """Speech to text for mono 16-bit PCM at `sample_rate` (16 kHz from current apps, D-47; 24 kHz from older
+        ones). "" when nothing was heard."""
         ...
 
 
@@ -84,9 +85,9 @@ class MockOpenAmika:
             audio = base64.b64encode(tone_pcm16()).decode()
         return TalkResponse(text=reply, audio_base64=audio, avatar_state="talking", emotion="casual_neutral")
 
-    async def transcribe(self, pcm: bytearray) -> str:
+    async def transcribe(self, pcm: bytearray, sample_rate: int = 24_000) -> str:
         with timing.measure("stt"):
-            seconds = len(pcm) / 48_000
+            seconds = len(pcm) / (sample_rate * 2)
             return f"(mock transcript of {seconds:.1f} s of audio)" if seconds >= 0.3 else ""
 
 

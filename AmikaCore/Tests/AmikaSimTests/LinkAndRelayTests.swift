@@ -33,10 +33,10 @@ struct RelaySimTests {
     @Test func cleanUplinkIsReadyOneChunkAfterStop() {
         var rng = SeededRandom(seed: 1)
         let out = simulateUplink(seconds: 3, profile: Self.clean, policy: .current, rng: &rng)
-        #expect(out.pcm.count == 3 * AudioFormat.bytesPerSecond)
+        #expect(out.pcm.count == 3 * AudioFormat.uploadBytesPerSecond)  // D-47: 16 kHz
         let ready = try! #require(out.phoneReadyAt)
         // 3 s is exactly 15 chunks: the last full one and the empty final one both leave at stop (120 KB/s, + 60 ms).
-        #expect(abs((ready - 3) - (0.06 + Double(9_600 + 250 + 250) / 120_000)) < 1e-6)
+        #expect(abs((ready - 3) - (0.06 + Double(AudioFormat.uploadChunkBytes + 250 + 250) / 120_000)) < 1e-6)
         #expect(out.retransmits == 0)
     }
 
@@ -45,8 +45,8 @@ struct RelaySimTests {
         let slow = LinkProfile(name: "t", up: LinkModel(latencyMs: 0, bytesPerSecond: 24_000, overheadBytes: 0),
                                down: LinkModel(latencyMs: 0, bytesPerSecond: 24_000), lanRttMs: 0,
                                lanUpBytesPerSecond: 1e9, lanDownBytesPerSecond: 1e9)
-        // Half the mic's 48 KB/s: 2 s of speech needs 4 s on the link, from the first chunk at 0.2 s.
-        let out = simulateUplink(seconds: 2, profile: slow, policy: .current, rng: &rng)
+        // Half the old 24 kHz mic's 48 KB/s: 2 s of speech needs 4 s on the link, from the first chunk at 0.2 s.
+        let out = simulateUplink(seconds: 2, profile: slow, policy: .current, rng: &rng, bytesPerSecond: 48_000, chunkBytes: 9_600)
         let ready = try! #require(out.phoneReadyAt)
         #expect(abs(ready - 4.2) < 0.01, "ready at \(ready)")  // the first chunk fills at 0.2 s
     }
@@ -140,10 +140,12 @@ struct ReviewFindingsInTheLab {
                                        lanRttMs: 4, lanUpBytesPerSecond: 2.5e6, lanDownBytesPerSecond: 2.5e6)
     static let sixSeconds = TalkResponse(text: "Hi", audioBase64: Data(count: 48_000 * 6).base64EncodedString())
 
-    func doubled(_ policy: RelayPolicy, seconds: Double) -> Int {
+    /// `bytesPerSecond` 48,000: the review reproduced B1 with the 24 kHz upload of the time (before D-47).
+    func doubled(_ policy: RelayPolicy, seconds: Double, bytesPerSecond: Int = 48_000) -> Int {
         (UInt64(1)...200).filter { seed in
             var rng = SeededRandom(seed: seed)
-            return simulateUplink(seconds: seconds, profile: Self.slowLossy, policy: policy, rng: &rng).bridgeCalls > 1
+            return simulateUplink(seconds: seconds, profile: Self.slowLossy, policy: policy, rng: &rng,
+                                  bytesPerSecond: bytesPerSecond, chunkBytes: bytesPerSecond / 5).bridgeCalls > 1
         }.count
     }
 
@@ -151,6 +153,9 @@ struct ReviewFindingsInTheLab {
         #expect(doubled(.reviewed, seconds: 10) > 0)  // the bug, reproduced
         #expect(doubled(.current, seconds: 10) == 0)
         #expect(doubled(.current, seconds: 15) == 0)
+        // D-47's 16 kHz upload: never doubled either.
+        #expect(doubled(.current, seconds: 10, bytesPerSecond: AudioFormat.uploadBytesPerSecond) == 0)
+        #expect(doubled(.current, seconds: 15, bytesPerSecond: AudioFormat.uploadBytesPerSecond) == 0)
     }
 
     @Test func B1theRngAfterTheFirstCallIsUnchanged() {

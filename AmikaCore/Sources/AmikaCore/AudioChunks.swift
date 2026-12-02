@@ -1,13 +1,41 @@
 import Foundation
 
 // Audio chunking and reassembly (spec 22.3), plus a WAV wrapper so AVAudioPlayer can play raw PCM.
-// Format: 24 kHz, mono, signed 16-bit little-endian PCM (spec 4.6, 18.8).
+// Formats: signed 16-bit little-endian mono PCM. Her replies are 24 kHz (spec 4.6, 18.8); the mic upload is 16 kHz
+// (D-47, docs/DECISIONS.md): OpenAmika's speech to text resamples to 16 kHz anyway, and 24 kHz needs more than a slow
+// Watch link carries (docs/PERF.md, upload format study).
 
 public enum AudioFormat {
+    /// Her voice (Bridge -> iPhone -> Watch speaker). Kept under this name for older callers; new code says `reply...`.
     public static let sampleRate = 24_000
     public static let bytesPerSecond = sampleRate * 2
+    public static let replySampleRate = sampleRate
+    public static let replyBytesPerSecond = bytesPerSecond
+    /// The mic upload (Watch -> iPhone -> Bridge /audio, and the iPhone's own wake-phrase requests), D-47.
+    public static let uploadSampleRate = 16_000
+    public static let uploadBytesPerSecond = uploadSampleRate * 2
+    /// 0.2 s of upload audio per `talk_request` (6,400 B). Spec 22.3's 9,600 B (`wcMaxChunkBytes`) was 0.2 s at 24 kHz
+    /// and still sizes her reply chunks.
+    public static let uploadChunkBytes = uploadBytesPerSecond / 5
     /// Spec 4.6 / 2.6: at most 15 seconds of mic per turn.
     public static let maxRecordSeconds: TimeInterval = 15
+    /// The 15 s cap in upload bytes (480,000 at 16 kHz).
+    public static let maxUploadBytes = Int(maxRecordSeconds) * uploadBytesPerSecond
+
+    /// The `audio_format` name for mono PCM16 at `sampleRate` ("pcm16_16k_mono", "pcm16_24k_mono").
+    public static func pcmFormatName(sampleRate: Int) -> String { "pcm16_\(sampleRate / 1_000)k_mono" }
+
+    /// The rate an `audio_format` name says; nil for a name this build does not know.
+    public static func sampleRate(ofFormatName name: String) -> Int? {
+        guard name.hasPrefix("pcm16_"), name.hasSuffix("k_mono"),
+              let k = Int(name.dropFirst(6).dropLast(6)), k > 0 else { return nil }
+        return k * 1_000
+    }
+
+    /// Seconds of upload audio in this many bytes.
+    public static func uploadSeconds(ofBytes count: Int, sampleRate: Int = uploadSampleRate) -> TimeInterval {
+        TimeInterval(count) / TimeInterval(sampleRate * 2)
+    }
 }
 
 public enum AudioChunker {

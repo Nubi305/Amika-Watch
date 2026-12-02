@@ -672,3 +672,36 @@ def test_blank_typed_text_is_not_sent_to_her_brain(oa, log_dir):
     assert r.status_code == 200 and r.json()["text"] == DID_NOT_HEAR
     assert r.json()["fallback"] is True and r.json()["error"] == "empty_text"
     assert oa.brain.names() == []
+
+
+# ------------------------------------------------------------------------------------------------ D-47: 16 kHz uploads
+def tone_pcm_at(rate: int, seconds: float) -> bytes:
+    t = np.arange(int(rate * seconds)) / rate
+    return (0.3 * np.sin(2 * np.pi * 220 * t) * 32767).astype("<i2").tobytes()
+
+
+def test_16k_upload_reaches_speech_to_text_as_a_16k_wav_of_the_right_length(oa, log_dir):
+    """End to end (D-47): the iPhone posts 16 kHz PCM labelled pcm16_16k_mono; SenseVoice gets a 16 kHz WAV of the same
+    1.5 s, unconverted, and her reply comes from that transcript."""
+    pcm = tone_pcm_at(16_000, 1.5)
+    client, _ = live_client(oa, log_dir)
+    with client:
+        r = client.post("/audio", json={**audio_body(pcm), "audio_format": "pcm16_16k_mono"}, headers=AUTH)
+    assert r.status_code == 200, r.text
+    upload = oa.gateway.uploads[0]
+    assert (upload["rate"], upload["channels"], upload["width"], upload["frames"]) == (16_000, 1, 2, 24_000)
+    assert upload["frames"] / upload["rate"] == 1.5 and upload["pcm"] == pcm
+    assert r.json()["transcript"] == "What is my dog's name?"
+    assert oa.brain.events[0][1]["text"] == "What is my dog's name?"
+
+
+def test_an_upload_without_a_format_is_still_24k(oa, log_dir):
+    """Older apps: no audio_format, or pcm16_24k_mono, means 24 kHz as before."""
+    pcm = tone_pcm_at(24_000, 0.5)
+    client, _ = live_client(oa, log_dir)
+    with client:
+        body = audio_body(pcm)
+        body.pop("audio_format", None)
+        assert client.post("/audio", json=body, headers=AUTH).status_code == 200
+        assert client.post("/audio", json={**body, "audio_format": "pcm16_24k_mono"}, headers=AUTH).status_code == 200
+    assert [(u["rate"], u["frames"]) for u in oa.gateway.uploads] == [(24_000, 12_000), (24_000, 12_000)]

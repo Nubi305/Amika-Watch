@@ -230,3 +230,18 @@ def test_the_shipped_apps_call_what_the_lab_models():
     assert "finishedTalks.contains(chunk.id)" in phone  # phoneRemembersFinished
     assert "ChunkAssembler.iPhone(startedAt:" in phone and "relay.retransmit(index: index)" in phone  # gapRequests, endProbe
     assert "case .talkStart(" in phone and ".talkStart(id: talkId" in watch  # watchAnnouncesTurn (audit 22.3-u6)
+
+
+def test_the_shipped_apps_upload_what_the_lab_models():
+    """D-47: the lab's uplink defaults to a 16 kHz upload in 0.2 s chunks; the apps record, chunk and label it so."""
+    mic = (ROOT / "AmikaWatch" / "Services" / "AudioManager.swift").read_text()
+    phone = (ROOT / "AmikaPhone" / "Models" / "PhoneModel.swift").read_text()
+    listening = (ROOT / "AmikaPhone" / "Services" / "PhoneAlwaysListening.swift").read_text()
+    lite = (ROOT / "AmikaPhone" / "Services" / "LiteAmika.swift").read_text()
+    relay = (ROOT / "AmikaCore" / "Sources" / "AmikaSimKit" / "Relay.swift").read_text()
+    assert "sampleRate: Double(AudioFormat.uploadSampleRate)" in mic and "pending.count >= AudioFormat.uploadChunkBytes" in mic
+    assert "sampleRate: Double(AudioFormat.replySampleRate)" in mic  # her voice stays 24 kHz
+    assert "talkRates[chunk.id] = chunk.sampleRate" in phone and "sampleRate: sampleRate))" in phone
+    assert "sampleRate: PhoneWakeCapture.sampleRate))" in phone and "static let sampleRate = AudioFormat.uploadSampleRate" in listening
+    assert "LiteListener.transcribe(pcm, sampleRate: sampleRate)" in phone and "sampleRate: Double(sampleRate)" in lite
+    assert "bytesPerSecond: Int = AudioFormat.uploadBytesPerSecond, chunkBytes: Int = AudioFormat.uploadChunkBytes" in relay
