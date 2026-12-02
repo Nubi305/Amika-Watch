@@ -51,3 +51,15 @@ jobs:
       - run: pip install -r amika-watch-bridge/requirements-dev.txt
       - run: python -m pytest amika-brain/tests -q -p no:cacheprovider
       - run: python -m pytest .github/scripts/test_intel_mac_workflow.py -q -p no:cacheprovider
+
+  # The honesty rule's Swift copy (AmikaCore/Honesty.swift, for Amika Lite) on the vectors it shares with the Python
+  # rule. On Ubuntu in the Swift image: Foundation there reads patterns with ICU, as on the iPhone. The macOS job in
+  # ci.yml runs the same tests when the lead merges.
+  honesty-swift:
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: AmikaCore's honesty tests
+        run: cd AmikaCore && swift test --filter HonestyTests
