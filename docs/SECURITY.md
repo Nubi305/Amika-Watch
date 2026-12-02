@@ -76,7 +76,7 @@ brain (it is the user's own).
 | Key or token in the log or the pairing page text | never | pairing |
 | Delete All, every store filled through the API (talk, feedback, Lite history, mutes, health context, diagnostics, approvals), rows spilling into overflow pages | no marker left in `bridge.db`, `-wal`, `-shm`; WAL 0 bytes; reopen finds nothing | `test_redteam_lifecycle.py` |
 | Delete All with a wrong confirmation, no key, or an Origin | deletes nothing | lifecycle |
-| `/ideas` (Watch interaction piece): no key, web page, SQL-ish or traversal ids, offset-less or out-of-range times, a forged `since` cursor, 1001-character text | 401 / 403 / 422, nothing stored or read; the text never in the log; Delete All removes it from disk | `test_redteam_new_routes.py` (skips until `bridge/ideas.py` is on the branch; passed against it merged in a scratch worktree) |
+| `/ideas` (Watch interaction piece): no key, web page, SQL-ish or traversal ids, offset-less or out-of-range times, a forged `since` cursor, 1001-character text | 401 / 403 / 422, nothing stored or read; the text never in the log; Delete All removes it from disk | `test_redteam_new_routes.py` |
 | `/hourly/clip` (hourly piece): no key, web page, email text with markers and bidi characters, a voice that fails with a secret in its error, a 2-minute voice, oversized text or hour | 401 / 403; her voice gets cleaned text; only a fixed error kind comes back, nothing in the log; cut under 30 s; 400/422 before the voice is called | new_routes (same) |
 | Logs, whole suite | Every log file any test writes is scanned at teardown for every key and every content string (8+ chars) any test sent | `conftest.py` `redteam_log_scan` |
 
