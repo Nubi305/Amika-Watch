@@ -13,6 +13,9 @@ struct ChatLine: Identifiable, Equatable {
     let at: Date
     /// Lite Amika (docs/LITE.md): "lite" lines are labelled in Chat.
     var mode: ReplyMode = .full
+    /// Crisis care (D-31, docs/CRISIS.md): the Bridge's guard flagged this turn; Chat shows the card after this line.
+    /// Kept in memory with the line only, never saved.
+    var care: CareNotice? = nil
 }
 
 /// The iPhone app: relay Watch <-> Bridge (spec 4.2), own the camera, settings and Keychain.
@@ -59,6 +62,7 @@ final class PhoneModel {
         }
         liteAvailability = lite.availability
         if ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") { seedLiteForUITest() }
+        if ProcessInfo.processInfo.arguments.contains("-AmikaSeedCrisis") { seedCrisisForUITest() }
         // Spec 17.3: poll the Bridge's health every 5 minutes and tell the Watch (spec 16.10 rows).
         healthTicker = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.testConnection() }
@@ -342,7 +346,7 @@ final class PhoneModel {
 
     /// Her reply to the Watch as talk_reply messages: the text with the first audio chunk, then the rest (spec 22.2, 22.3).
     private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full) {
-        chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode))
+        chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode, care: reply.care))
         lab.talkMark(id, "reply_sent")
         defer { lab.talkRelayed(id) }
         petReplied(mood: AvatarState(bridge: reply.avatarState),
@@ -355,15 +359,18 @@ final class PhoneModel {
                                       audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true,
                                       avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error, timestamp: now)
             only.mode = mode
+            only.care = reply.care
             connectivity.send(.talkReply(only))
             return
         }
         for (index, chunk) in chunks.enumerated() {
-            connectivity.send(.talkReply(TalkReplyChunk(id: id, sessionId: sessionId, textChunk: index == 0 ? reply.text : "",
-                                                        textIsFinal: index == 0, audioChunk: chunk, audioChunkIndex: index,
-                                                        audioTotalChunks: total, audioIsFinal: index == total - 1,
-                                                        avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error,
-                                                        timestamp: now)))
+            var part = TalkReplyChunk(id: id, sessionId: sessionId, textChunk: index == 0 ? reply.text : "",
+                                      textIsFinal: index == 0, audioChunk: chunk, audioChunkIndex: index,
+                                      audioTotalChunks: total, audioIsFinal: index == total - 1,
+                                      avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error,
+                                      timestamp: now)
+            if index == 0 { part.care = reply.care }  // the card rides with the text (crisis care, D-31)
+            connectivity.send(.talkReply(part))
         }
     }
 
@@ -565,6 +572,13 @@ extension PhoneModel {
         chat.append(ChatLine(fromAmika: false, text: "Are you there?", at: Date(), mode: .lite))
         chat.append(ChatLine(fromAmika: true, text: "I'm here, the short version of me. Your PC is asleep.", at: Date(), mode: .lite))
     }
+
+    /// -AmikaUITest -AmikaSeedCrisis: one made-up exchange the guard flagged, so the UI test sees the card beside her reply.
+    fileprivate func seedCrisisForUITest() {
+        chat.append(ChatLine(fromAmika: false, text: "Everything feels like too much today.", at: Date()))
+        chat.append(ChatLine(fromAmika: true, text: "I'm glad you told me. I'm here with you.", at: Date(),
+                             care: CareNotice(categories: [.distress], sources: ["user"])))
+    }
 }
 
 private enum LiteKeys {
@@ -620,7 +634,7 @@ extension PhoneModel {
             context.device = "phone"  // the user is talking to the iPhone, not the Watch (review N8)
             let response = try await client().audio(AudioRequest(sessionId: UUID().uuidString, pcm: pcm, context: context))
             if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
-            chat.append(ChatLine(fromAmika: true, text: response.reply.text, at: Date()))
+            chat.append(ChatLine(fromAmika: true, text: response.reply.text, at: Date(), care: response.reply.care))
             return response.reply
         } catch let error as BridgeError {
             chat.append(ChatLine(fromAmika: true, text: error.userMessage, at: Date()))

@@ -280,3 +280,46 @@ public struct CrisisCard: Sendable, Equatable {
 /// AmikaSettings defaults for the crisis keys (settings saved before they existed decode with these).
 public enum CrisisCardOnByDefault: ListeningSettingDefault { public static let value = true }
 public enum CrisisCountryNotChosen: ListeningSettingDefault { public static let value = "" }
+
+// MARK: - Lab: the guard's selftest (POST /crisis/selftest, bridge/crisis.py)
+
+/// The Bridge screened 3 made-up lines with its guard: each judgement's time, how many it got right, and the guard's
+/// VRAM when Ollama reports it. Never any text. Fixture: crisis_selftest.json (amika-watch-bridge/tests/test_contract.py).
+public struct CrisisSelftest: Codable, Sendable, Equatable {
+    public var guardName: String
+    /// "up", "down" or "off".
+    public var status: String
+    public var model: String
+    public var tries: Int
+    public var correct: Int
+    public var latencyMs: [Double]
+    public var vramBytes: Int?
+    public var error: String
+
+    enum CodingKeys: String, CodingKey {
+        case guardName = "guard", status, model, tries, correct
+        case latencyMs = "latency_ms", vramBytes = "vram_bytes", error
+    }
+
+    public init(guardName: String, status: String, model: String = "", tries: Int = 0, correct: Int = 0,
+                latencyMs: [Double] = [], vramBytes: Int? = nil, error: String = "") {
+        self.guardName = guardName; self.status = status; self.model = model; self.tries = tries
+        self.correct = correct; self.latencyMs = latencyMs; self.vramBytes = vramBytes; self.error = error
+    }
+
+    /// The Lab's result: the timings, with judgements that never came back counted as lost.
+    public func labResult(at: Double) -> LabResult {
+        LabResult.timings(.crisisGuard, latencyMs, lost: max(0, tries - latencyMs.count), at: at)
+    }
+
+    /// One line for the Lab screen.
+    public var summary: String {
+        switch status {
+        case "off": return "The guard is off on the Bridge (CRISIS_GUARD=off)"
+        case "up":
+            let vram = vramBytes.map { String(format: "%.1f GB VRAM", Double($0) / 1e9) } ?? "VRAM not reported"
+            return "\(correct) of \(tries) right · \(vram)"
+        default: return "The guard did not answer (\(error.isEmpty ? status : error))"
+        }
+    }
+}

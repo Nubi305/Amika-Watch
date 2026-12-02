@@ -57,6 +57,9 @@ final class WatchViewModel {
     private var chunkIndex = 0
     private var playback = PlaybackBuffer()
     private var replyText = ""
+    /// Crisis care (D-31, docs/CRISIS.md): the card for her last reply, if the Bridge's guard flagged the turn.
+    /// In memory only: never saved, gone at the next turn or relaunch.
+    private(set) var lastCare: CareNotice?
     private var replyFallback = false
     private var replyHasAudio = false
     private var lookId = ""
@@ -82,6 +85,10 @@ final class WatchViewModel {
             lastAmikaText = "I'm here, the short version of me. Your PC is asleep."
             lastReplyMode = .lite
         }
+        if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedCrisis") {
+            lastAmikaText = "I'm glad you told me. I'm here with you."
+            lastCare = CareNotice(categories: [.distress], sources: ["user"])
+        }
         configureLab()
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
@@ -90,6 +97,11 @@ final class WatchViewModel {
     }
 
     var needsReplyCount: Int { digest?.needsReplyCount ?? 0 }
+
+    /// The crisis card beside her last reply, in the user's country (Settings on the iPhone), or nil.
+    var crisisCard: CrisisCard? {
+        CrisisCard.forReply(lastCare, settings: settings, deviceRegion: Locale.current.region?.identifier)
+    }
 
     var visibleItems: [DigestItem] { filter.apply(digest?.items ?? []) }
 
@@ -134,6 +146,7 @@ final class WatchViewModel {
         chunkIndex = 0
         sentChunks = [:]
         replyText = ""
+        lastCare = nil
         playback = PlaybackBuffer()
         player.reset()
         do {
@@ -254,6 +267,7 @@ final class WatchViewModel {
                 lastReplyMode = r.mode
                 UserDefaults.standard.set(r.mode.rawValue, forKey: "amika.lastReplyMode")  // the badge survives a relaunch
                 lastAmikaText = replyText
+                lastCare = r.care
                 UserDefaults.standard.set(replyText, forKey: Keys.lastText)
                 transcript.append(replyText)
                 event(.reply(text: replyText, hasAudio: replyHasAudio, fallback: replyFallback))

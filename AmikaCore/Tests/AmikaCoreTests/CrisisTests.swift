@@ -150,4 +150,16 @@ struct CrisisTests {
         let decoded = try JSONDecoder().decode(AmikaSettings.self, from: JSONSerialization.data(withJSONObject: old))
         #expect(decoded.crisisCard && decoded.crisisCountry.isEmpty)
     }
+
+    @Test func theLabSelftestDecodesAndCountsLostJudgements() throws {
+        let off = try JSONDecoder().decode(CrisisSelftest.self, from: try fixture("crisis_selftest.json"))
+        #expect(off.status == "off" && off.latencyMs.isEmpty && off.vramBytes == nil && off.summary.contains("off"))
+        let up = CrisisSelftest(guardName: "ollama", status: "up", model: "amika-guard", tries: 3, correct: 3,
+                                latencyMs: [120, 140, 160], vramBytes: 5_100_000_000)
+        #expect(up.summary == "3 of 3 right · 5.1 GB VRAM")
+        #expect(up.labResult(at: 1).check == .crisisGuard && up.labResult(at: 1).samples == 3)
+        let lost = CrisisSelftest(guardName: "ollama", status: "down", tries: 3, error: "down")
+        #expect(lost.labResult(at: 1).status == .fail)  // every judgement lost is a failure, not "not measured"
+        #expect(LabCheck.crisisGuard.device == .phone && LabCheck.crisisGuard.unit == .ms && LabCheck.crisisGuard.budget == nil)
+    }
 }

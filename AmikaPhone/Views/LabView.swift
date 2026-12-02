@@ -30,6 +30,8 @@ final class PhoneLab {
     private(set) var storedRuns: [LabReport] = []
     private(set) var mcpAnswer: String?
     private(set) var mcpAsking = false
+    private(set) var guardRunning = false
+    private(set) var guardSummary: String?
     private var marks: [String: [String: TimeInterval]] = [:]
     private var serverTimings: [String: [String: Double]] = [:]
     private var ticker: Timer?
@@ -142,6 +144,22 @@ final class PhoneLab {
         record(result)
         status = result.status == .notMeasured ? "No fetch succeeded - check the Bridge in Settings" : ""
         digestRunning = false
+    }
+
+    // MARK: - Crisis guard (D-31, docs/CRISIS.md): screening time and VRAM on the PC
+
+    func runCrisisGuard() async {
+        guard !guardRunning else { return }
+        guardRunning = true
+        guardSummary = nil
+        do {
+            let test = try await ports.client().crisisSelftest()
+            guardSummary = test.summary
+            if test.status != "off" { record(test.labResult(at: Date().timeIntervalSince1970)) }
+        } catch {
+            guardSummary = "No answer - check the Bridge in Settings"
+        }
+        guardRunning = false
     }
 
     // MARK: - MCP read-only question
@@ -278,6 +296,12 @@ struct PhoneLabView: View {
                 Text(LabCheck.digestFetch.instruction).font(.footnote)
                 Button(lab.digestRunning ? "Fetching..." : "Run digest fetch (5 times)") { Task { await lab.runDigest() } }
                     .disabled(lab.digestRunning)
+            }
+            Section("Crisis guard") {
+                Text(LabCheck.crisisGuard.instruction).font(.footnote)
+                if let summary = lab.guardSummary { Text(summary).font(.footnote) }
+                Button(lab.guardRunning ? "Screening..." : "Run guard selftest") { Task { await lab.runCrisisGuard() } }
+                    .disabled(lab.guardRunning)
             }
             Section("Ask her about your PC") {
                 Text(LabCheck.mcpRead.instruction).font(.footnote)

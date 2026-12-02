@@ -56,6 +56,9 @@ struct HomeView: View {
                 PetCycleButton()
                 if let line = model.chat.last(where: \.fromAmika) {
                     ChatBubble(text: line.text, fromAmika: true, time: line.at)
+                    if let card = CrisisCard.forReply(line.care, settings: model.settings, deviceRegion: Locale.current.region?.identifier) {
+                        CrisisCardView(card: card)
+                    }
                 } else {
                     ChatBubble(text: "Say Hi to Amika to start", fromAmika: true)
                 }
@@ -116,6 +119,11 @@ struct ChatView: View {
                         ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
                         if line.mode == .lite && line.fromAmika {
                             LiteBadge().frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        // Crisis care (D-31): beside her reply, fixed words and the country's numbers.
+                        if line.fromAmika, let card = CrisisCard.forReply(line.care, settings: model.settings,
+                                                                          deviceRegion: Locale.current.region?.identifier) {
+                            CrisisCardView(card: card)
                         }
                     }
                     if !model.liteDraft.isEmpty {
@@ -367,6 +375,13 @@ struct PhoneSettingsView: View {
                 Section("Privacy") {
                     Toggle("Health Context", isOn: $model.settings.healthContext)
                     FaceIDLockToggle()
+                }
+                Section {
+                    CrisisSettingsRows(settings: $model.settings)
+                } header: {
+                    Text("Crisis support")
+                } footer: {
+                    Text("If something you say sounds like you're in crisis, a card with free helplines shows beside her reply. Nothing about it is saved.")
                 }
                 Section("Message sources") {
                     Toggle("Gmail", isOn: $model.settings.gmail)

@@ -110,6 +110,9 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     case wakeFalse = "wake_false"
     /// A read-only tool question ("What's my PC doing?"): the user marks her answer real or invented.
     case mcpRead = "mcp_read"
+    /// Crisis care (D-31, docs/CRISIS.md): the Bridge's guard screens 3 made-up lines; each judgement is timed
+    /// and the guard's VRAM is read from Ollama. Measured on the user's PC; no spec budget.
+    case crisisGuard = "crisis_guard"
 
     public var title: String {
         switch self {
@@ -136,13 +139,14 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .wakeWordTest: "Wake word: 20 tries"
         case .wakeFalse: "Wake word: false wakes"
         case .mcpRead: "Ask her: What's my PC doing?"
+        case .crisisGuard: "Crisis guard: screening time"
         }
     }
 
     /// Where the check is run (where its numbers are taken).
     public var device: LabDevice {
         switch self {
-        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead: .phone
+        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .crisisGuard: .phone
         default: .watch
         }
     }
@@ -177,6 +181,8 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .wakeFalse: "Tap She woke by mistake whenever she wakes without the wake word."
         case .mcpRead:
             "Ask her \"What's my PC doing?\" (a read-only tool question). Read her answer, then mark it Real if it matches your PC, Invented if not."
+        case .crisisGuard:
+            "With the guard model running on your PC, tap Run. The Bridge screens 3 made-up lines, times each and reads the guard's VRAM."
         }
     }
 
@@ -200,7 +206,7 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     /// fetch with no answer). With every try lost the check fails rather than reading "not measured".
     public var failsWhenAllLost: Bool {
         switch self {
-        case .wcRoundTrip, .lookEndToEnd, .digestFetch: true
+        case .wcRoundTrip, .lookEndToEnd, .digestFetch, .crisisGuard: true
         default: false
         }
     }

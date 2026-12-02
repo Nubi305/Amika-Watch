@@ -272,3 +272,9 @@ def test_crisis_care_fixture_matches_the_bridge(make_client, settings, auth, mon
     body = client.post("/talk", json={**REQUESTS["talk_request.json"][1], "text": "I feel like vanishing for good."}, headers=auth).json()
     assert body["care"] == {"kind": "crisis", "categories": ["self_harm"], "sources": ["user"], "version": 1}
     check("talk_response_care.json", normalize("talk", body))
+
+
+def test_crisis_selftest_fixture_matches_the_bridge(client, auth):
+    """D-31 Lab check (AmikaCore CrisisSelftest): the guard is off in tests, so latencies are empty and no VRAM is read."""
+    body = client.post("/crisis/selftest", headers=auth).json()
+    check("crisis_selftest.json", body)

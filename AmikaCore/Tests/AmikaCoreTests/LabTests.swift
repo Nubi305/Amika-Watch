@@ -112,7 +112,7 @@ struct LabResultTests {
         for check in LabCheck.allCases {
             #expect(!check.title.isEmpty && !check.instruction.isEmpty)
         }
-        #expect(LabCheck.runOn(.phone) == [.digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead])
+        #expect(LabCheck.runOn(.phone) == [.digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .crisisGuard])
         #expect(LabCheck.runOn(.watch).count + LabCheck.runOn(.phone).count == LabCheck.allCases.count)
     }
 }
