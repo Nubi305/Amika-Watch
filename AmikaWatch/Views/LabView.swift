@@ -83,7 +83,7 @@ final class WatchLab {
         save()
         // The iPhone builds the report; queued so it arrives even if its app is closed now.
         if result.status != .notMeasured, let json = try? JSONEncoder().encode(result) {
-            ports.transfer(.result(id: UUID().uuidString, json: json))
+            ports.transfer(.result(id: UUID().uuidString, json: json, watchOS: "watchOS \(WKInterfaceDevice.current().systemVersion)"))
         }
     }
 
@@ -268,12 +268,17 @@ final class WatchLab {
 
     private func sampleBattery() {
         guard var run = battery else { return }
-        if run.isFinished(now: now) { stopBattery(); return }
-        guard run.sampleDue(now: now), let reading = ports.battery() else { return }
-        run.add(BatterySample(at: now, level: reading.level, charging: reading.charging))
-        battery = run
-        save()
-        publishBattery(run)
+        // BatteryRun.step takes a final sample at the end, so an 8 h run covers 8 h (tested in AmikaCore LabTests).
+        switch run.step(now: now, reading: { ports.battery() }) {
+        case .waiting: return
+        case .sampled:
+            battery = run
+            save()
+            publishBattery(run)
+        case .finished:
+            battery = run
+            stopBattery()
+        }
     }
 
     private func publishBattery(_ run: BatteryRun) {
@@ -492,14 +497,15 @@ struct WatchLabCheckView: View {
                 Text("Try \(lab.wake.trial) of \(WakeWordTally.tries) · \(lab.wake.hits) heard").font(.caption2)
                 Button(lab.wake.windowOpenedAt == nil ? "Next try" : "Say it now...") { lab.startWakeTry() }
                     .disabled(lab.wake.windowOpenedAt != nil || lab.wake.testFinished)
+                Text("Needs Always Listening on.").font(.caption2)
             } else {
-                Text("No wake-word detector in this build: not measured.").font(.caption2)
+                Text("Wake-word detector not set up: not measured.").font(.caption2)
             }
         case .wakeFalse:
             if lab.wakeDetectorAvailable {
                 Button("She woke by mistake") { lab.markFalseWake() }
             } else {
-                Text("No wake-word detector in this build: she cannot wake, so there is nothing to count.").font(.caption2)
+                Text("Wake-word detector not set up: nothing to count.").font(.caption2)
             }
         case .snippetsPerHourUngated, .snippetsPerHourGated, .speechGateChunkMs, .speechGateCpuMs:
             if let stats = lab.gateStats {
