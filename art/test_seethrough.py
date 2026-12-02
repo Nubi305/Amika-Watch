@@ -68,6 +68,17 @@ def test_check_code_wants_the_pinned_commit_unchanged(tmp_path, monkeypatch):
     assert seethrough.check_code(code) == []
     (code / "workspace.png").write_bytes(b"untracked output is fine")
     assert seethrough.check_code(code) == []
+    (code / "common").mkdir()
+    (code / "common" / "cv2.py").write_text("raise SystemExit('shadowed')\n")
+    assert "common/cv2.py" in seethrough.check_code(code)[0]
+    (code / ".gitignore").write_text("common/\n")      # an ignore rule must not hide it
+    _git(code, "add", ".gitignore")
+    _git(code, "commit", "-q", "-m", "ignore")
+    monkeypatch.setattr(seethrough, "SEETHROUGH_COMMIT", subprocess.run(
+        ["git", "-C", str(code), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip())
+    assert "common/cv2.py" in seethrough.check_code(code)[0]
+    (code / "common" / "cv2.py").unlink()
+    assert seethrough.check_code(code) == []
     (code / "f.py").write_text("x = 2  # patched\n")
     assert "changed" in seethrough.check_code(code)[0]
 
@@ -152,3 +163,44 @@ def test_readme_credits_see_through():
     for needle in ("See-through", "OpenRAIL++-M", "Apache-2.0", seethrough.SEETHROUGH_COMMIT,
                    *(rev for _, rev in seethrough.MODELS.values())):
         assert needle in text, needle
+
+
+class FakePipe:
+    def __init__(self):
+        self.offloaded = []
+
+    def enable_group_offload(self, device, num_blocks_per_group):
+        self.offloaded.append((device, num_blocks_per_group))
+
+
+@pytest.mark.parametrize("flag", [False, True])
+def test_group_offload_is_applied_to_the_pipelines_we_load(flag):
+    """Review B2: See-through's own flag only acts inside the load we skip, so
+    the wrapper must apply it to the pipelines it hands over."""
+    p = FakePipe()
+    assert seethrough.offload(p, "cuda", flag) is p
+    assert p.offloaded == ([("cuda", 1)] if flag else [])
+
+
+def test_main_passes_group_offload_to_the_loader(portrait, monkeypatch):
+    seen = {}
+
+    def fake_load(code_dir, weights_dir, device, dtype_name="bfloat16", group_offload=False):
+        seen["group_offload"] = group_offload
+        raise SystemExit(0)
+
+    monkeypatch.setattr(seethrough, "load_backend", fake_load)
+    monkeypatch.setattr(seethrough, "check_code", lambda d: [])
+    monkeypatch.setattr(seethrough, "verify_weights", lambda d: [])
+    monkeypatch.setattr(seethrough, "device_report", lambda d: {"device": "cuda"})
+    with pytest.raises(SystemExit):
+        seethrough.main(["--image", str(portrait), "--out", str(portrait.parent / "o"), "--group-offload"])
+    assert seen == {"group_offload": True}
+
+
+def test_load_backend_offloads_both_pipelines_when_asked():
+    """The two factories in load_backend end in offload(); a source check, since
+    building them needs See-through's code and the weights."""
+    import inspect
+    src = inspect.getsource(seethrough.load_backend)
+    assert src.count("return offload(p, device, group_offload)") == 2

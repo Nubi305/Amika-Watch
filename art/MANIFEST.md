@@ -60,14 +60,14 @@ Lip-sync uses mouth states `a i u e o` and `closed`; a blink is `open -> half ->
 | `base` | string | file name of the base image |
 | `pivot` | `{x, y}` | unit coordinates in [0, 1] for breathing and sway |
 | `regions.face` | `{x, y, width, height}`, optional | the face box (hairline to chin) in canvas px, for readers that need the face (e.g. a face-similarity score) |
-| `layers` | object | `eyes` and `mouth` required, `brows` and `blush` optional |
+| `layers` | object | `eyes` and `mouth` required, with at least the states `eyes.closed` and `mouth.a` (the runtime blinks and lip-syncs with them and rejects the set without them); `brows` and `blush` optional |
 | `layers.<l>.default` | string or null | state shown when none is selected |
 | `layers.<l>.states.<s>` | patch | `{file, x, y, width, height}`; `{file: null}` = the base shows it |
 | `emotions` | object | avatar state -> `{layer: state}` |
 | `sequences` | object, optional | name -> `{fps, loop, frames: [patch + optional head]}` |
 | `sequences.<n>.frames[i].head` | `{yaw, pitch, roll}`, optional | numbers in [-1, 1] |
 | `bytes_total` | int | all files of the target together |
-| `budget_bytes` | int or null | 204800 for Watch targets (spec 4.5: under 200 KB), null for the iPhone |
+| `budget_bytes` | int or null | 200000 for Watch targets (spec 4.5: under 200 KB, read as decimal), null for the iPhone |
 | `credits` | [string] | attributions to show (THA3's CC BY 4.0 for `pose`) |
 
 States: eyes `open half closed happy_closed surprised look_up`; mouth `closed a i u e o smile frown`;
@@ -115,7 +115,7 @@ Keys are snake_case. Unknown keys are ignored by readers, so fields can be added
     "happy": {"eyes": "happy_closed", "mouth": "smile", "blush": "on"}
   },
   "bytes_total": 61234,
-  "budget_bytes": 204800,
+  "budget_bytes": 200000,
   "credits": []
 }
 ```

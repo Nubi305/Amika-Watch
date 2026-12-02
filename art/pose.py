@@ -280,6 +280,7 @@ def build(image: np.ndarray, face: Box, poser, layers=("eyes", "mouth", "brows")
               "first_frame": {k: round(v, 3) for k, v in first.items()}, "states": {}}
     states: dict[str, dict[str, Patch | None]] = {}
     frames = 0
+    preview_cpu = 0.0   # --preview saves, kept out of the per-frame figure
     t0, w0 = time.process_time(), time.monotonic()
     for layer in layers:
         renders = {s: poser(framed, pose) for s, pose in POSES[layer].items() if pose}
@@ -298,7 +299,9 @@ def build(image: np.ndarray, face: Box, poser, layers=("eyes", "mouth", "brows")
                     r.astype(int) - neutral.astype(int))[~alive.mask_union(r.shape[:2], [patch])].mean()), 3)
             report["states"][f"{layer}.{s}"] = info
             if preview_dir is not None:
+                c0 = time.process_time()
                 alive.save_png(r, preview_dir / f"{layer}_{s}.png")
+                preview_cpu += time.process_time() - c0
     seqs = None
     if sequences:
         seqs = {}
@@ -311,7 +314,9 @@ def build(image: np.ndarray, face: Box, poser, layers=("eyes", "mouth", "brows")
                 if box is None:
                     fr_patches.append(None)
                     continue
-                m = alive.ellipse_mask(r.shape[:2], [alive.ellipse_for_box(box.pad(4), 1.05)], 0.12)
+                # The whole changed box at full strength: a moved pixel near its
+                # corners must not show the neutral head.
+                m = alive.ellipse_mask(r.shape[:2], [alive.ellipse_holding_box(box.pad(4), 0.12)], 0.12)
                 fr_patches.append(alive.make_patch(r, alive.apply_keep_out(m, regions_t.keep_out)))
             # None frames stay so frame i keeps its time slot and its head pose.
             seqs[name] = {"fps": fps, "loop": True, "frames": fr_patches,
@@ -319,14 +324,16 @@ def build(image: np.ndarray, face: Box, poser, layers=("eyes", "mouth", "brows")
             report[f"{name}_drift_outside_face_max"] = round(max(
                 (alive.drift_outside(neutral, alive.composite(neutral, [p]), face_t)
                  for p in fr_patches if p is not None), default=0.0), 2)
-    if preview_dir is not None:
-        for name, poses in preview_sequences().items():
-            for i, pose in enumerate(poses):
-                alive.save_png(poser(framed, pose), preview_dir / f"preview_{name}_{i:02d}.png")
-    per = (time.process_time() - t0) / max(frames, 1)
+    # Timed before the --preview extras (their renders are not frames of the set).
+    per = (time.process_time() - t0 - preview_cpu) / max(frames, 1)
     report["frames_rendered"] = frames
     report["cpu_s_per_frame"] = round(per, 3)
     report["wall_s_total"] = round(time.monotonic() - w0, 1)
+    if preview_dir is not None:
+        report["wall_s_total_note"] = "includes saving the state previews"
+        for name, poses in preview_sequences().items():
+            for i, pose in enumerate(poses):
+                alive.save_png(poser(framed, pose), preview_dir / f"preview_{name}_{i:02d}.png")
     # Eye closure judged on the eye mask at THA scale.
     closed = states.get("eyes", {}).get("closed")
     if closed is not None:
@@ -384,7 +391,7 @@ def resolve_face(args, image: np.ndarray) -> Box | None:
 def main(argv: list[str] | None = None, poser_factory=None) -> int:
     args = build_parser().parse_args(argv)
     targets = {}
-    problems = alive.check_paths([args.image], [args.out, args.weights])
+    problems = alive.check_paths([args.image] + ([args.regions] if args.regions else []), [args.out, args.weights])
     for t in args.targets.split(","):
         if t not in alive.TARGETS:
             problems.append(f"unknown target {t!r}")

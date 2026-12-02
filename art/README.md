@@ -167,7 +167,7 @@ Measured by the tools for every state and written to `<out>/report.json`; tested
 | OpenCV | `opencv-python-headless` 4.x (5.x dropped `CascadeClassifier` from the main module) | version | Apache-2.0 |
 | Inpainting | the base model, IP-Adapter and image encoder in the table above | revisions above | as above |
 | See-through, code | `shitagaki-lab/see-through` @ `fc4440db7c076518e313f378e28b1504e9886a95` | commit; the checkout must be that commit, unchanged | Apache-2.0 |
-| See-through weights | `layerdifforg/seethroughv0.0.2_layerdiff3d` @ `4477e6ce529bc6a141732e1a55a4932176db3b89` (10.2 GB), `24yearsold/seethroughv0.0.1_marigold` @ `4f4ffc46050b6feb764b628859968a26e76e6b6a` (3.3 GB) | sha256 of all 40 files (`seethrough.WEIGHT_SHA256`) | CreativeML OpenRAIL++-M |
+| See-through weights | `layerdifforg/seethroughv0.0.2_layerdiff3d` @ `4477e6ce529bc6a141732e1a55a4932176db3b89` (10.2 GB), `layerdifforg/seethroughv0.0.1_marigold` @ `4f4ffc46050b6feb764b628859968a26e76e6b6a` (3.3 GB) | sha256 of all 40 files (`seethrough.WEIGHT_SHA256`) | CreativeML OpenRAIL++-M |
 
 **Every Hugging Face download is pinned by revision and sha256** (docs/REUSE.md "Fix first" 1). `layers.py` and
 `standin.py` load Animagine XL 4.0 and IP-Adapter only from `alive.pinned_snapshot`: it fetches just the pinned files
@@ -192,7 +192,7 @@ after feathering, so a facial mark such as a mole is never repainted (both tools
 One run each, CPU only (bfloat16, AMX), on `standin.py`'s seed-7 girl, 1024 px; face box (264, 155, 498, 498) from
 the cascade. Numbers are from `report.json` and `alive.py compare`; "looks" is one person-free look at the previews.
 
-**A, layers** (`--work-size 768`, 20 steps, strength 0.85, all 15 states): every state `changed_outside_mask` 0;
+**A, layers** (`--work-size 768`, 24 steps, strength 0.85, all 15 states): every state `changed_outside_mask` 0;
 seam ratio 0.32-1.19 (mouth.e highest); closed-eye openness 0.31 / 0.22 at full size. 505 CPU s (139 s wall) per
 state, about 35 min for all 15; peak RSS about 11 GB (not re-measured on this run).
 Looks: closed eyes closed; mouth a, i, o, frown and smile read; surprised reads. Weak: `half` came out fully closed
@@ -221,13 +221,14 @@ python art/seethrough.py --image art/private/hero_rgba.png [--group-offload]   #
 ```
 
 For the installer's "amika-studio" job: run `--check`, then the image run; both exit non-zero with a reason. It needs
-an NVIDIA GPU: the authors give 12-16 GB VRAM at 1280 px in bf16, about 10 GB with `--group-offload` (not measured
-here). Their NF4 8 GB route downloads other, unpinned weights, so it is not offered. Without a GPU it refuses unless
+an NVIDIA GPU: the authors' README gives about 12-16 GB VRAM at 1280 px in bf16, and about 10 GB with group offload at
+roughly 1.5x the time (their figures, not measured here). `--group-offload` calls `enable_group_offload(device,
+num_blocks_per_group=1)` on both pipelines after loading, as their loaders do. Their NF4 8 GB route downloads other, unpinned weights, so it is not offered. Without a GPU it refuses unless
 `--allow-cpu`. See-through's loaders put everything on `cuda` and fetch by repo name; `seethrough.py` loads the two
 pipelines itself from the verified folders on the chosen device and hands them to See-through's own code, which then
 runs unchanged. Its output is a PSD and layer PNGs plus `report.json` (timing, layer boxes), not an `amika-alive`
-manifest: the layers are parts for a rig, not states. The rig's mouth only opens and closes, so a/i/u/e/o still come
-from A.
+manifest: the layers are parts for a rig, not states. Whether the rig shapes vowels is not verified (See-through's
+README credits Anime2.5DRig with blinking and lip-sync); the a/i/u/e/o states come from A either way.
 
 **Not run here.** The weights were downloaded and verified, a separate environment was built at See-through's pins,
 but running See-through's code in this cloud session was refused by its permission policy, and it has no GPU. So C

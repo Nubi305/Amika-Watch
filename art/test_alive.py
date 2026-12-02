@@ -188,6 +188,21 @@ def test_ellipse_for_box_covers_the_box_corners():
     assert m[10, 10] > 0 and m[29, 49] > 0
 
 
+@pytest.mark.parametrize("margin, feather", [(1.15, 0.35), (1.05, 0.12)])
+def test_ellipse_for_box_below_margin_1_2_drops_the_corners(margin, feather):
+    """What its docstring now says: the margins pose.py uses leave the corners at 0."""
+    b = Box(20, 20, 40, 20)
+    m = alive.ellipse_mask((100, 100), [alive.ellipse_for_box(b, margin)], feather)
+    assert m[20, 20] == 0 and m[39, 59] == 0
+
+
+@pytest.mark.parametrize("feather", [0.12, 0.35])
+def test_ellipse_holding_box_keeps_the_whole_box_at_full_strength(feather):
+    b = Box(20, 20, 40, 20)
+    m = alive.ellipse_mask((100, 100), [alive.ellipse_holding_box(b, feather)], feather)
+    assert m[b.y:b.y2, b.x:b.x2].min() == 1.0
+
+
 def test_detect_face_refuses_an_unpinned_cascade(tmp_path):
     f = tmp_path / "cascade.xml"
     f.write_text("<opencv_storage/>")
@@ -282,6 +297,23 @@ def _alive_set():
         credits=["test"])
 
 
+@pytest.mark.parametrize("target, side", [("watch-40", 240), ("watch-49", 304), ("phone", 1024)])
+def test_exported_patch_composites_to_the_full_size_frame(tmp_path, target, side):
+    """Review B1: an exported patch drawn once over the exported base must give
+    the full-size composite brought to the target (crop + resize). Measured on
+    the alpha-weighted RGB, which is what the screen shows."""
+    a = _alive_set()
+    alive.export(a, tmp_path, {target: side})
+    crop_box = alive.portrait_box(a.face)
+    for layer, state in (("eyes", "closed"), ("eyes", "half"), ("mouth", "a")):
+        want = alive.resize(alive.crop(alive.composite(a.base, [a.states[layer][state]]), crop_box),
+                            (side, side)).astype(np.int32)
+        got = alive.render_state(tmp_path / target, {layer: state}).astype(np.int32)
+        err = np.abs(got[:, :, :3] * got[:, :, 3:4] // 255 - want[:, :, :3] * want[:, :, 3:4] // 255)
+        assert err.max() <= 3, (layer, state, int(err.max()))
+        assert err.mean() < 0.01, (layer, state, float(err.mean()))
+
+
 def test_export_writes_valid_manifests_and_renders_states(tmp_path):
     a = _alive_set()
     targets = {"watch-40": 240, "phone": 1024}
@@ -345,7 +377,8 @@ def _good_manifest():
             "layers": {"eyes": {"default": "open", "states": {"open": {"file": None},
                                                               "closed": {"file": "eyes_closed.png", "x": 80,
                                                                          "y": 90, "width": 80, "height": 30}}},
-                       "mouth": {"default": "closed", "states": {"closed": {"file": None}}}},
+                       "mouth": {"default": "closed", "states": {"closed": {"file": None},
+                                                                 "a": {"file": None}}}},
             "emotions": {"idle": {"eyes": "open", "mouth": "closed"}},
             "bytes_total": 1000, "budget_bytes": alive.WATCH_BUDGET_BYTES, "credits": []}
 
@@ -356,7 +389,10 @@ def _good_manifest():
     (lambda m: m["layers"]["eyes"]["states"].update(wink={"file": None}), "unknown state"),
     (lambda m: m["layers"].pop("mouth"), "required"),
     (lambda m: m["emotions"].update(sad={"eyes": "half"}), "emotion sad"),
+    (lambda m: m["layers"]["eyes"]["states"].pop("closed"), "eyes.closed is required"),
+    (lambda m: m["layers"]["mouth"]["states"].pop("a"), "mouth.a is required"),
     (lambda m: m.update(bytes_total=300_000), "budget"),
+    (lambda m: m.update(bytes_total=200_000), "budget"),
     (lambda m: m.update(target="watch-41"), "260 px canvas"),
     (lambda m: m["layers"]["eyes"].update(default="wide"), "default"),
     (lambda m: m.update(pivot={"x": 2, "y": 0}), "pivot"),

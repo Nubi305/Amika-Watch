@@ -5,6 +5,7 @@ downloaded or loaded; torch, diffusers and tha3 are never imported.
 import json
 import math
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -395,3 +396,65 @@ def test_pose_keep_out_maps_into_the_tha_frame(portrait, tmp_path):
     yy, xx = np.mgrid[0:a.rgba.shape[0], 0:a.rgba.shape[1]]
     inside = (xx + a.x + 0.5 - t.cx) ** 2 + (yy + a.y + 0.5 - t.cy) ** 2 <= t.rx ** 2
     assert inside.any() and (a.rgba[inside][:, 3] == 0).all()
+
+
+def _face_t(face):
+    fr = alive.tha_framing(face)
+    return fr, Box.around(alive.THA_FACE_CENTER[0] - alive.THA_FACE_WIDTH / 2,
+                          alive.THA_FACE_CENTER[1] - face.h * fr.scale / 2,
+                          alive.THA_FACE_CENTER[0] + alive.THA_FACE_WIDTH / 2,
+                          alive.THA_FACE_CENTER[1] + face.h * fr.scale / 2)
+
+
+def test_pose_sway_frames_keep_every_moved_pixel_of_the_changed_box(portrait):
+    """Review: at margin 1.05 the box corners got alpha 0 and showed the neutral head."""
+    path, face, _ = portrait
+    fr, face_t = _face_t(face)
+    image = np.array(Image.open(path).convert("RGBA"))
+    poser = FakePoser(face_t)
+    s, _ = pose.build(image, face, poser, layers=("eyes",), sequences=True)
+    framed = alive.apply_framing(image, fr)
+    checked = 0
+    for p, pz in zip(s.sequences["sway"]["frames"], pose.sway_poses()):
+        if p is None:
+            continue
+        r = poser(framed, pz)
+        box = alive.changed_box(s.base, r, 8)
+        got = alive.composite(s.base, [p])[box.y:box.y2, box.x:box.x2].astype(int)
+        want = r[box.y:box.y2, box.x:box.x2].astype(int)
+        opaque = want[:, :, 3] == 255   # a patch draws over the base; it cannot erase it
+        assert np.abs(got - want)[opaque].max() <= 1
+        checked += 1
+    assert checked
+
+
+def test_pose_refuses_a_regions_file_in_the_repository(portrait, capsys):
+    """regions.json holds the private portrait's keep-out marks: like layers.py,
+    only art/private or outside the repository."""
+    path, face, _ = portrait
+    rp = alive.REPO_ROOT / "docs" / "regions.json"
+    assert pose.main(["--image", str(path), "--regions", str(rp), "--dry-run"]) == 2
+    assert "regions.json" in capsys.readouterr().err
+
+
+class BusyPoser(FakePoser):
+    def __call__(self, framed, p):
+        t = time.process_time()
+        while time.process_time() - t < 0.01:
+            pass
+        return super().__call__(framed, p)
+
+
+def test_pose_timing_leaves_out_the_preview_renders(portrait, tmp_path):
+    path, face, _ = portrait
+    _, face_t = _face_t(face)
+    per = {}
+    for preview in (False, True):
+        out = tmp_path / str(preview)
+        rc = pose.main(["--image", str(path), "--face", _face_arg(face), "--out", str(out),
+                        "--targets", "watch-40"] + (["--preview"] if preview else []),
+                       poser_factory=lambda args: BusyPoser(face_t))
+        assert rc == 0
+        per[preview] = json.loads((out / "report.json").read_text())["cpu_s_per_frame"]
+    # 19 preview renders on top of ~43 frames would add ~45 % if they were counted.
+    assert per[True] < per[False] * 1.25, per

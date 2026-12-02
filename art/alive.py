@@ -41,7 +41,9 @@ WATCH_SCREEN_WIDTH = {"watch-40": 324, "watch-41": 352, "watch-42": 374, "watch-
 WATCH_SIDES = {t: 2 * round(0.74 * w / 2) for t, w in WATCH_SCREEN_WIDTH.items()}
 PHONE_SIDE = 1024
 TARGETS = {**WATCH_SIDES, "phone": PHONE_SIDE}
-WATCH_BUDGET_BYTES = 200 * 1024  # spec 4.5, per Watch target (one size ships per device)
+WATCH_BUDGET_BYTES = 200_000  # spec 4.5 "< 200KB", read as decimal kB; per Watch target (one size ships per device)
+# The runtime (AmikaCore AliveManifest.validate) rejects a set without these.
+REQUIRED_STATES = (("eyes", "closed"), ("mouth", "a"))
 
 EYE_STATES = ("open", "half", "closed", "happy_closed", "surprised", "look_up")
 MOUTH_STATES = ("closed", "a", "i", "u", "e", "o", "smile", "frown")
@@ -299,9 +301,20 @@ def significant_box(a: np.ndarray, b: np.ndarray, window: Box, threshold: float 
 
 
 def ellipse_for_box(box: Box, margin: float = 1.25) -> Ellipse:
-    """An ellipse that holds a box (corners included), grown by `margin`."""
+    """An ellipse around a box, scaled by `margin`. The box corners lie at
+    normalised radius 1.2 / margin: inside the ellipse only for margin > 1.2, and
+    at full mask strength only when 1.2 / margin <= 1 - feather. Below that the
+    corners get a weak or zero mask (wanted for the feature masks, which follow
+    the eye or mouth rather than its box); use ellipse_holding_box to keep them."""
     return Ellipse(box.cx, box.cy, box.w / 2 * math.sqrt(2) * margin / 1.2,
                    box.h / 2 * math.sqrt(2) * margin / 1.2)
+
+
+def ellipse_holding_box(box: Box, feather: float) -> Ellipse:
+    """The smallest axis-aligned ellipse whose fully opaque core (radius
+    1 - feather, see ellipse_mask) holds the whole box, corners included."""
+    k = math.sqrt(2) / (1 - feather)
+    return Ellipse(box.cx, box.cy, box.w / 2 * k, box.h / 2 * k)
 
 
 # Pinned: nagadomi/lbpcascade_animeface (MIT, licence in the XML header), read 2026-12-02.
@@ -698,24 +711,55 @@ class AliveSet:
 
 def _scale_patch(patch: Patch, base_full: np.ndarray, crop_box: Box, side: int,
                  base_t: np.ndarray) -> Patch | None:
-    """A full-resolution patch brought to a target: composite at full size, crop
-    and resize, then keep only the resized mask's footprint over the resized base."""
+    """A full-resolution patch brought to a target by resizing the patch layer
+    itself: the patch alone on a transparent full-size canvas, cropped, resized
+    with premultiplied alpha, then drawn once over the target's base. Its alpha
+    is the patch's own (already feathered) alpha, never multiplied again."""
+    # base_t is resize(crop(base_full, crop_box)), as export() writes it.
     s = side / crop_box.w
-    full = composite(base_full, [patch])
-    frame_t = resize(crop(full, crop_box), (side, side))
-    mask_full = np.zeros(base_full.shape[:2] + (4,), np.uint8)
-    b = patch.box
-    mask_full[b.y:b.y2, b.x:b.x2, 3] = patch.rgba[:, :, 3]
-    mask_full[:, :, :3] = 255
-    mask_t = resize(crop(mask_full, crop_box), (side, side))[:, :, 3].astype(np.float64) / 255
-    # The mask's footprint at target scale, one px wider for the filter's reach.
-    bt = Box.around((b.x - crop_box.x) * s - 1, (b.y - crop_box.y) * s - 1,
-                    (b.x2 - crop_box.x) * s + 1, (b.y2 - crop_box.y) * s + 1).clamp(side, side)
+    layer = np.zeros(base_full.shape[:2] + (4,), np.uint8)
+    b = patch.box.clamp(base_full.shape[1], base_full.shape[0])
+    if not (b.w and b.h):
+        return None
+    layer[b.y:b.y2, b.x:b.x2] = patch.rgba[b.y - patch.y:b.y2 - patch.y, b.x - patch.x:b.x2 - patch.x]
+    # Only the patch's footprint (plus the filter's reach) is resized.
+    reach = int(np.ceil(3 / min(s, 1.0))) + 1
+    fb = Box.around(b.x - reach, b.y - reach, b.x2 + reach, b.y2 + reach)
+    fb = Box.around(max(fb.x, crop_box.x), max(fb.y, crop_box.y),
+                    min(fb.x2, crop_box.x2), min(fb.y2, crop_box.y2))
+    if not (fb.w > 0 and fb.h > 0):
+        return None
+    layer_t = resize(crop(layer, crop_box), (side, side))
+    bt = Box.around((fb.x - crop_box.x) * s - 1, (fb.y - crop_box.y) * s - 1,
+                    (fb.x2 - crop_box.x) * s + 1, (fb.y2 - crop_box.y) * s + 1).clamp(side, side)
     if not (bt.w and bt.h):
         return None
-    sub_mask = np.zeros_like(mask_t)
-    sub_mask[bt.y:bt.y2, bt.x:bt.x2] = mask_t[bt.y:bt.y2, bt.x:bt.x2]
-    return make_patch(frame_t, sub_mask, pad=0)
+    # Alpha is the resized layer's. The colour is solved so that the patch drawn
+    # once over the target base gives the full-size composite cropped and
+    # resized: resizing the layer and the base apart would leave up to ~10 % error
+    # on high-contrast edges.
+    frame_t = resize(crop(composite(base_full, [patch]), crop_box), (side, side))
+    a = layer_t[bt.y:bt.y2, bt.x:bt.x2, 3:4].astype(np.float64) / 255
+    fa = frame_t[bt.y:bt.y2, bt.x:bt.x2, 3:4].astype(np.float64) / 255
+    ba = base_t[bt.y:bt.y2, bt.x:bt.x2, 3:4].astype(np.float64) / 255
+    f_pm = frame_t[bt.y:bt.y2, bt.x:bt.x2, :3] * fa
+    b_pm = base_t[bt.y:bt.y2, bt.x:bt.x2, :3] * ba
+    # Where the resized alpha is too thin to carry the change, raise it just
+    # enough (changes of 2 levels or less are filter noise and are left alone).
+    with np.errstate(divide="ignore", invalid="ignore"):
+        need = np.maximum(np.where(b_pm > 0, 1 - f_pm / b_pm, 0),
+                          np.where(b_pm < 255, (f_pm - b_pm) / (255 - b_pm), 0))
+    need = np.where(np.abs(f_pm - b_pm) > 2, need, 0).max(axis=2, keepdims=True)
+    a = np.maximum(a, np.clip(np.ceil(need * 255) / 255, 0, 1))
+    p_pm = np.clip(f_pm - b_pm * (1 - a), 0, 255 * a)
+    rgb = np.where(a > 0, p_pm / np.maximum(a, 1e-9), 0)
+    sub = np.dstack([np.clip(np.rint(rgb), 0, 255), np.rint(a * 255)]).astype(np.uint8)
+    sub[sub[:, :, 3] == 0] = 0
+    ys, xs = np.nonzero(sub[:, :, 3])
+    if len(xs) == 0:
+        return None
+    x0, x1, y0, y1 = int(xs.min()), int(xs.max()) + 1, int(ys.min()), int(ys.max()) + 1
+    return Patch(sub[y0:y1, x0:x1].copy(), bt.x + x0, bt.y + y0)
 
 
 def _face_on_target(face: Box, crop_box: Box, side: int) -> Box:
@@ -855,9 +899,11 @@ def validate_manifest(m: dict, folder: Path | None = None) -> list[str]:
             p.append(f"{layer}: default {d!r} is not one of its states")
         for s, e in states.items():
             check_patch(f"{layer}.{s}", e)
-    for layer in ("eyes", "mouth"):
+    for layer, state in REQUIRED_STATES:
         if layer not in layers:
             p.append(f"layer {layer!r} is required")
+        elif state not in (layers[layer].get("states") or {}):
+            p.append(f"state {layer}.{state} is required (the runtime blinks and lip-syncs with it)")
     for emo, sel in (m.get("emotions") or {}).items():
         for layer, s in sel.items():
             if layer not in layers or s not in layers[layer].get("states", {}):
