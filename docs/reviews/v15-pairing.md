@@ -1,0 +1,43 @@
+# Review: claude/v15-pairing at a8c3032
+
+Independent review by the lead's reviewer (read-only, tests re-run at that commit). Findings were reproduced
+with a probe or read in the code, as each one says. Fix the blocking ones on your branch, each with a test that
+fails before the fix; say for each non-blocking one whether you fixed it, and why not if not.
+
+**Verdict:** fix
+
+**Tests re-run:** Bridge pytest at a8c3032: 14 failed / 102 passed with the prescribed shared venv (segno not installed there); 116 passed / 0 failed in a fresh scratch venv built from the branch's pinned requirements-dev.txt (segno 1.6.6, zeroconf 0.148.0). AmikaCore `swift test` (Swift 6.2.4, Linux): 103 tests in 15 suites, all passed. macOS CI run 46817784207 on code commit 1178397: bridge job success; apple job failure (PairingUITests.testSettingsPairBridgeOpensTheScanner fails its accessibility audit; LookUITests audit also red, mostly predating this branch). My probes: `python main.py` with default BONJOUR=on exits with code 3 after about 22 s ('Application startup failed', EventLoopBlocked from discovery.py:71 and :87), and BONJOUR=off starts in 0.6 s; /pair under real uvicorn gives 200 to loopback and 403 to proxied or non-loopback callers. Review worktree /tmp/rev-pairing removed.
+
+## Blocking
+
+### B1. `amika-watch-bridge/bridge/discovery.py`
+
+Advertiser.start() and stop() call the synchronous python-zeroconf API (Zeroconf(), register_service, unregister_service) from a sync startup/shutdown handler that runs on uvicorn's event loop. Zeroconf() takes the running loop as its own, so register_service does run_coroutine_threadsafe(...).result() on that same loop and deadlocks until it times out (about 10.7 s), then raises EventLoopBlocked. The except branch calls stop(), whose unregister_service deadlocks again and raises EventLoopBlocked from inside the handler. Nothing catches that, so Starlette aborts startup. The FakeZeroconf in tests/test_discovery.py never runs this path, so the suite passes. The README claim ('If port 5353 is unavailable ... the Bridge logs `bonjour failed` and keeps running') is wrong both ways: the log message is 'bonjour unavailable', and the Bridge exits.
+
+**Failure scenario:** Reproduced in the a8c3032 checkout with BONJOUR unset (default on), BRIDGE_API_KEY set and BRIDGE_PORT=18766: `python main.py` printed 'ERROR: Application startup failed. Exiting.' and exited with code 3 after 21.8 s. /health never answered. Traceback: discovery.py:71 start -> EventLoopBlocked, then discovery.py:75 -> discovery.py:87 stop -> EventLoopBlocked. Same result (exit 3, 22.6 s) with the shared venv's zeroconf 0.154.0 and BRIDGE_HOST=0.0.0.0, and again under uvicorn.Server from a probe script. With BONJOUR=off the same command served /health in 0.6 s. So the Bridge does not start on any machine with default settings. (The branch tip 64ce811, not reviewed, replaces this with an AsyncZeroconf advertiser. The defect is present at a8c3032.)
+
+### B2. `AmikaPhoneUITests/PairingUITests.swift`
+
+The branch's own required UI test fails on macOS CI at the code commit under review. testSettingsPairBridgeOpensTheScanner fails its accessibility audit on the Pair Bridge screen (PairingUITests.swift:54, 'Contrast nearly passed', label='' frame=0). The new Settings 'Pair Bridge' NavigationLink also adds an audit issue to LookUITests: 'Dynamic Type font sizes are partially unsupported | label='Pair Bridge''. Commit 1178397 says the link 'uses a scalable font', but CI at that commit contradicts this. The brief makes green CI a judge, and R-003 requires every change's tests to pass before pushing.
+
+**Failure scenario:** CI run 46817784207 (head 1178397), job 'apple' 143243648007: conclusion failure, '** TEST FAILED **', with Test Case '-[AmikaPhoneUITests.PairingUITests testSettingsPairBridgeOpensTheScanner]' failed (21.867 seconds). The bridge job passed. The other LookUITests audit failures (Digest search field, Plain HTTP warning, 'Voice' contrast) also happen on lead-branch runs 46819314168 and 46810071744, so they predate this branch. The PairingUITests failure and the 'Pair Bridge' Dynamic Type issue come from this branch.
+
+## Non-blocking
+
+1. Bonjour pick can send the API key to a spoofed Bridge (read in code, AmikaPhone/Views/PairingView.swift:93-96). Tapping a Bonjour entry sets model.bridgeURL to the advertised URL and calls saveConnection(), which keeps the existing apiKey. Every later request (digest, talk, look, reply) then sends X-API-Key to that host. The TXT 'n'/'u' fields are untrusted: any device on the Wi-Fi can advertise _amika._tcp with the name 'Desk PC'. An already-paired user who taps the wrong entry gives the attacker the key to the real Bridge on the same LAN. Suggested fix: clear the key, or require the QR or a typed key, when the chosen host differs from the saved one.
+2. AppLock may re-prompt Face ID in a loop after a cancel (read in code, not reproduced). AppLock.phaseChanged(.active) starts unlock() whenever policy.locked is true. The system Face ID/passcode sheet takes the scene through .inactive back to .active. If that .active arrives after unlock()'s `unlocking` flag is cleared (the order is runtime-dependent), every cancel brings a new prompt. Suggest prompting automatically only on a background-to-active return, and otherwise waiting for the Unlock button.
+3. The lock is an .overlay on PhoneRootView, so presented UI is not covered: the reply confirmationDialog ('Send reply to <sender>?') stays visible above the lock screen. The comment that the overlay also hides the app-switcher snapshot is not measured.
+4. The /pair page auto-refreshes at ttl-15 s, and every GET /pair or /pair.txt replaces the single live token. A code scanned shortly before a refresh, or while `main.py --pair` or a second tab is in use, fails as 'already used or expired', and the failed attempt counts toward the 10-per-minute lockout. This is documented ('one live token'), but the UX hazard is untested.
+5. main.py --pair, when the Bridge is already running, always fetches http://127.0.0.1:<port>/pair.txt. With BRIDGE_HOST set to a specific LAN IP that fetch fails, and the user is told 'Port ... is in use but no Bridge answered there', which is misleading. README does not mention it.
+6. Bonjour instance_name() and the TXT 'n' cut at 63 characters, but DNS labels are limited to 63 bytes. A long non-ASCII BRIDGE_NAME can exceed that, and the advertiser would reject it (read in code, not reproduced).
+7. Not measured, and not claimed as working: whether the iPhone camera reads segno's compact terminal QR (Unicode half-blocks, light/dark depends on terminal theme), and whether <pc>.local resolves on Windows/Linux without Bonjour or Avahi.
+8. Environment: the shared venv /home/user/Amika-Watch/amika-watch-bridge/.venv lacks segno and has zeroconf 0.154.0 instead of the pinned 0.148.0. The prescribed judge command there gives 14 failed / 102 passed (ModuleNotFoundError: segno). With the branch's pinned requirements-dev.txt in a fresh venv: 116 passed. The branch is not at fault, but the setup script should re-install requirements-dev.txt.
+9. Checks that came out clean: /pair loopback-only and forwarded-header refusal hold under real uvicorn too. Probes on 127.0.0.1 gave 200; 127.0.0.1 with X-Forwarded-For gave 403; a non-loopback peer gave 403 with or without 'X-Forwarded-For: 127.0.0.1'. The token is 128-bit, one use, and checked against the injected clock; there are no awaits between check and clear, so there is no double-redeem race. Wrong tokens share AuthGuard's counter. The key is not in the payload, page, terminal text or logs. The Swift contract fixtures match the Bridge. The diff contains no images, base64 blobs or likeness data. Pairing creates no tables, so there is nothing for Delete All to miss. App code compiled on macOS CI at 1178397.
+
+## Claims not checked (R-002)
+
+- README: 'If port 5353 is unavailable on the PC, the Bridge logs `bonjour failed` and keeps running'. False: the message is 'bonjour unavailable', and with real zeroconf startup aborts (reproduced).
+- Commit 1178397: 'Pair Bridge link uses a scalable font'. CI at that commit still reports 'Dynamic Type font sizes are partially unsupported' for label 'Pair Bridge'.
+- AppLock.swift: 'Covers the app ... in the app switcher while the lock is on'. Not measured on a device or simulator.
+- PairingUITests comment: system bars are 'audited by LookUITests'. LookUITests' audit is itself red, on this branch and on the lead branch.
+- discovery.py and README describe Bonjour as advertising on the LAN. It was never run against real zeroconf: the tests use a fake, and the real path deadlocks.
