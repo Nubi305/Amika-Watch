@@ -2,7 +2,7 @@
 # Removes what install.sh set up on a Mac (or Linux): stops the Bridge and removes its login item.
 #
 #   ./uninstall.sh            keeps .env (your key) and bridge.db (settings, chat history, mail tokens) and .venv
-#   ./uninstall.sh --purge    also deletes .env, bridge.db (and its -wal/-shm files), .venv and logs/
+#   ./uninstall.sh --purge    also deletes .env, bridge.db (and its -wal/-shm files), .venv, .tools and logs/
 #
 # Backups in BACKUP_DIR (~/AmikaBackups by default) are never touched: delete them yourself if you want them gone.
 # The Mac firewall entry, if you added one by hand, stays: remove python in System Settings > Network > Firewall.
@@ -53,14 +53,24 @@ if command -v pkill >/dev/null 2>&1; then
     if pkill -f "$HERE/.venv/bin/python main.py" 2>/dev/null; then say "stopped  the Bridge started from $HERE"; fi
 fi
 
+# tailscale serve --bg keeps forwarding https://<pc>.ts.net to this port after the Bridge is gone. Turning it off is
+# printed, not done: the same serve setting may be used for something else here.
+if [ -f "$HERE/.env" ]; then
+    ts_url=$(sed -n 's/^TAILSCALE_URL=//p' "$HERE/.env" | tail -n 1 | tr -d '\r')
+    if [ -n "$ts_url" ]; then
+        say "note     Tailscale still forwards $ts_url to the Bridge's port. Turn it off: tailscale serve --https=443 off"
+    fi
+fi
+
 if [ "$PURGE" = 1 ]; then
     for item in .env bridge.db bridge.db-wal bridge.db-shm; do
         if [ -e "$HERE/$item" ]; then rm -f "$HERE/$item"; say "deleted  $item"; fi
     done
-    for dir in .venv logs; do
+    for dir in .venv .tools logs; do
         if [ -d "$HERE/$dir" ]; then rm -rf "${HERE:?}/$dir"; say "deleted  $dir/"; fi
     done
     say "Backups in BACKUP_DIR (default ~/AmikaBackups) are kept: they hold your old key and snippets, delete them if needed."
+    say "uv's Python and download cache stay (shared with other uv projects): uv python dir and uv cache dir show where."
 else
     say "kept     .env and bridge.db (./uninstall.sh --purge deletes them)"
 fi

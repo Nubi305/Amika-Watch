@@ -23,7 +23,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Amika needs mic to hear you</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>So Amika knows your heart rate and whether you are in a workout. Amika's health comments are not medical advice.</string>
+	<string>Amika reads your heart rate, steps, active energy, workouts and (if you allow it) sleep, to notice when you might like a breathing minute and to say how you slept. It stays on your devices and your PC. Not medical advice.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Amika does not write health data; watchOS asks for this text alongside reading.</string>
 	<key>WKApplication</key>
@@ -33,6 +33,7 @@
 	<key>WKBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>mindfulness</string>
 	</array>
 	<key>AmikaAppGroup</key>
 	<string>group.$(AMIKA_BUNDLE_PREFIX).amikawatch</string>

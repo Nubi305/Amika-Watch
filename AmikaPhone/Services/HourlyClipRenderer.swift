@@ -51,7 +51,8 @@ final class HourlyClipRenderer: NSObject {
         if center.delegate == nil { center.delegate = self }
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
         Task {
-            await addCategory()
+            // The hourly category is registered with all the others in Notifications.swift (AmikaNotifications):
+            // a second setNotificationCategories call would overwrite them.
             await prepareNextHour()
         }
     }
@@ -189,6 +190,8 @@ final class HourlyClipRenderer: NSObject {
 
     /// The hourly's actions (Open Digest / Snooze 1h / Mute Hourly Today), added to whatever categories exist:
     /// setNotificationCategories replaces the whole set, so the others are kept.
+    /// Unused since v1.5 alerts: AmikaNotifications registers every category, hourly's included, in one place. Left for
+    /// the hourly piece to remove (shared files are edited additively only).
     private func addCategory() async {
         let center = UNUserNotificationCenter.current()
         let existing = await center.notificationCategories()

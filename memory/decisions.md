@@ -98,7 +98,12 @@ Why: the spec audit (docs/SPEC_STATUS.md 2.19) listed deviations with no D-numbe
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
-## D-020 Our Story: pages extend until night; grounding = content words + numbers from cited facts
-After the lead's review of v15-story (docs/reviews/v15-story.md): a journal page covers its day up to the time it is written and later runs extend it (re-collect from covered_from to now); the next page continues from the last covered_to within 48 h, else local midnight. Runs share one asyncio lock; a wipe generation (bumped by the journal's Delete All hook) stops a run from saving or queueing a postcard after Delete All. The grounding check keeps a sentence only if its content words (minus a short FREE_WORDS list) and numbers, digits or number words, all appear in its cited facts; the model's title is never used (the date is). Honest limit, tested: a sentence made of the facts' own words can still be wrong. POST /journal/run answers 202 {started, date} and the iPhone polls GET /journal. Postcards: queued only on the 21:00-04:00 run, fail after 6 h queued, Delete All clears ComfyUI history and amika_postcard_* in COMFYUI_OUTPUT_DIR (500 store_wipe_failed if a file can't be deleted; a log line when the folder is unknown). Rejected: keeping the model's title (not checkable), a numbers-only check (missed invented events without digits).
+## D-020 Tailscale via tailscale serve, not tailscale cert
+Away-from-home access (D-34) uses tailscale serve --bg <port>: the Bridge has no TLS; serve terminates and renews HTTPS itself and sets X-Forwarded-For to the tailnet caller (tailscale ipn/ipnlocal/serve.go), which uvicorn trusts only from 127.0.0.1, so the LAN guard (100.64.0.0/10) judges the real caller. Opt-in: install.sh --tailscale / install.ps1 -Tailscale; never installs Tailscale. Rejected: tailscale cert (Bridge TLS code + manual 90-day renewal).
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-022 ipa.yml runs only by hand and on main
+Per the lead's CI rule (2026-12-02, macOS runners are the bottleneck): ipa.yml triggers are workflow_dispatch and push to main only, never claude/**; the gate job is gone. One branch run (e8c4be0) was already queued when the rule arrived and was left to finish as the only evidence before main.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->

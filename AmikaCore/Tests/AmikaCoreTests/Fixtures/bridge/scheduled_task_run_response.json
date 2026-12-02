@@ -1,0 +1,15 @@
+{
+  "delivery": {
+    "alert_id": "al-fixture-run",
+    "capped": false,
+    "channels": {
+      "app": "queued"
+    },
+    "delivered": true,
+    "downgraded_by": null,
+    "kind": "notify",
+    "requested_kind": "notify"
+  },
+  "ok": true,
+  "status": "sent"
+}
