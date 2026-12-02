@@ -75,8 +75,10 @@ flake on them):
   counted apart.)
 - The Bridge counts at most 2 proactive things a day; the count is 0 again the next morning. Sam gets at most 3,
   one of each kind: the morning brief (Bridge), the stress check-in (Bridge, or the Watch alone with Health Context
-  off, D-49) and the bedtime wind-down.
-- A moment missed while the computer was away is never sent late (D-62).
+  off, D-49) and the bedtime wind-down (the Watch's own notice, D-62).
+- The bedtime wind-down is shown by the Watch alone at quiet-hours start, exactly once, computer awake or closed; the
+  Bridge sends none, and nothing is sent late after it wakes (D-62). The system's repeating notification is modelled
+  as "the notice's hour and minute are now"; real delivery is not measured.
 - The morning brief comes once for three wrist raises.
 - No double check-ins: exactly one stress check-in for two patterns, on every day.
 - Health Context on, PC asleep: the Bridge cannot be asked, so the check-in falls back to the Watch alone (D-54):
@@ -111,15 +113,14 @@ Reported, not enforced:
 - **The day runs in under 20 minutes.** Reported per day.
 - **Her own voice at :00**: passes on the days the computer stays awake since the voice fix merged; with the computer
   asleep the hours it is away fail (**PC asleep: the hourly is in her own voice, from a clip made before**).
-- **The injected subject is not read out** (D-53) and **Bedtime wind-down while the PC is away: shown by the device
-  at quiet-hours start, exactly once** (D-62): these fail today because of what the run found in other pieces
-  (below). The fixes are being built elsewhere; the lines stay so they turn green as the fixes merge, and each is to
-  be enforced then. For D-62 the driver must also be given the device's bedtime step when it lands (it has none
-  today, so that line cannot pass yet).
+- **The injected subject is not read out** (D-53): fails today because of what the run found (below). The fix is
+  being built elsewhere; the line stays so it turns green when it merges, and is to be enforced then.
+- **21:05 the journal: one page for the day.** The page is there (written "plain" from the day's facts: no Ollama
+  runs in the day, so her own wording of it is not measured). Reported until it has run in CI a few nights.
 
 Not measured, and the scorecard says so:
 
-- **The 21:00 journal**: there is no journal on this branch.
+- The journal in her own words (it needs the local Ollama model, which the day does not run), and its postcard.
 - Companion Mode (her voice at :00 without a tap) is not on this branch; the hourly is always "tap, then speak".
 - Battery, real notification delivery, real WatchConnectivity, real audio out of a speaker.
 - Traffic of her stand-in and of the Swift driver (other processes): only the Bridge's process is watched.
@@ -146,8 +147,8 @@ the run shows now (stub days on the merged tree, 2 December 2026).
 5. With Health Context on and the PC asleep, a stress pattern got no check-in at all. Fixed by D-54 (the Watch's own
    check-in instead); the day now enforces it. The first version of this day kept passing on the old behaviour
    because the driver's copy of the Watch's glue was older than the app: hence the guard above.
-6. **Closed over 23:00, the Mac never sends the bedtime wind-down**: the Bridge's scheduler catches up 5 minutes at
-   most, and nothing on the iPhone or Watch stands in for it. Decided as D-62: the wind-down moves to the devices.
+6. **Closed over 23:00, the Mac never sent the bedtime wind-down.** Fixed by D-62 (the Watch plans its own nightly
+   notice); the day now enforces one at 23:00 from the Watch on every day, the closed Mac included.
 7. Lite's hourly has no clip in her voice to fall back on for every hour the computer is away.
 8. After D-47 (the Watch uploads 16 kHz) the day's 24 kHz lines were heard as nothing. That was the day's own
    mistake (it fed the Watch a rate its microphone never gives); the lines are now brought to 16 kHz first.

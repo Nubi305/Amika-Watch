@@ -225,6 +225,8 @@ class Day:
 
     def end_of_day(self, t: datetime) -> None:
         self.result.facts["proactive_at_2350"] = self.proactive_today()
+        journal = self.http.get("/journal?days=2")
+        self.result.facts["journal"] = journal.json().get("entries", []) if journal.status_code == 200 else None
         self.result.facts["tasks"] = self.observe("/scheduled-tasks")["tasks"]
         self.result.facts["alerts"] = self.observe(f"/alerts?limit=200&since={START.isoformat().replace('+', '%2B')}")["alerts"]
 
@@ -310,6 +312,7 @@ class Day:
                     step(t)
                 if t.minute == 0:
                     self.send("hour", t, tap=True)
+                    self.send("bedtime", t)  # D-62: each device's own nightly notice, if this is its minute
                 if t.minute in (15, 45) and t != START:
                     self.send("refresh", t)
                 t += timedelta(minutes=1)

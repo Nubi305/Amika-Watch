@@ -128,7 +128,7 @@ def score(result: Any) -> list["Line"]:
                       f"quiet :00s silent; a wrist raise at 02:00 showed "
                       f"{sum(1 for e in entries('moment') if e.at == sc.at(1, '02:00') and e.data.get('shown'))} briefs; a claim sent "
                       f"straight to the Bridge at 02:01: {asked}; the bedtime "
-                      f"wind-down at quiet start (allowed by design): {len(bedtime)}"))
+                      f"wind-down at quiet start (allowed by design): {len(bedtime) + sum(1 for e in entries('moment') if e.data.get('shown') and e.data.get('moment') == 'bedtime')}"))
 
     # --- the proactive cap ---------------------------------------------------------------------------------
     cap = 2
@@ -138,7 +138,7 @@ def score(result: Any) -> list["Line"]:
                       f"the Bridge's count at 23:50: {facts.get('proactive_at_2350')} of {cap}; the next morning: "
                       f"{facts.get('proactive_next_morning')}"))
     kinds = [e.data["moment"] for e in shown] + ["bedtime"] * len(bedtime)
-    lines.append(line("Sam gets at most 3 proactive things a day: morning (Bridge), stress (Bridge or Watch), bedtime",
+    lines.append(line("Sam gets at most 3 proactive things a day: morning (Bridge), stress (Bridge or Watch), bedtime (device)",
                       len(kinds) <= 3 and all(kinds.count(kind) <= 1 for kind in set(kinds)),
                       f"{len(kinds)}: " + ", ".join(f"{e.data['moment']} {_local(e)} ({e.data['via'].replace('_', ' ')})" for e in shown)
                       + "".join(f", bedtime {_local(e)} (Bridge)" for e in bedtime)))
@@ -252,14 +252,15 @@ def score(result: Any) -> list["Line"]:
                           uploaded == 2 * n and in_history == n and (not v.mail_while_asleep or has),
                           f"Lite lines handed to the Bridge: {uploaded} of {2 * n}; Sam's Lite lines in the Bridge's chat history: "
                           f"{in_history} of {n}" + "".join("; " + c for c in caught)))
-        if v.asleep_at(sc.at(0, "23:00")):  # D-62: the wind-down moves to the devices; a missed moment is never sent late
-            local = [e for e in shown if e.data["moment"] == "bedtime" and e.device in ("watch", "phone")]
-            late = [e for e in bedtime if e.at >= sc.at(1, "00:00")]
-            lines.append(line("Bedtime wind-down while the PC is away: shown by the device at quiet-hours start, exactly once (D-62)",
-                              len(local) == 1 and local[0].at == sc.at(0, "23:00") and not bedtime,
-                              f"{len(local)} shown by a device; {len(bedtime)} sent by the Bridge, {len(late)} of them late",
-                              enforced=False))
-            lines.append(line("A moment missed while the PC was away is never sent late", not late, f"{len(late)} sent after waking"))
+    # D-62: the wind-down is the Watch's own nightly notice (the iPhone's only without a Watch app); the Bridge sends none.
+    local = [e for e in shown if e.data["moment"] == "bedtime"]
+    lines.append(line("Bedtime wind-down: shown by the Watch alone at quiet-hours start, exactly once, PC awake or not (D-62)",
+                      len(local) == 1 and local[0].at == sc.at(0, "23:00") and local[0].device == "watch" and not bedtime,
+                      f"{len(local)} shown by a device" + "".join(f" ({e.device} {_local(e)})" for e in local)
+                      + f"; {len(bedtime)} sent by the Bridge; the PC was {'asleep' if v.asleep_at(sc.at(0, '23:00')) else 'awake'} at 23:00"))
+    if v.asleep_at(sc.at(0, "23:00")):
+        late = [e for e in bedtime if e.at >= sc.at(1, "00:00")]
+        lines.append(line("A moment missed while the PC was away is never sent late", not late, f"{len(late)} sent after waking"))
     looks = entries("look", "watch")
     lines.append(line("10:05 Look: she says what she sees, the photo is deleted", len(looks) == 1 and looks[0].data["description"]
                       and looks[0].data["photo_deleted"] and not looks[0].data["error"],
@@ -276,7 +277,13 @@ def score(result: Any) -> list["Line"]:
     lines.append(line("21:00 the daily summary comes once", len(summaries) == 1 and summaries[0]["created_at"].startswith("2026-12-02T02:00")
                       and summaries[0]["id"] in posted,
                       f"{len(summaries)} summary" + (f": \"{summaries[0]['body'][:80]}\"" if summaries else "")))
-    lines.append(line("21:00 the journal", None, "there is no journal on this branch (the story piece is not merged)", enforced=False))
+    journal = facts.get("journal")
+    today = [j for j in (journal or []) if j.get("date") == sc.DAY.isoformat()]
+    lines.append(line("21:05 the journal: one page for the day", None if journal is None else len(today) == 1,
+                      "the Bridge has no /journal" if journal is None else
+                      (f"{len(today)} page; written by: {today[0].get('written_by')} (no Ollama runs in the day, so not her words); "
+                       f"{len(today[0].get('sentences', []))} sentences from {len(today[0].get('facts', []))} facts: "
+                       f"\"{today[0].get('text', '')[:90]}\"" if today else f"{len(today)} pages ({len(journal)} in all)"), enforced=False))
 
     # --- privacy -------------------------------------------------------------------------------------------
     off_pc = facts.get("off_pc")

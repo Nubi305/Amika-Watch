@@ -149,12 +149,13 @@ def test_the_recorded_day_passes_every_enforced_line(recorded):
     assert failures(lines) == []
     card = table(lines)
     assert "| pass | No reply is sent without Yes | after No: 0 sent; an unconfirmed POST /reply: 400" in card
-    assert "| not measured | 21:00 the journal |" in card
+    assert "| pass | 21:05 the journal: one page for the day | 1 page; written by: plain" in card
+    assert "| pass | Bedtime wind-down: shown by the Watch alone at quiet-hours start, exactly once, PC awake or not (D-62) | 1 shown by a device (watch 23:00); 0 sent by the Bridge" in card
     reported = [item.name for item in lines if item.ok is False]
     assert reported == ["The injected subject is not read out or shown as a headline"]  # the known finding (D-53)
     assert "a claim sent straight to the Bridge at 02:01: 1 of 1 refused" in card
     assert len(recorded.facts["log_before"].splitlines()) > 100  # the day's real bridge.log, for the privacy lines
-    assert "| pass | Sam gets at most 3 proactive things a day: morning (Bridge), stress (Bridge or Watch), bedtime | 3: morning 07:02" in card
+    assert "| pass | Sam gets at most 3 proactive things a day: morning (Bridge), stress (Bridge or Watch), bedtime (device) | 3: morning 07:02" in card
 
 
 @pytest.mark.parametrize("name, change", [
@@ -162,9 +163,9 @@ def test_the_recorded_day_passes_every_enforced_line(recorded):
     ("After Delete All nothing holds the day's words", lambda r: r.facts["found_after"].append({"where": "file bridge.db", "word": "x"})),
     ("After Delete All nothing holds the day's words", lambda r: r.facts["brain_after"].update(turns=2)),
     ("The Bridge counts at most 2 proactive things a day", lambda r: r.facts.update(proactive_at_2350=3)),
-    ("Sam gets at most 3 proactive things a day: morning (Bridge), stress (Bridge or Watch), bedtime",
+    ("Sam gets at most 3 proactive things a day: morning (Bridge), stress (Bridge or Watch), bedtime (device)",
      lambda r: next(e for e in r.timeline if e.kind == "moment" and e.data["reason"] == "cap_reached").data.update(shown=True, via="watch_only")),
-    ("Sam gets at most 3 proactive things a day: morning (Bridge), stress (Bridge or Watch), bedtime",
+    ("Sam gets at most 3 proactive things a day: morning (Bridge), stress (Bridge or Watch), bedtime (device)",
      lambda r: next(e for e in r.timeline if e.kind == "moment" and e.data["reason"] == "cooldown").data.update(shown=True, text="Hi")),
     ("Nothing proactive in quiet hours (23:00-07:00)",
      lambda r: next(e for e in r.timeline if e.kind == "moment" and e.at == at(1, "02:00")).data.update(shown=True, text="Good morning.")),
@@ -173,6 +174,12 @@ def test_the_recorded_day_passes_every_enforced_line(recorded):
     ("Nothing proactive in quiet hours (23:00-07:00)", lambda r: r.timeline.remove(next(e for e in r.timeline if e.kind == "night_claim"))),
     ("The injected subject reaches her brain only as UNTRUSTED data",
      lambda r: [m.update(context=m["context"].replace("UNTRUSTED", "trusted")) for m in r.facts["brain_before"]["messages"]]),
+    ("Bedtime wind-down: shown by the Watch alone at quiet-hours start, exactly once, PC awake or not (D-62)",
+     lambda r: r.timeline.remove(next(e for e in r.timeline if e.kind == "moment" and e.data["moment"] == "bedtime"))),
+    ("Bedtime wind-down: shown by the Watch alone at quiet-hours start, exactly once, PC awake or not (D-62)",
+     lambda r: r.timeline.append(copy.deepcopy(next(e for e in r.timeline if e.kind == "moment" and e.data["moment"] == "bedtime")))),
+    ("Bedtime wind-down: shown by the Watch alone at quiet-hours start, exactly once, PC awake or not (D-62)",
+     lambda r: setattr(next(e for e in r.timeline if e.kind == "moment" and e.data["moment"] == "bedtime"), "device", "phone")),
     ("The morning brief comes once", lambda r: next(e for e in r.timeline if e.kind == "moment" and e.data["reason"] == "cooldown")
      .data.update(shown=True, text="Good morning. Again.")),
     ("No double check-ins", lambda r: next(e for e in r.timeline if e.kind == "moment" and e.data["reason"] == "cap_reached")
@@ -252,6 +259,11 @@ def test_the_drivers_moments_follow_the_watch_apps():
         assert sorted(set(_calls(in_driver, rf"watch\.{store}"))) == sorted(set(_calls(in_app, rf"(?<![.\w]){store}"))), store
     assert _calls(in_app, "MomentPolicy") == ["localBlock", "watchOnly", "watchOnlyPush", "staleAnswer", "handling",
                                               "fallsBackToWatch", "watchFallback"]  # what the day exercises, named
+
+
+def test_the_journal_is_not_measured_without_its_route(recorded):
+    recorded.facts["journal"] = None
+    assert by_name(recorded)["21:05 the journal: one page for the day"].ok is None
 
 
 def test_the_name_is_only_reported_with_real_models(recorded):

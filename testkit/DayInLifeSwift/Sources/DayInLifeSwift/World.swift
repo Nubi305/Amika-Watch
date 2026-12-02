@@ -451,7 +451,7 @@ import Foundation
             return
         }
         if MomentPolicy.watchOnly(kind, conditions.settings), let push = MomentPolicy.watchOnlyPush(kind, at: now) {
-            watch.ledger.record(kind, at: now)
+            watch.ledger.recordWatchOwn(kind, at: now)
             watch.askIds.markShownByWatch(kind)
             watch.lastSaid = push.text
             emit("watch", "moment", at: now, ["moment": kind.rawValue, "shown": true, "reason": "", "via": "watch_only", "text": push.text, "asked_bridge": false])
@@ -491,12 +491,29 @@ import Foundation
     private func fallBack(_ kind: MomentKind, now: Date, reason: String, askedBridge: Bool) -> Bool {
         let conditions = MomentConditions(now: now, calendar: calendar, settings: watch.settings)
         guard let push = MomentPolicy.watchFallback(kind, conditions, ledger: watch.ledger) else { return false }
-        watch.ledger.record(kind, at: now)
+        watch.ledger.recordWatchOwn(kind, at: now)
         watch.askIds.markShownByWatch(kind)
         watch.lastSaid = push.text
         emit("watch", "moment", at: now, ["moment": kind.rawValue, "shown": true, "reason": reason, "via": "watch_only", "text": push.text,
                                          "asked_bridge": askedBridge])
         return true
+    }
+
+    /// D-62: the bedtime wind-down is each device's own nightly local notification (MomentsWatch.planBedtime,
+    /// HeartRelay's plan on the iPhone): whatever AmikaCore's BedtimeSchedule gives a device, shown in its minute.
+    /// The system's repeating calendar trigger is modelled as "the notice's hour and minute are now".
+    func bedtime(now: Date) {
+        let parts = calendar.dateComponents([.hour, .minute], from: now)
+        let plans: [(String, BedtimeNotice?)] = [
+            ("watch", BedtimeSchedule.notice(settings: watch.settings, device: .watch)),
+            ("phone", BedtimeSchedule.notice(settings: phone.settings, device: .phone(paired: true, watchAppInstalled: true))),
+        ]
+        for (device, notice) in plans {
+            guard let notice, notice.hour == parts.hour, notice.minute == parts.minute else { continue }
+            if device == "watch" { watch.lastSaid = notice.body }
+            emit(device, "moment", at: now, ["moment": MomentKind.bedtime.rawValue, "shown": true, "reason": "", "via": "device",
+                                            "text": notice.body, "asked_bridge": false, "deep_link": notice.deepLink])
+        }
     }
 
     /// `samples`: (seconds before now, bpm). The Watch's own rule decides whether this is a stress pattern.

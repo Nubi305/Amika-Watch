@@ -79,6 +79,8 @@ nonisolated(unsafe) var world: World?
         let samples = (command["samples"] as? [[Double]] ?? []).compactMap { $0.count == 2 ? ($0[0], $0[1]) : nil }
         try await world.heart(now: now, samples: samples, steps: command["steps"] as? Double ?? 0, bpmNow: command["bpm"] as? Int ?? 0,
                              phoneAway: command["phone_away"] as? Bool ?? false)
+    case "bedtime":
+        world.bedtime(now: now)
     case "schedule":
         // The iPhone's Scheduled Tasks screen: a reminder the user sets up himself (not proactive).
         let task = try await world.client.createScheduledTask(ScheduledTaskCreate(cron: command["cron"] as? String ?? "",
