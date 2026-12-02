@@ -16,14 +16,12 @@ final class AuditBisectUITests: XCTestCase {
                 let button = app.tabBars.buttons[tab]
                 guard button.waitForExistence(timeout: 10) else { print("AUDIT-BISECT [\(variant)][\(tab)] no tab"); continue }
                 button.tap()
-                var count = 0
                 try? app.performAccessibilityAudit { issue in
-                    count += 1
                     let e = issue.element
                     print("AUDIT-BISECT [\(variant)][\(tab)] \(issue.compactDescription) | '\(e?.label ?? "")' frame=\(e?.frame ?? .zero)")
                     return true
                 }
-                print("AUDIT-BISECT [\(variant)][\(tab)] total=\(count)")
+                print("AUDIT-BISECT [\(variant)][\(tab)] done")
             }
             app.terminate()
         }
