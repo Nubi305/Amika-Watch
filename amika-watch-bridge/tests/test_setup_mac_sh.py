@@ -28,7 +28,7 @@ echo "bridge-install $*" >> "$FAKE_LOG"
 [ -f "$HERE/.env" ] || printf 'BRIDGE_PORT=8000\\nOPENAMIKA_MODE=mock\\nOLLAMA_MODEL=qwen2.5:7b\\n' > "$HERE/.env"
 mkdir -p "$HERE/.venv/bin"
 if [ ! -e "$HERE/.venv/bin/python" ]; then
-    printf '#!/bin/sh\\necho "bridge-python $*" >> "$FAKE_LOG"\\necho "[QR CODE]"\\n' > "$HERE/.venv/bin/python"
+    printf '#!/bin/sh\\n[ "$1" = - ] && exec "$FAKE_REAL_PYTHON" "$@"\\necho "bridge-python $*" >> "$FAKE_LOG"\\necho "[QR CODE]"\\n' > "$HERE/.venv/bin/python"
     chmod 755 "$HERE/.venv/bin/python"
 fi
 echo "$HERE" > "$FAKE_STATE/up/bridge"
@@ -39,6 +39,12 @@ FAKES = {
     "sysctl": 'case "$2" in hw.memsize) echo "${FAKE_MEM:-17179869184}" ;; hw.optional.arm64) echo "${FAKE_ARM64:-1}" ;; '
               "*) exit 1 ;; esac",
     "sw_vers": 'echo "${FAKE_MACOS:-15.5}"',
+    # Xcode's tools: FAKE_XCODE is its version ("none": only the command-line tools); the devices are devices.json.
+    "xcodebuild": 'if [ "${FAKE_XCODE:-26.3}" = none ]; then echo "xcode-select: error: tool requires Xcode" >&2; exit 1; fi; '
+                  'echo "Xcode ${FAKE_XCODE:-26.3}"; echo "Build version 17C529"',
+    "xcrun": """echo "xcrun $*" >> "$FAKE_LOG"
+[ -f "$FAKE_STATE/devices.json" ] || exit 1
+while [ $# -gt 0 ]; do [ "$1" = --json-output ] && cp "$FAKE_STATE/devices.json" "$2"; shift; done""",
     "id": 'if [ "$1" = -u ]; then echo "${FAKE_UID:-501}"; else echo tester; fi',
     # launchctl: remembers which labels are loaded, so "list LABEL" answers like the real one.
     "launchctl": """echo "launchctl $*" >> "$FAKE_LOG"
@@ -193,7 +199,8 @@ def line(result, label):
     ("arm64", 24, "26.1", "B-hybrid", "gemma3:12b"),
     ("arm64", 32, "15.5", "B-hybrid", "gemma3:12b"),  # A is offered, never picked without --tier a
     ("arm64", 16, "13.6", "B-lite", "qwen3:8b"),      # her voice engine needs macOS 14; the model follows memory
-    ("x86_64", 64, "15.5", "B-lite", "gemma3:12b"),   # Intel: no voice engine build, whatever the memory
+    ("x86_64", 64, "15.5", "B-lite", "gemma3:4b"),    # Intel: no voice engine build; the processor alone runs the model
+    ("x86_64", 16, "15.4", "B-lite", "gemma3:4b"),    # the Mac this is for (D-61)
 ])
 def test_tier_follows_chip_memory_and_macos(mac, arch, gb, macos, tier, model):
     result = run(mac, "--check", FAKE_ARCH=arch, FAKE_MEM=gb * GB, FAKE_MACOS=macos, FAKE_ARM64=int(arch == "arm64"))
@@ -419,7 +426,7 @@ def test_check_changes_nothing(mac):
     assert result.returncode == 0, result.stderr
     assert snapshot(mac["home"], mac["repo"]) == before
     new = calls(mac)[len(log_before):]
-    assert all(c == "ollama list" for c in new), new
+    assert all(c == "ollama list" or c.startswith("xcrun devicectl list devices") for c in new), new
     assert "Pairing QR    ready" in result.stdout and "[QR CODE]" not in result.stdout
     fresh = run({**mac, "env": {**mac["env"], "HOME": str(mac["tmp"] / "nohome")}}, "--check")
     assert not (mac["tmp"] / "nohome").exists()
@@ -556,7 +563,9 @@ def test_no_bash_4_only_syntax_and_no_silent_installs():
     code = "\n".join(t for t in text.splitlines() if not t.lstrip().startswith("#"))
     for banned in ("declare -A", "mapfile", "readarray", "${!", ",,}", "^^}", "&>>", "brew install", "sudo ", "pmset",
                    "curl | sh", "installer -pkg"):
-        assert banned not in code.replace("with sudo", "").replace("nothing with sudo", ""), banned
+        # The one sudo it names is a command it tells the person to run themselves (pointing the Mac at Xcode).
+        allowed = code.replace("with sudo", "").replace("nothing with sudo", "").replace("run:  sudo xcode-select", "").replace("needs sudo, nothing", "")
+        assert banned not in allowed, banned
     assert "--accept-voice-license" not in code
     assert text.startswith("#!/bin/bash\n") and os.access(SCRIPT, os.X_OK)
 
@@ -574,3 +583,111 @@ def test_brain_without_a_lockfile_gets_python_312_and_its_voice_packages(mac):
     assert any(c.startswith("uv pip install") and "-r requirements.txt -r requirements-voice.txt" in c for c in log), log
     run(mac, "--yes", FAKE_MEM=8 * GB)
     assert len([c for c in calls(mac) if c.startswith("uv venv")]) == 1
+
+
+# ------------------------------------------------------------------ an Intel Mac, Xcode, the iPhone and the Watch
+INTEL = {"FAKE_ARCH": "x86_64", "FAKE_ARM64": 0, "FAKE_MEM": 16 * GB}
+
+
+def device(platform="iOS", model="iPhone 16", version="26.2", kind="iPhone", name="Somebody's iPhone", devmode="enabled"):
+    return {"hardwareProperties": {"platform": platform, "deviceType": kind, "marketingName": model},
+            "deviceProperties": {"name": name, "osVersionNumber": version, "developerModeStatus": devmode}}
+
+
+def see(mac, *devices):
+    (mac["state"] / "devices.json").write_text(json.dumps({"result": {"devices": list(devices)}}))
+
+
+def test_an_intel_mac_is_told_the_model_runs_on_the_processor_only(mac):
+    result = run(mac, "--check", FAKE_MACOS="15.7", **INTEL)
+    assert "Setting up: B-lite" in result.stdout and "Language model: gemma3:4b" in result.stdout
+    assert "Intel Mac: Ollama runs the model on the processor only" in result.stdout and "not measured" in result.stdout
+    assert "Intel Mac" not in run(mac, "--check").stdout
+
+
+def test_macos_too_old_for_the_xcode_that_builds_the_apps_says_to_update_macos_first(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    (mac["state"] / "models").write_text("gemma3:4b abc 3GB now\n")
+    add_brain(mac)
+    run(mac, "--yes", FAKE_MACOS="15.4", FAKE_XCODE="none", **INTEL)
+    (mac["state"] / "up" / "brain").touch()
+    result = run(mac, "--check", FAKE_MACOS="15.4", FAKE_XCODE="none", **INTEL)
+    assert result.returncode == 0, result.stderr
+    assert "Xcode         PROBLEM   macOS 15.4 is too old for Xcode 26.3" in result.stdout and "macOS 15.6 or newer" in result.stdout
+    assert "to do     Apple menu > System Settings > General > Software Update: install the newest macOS it offers" in result.stdout
+    assert "Next step: Update macOS so that Xcode 26.3 can run (the Xcode line above has the steps)." in result.stdout
+    assert not any(c.startswith("xcrun") for c in calls(mac))  # no Xcode: its device list is not asked for
+
+
+def test_missing_xcode_names_the_one_this_mac_can_run_and_where_to_get_it(mac):
+    sequoia = run(mac, "--check", FAKE_MACOS="15.7", FAKE_XCODE="none", **INTEL).stdout
+    assert "Xcode         missing" in sequoia
+    assert "Get Xcode 26.3 (free): open  https://developer.apple.com/download/all/?q=Xcode%2026.3" in sequoia
+    assert "Not the App Store: it offers only the newest Xcode, which does not run on this macOS" in sequoia
+    tahoe = run(mac, "--check", FAKE_MACOS="26.2", FAKE_XCODE="none").stdout
+    assert "Install Xcode from the App Store" in tahoe and "developer.apple.com" not in tahoe
+
+
+def test_an_old_xcode_and_an_unselected_xcode_are_told_apart(mac, tmp_path):
+    old = run(mac, "--check", FAKE_MACOS="15.7", FAKE_XCODE="16.4").stdout
+    assert "Xcode         PROBLEM   Xcode 16.4 is too old" in old and "Get Xcode 26.3" in old
+    apps = tmp_path / "Applications"
+    (apps / "Xcode.app").mkdir(parents=True)
+    unselected = run(mac, "--check", FAKE_MACOS="15.7", FAKE_XCODE="none", AMIKA_APPS_DIR=apps).stdout
+    assert "Xcode         waiting" in unselected and f'sudo xcode-select -s "{apps}/Xcode.app"' in unselected
+    assert "Xcode         ok        26.3" in run(mac, "--check", FAKE_MACOS="15.7").stdout
+    assert "older than 26.3" in run(mac, "--check", FAKE_MACOS="15.7", FAKE_XCODE="26.1").stdout
+
+
+def test_it_prints_each_device_and_its_software_version_but_never_its_name(mac):
+    run(mac, "--yes")  # the Bridge's Python reads Xcode's device list
+    see(mac, device(), device("watchOS", "Apple Watch Series 10", "26.2", "appleWatch", "Somebody's Watch"),
+        device("tvOS", "Apple TV", "26.0", "appleTV"))
+    out = run(mac, "--check").stdout
+    assert "iPhone        ok        iPhone 16, iOS 26.2" in out
+    assert "Watch         ok        Apple Watch Series 10, watchOS 26.2" in out
+    assert "Somebody" not in out and "Apple TV" not in out
+    assert any(c.startswith("xcrun devicectl list devices") for c in calls(mac))
+
+
+def test_a_device_newer_than_xcode_is_called_not_measured_and_an_old_one_must_update(mac):
+    run(mac, "--yes")
+    see(mac, device(version="26.4.1"), device("watchOS", "Apple Watch SE", "11.5", "appleWatch"),
+        device(model="iPhone 15", version="26.3.1", devmode="disabled"))
+    out = run(mac, "--check").stdout
+    assert "iPhone        check     iPhone 16, iOS 26.4.1: newer than Xcode 26.3. Whether this Xcode installs onto it is not measured." in out
+    assert "When Xcode refuses your" in out
+    assert "Watch         PROBLEM   Apple Watch SE runs watchOS 11.5: the apps need watchOS 26.0 or newer" in out
+    assert "iPhone        ok        iPhone 15, iOS 26.3.1" in out  # a patch release of Xcode's own version
+    assert out.count("Developer Mode is off on this iPhone") == 1
+
+
+def test_no_device_connected_is_a_wait_not_a_failure(mac):
+    result = run(mac, "--check")
+    assert result.returncode == 0
+    assert "iPhone        waiting   Xcode sees none: connect the iPhone by cable" in result.stdout
+    see(mac)
+    assert "iPhone        waiting   Xcode sees none" in run(mac, "--check").stdout
+
+
+def test_speech_packages_that_do_not_install_leave_her_brain_for_typed_chat_and_say_so(mac):
+    # An Intel Mac today: PyTorch's last Intel-Mac build is 2.2, and requirements-voice.txt asks for a newer one.
+    brain = add_brain(mac)
+    (brain / "uv.lock").unlink()
+    (brain / "requirements.txt").write_text("")
+    (brain / "requirements-voice.txt").write_text("")
+    uv = mac["bin"] / "fake-uv"
+    working = uv.read_text()
+    uv.write_text(working.replace('case "$1 $2" in', 'case "$*" in *requirements-voice.txt*) exit 1 ;; esac\ncase "$1 $2" in'))
+    (mac["state"] / "up" / "ollama").touch()
+    (mac["state"] / "up" / "brain").touch()
+    (mac["state"] / "models").write_text("gemma3:4b abc 3GB now\n")
+    result = run(mac, "--yes", **INTEL)
+    assert result.returncode == 0, result.stderr
+    assert "PROBLEM  her brain's ears and stock voice did not install on this Mac" in result.stdout
+    assert "com.amika.brain.plist" in agents(mac)
+    assert line(result, "Her voice").split()[2] == "PROBLEM"
+    assert "Her brain answers typed messages only on this Mac for now" in result.stdout
+    uv.write_text(working)  # a later copy of the folder whose packages install: the next run repairs it
+    again = run(mac, "--yes", **INTEL)
+    assert line(again, "Her voice").split()[2] == "stock"

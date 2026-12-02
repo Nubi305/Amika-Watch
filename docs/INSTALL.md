@@ -56,7 +56,12 @@ continues whatever was left. What it does, in order:
    | Apple Silicon, 24 GB, macOS 14+ | **B-hybrid**: this project's brain, her own voice | her own | `gemma3:12b` |
    | Apple Silicon, 16 or 18 GB, macOS 14+ | **B-hybrid** | her own | `qwen3:8b` |
    | Apple Silicon, 8 GB (or macOS 13) | **B-lite**: this project's brain, a stock voice (Kokoro) | not her own | `gemma3:4b` |
-   | Intel Mac | **B-lite** only (OpenAmika's voice engine has no Intel-Mac build) | not her own | by memory, as above |
+   | Intel Mac, any memory | **B-lite** only (OpenAmika's voice engine has no Intel-Mac build) | not her own | `gemma3:4b` |
+
+   On an Intel Mac, Ollama runs the model on the processor alone (no graphics chip), so the script picks the small
+   model whatever the memory. How fast she answers there is **not measured**; it will be slower than on Apple
+   Silicon. Her brain's ears and stock voice need PyTorch, whose last Intel-Mac build is old (2.2): if those
+   packages do not install, the script says so, installs her brain for typed chat, and tries again on every run.
 
    B-hybrid keeps her exact voice, her emotion tags and her character in a shorter form, free and fully on your
    Mac. Option A adds OpenAmika's full memory and character, needs a 27B model (tens of GB of memory and disk), and
@@ -146,9 +151,20 @@ The Watch app travels inside the iPhone app: you install one thing, on the iPhon
 there. A free Apple ID is enough; an app installed that way works for 7 days, so the Mac re-installs it every 6 days
 by itself (below). docs/BUILD_ON_MAC.md has the developer's version of this section, with the tests.
 
-1. **Install Xcode** (free, Apple's tool that builds iPhone apps): open the App Store on the Mac, search "Xcode",
-   click Get. It is a very large download. Open it once, agree to its license, and let it install the **iOS** and
-   **watchOS** parts when it offers them.
+1. **Install Xcode** (free, Apple's tool that builds iPhone apps). Which Xcode depends on your macOS, and
+   `./setup-mac.sh --check` tells you: its `Xcode` line says what is installed, what is missing and what to do.
+   - **A Mac on macOS Sequoia 15** (every Intel Mac, which cannot run macOS Tahoe): you need **Xcode 26.3**, the
+     newest one that runs there, and it needs **macOS 15.6 or newer**. If your macOS is older (15.4, say), update
+     first: Apple menu > System Settings > General > Software Update, and install the newest Sequoia it offers.
+     Then open <https://developer.apple.com/download/all/?q=Xcode%2026.3> in Safari, sign in with your Apple ID
+     (free), download "Xcode 26.3" (a `.xip` file, several GB), double-click it (unpacking takes minutes), and drag
+     Xcode into Applications. Do **not** use the App Store here: it offers only the newest Xcode, which needs
+     macOS Tahoe 26.2 and will not open on Sequoia.
+   - **A Mac on macOS Tahoe 26.2 or newer:** the App Store's Xcode works: search "Xcode", click Get.
+
+   Either way it is a very large download. Open Xcode once, agree to its license, and let it install the **iOS**
+   and **watchOS** parts when it offers them. The apps need **iOS 26.0 and watchOS 26.0 or newer** on the iPhone
+   and Watch.
 2. **Sign in:** Xcode > Settings > Accounts > `+` > Apple Account, with your Apple ID. Note your **Team ID** there
    (10 letters and digits; not your email).
 3. **Prepare the iPhone:** connect it to the Mac with its cable, unlock it, tap **Trust**. On the iPhone: Settings >
@@ -184,6 +200,28 @@ by itself (below). docs/BUILD_ON_MAC.md has the developer's version of this sect
    reachable then: same Wi-Fi, unlocked, and "Connect via network" ticked for it in Xcode > Window > Devices and
    Simulators. Your settings and the pairing survive each re-install. Stop it: `./resideload.sh --remove-agent`.
    More in "Re-signing every 7 days" below.
+
+### When Xcode refuses your iPhone or Watch
+
+With the iPhone connected, `./setup-mac.sh --check` prints each device Xcode sees and its software version (by
+model, never by its name), and `./resideload.sh` prints the Xcode and iOS versions before it builds. Neither fails
+silently: if Xcode will not build or install, resideload.sh stops with Xcode's own error above a `PROBLEM` line.
+
+- **`PROBLEM ... the apps need iOS 26.0 or newer`** (or watchOS): update that device. iPhone: Settings > General >
+  Software Update. Watch: the Watch app on the iPhone > General > Software Update.
+- **`check ... newer than Xcode 26.3`:** the iPhone or Watch runs software newer than this Xcode (iOS or watchOS
+  26.4 or later, or 27). Whether Xcode 26.3 installs onto it is **not measured**. Try it: run `./resideload.sh`.
+  If it installs, nothing more is needed. If Xcode says the device's software "is not supported", "may need to be
+  updated", or names a missing "device support" or "platform":
+  1. Open Xcode > Window > Devices and Simulators with the device connected and unlocked, and wait while it
+     prepares the device (minutes, the first time after an update). Then run `./resideload.sh` again.
+  2. If it still refuses, this Mac cannot install onto that software version: a Mac that cannot run macOS Tahoe
+     has no newer Xcode to move to. What is left is a Mac that runs Tahoe (with the App Store's Xcode), or the
+     route without a Mac at the end of this guide (it needs a Windows PC). Keep the exact error line; it tells
+     the project which version pairs fail.
+  3. Once an install has worked, hold back big updates on the iPhone and Watch until you know the next one
+     works too: Settings > General > Software Update > Automatic Updates, turn off "Automatically Install".
+- **`Developer Mode is off`:** Settings > Privacy & Security > Developer Mode on that device, then restart it.
 
 ## 3. The Mac app
 
@@ -353,6 +391,12 @@ Every message the scripts print starts with `PROBLEM` and says what to do; here 
 | `missing  Ollama is not installed` | Not a failure: do the four steps it prints (download from <https://ollama.com/download/mac>, drag to Applications, open once), then run it again. |
 | `waiting  Ollama is not running` | Open Ollama from Applications (a llama appears in the menu bar), then run it again. |
 | `'ollama pull ...' did not finish` | Network or a full disk. Run it again: Ollama continues the download. |
+| `Xcode  PROBLEM  macOS ... is too old for Xcode 26.3` | Update macOS first (Software Update, the newest Sequoia: 15.6 or newer), then run `./setup-mac.sh --check`. Step 2 above. |
+| `Xcode  missing` / `Xcode ... is too old` | Do what its `to do` line says: Xcode 26.3 from Apple's developer downloads on Sequoia, the App Store on Tahoe 26.2+. |
+| `Xcode  waiting  ... its tools are not the ones in use yet` | Open Xcode once, then `sudo xcode-select -s /Applications/Xcode.app` (the one command here that needs your password). |
+| `iPhone  waiting  Xcode sees none` | Not a failure. Cable in, iPhone unlocked, tap Trust; the Watch shows up through its iPhone. |
+| `iPhone` or `Watch` line says `check` or `PROBLEM` | "When Xcode refuses your iPhone or Watch", in step 2. |
+| `her brain's ears and stock voice did not install on this Mac` | Their packages have no build for this Mac yet (Intel: PyTorch). She answers typed messages; `~/Library/Logs/Amika/setup.log` has pip's reason; every later run tries again. |
 | `git is missing` | `xcode-select --install` (Apple's command-line tools; Xcode from step 2 also brings git), then run it again. |
 | `Could not download OpenAmika from github.com` / `uv could not download Python 3.11` | No internet. Run it again when online; `~/Library/Logs/Amika/setup.log` has the detail. |
 | `OpenAmika's voice installer reported a failed step` | Its own summary above lists each step with its fix (`!!` lines). Running `./setup-mac.sh` again repairs what is missing. |
@@ -402,7 +446,8 @@ Every message the scripts print starts with `PROBLEM` and says what to do; here 
 | Message | Fix |
 |---|---|
 | `This needs a Mac with Xcode` | Run it on the Mac. The apps cannot be built on Windows or Linux. |
-| `Xcode is missing.` | Install Xcode from the App Store, open it once (it installs its components), then `sudo xcode-select -s /Applications/Xcode.app`. |
+| `Xcode is missing` | `./setup-mac.sh --check` says which Xcode this Mac can run and where to get it (step 2). Open it once (it installs its components), then `sudo xcode-select -s /Applications/Xcode.app`. |
+| `PROBLEM  Xcode did not build Amika` / `did not install Amika for this iPhone` | Xcode's own `error:` lines are above it, with the Xcode and iOS versions. A version it calls unsupported: "When Xcode refuses your iPhone or Watch", in step 2. Anything else: the rows below. |
 | `xcodegen is missing` | `brew install xcodegen` |
 | `No team: set AMIKA_TEAM_ID` / `AMIKA_TEAM_ID must be 10 capital letters or digits` | Xcode > Settings > Accounts > your Apple ID: the Team ID (10 characters, not your email). Put `export AMIKA_TEAM_ID=...` in `~/.zshrc` so you don't retype it; never commit it. |
 | `Set AMIKA_BUNDLE_PREFIX to a prefix of your own` / `AMIKA_BUNDLE_PREFIX must look like com.yourname` | A prefix of your own, e.g. `com.yourname123`, the same every week (a new one makes a second app). |

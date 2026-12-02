@@ -22,7 +22,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps (finding, heart, 2026-12-02)
 - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801) (finding, crisis, 2026-12-02)
 - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5 (finding, ci, 2026-12-02)
-- D-022 ipa.yml runs only by hand and on main (decision, 2026-12-02)
+- D-024 setup-mac.sh on an Intel Mac: gemma3:4b on the processor, Xcode 26.3 check, device versions (decision, 2026-12-02)
 
 ## Every entry
 
@@ -34,7 +34,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-004 Branch work; fast-forward main after tests; never force-push
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
-- `decisions.md`: 18 decisions
+- `decisions.md`: 20 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -53,6 +53,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-019 Spec-audit decisions D-39..D-45: hourly clips, Lite prompt, talk timers, mail tokens on PC, no private APIs, naming, iMe
   - D-020 Tailscale via tailscale serve, not tailscale cert
   - D-022 ipa.yml runs only by hand and on main
+  - D-023 setup-mac.sh: one command sets up Amika on the Mac (B-hybrid default, A only on request)
+  - D-024 setup-mac.sh on an Intel Mac: gemma3:4b on the processor, Xcode 26.3 check, device versions
 - `findings/ci.md`: 1 finding
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
 - `findings/crisis.md`: 1 finding

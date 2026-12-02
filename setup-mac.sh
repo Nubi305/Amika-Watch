@@ -14,7 +14,8 @@
 # amika-watch-bridge/install.sh (a login item); checks for Ollama and tells you how to install it if it is missing
 # (it never installs an app); downloads the free local language model for this Mac with "ollama pull"; installs her
 # voice with OpenAmika's own scripts/setup_tts.py at a pinned commit (you type yes to her personal-use license
-# yourself); installs her brain as a login item; then prints, line by line, what works and the one next step.
+# yourself); installs her brain as a login item; then prints, line by line, what works (with the Xcode this Mac
+# needs for the iPhone and Watch apps, and the iPhone and Watch that Xcode sees) and the one next step.
 # Never run it with sudo. Written and tested on Linux against fakes of the Mac's tools: a run on a real Mac is
 # not measured yet.
 set -eu
@@ -35,6 +36,14 @@ MODEL_A="gemma3:27b"        # real OpenAmika needs 27B or more (its README, "Ful
 MODEL_8GB="gemma3:4b"       # under 12 GB of memory
 MODEL_16GB="qwen3:8b"       # 12 to 19 GB
 MODEL_24GB="gemma3:12b"     # 20 GB or more
+MODEL_INTEL="gemma3:4b"     # an Intel Mac, whatever its memory: Ollama runs it on the processor only (D-61)
+# The apps (docs/DECISIONS.md D-61): built with Xcode 26.3, which needs macOS Sequoia 15.6 or newer; Xcode 26.4 and
+# later need macOS Tahoe 26.2, and the App Store offers only the newest Xcode. They need iOS and watchOS 26.0.
+XCODE_BUILT_WITH="26.3"
+XCODE_NEEDS_MACOS="15.6"
+XCODE_NEWEST_NEEDS_MACOS="26.2"
+APPS_NEED_OS="26.0"
+XCODE_DOWNLOADS="https://developer.apple.com/download/all/?q=Xcode%2026.3"
 OLLAMA_URL="http://127.0.0.1:11434"
 OLLAMA_DOWNLOAD="https://ollama.com/download/mac"
 BRAIN_URL="http://127.0.0.1:5202"
@@ -67,7 +76,7 @@ while [ $# -gt 0 ]; do
         --tier=*) WANT_TIER=${1#--tier=} ;;
         --keep-awake) shift; AWAKE=${1:-} ;;
         --keep-awake=*) AWAKE=${1#--keep-awake=} ;;
-        -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $1 (see ./setup-mac.sh --help)" >&2; exit 1 ;;
     esac
     shift
@@ -142,6 +151,7 @@ case "$TIER" in
     *) TIER=$AUTO_TIER ;;
 esac
 if [ "$TIER" = a ]; then MODEL=$MODEL_A
+elif [ "$CHIP" = Intel ]; then MODEL=$MODEL_INTEL
 elif [ "$MEM_GB" -lt 12 ]; then MODEL=$MODEL_8GB
 elif [ "$MEM_GB" -lt 20 ]; then MODEL=$MODEL_16GB
 else MODEL=$MODEL_24GB; fi
@@ -173,6 +183,10 @@ say "  yes  $(tier_name b-lite)"
 say ""
 say "Setting up: $(tier_name "$TIER")"
 say "Language model: $MODEL (free, runs on this Mac with Ollama; nothing is sent to a cloud)"
+if [ "$CHIP" = Intel ]; then
+    say "note     Intel Mac: Ollama runs the model on the processor only (no graphics chip), so the pick is a small"
+    say "         model whatever the memory. How fast she answers on this Mac: not measured."
+fi
 if [ "$MEM_GB" -gt 0 ] && [ "$MEM_GB" -lt 8 ]; then
     say "note     under 8 GB of memory: even B-lite will be slow here (not measured)."
 fi
@@ -460,10 +474,22 @@ install_project_brain() {
         # and that voice; without it she would answer typed text only.
         voice_reqs=""
         [ ! -f "$BRAIN_DIR/requirements-voice.txt" ] || voice_reqs="-r requirements-voice.txt"
+        brain_pip() {
+            (cd "$BRAIN_DIR" && { [ -x .venv/bin/python ] || UV_PYTHON_PREFERENCE=only-managed "$UV" venv --quiet --python 3.12 .venv; } \
+                && "$UV" pip install --quiet --python .venv/bin/python "$@") >> "$LOG_DIR/setup.log" 2>&1
+        }
         # shellcheck disable=SC2086  # $voice_reqs is two plain words or nothing
-        (cd "$BRAIN_DIR" && { [ -x .venv/bin/python ] || UV_PYTHON_PREFERENCE=only-managed "$UV" venv --quiet --python 3.12 .venv; } \
-            && "$UV" pip install --quiet --python .venv/bin/python -r requirements.txt $voice_reqs) >> "$LOG_DIR/setup.log" 2>&1 \
-            || fail "Could not install her brain's Python packages (network?). See $LOG_DIR/setup.log, then run ./setup-mac.sh again."
+        if brain_pip -r requirements.txt $voice_reqs; then
+            rm -f "$SUPPORT_DIR/brain-text-only"
+        elif [ -n "$voice_reqs" ] && brain_pip -r requirements.txt; then
+            # Her speech packages have no build for this Mac (on an Intel Mac: PyTorch, whose last Intel-Mac build
+            # is 2.2). She is still installed, for typed chat; every later run tries the speech packages again.
+            : > "$SUPPORT_DIR/brain-text-only"
+            say "PROBLEM  her brain's ears and stock voice did not install on this Mac (pip's reason: $LOG_DIR/setup.log)."
+            say "         She is installed without them: she answers typed messages, and does not hear or speak yet."
+        else
+            fail "Could not install her brain's Python packages (network?). See $LOG_DIR/setup.log, then run ./setup-mac.sh again."
+        fi
     fi
     [ -x "$BRAIN_DIR/.venv/bin/python" ] || fail "uv finished but amika-brain/.venv/bin/python is missing. Delete amika-brain/.venv and run ./setup-mac.sh again."
     mkdir -p "$BRAIN_HOME"
@@ -612,7 +638,10 @@ else
     next "Run  ./setup-mac.sh  to install her brain."
 fi
 
-if [ "$TIER" = b-lite ]; then
+if [ "$TIER" != a ] && [ -f "$SUPPORT_DIR/brain-text-only" ]; then
+    say "Her voice     PROBLEM   her brain's ears and stock voice are not installed: their packages have no build for this Mac yet"
+    next "Her brain answers typed messages only on this Mac for now (pip's reason: $LOG_DIR/setup.log). Update this folder (git pull) and run ./setup-mac.sh again when a fix lands."
+elif [ "$TIER" = b-lite ]; then
     say "Her voice     stock     B-lite speaks with a stock voice (Kokoro), not Amika's own (hers needs Apple Silicon, macOS 14+ and 16 GB)"
 elif http_ok "$VOICE_URL/ping"; then
     say "Her voice     ok        Amika's own voice answers on port 8002"
@@ -633,6 +662,99 @@ elif [ "$BRIDGE_UP" = 1 ]; then
     say "Pairing QR    ready     run  ./setup-mac.sh  to print it, or open  http://localhost:$BRIDGE_PORT/pair  in Safari on this Mac"
 else
     say "Pairing QR    waiting   needs the Bridge"
+fi
+
+# ------------------------------------------------------------------ 9. Xcode, your iPhone and Watch (only looks)
+# ver_lt A B: A is an older version than B (up to three numbers).
+ver_lt() {
+    awk -v a="$1" -v b="$2" 'BEGIN { split(a, x, "."); split(b, y, ".")
+        for (i = 1; i <= 3; i++) { if ((x[i] + 0) < (y[i] + 0)) exit 0; if ((x[i] + 0) > (y[i] + 0)) exit 1 }
+        exit 1 }'
+}
+APPS_DIR=${AMIKA_APPS_DIR:-/Applications}
+XCODE_VERSION=$(xcodebuild -version 2>/dev/null | sed -n 's/^Xcode \([0-9.]*\).*/\1/p' | head -n 1) || XCODE_VERSION=""
+XCODE_APP=""
+for app in "$APPS_DIR"/Xcode*.app; do [ -d "$app" ] && XCODE_APP=$app; done
+if [ "$MACOS_MAJOR" -gt 0 ] && ! ver_lt "$MACOS" "$XCODE_NEWEST_NEEDS_MACOS"; then
+    GET_XCODE="Install Xcode from the App Store (free, several GB), then open it once and let it install the iOS and watchOS parts."
+else
+    GET_XCODE="Get Xcode $XCODE_BUILT_WITH (free): open  $XCODE_DOWNLOADS  in Safari, sign in with your Apple ID, download 'Xcode $XCODE_BUILT_WITH' (a .xip file, several GB), double-click it (unpacking takes minutes), drag Xcode into Applications, open it once and let it install the iOS and watchOS parts. Not the App Store: it offers only the newest Xcode, which does not run on this macOS."
+fi
+XCODE_OK=0
+# xcode_todo SHORT LONG: what to do is printed under the Xcode line whatever else is waiting; the short form can be the next step.
+xcode_todo() { say "              to do     $2"; next "$1 (the Xcode line above has the steps)."; }
+if [ -n "$XCODE_VERSION" ] && ! ver_lt "$XCODE_VERSION" 26.0; then
+    XCODE_OK=1
+    if ver_lt "$XCODE_VERSION" "$XCODE_BUILT_WITH"; then
+        say "Xcode         ok        $XCODE_VERSION (older than $XCODE_BUILT_WITH, which the apps are built with: not measured)"
+    else
+        say "Xcode         ok        $XCODE_VERSION"
+    fi
+elif [ "$MACOS_MAJOR" -gt 0 ] && ver_lt "$MACOS" "$XCODE_NEEDS_MACOS"; then
+    say "Xcode         PROBLEM   macOS $MACOS is too old for Xcode $XCODE_BUILT_WITH, which builds the apps (it needs macOS $XCODE_NEEDS_MACOS or newer)"
+    xcode_todo "Update macOS so that Xcode $XCODE_BUILT_WITH can run" "Apple menu > System Settings > General > Software Update: install the newest macOS it offers (Sequoia $XCODE_NEEDS_MACOS or newer; free, about an hour). Then run  ./setup-mac.sh --check  again: it says which Xcode to get."
+elif [ -n "$XCODE_VERSION" ]; then
+    say "Xcode         PROBLEM   Xcode $XCODE_VERSION is too old: the apps need the iOS 26 tools (Xcode $XCODE_BUILT_WITH)"
+    xcode_todo "Get Xcode $XCODE_BUILT_WITH" "$GET_XCODE"
+elif [ -n "$XCODE_APP" ]; then
+    say "Xcode         waiting   $XCODE_APP is there, but its tools are not the ones in use yet"
+    xcode_todo "Point this Mac at Xcode" "Open Xcode once and let it install its parts. Then run:  sudo xcode-select -s \"$XCODE_APP\"  (it asks for your Mac's password; this one command needs sudo, nothing else here does). Then  ./setup-mac.sh --check ."
+else
+    say "Xcode         missing   it builds the iPhone and Watch apps"
+    xcode_todo "Get Xcode $XCODE_BUILT_WITH" "$GET_XCODE"
+fi
+
+# The iPhone and Watch that Xcode can see, with their software versions. Their names are not printed (a name is
+# often a person's); the model is. Nothing here was run against a real device: not measured.
+if [ "$XCODE_OK" = 1 ]; then
+    PYJSON=""
+    if [ -x "$BRIDGE_DIR/.venv/bin/python" ]; then PYJSON="$BRIDGE_DIR/.venv/bin/python"; else PYJSON=$(command -v python3 2>/dev/null || true); fi
+    devices_json=$(mktemp)
+    devices=""
+    if [ -n "$PYJSON" ] && xcrun devicectl list devices --quiet --json-output "$devices_json" >/dev/null 2>&1; then
+        devices=$("$PYJSON" - "$devices_json" <<'EOF' || true
+import json, sys
+try:
+    data = json.load(open(sys.argv[1], encoding="utf-8"))
+except (OSError, ValueError):
+    data = {}
+for d in data.get("result", {}).get("devices", []):
+    hw, props = d.get("hardwareProperties", {}), d.get("deviceProperties", {})
+    platform = hw.get("platform")
+    if platform not in ("iOS", "watchOS"):
+        continue
+    kind = "Watch" if platform == "watchOS" else hw.get("deviceType") or "iPhone"
+    fields = [kind, platform, hw.get("marketingName") or kind, str(props.get("osVersionNumber") or "-"),
+              str(props.get("developerModeStatus") or "-")]
+    print("|".join(f.replace("|", " ") for f in fields))
+EOF
+)
+    fi
+    rm -f "$devices_json"
+    if [ -z "$devices" ]; then
+        say "iPhone        waiting   Xcode sees none: connect the iPhone by cable, unlock it and tap Trust (its Watch shows up with it)"
+    else
+        while IFS='|' read -r kind platform model version devmode; do
+            label=$(printf '%-13s' "$kind")
+            if [ "$version" = "-" ]; then
+                say "$label not read  $model: Xcode sees it, but not its $platform version"
+            elif ver_lt "$version" "$APPS_NEED_OS"; then
+                say "$label PROBLEM   $model runs $platform $version: the apps need $platform $APPS_NEED_OS or newer"
+                next "Update the $kind to $platform $APPS_NEED_OS or newer (on the iPhone: Settings > General > Software Update; for the Watch: the Watch app > General > Software Update)."
+            elif ver_lt "$XCODE_VERSION" "$(printf '%s' "$version" | cut -d. -f1,2)"; then
+                say "$label check     $model, $platform $version: newer than Xcode $XCODE_VERSION. Whether this Xcode installs onto it is not measured."
+                say "                        If Xcode refuses, resideload.sh prints its reason; docs/INSTALL.md, 'When Xcode refuses your"
+                say "                        iPhone or Watch', lists what to do. Until it has worked once, hold back further updates of this $kind."
+            else
+                say "$label ok        $model, $platform $version"
+            fi
+            if [ "$devmode" = disabled ]; then
+                say "              note      Developer Mode is off on this $kind: Settings > Privacy & Security > Developer Mode, then restart it"
+            fi
+        done <<EOF
+$devices
+EOF
+    fi
 fi
 
 say ""
