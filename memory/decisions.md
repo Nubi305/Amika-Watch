@@ -41,3 +41,9 @@ User, 2026-12-02, sent a verified list of truly free local alternatives to Higgs
 Why: the user's new direction replaces D-006's vector-only choice.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-009 Amika's look follows a private reference photo; the likeness never enters the public repo
+User, 2026-12-02: Amika's art should resemble a real private person from a photo the user provided. The photo and every image in that likeness stay out of git (the repository is public): generated only in the lead session's private scratch space, shown to the user directly, and added to the Xcode project by the user through a git-ignored private asset folder. Default style: Amika's anime illustration style with the reference's features (not photoreal), one small cherry-blossom hairpin kept as Amika's signature. ONE image first, then the user's verdict. Agents and briefs never receive the photo.
+Why: the user's request; privacy of a real person in a public repository.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
