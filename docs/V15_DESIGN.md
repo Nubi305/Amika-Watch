@@ -212,7 +212,9 @@ Routes (all with the Bridge token):
 - `POST /alerts/focus {focus, until?}`: the iPhone's Focus (no `until` = 2 h).
 - `GET /alerts/channels`, `POST /alerts/test {kind}`.
 
-Categories the Bridge sets: `amika-digest-item`, `amika-approval`, `amika-job`, `amika-idea`, `amika-look`. Setup and
+Categories the Bridge accepts: `amika-digest-item`, `amika-approval`, `amika-job`, `amika-idea`, `amika-look`. Today
+only the work watcher sets any (`amika-approval`, `amika-job`); nothing produces `amika-digest-item` or `amika-idea`
+alerts yet, and `amika-look` is posted by the iPhone itself. Setup and
 encryption: docs/BARK.md. The iPhone registers every category in one place, AmikaPhone `Notifications.swift`
 (AmikaCore `NotificationCatalog`), including the hourly's `amika.hourly`.
 
@@ -257,6 +259,12 @@ hours and Focus downgrade one step (`call`→`notify`→`passive`) and never dro
 sends its own prompt text titled "(Amika is offline)". The hourly belongs to the devices (`builtin-hourly`,
 `runs_on: devices`): it is listed, but the Bridge never fires it.
 
+A task's `last_status` (review r2; Swift reads it as a free string): `sent`, `sent_offline` (OpenAmika down: her
+reply replaced by the prompt), `capped` (the day's 2 proactive are spent), `held_quiet_hours` (proactive at night: not
+sent and, for a prompt task, not injected), `failed` (the task raised; logged with `error_kind`), `nothing_to_send` (a
+`run` returned None), `empty_reply`. `POST /scheduled-tasks/{id}/run` while the same task is running answers 409
+`already_running`.
+
 Added for heart (2026-12-02):
 
 - `scheduler.claim_proactive(now, kind, *, quiet_exempt=False) -> bool`: takes one of the day's 2 slots for something
@@ -274,3 +282,16 @@ Added after the heart review (2026-12-02):
   while the Bridge reports quiet hours as `passive`.
 - Delete All deletes the user's scheduled tasks; every built-in returns to its default (cron, enabled) with no run
   history, at once, without a restart. The store's count is the user's tasks only.
+- A sender may set its own earlier expiry with `data["expires_at"]` (ISO-8601 with offset); the earlier of it and the
+  kind's window wins, an unreadable one is ignored. Heart's bedtime uses quiet start + 30 min.
+
+After the review of v15-alerts (docs/reviews/v15-alerts.md):
+
+- Corrections to section 5: the iPhone never reports Focus (the Focus status API needs a paid account); quiet hours
+  do the downgrading. Proactive alerts in quiet hours are held: not sent, no slot used (`DeliveryResult.held`).
+- `deliver` stores the app copy and takes the proactive slot before any await; each channel's failure is its own
+  (`"error"`). `BARK_SERVER` must be a URL httpx can post to, checked at startup. Bark gets `isArchive=0`.
+- Expiry is from the requested kind; late or expired alerts are posted passive, never dropped.
+- The tick isolates each task; a fall-back hour's second pass runs nothing; a brain blip keeps the known approvals.
+- The iPhone registers `amika://` and links select a tab (AmikaCore `DeepLink`); Reply needs authentication;
+  Approve / Deny failures are reported; only a tap on the Look notification takes the photo.

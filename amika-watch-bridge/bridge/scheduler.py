@@ -128,7 +128,8 @@ class Cron:
                 values.update(range(start, end + 1, step))
             sets.append(frozenset(values))
         weekdays = frozenset(0 if d == 7 else d for d in sets[4])
-        return cls(sets[0], sets[1], sets[2], sets[3], weekdays, parts[2] == "*", parts[4] == "*")
+        # Vixie cron: a day field that starts with "*" (also "*/2") counts as unrestricted for the OR rule (review).
+        return cls(sets[0], sets[1], sets[2], sets[3], weekdays, parts[2].startswith("*"), parts[4].startswith("*"))
 
     def day_matches(self, day: date) -> bool:
         if day.month not in self.months:
@@ -175,7 +176,8 @@ Deliver = Literal["call", "notify", "digest"]
 
 
 def clean_prompt(text: str) -> str:
-    return "".join(ch for ch in text if ch == "\n" or unicodedata.category(ch) not in ("Cc", "Cs", "Co", "Cn")).strip()
+    # Cf too (bidi overrides, zero-width): they can make a prompt read differently than it runs (review of v15-alerts).
+    return "".join(ch for ch in text if ch == "\n" or unicodedata.category(ch) not in ("Cc", "Cf", "Cs", "Co", "Cn")).strip()
 
 
 class TaskCreate(BaseModel):
@@ -274,7 +276,7 @@ class Scheduler:
     def rows(self) -> list[sqlite3.Row]:
         """Built-ins first, in the order features registered them; then the user's tasks, oldest first."""
         order = {task_id: n for n, task_id in enumerate(self.builtins)}
-        rows = self.ctx.storage.query("SELECT * FROM scheduled_tasks ORDER BY created_at, id")
+        rows = self.ctx.storage.query("SELECT * FROM scheduled_tasks ORDER BY created_at, rowid")
         return sorted(rows, key=lambda r: (0, order.get(r["id"], len(order))) if r["builtin"] else (1, 0))
 
     def cron_text(self, row: sqlite3.Row, builtin: Optional[BuiltinTask]) -> str:
@@ -283,8 +285,9 @@ class Scheduler:
                 text = builtin.cron_from()
                 Cron.parse(text)
                 return text
-            except Exception:
-                pass
+            except Exception as exc:  # a feature's bad schedule: the stored cron is used, and the log says why
+                log_event(self.ctx.logger, "built-in cron_from failed", logging.WARNING, event="scheduled_task",
+                          task_id=builtin.id, error_kind=type(exc).__name__)
         return row["cron"]
 
     def cron_for(self, row: sqlite3.Row, builtin: Optional[BuiltinTask]) -> Cron:
@@ -335,6 +338,11 @@ class Scheduler:
         while minute <= now:
             local = minute.astimezone(self.tz)
             key = minute_key(local)
+            if local.fold:
+                # The second pass of a fall-back hour: its wall times already ran in the first pass (D-15). The key
+                # alone did not stop it: last_run_key holds only the latest minute (review of v15-alerts).
+                minute += timedelta(minutes=1)
+                continue
             for row in self.rows():
                 if not row["enabled"] or row["last_run_key"] == key or row["id"] in self.running:
                     continue
@@ -344,7 +352,11 @@ class Scheduler:
                 if self.cron_for(row, builtin).matches(local):
                     self.ctx.storage.execute("UPDATE scheduled_tasks SET last_run_key = ? WHERE id = ?", (key, row["id"]))
                     started.append(row["id"])
-                    await self.run(row["id"], local)
+                    try:
+                        await self.run(row["id"], local)
+                    except Exception as exc:  # run() already isolates its parts; this is the last guard for the minute
+                        log_event(self.ctx.logger, "scheduled task failed", logging.WARNING, event="scheduled_task",
+                                  task_id=row["id"], error_kind=type(exc).__name__)
             minute += timedelta(minutes=1)
         return started
 
@@ -353,15 +365,21 @@ class Scheduler:
         if row is None:
             return "unknown_task", None
         local = local or self.ctx.now().astimezone(self.tz)
+        if task_id in self.running:  # review r2 N11: a manual run while the clock's run is mid-inject sends nothing twice
+            return "already_running", None
         builtin = self.builtins.get(task_id) if row["builtin"] else None
         self.running.add(task_id)
+        delivery = None
         try:
             alert, status = await self._make_alert(row, builtin, local)
-            delivery = None
             if alert is not None:
                 result = await self.hub.deliver(alert)
                 delivery = _result(result)
-                status = "capped" if result.capped else status
+                status = "capped" if result.capped else "held_quiet_hours" if result.held else status
+        except Exception as exc:  # one task's bug must not stop the others or leave its status unwritten
+            status = "failed"
+            log_event(self.ctx.logger, "scheduled task failed", logging.WARNING, event="scheduled_task",
+                      task_id=task_id, error_kind=type(exc).__name__)
         finally:
             self.running.discard(task_id)
         self.ctx.storage.execute("UPDATE scheduled_tasks SET last_run_at = ?, last_status = ? WHERE id = ?",
@@ -385,9 +403,16 @@ class Scheduler:
                 return None, "nothing_to_send"
             made.proactive = made.proactive or proactive
             return made, "sent"
+        if proactive and self.hub.quiet_now():
+            return None, "held_quiet_hours"  # review r2 N3: do not wake her brain at night for an alert that is held
         prompt = builtin.prompt if builtin else row["prompt"]
         title = builtin.title if builtin else "Amika"
-        extra = await builtin.context() if builtin and builtin.context else ""
+        try:
+            extra = await builtin.context() if builtin and builtin.context else ""
+        except Exception as exc:  # a feature's context bug: send without it
+            extra = ""
+            log_event(self.ctx.logger, "built-in context failed", logging.WARNING, event="scheduled_task",
+                      task_id=row["id"], error_kind=type(exc).__name__)
         context = f"[Context: time {local.isoformat(timespec='minutes')}; timezone {self.tz.key}; this is a scheduled note" \
                   f" the user set up, your reply reaches him as a notification]" + (f" {extra}" if extra else "")
         inject = getattr(self.ctx.openamika, "inject", None)
@@ -396,7 +421,7 @@ class Scheduler:
                 raise OpenAmikaDown("no inject")
             text = await asyncio.wait_for(inject(prompt, context), INJECT_TIMEOUT_S)
             status = "sent"
-        except (OpenAmikaDown, asyncio.TimeoutError):
+        except Exception:  # down, slow, or a socket error mid-call: the reminder still goes, marked offline
             text, status, title = prompt, "sent_offline", f"{title} (Amika is offline)"
         if not text.strip():
             return None, "empty_reply"
@@ -428,6 +453,7 @@ class WorkWatcher:
         self.ctx = ctx
         self.hub = hub
         self.approvals: Optional[set[str]] = None
+        self.brain_baseline = False  # the brain's pending ones at startup are known (it answered a poll)
         self.jobs: Optional[dict[str, str]] = None
 
     async def poll(self) -> list[str]:
@@ -442,18 +468,40 @@ class WorkWatcher:
     async def _approvals(self) -> list[str]:
         from .approvals import list_approvals
 
-        listed = (await list_approvals(self.ctx)).approvals
-        now = {a.id: a for a in listed}
-        known, self.approvals = self.approvals, set(now)
-        if known is None:
-            return []
+        response = await list_approvals(self.ctx)
+        down = response.openamika == "down"
+        now = {a.id: a for a in response.approvals}
+        brain_ids = {i for i, a in now.items() if a.source != "bridge"}
+        known = self.approvals
+        if known is None or (not down and not self.brain_baseline):
+            # The first poll only learns what is already pending (it rang before the Bridge started). The brain's
+            # half is learnt at the first poll it answers, so a brain down at startup does not ring its old ones
+            # later (review r2 N1).
+            self.approvals = (known or set()) | (set(now) if known is None else brain_ids)
+            self.brain_baseline = not down
+            if known is None:
+                return []
+            known = self.approvals
+        if down:
+            # The brain's list is missing, not answered: keep its ids, but still ring the Bridge's own (review r2 N1).
+            now = {i: a for i, a in now.items() if a.source == "bridge"}
+            keep = {i for i in known if not i.startswith("br-")}
+        else:
+            keep = set()
+        rung = (known & set(now)) | keep  # answered ones drop out
         made = []
         for approval_id in [i for i in now if i not in known]:
             a = now[approval_id]
-            result = await self.hub.deliver(Alert(kind="call", title=a.title, body=a.detail or "Amika needs your Yes.",
-                                                  deep_link="amika://approvals", category="amika-approval",
-                                                  data={"approval_id": a.id}))
+            try:
+                result = await self.hub.deliver(Alert(kind="call", title=a.title, body=a.detail or "Amika needs your Yes.",
+                                                      deep_link="amika://approvals", category="amika-approval",
+                                                      data={"approval_id": a.id}))
+            except Exception as exc:  # not remembered, so the next poll tries again
+                log_event(self.ctx.logger, "approval alert failed", logging.WARNING, event="alert", error_kind=type(exc).__name__)
+                continue
+            rung.add(approval_id)
             made += [result.alert_id] if result.alert_id else []
+        self.approvals = rung
         return made
 
     async def _jobs(self) -> list[str]:
@@ -467,12 +515,14 @@ class WorkWatcher:
         jobs = [to_job(j, self.ctx.now().tzinfo) for j in raw]
         now = {f"{j.server}/{j.id}": j for j in jobs}
         known = self.jobs
-        self.jobs = {k: j.state + ("+you" if j.needs_you else "") for k, j in now.items()}
+        states = {k: j.state + ("+you" if j.needs_you else "") for k, j in now.items()}
         if known is None:
+            self.jobs = states
             return []
+        self.jobs = {k: v for k, v in known.items() if k in states}  # each new state is remembered once it rang
         made = []
         for key, job in now.items():
-            state = self.jobs[key]
+            state = states[key]
             if known.get(key) == state:
                 continue
             if job.state == "done":
@@ -482,9 +532,15 @@ class WorkWatcher:
             elif job.needs_you and job.question:  # an approval of a job rings through _approvals instead
                 title, body = f"{job.server} has a question", job.question
             else:
+                self.jobs[key] = state
                 continue
-            result = await self.hub.deliver(Alert(kind="call", title=title, body=body, deep_link="amika://sparks",
-                                                  category="amika-job", data={"server": job.server, "job": job.id}))
+            try:
+                result = await self.hub.deliver(Alert(kind="call", title=title, body=body, deep_link="amika://sparks",
+                                                      category="amika-job", data={"server": job.server, "job": job.id}))
+            except Exception as exc:  # not remembered, so the next poll tries again
+                log_event(self.ctx.logger, "job alert failed", logging.WARNING, event="alert", error_kind=type(exc).__name__)
+                continue
+            self.jobs[key] = state
             made += [result.alert_id] if result.alert_id else []
         return made
 
@@ -587,6 +643,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         if builtin and builtin.runs_on == "devices":
             return _error(409, "owned_by_devices")
         status, delivery = await scheduler.run(task_id)
+        if status == "already_running":
+            return _error(409, "already_running")
         return RunResponse(ok=delivery is not None and delivery.delivered, status=status, delivery=delivery)
 
     @asynccontextmanager

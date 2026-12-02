@@ -12,14 +12,16 @@ private let pink = Color(uiColor: UIColor { traits in
 
 struct PhoneRootView: View {
     @Bindable var model: PhoneModel
+    /// v1.5 alerts: `amika://` links (Bark's url, a notification's Open) select a tab (AmikaCore DeepLink).
+    @Bindable private var navigator = AppNavigator.shared
 
     var body: some View {
-        TabView {
-            Tab("Amika", systemImage: "sparkles") { HomeView(model: model) }
-            Tab("Chat", systemImage: "bubble.left.and.bubble.right") { ChatView(model: model) }
-            Tab("Digest", systemImage: "envelope.fill") { PhoneDigestView(model: model) }
-            Tab("Camera", systemImage: "eye.fill") { CameraView(model: model) }
-            Tab("Settings", systemImage: "gearshape.fill") { PhoneSettingsView(model: model) }
+        TabView(selection: $navigator.tab) {
+            Tab("Amika", systemImage: "sparkles", value: PhoneTab.amika) { HomeView(model: model) }
+            Tab("Chat", systemImage: "bubble.left.and.bubble.right", value: PhoneTab.chat) { ChatView(model: model) }
+            Tab("Digest", systemImage: "envelope.fill", value: PhoneTab.digest) { PhoneDigestView(model: model) }
+            Tab("Camera", systemImage: "eye.fill", value: PhoneTab.camera) { CameraView(model: model) }
+            Tab("Settings", systemImage: "gearshape.fill", value: PhoneTab.settings) { PhoneSettingsView(model: model) }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .amikaTheme()  // palette, tint and the user's theme (Shared/AmikaDesign.swift, steal list #38)

@@ -204,17 +204,47 @@ struct AlertPostingPolicyTests {
         #expect(AlertPostingPolicy.kind(for: bedtime, now: at0140, quietHours: false) == .notify)  // late, but not quiet
     }
 
-    @Test func expiredAlertsAreDroppedUsingTheBridgesExpiryOrTheDefaultWindow() {
+    @Test func expiredAlertsArePostedPassiveUsingTheBridgesExpiryOrTheDefaultWindow() {
         var call = BridgeAlert(id: "al-c", kind: .call, title: "Approval", body: "x", createdAt: "2026-12-02T04:00:00.000001+00:00")
         #expect(AlertPostingPolicy.kind(for: call, now: at2300.addingTimeInterval(29 * 60), quietHours: false) == .call)
-        #expect(AlertPostingPolicy.kind(for: call, now: at2300.addingTimeInterval(31 * 60), quietHours: false) == nil)
+        // Lead decision: late is passive, never dropped.
+        #expect(AlertPostingPolicy.kind(for: call, now: at2300.addingTimeInterval(31 * 60), quietHours: false) == .passive)
         call.expiresAt = "2026-12-02T04:05:00.000000+00:00"
-        #expect(AlertPostingPolicy.kind(for: call, now: at2300.addingTimeInterval(6 * 60), quietHours: false) == nil)
-        #expect(AlertPostingPolicy.kind(for: bedtime, now: at2300.addingTimeInterval(7 * 3600), quietHours: false) == nil)
+        #expect(AlertPostingPolicy.kind(for: call, now: at2300.addingTimeInterval(6 * 60), quietHours: false) == .passive)
+        #expect(AlertPostingPolicy.kind(for: bedtime, now: at2300.addingTimeInterval(7 * 3600), quietHours: false) == .passive)
+        // The window comes from the requested kind: a call lowered to notify at night still expires after 30 min.
+        let lowered = BridgeAlert(id: "al-l", kind: .notify, requestedKind: .call, title: "t", body: "b",
+                                  createdAt: "2026-12-02T04:00:00.000001+00:00")
+        #expect(AlertPostingPolicy.kind(for: lowered, now: at2300.addingTimeInterval(31 * 60), quietHours: false) == .passive)
     }
 
     @Test func theFixtureCarriesExpiresAt() throws {
         let response = try JSONDecoder().decode(AlertsResponse.self, from: try fixture("alerts_response.json"))
         #expect(response.alerts.allSatisfy { $0.expiresAt != nil })
+    }
+}
+
+@Suite("Deep links and the review's notification rules")
+struct DeepLinkTests {
+    @Test func linksSelectTheirTab() {
+        #expect(DeepLink.tab(for: "amika://chat") == .chat)
+        #expect(DeepLink.tab(for: "amika://digest/mock-g-1") == .digest)
+        #expect(DeepLink.tab(for: "amika://look") == .camera)
+        #expect(DeepLink.tab(for: "amika://pair?v=1&t=x") == .settings)
+        for link in ["amika://home", "amika://sparks", "amika://approvals", "amika://ideas", "amika://moment/bedtime",
+                     "amika://journal", "amika://nowhere"] {
+            #expect(DeepLink.tab(for: link) == .amika)
+        }
+        #expect(DeepLink.tab(for: "https://example.com/chat") == nil)
+        #expect(PhoneTab.allCases.map(\.rawValue) == ["amika", "chat", "digest", "camera", "settings"])
+    }
+
+    @Test func replyAndApproveNeedAuthenticationButDenyDoesNot() throws {
+        let digest = try #require(NotificationCatalog.all.first { $0.identifier == NotificationCatalog.digestItem })
+        #expect(digest.actions.first { $0.identifier == NotificationCatalog.reply }?.authenticationRequired == true)
+        #expect(digest.actions.first { $0.identifier == NotificationCatalog.markDone }?.authenticationRequired == false)
+        let approval = try #require(NotificationCatalog.all.first { $0.identifier == ApprovalNotification.category })
+        #expect(approval.actions.first { $0.identifier == ApprovalNotification.approveAction }?.authenticationRequired == true)
+        #expect(approval.actions.first { $0.identifier == ApprovalNotification.denyAction }?.authenticationRequired == false)
     }
 }

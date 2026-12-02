@@ -15,7 +15,7 @@ SECRET = Alert(kind="notify", title="Sarah needs you", body="Dinner at 7? QQBARK
 
 PUBLIC_SPELLINGS = ["https://api.day.app", "https://API.DAY.APP", "https://api.day.app.", "https://api.day.app./",
                     "https://API.Day.App.:443", "http://api.day.app", "https://u:p@api.day.app", "https://api。day。app",
-                    "https://api｡day｡app", "https://api.day.app#x"]
+                    "https://api｡day｡app", "https://api.day.app#x", "https://day.app", "https://eu.day.app."]
 
 
 @pytest.mark.parametrize("server", PUBLIC_SPELLINGS)
@@ -31,7 +31,7 @@ def test_a_server_the_bridge_cannot_read_is_treated_as_public(server):
 
 
 @pytest.mark.parametrize("server", ["http://127.0.0.1:8080", "http://192.168.1.10:8080", "https://bark.example.net",
-                                    "https://api.day.app.example.net", "https://day.app"])
+                                    "https://api.day.app.example.net"])
 def test_a_self_hosted_server_is_not_public(server):
     assert not is_public_bark(server)
 

@@ -23,6 +23,7 @@ struct AmikaPhoneApp: App {
                 DesignShowcase().amikaTheme()
             } else {
                 PhoneRootView(model: model)
+                    .onOpenURL { AppNavigator.shared.open($0) }  // the amika:// scheme (Info.plist CFBundleURLTypes)
                     // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
                     .onChange(of: scenePhase) { _, phase in if phase == .active { model.publishPet() } }
             }
@@ -34,7 +35,8 @@ struct AmikaPhoneApp: App {
                 Task { await HourlyClipRenderer.shared.prepareNextHour() }
                 // v1.5 alerts: the Watch's pending Look (after its notification was tapped) and the queued alerts.
                 Task {
-                    await AmikaNotifications.shared.answerPendingLook()
+                    // Only a tap on "Amika wants to look" takes the photo, never opening the app by hand (review).
+                    await AmikaNotifications.shared.answerTappedLook()
                     await AlertsFetcher.shared.fetch()
                 }
             }

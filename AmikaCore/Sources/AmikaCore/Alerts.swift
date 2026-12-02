@@ -260,7 +260,9 @@ public enum NotificationCatalog {
             NotificationActionSpec($0.rawValue, $0.title, opensApp: $0.opensApp, destructive: $0 == .muteToday)
         }),
         NotificationCategorySpec(identifier: digestItem, actions: [
-            NotificationActionSpec(reply, "Reply", textInputButton: "Send", textInputPlaceholder: "Your reply"),
+            // Lead decision (review of v15-alerts): it sends an email, so a locked phone asks for Face ID first.
+            NotificationActionSpec(reply, "Reply", authenticationRequired: true, textInputButton: "Send",
+                                   textInputPlaceholder: "Your reply"),
             NotificationActionSpec(markDone, "Mark Done"),
         ]),
         NotificationCategorySpec(identifier: ApprovalNotification.category, actions: [
@@ -434,19 +436,22 @@ public struct PendingLook: Codable, Sendable, Equatable {
 // MARK: - Posting a fetched alert late (lead review of heart, 2026-12-02)
 
 /// The iPhone may fetch an alert long after the Bridge made it (the app was closed, the hourly wake was skipped). An
-/// expired one is not posted; one later than `lateAfter` while the Bridge says quiet hours are on is posted passive
-/// (no sound, no banner): heart's 23:00 "quiet hours are starting" fetched at 01:40 must not sound. Bark already
+/// expired one, or one later than `lateAfter` while the Bridge says quiet hours are on, is posted passive
+/// (no sound, no banner), never dropped: heart's 23:00 "quiet hours are starting" fetched at 01:40 must not sound. Bark already
 /// delivered it on time where it is set up.
 public enum AlertPostingPolicy {
     /// The Bridge's windows (bridge/alerts.py EXPIRES_AFTER), used when `expires_at` is missing.
     public static let expiresAfter: [AlertKind: TimeInterval] = [.call: 30 * 60, .notify: 6 * 3600, .passive: 24 * 3600]
     public static let lateAfter: TimeInterval = 10 * 60
 
-    /// The kind to post with, or nil to drop it. `quietHours` is the Bridge's answer in the same fetch.
+    /// The kind to post with. Lead decision (review of v15-alerts): never dropped; past its expiry, or late inside
+    /// quiet hours, it is posted `.passive` (in Notification Center, no sound, no banner). Optional for the callers
+    /// written when an expired alert was dropped; it is never nil now.
     public static func kind(for alert: BridgeAlert, now: Date, quietHours: Bool) -> AlertKind? {
         guard let created = parse(alert.createdAt) else { return alert.kind }  // unreadable time: post as it came
-        let expires = alert.expiresAt.flatMap(parse) ?? created.addingTimeInterval(expiresAfter[alert.kind] ?? 6 * 3600)
-        if now >= expires { return nil }
+        let window = expiresAfter[alert.requestedKind] ?? 6 * 3600  // from the kind before any downgrade
+        let expires = alert.expiresAt.flatMap(parse) ?? created.addingTimeInterval(window)
+        if now >= expires { return .passive }
         if quietHours, now.timeIntervalSince(created) > lateAfter { return .passive }
         return alert.kind
     }
@@ -464,5 +469,34 @@ public enum AlertPostingPolicy {
         guard let whole = formatter.date(from: String(parts[0]) + zone) else { return nil }
         let fraction = Double("0." + fractionDigits) ?? 0
         return whole.addingTimeInterval(fraction)
+    }
+}
+
+// MARK: - Deep links (lead decision, review of v15-alerts)
+
+/// The iPhone's tabs, in PhoneRootView's order.
+public enum PhoneTab: String, CaseIterable, Sendable, Hashable {
+    case amika, chat, digest, camera, settings
+}
+
+/// `amika://<host>/...` from an alert, Bark's `url` or a notification's Open, as the tab to select. Approvals, jobs,
+/// ideas, moments and the journal live on the Amika tab (Sparks opens from its helpers row). `amika://pair` only
+/// selects Settings: a link never pairs by itself (pairing stays the scanner's, with its own checks).
+public enum DeepLink {
+    public static let scheme = "amika"
+
+    public static func tab(for url: URL) -> PhoneTab? {
+        guard url.scheme?.lowercased() == scheme else { return nil }
+        switch (url.host ?? "").lowercased() {
+        case "chat": return .chat
+        case "digest": return .digest
+        case "camera", "look": return .camera
+        case "settings", "pair": return .settings
+        default: return .amika  // home, sparks, approvals, ideas, moment, journal, unknown
+        }
+    }
+
+    public static func tab(for link: String) -> PhoneTab? {
+        URL(string: link).flatMap(tab(for:))
     }
 }

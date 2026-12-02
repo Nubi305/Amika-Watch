@@ -40,7 +40,7 @@ final class AlertsFetcher {
                 save()
                 if !firstRun {
                     for var alert in fresh {
-                        // Expired: dropped. Late inside quiet hours: passive (AlertPostingPolicy, lead review of heart).
+                        // Expired, or late inside quiet hours: posted passive, never dropped (AlertPostingPolicy, lead review of heart).
                         guard let kind = AlertPostingPolicy.kind(for: alert, now: Date(), quietHours: batch.quietHours) else { continue }
                         alert.kind = kind
                         await AmikaNotifications.shared.post(alert)
