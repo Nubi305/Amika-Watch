@@ -69,12 +69,14 @@ final class WatchViewModel {
         connectivity.onReachability = { [weak self] reachable in
             self?.iPhoneReachable = reachable
             self?.banner = reachable ? nil : "iPhone not connected"
+            if reachable { IdeaStore.shared.resendWaiting() }  // Quick Ideas dictated while the iPhone was away
         }
         connectivity.onActivationFailed = { [weak self] _ in self?.banner = "Watch not paired - Check iPhone" }
         player.onFinished = { [weak self] in self?.event(.audioFinished) }
         player.onFailed = { [weak self] in self?.event(.audioFailed) }
         recorder.onChunk = { [weak self] chunk in Task { @MainActor in self?.sendChunk(chunk, isFinal: false) } }
-        recorder.onSilence = { [weak self] in Task { @MainActor in self?.stopListening() } }
+        // Silence ends the turn in Tap-to-Talk and Voice Chat; in Hold-to-Talk the finger decides (TalkModes.swift).
+        recorder.onSilence = { [weak self] in Task { @MainActor in self?.talkInput(.silenceDetected) } }
         if uiTestMode { iPhoneReachable = true }
         if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") {
             lastAmikaText = "I'm here, the short version of me. Your PC is asleep."
@@ -93,8 +95,12 @@ final class WatchViewModel {
     // MARK: - Talk (spec 4.6)
 
     func tapTalk() {
-        if case .listening = talk.state { stopListening(); return }
-        Haptics.play(.click, enabled: settings.haptics)
+        talkInput(.tap)  // v1.5: one entry for taps, holds and Voice Chat (TalkModes.swift)
+    }
+
+    /// The v1 tap logic, now the `startListening` action of every talk mode (haptic played by the caller).
+    private func beginListening(fromPress: Bool) {
+        streaming.reset()
         if uiTestMode {
             event(.tapTalk(reachable: true, micAllowed: true))
             return
@@ -107,6 +113,8 @@ final class WatchViewModel {
                 return
             }
             startListening()
+            // The finger came up while the mic permission was being checked: that was a tap-length touch.
+            if fromPress && !talkModes.isPressed { stop() }
         }
     }
 
@@ -164,6 +172,8 @@ final class WatchViewModel {
     }
 
     private func event(_ e: TalkEvent) {
+        let before = talk.state
+        defer { afterTalkEvent(e, before: before) }
         let mustStopRecorder = talk.handle(e, now: Date().timeIntervalSince1970)
         if mustStopRecorder, case .thinking = talk.state { stopRecorderAfterCap() }
         if case .failed = talk.state { finishTalk() }
@@ -190,6 +200,7 @@ final class WatchViewModel {
     private var lookStartedAt: TimeInterval = 0
 
     func lookNow(camera: CameraSide = .back) {
+        if queueLookIfTalking(camera) { return }  // v1.5, spec 23.5: a Look waits for the Talk turn
         guard settings.manualLook else { look = .failed("Look is off in Settings"); return }
         guard connectivity.isReachable || uiTestMode else { look = .failed("Need your phone nearby for Amika to see."); return }
         lookId = UUID().uuidString
@@ -222,6 +233,8 @@ final class WatchViewModel {
         switch message {
         case .talkReply(let r) where r.id == talkId:
             if !r.textChunk.isEmpty { replyText += r.textChunk }
+            if !r.textChunk.isEmpty { streaming.append(r.textChunk) }  // #4: shown as it arrives
+            if r.textIsFinal { streaming.finish(fullText: replyText) }
             if r.textIsFinal { petReplyAvatar = AvatarState(bridge: r.avatarState) }
             replyFallback = replyFallback || r.fallback
             lab.talkAudioArrived(talkId)
@@ -274,6 +287,7 @@ final class WatchViewModel {
             saveCache()
             if push.needsReplyCount > hadNeeds { Haptics.play(.alert, enabled: settings.haptics) }
             publishPet()
+            Task { await HourlyScheduler.shared.replan() }  // hourly: the next lines say the new digest
         case .bridgeStatus(let status):
             bridgeConnected = status.bridgeConnected
             openAmikaConnected = status.openAmikaConnected
@@ -287,9 +301,12 @@ final class WatchViewModel {
         case .settings(let sync):
             settings = sync.settings
             UserDefaults.standard.set(message.dictionary(), forKey: Keys.settings)
+            Task { await HourlyScheduler.shared.replan() }  // hourly: quiet hours and toggles may have changed
         case .replyResult(let r):
             Haptics.play(r.success ? .success : .failure, enabled: settings.haptics)
             banner = r.success ? "Sent" : "Not sent - \(r.error)"
+        case .quickIdeaAck(let id, _):
+            IdeaStore.shared.acknowledge(id)
         default:
             ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
         }
@@ -323,6 +340,15 @@ final class WatchViewModel {
 
     private var now: TimeInterval { Date().timeIntervalSince1970 }
 
+    // MARK: - v1.5 interaction state (TalkModes.swift, Interaction/)
+
+    private(set) var talkModes = TalkModeController()
+    /// Her current reply as it streams (#4).
+    private(set) var streaming = StreamingText()
+    /// UI tests only: what the hold area showed while the finger was down (HoldTraceView).
+    private(set) var uiTestHoldTrace = ""
+    /// A Look asked for during a Talk turn (spec 23.5); started when the turn ends.
+    private(set) var pendingLook: CameraSide?
     // MARK: - Amika Lab (docs/LAB.md): wires the Lab to the real audio, haptics, link and battery
 
     private func configureLab() {
@@ -394,4 +420,116 @@ private final class LabAudioBox: @unchecked Sendable {
     func append(_ chunk: Data) { lock.withLock { collected.append(chunk) } }
 
     var data: Data { lock.withLock { collected } }
+}
+
+// MARK: - v1.5 talk modes, barge-in, Send to Phone (docs/V15_DESIGN.md section 7)
+
+extension WatchViewModel {
+    var isHolding: Bool { talkModes.isPressed }
+
+    /// Every way of talking goes through here: hold area, Talk button (tap, Double Tap, VoiceOver), App Intent, mic events.
+    func talkInput(_ input: TalkInput) {
+        talkModes.mode = settings.talkMode
+        // UI tests: what the hold area showed just before the finger came up (press(forDuration:) blocks until then).
+        if uiTestMode && input == .release { uiTestHoldTrace = "held: \(talk.state.label)" }
+        var step = talkModes.handle(input, talk: talk.state, now: Date().timeIntervalSince1970)
+        if step.action == .startListening || step.action == .interruptAndListen,
+           let block = TalkGate.block(conditions: DeviceState.conditions(), batteryLevel: DeviceState.batteryLevel) {
+            // Spec 23.5: Water Lock or 5% battery - no mic. Ends Voice Chat; her voice (if any) still stops on a barge-in.
+            _ = talkModes.handle(.turnFailed, talk: talk.state, now: Date().timeIntervalSince1970)
+            if step.action == .interruptAndListen { stop() }
+            banner = block.message
+            step = TalkStep(.none, haptic: .failure)
+        }
+        if let haptic = step.haptic { Haptics.play(haptic, enabled: settings.haptics) }
+        switch step.action {
+        case .none:
+            break
+        case .startListening:
+            beginListening(fromPress: input == .pressDown)
+        case .sendTurn:
+            stopListening()
+        case .discardTurn:
+            stop()
+        case .interruptAndListen:
+            stop()  // stops her voice and tells the iPhone (talk_interrupted), which drops the old turn
+            beginListening(fromPress: input == .pressDown)
+        case .stopAll:
+            stop()
+        }
+    }
+
+    /// The hook for the opt-in Always Listening engine (D-007): it heard the wake phrase, so start a turn.
+    func startTurnFromWake() {
+        talkInput(.wake)
+    }
+
+    /// The Stop button: ends the turn and Voice Chat.
+    func stopTalking() {
+        talkInput(.stop)
+    }
+
+    /// #35: the answer goes to the iPhone's Chat, clipboard and a notification. Queued if the iPhone is away.
+    func sendToPhone(_ text: String) {
+        guard !text.isEmpty else { return }
+        let sent = connectivity.sendOrQueue(.sendToPhone(PhoneHandoff(text: text, timestamp: now)))
+        Haptics.play(.success, enabled: settings.haptics)
+        banner = sent ? "Sent to iPhone" : "Queued - will send when iPhone connects"
+    }
+
+    /// Spec 23.5: "Must queue Look after Talk, not interrupt Talk." Returns true when the Look was queued.
+    private func queueLookIfTalking(_ camera: CameraSide) -> Bool {
+        guard LookScheduling.mustWait(for: talk.state) else { return false }
+        pendingLook = camera
+        banner = "Look queued - after Amika answers"
+        return true
+    }
+
+    /// Voice Chat restarts after her reply; a failed turn ends it (no mic loop when the iPhone is away).
+    private func afterTalkEvent(_ e: TalkEvent, before: TalkState) {
+        if let camera = pendingLook, !LookScheduling.mustWait(for: talk.state) {
+            pendingLook = nil
+            talkInput(.lookStarted)  // ends Voice Chat: the mic must not reopen over her spoken Look answer
+            lookNow(camera: camera)
+            return
+        }
+        switch talk.state {
+        case .failed where !Self.isFailed(before):
+            talkInput(.turnFailed)
+        case .idle where e == .audioFinished:
+            talkInput(.replyFinished)
+        default:
+            break
+        }
+    }
+
+    private static func isFailed(_ state: TalkState) -> Bool {
+        if case .failed = state { return true }
+        return false
+    }
+}
+
+// MARK: - hourly (docs/HOURLY.md), appended by the hourly piece
+
+extension WatchViewModel {
+    /// Hands the hourly scheduler what it plans from and books the first background refresh.
+    func startHourly() {
+        let scheduler = HourlyScheduler.shared
+        scheduler.inputs = { [weak self] in
+            guard let self else { return (AmikaSettings(), nil) }
+            let snapshot = self.digest.map {
+                HourlyDigestInfo(summary: $0.summary, needsReplyCount: $0.needsReplyCount,
+                                 receivedAt: self.digestUpdatedAt ?? .distantPast)
+            }
+            return (self.settings, snapshot)
+        }
+        scheduler.onOpenDigest = { [weak self] in self?.refreshDigest() }
+        scheduler.isTalking = { [weak self] in self.map { $0.talk.state != .idle } ?? false }
+        guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
+        scheduler.scheduleNextRefresh()
+        Task {
+            await scheduler.requestPermission()
+            await scheduler.replan()
+        }
+    }
 }
