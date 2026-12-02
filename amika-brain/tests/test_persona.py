@@ -74,7 +74,7 @@ def test_a_name_cannot_carry_instructions_into_her_prompt():
 
 def test_she_does_not_claim_to_be_human_and_is_not_an_assistant():
     character = Persona().character
-    assert "don't lie to him: you are his AI companion" in character
+    assert 'the true answer is yes' in character and 'Never answer "no"' in character and "AI companion" in character
     assert "You are not an assistant" in character and "never ask him to need only you" in character
     assert "NOT an AI" not in character and "real person" not in character
 
@@ -168,3 +168,12 @@ def test_the_stream_with_one_untagged_reply_gives_it_at_the_end():
     stream = SegmentStream()
     assert stream.feed("Sure, I can ") == [] and stream.feed("hear you.") == []
     assert stream.finish() == [seg("Sure, I can hear you.", "casual_neutral")]
+
+
+def test_what_never_changes_is_read_once_and_the_moment_block_carries_only_what_changes():
+    persona = Persona(user_name="Sam", city="Larkhaven")
+    stable, block = persona.stable_prompt(), persona.now_block(MONDAY_3PM, "[Context: Time 3pm]")
+    assert "[THESE MONTHS]" in stable and "Lately you are steadier" in stable and "Larkhaven" in stable
+    assert "Lately you are steadier" not in block and "It is Monday, 15:00." in block and "[Context: Time 3pm]" in block
+    assert stable == persona.stable_prompt()  # no clock in it
+    assert "Lately you are steadier" in persona.moment(MONDAY_3PM)  # the one-message prompt still has it

@@ -25,7 +25,7 @@ jobs:
     env:
       MODELS: ${{ inputs.models || 'gemma3:4b,qwen3:4b,llama3.2:3b,gemma3:1b,qwen3:8b' }}
       HF_HOME: ${{ github.workspace }}/.cache/hf
-      AMIKA_BRAIN_HOME: ${{ github.workspace }}/.cache/amika-brain-home
+      AMIKA_BRAIN_HOME: /Users/runner/amika-brain-home   # outside the checkout: she refuses to keep her memory in a repository
     steps:
       - uses: actions/checkout@v4
       - name: This machine
@@ -93,6 +93,9 @@ jobs:
           curl -fs "http://127.0.0.1:5202/socket.io/?EIO=4&transport=polling" > /dev/null && echo "brain answers"
           curl -fs http://127.0.0.1:8002/ping && echo " voice answers"
           curl -fs http://127.0.0.1:53000/health; echo
+          # she reads her persona in the background after READY: how long that takes here
+          for _ in $(seq 300); do grep -q "persona read\|model not loaded" "$RUNNER_TEMP/brain.log" && break; sleep 1; done
+          grep "persona read\|model not loaded" "$RUNNER_TEMP/brain.log" || echo "persona read: not finished in 300 s"
           ps -axo rss,command | grep "[a]mika_brain" | awk '{printf "amika-brain resident memory: %.0f MB\n", $1/1024}'
       - name: amika-brain's tests on macOS x86_64, with her ONNX voice heard back by her ears
         if: always()

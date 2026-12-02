@@ -76,6 +76,7 @@ class FakeOllama:
         self.thinking: set[str] = set()
         self.chats: list[dict] = []
         self.loads: list[dict] = []
+        self.warms: list[dict] = []  # the read of her persona at start: a chat that may write one token
         self.script: Callable[[dict], str] = lambda body: '[casual_happy]"Hi there."'
         self.facts: Callable[[dict], list] = lambda body: []
         self.delay_s = 0.0
@@ -108,6 +109,11 @@ class FakeOllama:
         if not body.get("messages"):
             self.loads.append(body)
             return web.json_response({"model": body.get("model"), "done": True, "done_reason": "load"})
+        if (body.get("options") or {}).get("num_predict") == 1 and self.status == 200 and body.get("model") in self.models:
+            self.warms.append(body)
+            return web.Response(body=json.dumps({"model": body["model"], "message": {"role": "assistant", "content": ""},
+                                                 "done": True, "prompt_eval_count": 880}).encode() + b"\n",
+                                content_type="application/x-ndjson")
         self.chats.append(body)
         if self.status != 200:
             return web.json_response({"error": self.error or "boom"}, status=self.status)

@@ -11,7 +11,7 @@ command line. The mac-setup installer writes config.json (or the launchd plist's
 | voice_url          | AMIKA_BRAIN_VOICE_URL     | http://127.0.0.1:8002      |
 | voice_character    | AMIKA_BRAIN_VOICE_CHARACTER | MekaHime_Amika (openamika) |
 | openamika_dir      | AMIKA_BRAIN_OPENAMIKA_DIR | (none) the user's OpenAmika clone: its config/voice_map.json is used |
-| ear                | AMIKA_BRAIN_EAR           | small.en (or base.en, none) |
+| ear                | AMIKA_BRAIN_EAR           | small.en; base.en on an Intel Mac (or none) |
 | user_name          | AMIKA_BRAIN_USER_NAME     | (none: "him")              |
 | city               | AMIKA_BRAIN_CITY          | (none: "his city")         |
 | learn              | AMIKA_BRAIN_LEARN         | true on Apple Silicon: the mind adds facts in idle moments; false on an Intel Mac (rules only) |
@@ -121,7 +121,7 @@ def load(env: Mapping[str, str] = os.environ, overrides: Optional[Mapping[str, A
                         keep_alive=str(pick("keep_alive", "30m")), ollama_url=str(pick("ollama_url", "http://127.0.0.1:11434")),
                         voice=str(pick("voice", "auto")).lower(), voice_url=str(pick("voice_url", "http://127.0.0.1:8002")),
                         voice_character=str(pick("voice_character", "MekaHime_Amika")),
-                        openamika_dir=str(pick("openamika_dir", "")), ear=str(pick("ear", "small.en")).lower(),
+                        openamika_dir=str(pick("openamika_dir", "")), ear=str(pick("ear", tier.ear)).lower(),
                         user_name=str(pick("user_name", "")), city=str(pick("city", "")), learn=_truthy(pick("learn", tier.learn)),
                         problems=problems)
     try:
@@ -133,6 +133,6 @@ def load(env: Mapping[str, str] = os.environ, overrides: Optional[Mapping[str, A
         problems.append(f"voice {settings.voice!r} is not auto, openamika, genie, kokoro or none; using auto")
         settings.voice = "auto"
     if settings.ear not in ("small.en", "base.en", "none"):
-        problems.append(f"ear {settings.ear!r} is not small.en, base.en or none; using small.en")
-        settings.ear = "small.en"
+        problems.append(f"ear {settings.ear!r} is not small.en, base.en or none; using {tier.ear}")
+        settings.ear = tier.ear
     return settings

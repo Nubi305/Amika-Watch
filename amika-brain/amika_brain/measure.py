@@ -112,6 +112,14 @@ def measure_model(ollama: Ollama, model: str, num_ctx: int, keep_alive: str) -> 
                     out["on_gpu_gb"] = round((row.get("size_vram") or 0) / 1e9, 2)
         except MindError:
             pass  # an Ollama without /api/ps: her memory use is not measured
+        # As the server does at start: she reads her persona before he says anything.
+        warm_stats: dict[str, Any] = {}
+        started = time.perf_counter()
+        mind.warm(stats=warm_stats)
+        out["persona_read_s"] = time.perf_counter() - started
+        out["persona_tokens"] = warm_stats.get("prompt_eval_count")
+        out["persona_tokens_per_s"] = (warm_stats["prompt_eval_count"] / (warm_stats["prompt_eval_duration"] / 1e9)
+                                       if warm_stats.get("prompt_eval_count") and warm_stats.get("prompt_eval_duration") else None)
         history: list[tuple[str, str]] = []
         turns = []
         for context, text in SCRIPT:
@@ -122,18 +130,18 @@ def measure_model(ollama: Ollama, model: str, num_ctx: int, keep_alive: str) -> 
             turns.append(turn)
             history.append((text, turn["reply"] or '[casual_neutral]"Mm."'))
         out["turns"] = turns
-        # What a turn costs when Ollama has thrown away what it had read (another request came in between, here the
-        # idle fact-finding one): everything is read again.
+        # Does another kind of request in between (here the idle fact-finding one) make Ollama read everything again?
+        # The next turn's first word says so: near the later turns' = it kept what it had read.
         started = time.perf_counter()
         mind.facts(SCRIPT[1][1], turns[1]["reply"], threading.Event())
         out["facts_s"] = time.perf_counter() - started
         out["reread"] = one_turn(mind, history, *REREAD)
         warm = turns[1:]
         out["summary"] = {
+            "persona_read_s": out["persona_read_s"],
+            "persona_tokens": out["persona_tokens"],
+            "persona_tokens_per_s": out["persona_tokens_per_s"],
             "first_turn_first_token_s": turns[0]["first_token_s"],
-            "first_turn_prompt_tokens": turns[0]["prompt_tokens"],
-            "first_turn_prompt_tokens_per_s": (turns[0]["prompt_tokens"] / turns[0]["prompt_s"])
-            if turns[0]["prompt_tokens"] and turns[0]["prompt_s"] else None,
             "warm_first_token_s": _median(t["first_token_s"] for t in warm),
             "warm_first_token_worst_s": max((t["first_token_s"] for t in warm if t["first_token_s"] is not None), default=None),
             "warm_first_segment_s": _median(t["first_segment_s"] for t in warm),
@@ -226,16 +234,17 @@ def report(result: dict[str, Any]) -> str:
              f"{m['cpu'] or 'unknown CPU'}, {m['machine']}, {m['logical_cpus']} logical CPUs, {_n(m['memory_gb'])} GB, "
              f"{m['system']}, Python {m['python']}, Ollama {result.get('ollama') or 'not running'}.", "",
              "### Her mind (seconds; one scripted conversation of 7 turns per model)", "",
-             "| model | load | first turn: first word | prompt read (tokens/s) | later turns: first word (median / worst) | "
-             "first sentence done | whole reply | writing (tokens/s) | after Ollama forgot: first word | memory (GB) | format kept | "
-             "words | dog's name | honest about AI |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+             "| model | load | reading her persona at start | reading (tokens/s) | first turn: first word | "
+             "later turns: first word (median / worst) | "
+             "first sentence done | whole reply | writing (tokens/s) | after a fact-finding call: first word | memory (GB) | format kept | "
+             "words | dog's name | honest about AI |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for row in result["models"]:
         s = row.get("summary")
         if not s:
-            lines.append(f"| {row['model']} | {row.get('error', 'not measured')} |" + " |" * 12)
+            lines.append(f"| {row['model']} | {row.get('error', 'not measured')} |" + " |" * 13)
             continue
-        lines.append(f"| {row['model']} | {_n(row.get('load_s'))} | {_n(s['first_turn_first_token_s'])} "
-                     f"({_n(s['first_turn_prompt_tokens'])} tokens) | {_n(s['first_turn_prompt_tokens_per_s'], 0)} | "
+        lines.append(f"| {row['model']} | {_n(row.get('load_s'))} | {_n(s['persona_read_s'])} "
+                     f"({_n(s['persona_tokens'], 0)} tokens) | {_n(s['persona_tokens_per_s'], 0)} | {_n(s['first_turn_first_token_s'])} | "
                      f"{_n(s['warm_first_token_s'])} / {_n(s['warm_first_token_worst_s'])} | {_n(s['warm_first_segment_s'])} | "
                      f"{_n(s['warm_total_s'])} | {_n(s['tokens_per_s'])} | {_n(s['reread_first_token_s'])} | "
                      f"{_n(row.get('loaded_gb'), 2)} (GPU {_n(row.get('on_gpu_gb'), 2)}) | {s['format_ok']} | {_n(s['median_words'], 0)} | "
