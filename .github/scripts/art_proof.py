@@ -122,6 +122,9 @@ def main(argv: list[str]) -> int:
             print(f"ART-PROOF no-pack phase: {argv[2]} passed and {argv[3]} failed with {argv[4]!r}: the check can fail")
         return 1 if problems else 0
     if len(argv) == 2 and argv[0] == "served":
+        if not Path(argv[1]).is_file():
+            print(f"ART-PROOF no Bridge log at {argv[1]}: that phase did not run")
+            return 0
         counts = served(Path(argv[1]).read_text(errors="replace"))
         print("ART-PROOF the Bridge's own log, /art requests by status: "
               + (", ".join(f"{k}: {v}" for k, v in sorted(counts.items())) or "none"))

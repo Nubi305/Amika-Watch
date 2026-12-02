@@ -1,6 +1,7 @@
 ---
 title: State
 type: state
+through: "2026-12-02T23:11:47.498Z"
 newest: 2026-12-02
 ---
 # State
@@ -10,7 +11,8 @@ newest: 2026-12-02
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Lead at 34b5b005: mouth compile fix, crisis-b, mac-setup art pack and voice check, approval card, honesty rule merged; crisis card wired through streamed turns (D-68); Intel voice numbers and D-69. context-librarian updated to 0.2.0+ae86f7dd27, home branch set to the lead. Five workers started with handoff briefs (docs/briefs): art-proof, seams, character, presence, motion. alive-art-b's cba91c32 duplicates 6db33461 already on the lead: not to be merged or redone.
+- **Last step**: Lead merged and checks pass; pushing and starting a fresh run on the new head (it replaces the queued one, which lacks the lead's Watch compile fix). (then ran Bash)
+- **Next action** (the librarian's reading at 2026-12-02 23:11): [in progress] Stage 1 of the art-proof task: the lead branch is merged, local checks pass, and the branch is pushed at ab229a1 with a fresh workflow_dispatch run 46992292482 queued. Next, wait for that run to finish, read its results with python3 .github/scripts/ci_summary.py --run 46992292482 (unverified) and the screenshots in the job log, and fix whatever fails with tests. After that comes the final Stage 1 report, then Stage 2 (her first evening with the real brain) once Stage 1 runs green.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -19,9 +21,11 @@ newest: 2026-12-02
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- (none)
+- [ ] T-025 motion session (claude/v15-motion): adds head and body groups to the pack format and to art/proofpack.py once on the lead; the art-proof pack and its checks follow that format (T-024 waits on it).
 
 ## Next
+- [ ] T-026 [in progress] art-proof stage 1: read run 46992292482 (workflow_dispatch on claude/v15-art-proof at ab229a1, queued at last check) with `python3 .github/scripts/ci_summary.py --run <id>`, read its screenshots from the job log, fix what it finds with a test for each fix, push, dispatch again, and report run ids to the lead.
+- [ ] T-027 art-proof stage 2, only after stage 1 runs green: her first evening rehearsed with the real brain (docs/briefs/art-proof.md, stage 2).
 - [ ] T-021 Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
 - [ ] T-022 Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-023 Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
@@ -42,28 +46,31 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-007 After the usage reset (Dec 5 01:00 UTC): re-review story (3144dae) and lite (3133679) whose reviewers died; alive pushes 96c9aa5+26e582f; perf (skip clock + D-47), voice (3 blocking), context, alive-art, watch-interaction, crisis, studio, bridge-ops, ci-guards report; heart B5 follow-up; talkloop name-memory failure on the lead
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
-## Tasks (the agent's own list)
-_Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
-- [in progress] #5 Get macOS CI green (xcodebuild iOS + watchOS + UI tests)
-- [in progress] #9 Alive Amika: blink/breath/sway preview from the locked look, then the full living set
-- [in progress] #10 Integrate session branches (review each, merge, CI green, ff main)
-- [in progress] #13 Mac install path: build/install with Xcode on the user's Mac; OpenAmika on Mac
-- [in progress] #15 Merge open branches as reviews pass (desktop, ci-guards, design, alive-art-b); fast-forward main on green
-- [in progress] #16 New wave: art-proof, seams, character, presence, motion (review and merge each)
-- [in progress] #17 Her real art: rebuild the private pack with the fixed exporter and show one preview
-- [done] #12 M7 handoff docs: README, PRIVACY, CHANGELOG, KNOWN_ISSUES
-- [done] #14 Start the app-screen pieces after design/pairing/redteam/perf merge
-- [done] #11 Launch dependent sessions after merges: streaming, alerts, installer, moments, red team
-- … 7 done earlier
-
 ## Files
-- (none)
+- `docs/ALIVE.md`: new section 'Proof on a simulator' (what the art-proof run shows and what it does not measure) placed before 'CI judge: she blinks'.
+- `art/.gitignore`: allow-listed `proofpack.py` and `test_proofpack.py` (the rest of art/ stays ignored).
+- `art/proofpack.py` and `art/test_proofpack.py`: made-up amika-alive/1 pack drawn in code (8 targets: phone and watch-40, -41, -42, -44, -45, -46, -49); colours changed (e to (160, 80, 0), closed to (16, 16, 16)) so every pair is far apart; the test reads the palette from the Swift sources.
+- `.github/workflows/art-proof.yml`: by-hand art-proof on macos-15 (Xcode 26.3); a one-time push trigger was used to register it and removed in 680409f.
+- `.github/scripts/art_proof.py` and `.github/scripts/test_art_proof.py`: fetch helper (Bridge pack into the Watch sideload folder) and its tests.
+- `AmikaCore/Sources/AmikaCore/ArtPackSideload.swift` and `AmikaCore/Tests/AmikaCoreTests/ArtPackSideloadTests.swift`: the sideload logic and tests, plus an env-gated proof-pack test (AMIKA_PROOF_PACK).
+- `AmikaWatch/Services/ArtPackReceiver.swift`: DEBUG and simulator-only `-AmikaUITestArtPack <folder>` and `-AmikaUITestArtPackDelete`; print calls replaced with AmikaLog.app logging.
+- `AmikaWatch/AmikaWatchApp.swift`: launch hook for the Watch sideload.
+- `AmikaPhone/Models/PhoneModel.swift`: UI-test hook so apiKey can come from the test Bridge key before the Keychain.
+- `AmikaPhoneUITests/ArtProofCheck.swift`, `AmikaPhoneUITests/ArtProofUITests.swift`, `AmikaWatchUITests/ArtProofCheck.swift`, `AmikaWatchUITests/ArtProofUITests.swift`: screenshot checks (Home shows the pack's art, blinks, mouth moves, Delete All brings the drawn face back).
+- `memory/STATE.md`: written (L365)
 
 ## Done (recent)
-- (none)
+- [x] art-proof stage 1 written and pushed on claude/v15-art-proof; head ab229a1 after merging the lead's c00c122 (the Watch compile fix and lint_unwrapped_self.py).
+- [x] Local checks on ab229a1 pass: AmikaCore swift test 1179 tests; Bridge pytest 2623 passed; .github/scripts and art/test_proofpack.py 72 passed; bandit clean; lint_isolation and lint_unwrapped_self clean. Nothing is measured on a simulator yet.
+- [x] Run 46989966222 (registered by the one-time push trigger) was cancelled; the first workflow_dispatch run is 46992292482 (queued at ab229a1).
 
 ## Open questions
 - (none)
 
 ## Key context
-- (none)
+- Branch claude/v15-art-proof, pushed at ab229a1. The lead's branch claude/epic-brown-wgr4lg is at c00c122 and is merged in. Work branches push first; main only fast-forwards after green CI (D-010).
+- Dispatch: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/art-proof.yml/dispatches -f ref=claude/v15-art-proof`. First attempt returned `gh: Not Found (HTTP 404)` (see finding on dispatch).
+- Pack tool: `python3 art/proofpack.py <folder>` writes the made-up pack; the Bridge serves it with ART_PACK_DIR pointing at that folder (checked locally: 8 targets, 88 files, every file listed).
+- Watch sideload switches (DEBUG and simulator only): `-AmikaUITestArtPack <folder>` and `-AmikaUITestArtPackDelete`. The Watch's files go through the same ArtPackReceiver path a WatchConnectivity transfer ends in; the transfer itself is not measured.
+- Stage 2 brief is in docs/briefs/art-proof.md (lead's follow-up message arrived after stage 1 was sent).
+- The user's Mac is an Intel 2019 MacBook Pro on Sequoia 15.4 (F-mac-01); the proof runs on macos-15 with Xcode 26.3 (D-61), not macos-26.

@@ -107,6 +107,24 @@ def load() -> dict:
     return data
 
 
+def test_served_says_so_when_a_phase_never_ran(tmp_path, capsys):
+    assert art_proof.main(["served", str(tmp_path / "missing.log")]) == 0
+    assert "did not run" in capsys.readouterr().out
+
+
+def test_the_watch_half_does_not_wait_for_the_iphone_build():
+    steps = load()["jobs"]["art-proof"]["steps"]
+    names = [step.get("name", "") for step in steps]
+    watch = next(i for i, n in enumerate(names) if n.startswith("Watch:"))
+    build = names.index("Build the iPhone app and its UI tests")
+    assert watch < build
+    assert "iosbuild" not in steps[watch].get("if", "")
+    for step in steps:  # each Bridge is gone before the next starts on the same port
+        run = step.get("run", "")
+        if "kill " in run:
+            assert "|| break" in run.split("kill ", 1)[1]
+
+
 def test_the_workflow_starts_by_hand_only_on_the_users_toolchain():
     workflow = load()
     assert list(workflow["on"]) == ["workflow_dispatch"]
