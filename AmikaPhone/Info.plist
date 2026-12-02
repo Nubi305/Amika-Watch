@@ -34,6 +34,8 @@
 	<string>With Always Listening on, your iPhone checks short clips on-device for "Hey Amika". Clips are never stored and never leave your devices.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Amika needs mic to hear you</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>When your PC is asleep, Lite Amika turns what you say on your Watch into text on this iPhone, on device only.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>So Amika knows your heart rate and whether you are in a workout. Amika's health comments are not medical advice.</string>
 	<key>NSHealthUpdateUsageDescription</key>
@@ -53,5 +55,11 @@
 	<array>
 		<string>audio</string>
 	</array>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>AmikaAppGroup</key>
+	<string>group.$(AMIKA_BUNDLE_PREFIX).amikawatch</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID keeps your chats with Amika private when the lock is on in Settings.</string>
 </dict>
 </plist>

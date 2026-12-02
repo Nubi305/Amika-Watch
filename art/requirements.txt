@@ -1,0 +1,14 @@
+# Pinned for art/generate.py. With CUDA, install torch for your CUDA version first
+# (https://pytorch.org/get-started/locally/), then the rest.
+torch==2.15.0
+diffusers==0.43.0
+transformers==5.25.0
+accelerate==1.16.0
+safetensors==0.8.0
+pillow==13.0.0
+# transitive packages that affect model loading and numerics
+huggingface-hub==2.5.0
+tokenizers==0.23.3
+numpy==2.5.5
+# tests
+pytest==9.1.1

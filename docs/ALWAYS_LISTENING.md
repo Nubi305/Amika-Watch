@@ -105,11 +105,11 @@ Settings keys (settings sync, and the Bridge's `/settings` mirror — settings o
   not part of the request (the snippet is only for the check): say the phrase, then the request.
 - **The listening messages are one `WCMessage.listening` case** wrapping `ListeningMessage`, so the shared
   `WCMessage.swift` gets four small additions instead of three cases in every switch (other sessions edit it too).
-- **Wake starts a turn through the Watch view model** (`startTurnFromWakePhrase` → `tapTalk()` on this branch). When
-  the watch-interaction branch is merged, that one call becomes its `startTurnFromWake()` (TalkModes `.wake`), which
-  also plays the start haptic; this engine plays none itself so it is felt once.
-- **Pet look**: `AlwaysListeningEngine.shared.isListening` is the `wakeWordArmed` input of the pet branch's
-  `PetState.derive`; wire it when both are merged.
+- **Wake starts a turn through the TalkModes wake input** (`startTurnFromWakePhrase` → `startTurnFromWake()`), so
+  the talk mode, the Water Lock and low-battery gates, the start haptic and the pet apply to wake turns as to any
+  turn; this engine plays no haptic itself so it is felt once. Quiet hours still go through `ReplyVoice`.
+- **Pet look**: `AlwaysListeningEngine.shared.isListening` is the `wakeWordArmed` input of `PetState.derive`
+  (`listeningForWakeWord`).
 
 ## Delete All (when it is built)
 

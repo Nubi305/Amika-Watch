@@ -224,7 +224,7 @@ final class AlwaysListeningEngine {
     func received(_ message: ListeningMessage) {
         switch message {
         case .wakeResult(let result) where result.origin == "phone":
-            // A Talk turn by hand is running: the iPhone's wake must not toggle it off (tapTalk toggles; review N5).
+            // A Talk turn by hand is running: the iPhone's wake must not toggle it off (review N5).
             if result.matched, talkIsIdle?() ?? true { run(.remoteWake) }
         case .wakeResult(let result) where result.id == snippetId:
             if WakeResult.verifierUnavailableErrors.contains(result.error) {

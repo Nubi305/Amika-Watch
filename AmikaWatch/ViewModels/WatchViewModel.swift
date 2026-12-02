@@ -2,6 +2,7 @@
 import AVFoundation
 import Foundation
 import Observation
+import WatchKit
 import AmikaCore
 
 enum LookPhase: Equatable {
@@ -28,6 +29,8 @@ final class WatchViewModel {
     private(set) var talk = TalkMachine()
     private(set) var transcript: [String] = []
     private(set) var lastAmikaText = UserDefaults.standard.string(forKey: Keys.lastText) ?? "Hi, I'm Amika."
+    /// Lite Amika (docs/LITE.md): the last reply came from the iPhone's on-device model.
+    private(set) var lastReplyMode = ReplyMode(rawValue: UserDefaults.standard.string(forKey: "amika.lastReplyMode") ?? "") ?? .full
     // Digest (cached so wrist raise shows it at once, spec 16.1)
     private(set) var digest: DigestPush?
     private(set) var digestUpdatedAt: Date?
@@ -40,6 +43,8 @@ final class WatchViewModel {
     private(set) var banner: String?
     private(set) var bridgeConnected = true
     private(set) var openAmikaConnected = true
+    // Amika Lab (docs/LAB.md)
+    let lab = WatchLab()
 
     private let connectivity: WatchConnectivityManager
     private let recorder = MicRecorder()
@@ -64,13 +69,20 @@ final class WatchViewModel {
         connectivity.onReachability = { [weak self] reachable in
             self?.iPhoneReachable = reachable
             self?.banner = reachable ? nil : "iPhone not connected"
+            if reachable { IdeaStore.shared.resendWaiting() }  // Quick Ideas dictated while the iPhone was away
         }
         connectivity.onActivationFailed = { [weak self] _ in self?.banner = "Watch not paired - Check iPhone" }
         player.onFinished = { [weak self] in self?.event(.audioFinished) }
         player.onFailed = { [weak self] in self?.event(.audioFailed) }
         recorder.onChunk = { [weak self] chunk in Task { @MainActor in self?.sendChunk(chunk, isFinal: false) } }
-        recorder.onSilence = { [weak self] in Task { @MainActor in self?.stopListening() } }
+        // Silence ends the turn in Tap-to-Talk and Voice Chat; in Hold-to-Talk the finger decides (TalkModes.swift).
+        recorder.onSilence = { [weak self] in Task { @MainActor in self?.talkInput(.silenceDetected) } }
         if uiTestMode { iPhoneReachable = true }
+        if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") {
+            lastAmikaText = "I'm here, the short version of me. Your PC is asleep."
+            lastReplyMode = .lite
+        }
+        configureLab()
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
@@ -84,8 +96,12 @@ final class WatchViewModel {
     // MARK: - Talk (spec 4.6)
 
     func tapTalk() {
-        if case .listening = talk.state { stopListening(); return }
-        Haptics.play(.click, enabled: settings.haptics)
+        talkInput(.tap)  // v1.5: one entry for taps, holds and Voice Chat (TalkModes.swift)
+    }
+
+    /// The v1 tap logic, now the `startListening` action of every talk mode (haptic played by the caller).
+    private func beginListening(fromPress: Bool) {
+        streaming.reset()
         if uiTestMode {
             event(.tapTalk(reachable: true, micAllowed: true))
             return
@@ -98,6 +114,8 @@ final class WatchViewModel {
                 return
             }
             startListening()
+            // The finger came up while the mic permission was being checked: that was a tap-length touch.
+            if fromPress && !talkModes.isPressed { stop() }
         }
     }
 
@@ -105,6 +123,7 @@ final class WatchViewModel {
         if case .listening = talk.state { _ = recorder.stop() }
         player.stop()
         if !talkId.isEmpty { connectivity.send(.talkInterrupted(id: talkId, timestamp: now)) { _ in } }
+        petPreviousTalk = .none  // Amika Pet: a turn the user stopped ends with no mood
         event(.stop)
         finishTalk()
     }
@@ -132,6 +151,7 @@ final class WatchViewModel {
         let rest = recorder.stop()
         let hadAudio = chunkIndex > 0 || !rest.isEmpty
         sendChunk(rest, isFinal: true)
+        lab.talkRecordEnded(talkId)
         event(.recordingEnded(hadAudio: hadAudio))
     }
 
@@ -153,6 +173,8 @@ final class WatchViewModel {
     }
 
     private func event(_ e: TalkEvent) {
+        let before = talk.state
+        defer { afterTalkEvent(e, before: before) }
         let mustStopRecorder = talk.handle(e, now: Date().timeIntervalSince1970)
         if mustStopRecorder, case .thinking = talk.state { stopRecorderAfterCap() }
         if case .failed = talk.state { finishTalk() }
@@ -162,12 +184,14 @@ final class WatchViewModel {
     private func stopRecorderAfterCap() {
         let rest = recorder.stop()
         sendChunk(rest, isFinal: true)
+        lab.talkRecordEnded(talkId)
     }
 
     private func tick() {
         event(.tick)
         if case .asking = look, Date().timeIntervalSince1970 - lookStartedAt > 10 {
             look = .failed("Phone didn't respond - is it locked?")  // spec 16.5
+            lab.lookAnswered(ok: false)
             Haptics.play(.failure, enabled: settings.haptics)
         }
     }
@@ -177,6 +201,7 @@ final class WatchViewModel {
     private var lookStartedAt: TimeInterval = 0
 
     func lookNow(camera: CameraSide = .back) {
+        if queueLookIfTalking(camera) { return }  // v1.5, spec 23.5: a Look waits for the Talk turn
         guard settings.manualLook else { look = .failed("Look is off in Settings"); return }
         guard connectivity.isReachable || uiTestMode else { look = .failed("Need your phone nearby for Amika to see."); return }
         lookId = UUID().uuidString
@@ -209,21 +234,33 @@ final class WatchViewModel {
         switch message {
         case .talkReply(let r) where r.id == talkId:
             if !r.textChunk.isEmpty { replyText += r.textChunk }
+            if !r.textChunk.isEmpty { streaming.append(r.textChunk) }  // #4: shown as it arrives
+            if r.textIsFinal { streaming.finish(fullText: replyText) }
+            if r.textIsFinal { petReplyAvatar = AvatarState(bridge: r.avatarState) }
             replyFallback = replyFallback || r.fallback
+            lab.talkAudioArrived(talkId)
             if let chunk = r.audioChunk {
                 replyHasAudio = true
                 playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal)
                 // A quiet-hours wake turn is text + haptic only: its audio is dropped (D-007; review B3).
                 let ready = replyVoice.playable(playback.takePlayable())
-                if !ready.isEmpty { player.enqueue(ready, isLast: playback.isFinished) }
+                if !ready.isEmpty {
+                    player.enqueue(ready, isLast: playback.isFinished)
+                    lab.talkPlaybackStarted(talkId)
+                }
                 if let gap = playback.gap { connectivity.send(.chunkMissing(id: talkId, missingIndex: gap, timestamp: now)) { _ in } }
             }
             if r.textIsFinal {
+                lastReplyMode = r.mode
+                UserDefaults.standard.set(r.mode.rawValue, forKey: "amika.lastReplyMode")  // the badge survives a relaunch
                 lastAmikaText = replyText
                 UserDefaults.standard.set(replyText, forKey: Keys.lastText)
                 transcript.append(replyText)
                 event(.reply(text: replyText, hasAudio: replyHasAudio, fallback: replyFallback))
-                if !replyHasAudio && replyVoice.speaks { player.speak(replyText, speed: settings.voiceSpeed) }
+                if !replyHasAudio && replyVoice.speaks {
+                    player.speak(replyText, speed: settings.voiceSpeed)
+                    lab.talkPlaybackStarted(talkId)
+                }
                 if replyVoice.endsWithText { event(.audioFinished) }
             }
         case .chunkMissing(let id, let index, _) where id == talkId:
@@ -236,6 +273,7 @@ final class WatchViewModel {
             event(.timeoutFromPhone)
             Haptics.play(.failure, enabled: settings.haptics)
         case .lookReply(let r) where r.id == lookId:
+            lab.lookAnswered(ok: r.error.isEmpty)
             if r.error.isEmpty {
                 look = .sees(r.description, Date())
                 Haptics.play(.success, enabled: settings.haptics)
@@ -250,6 +288,7 @@ final class WatchViewModel {
             digestUpdatedAt = Date()
             saveCache()
             if push.needsReplyCount > hadNeeds { Haptics.play(.alert, enabled: settings.haptics) }
+            publishPet()
         case .bridgeStatus(let status):
             bridgeConnected = status.bridgeConnected
             openAmikaConnected = status.openAmikaConnected
@@ -268,8 +307,10 @@ final class WatchViewModel {
             banner = r.success ? "Sent" : "Not sent - \(r.error)"
         case .listening(let m):
             AlwaysListeningEngine.shared.received(m)
+        case .quickIdeaAck(let id, _):
+            IdeaStore.shared.acknowledge(id)
         default:
-            break
+            ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
         }
     }
 
@@ -300,6 +341,174 @@ final class WatchViewModel {
     }
 
     private var now: TimeInterval { Date().timeIntervalSince1970 }
+
+    // MARK: - v1.5 interaction state (TalkModes.swift, Interaction/)
+
+    private(set) var talkModes = TalkModeController()
+    /// Her current reply as it streams (#4).
+    private(set) var streaming = StreamingText()
+    /// UI tests only: what the hold area showed while the finger was down (HoldTraceView).
+    private(set) var uiTestHoldTrace = ""
+    /// A Look asked for during a Talk turn (spec 23.5); started when the turn ends.
+    private(set) var pendingLook: CameraSide?
+    // MARK: - Amika Lab (docs/LAB.md): wires the Lab to the real audio, haptics, link and battery
+
+    private func configureLab() {
+        connectivity.onLab = { [weak self] in self?.lab.handle($0) }
+        guard !uiTestMode else { return }  // UI tests keep the Lab's no-op ports: no mic, no iPhone
+        WKInterfaceDevice.current().isBatteryMonitoringEnabled = true
+        var ports = WatchLabPorts()
+        ports.send = { [weak self] wire in self?.connectivity.sendLab(wire) ?? false }
+        ports.transfer = { [weak self] wire in self?.connectivity.transferLab(wire) }
+        ports.playPCM = { [weak self] pcm in
+            guard let self else { return }
+            try? VoicePlayer.activateSession()
+            player.reset()
+            player.enqueue([pcm], isLast: true)
+        }
+        ports.speak = { [weak self] text in self?.player.speak(text, speed: .normal) }
+        ports.haptic = { kind in Haptics.play(kind, enabled: true) }
+        ports.record = { [weak self] seconds in await self?.labRecord(seconds: seconds) ?? Data() }
+        ports.look = { [weak self] in self?.lookNow() }
+        ports.reachable = { [weak self] in self?.connectivity.isReachable ?? false }
+        ports.battery = {
+            let device = WKInterfaceDevice.current()
+            guard device.batteryLevel >= 0 else { return nil }
+            return (Double(device.batteryLevel), device.batteryState == .charging || device.batteryState == .full)
+        }
+        lab.ports = ports
+        if ProcessInfo.processInfo.arguments.contains("-AmikaLabWCSelfTest") {
+            Task { [lab] in await lab.selfTestWC() }
+        }
+    }
+
+    /// Records `seconds` of mic for the loopback check, outside any Talk turn. Nothing is sent or kept.
+    private func labRecord(seconds: TimeInterval) async -> Data {
+        guard case .idle = talk.state else { return Data() }
+        guard await AVAudioApplication.requestRecordPermission() else { return Data() }
+        let box = LabAudioBox()
+        let talkChunk = recorder.onChunk
+        recorder.onChunk = { chunk in box.append(chunk) }
+        defer { recorder.onChunk = talkChunk }
+        do {
+            try VoicePlayer.activateSession()
+            try recorder.start()
+        } catch {
+            return Data()
+        }
+        try? await Task.sleep(for: .seconds(seconds))
+        box.append(recorder.stop())
+        return box.data
+    }
+
+    // MARK: - Amika Pet (pet piece; logic in Pet/WatchPet.swift)
+
+    /// Helper jobs and pending approvals, set by the jobs/approvals piece once it lands.
+    var petJobs = PetJobs()
+    var petApprovals = 0
+    var petOutcome: PetOutcome?
+    var petClock = Date()
+    @ObservationIgnored var petPreviousTalk: PetTalkPhase = .none
+    /// avatar_state of the last reply (the Bridge's mapping of OpenAmika's emotion, M4): her mood after the turn.
+    @ObservationIgnored var petReplyAvatar: AvatarState = .talking
+    @ObservationIgnored var petReloadGuard = ComplicationReloadGuard()
+}
+
+/// Collects mic chunks from the audio thread for the Lab's loopback check.
+private final class LabAudioBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var collected = Data()
+
+    func append(_ chunk: Data) { lock.withLock { collected.append(chunk) } }
+
+    var data: Data { lock.withLock { collected } }
+}
+
+// MARK: - v1.5 talk modes, barge-in, Send to Phone (docs/V15_DESIGN.md section 7)
+
+extension WatchViewModel {
+    var isHolding: Bool { talkModes.isPressed }
+
+    /// Every way of talking goes through here: hold area, Talk button (tap, Double Tap, VoiceOver), App Intent, mic events.
+    func talkInput(_ input: TalkInput) {
+        talkModes.mode = settings.talkMode
+        // UI tests: what the hold area showed just before the finger came up (press(forDuration:) blocks until then).
+        if uiTestMode && input == .release { uiTestHoldTrace = "held: \(talk.state.label)" }
+        var step = talkModes.handle(input, talk: talk.state, now: Date().timeIntervalSince1970)
+        if step.action == .startListening || step.action == .interruptAndListen,
+           let block = TalkGate.block(conditions: DeviceState.conditions(), batteryLevel: DeviceState.batteryLevel) {
+            // Spec 23.5: Water Lock or 5% battery - no mic. Ends Voice Chat; her voice (if any) still stops on a barge-in.
+            _ = talkModes.handle(.turnFailed, talk: talk.state, now: Date().timeIntervalSince1970)
+            if step.action == .interruptAndListen { stop() }
+            banner = block.message
+            step = TalkStep(.none, haptic: .failure)
+        }
+        if let haptic = step.haptic { Haptics.play(haptic, enabled: settings.haptics) }
+        switch step.action {
+        case .none:
+            break
+        case .startListening:
+            beginListening(fromPress: input == .pressDown)
+        case .sendTurn:
+            stopListening()
+        case .discardTurn:
+            stop()
+        case .interruptAndListen:
+            stop()  // stops her voice and tells the iPhone (talk_interrupted), which drops the old turn
+            beginListening(fromPress: input == .pressDown)
+        case .stopAll:
+            stop()
+        }
+    }
+
+    /// The hook for the opt-in Always Listening engine (D-007): it heard the wake phrase, so start a turn.
+    func startTurnFromWake() {
+        talkInput(.wake)
+    }
+
+    /// The Stop button: ends the turn and Voice Chat.
+    func stopTalking() {
+        talkInput(.stop)
+    }
+
+    /// #35: the answer goes to the iPhone's Chat, clipboard and a notification. Queued if the iPhone is away.
+    func sendToPhone(_ text: String) {
+        guard !text.isEmpty else { return }
+        let sent = connectivity.sendOrQueue(.sendToPhone(PhoneHandoff(text: text, timestamp: now)))
+        Haptics.play(.success, enabled: settings.haptics)
+        banner = sent ? "Sent to iPhone" : "Queued - will send when iPhone connects"
+    }
+
+    /// Spec 23.5: "Must queue Look after Talk, not interrupt Talk." Returns true when the Look was queued.
+    private func queueLookIfTalking(_ camera: CameraSide) -> Bool {
+        guard LookScheduling.mustWait(for: talk.state) else { return false }
+        pendingLook = camera
+        banner = "Look queued - after Amika answers"
+        return true
+    }
+
+    /// Voice Chat restarts after her reply; a failed turn ends it (no mic loop when the iPhone is away).
+    private func afterTalkEvent(_ e: TalkEvent, before: TalkState) {
+        if let camera = pendingLook, !LookScheduling.mustWait(for: talk.state) {
+            pendingLook = nil
+            talkInput(.lookStarted)  // ends Voice Chat: the mic must not reopen over her spoken Look answer
+            lookNow(camera: camera)
+            return
+        }
+        switch talk.state {
+        case .failed where !Self.isFailed(before):
+            talkInput(.turnFailed)
+        case .idle where e == .audioFinished:
+            talkInput(.replyFinished)
+        default:
+            break
+        }
+    }
+
+    private static func isFailed(_ state: TalkState) -> Bool {
+        if case .failed = state { return true }
+        return false
+    }
 }
 
 // MARK: - Always Listening (D-007): the wake phrase starts a Talk turn
@@ -331,12 +540,12 @@ extension WatchViewModel {
         engine.start(uiTestMode: uiTestMode)
     }
 
-    /// The wake phrase was heard: start a Talk turn as a tap would (the TalkModes wake hook once it is merged).
-    /// In quiet hours her reply is text + haptic only: `replyVoice` drops its audio for this one turn. The Voice
+    /// The wake phrase was heard: start a Talk turn through the TalkModes wake input, so the talk mode, Water Lock and
+    /// low-battery gates, the start haptic and the pet's state all apply as to any turn. In quiet hours her reply is text + haptic only: `replyVoice` drops its audio for this one turn. The Voice
     /// setting itself is not touched, so a settings sync during the turn cannot undo it.
     func startTurnFromWakePhrase(quiet: Bool) {
         alwaysListening.mutedVoiceForQuietTurn = quiet
-        tapTalk()
+        startTurnFromWake()
     }
 
     /// Whether this reply is heard: the Voice setting, and never in a quiet-hours wake turn.

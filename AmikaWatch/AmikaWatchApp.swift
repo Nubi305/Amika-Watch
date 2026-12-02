@@ -13,7 +13,11 @@ struct AmikaWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            AmikaHomeView(model: model)
+            if ProcessInfo.processInfo.arguments.contains("-AmikaDesignShowcase") {
+                DesignShowcase().amikaWatchStyle()
+            } else {
+                AmikaHomeView(model: model).amikaWatchStyle()
+            }
         }
     }
 }

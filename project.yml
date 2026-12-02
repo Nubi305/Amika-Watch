@@ -23,10 +23,12 @@ targets:
   AmikaPhone:
     type: application
     platform: iOS
-    sources: [AmikaPhone]
+    sources: [AmikaPhone, Shared]
     dependencies:
       - package: AmikaCore
       - target: AmikaWatch
+        embed: true
+      - target: AmikaWidgets
         embed: true
     settings:
       base:
@@ -34,18 +36,22 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch
         INFOPLIST_FILE: AmikaPhone/Info.plist
         TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaPhone.entitlements
   AmikaWatch:
     type: application
     platform: watchOS
-    sources: [AmikaWatch]
+    sources: [AmikaWatch, Shared]
     dependencies:
       - package: AmikaCore
+      - target: AmikaComplication
+        embed: true
     settings:
       base:
         PRODUCT_NAME: Amika
         PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.watchkitapp
         INFOPLIST_FILE: AmikaWatch/Info.plist
         SKIP_INSTALL: YES
+        CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaWatch.entitlements
   AmikaPhoneUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -68,6 +74,38 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.watchkitapp.uitests
         TEST_TARGET_NAME: AmikaWatch
+  # Amika Pet (pet piece): the watchOS complication + Smart Stack, and the iPhone widgets + Live Activity.
+  AmikaComplication:
+    type: app-extension
+    platform: watchOS
+    sources: [AmikaComplication, Shared]
+    dependencies:
+      - package: AmikaCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_NAME: AmikaComplication
+        PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.watchkitapp.complication
+        INFOPLIST_FILE: AmikaComplication/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaComplication.entitlements
+        SKIP_INSTALL: YES
+  AmikaWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [AmikaWidgets, Shared]
+    dependencies:
+      - package: AmikaCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_NAME: AmikaWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.widgets
+        INFOPLIST_FILE: AmikaWidgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaWidgets.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
 schemes:
   AmikaPhone:
     build:

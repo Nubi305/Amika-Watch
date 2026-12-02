@@ -18,7 +18,7 @@ struct BridgeOpsContractTests {
 
     @Test func bridgeSettingsUseTheWatchSyncKeys() throws {
         let encoded = try jsonObject(try JSONEncoder().encode(AmikaSettings().bridgeSettings))
-        let watchKeys = Set(AmikaSettings().wcDictionary().keys)
+        let watchKeys = Set(AmikaSettings().wcDictionary().keys).subtracting(AmikaSettings.watchOnlyKeys)
         #expect(Set(encoded.allKeys.compactMap { $0 as? String }) == watchKeys)
     }
 
