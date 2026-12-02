@@ -40,7 +40,7 @@ TAILSCALE_V4 = ipaddress.ip_network("100.64.0.0/10")  # CGNAT range Tailscale ha
 # IETF protocol assignments. Python's is_private counts all of it as private, but it holds Teredo (2001::/32) and AMT
 # (2001:3::/32), which carry internet hosts over IPv6, and no LAN address at all.
 IETF_PROTOCOL_V6 = ipaddress.ip_network("2001::/23")
-BENIGN_ERROR_KINDS = frozenset({"too_dark", "stt_empty"})  # answers, not failures
+BENIGN_ERROR_KINDS = frozenset({"too_dark", "stt_empty", "no_art_pack"})  # answers, not failures
 DAY = timedelta(hours=24)
 MAX_TRACKED = 10_000
 

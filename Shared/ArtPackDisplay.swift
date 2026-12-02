@@ -4,8 +4,9 @@
 // committing) is AmikaCore's ArtPack.swift, tested on Linux; this file says where the pack lives and how the faces
 // find it:
 // - ArtPackFiles: the folder. In the App Group container (so the widgets and the complication can draw her stills)
-//   when the group is provisioned, else the app's own Application Support. Excluded from backup; every file is
-//   protected "complete until first user authentication".
+//   when the group is provisioned, else the app's own Application Support. Root, every folder and every file
+//   (staged ones too) are excluded from backup and protected "complete until first user authentication" as the
+//   store creates them.
 // - AliveArtLibrary: the art the alive players draw. The downloaded pack first, then the bundled catalog (local Xcode
 //   builds), then nil: the drawn face. Observable, so a pack that arrives (or Delete All) changes the face at once.
 // - AmikaStill: her still for widgets and complications: the pack's base with the state's patches, else AmikaFace.
@@ -32,21 +33,19 @@ enum ArtPackFiles {
             .appendingPathComponent("ArtPack", isDirectory: true)
     }
 
-    static var store: ArtPackStore? { root.map(ArtPackStore.init(root:)) }
+    /// The store, protecting root and every folder and file as it is created (staged files included).
+    static var store: ArtPackStore? { root.map { ArtPackStore(root: $0, protect: { protect($0) }) } }
 
-    /// After a commit: the folder is excluded from backup (it downloads again) and every file is readable only after
-    /// the first unlock.
-    static func protect() {
-        guard var url = root, FileManager.default.fileExists(atPath: url.path) else { return }
+    /// One item of the pack: excluded from backup (it downloads again from the PC) and readable only after the first
+    /// unlock. The store calls it for root before anything is written, then for each folder and file it makes.
+    static func protect(_ url: URL) {
+        var item = url
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
-        try? url.setResourceValues(values)
+        try? item.setResourceValues(values)
         #if os(iOS) || os(watchOS)
-        let attributes: [FileAttributeKey: Any] = [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
-        try? FileManager.default.setAttributes(attributes, ofItemAtPath: url.path)
-        if let files = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil) {
-            for case let file as URL in files { try? FileManager.default.setAttributes(attributes, ofItemAtPath: file.path) }
-        }
+        try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                                               ofItemAtPath: url.path)
         #endif
     }
 

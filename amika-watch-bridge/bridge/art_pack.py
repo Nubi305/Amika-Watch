@@ -38,7 +38,12 @@ METHODS = ("layers", "pose")
 MANIFEST = "manifest.json"
 MAX_FILE_BYTES = 16 * 1024 * 1024
 MAX_FILES = 256
-_NAME = re.compile(r"^[a-z0-9][a-z0-9_\-]{0,95}\.png$")
+_NAME = re.compile(r"[a-z0-9][a-z0-9_\-]{0,95}\.png")
+
+
+def valid_name(name: object) -> bool:
+    """A file name a manifest may use: matched whole (no trailing newline slips through)."""
+    return isinstance(name, str) and _NAME.fullmatch(name) is not None
 NO_STORE = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
 
 
@@ -81,7 +86,7 @@ def _named_files(manifest: dict) -> list[str] | None:
     for name in names:
         if name is None:
             continue
-        if not isinstance(name, str) or not _NAME.match(name):
+        if not valid_name(name):
             return None
         if name not in out:
             out.append(name)
@@ -96,7 +101,7 @@ def _file(folder: Path, name: str) -> PackFile | None:
         data = path.read_bytes()
     except OSError:
         return None
-    if len(data) > MAX_FILE_BYTES:
+    if not data or len(data) > MAX_FILE_BYTES:  # the apps refuse an empty file
         return None
     return PackFile(name, path, hashlib.sha256(data).hexdigest(), len(data))
 
@@ -113,7 +118,7 @@ def load_target(folder: Path, target: str) -> PackTarget | None:
     if not isinstance(manifest, dict) or manifest.get("schema") != ALIVE_SCHEMA or manifest.get("target") != target:
         return None
     names = _named_files(manifest)
-    if not names or len(names) > MAX_FILES:
+    if not names or len(names) + 1 > MAX_FILES:  # the manifest counts too (the apps' limit is per target)
         return None
     files = [manifest_file]
     for name in names:
@@ -182,7 +187,7 @@ def register(app: FastAPI, ctx) -> None:
 
     @app.get("/art/file/{target}/{name}", dependencies=ctx.authed)
     async def art_file(target: str, name: str):
-        if target not in TARGETS or not (name == MANIFEST or _NAME.match(name)):
+        if target not in TARGETS or not (name == MANIFEST or valid_name(name)):
             return error(404, "not_found")
         targets = scan(root())
         if not targets:

@@ -143,9 +143,14 @@ public struct ArtPackInstalled: Codable, Sendable, Equatable {
 /// half of one.
 public struct ArtPackStore: Sendable {
     public let root: URL
+    /// Called with root, then every folder and file the store creates, right after it is created and before anything
+    /// is written into it. The apps set backup exclusion and file protection there (ArtPackFiles.protect); a staged
+    /// file is private art too, so nothing waits for a commit.
+    public let protect: @Sendable (URL) -> Void
 
-    public init(root: URL) {
+    public init(root: URL, protect: @escaping @Sendable (URL) -> Void = { _ in }) {
         self.root = root
+        self.protect = protect
     }
 
     public enum Problem: Error, Equatable {
@@ -187,14 +192,55 @@ public struct ArtPackStore: Sendable {
         return manifest
     }
 
+    /// Makes `folder` (and its parents up to root) and protects each one made, root first.
+    private func makeFolder(_ folder: URL) throws {
+        let fm = FileManager.default
+        var missing: [URL] = []
+        var url = folder.standardizedFileURL
+        let top = root.standardizedFileURL.deletingLastPathComponent().path
+        while !fm.fileExists(atPath: url.path), url.path != top, url.path != "/" {
+            missing.append(url)
+            url = url.deletingLastPathComponent()
+        }
+        for dir in missing.reversed() {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: false)
+            protect(dir)
+        }
+    }
+
+    /// Root exists and is protected (again after Delete All). Called before every write.
+    public func prepare() throws {
+        try makeFolder(root)
+        protect(root)
+    }
+
+    /// Anything on disk: a kept pack or staged files of an unfinished download (Settings offers to remove it).
+    public var hasFiles: Bool {
+        let fm = FileManager.default
+        for sub in ["current", "next", "staging"] {
+            let url = root.appendingPathComponent(sub, isDirectory: true)
+            if let items = try? fm.contentsOfDirectory(atPath: url.path), !items.isEmpty { return true }
+        }
+        return false
+    }
+
+    /// A download that failed or was abandoned (the PC's pack is gone): its staged files go; a kept pack stays.
+    public func discardStaging() {
+        try? FileManager.default.removeItem(at: root.appendingPathComponent("staging", isDirectory: true))
+        try? FileManager.default.removeItem(at: next)
+    }
+
     /// Keeps one downloaded or received file for `version` after checking its name and SHA-256.
     public func stage(version: String, target: String, file: ArtPackIndex.File, data: Data) throws {
         guard ArtPackIndex.isSafeName(file.name), ArtPackIndex.knownTargets.contains(target),
               ArtPackIndex.isHex64(version) else { throw Problem.badName }
         guard data.count == file.bytes, AmikaSHA256.hex(data) == file.sha256 else { throw Problem.hashMismatch }
         let folder = staging(version).appendingPathComponent(target, isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try data.write(to: folder.appendingPathComponent(file.name), options: .atomic)
+        try prepare()
+        try makeFolder(folder)
+        let url = folder.appendingPathComponent(file.name)
+        try data.write(to: url, options: .atomic)
+        protect(url)
     }
 
     /// Stages a file already on disk (WatchConnectivity hands one over): read, checked and copied like `stage`.
@@ -226,22 +272,31 @@ public struct ArtPackStore: Sendable {
         let fm = FileManager.default
         let kept = installed()
         try? fm.removeItem(at: next)
-        try fm.createDirectory(at: next, withIntermediateDirectories: true)
+        try prepare()
+        try makeFolder(next)
         for (name, target) in targets {
             let folder = next.appendingPathComponent(name, isDirectory: true)
-            try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            try makeFolder(folder)
             for file in target.files {
                 guard let source = available(version: version, target: name, file: file, installed: kept) else {
                     try? fm.removeItem(at: next)
                     throw Problem.incomplete
                 }
-                try fm.copyItem(at: source, to: folder.appendingPathComponent(file.name))
+                let copy = folder.appendingPathComponent(file.name)
+                try fm.copyItem(at: source, to: copy)
+                protect(copy)
             }
         }
         let record = try JSONEncoder().encode(ArtPackInstalled(version: version, targets: targets))
         try record.write(to: next.appendingPathComponent("pack.json"), options: .atomic)
+        protect(next.appendingPathComponent("pack.json"))
         try? fm.removeItem(at: current)
         try fm.moveItem(at: next, to: current)
+        // A move keeps each item's flags; protecting the kept tree again by its new paths costs little and is sure.
+        protect(current)
+        if let items = fm.enumerator(at: current, includingPropertiesForKeys: nil) {
+            for case let url as URL in items { protect(url) }
+        }
         try? fm.removeItem(at: root.appendingPathComponent("staging", isDirectory: true))
     }
 

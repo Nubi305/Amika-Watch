@@ -174,6 +174,73 @@ struct ArtPackTests {
         #expect(store.manifest(target: "watch-41") == nil, "no eyes.closed / mouth.a: the drawn face is used")
     }
 
+    /// Records every path the store hands to its `protect` hook (the apps set backup exclusion and file protection
+    /// there), in order, and checks on disk that nothing exists unprotected.
+    final class Protected: @unchecked Sendable {
+        private let lock = NSLock()
+        private var urls: [String] = []
+        var paths: [String] { lock.withLock { urls } }
+        func add(_ url: URL) { lock.withLock { urls.append(url.standardizedFileURL.path) } }
+
+        /// Every file and folder under root (root included) that was never handed to `protect`.
+        func unprotected(under root: URL) -> [String] {
+            let seen = Set(paths)
+            var all = [root.standardizedFileURL.path]
+            if let e = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) {
+                for case let url as URL in e { all.append(url.standardizedFileURL.path) }
+            }
+            return all.filter { FileManager.default.fileExists(atPath: $0) && !seen.contains($0) }
+        }
+    }
+
+    /// Review v15-artpack B1: staged files (before any commit) and a root made again after Delete All are protected
+    /// too, root first, before any file is written.
+    @Test func everythingOnDiskIsProtectedFromTheFirstWrite() throws {
+        let seen = Protected()
+        let store = ArtPackStore(root: tempRoot(), protect: { seen.add($0) })
+        defer { store.deleteAll() }
+        let (t, b) = Self.target("1")
+        try store.stage(version: Self.version("1"), target: "phone", file: t.files[0], data: b["manifest.json"]!)
+        #expect(seen.paths.first == store.root.standardizedFileURL.path)
+        #expect(seen.unprotected(under: store.root).isEmpty, "\(seen.unprotected(under: store.root))")
+        for f in t.files.dropFirst() { try store.stage(version: Self.version("1"), target: "phone", file: f, data: b[f.name]!) }
+        try store.commit(version: Self.version("1"), targets: ["phone": t])
+        #expect(seen.unprotected(under: store.root).isEmpty, "\(seen.unprotected(under: store.root))")
+
+        // Delete All, then the next download: the new root is protected again.
+        store.deleteAll()
+        let again = Protected()
+        let next = ArtPackStore(root: store.root, protect: { again.add($0) })
+        try next.stage(version: Self.version("2"), target: "phone", file: t.files[1], data: b["base.png"]!)
+        #expect(again.paths.first == store.root.standardizedFileURL.path)
+        #expect(again.unprotected(under: store.root).isEmpty)
+    }
+
+    /// A download that fails (or a PC whose pack is gone, 404) leaves no staged files behind, and anything on disk
+    /// counts as "something to remove" for Settings.
+    @Test func aFailedDownloadLeavesNothingStaged() throws {
+        let store = ArtPackStore(root: tempRoot())
+        defer { store.deleteAll() }
+        #expect(!store.hasFiles)
+        let (t, b) = Self.target("1")
+        try store.stage(version: Self.version("1"), target: "phone", file: t.files[0], data: b["manifest.json"]!)
+        #expect(store.installed() == nil)
+        #expect(store.hasFiles)  // nothing kept yet, but files on disk: Settings offers to remove them
+        store.discardStaging()
+        #expect(!store.hasFiles)
+        #expect(!FileManager.default.fileExists(atPath: store.root.appendingPathComponent("staging").path))
+
+        // A kept pack survives discardStaging; only the partial next version goes.
+        for f in t.files { try store.stage(version: Self.version("1"), target: "phone", file: f, data: b[f.name]!) }
+        try store.commit(version: Self.version("1"), targets: ["phone": t])
+        let (t2, b2) = Self.target("2")
+        try store.stage(version: Self.version("2"), target: "phone", file: t2.files[1], data: b2["base.png"]!)
+        store.discardStaging()
+        #expect(store.installed()?.version == Self.version("1"))
+        #expect(store.manifest(target: "phone") != nil)
+        #expect(store.hasFiles)
+    }
+
     @Test func deleteAllRemovesEverything() throws {
         let store = ArtPackStore(root: tempRoot())
         let (t, b) = Self.target("1")

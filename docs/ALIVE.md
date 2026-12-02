@@ -1,6 +1,8 @@
 # Alive Amika (D-27) and the Live2D switch (D-28)
 
-She blinks, breathes, sways, looks around and moves her mouth with her voice, on the Watch and the iPhone. What she
+She blinks, breathes, sways, looks around and moves her mouth with her voice, on the Watch and the iPhone (the
+Watch's voice player and the iPhone's PhoneVoice, which speaks Always Listening answers, feed the same VoiceMouth; on a
+device: not measured). What she
 does each instant is decided in AmikaCore (pure Swift, tested on Linux); the apps only draw it.
 
 | Piece | Where | Tested by |
@@ -21,11 +23,14 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   autoreverse).
 - **Sways**: two slow sines, at most 1.2 degrees, around her chin.
 - **Gaze**: small saccades while idle; up while thinking; at you while listening.
-- **Emotion change**: a 0.25 s crossfade between the two looks.
+- **Emotion change**: a 0.25 s crossfade between the two looks: the players draw the old look
+  (`AliveFrame.outgoing`, with the same breath, sway and gaze) under the new one and fade it out.
 - **Mouth**: from her voice (below); without an analysed voice while she talks, a gentle flap.
 - **Calm**: Reduce Motion, Always On (wrist down) and Low Power hold her still. Under Low Power the mouth still
-  follows her voice (it tells you she is speaking); under Reduce Motion it is a still open mouth. Sleeping is
-  always still.
+  follows her voice (it tells you she is speaking; on a device: not measured, since the player is paused unless it
+  is already speaking when the face redraws); under Reduce Motion it is a still open mouth. Sleeping is always still.
+- **Long unseen**: after more than 30 s without a frame (an app suspended for hours), blinks and glances are planned
+  from now instead of replaying every missed one (a 2-day gap: under 20 ms in a debug build here, was 290 ms).
 - **Frame rate**: 20 fps idle, 30 fps while she speaks, 15 fps in Low Power while she speaks, otherwise paused.
 
 ## Lip-sync
@@ -84,8 +89,7 @@ synthetic audio only.
   shows it), scaled to the face's size, with breath and sway as transforms around the manifest's `pivot`. Pose art's
   `sequences.sway` frames are validated but not drawn (the patches are cut against the neutral head), so sway is
   always the rotation. The manifest's `emotions` table is decoded but the director's
-  own choice of eyes and mouth is what is drawn. Emotion changes are instant on the sprites (the crossfade is on the
-  drawn face only). No image or description of her art is in this repository (D-008/D-009).
+  own choice of eyes and mouth is what is drawn. Emotion changes cross-fade on the sprites as on the drawn face. No image or description of her art is in this repository (D-008/D-009).
 - **Complications and widgets**: still frames (WidgetKit cannot animate them): `AmikaStill`, the art's base with the
   state's patches when a pack or catalog is there, else the drawn face. Live Activities keep the drawn face.
 
@@ -102,22 +106,28 @@ art tools made on your PC, and the apps download it at run time.
   too). `GET /art/manifest` lists every target it can serve whole: its `manifest.json` (amika-alive/1, for that
   target) and every file the manifest names, each with its SHA-256 and size, plus a pack `version` (a SHA-256 over
   all of them). `GET /art/file/{target}/{name}` serves a file only if that manifest lists it. A symlink out of the
-  folder, a missing file or a bad name leaves the whole target out. No pack: 404 `no_art_pack`. Both need the key
-  and the LAN-only guard applies. The log has counts only; `/art/file/` paths are logged as
-  `/art/file/{target}/{name}`.
+  folder, a missing or empty file, a bad name or more than 256 files (manifest included, the apps' limit) leaves the
+  whole target out. No pack: 404 `no_art_pack` (not counted as an error on /debug). Both need the key and the
+  LAN-only guard applies (with `BRIDGE_LAN_ONLY` off, it does not). The Bridge's log has counts only; `/art/file/`
+  paths, however spelled, are logged as `/art/file/{target}/{name}`. Started as `uvicorn main:app`, pass
+  `--no-access-log`: uvicorn's own access log prints paths (`python main.py` does not).
 - **iPhone** (`ArtPackSync`): after every successful health check (at launch and every 5 minutes), it reads the
   index. When the version changed, it downloads the `phone` target and the target nearest the paired Watch's screen
   (the Watch says which), only files whose hash changed. It checks each SHA-256 and switches to the new pack only
-  when it is whole (AmikaCore `ArtPackStore`). Then it sends the Watch its target with `transferFile`. With no pack
-  on the PC it keeps what it has.
+  when it is whole (AmikaCore `ArtPackStore`). Then it sends the Watch its target with `transferFile`. A failed
+  download discards its staged files; with no pack on the PC (404) it discards them too and keeps what it has.
 - **Watch** (`ArtPackReceiver`): it tells the iPhone its targets and kept version (`art_pack_hello`). It keeps each
   file only when its hash matches and switches when its target is whole.
 - **On disk**: `Library/Application Support/ArtPack` in the App Group container, so the widgets and the complication
   can draw her stills. When the group is not provisioned, the app's own Application Support is used and the widgets
-  keep the drawn face. The folder is excluded from backup and its files are protected until first unlock.
-- **Delete All**: `ArtPackSync.deleteAll()` removes the pack on the iPhone and sends `art_pack_delete` to the Watch,
-  which removes its copy. The pack downloads again at the next connection. Neither app has a Delete All screen yet
-  (the per-feature wipes say "not wired"), so Settings > Amika has **Remove Downloaded Art**, which calls it.
+  keep the drawn face. The store protects the folder before it writes anything, then every folder and file as it
+  makes them, staged files included: excluded from backup, protected until first unlock (tested with a hook that
+  records each item; that iOS honours the flags: Apple's documented behaviour, not measured).
+- **Delete All**: `ArtPackSync.deleteAll()` removes the pack on the iPhone (a download in flight stops and keeps
+  nothing) and sends `art_pack_delete` to the Watch, which removes its copy. The pack downloads again at the next
+  successful health check, not at the Watch's hello right after. Neither app has a Delete All screen yet
+  (the per-feature wipes say "not wired"), so Settings > Amika has **Remove Downloaded Art**, which calls it. It
+  shows whenever anything of the pack is on disk, an unfinished download included.
 - **Tested** on Linux: the Bridge routes (`tests/test_art_pack.py`, placeholder PNGs made at test time) and the plain
   logic (`ArtPackTests.swift`: index checks, which files to fetch, the hashes against the standard's vectors,
   staging, whole-pack switching, delete, the Watch messages).
@@ -143,8 +153,12 @@ the drawn Amika:
    reach only `/live2d/...` (`Live2DScheme.bridgePath`, tested).
 3. The Bridge (`bridge/live2d.py`) proxies them from the user's own OpenAmika install on the same PC
    (`/api/avatar/models`, `/avatar_models/...`, `/ui/vendor/...`). Helper models are not listed.
-4. Her mouth follows our lip-sync through `amikaMouth(open, form)` (ParamMouthOpenY, ParamMouthForm).
-5. Until the page reports ready, or if OpenAmika is down or has no model, the drawn Amika shows.
+4. Her mouth follows our lip-sync through `amikaMouth(open, form)` (ParamMouthOpenY, ParamMouthForm), written in
+   the model's `beforeModelUpdate` so OpenAmika's Idle motion does not overwrite it (as OpenAmika's own
+   ui/live2d-engine.js does). OpenAmika serves model files as `<file>?v=<hash>`; the handler drops that query for
+   `/live2d/files/` only (tested). Whether the mouth survives every motion: not measured.
+5. Until the page reports ready, or if OpenAmika is down or has no model, the drawn Amika shows. After a failure it
+   tries again after 60 s, when the switch is turned on again, and when Home appears.
 
 ### Licenses, and how we comply
 

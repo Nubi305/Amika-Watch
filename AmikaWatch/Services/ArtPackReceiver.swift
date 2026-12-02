@@ -21,7 +21,8 @@ enum ArtPackReceiver {
     }
 
     /// A file from the iPhone. Runs on WatchConnectivity's queue: the file is gone once the delegate returns, so it is
-    /// checked and staged here. Returns true when the target became complete and was switched to.
+    /// checked and staged here (the store protects each folder and file as it makes them). Returns true when the
+    /// target became complete and was switched to.
     nonisolated static func received(_ wire: ArtPackWire, file url: URL) -> Bool {
         guard case .file(let version, let target, let file, let files) = wire, let store = ArtPackFiles.store else { return false }
         do {
@@ -36,7 +37,6 @@ enum ArtPackReceiver {
         } catch {
             return false
         }
-        ArtPackFiles.protect()
         return true
     }
 

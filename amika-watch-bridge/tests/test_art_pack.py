@@ -192,3 +192,40 @@ def test_logs_counts_only(make_client, pack, auth, log_dir):
     assert "art_pack" in text
     for secret in ["eyes_closed", "nope.png", "base.png", str(pack), "watch-41"]:
         assert secret not in text
+
+
+def test_limits_match_what_the_apps_accept(make_client, pack, auth):
+    """Review v15-artpack: the apps (AmikaCore ArtPackIndex) take at most 256 files per target, manifest included,
+    and no empty file. A target the apps would refuse whole is left out here instead of breaking every sync."""
+    empty = write_target(pack / "layers" / "watch-44", "watch-44")
+    (empty / "mouth_a.png").write_bytes(b"")
+    many = write_target(pack / "layers" / "watch-46", "watch-46")
+    m = json.loads((many / "manifest.json").read_text())
+    frames = [{"file": f"seq_sway_{i:03d}.png", "x": 0, "y": 0, "width": 4, "height": 4} for i in range(art_pack.MAX_FILES)]
+    m["sequences"]["sway"]["frames"] = frames  # 256 frames + base + eyes + mouth + manifest: too many
+    (many / "manifest.json").write_text(json.dumps(m))
+    for f in frames:
+        (many / f["file"]).write_bytes(png(4, 4))
+    targets = make(make_client, pack).get("/art/manifest", headers=auth).json()["targets"]
+    assert "watch-44" not in targets and "watch-46" not in targets
+    for t in targets.values():
+        assert len(t["files"]) <= art_pack.MAX_FILES and all(f["bytes"] > 0 for f in t["files"])
+
+
+def test_names_match_exactly():
+    assert art_pack._NAME.fullmatch("base.png")
+    assert not art_pack.valid_name("base.png\n")
+    assert art_pack.valid_name("base.png")
+
+
+def test_no_pack_is_not_counted_as_an_error(make_client, tmp_path, auth):
+    from bridge import ops
+    assert "no_art_pack" in ops.BENIGN_ERROR_KINDS
+
+
+def test_odd_art_paths_are_redacted_too():
+    from bridge.logging_setup import log_path
+    for path in ["/art/file/phone/eyes_closed.png", "/art//file/phone/eyes_closed.png", "//art/file/phone/x.png",
+                 "/art/file/phone/x.png/"]:
+        assert "eyes_closed" not in log_path(path) and "x.png" not in log_path(path), path
+    assert log_path("/health") == "/health"

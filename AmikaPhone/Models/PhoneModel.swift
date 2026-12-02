@@ -96,7 +96,7 @@ final class PhoneModel {
             await refreshPersona()
             bridgeUp = true
             // Amika's art from the PC: download a changed pack in the background (docs/ALIVE.md).
-            if let bridge = try? client() { Task { await ArtPackSync.shared.sync(client: bridge) } }
+            if let bridge = try? client() { Task { await ArtPackSync.shared.connected(client: bridge) } }
             brainUp = health.openamika != "down"
         } catch let error as BridgeError {
             bridgeStatus = error.userMessage
