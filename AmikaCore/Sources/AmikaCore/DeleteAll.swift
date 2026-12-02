@@ -87,6 +87,10 @@ public enum DeleteAll {
         /// iPhone Application Support/LiteModels: Lite Amika's Kokoro voice and VAD files from the Bridge (public model
         /// files, nothing personal). Deleted by PhoneModel.wipeLite() -> LiteVoice.wipe(), which Delete All calls.
         case liteModels
+        /// Amika's art downloaded from the PC, on the iPhone and the Watch (App Group or app Application
+        /// Support/ArtPack; Shared/ArtPackDisplay.swift). Deleted by ArtPackSync.deleteAll() on the iPhone and
+        /// ArtPackReceiver.deleteAll() on the Watch, which both Delete Alls call.
+        case artPack
     }
 
     /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
@@ -107,6 +111,8 @@ public enum DeleteAll {
         "Shared/PetStore.swift UserDefaults(suiteName": .appGroup,
         "AmikaPhone/Services/LiteVoice.swift FileManager.default.urls(for:": .liteModels,
         "AmikaPhone/Services/LiteVoice.swift .write(to:": .liteModels,
+        "Shared/ArtPackDisplay.swift FileManager.default.urls(for:": .artPack,
+        "Shared/ArtPackDisplay.swift containerURL": .artPack,
     ]
 
     /// The calls `DeleteAllTests` looks for. Anything that writes outside the UserDefaults domain uses one of them.

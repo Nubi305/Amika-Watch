@@ -51,7 +51,7 @@ struct HomeView: View {
                 }
                 Stage(art: nil) {
                     VStack(spacing: AmikaSpacing.s) {
-                        AmikaAvatar(state: model.petState, size: 220)
+                        HomeAvatar(state: model.petState, size: 220, client: { try? model.client() })
                         Text("Amika").amikaFont(AmikaType.phoneTitle).foregroundStyle(colors.text)
                     }
                 }
@@ -265,26 +265,33 @@ struct CameraView: View {
     @State private var answer = ""
 
     var body: some View {
+        let colors = palette.colors
         NavigationStack {
-            List {
-                Section {
-                    if let look = model.lastLook {
-                        VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
-                            AmikaSectionHeader(title: "She sees", symbol: AmikaSymbol.look)
-                            Text(look.text).amikaFont(AmikaType.phoneBody)
-                            Text(look.at, style: .time).amikaFont(AmikaType.phoneCaption).foregroundStyle(Color(palette.textSecondary))
+            // A ScrollView of cards like Home, not a List: Apple's audit flagged these two List rows (the empty
+            // line and Look Now) as "Text clipped" even with vertical fixedSize; Home's identical controls pass.
+            ScrollView {
+                VStack(alignment: .leading, spacing: AmikaSpacing.l) {
+                    Group {
+                        if let look = model.lastLook {
+                            VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                                AmikaSectionHeader(title: "She sees", symbol: AmikaSymbol.look)
+                                Text(look.text).amikaFont(AmikaType.phoneBody).foregroundStyle(colors.text)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Text(look.at, style: .time).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+                            }
+                        } else {
+                            Label {
+                                Text("Amika hasn't looked yet - Tap Look Now").amikaFont(AmikaType.phoneBody)
+                                    .foregroundStyle(colors.text)
+                            } icon: {
+                                Image(systemName: AmikaSymbol.look).foregroundStyle(colors.accentText)
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
                         }
-                    } else {
-                        // Compact on purpose: rows pushed below the fold under large text fail Apple's audit.
-                        // Vertical fixedSize: without it the audit flags a Label in a List row as "Text clipped"
-                        // (the Home helper Labels, which have it, pass).
-                        Label {
-                            Text("Amika hasn't looked yet - Tap Look Now").amikaFont(AmikaType.phoneBody)
-                        } icon: {
-                            Image(systemName: AmikaSymbol.look).foregroundStyle(Color(palette.accentText))
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(AmikaSpacing.l)
+                    .background(colors.surface, in: .amikaCard())
                     AmikaButton(looking ? "Amika is looking..." : "Look Now", systemImage: AmikaSymbol.camera) {
                         looking = true
                         Task {
@@ -294,21 +301,42 @@ struct CameraView: View {
                     }
                     .disabled(looking)
                     .accessibilityIdentifier("lookNowButton")
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: AmikaSpacing.s, leading: 0, bottom: AmikaSpacing.s, trailing: 0))
-                    if !answer.isEmpty { Text(answer).font(.footnote) }
+                    if !answer.isEmpty {
+                        Text(answer).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    VStack(alignment: .leading, spacing: AmikaSpacing.s) {
+                        AmikaSectionHeader(title: "Toggles")
+                        VStack(spacing: AmikaSpacing.m) {
+                            Toggle("Manual Look", isOn: $model.settings.manualLook)
+                            Divider()
+                            Toggle("Auto Look", isOn: $model.settings.autoLook)
+                        }
+                        .amikaFont(AmikaType.phoneBody)
+                        .foregroundStyle(colors.text)
+                        .padding(AmikaSpacing.l)
+                        .background(colors.surface, in: .amikaCard())
+                    }
+                    VStack(alignment: .leading, spacing: AmikaSpacing.s) {
+                        AmikaSectionHeader(title: "Log")
+                        VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                            if model.cameraLog.isEmpty {
+                                Text("No photos taken").amikaFont(AmikaType.phoneBody).foregroundStyle(colors.text)
+                            }
+                            ForEach(model.cameraLog, id: \.self) {
+                                Text($0).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(AmikaSpacing.l)
+                        .background(colors.surface, in: .amikaCard())
+                    }
                 }
-                Section("Toggles") {
-                    Toggle("Manual Look", isOn: $model.settings.manualLook)
-                    Toggle("Auto Look", isOn: $model.settings.autoLook)
-                }
-                Section("Log") {
-                    if model.cameraLog.isEmpty { Text("No photos taken") }
-                    ForEach(model.cameraLog, id: \.self) { Text($0).font(.footnote) }
-                }
+                .padding(.horizontal, AmikaSpacing.phonePadding)
+                .padding(.vertical, AmikaSpacing.m)
             }
             .onChange(of: model.settings) { model.pushSettings() }
-            .headerProminence(.increased)
             .amikaScreenBackground()
             .demoModeBanner(model.isDemoMode)
             .navigationTitle("Eyes")
@@ -354,6 +382,14 @@ struct PhoneSettingsView: View {
                     Toggle("Quiet Hours", isOn: $model.settings.quietHours.enabled)
                     Toggle("Haptics only", isOn: $model.settings.hapticsOnly)
                 }
+                Section {
+                    ArtPackRow()
+                    Live2DToggle()
+                } header: {
+                    Text("Amika")
+                } footer: {
+                    Text("Amika's art downloads from your PC through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.")
+                }
                 Section("Voice") {
                     Toggle("Amika voice", isOn: $model.settings.voice)
                     Picker("Voice speed", selection: $model.settings.voiceSpeed) {
@@ -363,6 +399,7 @@ struct PhoneSettingsView: View {
                     Toggle("Amika voice with VoiceOver", isOn: $model.settings.voiceWithVoiceOver)
                     Toggle("Haptics", isOn: $model.settings.haptics)
                 }
+                VoiceAtHourSettingsSection(model: model)  // voice at :00 (docs/VOICE.md)
                 Section {
                     Picker("Talk mode", selection: $model.settings.talkMode) {
                         ForEach(TalkMode.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -386,6 +423,7 @@ struct PhoneSettingsView: View {
                     Toggle("Outlook", isOn: $model.settings.outlook)
                     Toggle("iMessage (requires Mac Bridge)", isOn: $model.settings.iMessage)
                 }
+                DayContextSettingsSection(model: model)  // calendar, weather, home (docs/CONTEXT.md)
                 LiteSettingsSection(model: model)
                 MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
                 Section("Appearance") {
@@ -424,27 +462,36 @@ private struct DeleteAllSection: View {
     @State private var working = false
     @State private var outcome: DeleteAll.Outcome?
     @State private var askingForce = false
+    @Environment(\.amikaPalette) private var palette
 
     var body: some View {
+        // Palette danger on palette surface (contrast-tested in AmikaCore, "danger on surface"), not the system red on
+        // the system cell: the CI audit failed Settings' contrast in light and dark after this section arrived.
+        let danger = Color(palette.danger)
         Section {
-            Button("Delete All My Amika Data", role: .destructive) {
+            Button(role: .destructive) {
                 typed = ""
                 asking = true
+            } label: {
+                Text("Delete All My Amika Data").foregroundStyle(danger)
             }
             .disabled(working)
             .accessibilityIdentifier("deleteAllButton")
             if working { ProgressView() }
             if let outcome {
-                Text(outcome.line).font(.footnote).foregroundStyle(.primary)
+                Text(outcome.line).font(.footnote).foregroundStyle(Color(palette.text))
                 if outcome.offerForce {  // review N4: OpenAmika was busy; her memory is not wiped yet
-                    Button(DeleteAll.forceButton, role: .destructive) { askingForce = true }
-                        .disabled(working)
-                        .accessibilityIdentifier("deleteAllForceButton")
+                    Button(role: .destructive) { askingForce = true } label: {
+                        Text(DeleteAll.forceButton).foregroundStyle(danger)
+                    }
+                    .disabled(working)
+                    .accessibilityIdentifier("deleteAllForceButton")
                 }
             }
         } footer: {
             Text(DeleteAll.confirmation).foregroundStyle(.primary)  // full contrast for the audit (D-25)
         }
+        .listRowBackground(Color(palette.surface))
         .alert("Delete All My Amika Data?", isPresented: $asking) {
             TextField("Type \(DeleteAll.confirmWord)", text: $typed)
                 .textInputAutocapitalization(.characters)

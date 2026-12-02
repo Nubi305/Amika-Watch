@@ -29,9 +29,11 @@ final class NetworkMonitor {
     }
 
     private func update(_ snapshot: NetworkPathSnapshot) {
+        // Passed on even when nothing in the snapshot changed: one Wi-Fi swapped for another looks the same here,
+        // and the iPhone must check its subnet again (review v15-resilience).
+        defer { onChange?(snapshot) }
         guard snapshot != path else { return }
         path = snapshot
         AmikaLog.network.info("path satisfied=\(snapshot.satisfied, privacy: .public) wifi=\(snapshot.wifi, privacy: .public) cellular=\(snapshot.cellular, privacy: .public) other=\(snapshot.other, privacy: .public)")
-        onChange?(snapshot)
     }
 }

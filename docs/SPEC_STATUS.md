@@ -177,7 +177,7 @@ Drafts of `README.md`, `PRIVACY.md`, `CHANGELOG.md` and `KNOWN_ISSUES.md` exist 
 
 ### 2.9 NEW piece `resilience`: make the apps notice network, WatchConnectivity and failure states
 
-_Built on `claude/v15-resilience` (docs/RESILIENCE.md): every row below has code and tests; nothing measured on a device._
+_Built on `claude/v15-resilience` (docs/RESILIENCE.md): every row below has code; the rules are tested in AmikaCore, the app side by source scans and by UI tests that run only on the macOS CI; nothing measured on a device._
 
 | Imp | Spec | Gap | Evidence |
 |---|---|---|---|

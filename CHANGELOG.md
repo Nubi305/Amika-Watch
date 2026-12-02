@@ -16,7 +16,8 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   is not kept: "iPhone is back - Tap Talk to say it again".
 - "Low Power - hourly digest only", "Storage full - Delete old chats", and WatchConnectivity's state in Settings > Debug.
 - After a crash: "Amika crashed last time - Send report?" sends the app and OS versions only.
-- The apps log through os.Logger instead of print. None of this is measured on a device.
+- The apps log through os.Logger instead of print. None of this is measured on a device, and its app code is
+  compiled and UI-tested only once a macOS CI run on it finishes.
 
 ### Privacy and settings
 - The Bridge refuses to start when the Look route would use an Ollama cloud model or a remote Ollama, like mail

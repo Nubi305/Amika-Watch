@@ -83,8 +83,9 @@ public struct RetryQueue: Sendable, Equatable {
         if let kind = Self.singleKind(request.message), items.contains(where: { Self.singleKind($0.message) == kind }) {
             return true  // a newer one of the same kind is already waiting
         }
+        // A full queue holds five newer requests: this older one gives way, and the caller says "Not sent".
+        guard items.count < Self.capacity else { return false }
         items.insert(request, at: 0)
-        if items.count > Self.capacity { items.removeFirst() }
         return true
     }
 
@@ -144,16 +145,6 @@ public struct TalkRetryNote: Sendable, Equatable {
         guard let failedAt else { return nil }
         self.failedAt = nil
         return now - failedAt <= Self.window ? WatchLinkText.talkAgain : nil
-    }
-}
-
-extension TalkChunk {
-    /// One piece of a Talk upload (spec 22.2, 22.3): `total_chunks` is -1 while recording, and the real count only on
-    /// the final piece. A piece sent again for `chunk_missing` is never final.
-    public static func upload(id: String, sessionId: String, data: Data, index: Int, isFinal: Bool, timestamp: TimeInterval,
-                              context: WatchContext = WatchContext()) -> TalkChunk {
-        TalkChunk(id: id, sessionId: sessionId, audioData: data, chunkIndex: index, totalChunks: isFinal ? index + 1 : -1,
-                  isFinal: isFinal, timestamp: timestamp, context: context)
     }
 }
 

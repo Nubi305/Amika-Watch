@@ -31,6 +31,8 @@ final class PhoneResilience {
     @ObservationIgnored private var schedule = BridgeRetrySchedule()
     @ObservationIgnored private var healthTimer: Timer?
     @ObservationIgnored private var lastDigestFetch: Date?
+    @ObservationIgnored private var digestFetchBefore: Date?
+    @ObservationIgnored private var lastSubnet: IPv4Subnet?
     @ObservationIgnored private var digestAskedByUser = false
     @ObservationIgnored private var marker = CrashMarker(running: UserDefaults.standard.bool(forKey: CrashMarker.runningKey),
                                                          offer: UserDefaults.standard.bool(forKey: CrashMarker.offerKey))
@@ -66,6 +68,7 @@ final class PhoneResilience {
             return
         }
         crashOffer = marker.offer
+        updateWiFiVerdict()  // before the monitor's first report: a request at launch is already judged (review)
         NetworkMonitor.shared.onChange = { [weak self] in self?.pathChanged($0) }
         NetworkMonitor.shared.start()
         NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
@@ -81,6 +84,9 @@ final class PhoneResilience {
         let before = network
         path = snapshot
         network = NetworkState.of(snapshot)
+        let subnet = WiFiSubnet.current()
+        let otherWiFi = subnet != lastSubnet  // one Wi-Fi swapped for another: the snapshot alone looks the same
+        lastSubnet = subnet
         updateWiFiVerdict()
         AmikaLog.network.info("network \(self.network.rawValue, privacy: .public) wifi_check=\(self.wifi.rawValue, privacy: .public)")
         if network.isOffline {
@@ -88,24 +94,30 @@ final class PhoneResilience {
             healthTimer?.invalidate()
             bridgeDown = BridgeDownCause.of(network: network, unreachable: true, onHomeNetwork: nil)
             reportToWatch()
-        } else if before != network {
+        } else if before != network || otherWiFi {
             // Back online, or on another network: ask the Bridge now instead of waiting out the backoff.
             Task { await model?.testConnection() }
         }
     }
 
     private func updateWiFiVerdict() {
-        guard let path, let model else { return }
+        guard !uiTest, let model else { return }
+        let subnet = WiFiSubnet.current()
+        // Before NWPathMonitor's first report (a cold launch), "on Wi-Fi" is "there is a Wi-Fi address".
+        let known = path ?? NetworkPathSnapshot(satisfied: true, wifi: subnet != nil)
         let home = UserDefaults.standard.string(forKey: Self.homeSubnetKey).flatMap { IPv4Subnet($0) }
-        let verdict = PublicWiFi.verdict(bridgeURL: URL(string: model.bridgeURL), path: path, wifiSubnet: WiFiSubnet.current(),
-                                         homeSubnet: home)
-        if verdict == .publicWiFi, wifi != .publicWiFi { AmikaLog.network.notice("public Wi-Fi: plain HTTP to the Bridge is held back") }
+        let verdict = PublicWiFi.verdict(bridgeURL: URL(string: model.bridgeURL), path: known, wifiSubnet: subnet, homeSubnet: home)
+        guard verdict != wifi else { return }
+        if verdict == .publicWiFi { AmikaLog.network.notice("public Wi-Fi: plain HTTP to the Bridge is held back") }
         wifi = verdict
     }
 
-    /// PhoneModel.client(): true when `url` is plain HTTP and this Wi-Fi is not home (spec 16.13).
+    /// PhoneModel.client(): true when `url` is plain HTTP and this Wi-Fi is not home (spec 16.13). The Wi-Fi address
+    /// is read again for every request, so a network swapped without a path update is still caught.
     func blocksPlainHTTP(_ url: URL) -> Bool {
-        url.scheme?.lowercased() == "http" && wifi == .publicWiFi
+        guard url.scheme?.lowercased() == "http" else { return false }
+        updateWiFiVerdict()
+        return wifi == .publicWiFi
     }
 
     /// Save & Test Connection, or a new pairing: the Bridge may be on another network now.
@@ -164,8 +176,16 @@ final class PhoneResilience {
         let allowed = uiTest || DigestFetchPolicy.shouldFetch(now: now, lastFetch: lastDigestFetch, network: network, lowPower: lowPower,
                                                               userAsked: asked)
         lastDigestFetchSkipped = !allowed
-        if allowed { lastDigestFetch = now }
+        if allowed {
+            digestFetchBefore = lastDigestFetch
+            lastDigestFetch = now
+        }
         return allowed
+    }
+
+    /// The fetch just allowed failed: it does not count against the hourly limit, so the next refresh tries again.
+    func digestFetchFailed() {
+        lastDigestFetch = digestFetchBefore
     }
 
     // MARK: - Low Power and storage (spec 16.3, 23.5)

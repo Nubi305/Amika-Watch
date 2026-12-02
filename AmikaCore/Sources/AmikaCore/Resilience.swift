@@ -191,13 +191,21 @@ public enum PublicWiFi {
             return .notNeeded
         }
         guard path.satisfied, path.wifi, !path.other else { return .notNeeded }
-        if host == "localhost" || host.hasPrefix("127.") { return .notNeeded }
+        if host == "localhost" || host.hasPrefix("127.") || isTailnet(host) { return .notNeeded }
         guard let wifiSubnet else { return .unknown }
         if let homeSubnet { return wifiSubnet == homeSubnet ? .home : .publicWiFi }
         // No home remembered yet (first set-up, or after Delete All): an address that is not on this Wi-Fi cannot be
         // the Bridge at home; a name (amika.local) or an address on it may be.
         if IPv4Subnet.parse(host) != nil, !wifiSubnet.contains(host) { return .publicWiFi }
         return .unknown
+    }
+
+    /// A Tailscale address (100.64.0.0/10) or MagicDNS name: reached only through the tunnel, whatever the Wi-Fi and
+    /// however iOS reports the VPN interface (review v15-resilience: `.other` for a VPN is not measured).
+    static func isTailnet(_ host: String) -> Bool {
+        if host.hasSuffix(".ts.net") { return true }
+        guard let address = IPv4Subnet.parse(host) else { return false }
+        return address >> 22 == (100 << 2 | 1)
     }
 
     /// The subnet to remember as home once the Bridge has answered (with the key accepted) over plain HTTP on Wi-Fi.
@@ -250,6 +258,13 @@ public struct PhoneLinkReport: Sendable, Equatable {
     public var bridgeDown: BridgeDownCause?
     public var lowPower: Bool
     public var timestamp: TimeInterval
+
+    /// Reports can overtake each other (a queued transfer arrives after a newer direct message): the Watch keeps
+    /// the newest by the iPhone's own clock.
+    public func supersedes(_ held: PhoneLinkReport?) -> Bool {
+        guard let held else { return true }
+        return timestamp >= held.timestamp
+    }
 
     public init(network: NetworkState, bridgeDown: BridgeDownCause?, lowPower: Bool, timestamp: TimeInterval) {
         self.network = network
@@ -308,6 +323,8 @@ public enum WatchLinkText {
     public static let talkAgain = "iPhone is back - Tap Talk to say it again"
     /// A queued request that still failed on its one retry (spec 22.5).
     public static let notSent = "Not sent - Open iPhone app to reconnect"
+    /// A Look asked for while the iPhone is away: one line, instead of a failure next to a "Queued" banner.
+    public static let lookWaiting = "Amika will look when your iPhone is back"
     public static let lookExpired = "Look not taken - iPhone was away too long"
 
     /// The one status line for the link, most serious first; nil when all is well.

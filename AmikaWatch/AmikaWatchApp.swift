@@ -1,9 +1,21 @@
 // NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Verify with xcodebuild on a Mac.
 import SwiftUI
 import WatchConnectivity
+import WatchKit
+
+/// Voice at :00: watchOS relaunches the app for a scheduled smart-alarm session and hands it over here. "If you don't
+/// set the session's delegate in the handle(_:) method, the system ends the session" (Apple, Using extended runtime
+/// sessions).
+@MainActor
+final class AmikaWatchDelegate: NSObject, WKApplicationDelegate {
+    func handle(_ extendedRuntimeSession: WKExtendedRuntimeSession) {
+        SmartAlarmChain.shared.adopt(extendedRuntimeSession)
+    }
+}
 
 @main
 struct AmikaWatchApp: App {
+    @WKApplicationDelegateAdaptor(AmikaWatchDelegate.self) private var appDelegate
     @State private var model: WatchViewModel
     @Environment(\.scenePhase) private var scenePhase
 
@@ -32,6 +44,10 @@ struct AmikaWatchApp: App {
                     // Hourly start-up once launch has finished: it books a background refresh through
                     // WKApplication.shared(), which must not be touched from App.init.
                     .task { model.startHourly() }
+                    // Voice at :00: the smart alarm can be armed only while the app is active (docs/VOICE.md).
+                    .onChange(of: scenePhase) { _, phase in if phase == .active { model.voiceRoutesRefresh() } }
+                    // AirPods lost while she speaks: paused until the user picks the Watch speaker (spec 16.4-e).
+                    .speechRouteAlert()
                     .task { model.startMoments() }  // heart & rituals (docs/MOMENTS.md)
                     .onOpenURL { MomentsWatch.shared.open($0) }  // amika://moment/bedtime (AmikaCore MomentLink)
                     .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)

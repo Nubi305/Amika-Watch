@@ -285,6 +285,15 @@ final class WatchLab {
         // From every run, so the order of baseline and Amika runs does not matter (BatteryRun.results).
         let runs = finishedRuns.filter { $0.id != run.id } + [run]
         for r in BatteryRun.results(runs, device: .watch, at: now) where r.status != .notMeasured { record(r) }
+        // Voice at :00 (docs/VOICE.md): a Companion Mode run is its own number.
+        let companion = VoiceLab.companionBatteryResult(runs, at: now)
+        if companion.status != .notMeasured { record(companion) }
+    }
+
+    /// Voice at :00 (docs/VOICE.md): HourVoice recorded an hour (her audio start, or a lost hour).
+    func voiceSamplesChanged(_ samples: [VoiceAtHourSample]) {
+        let result = VoiceLab.spokeAtHourResult(samples, at: now)
+        if result.status != .notMeasured, result != results[.voiceAtHour] { record(result) }
     }
 
     // MARK: - wake word (counts only; the detector is Always Listening's)
@@ -305,6 +314,11 @@ final class WatchLab {
     private func publishWake() {
         for r in wake.results(at: now) where r.status != .notMeasured { record(r) }
         save()
+    }
+
+    /// Alive Amika (D-27): the frame interval and CPU results of a run (Shared/AliveLabRunner.swift).
+    func recordAlive(_ list: [LabResult]) {
+        for result in list { record(result) }
     }
 
     // MARK: - speech gate (snippets per hour with and without it, time per chunk)
@@ -507,6 +521,12 @@ struct WatchLabCheckView: View {
             } else {
                 Text("Wake-word detector not set up: nothing to count.").font(.caption2)
             }
+        case .voiceAtHour:
+            Text("Recorded by itself each hour Companion Mode or the smart alarm speaks (Settings > Amika at :00).").font(.caption2)
+        case .batteryCompanion:
+            batteryControls
+        case .aliveFrameWatch, .aliveCPUWatch:
+            AliveLabRunner(device: .watch, size: 90) { lab.recordAlive($0) }
         case .snippetsPerHourUngated, .snippetsPerHourGated, .speechGateChunkMs, .speechGateCpuMs:
             if let stats = lab.gateStats {
                 Text("\(Int(stats.listeningSeconds / 60)) min listening · \(stats.snippetsPassed) of \(stats.snippetsHeard) snippets kept · \(stats.chunkWallMs.count) chunks timed")

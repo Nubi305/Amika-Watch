@@ -307,7 +307,8 @@ struct RetryQueueTests {
         var queue = RetryQueue()
         queue.enqueue(Self.look(1), now: 0)
         #expect(queue.items.count == 1)  // spec 17.6: "Look request" is queued
-        let chunk = TalkChunk.upload(id: "t", sessionId: "s", data: Data([1, 2]), index: 0, isFinal: true, timestamp: 0)
+        let chunk = TalkChunk(id: "t", sessionId: "s", audioData: Data([1, 2]), chunkIndex: 0, totalChunks: 1, isFinal: true,
+                              timestamp: 0, context: WatchContext())
         queue.enqueue(.talkRequest(chunk), now: 0)
         queue.enqueue(.talkInterrupted(id: "t", timestamp: 0), now: 0)
         #expect(queue.items.count == 1)  // no audio is ever kept
@@ -407,9 +408,14 @@ struct RetryQueueTests {
 
     @Test func uploadChunksSayMinusOneUntilTheFinalOne() throws {
         // Spec 22.3 (section 4 row 22.3-u3): total_chunks is -1 while streaming, the real count on the final chunk.
-        let first = TalkChunk.upload(id: "t1", sessionId: "s1", data: Data([1]), index: 0, isFinal: false, timestamp: 5)
-        let second = TalkChunk.upload(id: "t1", sessionId: "s1", data: Data([2]), index: 1, isFinal: false, timestamp: 6)
-        let last = TalkChunk.upload(id: "t1", sessionId: "s1", data: Data(), index: 2, isFinal: true, timestamp: 7)
+        // The same expression as WatchViewModel.sendChunk (pinned there by ResilienceAuditTests).
+        func upload(_ data: Data, _ index: Int, _ isFinal: Bool, _ timestamp: TimeInterval) -> TalkChunk {
+            TalkChunk(id: "t1", sessionId: "s1", audioData: data, chunkIndex: index, totalChunks: isFinal ? index + 1 : -1,
+                      isFinal: isFinal, timestamp: timestamp, context: WatchContext())
+        }
+        let first = upload(Data([1]), 0, false, 5)
+        let second = upload(Data([2]), 1, false, 6)
+        let last = upload(Data(), 2, true, 7)
         #expect([first, second, last].map(\.totalChunks) == [-1, -1, 3])
         #expect([first, second, last].map(\.isFinal) == [false, false, true])
         let wire = WCMessage.talkRequest(first).dictionary()
@@ -599,5 +605,59 @@ struct DigestCurrentTests {
         #expect(ResilienceWire(dictionary: d) == wire)
         #expect(ResilienceWire(dictionary: ["type": "digest_current"]) == nil)
         #expect(WCMessage(dictionary: d) == nil || WCMessage(dictionary: d) == .unknown(type: "digest_current"))
+    }
+}
+
+@Suite("Resilience: fixes from the review (docs/reviews/v15-resilience.md)")
+struct ResilienceReviewTests {
+    static func look(_ n: Int) -> WCMessage {
+        .lookRequest(LookAsk(id: "look-\(n)", timestamp: Double(n), source: .watchButton, camera: .back))
+    }
+
+    static func reply(_ n: Int) -> WCMessage {
+        .replyRequest(ReplyAsk(id: "r\(n)", timestamp: Double(n), threadId: "t\(n)", source: .gmail, text: "ok", confirmed: true))
+    }
+
+    @Test func aFailedSendIsNotCalledKeptWhenTheQueueIsFull() {
+        var queue = RetryQueue()
+        for n in 0..<5 { queue.enqueue(Self.reply(n), now: Double(n)) }
+        let kept = queue.sendFailed(QueuedRequest(message: Self.reply(9), queuedAt: 0, attempts: 1), now: 6)
+        #expect(!kept, "the caller must say Not sent, not drop it silently")
+        #expect(queue.items.count == 5 && !queue.items.contains { $0.message == Self.reply(9) })
+        var roomy = RetryQueue()
+        roomy.enqueue(Self.reply(1), now: 1)
+        let keptWithRoom = roomy.sendFailed(QueuedRequest(message: Self.reply(9), queuedAt: 0, attempts: 1), now: 2)
+        #expect(keptWithRoom && roomy.items.first?.message == Self.reply(9))
+    }
+
+    @Test func anOlderLinkReportDoesNotReplaceANewerOne() {
+        let asleep = PhoneLinkReport(network: .wifi, bridgeDown: .pcAsleep, lowPower: false, timestamp: 100)
+        let fine = PhoneLinkReport(network: .wifi, bridgeDown: nil, lowPower: false, timestamp: 200)
+        #expect(asleep.supersedes(nil) && fine.supersedes(asleep))
+        #expect(!asleep.supersedes(fine), "a queued transfer that arrives late must not bring back Bridge sleeping")
+    }
+
+    @Test func aTailnetBridgeNeedsNoWarningOnAnyWiFi() throws {
+        let cafe = try #require(IPv4Subnet("10.0.5.0/24"))
+        let home = try #require(IPv4Subnet("192.168.1.0/24"))
+        let wifi = NetworkPathSnapshot(satisfied: true, wifi: true)
+        for url in ["http://100.101.102.103:8000", "http://100.64.0.1:8000", "http://pc.tailnet-name.ts.net:8000"] {
+            #expect(PublicWiFi.verdict(bridgeURL: URL(string: url), path: wifi, wifiSubnet: cafe, homeSubnet: home) == .notNeeded, "\(url)")
+        }
+        // Just outside 100.64.0.0/10: an ordinary public address.
+        #expect(PublicWiFi.verdict(bridgeURL: URL(string: "http://100.128.0.1:8000"), path: wifi, wifiSubnet: cafe, homeSubnet: home) == .publicWiFi)
+        #expect(PublicWiFi.verdict(bridgeURL: URL(string: "http://100.63.255.255:8000"), path: wifi, wifiSubnet: cafe, homeSubnet: home) == .publicWiFi)
+    }
+
+    @Test func beforeTheFirstPathUpdateAForeignWiFiIsAlreadyHeldBack() throws {
+        // Cold launch: NWPathMonitor has not reported yet, but the Wi-Fi address is readable at once. The app asks
+        // with "on Wi-Fi if there is a Wi-Fi address" (PhoneResilience.updateWiFiVerdict).
+        let cafe = try #require(IPv4Subnet("10.0.5.0/24"))
+        let home = try #require(IPv4Subnet("192.168.1.0/24"))
+        let url = URL(string: "http://192.168.1.10:8000")
+        let assumed = NetworkPathSnapshot(satisfied: true, wifi: true)
+        #expect(PublicWiFi.verdict(bridgeURL: url, path: assumed, wifiSubnet: cafe, homeSubnet: home) == .publicWiFi)
+        #expect(PublicWiFi.verdict(bridgeURL: url, path: assumed, wifiSubnet: home, homeSubnet: home) == .home)
+        #expect(PublicWiFi.verdict(bridgeURL: url, path: NetworkPathSnapshot(satisfied: true, wifi: false), wifiSubnet: nil, homeSubnet: home) == .notNeeded)
     }
 }

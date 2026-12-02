@@ -26,15 +26,18 @@ the one counter, shared with proactive alerts: 2 a local day in the Bridge's TIM
 say which). Without the scheduler the answer is `no_scheduler`: a missed moment is better than a second count.
 
 **Stress check-in with Health Context off (D-49).** It never reaches the Bridge. The Watch shows the fixed message
-itself (AmikaCore `MomentPolicy.watchOnly`), at most once a local day (the Watch's own limit; the 3-hour cooldown is
-then moot), and it takes none of the 2 shared slots. The iPhone relays nothing for it (`MomentRelay.answer` answers
-`off` without asking), and a claim that reaches the Bridge anyway (an old Watch) is refused `off` before anything is
+itself (AmikaCore `MomentPolicy.watchOnly`), at most once a local day (the Watch's own limit; the 3-hour cooldown still
+applies across midnight, so one at 23:30 and the next not before 02:30), and it takes none of the 2 shared slots. The iPhone relays nothing for it (`MomentRelay.answer` answers
+`watch_only` without asking, or `off` when the heart check-in is switched off on the iPhone; a Watch whose settings
+are behind and asked anyway then shows its own check-in for `watch_only`, and neither answer blocks the day), and a claim that reaches the Bridge anyway (an old Watch) is refused `off` before anything is
 claimed, remembered or logged. It comes on top of the 2 shared slots: up to 3 proactive things on such a day, and the
 iPhone's Settings footer says so (AmikaCore `MomentText.limitFooter`). If Health Context goes off while a claimed
 stress ask is still out, the Watch shows its own check-in and the ask's answer, when it comes, is recorded but not
-shown on top (`MomentPolicy.handling` with the ledger's last check-in; review r5 B5). A Watch clock set back does not
+shown on top (`MomentPolicy.handling`: the ask is marked as answered by the Watch, `MomentAskIds.markShownByWatch`,
+so a clock step in between changes nothing; review r5 B5). A Watch clock set back does not
 open the day's limit again: a ledger record up to a day ahead of the clock still counts (`MomentLedger.sameDay`; one
-further ahead is taken as a wrong clock when it was written, and ignored). So with Health Context off the PC learns nothing of it: no row, no count, no slot, no
+further ahead is taken as a wrong clock when it was written, and ignored). A ledger record is never replaced by an
+earlier time. So with Health Context off the PC learns nothing of it: no row, no count, no slot, no
 skipped bedtime or capped alert by elimination. With Health Context on, it is claimed like any moment, as below.
 
 **Stress check-in with Health Context on and no Bridge (D-54).** When the claim comes back `unreachable` (the PC
@@ -101,7 +104,8 @@ the time alone. A refused morning is recorded in the Watch's ledger, so it is no
 An ask that got no answer (the moment_push was lost, the wrist went down) keeps its id: the next ask of that kind
 within its window (morning: the morning window; stress: 30 min) resends it, and the Bridge answers from its memory
 without counting again (AmikaCore `MomentAskIds`, saved on the Watch so the ids survive a relaunch of the app; the
-Watch's wipe removes them). An old copy of a morning answer (stamped by the iPhone more than 10 minutes from now)
+Watch's wipe removes them). An old copy of a morning answer (the answer to a request made more than 10 minutes ago: the iPhone sends
+back the Watch's own request time in `moment_push.timestamp`, so only the Watch's clock is read)
 that turns up while a resend waits is not shown and not taken as the answer: the Watch keeps waiting for the fresh
 one (`MomentPolicy.staleAnswer`). A push that arrives after the Watch's 30 s wait is recorded
 however late (an answer or a refusal, so the Watch does not ask again under a new id), but shown only in time: a
@@ -174,7 +178,7 @@ ignored for the 30-minute block (Companion Mode saves none today).
   `morning_brief.json`.
 
 Reasons: `off`, `quiet_hours`, `focus`, `not_now`, `cooldown`, `cap_reached`, `unreachable`,
-`no_scheduler`.
+`no_scheduler`, `watch_only` (from the iPhone only).
 
 ## Not measured
 

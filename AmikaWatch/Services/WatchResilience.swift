@@ -37,7 +37,8 @@ final class WatchResilience {
         connectivity.onResilience = { [weak self] wire in
             switch wire {
             case .phoneLink(let report):
-                self?.phone = report
+                guard let self, report.supersedes(self.phone) else { return }  // a late, older report changes nothing
+                self.phone = report
                 self?.linkChanged()
             case .digestCurrent(let current):
                 self?.model?.digestConfirmed(digestId: current.digestId)

@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import API_KEY, read_log
+from conftest import API_KEY, read_log, read_log_content
 from bridge import moments
 from bridge.app import create_app
 from bridge.logging_setup import setup_logging
@@ -372,8 +372,11 @@ def test_the_log_holds_no_text_and_no_health(app_for, log_dir):
     claim(client, "stress", "S1")
     log = read_log(log_dir)
     assert "moment" not in log and "stress" not in log  # a claim leaves no line, not even the request (review r3)
+    # Without the clock, salt and timing fields: "433" matched a duration or timestamp by chance in CI run
+    # 46951518192 while the claim itself wrote nothing.
+    content = read_log_content(log_dir)
     for secret in ("433", "7h 13m", "Sarah", "dinner", "heart rate", "Good morning"):
-        assert secret not in log, secret
+        assert secret not in content, secret
 
 
 def test_delete_all_forgets_claims(app_for):

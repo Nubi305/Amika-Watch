@@ -108,7 +108,8 @@ struct ResilienceAuditTests {
         #expect(!watch.contains("OfflineQueue<"))  // the queue that was lost when the app was killed
         let model = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
         #expect(try Self.body(of: "func lookNow(", in: model).contains("sendOrQueue(.lookRequest("))  // spec 17.6: Look is queued too
-        #expect(try Self.body(of: "private func sendChunk(", in: model).contains("TalkChunk.upload("))  // total -1 until final
+        // total_chunks is -1 until the final chunk (spec 22.3); the wire fields are pinned in ResilienceTests.
+        #expect(try Self.body(of: "private func sendChunk(", in: model).contains("totalChunks: isFinal ? index + 1 : -1, isFinal: isFinal"))
     }
 
     @Test func theNextRefreshIsBookedBeforeTheWork() throws {

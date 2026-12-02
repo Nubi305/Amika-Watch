@@ -105,8 +105,17 @@ final class HourlyClipRenderer: NSObject {
            note.fireDate == hour {
             await render(hour: hour, text: note.body, digestId: model.digest?.digestId ?? "", model: model)
         }
+        // D-52: the PC is a laptop and sleeps. While it is awake, spare clips of her saying only the time are made
+        // for the hours ahead, so the Watch and the iPhone still speak the hour in her voice when it is not.
+        for spare in HourlyRuntime.spareClipsToRender(now: now, calendar: calendar, clock: HourClock.preferred(),
+                                                      settings: model.settings, mute: mute, existing: clips) {
+            await render(hour: spare.hour, text: spare.text, digestId: HourlyRuntime.timeOnlyDigestId, model: model)
+            // No clip came back (the Bridge is asleep, or it has no voice for her): the rest would fail the same way.
+            guard HourlyRuntime.clip(for: spare.hour, in: clips) != nil else { break }
+        }
         let planned = await schedulePhoneHours(now: now)
-        cleanUp(now: now, plannedHours: planned + HourlySchedule.hoursAhead(after: now, count: 2, calendar: calendar))
+        cleanUp(now: now, plannedHours: planned + HourlySchedule.hoursAhead(after: now, count: HourlyRuntime.spareHoursAhead + 1,
+                                                                            calendar: calendar))
         scheduleNextRefresh(now: now)
     }
 
@@ -176,7 +185,8 @@ final class HourlyClipRenderer: NSObject {
             let content = UNMutableNotificationContent()
             content.title = note.title
             content.body = HourlyRuntime.body(for: note, clips: clips)
-            switch HourlyRuntime.sound(for: note, speaks: speaks, clips: clips, customSounds: true) {
+            // Voice at :00 (docs/VOICE.md): "Her voice on the iPhone" off = the default sound, the line as text.
+            switch HourlyRuntime.sound(for: note, speaks: speaks && model.settings.phoneVoice, clips: clips, customSounds: true) {
             case .clip(let fileName): content.sound = UNNotificationSound(named: UNNotificationSoundName(fileName))
             case .systemDefault: content.sound = .default
             case .silent: content.sound = nil
