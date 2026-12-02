@@ -19,6 +19,7 @@ final class MomentsWatch {
     private enum Keys {
         static let ledger = "amika.moments.ledger"
         static let disclaimer = "amika.moments.disclaimerShown"
+        static let askIds = "amika.moments.askIds"
     }
 
     /// The moment on screen (an allowed push), and whether the health disclaimer comes first.
@@ -32,6 +33,8 @@ final class MomentsWatch {
 
     private var ledger: MomentLedger
     private var waiting: [String: MomentAsk] = [:]
+    /// Saved on every change (saveAskIds; r5 NB1): an ask still out is resent under its id after a relaunch, and its
+    /// late answer is known. Removed by wipe().
     private var askIds = MomentAskIds()
     private let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
 
@@ -40,6 +43,9 @@ final class MomentsWatch {
             ledger = saved
         } else {
             ledger = MomentLedger()
+        }
+        if let data = UserDefaults.standard.data(forKey: Keys.askIds), let saved = try? JSONDecoder().decode(MomentAskIds.self, from: data) {
+            askIds = saved
         }
         let args = ProcessInfo.processInfo.arguments
         if uiTest, args.contains("-AmikaUITestStress") {
@@ -86,6 +92,7 @@ final class MomentsWatch {
         let sleep = kind == .morning ? await health.sleepLastNight(now: now) : nil
         // The same id while unanswered (a lost push): the Bridge answers it again from memory, uncounted.
         let id = askIds.id(for: kind, now: now, make: { UUID().uuidString })
+        saveAskIds()
         ask(MomentAsk(id: id, kind: kind, timestamp: now.timeIntervalSince1970, sleepMinutes: sleep))
     }
 
@@ -132,17 +139,32 @@ final class MomentsWatch {
                 ? push.text : MomentText.briefFallback(at: Date(), calendar: .current, clock: HourClock.preferred(), settings: settings())
             return
         }
-        // Any id this Watch asked, however late (r4 note 1): recorded; shown only in time (r4 note 3, MomentPolicy).
-        guard let what = MomentPolicy.handling(push, askedAt: askIds.asked(push.id)?.at, waiting: request != nil, now: Date())
+        let now = Date()
+        // An old copy of a morning answer while a resend of its id waits (r5 NB3): not the answer; keep waiting.
+        if let request, MomentPolicy.staleAnswer(push, waiting: true, now: now) {
+            waiting[push.id] = request
+            return
+        }
+        // Any id this Watch asked, however late (r4 note 1): recorded; shown only in time (r4 note 3, MomentPolicy),
+        // and a stress answer never on top of a check-in shown since its ask (r5 B5: Health Context went off meanwhile).
+        guard let what = MomentPolicy.handling(push, askedAt: askIds.asked(push.id)?.at, waiting: request != nil, now: now,
+                                               lastShown: ledger.lastShown(push.kind))
         else { return }
         // "unreachable" (the iPhone gave up on the Bridge, which may still have counted it): keep the id for a resend.
-        if push.reason != MomentBlock.unreachable.rawValue { askIds.answered(push.id) }
-        if what.record { ledger.record(push.kind, at: Date()) }  // a refused morning too: not asked on every foreground
-        if what.refuse { ledger.refuse(push.kind, at: Date()) }  // a refused stress check-in: not asked again today
+        if push.reason != MomentBlock.unreachable.rawValue {
+            askIds.answered(push.id)
+            saveAskIds()
+        }
+        if what.record { ledger.record(push.kind, at: now) }  // a refused morning too: not asked on every foreground
+        if what.refuse { ledger.refuse(push.kind, at: now) }  // a refused stress check-in: not asked again today
         saveLedger()
         guard what.present else { return }  // refused, or too late to show
         if push.kind == .morning { morningText = push.text }
         present(push)
+    }
+
+    private func saveAskIds() {
+        if let data = try? JSONEncoder().encode(askIds) { UserDefaults.standard.set(data, forKey: Keys.askIds) }
     }
 
     private func saveLedger() {
@@ -196,6 +218,7 @@ final class MomentsWatch {
         morningLoading = false
         UserDefaults.standard.removeObject(forKey: Keys.ledger)
         UserDefaults.standard.removeObject(forKey: Keys.disclaimer)
+        UserDefaults.standard.removeObject(forKey: Keys.askIds)
         // The moment notifications carry its text (a stress check-in's too): delivered and pending go.
         let center = UNUserNotificationCenter.current()
         Task {

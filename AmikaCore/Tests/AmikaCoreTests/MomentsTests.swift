@@ -99,8 +99,11 @@ struct MomentsTests {
         #expect(MomentPolicy.localBlock(.stress, afterRun, ledger: MomentLedger()) == .workout)
         let later = MomentConditions(now: now, calendar: ny, settings: AmikaSettings(), lastWorkoutEnded: now.addingTimeInterval(-1900))
         #expect(MomentPolicy.localBlock(.stress, later, ledger: MomentLedger()) == nil)
-        // A clock set back before the last check-in does not lock the moment out.
-        #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(-60)), ledger: ledger) == nil)
+        // A clock set back before the last check-in does not lock the moment out for good: a record more than a day
+        // ahead is ignored. Within a day it still counts, so a set-back cannot skip the daily limit (review r5;
+        // this line expected nil at -60 s before, see aClockSetBackDoesNotSkipTheDailyLimit).
+        #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(-60)), ledger: ledger) == .capReached)
+        #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(-3 * 86400)), ledger: ledger) == nil)
     }
 
     @Test func theCapAnswerIsTheBridgesOnly() {
@@ -684,5 +687,128 @@ struct MomentsTests {
                                 encoding: .utf8)
         let body = try #require(source.range(of: "private func wipeThisWatch()"))
         #expect(source[body.lowerBound...].prefix(2500).contains("MomentsWatch.shared.wipe()"))
+    }
+
+    // MARK: - re-review 5 (docs/reviews/v15-heart-r5.md)
+
+    /// B5: Health Context switched off while a stress ask is out. The Watch shows its own check-in (D-49); the answer
+    /// to the ask then comes back allowed. It is recorded (the id is done) but not shown: one check-in, not two.
+    @Test func aStressAnswerIsNotShownOnTopOfACheckInShownSinceItsAsk() {
+        let asked = at(2026, 12, 2, 14, 3)
+        let push = MomentPush(id: "s1", kind: .stress, allowed: true, reason: "", text: MomentText.stressCheckIn, timestamp: 0)
+        var ledger = MomentLedger()
+        ledger.record(.stress, at: at(2026, 12, 2, 9, 0))  // an earlier one, before the ask: no bar
+        let now = asked.addingTimeInterval(8 * 60)
+        let alone = MomentPolicy.handling(push, askedAt: asked, waiting: false, now: now, lastShown: ledger.lastShown(.stress))
+        #expect(alone?.present == true)
+        // The Watch-only check-in 5 minutes after the ask (Health Context went off in between).
+        ledger.record(.stress, at: asked.addingTimeInterval(5 * 60))
+        for waiting in [true, false] {
+            let second = MomentPolicy.handling(push, askedAt: asked, waiting: waiting, now: now, lastShown: ledger.lastShown(.stress))
+            #expect(second?.present == false && second?.record == true)
+        }
+        // A refusal is still a refusal; a morning greeting is not held back by a check-in.
+        let refused = MomentPush(id: "s1", kind: .stress, allowed: false, reason: "cap_reached", text: "", timestamp: 0)
+        #expect(MomentPolicy.handling(refused, askedAt: asked, waiting: true, now: now, lastShown: ledger.lastShown(.stress))?.refuse == true)
+        let morning = MomentPush(id: "m1", kind: .morning, allowed: true, reason: "", text: "Good morning.", timestamp: 0)
+        #expect(MomentPolicy.handling(morning, askedAt: asked, waiting: true, now: now, lastShown: ledger.lastShown(.stress))?.present == true)
+        // And the other order holds too: shown through the Bridge, then Health Context off the same day: no second.
+        var off = AmikaSettings()
+        off.healthContext = false
+        #expect(MomentPolicy.localBlock(.stress, MomentConditions(now: now, calendar: ny, settings: off), ledger: ledger) == .capReached)
+    }
+
+    /// NB1: the ids of asks still out survive a relaunch of the Watch app (saved as JSON): the next ask of that kind
+    /// resends the same id, and a late answer is still known.
+    @Test func askIdsSurviveARelaunch() throws {
+        let t = at(2026, 12, 2, 7, 30)
+        var ids = MomentAskIds()
+        let m = ids.id(for: .morning, now: t, make: { "m1" })
+        let s = ids.id(for: .stress, now: t.addingTimeInterval(60), make: { "s1" })
+        let done = ids.id(for: .bedtime, now: t, make: { "b1" })
+        ids.answered(done)
+        let relaunched = try JSONDecoder().decode(MomentAskIds.self, from: JSONEncoder().encode(ids))
+        #expect(relaunched == ids)
+        var again = relaunched
+        #expect(again.id(for: .morning, now: t.addingTimeInterval(900), make: { "new" }) == m)
+        #expect(again.pending(s, now: t.addingTimeInterval(120)) == .stress)
+        #expect(again.asked(s)?.at == t.addingTimeInterval(60) && again.asked(done) == nil)
+        // Saved data from a broken or older build never stops the app: unknown kinds are dropped.
+        let odd = try JSONDecoder().decode(MomentAskIds.self, from: Data(#"{"open":{"nap":{"id":"n","kind":"nap","at":0}},"asked":[{"id":"n","kind":"nap","at":0},{"id":"s9","kind":"stress","at":10}]}"#.utf8))
+        #expect(odd.asked("n") == nil && odd.asked("s9")?.kind == .stress)
+        // The Watch saves them, loads them at launch and removes them on its wipe.
+        let source = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Services/MomentsWatch.swift"),
+                                encoding: .utf8)
+        #expect(source.contains("decode(MomentAskIds.self") && source.contains("removeObject(forKey: Keys.askIds)"))
+        #expect(DeleteAll.keysToRemove(from: ["amika.moments.askIds"]) == ["amika.moments.askIds"])
+    }
+
+    /// NB3: a morning answer says the time it was made ("It's 7:05am"). An old copy that turns up while a resend of
+    /// the same id is waiting (the iPhone's queue) is not shown and not taken as the answer: the fresh one is.
+    @Test func anOldMorningAnswerIsNotShownForAResend() {
+        let asked = at(2026, 12, 2, 7, 5)
+        let resent = asked.addingTimeInterval(85 * 60)  // 8:30, the same id (the morning window)
+        let old = MomentPush(id: "m1", kind: .morning, allowed: true, reason: "", text: "Good morning. It's 7:05am.",
+                             timestamp: asked.timeIntervalSince1970 + 4)
+        let fresh = MomentPush(id: "m1", kind: .morning, allowed: true, reason: "", text: "Good morning. It's 8:30am.",
+                               timestamp: resent.timeIntervalSince1970 + 2)
+        let now = resent.addingTimeInterval(3)
+        #expect(MomentPolicy.staleAnswer(old, waiting: true, now: now))
+        #expect(MomentPolicy.handling(old, askedAt: asked, waiting: true, now: now)?.present == false)
+        #expect(!MomentPolicy.staleAnswer(fresh, waiting: true, now: now))
+        #expect(MomentPolicy.handling(fresh, askedAt: asked, waiting: true, now: now)?.present == true)
+        // Not waiting any more: the old copy is the answer (recorded, the slot is spent), still not shown.
+        #expect(!MomentPolicy.staleAnswer(old, waiting: false, now: now))
+        let late = MomentPolicy.handling(old, askedAt: asked, waiting: false, now: now)
+        #expect(late?.record == true && late?.present == false)
+        // A refusal has no time in it, a stress check-in neither; an iPhone that sends no time is taken as before.
+        let refused = MomentPush(id: "m1", kind: .morning, allowed: false, reason: "cap_reached", text: "", timestamp: asked.timeIntervalSince1970)
+        #expect(!MomentPolicy.staleAnswer(refused, waiting: true, now: now))
+        let stress = MomentPush(id: "s1", kind: .stress, allowed: true, reason: "", text: MomentText.stressCheckIn, timestamp: asked.timeIntervalSince1970)
+        #expect(!MomentPolicy.staleAnswer(stress, waiting: true, now: now))
+        let unstamped = MomentPush(id: "m1", kind: .morning, allowed: true, reason: "", text: "Good morning.", timestamp: 0)
+        #expect(!MomentPolicy.staleAnswer(unstamped, waiting: true, now: now))
+        // The Watch keeps waiting for the fresh answer when an old copy comes.
+        let source = (try? String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Services/MomentsWatch.swift"),
+                                  encoding: .utf8)) ?? ""
+        #expect(source.contains("MomentPolicy.staleAnswer("))
+    }
+
+    /// A Watch clock set back (the record is then ahead of the clock) must not open the day's limit again: a record up
+    /// to a day ahead counts as now. Further ahead it is taken as a wrong clock at the time, and ignored as before.
+    @Test func aClockSetBackDoesNotSkipTheDailyLimit() {
+        var off = AmikaSettings()
+        off.healthContext = false
+        let shown = at(2026, 12, 2, 14, 0)
+        var ledger = MomentLedger()
+        ledger.record(.stress, at: shown)
+        func block(_ now: Date, _ s: AmikaSettings, _ l: MomentLedger) -> MomentBlock? {
+            MomentPolicy.localBlock(.stress, MomentConditions(now: now, calendar: ny, settings: s), ledger: l)
+        }
+        #expect(block(at(2026, 12, 2, 13, 0), off, ledger) == .capReached)   // back one hour
+        #expect(block(at(2026, 12, 1, 15, 0), off, ledger) == .capReached)   // back to yesterday afternoon
+        #expect(block(at(2026, 12, 2, 13, 0), healthOn, ledger) == .cooldown)  // the 3 h cooldown too
+        #expect(block(at(2026, 11, 20, 13, 0), off, ledger) == nil)  // days ahead: that clock was wrong, not this one
+        // A refusal held until the end of the day holds across a set-back too.
+        var refusedLedger = MomentLedger()
+        refusedLedger.refuse(.stress, at: shown)
+        #expect(block(at(2026, 12, 2, 13, 0), healthOn, refusedLedger) == .capReached)
+        #expect(block(at(2026, 12, 3, 9, 0), healthOn, refusedLedger) == nil)
+        // Morning: shown at 7:30, the clock goes back to 7:10: not asked again.
+        var morning = MomentLedger()
+        morning.record(.morning, at: at(2026, 12, 2, 7, 30))
+        #expect(MomentPolicy.localBlock(.morning, MomentConditions(now: at(2026, 12, 2, 7, 10), calendar: ny, settings: AmikaSettings()),
+                                        ledger: morning) == .cooldown)
+    }
+
+    /// The limit as the user reads it: 2 a day in all, and with Health Context off one heart check-in on top, kept on
+    /// the Watch (D-49). The iPhone's Settings footer and docs/MOMENTS.md say so.
+    @Test func theSettingsTextSaysTheWatchOnlyCheckInComesOnTop() throws {
+        #expect(MomentText.limitFooter.contains("At most 2 a day") && MomentText.limitFooter.contains("Health Context off"))
+        #expect(MomentText.limitFooter.contains("one more"))
+        let relay = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaPhone/Interaction/HeartRelay.swift"), encoding: .utf8)
+        #expect(relay.contains("Text(MomentText.limitFooter)") && !relay.contains("At most 2 a day in all, never"))
+        let morning = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Views/MorningView.swift"), encoding: .utf8)
+        #expect(!morning.contains("Until the Watch has a Delete All"))
     }
 }

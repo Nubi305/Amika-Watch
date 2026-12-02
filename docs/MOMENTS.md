@@ -15,7 +15,7 @@ condition or says "stress". The spec 16.15 disclaimer is shown once, before the 
 | Watch | `AmikaWatch/Services/MomentsWatch.swift`, `HealthKitManager.swift`, `Views/BreathingView.swift`, `Views/MorningView.swift` | Notices, asks, and shows only an allowed moment. |
 | iPhone | `AmikaPhone/Interaction/HeartRelay.swift` | Relays `moment_request` to the Bridge and `moment_push` back (never a stress check-in with Health Context off). Forwards `health_update` to `/health-context` only with Health Context on. |
 | Bridge | `amika-watch-bridge/bridge/moments.py` | `POST /moments/claim`, `GET /moments/morning`, and the bedtime built-in task. |
-| Count, quiet hours, Focus | `bridge/scheduler.py` `claim_proactive` and `bridge/alerts.py` (alerts piece) | The **only** proactive count: 2 a local day. A stress check-in with Health Context off takes no slot: it has its own limit on the Watch (D-49). |
+| Count, quiet hours, Focus | `bridge/scheduler.py` `claim_proactive` and `bridge/alerts.py` (alerts piece) | The **only** proactive count: 2 a local day. A stress check-in with Health Context off takes no slot: it has its own limit on the Watch (D-49), so it comes on top (3 in all are possible that day). |
 | Timer | `bridge/scheduler.py` (alerts piece) | Runs the bedtime task. Moments has no timer, cron or background loop of its own. |
 
 ### The count
@@ -29,7 +29,12 @@ say which). Without the scheduler the answer is `no_scheduler`: a missed moment 
 itself (AmikaCore `MomentPolicy.watchOnly`), at most once a local day (the Watch's own limit; the 3-hour cooldown is
 then moot), and it takes none of the 2 shared slots. The iPhone relays nothing for it (`MomentRelay.answer` answers
 `off` without asking), and a claim that reaches the Bridge anyway (an old Watch) is refused `off` before anything is
-claimed, remembered or logged. So with Health Context off the PC learns nothing of it: no row, no count, no slot, no
+claimed, remembered or logged. It comes on top of the 2 shared slots: up to 3 proactive things on such a day, and the
+iPhone's Settings footer says so (AmikaCore `MomentText.limitFooter`). If Health Context goes off while a claimed
+stress ask is still out, the Watch shows its own check-in and the ask's answer, when it comes, is recorded but not
+shown on top (`MomentPolicy.handling` with the ledger's last check-in; review r5 B5). A Watch clock set back does not
+open the day's limit again: a ledger record up to a day ahead of the clock still counts (`MomentLedger.sameDay`; one
+further ahead is taken as a wrong clock when it was written, and ignored). So with Health Context off the PC learns nothing of it: no row, no count, no slot, no
 skipped bedtime or capped alert by elimination. With Health Context on, it is claimed like any moment, as below.
 
 Every claimed moment, whatever its kind, is claimed as `moment` with `private=True`: the hub writes no log line for
@@ -47,7 +52,9 @@ user chose to share health context then.
 The claim memory below (`moment_claims`) reports no count anywhere: 0 in the nightly purge line, the Delete All line
 and its response, and `/debug` store_counts (its entries are still purged after 24 h and wiped by Delete All).
 
-A resent claim id (the Watch lost the answer) gets the same answer from a RAM memory kept for 24 h. It is not counted
+A resent claim id (the Watch lost the answer) gets the same answer from a RAM memory kept for 24 h (an allowed
+morning gets its brief built again for the time of the resend, from the cached digest and with no log line, so it
+never says an old time). It is not counted
 again, even when the two copies arrive together: the id is taken before anything is awaited. Delete All clears that
 memory.
 
@@ -86,7 +93,10 @@ the time alone. A refused morning is recorded in the Watch's ledger, so it is no
 
 An ask that got no answer (the moment_push was lost, the wrist went down) keeps its id: the next ask of that kind
 within its window (morning: the morning window; stress: 30 min) resends it, and the Bridge answers from its memory
-without counting again (AmikaCore `MomentAskIds`). A push that arrives after the Watch's 30 s wait is recorded
+without counting again (AmikaCore `MomentAskIds`, saved on the Watch so the ids survive a relaunch of the app; the
+Watch's wipe removes them). An old copy of a morning answer (stamped by the iPhone more than 10 minutes from now)
+that turns up while a resend waits is not shown and not taken as the answer: the Watch keeps waiting for the fresh
+one (`MomentPolicy.staleAnswer`). A push that arrives after the Watch's 30 s wait is recorded
 however late (an answer or a refusal, so the Watch does not ask again under a new id), but shown only in time: a
 morning greeting at most 10 minutes after its ask (its text says the time it was claimed), a stress check-in within
 30 minutes (`MomentPolicy.handling`). With no Bridge, the Watch's own fallback says good
@@ -132,7 +142,7 @@ when Health was asked on an earlier run and a Health toggle is on. The one Healt
 iPhone and a Health toggle is on; turning one on later (a settings sync) starts it without a relaunch. A saved workout always moves the 30-minute block, however late delivery saw it;
 only one that ended in the last 15 minutes is sent to the iPhone.
 
-Delete All on the Watch: `MomentsWatch.wipe()` clears the ledger, the disclaimer flag and any ask still out, and
+Delete All on the Watch: `MomentsWatch.wipe()` clears the ledger, the disclaimer flag and any ask still out (the saved ask ids too), and
 removes the Watch's delivered and pending `amika-moment-*` notifications. The Watch's app-wide Delete All
 (`WatchViewModel.wipeThisWatch`) calls it (tested), and Morning > "Forget moments" (after a confirmation) still does.
 The moment notification is listed in AmikaCore `DeleteAll.knownStoringCalls`.
@@ -167,4 +177,6 @@ Reasons: `off`, `quiet_hours`, `focus`, `not_now`, `cooldown`, `cap_reached`, `u
 - The stress rule's thresholds against real heart-rate data.
 - Whether encrypted traffic size could tell a claimed stress answer (fixed text) from a morning brief.
 - How fresh the morning brief is right after a Bridge restart (it reads only the last digest refresh).
+- The review r5 fixes on a device: two check-ins after a Health Context switch, ask ids across a real relaunch, the
+  iPhone's queue delivering an old morning answer, a Watch clock set back. Tested as AmikaCore rules only.
 - Nothing calls `disableBackgroundDelivery` when both Health toggles go off; its device effect is not measured.
