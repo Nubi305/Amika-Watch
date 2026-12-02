@@ -260,3 +260,11 @@ Added for heart (2026-12-02):
 - `Alert(..., quiet_exempt=True)`: quiet hours do not lower it (bedtime fires at quiet-hours start); Focus still does.
 - `BuiltinTask(cron_from=lambda: "<cron>")`: a schedule that follows settings, asked on every tick and listing; it
   wins over `cron` and the user's cron edit; a bad answer falls back to the stored cron.
+
+Added after the heart review (2026-12-02):
+
+- Each alert in `GET /alerts` carries `expires_at` (`call` 30 min, `notify` 6 h, `passive` 24 h after `created_at`). The
+  iPhone (AmikaCore `AlertPostingPolicy`) does not post an expired alert, and posts one fetched more than 10 min late
+  while the Bridge reports quiet hours as `passive`.
+- Delete All deletes the user's scheduled tasks; every built-in returns to its default (cron, enabled) with no run
+  history, at once, without a restart. The store's count is the user's tasks only.

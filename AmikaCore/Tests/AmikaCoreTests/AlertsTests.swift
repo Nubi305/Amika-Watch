@@ -180,3 +180,41 @@ struct AlertsTests {
         #expect(saved == look)
     }
 }
+
+@Suite("Fetched alerts posted late (lead review of heart)")
+struct AlertPostingPolicyTests {
+    // 2026-12-02T04:00:00Z = 23:00 in New York, heart's bedtime "quiet hours are starting" (quiet_exempt, notify).
+    let bedtime = BridgeAlert(id: "al-b", kind: .notify, title: "Amika", body: "Quiet hours are starting",
+                              createdAt: "2026-12-02T04:00:00.000001+00:00")
+    let at2300 = Date(timeIntervalSince1970: 1_796_184_000)
+
+    @Test func parsesTheBridgesStamps() {
+        #expect(AlertPostingPolicy.parse("2026-12-02T04:00:00.000001+00:00")?.timeIntervalSince1970 == 1_796_184_000.000001)
+        #expect(AlertPostingPolicy.parse("2026-12-02T04:00:00+00:00") == at2300)
+        #expect(AlertPostingPolicy.parse("yesterday") == nil)
+    }
+
+    @Test func onTimePostsAsItCameEvenInQuietHours() {
+        #expect(AlertPostingPolicy.kind(for: bedtime, now: at2300.addingTimeInterval(60), quietHours: true) == .notify)
+    }
+
+    @Test func fetchedAt0140InQuietHoursItIsPassive() {
+        let at0140 = at2300.addingTimeInterval(2 * 3600 + 40 * 60)
+        #expect(AlertPostingPolicy.kind(for: bedtime, now: at0140, quietHours: true) == .passive)
+        #expect(AlertPostingPolicy.kind(for: bedtime, now: at0140, quietHours: false) == .notify)  // late, but not quiet
+    }
+
+    @Test func expiredAlertsAreDroppedUsingTheBridgesExpiryOrTheDefaultWindow() {
+        var call = BridgeAlert(id: "al-c", kind: .call, title: "Approval", body: "x", createdAt: "2026-12-02T04:00:00.000001+00:00")
+        #expect(AlertPostingPolicy.kind(for: call, now: at2300.addingTimeInterval(29 * 60), quietHours: false) == .call)
+        #expect(AlertPostingPolicy.kind(for: call, now: at2300.addingTimeInterval(31 * 60), quietHours: false) == nil)
+        call.expiresAt = "2026-12-02T04:05:00.000000+00:00"
+        #expect(AlertPostingPolicy.kind(for: call, now: at2300.addingTimeInterval(6 * 60), quietHours: false) == nil)
+        #expect(AlertPostingPolicy.kind(for: bedtime, now: at2300.addingTimeInterval(7 * 3600), quietHours: false) == nil)
+    }
+
+    @Test func theFixtureCarriesExpiresAt() throws {
+        let response = try JSONDecoder().decode(AlertsResponse.self, from: try fixture("alerts_response.json"))
+        #expect(response.alerts.allSatisfy { $0.expiresAt != nil })
+    }
+}

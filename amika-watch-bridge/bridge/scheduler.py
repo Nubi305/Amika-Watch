@@ -31,6 +31,7 @@ built-in's alert counts toward the 2-a-day cap (bridge/alerts.py); past the cap 
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import logging
 import re
 import sqlite3
@@ -294,6 +295,17 @@ class Scheduler:
         Alert with proactive=True. An Alert sent after a successful claim goes with proactive=False (already counted)."""
         return self.hub.claim_proactive(kind, now, quiet_exempt=quiet_exempt)
 
+    def wipe_rows(self, conn: sqlite3.Connection) -> int:
+        """Delete All: the user's tasks go; every built-in is back at its default (enabled, cron) with no run history,
+        so the hourly, the summary and heart's bedtime keep working without a restart. Returns the user's tasks deleted."""
+        removed = conn.execute("DELETE FROM scheduled_tasks WHERE builtin = 0").rowcount
+        conn.execute("DELETE FROM scheduled_tasks WHERE builtin = 1")
+        stamp = self.ctx.now().astimezone(timezone.utc).isoformat()
+        for task in self.builtins.values():
+            conn.execute("INSERT INTO scheduled_tasks (id, cron, prompt, enabled, deliver, builtin, created_at) VALUES (?, ?, '', ?, ?, 1, ?)",
+                         (task.id, task.cron, int(task.enabled), task.deliver, stamp))
+        return removed
+
     def row(self, task_id: str) -> Optional[sqlite3.Row]:
         rows = self.ctx.storage.query("SELECT * FROM scheduled_tasks WHERE id = ?", (task_id,))
         return rows[0] if rows else None
@@ -508,6 +520,11 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     ctx.storage.register(STORE)
     hub: AlertHub = ctx.state["alerts"]  # bridge.alerts registers first (bridge/features.py)
     scheduler = Scheduler(ctx, hub)
+    # Delete All keeps the built-ins (lead review of heart): this app's wipe restores them from the registry.
+    # Its count (GET /debug, Delete All checks) is the user's tasks: built-ins are configuration, not the user's data.
+    ctx.storage.register(dataclasses.replace(
+        STORE, wipe=scheduler.wipe_rows,
+        count=lambda conn: conn.execute("SELECT COUNT(*) FROM scheduled_tasks WHERE builtin = 0").fetchone()[0]))
     ctx.state["scheduler"] = scheduler
     ctx.state["work_watcher"] = WorkWatcher(ctx, hub)
     scheduler.register_builtin(BuiltinTask(id=HOURLY_ID, title="Hourly digest", cron="0 * * * *", deliver="notify",

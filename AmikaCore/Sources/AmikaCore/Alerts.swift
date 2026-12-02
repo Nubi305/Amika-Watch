@@ -29,10 +29,12 @@ public struct BridgeAlert: Codable, Sendable, Equatable, Identifiable {
     public var proactive: Bool
     /// UTC, microseconds: also the `since` cursor for the next fetch.
     public var createdAt: String
+    /// After this the iPhone does not post it (AlertPostingPolicy). Nil from a Bridge older than this field.
+    public var expiresAt: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, kind, requestedKind = "requested_kind", title, body, deepLink = "deep_link", category, data, proactive,
-             createdAt = "created_at"
+             createdAt = "created_at", expiresAt = "expires_at"
     }
 
     public init(id: String, kind: AlertKind, requestedKind: AlertKind? = nil, title: String, body: String,
@@ -427,4 +429,40 @@ public struct PendingLook: Codable, Sendable, Equatable {
 
     /// What the Watch shows for a look reply: the waiting hint keeps it asking (with its 10 s timeout running).
     public static func isWaitingForTap(_ answer: LookAnswer) -> Bool { answer.error == awaitingTapError }
+}
+
+// MARK: - Posting a fetched alert late (lead review of heart, 2026-12-02)
+
+/// The iPhone may fetch an alert long after the Bridge made it (the app was closed, the hourly wake was skipped). An
+/// expired one is not posted; one later than `lateAfter` while the Bridge says quiet hours are on is posted passive
+/// (no sound, no banner): heart's 23:00 "quiet hours are starting" fetched at 01:40 must not sound. Bark already
+/// delivered it on time where it is set up.
+public enum AlertPostingPolicy {
+    /// The Bridge's windows (bridge/alerts.py EXPIRES_AFTER), used when `expires_at` is missing.
+    public static let expiresAfter: [AlertKind: TimeInterval] = [.call: 30 * 60, .notify: 6 * 3600, .passive: 24 * 3600]
+    public static let lateAfter: TimeInterval = 10 * 60
+
+    /// The kind to post with, or nil to drop it. `quietHours` is the Bridge's answer in the same fetch.
+    public static func kind(for alert: BridgeAlert, now: Date, quietHours: Bool) -> AlertKind? {
+        guard let created = parse(alert.createdAt) else { return alert.kind }  // unreadable time: post as it came
+        let expires = alert.expiresAt.flatMap(parse) ?? created.addingTimeInterval(expiresAfter[alert.kind] ?? 6 * 3600)
+        if now >= expires { return nil }
+        if quietHours, now.timeIntervalSince(created) > lateAfter { return .passive }
+        return alert.kind
+    }
+
+    /// The Bridge's stamps: `2026-12-02T04:00:00.000001+00:00` (fraction optional).
+    public static func parse(_ text: String) -> Date? {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ssXXXXX"
+        let parts = text.split(separator: ".", maxSplits: 1)
+        guard parts.count == 2 else { return formatter.date(from: text) }
+        let fractionDigits = parts[1].prefix { $0.isNumber }
+        let zone = parts[1].dropFirst(fractionDigits.count)
+        guard let whole = formatter.date(from: String(parts[0]) + zone) else { return nil }
+        let fraction = Double("0." + fractionDigits) ?? 0
+        return whole.addingTimeInterval(fraction)
+    }
 }

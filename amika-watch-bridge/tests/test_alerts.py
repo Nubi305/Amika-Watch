@@ -356,3 +356,17 @@ def test_utc_storage_of_created_at(tmp_path):
     deliver(ctx, Alert(kind="notify", title="t", body="b"))  # same instant: still strictly increasing
     stamps = [a["created_at"] for a in client.get("/alerts", headers=AUTH).json()["alerts"]]
     assert stamps[0] < stamps[1] and all(datetime.fromisoformat(s).tzinfo == timezone.utc for s in stamps)
+
+
+
+# ------------------------------------------------------------------------------------------------ lead review of heart (a)
+def test_each_alert_carries_its_expiry_by_kind(tmp_path):
+    from bridge.alerts import EXPIRES_AFTER, parse_time
+    client, ctx, _, _ = make(tmp_path, at=datetime(2026, 12, 1, 12, 0, tzinfo=ZoneInfo("America/New_York")))
+    hub = ctx.state["alerts"]
+    for kind in ("call", "notify", "passive"):
+        asyncio.run(hub.deliver(Alert(kind=kind, title="t", body=kind)))
+    listed = client.get("/alerts", headers=AUTH).json()["alerts"]
+    for alert in listed:
+        assert parse_time(alert["expires_at"]) - parse_time(alert["created_at"]) == EXPIRES_AFTER[alert["kind"]]
+    assert EXPIRES_AFTER["call"] < EXPIRES_AFTER["notify"] < EXPIRES_AFTER["passive"]

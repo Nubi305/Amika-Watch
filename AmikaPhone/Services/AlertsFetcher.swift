@@ -38,7 +38,14 @@ final class AlertsFetcher {
             repeat {
                 let fresh = cursor.take(batch.alerts)
                 save()
-                if !firstRun { for alert in fresh { await AmikaNotifications.shared.post(alert) } }
+                if !firstRun {
+                    for var alert in fresh {
+                        // Expired: dropped. Late inside quiet hours: passive (AlertPostingPolicy, lead review of heart).
+                        guard let kind = AlertPostingPolicy.kind(for: alert, now: Date(), quietHours: batch.quietHours) else { continue }
+                        alert.kind = kind
+                        await AmikaNotifications.shared.post(alert)
+                    }
+                }
                 guard batch.alerts.count == 50 else { break }
                 batch = try await model.client().alerts(since: cursor.since)
             } while true

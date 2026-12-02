@@ -237,9 +237,9 @@ def test_a_builtin_run_may_send_nothing(tmp_path):
 def test_delete_all_removes_the_users_tasks(tmp_path):
     client, ctx, _, _ = make(tmp_path)
     client.post("/scheduled-tasks", json={"cron": "0 8 * * *", "prompt": "x"}, headers=AUTH)
-    stored = len(ctx.storage.query("SELECT id FROM scheduled_tasks"))  # 2 built-ins (+ other features') and the user's
-    assert stored >= 3 and ctx.storage.wipe_all()["scheduled_tasks"] == stored
-    assert client.get("/scheduled-tasks", headers=AUTH).json()["tasks"] == []
+    # Lead review of heart: only the user's tasks go; the built-ins stay (at their defaults), with no restart.
+    assert ctx.storage.wipe_all()["scheduled_tasks"] == 1
+    assert [t["id"] for t in client.get("/scheduled-tasks", headers=AUTH).json()["tasks"]][:2] == [HOURLY_ID, SUMMARY_ID]
 
 
 # ------------------------------------------------------------------------------------------------ "Amika calls you when done" (#1)
@@ -347,3 +347,27 @@ def test_a_failing_builtin_does_not_stop_the_tasks_after_it(tmp_path):
     assert [a["body"] for a in alerts(client)] == ["still here"]
     rows = {t["id"]: t for t in client.get("/scheduled-tasks", headers=AUTH).json()["tasks"]}
     assert rows["builtin-broken"]["last_status"] == "failed"
+
+
+
+# ------------------------------------------------------------------------------------------------ lead review of heart (b)
+def test_delete_all_keeps_every_builtin_at_its_default_and_they_still_run(tmp_path):
+    client, ctx, _, _ = make(tmp_path, at=datetime(2026, 12, 1, 12, 0, tzinfo=NY))
+    scheduler = ctx.state["scheduler"]
+    ran = []
+
+    async def bedtime(now):
+        ran.append(now.strftime("%m-%d %H:%M"))
+        return None
+
+    scheduler.register_builtin(BuiltinTask(id="builtin-heart-bedtime", title="Bedtime", cron="0 23 * * *", run=bedtime))
+    client.post("/scheduled-tasks", json={"cron": "0 8 * * *", "prompt": "stretch"}, headers=AUTH)
+    client.patch(f"/scheduled-tasks/{SUMMARY_ID}", json={"cron": "30 20 * * *", "enabled": False}, headers=AUTH)
+    tick(ctx, datetime(2026, 12, 1, 23, 0, tzinfo=NY))
+    assert ctx.storage.wipe_all()["scheduled_tasks"] == 1  # the user's one task
+    rows = {t["id"]: t for t in client.get("/scheduled-tasks", headers=AUTH).json()["tasks"]}
+    assert set(rows) == {HOURLY_ID, SUMMARY_ID, "builtin-heart-bedtime"}
+    assert rows[SUMMARY_ID]["cron"] == "0 21 * * *" and rows[SUMMARY_ID]["enabled"]  # the user's edit was data too
+    assert rows["builtin-heart-bedtime"]["last_run_at"] is None and rows["builtin-heart-bedtime"]["last_status"] is None
+    tick(ctx, datetime(2026, 12, 2, 23, 0, tzinfo=NY))  # no restart needed
+    assert ran == ["12-01 23:00", "12-02 23:00"]

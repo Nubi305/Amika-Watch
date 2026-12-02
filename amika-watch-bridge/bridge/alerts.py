@@ -57,6 +57,11 @@ MAX_BODY = 400
 PUBLIC_BARK = "https://api.day.app"
 PAID_ACCOUNT_ERROR = ("APNs, PushKit and CallKit need a paid Apple Developer account (D-005). This Bridge runs on a free "
                       "Apple ID: use ALERT_CHANNELS=app,bark instead.")
+# How long a fetched alert is still worth posting (lead review of heart, 2026-12-02): a ring 30 min late is noise (the
+# approval or job is still in Sparks), her notes keep 6 h, a silent passive one a day. Later than LATE_AFTER and inside
+# quiet hours, the iPhone posts it passive (AmikaCore AlertPostingPolicy).
+EXPIRES_AFTER = {"call": timedelta(minutes=30), "notify": timedelta(hours=6), "passive": timedelta(hours=24)}
+LATE_AFTER = timedelta(minutes=10)
 BARK_LEVEL = {"call": "timeSensitive", "notify": "active", "passive": "passive"}
 _IV_ALPHABET = string.ascii_letters + string.digits
 
@@ -127,6 +132,7 @@ class AlertOut(BaseModel):
     data: Dict[str, str]
     proactive: bool
     created_at: str
+    expires_at: Optional[str] = None  # added for the lead's review: after this the iPhone does not post it
 
 
 class AlertsResponse(BaseModel):
@@ -391,7 +397,8 @@ class AlertHub:
         rows = self.ctx.storage.query("SELECT * FROM alerts WHERE created_at > ? ORDER BY created_at, id LIMIT ?", (floor, limit))
         return [AlertOut(id=r["id"], kind=r["kind"], requested_kind=r["requested_kind"], title=r["title"], body=r["body"],
                          deep_link=r["deep_link"], category=r["category"], data=json.loads(r["data"]), proactive=bool(r["proactive"]),
-                         created_at=r["created_at"]) for r in rows]
+                         created_at=r["created_at"],
+                         expires_at=received_stamp(parse_time(r["created_at"]) + EXPIRES_AFTER[r["kind"]])) for r in rows]
 
     def channel_status(self) -> list[ChannelStatus]:
         out = []
