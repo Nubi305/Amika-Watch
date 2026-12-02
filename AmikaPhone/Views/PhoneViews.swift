@@ -80,6 +80,7 @@ struct HomeView: View {
                         Text(look.at, style: .time).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
                     }
                 }
+                ListeningHomeLine(model: model)  // Always Listening status, only when it is on (D-007)
                 HelpersRow(phone: model)  // v1.5 approvals and jobs (HelpersRow.swift)
                 JournalHomeRow(model: model)  // Our Story (JournalView.swift, docs/STORY.md)
             }
@@ -389,6 +390,7 @@ struct PhoneSettingsView: View {
                     NavigationLink("Lab") { PhoneLabView(lab: model.lab) }
                         .accessibilityIdentifier("labLink")
                 }
+                AlwaysListeningSettingsSection(model: model)
             }
             .onChange(of: model.settings) { model.pushSettings() }
             .headerProminence(.increased)
