@@ -120,30 +120,22 @@ final class WatchConnectivityManager: NSObject {
             // Both handlers run on WCSession's queue: @Sendable, and they hop (docs/ISOLATION.md).
             // A ping asks for a reply: the iPhone answers inside the same exchange (its pong), so the round trip
             // does not depend on the iPhone seeing the Watch as reachable for a message of its own.
-            session.sendMessage(wire.dictionary(), replyHandler: Self.labPingReply(self),
-                                errorHandler: AmikaLog.sendFailed("lab ping", then: Self.labPingError(self)))
+            session.sendMessage(wire.dictionary(), replyHandler: { @Sendable [weak self] reply in
+                labTrace("reply type=\(reply["type"] as? String ?? "?") seq=\(reply["seq"] as? Int ?? -1)")
+                guard let pong = LabWire(dictionary: reply) else { return }
+                Task { @MainActor in self?.onLab?(pong) }
+            }, errorHandler: { @Sendable [weak self] error in
+                let code = (error as NSError).code
+                AmikaLog.link.error("sendMessage lab ping failed: code \(code, privacy: .public)")
+                labTrace("ping error=\(code)")
+                Task { @MainActor in self?.lastLabErrorCode = code }
+            })
         } else {
-            session.sendMessage(wire.dictionary(), replyHandler: nil, errorHandler: AmikaLog.sendFailed("lab"))
+            session.sendMessage(wire.dictionary(), replyHandler: nil) { @Sendable error in
+                AmikaLog.link.error("sendMessage lab failed: code \((error as NSError).code, privacy: .public)")
+            }
         }
         return true
-    }
-
-    // WCSession calls these on a background queue: built outside the main actor so Swift 6 puts no main-actor check
-    // in them (review v15-resilience B1); each hops to the main actor for the manager's state.
-    nonisolated private static func labPingReply(_ manager: WatchConnectivityManager) -> @Sendable ([String: Any]) -> Void {
-        { [weak manager] reply in
-            labTrace("reply type=\(reply["type"] as? String ?? "?") seq=\(reply["seq"] as? Int ?? -1)")
-            guard let pong = LabWire(dictionary: reply) else { return }
-            Task { @MainActor in manager?.onLab?(pong) }
-        }
-    }
-
-    nonisolated private static func labPingError(_ manager: WatchConnectivityManager) -> @Sendable (Error) -> Void {
-        { [weak manager] error in
-            let code = (error as NSError).code
-            labTrace("ping error=\(code)")
-            Task { @MainActor in manager?.lastLabErrorCode = code }
-        }
     }
 
     /// The last WCError code a Lab ping got (counts only; for the CI self-test line).
