@@ -12,14 +12,16 @@ private let pink = Color(uiColor: UIColor { traits in
 
 struct PhoneRootView: View {
     @Bindable var model: PhoneModel
+    /// v1.5 alerts: `amika://` links (Bark's url, a notification's Open) select a tab (AmikaCore DeepLink).
+    @Bindable private var navigator = AppNavigator.shared
 
     var body: some View {
-        TabView {
-            Tab("Amika", systemImage: "sparkles") { HomeView(model: model) }
-            Tab("Chat", systemImage: "bubble.left.and.bubble.right") { ChatView(model: model) }
-            Tab("Digest", systemImage: "envelope.fill") { PhoneDigestView(model: model) }
-            Tab("Camera", systemImage: "eye.fill") { CameraView(model: model) }
-            Tab("Settings", systemImage: "gearshape.fill") { PhoneSettingsView(model: model) }
+        TabView(selection: $navigator.tab) {
+            Tab("Amika", systemImage: "sparkles", value: PhoneTab.amika) { HomeView(model: model) }
+            Tab("Chat", systemImage: "bubble.left.and.bubble.right", value: PhoneTab.chat) { ChatView(model: model) }
+            Tab("Digest", systemImage: "envelope.fill", value: PhoneTab.digest) { PhoneDigestView(model: model) }
+            Tab("Camera", systemImage: "eye.fill", value: PhoneTab.camera) { CameraView(model: model) }
+            Tab("Settings", systemImage: "gearshape.fill", value: PhoneTab.settings) { PhoneSettingsView(model: model) }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .amikaTheme()  // palette, tint and the user's theme (Shared/AmikaDesign.swift, steal list #38)
@@ -368,6 +370,7 @@ struct PhoneSettingsView: View {
                     Toggle("Health Context", isOn: $model.settings.healthContext)
                     FaceIDLockToggle()
                 }
+                DeleteAllSection(model: model)
                 Section("Message sources") {
                     Toggle("Gmail", isOn: $model.settings.gmail)
                     Toggle("Outlook", isOn: $model.settings.outlook)
@@ -395,6 +398,68 @@ struct PhoneSettingsView: View {
             .headerProminence(.increased)
             .amikaScreenBackground()
             .navigationTitle("Settings")
+        }
+    }
+}
+
+/// Settings > Delete All My Amika Data (spec 20.2, docs/DECISIONS.md D-29): type DELETE, then the Bridge (and its
+/// backups), this iPhone and the Watch are wiped. The text is AmikaCore's `DeleteAll.confirmation`, word for word.
+private struct DeleteAllSection: View {
+    let model: PhoneModel
+    @State private var asking = false
+    @State private var typed = ""
+    @State private var working = false
+    @State private var outcome: DeleteAll.Outcome?
+    @State private var askingForce = false
+
+    var body: some View {
+        Section {
+            Button("Delete All My Amika Data", role: .destructive) {
+                typed = ""
+                asking = true
+            }
+            .disabled(working)
+            .accessibilityIdentifier("deleteAllButton")
+            if working { ProgressView() }
+            if let outcome {
+                Text(outcome.line).font(.footnote).foregroundStyle(.primary)
+                if outcome.offerForce {  // review N4: OpenAmika was busy; her memory is not wiped yet
+                    Button(DeleteAll.forceButton, role: .destructive) { askingForce = true }
+                        .disabled(working)
+                        .accessibilityIdentifier("deleteAllForceButton")
+                }
+            }
+        } footer: {
+            Text(DeleteAll.confirmation).foregroundStyle(.primary)  // full contrast for the audit (D-25)
+        }
+        .alert("Delete All My Amika Data?", isPresented: $asking) {
+            TextField("Type \(DeleteAll.confirmWord)", text: $typed)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+            Button("Delete", role: .destructive) {
+                guard typed.trimmingCharacters(in: .whitespaces) == DeleteAll.confirmWord else {
+                    outcome = DeleteAll.Outcome(line: "Type \(DeleteAll.confirmWord) to confirm")
+                    return
+                }
+                run(force: false)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(DeleteAll.confirmation)
+        }
+        .alert("\(DeleteAll.forceButton)?", isPresented: $askingForce) {
+            Button(DeleteAll.forceButton, role: .destructive) { run(force: true) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(DeleteAll.forceWarning)
+        }
+    }
+
+    private func run(force: Bool) {
+        working = true
+        Task {
+            outcome = await model.deleteAllMyData(force: force)
+            working = false
         }
     }
 }

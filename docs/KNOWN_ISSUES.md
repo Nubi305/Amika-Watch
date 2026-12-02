@@ -1,7 +1,7 @@
 # Known issues
 
 What does not work yet, what has not been measured, and what a free Apple ID cannot do. It describes this branch
-(`claude/epic-brown-wgr4lg` at `471ba43`). Pieces still on other branches are listed in README.md, "In progress".
+(`claude/epic-brown-wgr4lg`, 2026-12-02). Pieces still on other branches are listed in README.md, "In progress".
 Each line names where it was found, so it can be checked.
 
 ## Device-only (needs your Watch and iPhone)
@@ -11,7 +11,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **The basics:** speaker, mic, haptics, WatchConnectivity between real devices, battery. Amika Lab measures each
   one on your devices; every check reads "not measured" until you run it (docs/LAB.md).
 - **Install:** a real build and sideload with a free Apple ID, and the Watch app installing from the iPhone
-  (docs/INSTALL.md).
+  (docs/INSTALL.md). **Without a Mac there is no tested way yet:** AltStore and SideStore cannot install a Watch app,
+  the Mac path needs a Mac, and the Windows candidate (WatchBridge) has never been tried with Amika. A CI-built `.ipa`
+  for Windows and Amika's art loaded from your PC are in progress. A CI-built app has no private art (D-009), so until
+  then it shows the drawn face.
+- **Lock screens:** sender names on the Smart Stack card, the rectangular complication and the iPhone widgets are
+  marked privacy-sensitive, so they should be hidden while the device is locked; not measured on a device.
 - **Hourly:** the tap and chime at :00; whether a background refresh at :45 happens with Amika on the watch face;
   the iPhone waking for the Watch's report; the clip arriving before :00; the time from tap to voice (docs/HOURLY.md,
   section 3).
@@ -38,14 +43,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
-- **No Delete All on the iPhone or Watch.** The Bridge has one (`DELETE /data`), but no app screen calls it. The
-  wipe functions exist on the devices and nothing calls them. Until then, the Watch keeps the last digest and her
-  last line, and both devices keep idea outboxes, hourly clips, listening counters and the complication's names
-  (docs/SECURITY.md RT-13; AmikaWatch/Interaction/QuickIdea.swift; docs/PET.md). In progress.
-- **Delete All does not delete backups.** D-29 decided it should; the change is on the red team's follow-up branch,
-  not here (docs/SECURITY.md RT-10; bridge/data_lifecycle.py). Delete `~/AmikaBackups` (or `BACKUP_DIR`) by hand.
-- **Delete All while a backup runs** leaves deleted text in `bridge.db-wal` until the next purge. The log says
-  `wal_busy`; run Delete All again (docs/SECURITY.md RT-09).
+- **Delete All on the iPhone (with the Watch and backups) is new and not run on a device.** It wipes the iPhone,
+  tells the Watch twice (message and queued transfer, or at activation), deletes the Bridge's data and backups (D-29),
+  and keeps the Bridge address and the Face ID lock. A Quick Idea said before it is dropped, one said during it waits;
+  an hourly clip made before it is dropped by the Watch (docs/reviews/v15-redteam-r2.md). Not measured on devices:
+  WatchConnectivity delivery order, and whether a clip can still arrive after the queued wipe.
+- **Delete All while a backup runs** leaves deleted text in `bridge.db-wal` until a background finisher clears it
+  (every 5 s for an hour; docs/SECURITY.md RT-09).
 - **No onboarding screen.** The first-run steps and the "Amika is an AI companion, not a medical professional"
   disclaimer exist only as logic in AmikaCore (Onboarding.swift); no app screen shows them.
 - **No Export and no Send Feedback screen.** The Bridge has `/feedback` and the client call exists, but the iPhone has
@@ -53,6 +57,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Settings reach the Bridge, but not measured on a device.** The iPhone now POSTs `/settings` after each change
   and when the Bridge comes back (AmikaCore `BridgeSettingsSync`, tested on Linux); no run on a real iPhone has
   checked it, and a 409 `health_context_off` does not yet trigger a resend because nothing sends health values.
+- **Talking over her doesn't stop her turn on the PC.** The Bridge has no cancel: the next turn waits for the one in
+  flight (12.9 s in CI's talk loop, 17-22 s in earlier runs; docs/TALK_LOOP.md). The streaming piece adds cancel.
+- **/audio time varies a lot** in the talk loop: 8.7-11.7 s in CI, 5.5-30 s on a cloud CPU, against a stand-in brain on
+  CPU. Your PC's GPU numbers are not measured.
 - **Health Context sends nothing yet.** No app imports HealthKit on this branch (that is the heart piece), so the
   Bridge's `/health-context` gets no values (docs/LITE.md).
 - **The hourly is not in her voice.** No voice is plugged into the Bridge's `/hourly/clip`, so the hourly uses the

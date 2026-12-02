@@ -253,3 +253,51 @@ def test_hourly_clip_fixtures(client, auth):
     check("hourly_clip_request.json", HOURLY_CLIP_REQUEST)
     response = client.post("/hourly/clip", json=HOURLY_CLIP_REQUEST, headers=auth).json()
     check("hourly_clip_response.json", normalize("hourly_clip", response))
+
+
+# --- v1.5 alerts and scheduled tasks (bridge/alerts.py, bridge/scheduler.py), decoded by AmikaCore AlertsTests ---
+
+def test_alerts_and_scheduled_task_fixtures_match_the_bridge(settings, log_dir, auth):
+    import asyncio
+
+    from fastapi.testclient import TestClient
+
+    from bridge.alerts import Alert, FocusRequest
+    from bridge.app import create_app
+    from bridge.logging_setup import setup_logging
+    from bridge.scheduler import TaskCreate, TaskUpdate
+    from bridge.storage import Storage
+    from conftest import NOW
+
+    app = create_app(settings, logger=setup_logging(log_dir, [settings.api_key], to_stdout=False), now=lambda: NOW,
+                     storage=Storage(None))
+    client = TestClient(app)
+    hub = app.state.ctx.state["alerts"]
+    asyncio.run(hub.deliver(Alert(kind="notify", title="Sarah needs you", body="Dinner at 7?", category="amika-digest-item",
+                                  deep_link="amika://digest/mock-g-1", data={"thread_id": "mock-g-1", "source": "gmail"})))
+    asyncio.run(hub.deliver(Alert(kind="call", title="Hermes is done", body="The trip plan is ready.", category="amika-job",
+                                  deep_link="amika://sparks", data={"server": "hermes", "job": "j-1"})))
+    body = client.get("/alerts", headers=auth).json()
+    for alert in body["alerts"]:
+        alert["id"] = f"al-fixture-{body['alerts'].index(alert)}"  # ids are random
+    check("alerts_response.json", body)
+    focus = {"focus": True, "until": "2026-12-01T16:00:00-05:00"}
+    assert FocusRequest.model_validate(focus).model_dump() == focus
+    check("alerts_focus_request.json", focus)
+    create = {"cron": "0 8 * * 1-5", "prompt": "Remind me to stretch", "enabled": True, "deliver": "call"}
+    assert TaskCreate.model_validate(create).model_dump() == create
+    check("scheduled_task_create_request.json", create)
+    update = {"cron": None, "prompt": None, "enabled": False, "deliver": None}
+    assert TaskUpdate.model_validate(update).model_dump() == update
+    check("scheduled_task_update_request.json", update)
+    created = client.post("/scheduled-tasks", json=create, headers=auth).json()
+    tasks = client.get("/scheduled-tasks", headers=auth).json()
+    # Only this piece's built-ins and the user's task: other features' built-ins (heart, story) must not move the fixture.
+    tasks["tasks"] = [t for t in tasks["tasks"] if t["id"] in ("builtin-hourly", "builtin-daily-summary", created["id"])]
+    for task in tasks["tasks"]:
+        if task["id"] == created["id"]:
+            task["id"] = "st-fixture"
+    check("scheduled_tasks_response.json", tasks)
+    run = client.post("/scheduled-tasks/builtin-daily-summary/run", headers=auth).json()
+    run["delivery"]["alert_id"] = "al-fixture-run"
+    check("scheduled_task_run_response.json", run)
