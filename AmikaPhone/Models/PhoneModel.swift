@@ -35,6 +35,7 @@ final class PhoneModel {
     private var assemblers: [String: (assembler: ChunkAssembler, sessionId: String)] = [:]
     private var digestETag: String?
     private var ticker: Timer?
+    private var healthTicker: Timer?
 
     init(connectivity: PhoneConnectivityManager = .shared) {
         self.connectivity = connectivity
@@ -42,6 +43,10 @@ final class PhoneModel {
         connectivity.onWatchReachability = { [weak self] in self?.watchReachable = $0 }
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.checkAssemblers() }
+        }
+        // Spec 17.3: poll the Bridge's health every 5 minutes and tell the Watch (spec 16.10 rows).
+        healthTicker = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
+            Task { @MainActor in await self?.testConnection() }
         }
     }
 
@@ -60,16 +65,22 @@ final class PhoneModel {
     }
 
     func testConnection() async {
+        var bridgeUp = false
+        var brainUp = false
         do {
             let health = try await client().health()
             bridgeStatus = "Connected (Bridge \(health.version))"
             openAmikaStatus = health.openamika
+            bridgeUp = true
+            brainUp = health.openamika != "down"
         } catch let error as BridgeError {
             bridgeStatus = error.userMessage
         } catch {
             bridgeStatus = "Bridge offline - Check PC is on"
         }
         pushSettings()
+        connectivity.sendOrQueue(.bridgeStatus(BridgeStatus(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970,
+                                                            bridgeConnected: bridgeUp, openAmikaConnected: brainUp)))
     }
 
     func refreshDigest(force: Bool = false) async {
@@ -265,9 +276,9 @@ extension PhoneModel {
         await testConnection()
     }
 
-    /// Spec 16.2: no key yet, or the last check could not reach the Bridge.
+    /// Spec 16.2, AmikaCore DemoMode: no key yet, or the Bridge can't be reached and there is no real digest.
     var isDemoMode: Bool {
         let reachable: Bool? = bridgeStatus == "Not checked" ? nil : bridgeStatus.hasPrefix("Connected")
-        return DemoMode.isOn(hasAPIKey: !apiKey.isEmpty, bridgeReachable: reachable)
+        return DemoMode.shouldUse(bridgeConfigured: !apiKey.isEmpty, bridgeReachable: reachable, hasRealDigest: digest != nil)
     }
 }

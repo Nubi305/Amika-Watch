@@ -183,6 +183,7 @@ struct PhoneSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                SideloadExpiryWarning()  // spec 16.14: only in the last day before the install expires
                 Section("Bridge") {
                     TextField("http://192.168.1.10:8000", text: $model.bridgeURL)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -225,6 +226,7 @@ struct PhoneSettingsView: View {
                 }
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
+                    SideloadExpiryRow()
                 }
             }
             .onChange(of: model.settings) { model.pushSettings() }

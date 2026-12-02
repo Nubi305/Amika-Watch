@@ -12,10 +12,27 @@ MIN_KEY_LENGTH = 32
 PLACEHOLDER_MARKERS = ("CHANGE_ME", "PASTE", "YOUR_KEY")
 # Project rule: "No paid models, only free models." Ollama runs locally at no cost (docs/DECISIONS.md D-01).
 FREE_TRIAGE_PROVIDERS = ("ollama",)
-# M1 serves mock data only; "live" arrives with the real OpenAmika client in M4.
-OPENAMIKA_MODES = ("mock",)
+# mock = canned replies (M1, M2); live = the real OpenAmika on this PC (M4, bridge/openamika_live.py).
+OPENAMIKA_MODES = ("mock", "live")
 # The user asked to try both real vision routes (docs/DECISIONS.md D-06); both are free and local.
 VISION_PROVIDERS = ("mock", "ollama", "openamika")
+# M5 message triage: mock = MockInbox (default); live = Gmail/Outlook through tokens the Bridge holds, encrypted.
+DIGEST_MODES = ("mock", "live")
+TOKEN_KEY_HELP = ("BRIDGE_TOKEN_KEY encrypts the Gmail/Outlook tokens on this PC. Generate one: "
+                  "python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\"")
+
+
+def token_key_problem(key: str) -> str | None:
+    """None if `key` is a usable Fernet key (32 url-safe base64 bytes), else what is wrong with it."""
+    if not key:
+        return "BRIDGE_TOKEN_KEY is missing. " + TOKEN_KEY_HELP
+    try:
+        from cryptography.fernet import Fernet
+
+        Fernet(key.encode())
+    except (ValueError, TypeError):
+        return "BRIDGE_TOKEN_KEY is not a valid key (it must be 44 characters, url-safe base64). " + TOKEN_KEY_HELP
+    return None
 
 
 class ConfigError(Exception):
@@ -36,6 +53,25 @@ def default_log_dir() -> Path:
     return Path(__file__).resolve().parent.parent / "logs"
 
 
+# --- M6/M7 operations ---
+ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
+FLAG_VALUES = {"on": True, "true": True, "1": True, "yes": True, "off": False, "false": False, "0": False, "no": False}
+
+
+def default_backup_dir() -> Path:
+    """Where backup.sh / backup.bat write by default (spec 21.2), and where the Bridge looks for their age."""
+    return Path.home() / "AmikaBackups"
+
+
+def api_key_problem(name: str, key: str) -> str | None:
+    """None if `key` is usable as an X-API-Key (spec 7, 20.1 threat 1), else what is wrong with it."""
+    if any(marker in key.upper() for marker in PLACEHOLDER_MARKERS):
+        return f"{name} is still the placeholder from .env.example. Replace it with a random key."
+    if len(key) < MIN_KEY_LENGTH:
+        return f"{name} must be at least {MIN_KEY_LENGTH} characters (spec 7)."
+    return None
+
+
 @dataclass(frozen=True)
 class Settings:
     api_key: str
@@ -46,6 +82,8 @@ class Settings:
     openamika_base_url: str = "http://127.0.0.1:53000"
     openamika_brain_url: str = "http://127.0.0.1:5202"
     openamika_vision_url: str = "http://127.0.0.1:8014"
+    openamika_tts_url: str = "http://127.0.0.1:8002"  # her voice server (OpenAmika settings.json `tts_url`)
+    openamika_tts_character: str = "MekaHime_Amika"  # used when OpenAmika's voice adapter is off (`tts_character`)
     triage_provider: str = "ollama"
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen2.5:7b"
@@ -56,11 +94,22 @@ class Settings:
     db_path: Path | None = None  # None: in memory (tests). load_settings defaults it to bridge.db next to the code.
     talk_timeout_s: float = 10.0
     max_photo_bytes: int = 1_000_000
+    # M5 message triage (bridge/messages.py). Secrets below are never printed (see __repr__).
+    digest_mode: str = "mock"
+    bridge_token_key: str = ""
+    gmail_client_id: str = ""
+    gmail_client_secret: str = ""
+    outlook_client_id: str = ""
+    outlook_tenant: str = "common"
+    # M6/M7 operations (bridge/ops.py, bridge/discovery.py, bridge/data_lifecycle.py).
+    api_key_next: str = ""  # accepted alongside api_key while the iPhone switches keys (spec 20.1 threat 5)
+    bonjour: bool = True  # advertise _amika._tcp on the LAN (spec 17.5)
+    lan_only: bool = True  # refuse clients from public IP addresses (spec 20.1 threat 1)
+    backup_dir: Path = field(default_factory=default_backup_dir)
     # Pairing by QR (docs/V15_DESIGN.md section 4). Empty name: the PC's host name.
     bridge_name: str = ""
     pairing_ttl_s: int = 300
     tailscale_url: str | None = None
-    bonjour: bool = True  # advertise _amika._tcp on the LAN (spec 17.5)
 
     def __repr__(self) -> str:  # never print the key, even in a traceback
         return f"Settings(host={self.host!r}, port={self.port}, openamika_mode={self.openamika_mode!r}, api_key=<hidden>)"
@@ -77,22 +126,36 @@ def _int(env: Mapping[str, str], name: str, default: int, problems: list[str]) -
         return default
 
 
+def _flag(env: Mapping[str, str], name: str, default: bool, problems: list[str]) -> bool:
+    raw = (env.get(name) or "").strip().lower()
+    if not raw:
+        return default
+    if raw not in FLAG_VALUES:
+        problems.append(f"{name} must be on or off, got {raw!r}.")
+        return default
+    return FLAG_VALUES[raw]
+
+
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     """Settings from `env` (default: the process environment after reading .env). Raises ConfigError."""
     if env is None:
         from dotenv import load_dotenv
 
-        load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+        load_dotenv(ENV_PATH)
         env = os.environ
     problems: list[str] = []
 
     key = (env.get("BRIDGE_API_KEY") or "").strip()
     if not key:
         problems.append("BRIDGE_API_KEY is missing. Generate one: python -c \"import secrets; print(secrets.token_urlsafe(32))\"")
-    elif any(marker in key.upper() for marker in PLACEHOLDER_MARKERS):
-        problems.append("BRIDGE_API_KEY is still the placeholder from .env.example. Replace it with a random key.")
-    elif len(key) < MIN_KEY_LENGTH:
-        problems.append(f"BRIDGE_API_KEY must be at least {MIN_KEY_LENGTH} characters (spec 7).")
+    elif api_key_problem("BRIDGE_API_KEY", key):
+        problems.append(str(api_key_problem("BRIDGE_API_KEY", key)))
+    # Key rotation (spec 20.1 threat 5): the next key works alongside the current one until it replaces it.
+    key_next = (env.get("BRIDGE_API_KEY_NEXT") or "").strip()
+    if key_next and api_key_problem("BRIDGE_API_KEY_NEXT", key_next):
+        problems.append(str(api_key_problem("BRIDGE_API_KEY_NEXT", key_next)))
+    elif key_next and key_next == key:
+        problems.append("BRIDGE_API_KEY_NEXT is the same as BRIDGE_API_KEY: put the new key there, or leave it empty.")
 
     port = _int(env, "BRIDGE_PORT", 8000, problems)
     if not 1 <= port <= 65535:
@@ -100,7 +163,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
 
     mode = (env.get("OPENAMIKA_MODE") or "mock").strip().lower()
     if mode not in OPENAMIKA_MODES:
-        problems.append(f"OPENAMIKA_MODE={mode!r} is not available yet; this Bridge version supports: {', '.join(OPENAMIKA_MODES)}.")
+        problems.append(f"OPENAMIKA_MODE={mode!r} is not one of: {', '.join(OPENAMIKA_MODES)}.")
 
     provider = (env.get("TRIAGE_PROVIDER") or "ollama").strip().lower()
     if provider not in FREE_TRIAGE_PROVIDERS:
@@ -117,6 +180,20 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         problems.append(f"TIMEZONE={tz!r} is not a known IANA time zone (e.g. America/New_York).")
 
     timeout = _int(env, "TALK_TIMEOUT_S", 10, problems)
+
+    digest_mode = (env.get("DIGEST_MODE") or "mock").strip().lower()
+    token_key = (env.get("BRIDGE_TOKEN_KEY") or "").strip()
+    if digest_mode not in DIGEST_MODES:
+        problems.append(f"DIGEST_MODE={digest_mode!r} is not one of: {', '.join(DIGEST_MODES)}.")
+    elif digest_mode == "live" and token_key_problem(token_key):
+        problems.append("DIGEST_MODE=live needs a token key. " + str(token_key_problem(token_key)))
+    elif token_key and token_key_problem(token_key):
+        problems.append(str(token_key_problem(token_key)))
+    gmail_id, gmail_secret = (env.get("GMAIL_CLIENT_ID") or "").strip(), (env.get("GMAIL_CLIENT_SECRET") or "").strip()
+    if bool(gmail_id) != bool(gmail_secret):
+        problems.append("GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET go together: set both (from the Google Cloud Desktop OAuth client) or neither.")
+    bonjour = _flag(env, "BONJOUR", True, problems)
+    lan_only = _flag(env, "BRIDGE_LAN_ONLY", True, problems)
     log_dir = Path(env["BRIDGE_LOG_DIR"]) if env.get("BRIDGE_LOG_DIR") else default_log_dir()
 
     pairing_ttl = _int(env, "PAIRING_TTL_S", 300, problems)
@@ -127,9 +204,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         # The iPhone sends plain HTTP only to LAN addresses (spec 16.13); use `tailscale serve` or `tailscale cert`.
         problems.append(f"TAILSCALE_URL must start with https:// (e.g. https://my-pc.tail1234.ts.net), got {tailscale!r}.")
 
-    bonjour = (env.get("BONJOUR") or "on").strip().lower()
-    if bonjour not in ("on", "off"):
-        problems.append(f"BONJOUR must be on or off, got {bonjour!r}.")
 
     if problems:
         raise ConfigError(problems)
@@ -142,6 +216,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         openamika_base_url=(env.get("OPENAMIKA_BASE_URL") or "http://127.0.0.1:53000").rstrip("/"),
         openamika_brain_url=(env.get("OPENAMIKA_BRAIN_URL") or "http://127.0.0.1:5202").rstrip("/"),
         openamika_vision_url=(env.get("OPENAMIKA_VISION_URL") or "http://127.0.0.1:8014").rstrip("/"),
+        openamika_tts_url=(env.get("OPENAMIKA_TTS_URL") or "http://127.0.0.1:8002").rstrip("/"),
+        openamika_tts_character=(env.get("OPENAMIKA_TTS_CHARACTER") or "MekaHime_Amika").strip(),
         triage_provider=provider,
         ollama_base_url=(env.get("OLLAMA_BASE_URL") or "http://127.0.0.1:11434").rstrip("/"),
         ollama_model=(env.get("OLLAMA_MODEL") or "qwen2.5:7b").strip(),
@@ -151,8 +227,17 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         log_dir=log_dir,
         db_path=Path(env["BRIDGE_DB_PATH"]) if env.get("BRIDGE_DB_PATH") else Path(__file__).resolve().parent.parent / "bridge.db",
         talk_timeout_s=float(timeout),
+        digest_mode=digest_mode,
+        bridge_token_key=token_key,
+        gmail_client_id=gmail_id,
+        gmail_client_secret=gmail_secret,
+        outlook_client_id=(env.get("OUTLOOK_CLIENT_ID") or "").strip(),
+        outlook_tenant=(env.get("OUTLOOK_TENANT") or "common").strip(),
+        api_key_next=key_next,
+        bonjour=bonjour,
+        lan_only=lan_only,
+        backup_dir=Path(env["BACKUP_DIR"].strip()).expanduser() if (env.get("BACKUP_DIR") or "").strip() else default_backup_dir(),
         bridge_name=(env.get("BRIDGE_NAME") or "").strip()[:64],
         pairing_ttl_s=pairing_ttl,
         tailscale_url=tailscale or None,
-        bonjour=bonjour != "off",
     )

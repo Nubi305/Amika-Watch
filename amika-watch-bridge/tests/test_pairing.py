@@ -295,3 +295,16 @@ def test_contract_fixtures_for_the_iphone(pair_app):
     check("pair_invalid_token.json", TestClient(client.app, client=("192.168.1.50", 1)).post("/pair/verify", json=request).json())
     payload = build_payload("Desk PC", URLS, "AAAAAAAAAAAAAAAAAAAAAA")
     check("pair_payload.json", {"payload": payload, "name": "Desk PC", "urls": URLS, "token": "AAAAAAAAAAAAAAAAAAAAAA"})
+
+
+def test_pairing_hands_out_the_key_in_use_after_a_rotation(pair_app):
+    """Key rotation (bridge/keys.py): the next key while switching over, the new current key after."""
+    client = pair_app()
+    guard = client.app.state.ctx.state["auth_guard"]
+    phone = TestClient(client.app, client=("192.168.1.50", 1))
+    new_key = "rotated-key-" + "y" * 40
+    guard.set_keys(API_KEY, new_key)
+    assert phone.post("/pair/verify", json={"token": issue_token(client)}).json()["api_key"] == new_key
+    guard.set_keys(new_key)
+    body = phone.post("/pair/verify", json={"token": issue_token(client)}).json()
+    assert body["api_key"] == new_key and API_KEY not in str(body)

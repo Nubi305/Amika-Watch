@@ -100,7 +100,7 @@ def bridge_urls(port: int, tailscale_url: str | None, lan: Callable[[], str | No
 class PairingService:
     """One live token at a time: showing the page again replaces the previous one."""
 
-    def __init__(self, api_key: str, name: str, urls: Callable[[], list[str]], now: Callable[[], datetime], ttl_s: float):
+    def __init__(self, api_key: str | Callable[[], str], name: str, urls: Callable[[], list[str]], now: Callable[[], datetime], ttl_s: float):
         self._key = api_key
         self.name = name
         self._urls = urls
@@ -131,7 +131,8 @@ class PairingService:
         return True
 
     def verify_response(self) -> PairVerifyResponse:
-        return PairVerifyResponse(api_key=self._key, bridge_name=self.name, urls=self.urls())
+        key = self._key() if callable(self._key) else self._key
+        return PairVerifyResponse(api_key=key, bridge_name=self.name, urls=self.urls())
 
 
 def local_browser_problem(request: Request) -> str | None:
@@ -195,7 +196,9 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     ttl = float(getattr(settings, "pairing_ttl_s", 300))
     name = getattr(settings, "bridge_name", "") or socket.gethostname() or "Amika Bridge"
     urls_fn = ctx.state.get("pairing_urls") or (lambda: bridge_urls(settings.port, getattr(settings, "tailscale_url", None)))
-    service = PairingService(settings.api_key, name, urls_fn, ctx.now, ttl)
+    guard = ctx.state.get("auth_guard")
+    key = (lambda: guard.pairing_key) if guard is not None else settings.api_key  # follows key rotation (bridge/keys.py)
+    service = PairingService(key, name, urls_fn, ctx.now, ttl)
     ctx.state["pairing"] = service
     logger = ctx.logger
 

@@ -38,13 +38,3 @@ public struct AppLockPolicy: Equatable, Sendable {
         if !on { locked = false }
     }
 }
-
-/// Spec 16.2: "If Bridge not reachable, app still opens in Demo Mode ... with banner". Never a blank screen.
-public enum DemoMode {
-    public static let banner = "Demo Mode - Connect Bridge in Settings"
-
-    /// Demo Mode when there is no key yet, or the last check could not reach the Bridge.
-    public static func isOn(hasAPIKey: Bool, bridgeReachable: Bool?) -> Bool {
-        !hasAPIKey || bridgeReachable == false
-    }
-}

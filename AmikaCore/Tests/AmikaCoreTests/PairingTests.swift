@@ -182,7 +182,7 @@ struct PairingStepTests {
     }
 }
 
-@Suite("AppLockPolicy and Demo Mode")
+@Suite("AppLockPolicy")
 struct AppLockTests {
     let t0 = Date(timeIntervalSince1970: 1_000_000)
 
@@ -235,13 +235,6 @@ struct AppLockTests {
         #expect(!lock.locked)
     }
 
-    @Test func demoModeWhenNoKeyOrBridgeDown() {
-        #expect(DemoMode.isOn(hasAPIKey: false, bridgeReachable: nil))
-        #expect(DemoMode.isOn(hasAPIKey: true, bridgeReachable: false))
-        #expect(!DemoMode.isOn(hasAPIKey: true, bridgeReachable: nil))
-        #expect(!DemoMode.isOn(hasAPIKey: true, bridgeReachable: true))
-        #expect(DemoMode.banner == "Demo Mode - Connect Bridge in Settings")
-    }
 }
 
 @Suite("Bonjour discovery")
@@ -249,13 +242,15 @@ struct BonjourTests {
     @Test func decodesTheBridgesTXTRecord() throws {
         let fixture = try jsonObject(try fixture("bonjour_txt.json"))
         let txt = try #require(fixture["txt"] as? [String: String])
-        let bridge = try #require(BonjourBridge(serviceName: "Desk PC", txt: txt))
-        #expect(bridge.name == "Desk PC" && bridge.urls.map(\.absoluteString) == (fixture["urls"] as? [String]))
-        #expect(bridge.id == "Desk PC" && BonjourBridge.serviceType == "_amika._tcp")
+        let bridge = try #require(BonjourBridge(serviceName: "Amika Bridge", txt: txt))
+        #expect(bridge.name == "Amika Bridge" && bridge.urls.map(\.absoluteString) == (fixture["urls"] as? [String]))
+        #expect(bridge.id == "Amika Bridge" && BonjourBridge.serviceType == "_amika._tcp")
     }
 
     @Test func refusesNewerOrUnusableRecords() {
         #expect(BonjourBridge(serviceName: "x", txt: ["v": "2", "u": "http://10.0.0.2:8000"]) == nil)
+        #expect(BonjourBridge(serviceName: "x", txt: ["api": "2", "u": "http://10.0.0.2:8000"]) == nil)
+        #expect(BonjourBridge(serviceName: "x", txt: ["api": "1", "version": "1.0.0"]) == nil)
         #expect(BonjourBridge(serviceName: "x", txt: ["u": "http://10.0.0.2:8000"]) == nil)
         #expect(BonjourBridge(serviceName: "x", txt: ["v": "1", "u": "http://8.8.8.8:8000"]) == nil)
         #expect(BonjourBridge(serviceName: "x", txt: ["v": "1"]) == nil)

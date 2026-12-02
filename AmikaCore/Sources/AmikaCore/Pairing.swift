@@ -230,8 +230,9 @@ public enum PairingStep: Equatable, Sendable {
 
 // MARK: - Bonjour (spec 17.5: Bonjour first, QR second, manual third)
 
-/// A Bridge found on the Wi-Fi as `_amika._tcp`. Its TXT record holds `v`, `n` (name) and `u` (URLs, encoded as in
-/// the QR). No key: after picking one, the user still scans the QR or types the key.
+/// A Bridge found on the Wi-Fi as `_amika._tcp` (bridge/discovery.py). Its TXT record holds `api` (contract version),
+/// `version` (Bridge version) and `u` (URLs, encoded as in the QR); `n` (a name) is optional. No key: after picking
+/// one, the user still scans the QR or types the key.
 public struct BonjourBridge: Equatable, Hashable, Sendable, Identifiable {
     public static let serviceType = "_amika._tcp"
 
@@ -242,7 +243,7 @@ public struct BonjourBridge: Equatable, Hashable, Sendable, Identifiable {
 
     /// nil when the record is from a newer Bridge, or has no URL this iPhone may use.
     public init?(serviceName: String, txt: [String: String]) {
-        guard let version = Int(txt["v"] ?? ""), version >= 1, version <= PairingLink.supportedVersion else { return nil }
+        guard let version = Int(txt["api"] ?? txt["v"] ?? ""), version >= 1, version <= PairingLink.supportedVersion else { return nil }
         let (urls, _) = PairingLink.usableURLs(txt["u"] ?? "")
         guard !urls.isEmpty else { return nil }
         let name = String((txt["n"] ?? "").filter { !$0.isNewline }.prefix(64)).trimmingCharacters(in: .whitespaces)

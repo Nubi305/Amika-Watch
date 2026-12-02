@@ -26,10 +26,7 @@ struct PairingView: View {
                 confirm(link)
             case .connecting(let link):
                 Section {
-                    HStack(spacing: 12) {
-                        ProgressView()
-                        Text("Connecting to \(link.bridgeName)...")
-                    }
+                    Label("Connecting to \(link.bridgeName)...", systemImage: "arrow.triangle.2.circlepath")
                 }
             case .paired(let result):
                 Section {
@@ -84,10 +81,7 @@ struct PairingView: View {
         Section {
             switch browser.discovery {
             case .searching:
-                HStack(spacing: 12) {
-                    ProgressView()
-                    Text("Looking for your Bridge on this Wi-Fi...")
-                }
+                Label("Looking for your Bridge on this Wi-Fi...", systemImage: "antenna.radiowaves.left.and.right")
             case .found(let bridges):
                 ForEach(bridges) { bridge in
                     Button {

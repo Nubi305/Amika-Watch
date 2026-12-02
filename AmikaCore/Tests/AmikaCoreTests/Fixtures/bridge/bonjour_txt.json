@@ -1,13 +1,11 @@
 {
-  "service_name": "Desk PC",
+  "service_name": "Amika Bridge",
   "txt": {
-    "n": "Desk PC",
-    "u": "http://192.168.1.20:8000,http://amika-pc.local:8000,https://amika-pc.tail1.ts.net",
-    "v": "1"
+    "api": "1",
+    "u": "http://192.168.1.20:8000",
+    "version": "1.0.0"
   },
   "urls": [
-    "http://192.168.1.20:8000",
-    "http://amika-pc.local:8000",
-    "https://amika-pc.tail1.ts.net"
+    "http://192.168.1.20:8000"
   ]
 }

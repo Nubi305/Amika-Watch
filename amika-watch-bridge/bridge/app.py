@@ -16,13 +16,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
-from . import __version__
+from . import __version__, request_scope
 from .auth import AuthFailure, AuthGuard
 from .config import Settings
 from .features import FEATURES, AppContext
 from .storage import Storage
 from .logging_setup import hash_ip, log_event, setup_logging
-from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, MockOpenAmika, OpenAmikaClient, OpenAmikaDown, build_context_line
+from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, OpenAmikaClient, OpenAmikaDown, build_context_line, make_openamika
 from .schemas import (AudioRequest, AudioResponse, DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
                       TalkRequest, TalkResponse)
 from .triage import MockInbox, build_digest
@@ -42,14 +42,15 @@ def create_app(
     storage: Storage | None = None,
     features: list[str] | None = None,
 ) -> FastAPI:
-    logger = logger or setup_logging(settings.log_dir, [settings.api_key])
+    logger = logger or setup_logging(settings.log_dir, [settings.api_key, settings.api_key_next, settings.bridge_token_key,
+                                                        settings.gmail_client_secret])
     tz = ZoneInfo(settings.timezone)
     now = now or (lambda: datetime.now(tz))
-    openamika = openamika or MockOpenAmika()
+    openamika = openamika or make_openamika(settings, logger)  # OPENAMIKA_MODE: mock | live
     describer = describer or make_describer(settings.vision_provider, ollama_base_url=settings.ollama_base_url,
                                             vision_model=settings.vision_model, openamika_base_url=settings.openamika_base_url,
                                             openamika_vision_url=settings.openamika_vision_url)
-    guard = AuthGuard(settings.api_key, logger, clock)
+    guard = AuthGuard(settings.api_key, logger, clock, next_key=settings.api_key_next)
     storage = storage or Storage(settings.db_path)
     inbox = MockInbox(now=now())
 
@@ -82,9 +83,8 @@ def create_app(
 
     authed = [Depends(require_key)]
     ctx = AppContext(settings=settings, logger=logger, storage=storage, now=now, authed=authed, openamika=openamika,
-                     describer=describer, state={"inbox": inbox, "health_opt_in": False})
+                     describer=describer, state={"inbox": inbox, "health_opt_in": False, "auth_guard": guard})
     app.state.ctx = ctx
-    ctx.state["auth_guard"] = guard  # pairing: wrong tokens share the wrong-key lockout
 
     @app.get("/health", response_model=HealthResponse)
     async def health() -> HealthResponse:
@@ -92,19 +92,30 @@ def create_app(
             brain = await asyncio.wait_for(openamika.health(), 3)
         except Exception:
             brain = "down"
-        return HealthResponse(status="ok", openamika=brain, gmail="not_connected", outlook="not_connected",
-                              server_time=now().isoformat(timespec="seconds"), version=__version__)
+        feed = ctx.state.get("digest_feed")  # bridge/messages.py; mock mode reports nothing, so "not_connected"
+        mail = feed.health_status() if feed is not None else {}
+        return HealthResponse(status="ok", openamika=brain, gmail=mail.get("gmail", "not_connected"),
+                              outlook=mail.get("outlook", "not_connected"), server_time=now().isoformat(timespec="seconds"),
+                              version=__version__)
 
     @app.post("/talk", response_model=TalkResponse, dependencies=authed)
     async def talk(body: TalkRequest):
         # Health Context is opt-in (spec 2.7); a feature module flips ctx.state["health_opt_in"].
-        context_line = build_context_line(body.context, include_health=bool(ctx.state.get("health_opt_in")))
+        context = body.context
+        for enrich in ctx.state.get("talk_context_hooks", ()):  # e.g. bridge/health_context.py: the latest health values
+            context = enrich(context)
+        context_line = build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")))
         try:
-            return await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id), settings.talk_timeout_s)
+            # What is left of TALK_TIMEOUT_S since the request arrived (on /audio, speech to text came out of it).
+            answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id),
+                                            request_scope.remaining(settings.talk_timeout_s))
+            ctx.state["avatar"] = (getattr(answer, "avatar_state", "talking"), now())  # GET /avatar-state (bridge/avatar.py)
+            return answer
         except asyncio.TimeoutError:
             reply, kind = TalkResponse(text=THINKING_TEXT, avatar_state="thinking", fallback=True, error="openamika_timeout"), "timeout"
         except OpenAmikaDown:
             reply, kind = TalkResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down"), "down"
+        ctx.state["avatar"] = (reply.avatar_state, now())
         log_event(logger, "talk fallback", logging.WARNING, event="talk_fallback", session_id=body.session_id, error_kind=kind)
         return JSONResponse({**reply.model_dump(), "fallbackText": reply.text}, status_code=503)
 
@@ -121,7 +132,7 @@ def create_app(
             if len(pcm) > MAX_AUDIO_BYTES:
                 return JSONResponse({"error": "audio_too_long"}, status_code=413)
             try:
-                transcript = await asyncio.wait_for(openamika.transcribe(pcm), settings.talk_timeout_s)
+                transcript = await asyncio.wait_for(openamika.transcribe(pcm), request_scope.remaining(settings.talk_timeout_s))
             except (OpenAmikaDown, asyncio.TimeoutError):
                 reply = AudioResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down")
                 log_event(logger, "audio fallback", logging.WARNING, event="talk_fallback", session_id=body.session_id, error_kind="stt")
@@ -138,7 +149,8 @@ def create_app(
 
     @app.get("/hourly-digest", response_model=DigestResponse, dependencies=authed)
     async def hourly_digest(request: Request, device: Literal["watch", "phone"] = Query("watch"), force_refresh: bool = False):
-        digest = build_digest(inbox.items(), now(), device)
+        feed = ctx.state.get("digest_feed")  # bridge/messages.py: mock or live (DIGEST_MODE), with mute/snooze/done
+        digest = await feed.digest(device, force_refresh) if feed is not None else build_digest(inbox.items(), now(), device)
         etag = f'"{digest.digest_id}"'
         log_event(logger, "digest", event="digest", digest_id=digest.digest_id, items=len(digest.items))
         if not force_refresh and request.headers.get("If-None-Match") == etag:
@@ -149,10 +161,14 @@ def create_app(
     async def reply(body: ReplyRequest):
         if not body.confirmed:
             return JSONResponse(ReplyResponse(success=False, error="confirmation_required").model_dump(), status_code=400)
-        sent = inbox.reply(body.thread_id)
-        log_event(logger, "reply", event="reply", thread_id=body.thread_id, source=body.source, status="sent" if sent else "unknown_thread")
-        if not sent:
-            return JSONResponse(ReplyResponse(success=False, error="unknown_thread").model_dump(), status_code=404)
+        feed = ctx.state.get("digest_feed")
+        if feed is not None:  # live: Gmail send in the thread / Graph reply; moves the thread to WAITING
+            code, error = await feed.reply(body.thread_id, body.source, body.text)
+        else:
+            code, error = (200, "") if inbox.reply(body.thread_id) else (404, "unknown_thread")
+        log_event(logger, "reply", event="reply", thread_id=body.thread_id, source=body.source, status=error or "sent")
+        if error:
+            return JSONResponse(ReplyResponse(success=False, error=error).model_dump(), status_code=code)
         return ReplyResponse(success=True)
 
     @app.post("/look", response_model=LookResponse, dependencies=authed)
@@ -183,4 +199,8 @@ def create_app(
     for module_path in (FEATURES if features is None else features):
         importlib.import_module(module_path).register(app, ctx)
 
+    # When each request arrived (TALK_TIMEOUT_S counts from there) and what runs once its response has gone out.
+    # Added last, so it wraps every other middleware and sees the response leave (a BaseHTTPMiddleware around it,
+    # like log_requests, would hand it its own send).
+    app.add_middleware(request_scope.RequestScopeMiddleware, logger=logger)
     return app
