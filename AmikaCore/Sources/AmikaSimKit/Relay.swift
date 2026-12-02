@@ -53,6 +53,12 @@ public struct RelayPolicy: Codable, Sendable, Equatable {
     }
 
     /// PhoneModel as of base commit 3084d24: a 0.5 s timer re-checks, `chunk_missing` from the Watch is ignored.
+    /// The Watch side of this policy is the shipped loop, so the lab runs AmikaCore's ReplyVoiceQueue itself (the type
+    /// WatchViewModel calls) instead of a model of it (review r3 B1).
+    public var usesShippedWatchLoop: Bool {
+        watchKnowsTotal && watchSkipsWhenDry && watchTickSeconds != nil && watchGapSkip == PlaybackBuffer.gapSkipAfter
+    }
+
     public static let v1 = RelayPolicy(phoneTickSeconds: 0.5, phoneRetransmitsReply: false)
     /// After this piece's changes (docs/PERF.md), as PhoneModel and WatchViewModel now ship.
     public static let current = RelayPolicy(phoneTickSeconds: 0.5, phoneRetransmitsReply: true,
@@ -305,6 +311,10 @@ func runDownlink(batches: [(Double, [TalkReplyChunk])], profile: LinkProfile, po
     let start = batches.first?.0 ?? 0
     for (at, messages) in batches { for m in messages { queue.push(at, .phoneSends(m)) } }
     var playback = PlaybackBuffer()
+    // The shipped Watch: AmikaCore's ReplyVoiceQueue, the very type WatchViewModel calls on each chunk and on its
+    // timer (review r3 B1). The inline `play` below remains only for the historical policies (v1, reviewed, ...).
+    let shipped = policy.usesShippedWatchLoop
+    var voice = ReplyVoiceQueue()
     var first: Double?
     var playheadFree = 0.0  // when the queued audio runs out
     var stalls = 0
@@ -312,9 +322,15 @@ func runDownlink(batches: [(Double, [TalkReplyChunk])], profile: LinkProfile, po
     var ticking = false
     var skippedWhilePlaying: [Int: Double] = [:]  // skipped index -> when the voice queued at the skip ran out
     var skippedInTime = 0
-    func ask(_ t: Double, _ queue: inout EventQueue<Event>, _ rng: inout SeededRandom) {
+    /// What WatchViewModel.playVoice does with a step, as far as the lab measures it.
+    func note(_ step: ReplyVoiceQueue.Step, _ t: Double, queuedUntil: Double, skippedBefore: Int) {
+        for index in voice.buffer.skipped.dropFirst(skippedBefore) { skippedWhilePlaying[index] = max(queuedUntil, t) }
+        guard !step.play.isEmpty else { return }
+        if step.isFirstVoice { first = t } else if t > queuedUntil + 0.001 { stalls += 1 }
+    }
+    func ask(_ t: Double, _ queue: inout EventQueue<Event>, _ rng: inout SeededRandom, shippedAsks: [Int]? = nil) {
         // As shipped (watchKnowsTotal): every missing chunk once, a lost final too. Before: the lowest hole only.
-        let indices = policy.watchKnowsTotal ? playback.missingChunks(at: t) : playback.gap.map { [$0] } ?? []
+        let indices = shippedAsks ?? (policy.watchKnowsTotal ? playback.missingChunks(at: t) : playback.gap.map { [$0] } ?? [])
         for index in indices {
             let message = WCMessage.chunkMissing(id: "sim", missingIndex: index, timestamp: t)
             if let arrival = up.send(at: t, bytes: payloadBytes(message), rng: &rng) { queue.push(arrival, .phoneGetsMissing(index)) }
@@ -346,6 +362,16 @@ func runDownlink(batches: [(Double, [TalkReplyChunk])], profile: LinkProfile, po
         case .watchGets(let r):
             guard let chunk = r.audioChunk else { continue }  // text only: the system voice, not modelled
             if let dryAt = skippedWhilePlaying.removeValue(forKey: r.audioChunkIndex), t < dryAt { skippedInTime += 1 }
+            if shipped {
+                let queuedUntil = voice.playsUntil, skippedBefore = voice.buffer.skipped.count
+                voice.receive(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal, total: r.audioTotalChunks, at: t)
+                let step = voice.drain(at: t)
+                note(step, t, queuedUntil: queuedUntil, skippedBefore: skippedBefore)
+                // WatchViewModel's ticker runs the whole turn; the lab starts it at the first chunk, on the same grid.
+                if !ticking, let tick = policy.watchTickSeconds { ticking = true; queue.push(t + tick, .watchTick) }
+                ask(t, &queue, &rng, shippedAsks: step.ask)
+                continue
+            }
             if policy.watchKnowsTotal {
                 playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal, total: r.audioTotalChunks, at: t)
             } else {
@@ -365,6 +391,14 @@ func runDownlink(batches: [(Double, [TalkReplyChunk])], profile: LinkProfile, po
             retransmits += 1
             if let arrival = down.send(at: t, bytes: payloadBytes(.talkReply(again)), rng: &rng) { queue.push(arrival, .watchGets(again)) }
         case .watchTick:
+            if shipped {
+                let queuedUntil = voice.playsUntil, skippedBefore = voice.buffer.skipped.count
+                guard let step = voice.tick(at: t) else { continue }  // her reply is over: the timer has nothing to do
+                note(step, t, queuedUntil: queuedUntil, skippedBefore: skippedBefore)
+                ask(t, &queue, &rng, shippedAsks: step.ask)
+                if let tick = policy.watchTickSeconds { queue.push(t + tick, .watchTick) }
+                continue
+            }
             play(t)
             if let tick = policy.watchTickSeconds, !playback.isFinished {
                 ask(t, &queue, &rng)
@@ -372,6 +406,7 @@ func runDownlink(batches: [(Double, [TalkReplyChunk])], profile: LinkProfile, po
             }
         }
     }
-    return DownlinkOutcome(firstVoiceAt: first, stalls: stalls, retransmits: retransmits, finished: playback.isFinished,
-                           voiceSkipped: playback.skipped.count, skippedInTime: skippedInTime)
+    return DownlinkOutcome(firstVoiceAt: first, stalls: stalls, retransmits: retransmits,
+                           finished: shipped ? voice.isFinished : playback.isFinished,
+                           voiceSkipped: shipped ? voice.buffer.skipped.count : playback.skipped.count, skippedInTime: skippedInTime)
 }

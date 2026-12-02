@@ -47,7 +47,8 @@ class TalkResponse(BaseModel):
     emotion: str = ""
 
 
-MAX_AUDIO_B64 = 1_100_000  # 15 s = 720,000 bytes = 960,000 base64 chars; the app gives a clear 413 above 16 s
+MAX_AUDIO_B64 = 1_100_000  # sized for 15 s at 24 kHz (720,000 bytes = 960,000 base64 chars), which an older Watch still
+# sends; a 16 kHz upload (D-47) is 480,000 bytes = 640,000 chars; the app gives a clear 413 above 16 s
 
 
 # D-47: uploads are 16 kHz mono PCM16; older apps send (or leave out) "pcm16_24k_mono". The rate travels in the

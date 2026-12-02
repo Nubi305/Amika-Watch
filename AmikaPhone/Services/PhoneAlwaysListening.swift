@@ -11,7 +11,7 @@ import UIKit
 import UserNotifications
 import AmikaCore
 
-/// The iPhone's mic for the wake phrase and, after a wake, for the request. One AVAudioEngine tap at 24 kHz.
+/// The iPhone's mic for the wake phrase and, after a wake, for the request. One AVAudioEngine tap, converted to 16 kHz (D-47).
 final class PhoneWakeCapture: @unchecked Sendable {
     enum Mode {
         case wake

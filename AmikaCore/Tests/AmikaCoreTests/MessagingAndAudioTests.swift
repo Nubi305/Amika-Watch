@@ -735,3 +735,164 @@ struct SpeakingStartsWithVoiceTests {
         #expect(m.state == .speaking(text: "One", fallback: false))
     }
 }
+
+/// docs/reviews/v15-perf-r3.md B1: the Watch's own drain loop (ReplyVoiceQueue, called by WatchViewModel on every
+/// chunk and on its 0.5 s timer), driven here the way the app drives it.
+@Suite("Review r3 B1: the shipped Watch loop skips a chunk that never comes")
+struct ReplyVoiceQueueTests {
+    static func chunk(_ i: Int) -> Data { Data(repeating: UInt8(i), count: wcMaxChunkBytes) }  // 0.2 s of her voice
+
+    /// Runs the app's loop: chunks arrive at their times, the timer fires every 0.5 s for `seconds`.
+    static func run(arrivals: [(at: Double, index: Int)], total: Int, seconds: Double = 60,
+                    tickPhase: Double = 0.13) -> (played: [Int], asked: [Int], queue: ReplyVoiceQueue, endedAt: Double?, firstAt: Double?) {
+        var queue = ReplyVoiceQueue()
+        var played: [Int] = [], asked: [Int] = []
+        var endedAt: Double?, firstAt: Double?
+        func apply(_ step: ReplyVoiceQueue.Step, _ t: Double) {
+            if step.isFirstVoice { firstAt = t }
+            played += step.play.map { Int($0[0]) }
+            asked += step.ask
+            if step.endedNow { endedAt = t }
+        }
+        var events: [(t: Double, index: Int?)] = arrivals.map { ($0.at, $0.index) }
+        var t = tickPhase
+        while t <= seconds { events.append((t, nil)); t += 0.5 }
+        for event in events.sorted(by: { $0.t < $1.t }) {
+            if let index = event.index {
+                queue.receive(index: index, data: chunk(index), isFinal: index == total - 1, total: total, at: event.t)
+                apply(queue.drain(at: event.t), event.t)
+            } else if let step = queue.tick(at: event.t) {
+                apply(step, event.t)
+            }
+        }
+        return (played, asked, queue, endedAt, firstAt)
+    }
+
+    /// 20 chunks, 0.1 s apart from 1.0 s on; `lost` never arrive (their one resend is lost too).
+    static func reply(lost: Set<Int>, total: Int = 20) -> [(at: Double, index: Int)] {
+        (0..<total).filter { !lost.contains($0) }.map { (1.0 + Double($0) * 0.1, $0) }
+    }
+
+    @Test func aLostMiddleChunkIsSkippedAndTheRestOfHerReplyPlays() {
+        let r = Self.run(arrivals: Self.reply(lost: [10]), total: 20)
+        #expect(r.played == Array(0..<10) + Array(11..<20))
+        #expect(r.queue.buffer.skipped == [10] && r.queue.isFinished && r.asked == [10])
+        // Chunks 0-9 (2.0 s) start at 1.1 s and run out at 3.1 s; the skip comes 1 s after that, on the next 0.5 s tick.
+        let resumedAt = r.endedAt ?? .infinity
+        #expect(resumedAt >= 3.1 + PlaybackBuffer.gapSkipAfter && resumedAt <= 3.1 + PlaybackBuffer.gapSkipAfter + 0.5)
+    }
+
+    @Test func aLostFirstChunkStillLetsHerBeHeard() {
+        let r = Self.run(arrivals: Self.reply(lost: [0]), total: 20)
+        #expect(r.played == Array(1..<20) && r.queue.buffer.skipped == [0] && r.queue.isFinished)
+        let first = r.firstAt ?? .infinity
+        #expect(first <= 1.2 + PlaybackBuffer.gapSkipAfter + 0.5)  // gap seen at 1.2 s, nothing queued: 1 s, next tick
+    }
+
+    @Test func aLostLastChunkEndsTheReplyByTheSkipNotTheStallRule() {
+        let r = Self.run(arrivals: Self.reply(lost: [19]), total: 20)
+        #expect(r.played == Array(0..<19) && r.queue.buffer.skipped == [19] && r.queue.isFinished && r.asked == [19])
+        // 19 chunks (3.8 s) from 1.1 s run out at 4.9 s: over within 1.5 s of that, before TalkMachine's 3 s stall rule.
+        let ended = r.endedAt ?? .infinity
+        #expect(ended <= 4.9 + PlaybackBuffer.gapSkipAfter + 0.5 && ended < 4.9 + TalkMachine.speakingGrace)
+    }
+
+    @Test func everyTimerPhaseSkips() {
+        for phase in stride(from: 0.01, to: 0.5, by: 0.07) {
+            let r = Self.run(arrivals: Self.reply(lost: [3, 10]), total: 20, tickPhase: phase)
+            #expect(r.played == [0, 1, 2] + Array(4..<10) + Array(11..<20), "phase \(phase)")
+            #expect(r.queue.isFinished)
+        }
+    }
+
+    @Test func aResendThatComesWhileSheStillSpeaksIsPlayedInOrder() {
+        // r2 B1 must stay fixed: chunk 10's resend lands at 2.9 s, while chunks 0-9 play until 3.1 s.
+        let r = Self.run(arrivals: Self.reply(lost: [10]) + [(2.9, 10)], total: 20)
+        #expect(r.played == Array(0..<20) && r.queue.buffer.skipped.isEmpty && r.queue.isFinished)
+    }
+
+    @Test func playsUntilMovesOnlyWhenVoiceIsHandedOver() {
+        var q = ReplyVoiceQueue()
+        q.receive(index: 0, data: Self.chunk(0), isFinal: false, total: 4, at: 1)
+        q.receive(index: 1, data: Self.chunk(1), isFinal: false, total: 4, at: 1)
+        let first = q.drain(at: 1)
+        #expect(first.play.count == 2 && first.isFirstVoice && abs(first.playsUntil - 1.4) < 1e-9)
+        for t in [1.5, 2.0, 2.3] {  // dry, nothing more came: the estimate stays where her voice ended
+            let step = q.tick(at: t)
+            #expect(step?.play.isEmpty == true && abs(q.playsUntil - 1.4) < 1e-9)
+        }
+        q.receive(index: 2, data: Self.chunk(2), isFinal: false, total: 4, at: 2.35)
+        let late = q.drain(at: 2.35)
+        #expect(late.play.count == 1 && !late.isFirstVoice && abs(q.playsUntil - 2.55) < 1e-9)  // from now, not from 1.4
+    }
+
+    @Test func theTimerDoesNothingBeforeVoiceComesOrAfterTheEnd() {
+        var q = ReplyVoiceQueue()
+        #expect(q.tick(at: 5) == nil && !q.hasAudio)
+        q.receive(index: 0, data: Self.chunk(0), isFinal: true, total: 1, at: 6)
+        let only = q.drain(at: 6)
+        #expect(only.play.count == 1 && only.finished && only.endedNow && only.isFirstVoice)
+        #expect(q.tick(at: 6.5) == nil)
+    }
+}
+
+@Suite("Review r3 B2: a talk_timeout while listening stops the mic")
+struct RecorderStopTests {
+    static func listening() -> TalkMachine {
+        var m = TalkMachine()
+        m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
+        return m
+    }
+
+    @Test func aTimeoutFromTheIPhoneWhileListeningStopsTheRecorderAndSendsNothingMore() {
+        var m = Self.listening()
+        let mustStop = m.handle(.timeoutFromPhone, now: 5.2)
+        #expect(mustStop && m.state == .failed(.didNotHear))
+        #expect(m.recorderStop(mustStop: mustStop) == .discard)
+    }
+
+    @Test func theFifteenSecondCapStopsAndSendsTheRest() {
+        var m = Self.listening()
+        let mustStop = m.handle(.tick, now: TalkMachine.maxListen)
+        #expect(m.recorderStop(mustStop: mustStop) == .sendTheRest)
+    }
+
+    @Test func stopWhileListeningDiscards() {
+        var m = Self.listening()
+        let mustStop = m.handle(.stop, now: 2)
+        #expect(m.state == .idle && m.recorderStop(mustStop: mustStop) == .discard)
+    }
+
+    @Test func nothingStopsWhenHandleDidNotAsk() {
+        var m = Self.listening()
+        #expect(m.recorderStop(mustStop: m.handle(.tick, now: 1)) == .no)
+        m.handle(.recordingEnded(hadAudio: true), now: 2)
+        #expect(m.recorderStop(mustStop: m.handle(.timeoutFromPhone, now: 3)) == .no)  // the recorder already stopped
+    }
+}
+
+@Suite("Review r3: an unknown audio_format on talk_request is refused")
+struct TalkRequestFormatTests {
+    static func wire(_ format: String?) -> [String: Any] {
+        var d = WCMessage.talkRequest(TalkChunk(id: "t", sessionId: "s", audioData: Data([1, 0]), chunkIndex: 0, totalChunks: -1,
+                                                isFinal: false, timestamp: 1, context: WatchContext())).dictionary()
+        d["audio_format"] = format
+        return d
+    }
+
+    @Test func aFormatThisBuildDoesNotKnowIsNotATalkRequest() {
+        for name in ["opus_32k", "pcm16_xk_mono", "aac", ""] {
+            if case .talkRequest = WCMessage(dictionary: Self.wire(name)) { Issue.record("\(name) was taken as PCM") }
+        }
+    }
+
+    @Test func knownFormatsAndAMissingOneStillParse() {
+        for (name, rate) in [("pcm16_16k_mono", 16_000), ("pcm16_24k_mono", 24_000), (nil, 24_000)] as [(String?, Int)] {
+            guard case .talkRequest(let chunk) = WCMessage(dictionary: Self.wire(name)) else {
+                Issue.record("\(name ?? "missing") did not parse")
+                continue
+            }
+            #expect(chunk.sampleRate == rate)
+        }
+    }
+}

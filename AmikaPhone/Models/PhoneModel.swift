@@ -227,7 +227,7 @@ final class PhoneModel {
                 speechEnds[chunk.id] = nil
             } else {
                 var end = speechEnds[chunk.id] ?? PhoneSpeechEnd()
-                if end.add(index: chunk.chunkIndex, data: chunk.audioData) {
+                if end.add(index: chunk.chunkIndex, data: chunk.audioData, sampleRate: chunk.sampleRate) {
                     connectivity.send(.speechEnded(id: chunk.id, timestamp: Date().timeIntervalSince1970))
                 }
                 speechEnds[chunk.id] = end

@@ -429,7 +429,13 @@ extension WCMessage {
         case "talk_request":
             guard let session = r.string("session_id"), let audio = d["audio_data"] as? Data, let index = r.int("chunk_index"),
                   let total = r.int("total_chunks"), let final = r.bool("is_final") else { return nil }
-            let rate = r.string("audio_format").flatMap(AudioFormat.sampleRate(ofFormatName:)) ?? AudioFormat.replySampleRate
+            // No `audio_format`: a Watch from before D-47, which sent 24 kHz. A name this build does not know is refused
+            // (not a talk_request): playing or transcribing it at a guessed rate would be noise (review r3).
+            var rate = AudioFormat.replySampleRate
+            if let name = d["audio_format"] {
+                guard let known = (name as? String).flatMap(AudioFormat.sampleRate(ofFormatName:)) else { return nil }
+                rate = known
+            }
             self = .talkRequest(TalkChunk(id: id, sessionId: session, audioData: audio, chunkIndex: index, totalChunks: total,
                                           isFinal: final, timestamp: ts, context: WatchContext(d["context"] as? [String: Any] ?? [:]),
                                           sampleRate: rate))

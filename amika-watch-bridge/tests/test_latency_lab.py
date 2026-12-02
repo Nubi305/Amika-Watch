@@ -223,10 +223,15 @@ def test_the_shipped_apps_call_what_the_lab_models():
     watch = (ROOT / "AmikaWatch" / "ViewModels" / "WatchViewModel.swift").read_text()
     phone = (ROOT / "AmikaPhone" / "Models" / "PhoneModel.swift").read_text()
     relay = (ROOT / "AmikaCore" / "Sources" / "AmikaSimKit" / "Relay.swift").read_text()
-    # watchGapSkip + watchSkipsWhenDry (re-review B1): the skip clock starts once her queued voice ran out
-    assert "playback.takePlayable(at: now, playsUntil: voicePlaysUntil)" in watch and "playback.takePlayable()" not in watch
+    # Review r3 B1: the Watch and the lab's shipped policy run the same AmikaCore type (ReplyVoiceQueue), on every
+    # chunk and on the timer; neither keeps a drain loop of its own.
+    queue = (ROOT / "AmikaCore" / "Sources" / "AmikaCore" / "ReplyVoiceQueue.swift").read_text()
+    assert "private var voice = ReplyVoiceQueue()" in watch and "PlaybackBuffer" not in watch and "takePlayable" not in watch
+    assert "playVoice(voice.drain(at: now))" in watch and "if voiceWanted, let step = voice.tick(at: now) { playVoice(step) }" in watch
+    assert "var voice = ReplyVoiceQueue()" in relay and "voice.drain(at: t)" in relay and "voice.tick(at: t)" in relay
+    assert "takePlayable(at: now, playsUntil: playsUntil" in queue and "buffer.missingChunks(at: now)" in queue
     assert "watchSkipsWhenDry: true" in relay
-    assert "total: r.audioTotalChunks, at: now)" in watch and "playback.missingChunks(at: now)" in watch  # watchKnowsTotal
+    assert "total: r.audioTotalChunks, at: now)" in watch  # watchKnowsTotal
     assert "Timer.scheduledTimer(withTimeInterval: 0.5" in watch and "watchTickSeconds: 0.5" in relay  # the Watch's timer
     assert "SentVoiceChunks()" in watch and "talk.audioStalled(at: now)" in watch
     assert "finishedTalks.contains(chunk.id)" in phone  # phoneRemembersFinished
@@ -256,8 +261,10 @@ def test_the_watch_keeps_the_re_review_fixes():
     assert "let newText = !replyTextFinal" in watch and "replyTextFinal = true" in watch  # N2: text once per talk
     start = watch.index("private func startListening()")
     body = watch[start:watch.index("private func stopListening()")]
-    assert "replyHasAudio = false" in body and "replyFallback = false" in body and "replyTextFinal = false" in body  # N3
-    assert "replyHasAudio && !playback.isFinished && voiceWanted" in watch  # N4: no draining after Stop
+    assert "voice = ReplyVoiceQueue()" in body and "replyFallback = false" in body and "replyTextFinal = false" in body  # N3
+    assert "if voiceWanted, let step = voice.tick(at: now)" in watch  # N4: no draining after Stop
+    # Review r3 B2: the mic stops whenever handle() says so, not only on the way to Thinking.
+    assert "switch talk.recorderStop(mustStop: mustStopRecorder)" in watch and "case .discard:\n            _ = recorder.stop()" in watch
     assert "if voiceWanted {  // after Stop" in watch
 
 

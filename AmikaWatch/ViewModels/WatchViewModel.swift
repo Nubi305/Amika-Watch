@@ -59,11 +59,11 @@ final class WatchViewModel {
     private var lastTurnAt = Date.distantPast
     private var sentChunks = SentVoiceChunks()  // AmikaCore: a resend of the last chunk keeps is_final (docs/PERF.md)
     private var chunkIndex = 0
-    private var playback = PlaybackBuffer()
-    private var voicePlaysUntil: TimeInterval = 0  // when the voice queued so far runs out (TalkMachine's stall rule)
+    /// Her reply voice for this turn: what plays, what is skipped, what is asked for again. AmikaCore's type, the same
+    /// one the tests and the latency lab drive (review r3 B1).
+    private var voice = ReplyVoiceQueue()
     private var replyText = ""
     private var replyFallback = false
-    private var replyHasAudio = false
     private var replyMouth: LipSync?  // Lite Amika's Kokoro mouth timing, from voice chunk 0 (docs/LITE.md)
     /// Her text for this talk is complete: a resent chunk carrying it again is ignored (re-review N2).
     private var replyTextFinal = false
@@ -149,11 +149,9 @@ final class WatchViewModel {
         sentChunks = SentVoiceChunks()
         replyText = ""
         replyTextFinal = false
-        replyHasAudio = false  // per turn: a text-only reply after a voiced one is spoken (re-review N3)
         replyMouth = nil
         replyFallback = false
-        playback = PlaybackBuffer()
-        voicePlaysUntil = 0
+        voice = ReplyVoiceQueue()  // per turn: a text-only reply after a voiced one is spoken (re-review N3)
         LipSyncClock.shared.stop()  // a new turn: the last reply's mouth timing is over
         player.reset()
         do {
@@ -214,7 +212,16 @@ final class WatchViewModel {
         let before = talk.state
         defer { afterTalkEvent(e, before: before) }
         let mustStopRecorder = talk.handle(e, now: Date().timeIntervalSince1970)
-        if mustStopRecorder, case .thinking = talk.state { stopRecorderAfterCap() }
+        // Whenever handle() says so (review r3 B2): the 15 s cap sends the rest; Stop and the iPhone's talk_timeout
+        // while still listening only stop the mic, or its tap keeps streaming and the next Talk installs a second one.
+        switch talk.recorderStop(mustStop: mustStopRecorder) {
+        case .no: break
+        case .sendTheRest: stopRecorderAfterCap()
+        case .discard:
+            _ = recorder.stop()
+            micLevel = 0
+            tailToken = nil
+        }
         if case .failed = talk.state { finishTalk() }
         if case .idle = talk.state { finishTalk() }
     }
@@ -225,24 +232,22 @@ final class WatchViewModel {
         lab.talkRecordEnded(talkId)
     }
 
-    /// Plays what is ready; a gap is skipped once it has held her voice for PlaybackBuffer.gapSkipAfter after the
-    /// queued voice ran out (re-review B1), so a resend that comes while she still speaks is played, not cut.
-    /// Called on every reply chunk and on the 0.5 s tick, so a chunk that never comes cannot stall playback.
-    private func drainPlayback() {
-        let wasFinished = playback.isFinished
-        let taken = playback.takePlayable(at: now, playsUntil: voicePlaysUntil)
-        voicePlaysUntil = max(voicePlaysUntil, now) + taken.reduce(0) { $0 + WAV.duration(ofPCMBytes: $1.count) }
+    /// Acts on what ReplyVoiceQueue decided: plays what is ready, ends the reply when a lost end was skipped, and asks
+    /// the iPhone for missing chunks. Called on every reply chunk (`voice.drain`) and on the 0.5 s tick (`voice.tick`).
+    private func playVoice(_ step: ReplyVoiceQueue.Step) {
         // A quiet-hours wake turn is text + haptic only: its audio is dropped (D-007; review B3).
-        let ready = replyVoice.playable(taken)
+        let ready = replyVoice.playable(step.play)
         if !ready.isEmpty {
-            if voicePlaysUntil - now <= ready.reduce(0, { $0 + WAV.duration(ofPCMBytes: $1.count) }) + 0.001 {
-                LipSyncClock.shared.start(replyMouth)  // her voice starts now; nil: the mouth flaps
-            }
-            player.enqueue(ready, isLast: playback.isFinished)
+            if step.isFirstVoice { LipSyncClock.shared.start(replyMouth) }  // her voice starts now; nil: the mouth flaps
+            player.enqueue(ready, isLast: step.finished)
             lab.talkPlaybackStarted(talkId)
-            notePlaying(until: voicePlaysUntil)
-        } else if !wasFinished && playback.isFinished && replyVoice.speaks {
+            notePlaying(until: step.playsUntil)
+        } else if step.endedNow && replyVoice.speaks {
             player.enqueue([], isLast: true)  // a skipped lost end: nothing more to play, so her reply is over
+        }
+        // Every missing chunk of her voice, each once: holes, and a lost final once the end is known (review B2).
+        for gap in step.ask {
+            connectivity.send(.chunkMissing(id: talkId, missingIndex: gap, timestamp: now)) { _ in }
         }
     }
 
@@ -267,19 +272,9 @@ final class WatchViewModel {
         }
     }
 
-    /// Every missing chunk of her voice, each once: holes, and a lost final once the end is known (review B2).
-    private func askForMissingVoice() {
-        for gap in playback.missingChunks(at: now) {
-            connectivity.send(.chunkMissing(id: talkId, missingIndex: gap, timestamp: now)) { _ in }
-        }
-    }
-
     private func tick() {
         event(.tick)
-        if replyHasAudio && !playback.isFinished && voiceWanted {
-            drainPlayback()
-            askForMissingVoice()
-        }
+        if voiceWanted, let step = voice.tick(at: now) { playVoice(step) }
         // Her voice stopped coming and what came has played: end Speaking as finished, never "Speaking..." forever.
         if talk.audioStalled(at: now) {
             player.reset()
@@ -338,14 +333,12 @@ final class WatchViewModel {
             replyFallback = replyFallback || r.fallback
             lab.talkAudioArrived(talkId)
             if let chunk = r.audioChunk {
-                replyHasAudio = true
                 if r.audioChunkIndex == 0 { replyMouth = r.mouth }  // Lite Amika's Kokoro voice; nil: flap
                 // audio_total_chunks makes a lost final chunk a gap that is asked for and skipped (review B2).
-                playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal, total: r.audioTotalChunks, at: now)
+                voice.receive(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal, total: r.audioTotalChunks, at: now)
                 if voiceWanted {  // after Stop, a late chunk is kept out of the speaker (re-review N4)
-                    noteVoice(until: max(voicePlaysUntil, now))
-                    drainPlayback()
-                    askForMissingVoice()
+                    noteVoice(until: max(voice.playsUntil, now))
+                    playVoice(voice.drain(at: now))
                 }
             }
             if newText && r.textIsFinal {
@@ -355,8 +348,8 @@ final class WatchViewModel {
                 lastAmikaText = replyText
                 UserDefaults.standard.set(replyText, forKey: Keys.lastText)
                 transcript.append(replyText)
-                event(.reply(text: replyText, hasAudio: replyHasAudio, fallback: replyFallback))
-                if !replyHasAudio && replyVoice.speaks {
+                event(.reply(text: replyText, hasAudio: voice.hasAudio, fallback: replyFallback))
+                if !voice.hasAudio && replyVoice.speaks {
                     player.speak(replyText, speed: settings.voiceSpeed)
                     lab.talkPlaybackStarted(talkId)
                 }
@@ -467,7 +460,7 @@ final class WatchViewModel {
         if case .idle = talk.state {} else { stop() }  // a Talk turn under way ends (re-review note 5)
         talk = TalkMachine()  // no answer or replay left on screen
         replyText = ""
-        playback = PlaybackBuffer()
+        voice = ReplyVoiceQueue()
         digest = nil
         digestUpdatedAt = nil
         lastAmikaText = "Hi, I'm Amika."

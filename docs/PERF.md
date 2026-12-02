@@ -171,8 +171,9 @@ Simulated, not measured on devices.
   every in-order chunk to the player at once, so a gap usually sits behind seconds of queued voice, and the
   iPhone's resend waits behind the rest of the reply on the link. The 1 s clock ran out first, and the resend that
   then came in time was dropped. Now `PlaybackBuffer.takePlayable(at:playsUntil:)` starts the clock at the later of
-  "the gap showed" and "the voice handed to the player runs out" (`playsUntil`). WatchViewModel passes its
-  `voicePlaysUntil`; the lab's `current` policy has `watchSkipsWhenDry: true`, and `--policy skip-on-gap-seen`
+  "the gap showed" and "the voice handed to the player runs out" (`playsUntil`). (As pushed then, WatchViewModel
+  moved its `voicePlaysUntil` on every call and so never skipped: see "Review r3 fixes" below; the numbers here
+  became true of the app only with that fix.) The lab's `current` policy has `watchSkipsWhenDry: true`, and `--policy skip-on-gap-seen`
   replays 244c9a5. The lab now counts **voice skipped** (chunks the Watch skipped as lost) and **cut in time**
   (skipped chunks that then arrived before the voice queued at the skip had played); the report shows both as
   its last two columns. Six-second replies, downlink only, 400 seeds each (test "Voice skipped in the lab"):
@@ -212,6 +213,41 @@ Simulated, not measured on devices.
 N1 to N4 are Watch app code, not compiled on Linux: the pytest `test_the_watch_keeps_the_re_review_fixes` pins the
 calls, and CI's apple job builds them. Not covered: a resend reordered ahead of the original on WatchConnectivity
 (the lab's link delivers in order).
+
+## Review r3 fixes (docs/reviews/v15-perf-r3.md, re-review of cf4b9ff)
+
+Simulated, not measured on devices. The app targets are not compiled on Linux: the Watch and iPhone files were
+parsed (`swiftc -parse`) and read, not built or run.
+
+- **B1 (blocking): the shipped Watch never skipped a voice gap.** `WatchViewModel.drainPlayback` passed
+  `playsUntil: voicePlaysUntil` and then moved `voicePlaysUntil` to "now" on every call, also when nothing was
+  taken. Once her voice ran dry, each 0.5 s tick reset PlaybackBuffer's clock, so the 1 s skip never fired: after a
+  lost chunk the rest of her reply never played, and a lost chunk 0 meant silence. The lab did not show it, because
+  it ran its own copy of the loop that held the estimate still. Now the loop is one AmikaCore type,
+  `ReplyVoiceQueue` (`receive`, `drain`, `tick`): WatchViewModel calls it on every reply chunk and on its timer and
+  only acts on the `Step` it returns (play, end, ask, first voice), and the lab's shipped policy
+  (`RelayPolicy.usesShippedWatchLoop`, true for `current`) calls the same type. `playsUntil` moves only when voice
+  is handed to the player. Tests "Review r3 B1: the shipped Watch loop skips a chunk that never comes" drive that
+  type the way the app does (chunks as they arrive plus a 0.5 s timer for 60 s): a lost middle chunk, a lost first
+  chunk, a lost last chunk, two lost chunks at seven timer phases, and a resend that comes while she still speaks.
+  Written first against the loop as shipped, five of the seven failed (nothing after the lost chunk played; with chunk 0
+  lost nothing played at all). With the lab on the shared type the downlink numbers above are unchanged (lossy
+  131 -> 67 skipped, ci-lossy 333 -> 197, cut in time 0, every reply finished, 400 seeds each), and the gate re-run
+  is within 2 ms of `perf/budget.json` (not re-recorded): they now describe the loop that ships. What the wiring in
+  WatchViewModel does with a `Step` (the player, the lip-sync clock, `chunk_missing`) is pinned by string checks in
+  `test_latency_lab.py`, not executed.
+- **B2 (blocking): a `talk_timeout` while still listening left the mic running.** TalkMachine went to "didn't hear"
+  and returned "stop the recorder", but the Watch only stopped it on the way to Thinking: the tap kept streaming, and
+  the next Talk installed a second tap. New `TalkMachine.recorderStop(mustStop:)` (`.no`, `.sendTheRest` for the
+  15 s cap, `.discard` for Stop and the timeout); the Watch switches on it. Tests "Review r3 B2" (the timeout case
+  failed before). Not run on a Watch: that AVAudioEngine no longer throws is read from the code, not measured.
+- **An unknown `audio_format` on `talk_request` is refused** (the message does not parse), not treated as 24 kHz; a
+  missing one is still 24 kHz (a Watch from before D-47). The iPhone sends nothing back for it, so such a Watch
+  would see its own "didn't respond" timeout. Tests "Review r3: an unknown audio_format on talk_request is refused".
+- **Found while merging the lead branch: the iPhone's speech-end detector timed uploads as 24 kHz.**
+  `PhoneSpeechEnd.add` now takes the chunk's rate (default 16 kHz); at 24 kHz timing, 1.5 s of quiet in a 16 kHz
+  upload read as 1.0 s, so `speech_ended` came about 0.75 s late (test `sixteenKilohertzChunksAreTimedAtTheirOwnRate`,
+  failed before: chunk 14 instead of 10).
 
 ## Spec audit items (docs/SPEC_STATUS.md section 2.2 on the lead)
 
