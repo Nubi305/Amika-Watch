@@ -83,6 +83,13 @@ struct JournalView: View {
     var body: some View {
         NavigationStack {
             List {
+                if showsDone {
+                    // Not a toolbar "Done": the system bar button does not scale with Dynamic Type (CI audit).
+                    AmikaButton("Done", kind: .secondary, fullWidth: false) { dismiss() }
+                        .accessibilityIdentifier("journalDone")
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
                 if let error = journal.error, !journal.entries.isEmpty {
                     Banner(.warning, title: "Showing the last pages", message: error, actionTitle: "Retry") {
                         Task { await journal.refresh(model.client) }
@@ -119,11 +126,6 @@ struct JournalView: View {
             .refreshable { await journal.refresh(model.client) }
             .task { await journal.refresh(model.client) }
             .navigationTitle("Our Story")
-            .toolbar {
-                if showsDone {
-                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-                }
-            }
         }
     }
 }
