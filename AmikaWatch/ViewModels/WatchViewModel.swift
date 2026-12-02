@@ -213,7 +213,8 @@ final class WatchViewModel {
             if let chunk = r.audioChunk {
                 replyHasAudio = true
                 playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal)
-                let ready = playback.takePlayable()
+                // A quiet-hours wake turn is text + haptic only: its audio is dropped (D-007; review B3).
+                let ready = replyVoice.playable(playback.takePlayable())
                 if !ready.isEmpty { player.enqueue(ready, isLast: playback.isFinished) }
                 if let gap = playback.gap { connectivity.send(.chunkMissing(id: talkId, missingIndex: gap, timestamp: now)) { _ in } }
             }
@@ -222,8 +223,8 @@ final class WatchViewModel {
                 UserDefaults.standard.set(replyText, forKey: Keys.lastText)
                 transcript.append(replyText)
                 event(.reply(text: replyText, hasAudio: replyHasAudio, fallback: replyFallback))
-                if !replyHasAudio && settings.voice { player.speak(replyText, speed: settings.voiceSpeed) }
-                if !settings.voice { event(.audioFinished) }
+                if !replyHasAudio && replyVoice.speaks { player.speak(replyText, speed: settings.voiceSpeed) }
+                if replyVoice.endsWithText { event(.audioFinished) }
             }
         case .chunkMissing(let id, let index, _) where id == talkId:
             if let data = sentChunks[index] {
@@ -331,18 +332,19 @@ extension WatchViewModel {
     }
 
     /// The wake phrase was heard: start a Talk turn as a tap would (the TalkModes wake hook once it is merged).
-    /// In quiet hours her reply is text + haptic only, so her voice is muted for this one turn.
+    /// In quiet hours her reply is text + haptic only: `replyVoice` drops its audio for this one turn. The Voice
+    /// setting itself is not touched, so a settings sync during the turn cannot undo it.
     func startTurnFromWakePhrase(quiet: Bool) {
-        if quiet, settings.voice {
-            settings.voice = false
-            alwaysListening.mutedVoiceForQuietTurn = true
-        }
+        alwaysListening.mutedVoiceForQuietTurn = quiet
         tapTalk()
     }
 
+    /// Whether this reply is heard: the Voice setting, and never in a quiet-hours wake turn.
+    var replyVoice: ReplyVoice {
+        ReplyVoice(voiceSetting: settings.voice, quietWakeTurn: alwaysListening.mutedVoiceForQuietTurn)
+    }
+
     private func endQuietWakeTurn() {
-        guard alwaysListening.mutedVoiceForQuietTurn else { return }
         alwaysListening.mutedVoiceForQuietTurn = false
-        settings.voice = true
     }
 }

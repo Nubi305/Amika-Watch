@@ -53,7 +53,16 @@ battery floor (default 20 %, 0 = never) and in Low Power Mode (a tap cannot over
 again it goes back to `armed`, still needing a tap); quiet hours keep listening but her reply is **text + haptic
 only**; a 2 s cooldown after a trigger stops double wakes (the iPhone and the Watch hearing the same "Hey Amika", or
 her own voice); a snippet the iPhone does not answer within 4 s is dropped; at most one snippet is in flight; a Talk
-turn started by hand takes the mic and listening resumes after it.
+turn started by hand takes the mic and listening resumes after it. A wake the iPhone heard starts the turn on the Watch
+even with *Listen on = iPhone* (the Watch's own mic stays off), never toggles off a Talk turn already running, and
+never opens the Watch's mic afterwards unless it was listening before. If the iPhone answers that it cannot check
+(speech permission revoked, no on-device recognition), the Watch pauses with *Paused - speech recognition not allowed* instead of
+claiming to listen. In a quiet-hours wake turn the Watch drops the reply's audio (`ReplyVoice`), so she is not heard
+and the turn ends with the text.
+
+VAD: the start level follows the room's noise floor; "speech" that lasts 5 s without a pause is taken as a new steady
+noise (a fan switched on) and becomes the floor, so the VAD cannot stay stuck. A snippet is at most the 0.5 s pre-roll
++ 2 s, pauses included. Real Watch mic levels: not measured.
 
 ### Wake phrase matching
 
@@ -66,7 +75,7 @@ A custom phrase from Settings works the same way ("Hello Luna").
 
 ### Privacy
 
-- Audio: only from the user's Watch to the user's iPhone (WatchConnectivity), in RAM, zeroed after the check. The
+- Audio: only from the user's Watch to the user's iPhone (WatchConnectivity), in RAM only, released after the check (not reliably zeroed: Swift copies buffers, so a wipe can miss a copy; review N3). The
   iPhone's recognizer is on-device only (`requiresOnDeviceRecognition = true`); an iPhone that cannot recognize
   on-device refuses to turn the feature on.
 - Nothing stored, nothing logged: the transcript never leaves `WakeVerifier.check`; `wake_result` carries only
@@ -101,6 +110,11 @@ Settings keys (settings sync, and the Bridge's `/settings` mirror — settings o
   also plays the start haptic; this engine plays none itself so it is felt once.
 - **Pet look**: `AlwaysListeningEngine.shared.isListening` is the `wakeWordArmed` input of the pet branch's
   `PetState.derive`; wire it when both are merged.
+
+## Delete All (when it is built)
+
+It must also clear the UserDefaults keys `amika.listening.counters` (Watch and iPhone) and `amika.listening.consent`
+(iPhone). They hold counts and a flag only, no audio or words.
 
 ## Phase 2 (design only, not built): an on-Watch wake model
 

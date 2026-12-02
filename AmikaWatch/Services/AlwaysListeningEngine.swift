@@ -1,6 +1,7 @@
 // Always Listening on the Watch (D-007, docs/ALWAYS_LISTENING.md). NOT measured on a real Watch yet.
 // The rules live in AmikaCore (ListeningMachine, tested on Linux); this file wires them to the mic, WatchConnectivity,
-// the battery and notifications. Audio stays in memory and is zeroed after use; nothing is written to disk or logged.
+// the battery and notifications. Audio stays in memory only and is released after the check (Swift copies buffers, so it is not reliably zeroed); nothing is
+// written to disk or logged.
 import AVFoundation
 import Foundation
 import Observation
@@ -112,7 +113,7 @@ final class AlwaysListeningEngine {
     private(set) var phrase = WakePhraseMatcher.defaultPhrase
     private(set) var verifierReachable = false
     private(set) var enabled = false
-    /// Set while a quiet-hours wake turn has her voice muted, so it can be given back when the turn ends.
+    /// True during a quiet-hours wake turn: the Watch drops its reply audio (text + haptic only). Cleared when it ends.
     var mutedVoiceForQuietTurn = false
     /// The iPhone engine's last status (listeningDevice = both).
     private(set) var phoneStatus: ListeningStatus?
@@ -218,9 +219,14 @@ final class AlwaysListeningEngine {
     func received(_ message: ListeningMessage) {
         switch message {
         case .wakeResult(let result) where result.origin == "phone":
-            if result.matched { run(.remoteWake) }
+            // A Talk turn by hand is running: the iPhone's wake must not toggle it off (tapTalk toggles; review N5).
+            if result.matched, talkIsIdle?() ?? true { run(.remoteWake) }
         case .wakeResult(let result) where result.id == snippetId:
-            run(.verified(matched: result.matched))
+            if WakeResult.verifierUnavailableErrors.contains(result.error) {
+                run(.verifierUnavailable)  // the iPhone cannot check: say so instead of "Listening" (review N7)
+            } else {
+                run(.verified(matched: result.matched))
+            }
         case .listeningStatus(let status) where status.device == "phone":
             phoneStatus = status
         default:
@@ -237,6 +243,7 @@ final class AlwaysListeningEngine {
         enabled = settings.alwaysListening && settings.listeningDevice.usesWatch
         machine.policy = AlwaysListeningPolicy(settings: settings)
         machine.quietHours = settings.quietHours.contains(Date(), calendar: .current)
+        machine.answersRemoteWakes = settings.alwaysListening  // Listen on = iPhone still answers here (review B2)
         run(.configure(enabled: enabled, consented: true))  // the iPhone sends the switch only after consent
 
         let level = WKInterfaceDevice.current().batteryLevel
@@ -332,7 +339,7 @@ final class AlwaysListeningEngine {
     }
 
     private func reportStatusIfChanged() {
-        let key = machine.state.key + "\(machine.counters.wakes)-\(machine.counters.snippetsSent)"
+        let key = machine.state.key + "\(machine.counters.wakes)"  // not per snippet: less radio traffic (review N11)
         guard key != lastStatusKey else { return }
         lastStatusKey = key
         let status = ListeningStatus(id: UUID().uuidString, device: "watch", state: machine.state, counters: machine.counters,

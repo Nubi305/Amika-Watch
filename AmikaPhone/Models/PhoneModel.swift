@@ -292,7 +292,9 @@ extension PhoneModel {
     /// No Watch nearby: the iPhone heard the wake phrase and the request after it. Same Bridge call as a Watch turn.
     func answerWakeOnPhone(pcm: Data) async -> TalkResponse? {
         do {
-            let response = try await client().audio(AudioRequest(sessionId: UUID().uuidString, pcm: pcm, context: context()))
+            var context = context()
+            context.device = "phone"  // the user is talking to the iPhone, not the Watch (review N8)
+            let response = try await client().audio(AudioRequest(sessionId: UUID().uuidString, pcm: pcm, context: context))
             if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
             chat.append(ChatLine(fromAmika: true, text: response.reply.text, at: Date()))
             return response.reply

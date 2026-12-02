@@ -514,3 +514,105 @@ struct UtteranceRecorderTests {
         #expect(samples.count == 24_000 * 10)
     }
 }
+
+/// Fixes from docs/reviews/v15-listening.md (B = blocking, N = non-blocking). Each failed before its fix.
+@Suite("Always Listening: review fixes")
+struct ListeningReviewFixTests {
+    static func listening(_ m: inout ListeningMachine) {
+        _ = m.handle(.configure(enabled: true, consented: true), now: 0)
+        _ = m.handle(.startTapped, now: 0)
+        _ = m.handle(.captureStarted, now: 0)
+    }
+
+    /// B2: Listen on = iPhone. The Watch's mic stays off, but a wake the iPhone heard starts the turn on the Watch.
+    @Test func phoneOnlyListeningStillStartsTheTurnOnTheWatch() {
+        var m = ListeningMachine()
+        m.answersRemoteWakes = true  // Always Listening is on, whichever device listens
+        _ = m.handle(.configure(enabled: false, consented: true), now: 0)
+        #expect(m.state == .off)
+        #expect(m.handle(.remoteWake, now: 5) == [.startTurn(quiet: false)])
+        #expect(m.state == .triggered(at: 5))
+        // The app configures every tick: the turn still runs to its end, and the Watch's mic never opens.
+        #expect(m.handle(.configure(enabled: false, consented: true), now: 6).isEmpty && m.state == .triggered(at: 5))
+        #expect(m.handle(.turnFinished, now: 9).isEmpty && m.state == .off)
+        var switchedOff = ListeningMachine()
+        _ = switchedOff.handle(.configure(enabled: false, consented: true), now: 0)
+        #expect(switchedOff.handle(.remoteWake, now: 5).isEmpty)  // Always Listening off: nothing
+    }
+
+    /// N4: a remote wake never opens the Watch's mic without the user's tap.
+    @Test func aRemoteWakeNeverOpensTheMicWithoutATap() {
+        var armed = ListeningMachine()
+        _ = armed.handle(.configure(enabled: true, consented: true), now: 0)
+        #expect(armed.handle(.remoteWake, now: 5) == [.startTurn(quiet: false)])
+        #expect(armed.handle(.turnFinished, now: 9).isEmpty && armed.state == .armed)
+        var paused = ListeningMachine()
+        Self.listening(&paused)
+        _ = paused.handle(.interruptionBegan, now: 1)
+        #expect(paused.handle(.remoteWake, now: 5) == [.startTurn(quiet: false)])
+        #expect(paused.handle(.turnFinished, now: 9).isEmpty && paused.state == .paused(.interrupted))
+        var open = ListeningMachine()
+        Self.listening(&open)
+        _ = open.handle(.remoteWake, now: 5)
+        #expect(open.handle(.turnFinished, now: 9) == [.startCapture])  // it was listening: it listens again
+    }
+
+    /// Switching Always Listening off during a turn: the turn ends, the mic stays closed.
+    @Test func switchedOffDuringATurnStaysOff() {
+        var m = ListeningMachine()
+        Self.listening(&m)
+        _ = m.handle(.remoteWake, now: 5)
+        _ = m.handle(.configure(enabled: false, consented: true), now: 6)
+        #expect(m.handle(.turnFinished, now: 9).isEmpty && m.state == .off)
+    }
+
+    /// N7: the iPhone cannot check (speech permission revoked, no on-device model): pause and say so.
+    @Test func verifierUnavailablePausesAndSaysSo() {
+        var m = ListeningMachine()
+        Self.listening(&m)
+        _ = m.handle(.snippetReady(verifierReachable: true), now: 1)
+        #expect(m.handle(.verifierUnavailable, now: 1.5) == [.stopCapture, .notifyResume(.speechDenied)])
+        #expect(m.state == .paused(.speechDenied) && m.counters.pauses == 1)
+        #expect(WakeResult.verifierUnavailableErrors.contains("speech_not_authorized"))
+        #expect(WakeResult.verifierUnavailableErrors.contains("on_device_unavailable"))
+    }
+
+    /// B3: a quiet-hours wake turn is text + haptic only, whatever audio the Bridge sends.
+    @Test func quietWakeTurnDropsReplyAudio() {
+        let audio = [Data([1, 2]), Data([3, 4])]
+        let quiet = ReplyVoice(voiceSetting: true, quietWakeTurn: true)
+        #expect(quiet.playable(audio).isEmpty && !quiet.speaks && quiet.endsWithText)
+        let normal = ReplyVoice(voiceSetting: true)
+        #expect(normal.playable(audio) == audio && normal.speaks && !normal.endsWithText)
+        let voiceOff = ReplyVoice(voiceSetting: false)
+        #expect(voiceOff.playable(audio).isEmpty && voiceOff.endsWithText)
+    }
+
+    /// N1: a sudden steady noise above the start level does not hold the VAD in "speech" forever.
+    @Test func vadRelearnsASuddenSteadyNoise() {
+        var collector = WakeSnippetCollector()
+        _ = collector.feed(WakeAudioTests.tone(10, frames: 50))  // a quiet room
+        _ = collector.feed(WakeAudioTests.tone(580, frames: 1_500))  // then 30 s of a -35 dBFS fan
+        #expect(!collector.vad.isSpeech)
+        var made = 0
+        for _ in 0..<5 {  // "Hey Amika" over the fan, with pauses
+            made += collector.feed(WakeAudioTests.tone(5_800, frames: 40)).count
+            made += collector.feed(WakeAudioTests.tone(580, frames: 40)).count
+        }
+        #expect(made == 5)
+    }
+
+    /// N2: a snippet is at most the pre-roll + 2 s, even for speech with short pauses inside the hang-over.
+    @Test func snippetLengthIsCappedEvenWithPauses() {
+        var collector = WakeSnippetCollector()
+        _ = collector.feed(WakeAudioTests.tone(10, frames: 30))
+        var out: [[Int16]] = []
+        for _ in 0..<35 {  // 60 ms on, 240 ms off, for 10.5 s
+            out += collector.feed(WakeAudioTests.tone(8_000, frames: 3))
+            out += collector.feed(WakeAudioTests.tone(10, frames: 12))
+        }
+        #expect(!out.isEmpty)
+        let maxSamples = WakeAudioTests.frame * 25 + 16_000 * 2 + WakeAudioTests.frame
+        #expect(out.allSatisfy { $0.count <= maxSamples })
+    }
+}

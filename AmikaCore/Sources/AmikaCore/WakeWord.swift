@@ -112,7 +112,7 @@ public struct WakePhraseMatcher: Sendable, Equatable {
         guard !name.isEmpty else { return false }
         let words = Self.tokens(transcript)
         guard !words.isEmpty else { return false }
-        // Try every window of up to nameTokenCount + 2 words (recognizers split names: "a mika", "ah mee ka").
+        // Try every window of up to nameTokenCount + 2 words (recognizers split names: "a mika", "ah mika"; not "ah mee ka").
         let maxWidth = nameTokenCount + 2
         for start in words.indices {
             for width in 1...maxWidth where start + width <= words.count {
@@ -199,6 +199,8 @@ public struct EnergyVAD: Sendable, Equatable {
         public var noiseMarginDB: Double = 10
         public var startFrames = 3  // 60 ms at 20 ms frames
         public var hangFrames = 15  // 300 ms
+        /// "Speech" this long without a pause is a steady noise (a fan switched on, traffic): it becomes the floor.
+        public var relearnFrames = 250  // 5 s
 
         public init() {}
     }
@@ -208,6 +210,8 @@ public struct EnergyVAD: Sendable, Equatable {
     public private(set) var noiseFloorDBFS: Double = -60
     private var above = 0
     private var below = 0
+    private var speechFrames = 0
+    private var speechLevelSum = 0.0
 
     public init(config: Config = Config()) {
         self.config = config
@@ -222,6 +226,13 @@ public struct EnergyVAD: Sendable, Equatable {
 
     public mutating func process(level: Double) -> VADEvent? {
         if isSpeech {
+            speechFrames += 1
+            speechLevelSum += level
+            if speechFrames >= config.relearnFrames {
+                noiseFloorDBFS = speechLevelSum / Double(speechFrames)
+                reset()
+                return .speechEnded
+            }
             if level < stopLevel {
                 below += 1
                 if below >= config.hangFrames {
@@ -241,6 +252,8 @@ public struct EnergyVAD: Sendable, Equatable {
                 isSpeech = true
                 above = 0
                 below = 0
+                speechFrames = 0
+                speechLevelSum = 0
                 return .speechStarted
             }
         } else {
@@ -255,6 +268,8 @@ public struct EnergyVAD: Sendable, Equatable {
         isSpeech = false
         above = 0
         below = 0
+        speechFrames = 0
+        speechLevelSum = 0
     }
 }
 
@@ -317,6 +332,7 @@ public struct WakeSnippetCollector: Sendable {
     private var leftover: [Int16] = []
     private var snippet: [Int16] = []
     private var speechSamples = 0
+    private var collectedSamples = 0
     private var collecting = false
     private var waitingForSilence = false
 
@@ -358,6 +374,7 @@ public struct WakeSnippetCollector: Sendable {
             snippet = preRoll.contents()
             snippet.append(contentsOf: frame)
             speechSamples = frame.count * config.vad.startFrames
+            collectedSamples = speechSamples
             preRoll.clear()
             return capIfLong()
         case .speechEnded:
@@ -367,7 +384,8 @@ public struct WakeSnippetCollector: Sendable {
         case nil:
             if collecting {
                 snippet.append(contentsOf: frame)
-                if level >= vad.stopLevel { speechSamples += frame.count }  // the hang-over's quiet does not count
+                collectedSamples += frame.count  // the cap counts everything, pauses too
+                if level >= vad.stopLevel { speechSamples += frame.count }  // the blip check counts only loud frames
                 return capIfLong()
             }
             preRoll.append(frame)
@@ -376,7 +394,7 @@ public struct WakeSnippetCollector: Sendable {
     }
 
     private mutating func capIfLong() -> [Int16]? {
-        speechSamples >= Int(Double(config.sampleRate) * config.maxSpeechSeconds) ? finish(cutAtCap: true) : nil
+        collectedSamples >= Int(Double(config.sampleRate) * config.maxSpeechSeconds) ? finish(cutAtCap: true) : nil
     }
 
     private mutating func finish(cutAtCap: Bool) -> [Int16]? {
@@ -384,6 +402,7 @@ public struct WakeSnippetCollector: Sendable {
         let speech = speechSamples
         snippet = []
         speechSamples = 0
+        collectedSamples = 0
         collecting = false
         waitingForSilence = cutAtCap
         return speech >= Int(Double(config.sampleRate) * config.minSpeechSeconds) ? done : nil
@@ -524,6 +543,8 @@ public enum ListeningEvent: Sendable, Equatable {
     case verified(matched: Bool)
     /// The other device heard the phrase (the iPhone engine telling the Watch to answer).
     case remoteWake
+    /// The iPhone answered that it cannot check (speech permission revoked, no on-device recognition).
+    case verifierUnavailable
     case interruptionBegan
     /// The user started a Talk turn by hand: the mic is the turn's until it ends, then listening resumes.
     case talkStartedElsewhere
@@ -605,12 +626,17 @@ public struct ListeningMachine: Sendable {
     public var policy: AlwaysListeningPolicy
     /// Quiet hours right now (set by the app each tick).
     public var quietHours = false
+    /// Always Listening is on (whichever device listens): a wake the iPhone heard starts a turn here. Set by the app.
+    public var answersRemoteWakes = false
     private var limiter: SnippetRateLimiter
     private var cooldownUntil: TimeInterval = 0
     private var batteryPercent: Int?
     private var lowPowerMode = false
     private var enabled = false
     private var consented = false
+    /// What to go back to after a turn: listen again only if the mic was open before it (never without a tap).
+    private var resumeAfterTurn = false
+    private var stateBeforeTurn: ListeningState = .off
     /// The mic is open (startCapture sent and not stopped).
     public private(set) var captureOpen = false
 
@@ -627,6 +653,7 @@ public struct ListeningMachine: Sendable {
         case .configure(let on, let ok):
             enabled = on
             consented = ok
+            if isTriggered, !on || !ok { return [] }  // the turn runs to its end; turnFinished then settles the state
             if !on { return go(.off) }
             if !ok { return go(.needsConsent) }
             if state == .off || state == .needsConsent { return go(.armed) }
@@ -684,9 +711,10 @@ public struct ListeningMachine: Sendable {
             return trigger(now: now)
 
         case .remoteWake:
-            guard enabled, consented, now >= cooldownUntil else { return [] }
+            // With Listen on = iPhone the Watch's own listening is off, but the iPhone's wake still starts the turn here.
+            guard (enabled && consented) || answersRemoteWakes, now >= cooldownUntil else { return [] }
             switch state {
-            case .listening, .verifying, .armed, .paused:
+            case .listening, .verifying, .armed, .paused, .off:
                 return trigger(now: now)
             default:
                 return []
@@ -700,12 +728,21 @@ public struct ListeningMachine: Sendable {
         case .talkStartedElsewhere:
             guard captureOpen || state.isCapturing else { return [] }
             captureOpen = false
+            resumeAfterTurn = true
+            stateBeforeTurn = .listening
             state = .triggered(at: now)
             return [.stopCapture]
 
         case .turnFinished:
             guard isTriggered else { return [] }
             cooldownUntil = max(cooldownUntil, now + policy.cooldown)
+            guard enabled else { return go(.off) }
+            guard consented else { return go(.needsConsent) }
+            guard resumeAfterTurn else {
+                // A wake the iPhone heard while this mic was closed: back to where it was; only a tap opens the mic.
+                if case .paused = stateBeforeTurn { return go(stateBeforeTurn) }
+                return go(.armed)
+            }
             if let reason = policy.blockReason(batteryPercent: batteryPercent, lowPowerMode: lowPowerMode) {
                 return go(.paused(reason))
             }
@@ -734,6 +771,11 @@ public struct ListeningMachine: Sendable {
             guard enabled, consented else { return go(.off) }
             return go(.armed)
 
+        case .verifierUnavailable:
+            guard captureOpen || state.isCapturing else { return [] }
+            counters.pauses += 1
+            return go(.paused(.speechDenied)) + [.notifyResume(.speechDenied)]
+
         case .tick:
             if case .verifying(let since) = state, now - since >= policy.verifyTimeout {
                 state = .listening  // the iPhone never answered: drop the snippet, keep listening
@@ -750,6 +792,8 @@ public struct ListeningMachine: Sendable {
     private mutating func trigger(now: TimeInterval) -> [ListeningAction] {
         counters.wakes += 1
         cooldownUntil = now + policy.cooldown
+        resumeAfterTurn = captureOpen || state.isCapturing
+        stateBeforeTurn = state
         let wasOpen = captureOpen
         captureOpen = false
         state = .triggered(at: now)
@@ -797,6 +841,8 @@ public struct WakeSnippetChunk: Sendable, Equatable {
 
 /// The iPhone's answer for one snippet: matched or not. Never the transcript.
 public struct WakeResult: Sendable, Equatable {
+    /// `error` values that mean the iPhone cannot check at all (not just "no match"): the Watch pauses and says so.
+    public static let verifierUnavailableErrors: Set<String> = ["speech_not_authorized", "on_device_unavailable"]
     public var id: String
     public var matched: Bool
     /// "watch_snippet" (answer to a snippet) or "phone" (the iPhone's own engine heard it: start a turn).
@@ -912,7 +958,7 @@ public enum ListeningMessage: Sendable, Equatable {
 }
 
 /// The iPhone side: collects a snippet's chunks; gives the PCM once all are here. A snippet that does not complete
-/// within `timeout` is dropped (and zeroed). At most `maxPending` snippets are held at once.
+/// within `timeout` is dropped (released, not reliably zeroed). At most `maxPending` snippets are held at once.
 public struct WakeSnippetAssembler: Sendable {
     public var timeout: TimeInterval = 3
     public var maxPending = 3
@@ -965,6 +1011,7 @@ public struct UtteranceRecorder: Sendable {
         self.sampleRate = sampleRate
         var config = EnergyVAD.Config()
         config.hangFrames = 75  // 1.5 s of 20 ms frames, as the Watch Talk turn (spec 4.6)
+        config.relearnFrames = .max  // a request is one long utterance: never mistake it for noise
         vad = EnergyVAD(config: config)
     }
 

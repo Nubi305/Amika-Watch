@@ -52,9 +52,9 @@ struct ListeningConsentView: View {
                         .font(.title2.bold())
                         .accessibilityIdentifier("alwaysListeningConsent")
                     point("ear", "What is heard",
-                          "While it is on, your Watch's microphone stays open. When someone speaks, a clip of about 2 seconds is checked for the wake phrase.")
+                          "While it is on, the microphone stays open on the device you listen on: your Watch, or your iPhone too if you choose it in Listening options. When someone speaks, a clip of about 2 seconds is checked for the wake phrase.")
                     point("iphone", "Where audio goes",
-                          "Clips go only from your Watch to your iPhone, which checks them on-device. Audio never goes to the internet, your PC or Apple's servers for this.")
+                          "Wake clips go only from your Watch to your iPhone, which checks them on-device. They never go to the internet, your PC or Apple's servers. Once she wakes, your request goes to your own PC's Bridge, as when you tap Talk.")
                     point("trash", "Nothing is stored",
                           "Each clip is checked in memory and erased. No recordings, no transcripts, no logs of what was said: only counts.")
                     point("battery.50", "Battery",
@@ -102,17 +102,17 @@ struct ListeningConsentView: View {
 
 struct AlwaysListeningOptionsView: View {
     @Bindable var model: PhoneModel
+    /// The phrase as typed; it is checked and saved on Return or when leaving the page, not per keystroke (review N6).
+    @State private var phraseDraft = ""
 
     var body: some View {
         let listening = model.listening
         Form {
             Section("Wake phrase") {
-                TextField("Hey Amika", text: Binding(
-                    get: { model.settings.wakePhrase },
-                    set: { model.settings.wakePhrase = WakePhraseMatcher.sanitizedPhrase($0) }
-                ))
-                .textInputAutocapitalization(.words)
-                .autocorrectionDisabled()
+                TextField("Hey Amika", text: $phraseDraft)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .onSubmit(savePhrase)
             }
             Section {
                 Picker("Listen on", selection: $model.settings.listeningDevice) {
@@ -161,8 +161,18 @@ struct AlwaysListeningOptionsView: View {
             }
         }
         .onChange(of: model.settings) { model.pushSettings() }
+        .onAppear { phraseDraft = model.settings.wakePhrase }
+        .onDisappear(perform: savePhrase)
         .headerProminence(.increased)
         .navigationTitle("Always Listening")
+    }
+}
+
+extension AlwaysListeningOptionsView {
+    private func savePhrase() {
+        let phrase = WakePhraseMatcher.sanitizedPhrase(phraseDraft)
+        phraseDraft = phrase
+        if phrase != model.settings.wakePhrase { model.settings.wakePhrase = phrase }
     }
 }
 

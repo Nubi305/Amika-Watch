@@ -1,6 +1,7 @@
 // Always Listening on the iPhone (D-007): the consent flag, the verifier for the Watch's snippets, and the iPhone's
 // own engine (listeningDevice = phone or both). On a wake, Amika answers on the Watch when it is reachable, else on
-// the iPhone. Audio stays in memory and is zeroed after use; nothing is written to disk or logged.
+// the iPhone. Audio stays in memory only and is released after the check (Swift copies buffers, so it is not reliably zeroed); nothing is
+// written to disk or logged.
 // NOT COMPILED YET on Linux; judged by the macOS CI. Battery and background behaviour: not measured.
 import AVFoundation
 import Foundation
@@ -259,7 +260,8 @@ final class PhoneListening {
                 : "Speech Recognition not allowed - enable it in iPhone Settings"
             return false
         }
-        if let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US")), !recognizer.supportsOnDeviceRecognition {
+        // No recognizer at all counts as "can't recognize on-device" too (review N10).
+        guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US")), recognizer.supportsOnDeviceRecognition else {
             permissionNote = "This iPhone can't recognize speech on-device, so Amika won't listen (audio never goes online)."
             return false
         }

@@ -1,6 +1,6 @@
 // The iPhone checks wake snippets (D-007): on-device SFSpeechRecognizer (requiresOnDeviceRecognition, so audio never
-// goes to Apple's servers) + AmikaCore's WakePhraseMatcher. Snippet audio lives only in RAM and is zeroed after the
-// check; the transcript is never stored, sent or logged: only "matched" goes back to the Watch.
+// goes to Apple's servers) + AmikaCore's WakePhraseMatcher. Snippet audio lives only in RAM and is released after the
+// check (not reliably zeroed: Swift copies buffers); the transcript is never stored, sent or logged: only "matched" goes back to the Watch.
 // NOT COMPILED YET on Linux; judged by the macOS CI. Background recognition is undocumented: not measured.
 import AVFoundation
 import Foundation
