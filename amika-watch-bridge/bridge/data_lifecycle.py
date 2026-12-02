@@ -1,7 +1,10 @@
 """Data lifecycle (spec 20.2, 16.8, 21.2): Delete All, the daily purge, the backup reminder.
 
-- DELETE /data {"confirm": "DELETE"}: every store's wipe hook (storage.wipe_all: tables and RAM stores alike), then,
-  in OPENAMIKA_MODE=live, OpenAmika's memory (bridge/openamika_wipe.py). Answers with counts and statuses only.
+- DELETE /data {"confirm": "DELETE"}: every store's wipe hook (storage.wipe_all: tables and RAM stores alike), the
+  backups in BACKUP_DIR (D-29), then, in OPENAMIKA_MODE=live, OpenAmika's memory (bridge/openamika_wipe.py). Answers
+  with counts and statuses only. While another program holds bridge.db open, the deleted text can survive in
+  bridge.db-wal: the answer is then 202 {"deleted": false, "error": "finishing"}, never "deleted", and the Bridge
+  keeps retrying the checkpoint until it is gone (RT-09).
 - The purge runs once when the Bridge starts (a PC that is off at night would otherwise never purge) and then every
   day at 03:00 in TIMEZONE, as a background task of the app's lifespan. It calls every store's purge hook and
   vacuums bridge.db; the log gets counts per store, never content.
@@ -11,6 +14,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
+import shutil
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
@@ -29,6 +34,13 @@ PURGE_HOUR = 3  # spec 20.2: "daily at 3am"
 MAX_SLEEP_S = 900.0  # wake at least every 15 min to re-read the wall clock (PC sleep, clock changes)
 BACKUP_MAX_AGE_DAYS = 7.0  # spec 21.2: "Backup these files weekly"
 CONFIRM_WORD = "DELETE"  # spec 20.2: "type DELETE to confirm"
+# D-29, word for word; the iPhone shows AmikaCore's DeleteAll.confirmation, and a test keeps the two equal.
+CONFIRMATION_TEXT = "This deletes everything Amika keeps, including backups. It cannot be undone."
+BACKUP_NAME = re.compile(r"^\d{8}-\d{6}(-\d+)?$")  # backup.sh / backup.bat: 20261202-031500, or -1, -2 when taken
+WAL_RETRIES = 3  # RT-09: quick retries inside the request (a backup copy takes a moment) ...
+WAL_RETRY_PAUSE_S = 0.5
+WAL_FINISH_EVERY_S = 5.0  # ... then in the background until the WAL is gone (and the daily purge, as before)
+WAL_FINISH_FOR_S = 3600.0
 # HTTP status per OpenAmika outcome when the memory wipe did not complete (the Bridge's own data is gone either way).
 WIPE_STATUS = {"busy": 409, "unreachable": 503}
 
@@ -53,6 +65,38 @@ def backup_age_days(backup_dir: Path, now: datetime) -> float | None:
     except OSError:
         return None
     return max(0.0, (now.timestamp() - max(times)) / 86_400) if times else None
+
+
+def delete_backups(backup_dir: Path) -> int:
+    """D-29: Delete All deletes the backups too. Only folders backup.sh / backup.bat made: a stamped name, holding
+    bridge.db or .env, not a link. Nothing else in BACKUP_DIR is touched (it may be a folder the user keeps other
+    things in). Returns how many went; an OSError (permissions) propagates, and Delete All then says it failed."""
+    try:
+        entries = list(backup_dir.iterdir())
+    except (FileNotFoundError, NotADirectoryError):  # no backups there (a BACKUP_DIR naming a file holds none)
+        return 0
+    removed = 0
+    for entry in sorted(entries):
+        if entry.is_symlink() or not entry.is_dir() or not BACKUP_NAME.match(entry.name):
+            continue
+        if not ((entry / "bridge.db").exists() or (entry / ".env").exists()):
+            continue
+        shutil.rmtree(entry)
+        removed += 1
+    return removed
+
+
+async def finish_wal(ctx: AppContext, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+                     every_s: float = WAL_FINISH_EVERY_S, for_s: float = WAL_FINISH_FOR_S) -> bool:
+    """RT-09: after a Delete All answered "finishing", truncates bridge.db-wal as soon as the other reader lets go.
+    Returns True when done (logged), False when it gave up (the daily purge tries again)."""
+    for _ in range(max(1, int(for_s // every_s))):
+        await sleep(every_s)
+        if not await asyncio.to_thread(ctx.storage.checkpoint):
+            log_event(ctx.logger, "delete all finished: bridge.db-wal truncated", event="wal_checkpoint", status="done")
+            return True
+    report_wal_left(ctx)
+    return False
 
 
 def check_backups(ctx: AppContext) -> float | None:
@@ -121,7 +165,20 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                                                error="confirmation_required").model_dump(), status_code=400)
         failed: list[str] = []
         counts = ctx.storage.wipe_all(on_error=lambda store, exc: failed.append(store))
-        report_wal_left(ctx)
+        try:
+            counts["backups"] = await asyncio.to_thread(delete_backups, settings.backup_dir)
+        except OSError:
+            failed.append("backups")
+        ctx.state["backup_age_days"] = backup_age_days(settings.backup_dir, ctx.now())
+        pause = ctx.state.get("wal_retry_sleep", asyncio.sleep)
+        for _ in range(WAL_RETRIES):
+            if not getattr(ctx.storage, "wal_left", False):
+                break
+            await pause(WAL_RETRY_PAUSE_S)
+            await asyncio.to_thread(ctx.storage.checkpoint)
+        wal_left = bool(getattr(ctx.storage, "wal_left", False))
+        if wal_left:
+            report_wal_left(ctx)
         if settings.openamika_mode == "live":
             wiper = ctx.state.get("openamika_wiper") or OpenAmikaWiper(settings.openamika_base_url, settings.openamika_brain_url)
             result = await wiper.wipe(force=body.force)
@@ -132,8 +189,15 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             status, error = 500, "store_wipe_failed"
         elif not memory_gone:
             status, error = WIPE_STATUS.get(result.status, 502), f"openamika_{result.status}"
+        elif wal_left:  # RT-09: the text is still in bridge.db-wal; say so (it is finished in the background below)
+            status, error = 202, "finishing"
         else:
             status, error = 200, ""
+        if wal_left:  # on every path (a 409 busy OpenAmika or a 500 store failure too): the wiped rows must not wait
+            previous = ctx.state.get("wal_finisher")  # in bridge.db-wal for the 03:00 purge
+            if previous is None or previous.done():
+                ctx.state["wal_finisher"] = asyncio.create_task(
+                    finish_wal(ctx, sleep=ctx.state.get("wal_finish_sleep", asyncio.sleep)))
         log_event(ctx.logger, "delete all", logging.INFO if status == 200 else logging.WARNING, event="delete_all",
                   count=sum(counts.values()), store_counts=counts, stores=failed or None, openamika=result.status,
                   status=status, error_kind=error or None)
@@ -150,8 +214,11 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         try:
             yield
         finally:
-            task.cancel()
-            with suppress(asyncio.CancelledError):
-                await task
+            tasks = [task, ctx.state.get("wal_finisher")]  # a Delete All still finishing stops with the Bridge too
+            for running in filter(None, tasks):
+                running.cancel()
+            for running in filter(None, tasks):
+                with suppress(asyncio.CancelledError):
+                    await running
 
     add_lifespan(app, purge_job)

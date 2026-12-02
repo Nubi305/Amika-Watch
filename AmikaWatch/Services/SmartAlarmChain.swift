@@ -45,6 +45,15 @@ final class SmartAlarmChain: NSObject {
 
     private var settings: AmikaSettings { settingsProvider?() ?? AmikaSettings() }
 
+    /// watchOS allows one extended-runtime session type per app ("Each app can only support one type of extended
+    /// runtime session", Apple: Using extended runtime sessions). The smart alarm needs `alarm` in WKBackgroundModes;
+    /// heart's breathing uses `mindfulness`. Which one ships is the lead's choice (Info.plist). Without `alarm` the
+    /// chain never arms and says so.
+    static let available: Bool = {
+        let modes = Bundle.main.object(forInfoDictionaryKey: "WKBackgroundModes") as? [String] ?? []
+        return modes.contains("alarm")
+    }()
+
     /// Arms the next hour when the switch is on, nothing is armed, and the app is active (the only time watchOS allows
     /// it). Switch off: the armed session is cancelled.
     func armIfPossible() {
@@ -53,7 +62,7 @@ final class SmartAlarmChain: NSObject {
             cancel()
             return
         }
-        guard !uiTestMode else { return }
+        guard !uiTestMode, Self.available else { return }
         chain = chain.current(now: Date())
         guard chain.armedFor == nil, session == nil else { return }
         guard WKApplication.shared().applicationState == .active else { return }

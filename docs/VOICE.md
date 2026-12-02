@@ -81,7 +81,11 @@ Each time the Watch app becomes active, it arms one smart-alarm `WKExtendedRunti
 speaks (`SmartAlarmPlan.nextHour`: skips quiet hours, mute, voice off; at most 36 h ahead), starting a minute
 before :00. At :00 it calls `notifyUser(.notification)` (required; the system alarm screen shows when the app is not
 in front) and she speaks. It **cannot chain by itself** (spike c2): between openings the other routes apply. Arm
-failures are counted (codes only). `WKBackgroundModes` gains `alarm`.
+failures are counted (codes only). It needs `alarm` in `WKBackgroundModes`, and watchOS allows one extended-runtime
+session type per app ("Each app can only support one type of extended runtime session", Apple, *Using extended
+runtime sessions*). Heart's breathing uses `mindfulness`. **Lead's choice:** as merged, the plist has heart's
+`mindfulness`, and the chain reads the plist (`SmartAlarmChain.available`), never arms without `alarm`, and the Watch
+screen says "Not in this build". Swapping `mindfulness` for `alarm` in AmikaWatch/Info.plist turns it on.
 
 After the lead's review (docs/reviews/v15-voice.md on the lead branch):
 

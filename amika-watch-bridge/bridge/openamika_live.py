@@ -145,6 +145,7 @@ class _Turn:
     segments: list[Segment] = field(default_factory=list)
     voice_tasks: list[asyncio.Task] = field(default_factory=list)
     voice_started: Optional[float] = None
+    text_only: bool = False  # v1.5 inject and her own turns: words only, no voice requests (they go out as an alert)
 
 
 class _VoiceRequest:
@@ -170,6 +171,9 @@ class LiveOpenAmika:
         self.http_transport = http_transport
         self._turns: dict[str, _Turn] = {}
         self._voice: dict[str, _VoiceRequest] = {}
+        # v1.5 (bridge/alerts.py): her own speak-first turns, collected and handed to `on_proactive(text)` at `end`.
+        self.on_proactive: Optional[Callable[[str], Any]] = None
+        self._proactive: dict[str, _Turn] = {}
         self._turn_lock: Optional[asyncio.Lock] = None
         self._lock_loop: Optional[asyncio.AbstractEventLoop] = None
         self._voice_map: Optional[tuple[float, bool, str, dict]] = None
@@ -267,6 +271,41 @@ class LiveOpenAmika:
                       error_kind=None if audio else "tts_failed")
             return reply
 
+    async def inject(self, note: str, context_line: str, timeout_s: float = 60.0) -> str:
+        """v1.5 scheduled tasks (bridge/scheduler.py): she speaks first with `note` (brain `inject`, webui.py
+        ws_inject) and her words come back as text, for an alert. No voice is requested. The turn is protected and
+        marked said (it reached the user as a notification). Raises OpenAmikaDown when the brain is not there."""
+        async with self._one_turn_at_a_time():
+            sio = await self.brain.ensure()
+            turn = _Turn(f"watch-inject-{uuid.uuid4().hex[:12]}", asyncio.get_running_loop().time() + timeout_s, text_only=True)
+            self._turns[turn.turn_id] = turn
+            try:
+                try:
+                    ack = await sio.call("inject", {"text": note, "turn_id": turn.turn_id, "context": context_line}, timeout=5.0)
+                except Exception as exc:
+                    raise OpenAmikaDown("brain link failed") from exc
+                if isinstance(ack, dict) and ack.get("ok") is False:
+                    raise OpenAmikaDown("inject refused")
+                given = str(ack.get("turn_id") or "") if isinstance(ack, dict) else ""
+                if given and given != turn.turn_id:  # the brain named the turn itself
+                    self._turns.pop(turn.turn_id, None)
+                    turn.turn_id = given
+                    self._turns[given] = turn
+                try:
+                    await asyncio.wait_for(turn.done.wait(), timeout_s)
+                except asyncio.TimeoutError as exc:
+                    raise OpenAmikaDown("inject timed out") from exc
+            finally:
+                self._turns.pop(turn.turn_id, None)
+            if turn.error:
+                raise OpenAmikaDown(turn.error)
+            text = " ".join(seg.text for seg in turn.segments).strip()
+            if text:
+                await self._protect(sio, turn)
+                await self._speech_done(sio, turn)
+            log_event(self.logger, "brain inject", event="scheduled_task", turn_id=turn.turn_id, count=len(turn.segments))
+            return text
+
     def _one_turn_at_a_time(self) -> asyncio.Lock:
         """A new `message` cancels any unprotected turn in flight (brain/PROTOCOL.md 1.3), so the Bridge never
         sends a second one before the first is answered."""
@@ -277,7 +316,18 @@ class LiveOpenAmika:
         return self._turn_lock
 
     def _on_brain(self, event: str, data: dict) -> None:
-        turn = self._turns.get(str(data.get("turn_id") or ""))
+        turn_id = str(data.get("turn_id") or "")
+        turn = self._turns.get(turn_id) or self._proactive.get(turn_id)
+        if turn is None and event == "begin" and data.get("proactive") and self.on_proactive is not None and turn_id:
+            # She started a turn herself: collect it and deliver it as a capped `notify` alert (V15_DESIGN section 6).
+            self._proactive[turn_id] = _Turn(turn_id, deadline=float("inf"), text_only=True)
+            return
+        if turn is not None and turn_id in self._proactive and event in ("end", "error"):
+            self._proactive.pop(turn_id, None)
+            text = " ".join(seg.text for seg in turn.segments).strip()
+            if event == "end" and text and self.on_proactive is not None:
+                asyncio.ensure_future(self.on_proactive(text))
+            return
         if turn is None:
             if event == "begin" and data.get("proactive"):
                 # She started a turn herself and the Bridge was the last client to talk to her; there is no way
@@ -345,6 +395,9 @@ class LiveOpenAmika:
     # ------------------------------------------------------------------------------------------- her voice
     def _add_segments(self, turn: _Turn, segments: list[Segment]) -> None:
         if not segments:
+            return
+        if turn.text_only:
+            turn.segments.extend(segments)
             return
         first_index = sum(len(_voiced(s.text)) for s in turn.segments)
         turn.segments.extend(segments)

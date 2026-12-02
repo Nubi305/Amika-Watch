@@ -15,7 +15,9 @@ struct AmikaWatchApp: App {
         WatchConnectivityManager.shared.activate()
         // Hourly (docs/HOURLY.md): the notification delegate must be set before launch finishes, for action taps.
         HourlyScheduler.shared.configure()
-        _model = State(initialValue: WatchViewModel())
+        let model = WatchViewModel()
+        model.wireMoments()  // heart: HealthKit observers at launch, not from a view (docs/MOMENTS.md)
+        _model = State(initialValue: model)
     }
 
     var body: some Scene {
@@ -24,6 +26,10 @@ struct AmikaWatchApp: App {
                 DesignShowcase().amikaWatchStyle()
             } else if ProcessInfo.processInfo.arguments.contains("-AmikaHourlyList") {
                 NavigationStack { HourlyScheduleView(slots: HourlyScheduleView.uiTestSlots()) }.amikaWatchStyle()
+            } else if ProcessInfo.processInfo.arguments.contains("-AmikaUITestBreathing") {
+                NavigationStack { BreathingView() }.amikaWatchStyle()  // heart: the shortened session (docs/MOMENTS.md)
+            } else if ProcessInfo.processInfo.arguments.contains("-AmikaUITestMorning") {
+                NavigationStack { MorningView() }.amikaWatchStyle()
             } else {
                 AmikaHomeView(model: model).amikaWatchStyle()
                     // Hourly start-up once launch has finished: it books a background refresh through
@@ -33,6 +39,8 @@ struct AmikaWatchApp: App {
                     .onChange(of: scenePhase) { _, phase in if phase == .active { model.voiceRoutesRefresh() } }
                     // AirPods lost while she speaks: paused until the user picks the Watch speaker (spec 16.4-e).
                     .speechRouteAlert()
+                    .task { model.startMoments() }  // heart & rituals (docs/MOMENTS.md)
+                    .onOpenURL { MomentsWatch.shared.open($0) }  // amika://moment/bedtime (AmikaCore MomentLink)
             }
         }
         // Hourly: the wake at about :45 (spec 4.4 step 8: the next one is booked first thing, docs/HOURLY.md 1c).

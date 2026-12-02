@@ -409,6 +409,8 @@ extension WatchViewModel {
 
     /// Connects Companion Mode, the smart-alarm chain and the Lab to the settings and the hourly plan.
     func wireVoiceRoutes() {
+        // Heart (merged): Companion Mode's session is not the user's exercise (AmikaCore ExerciseSignal).
+        HealthKitManager.shared.companionActive = { CompanionMode.shared.isActive }
         SpeechRouteGuard.shared.talkVoice = { [weak self] in self?.talkVoice }
         SpeechRouteGuard.shared.talkListening = { [weak self] in
             if case .listening = self?.talk.state { return true }

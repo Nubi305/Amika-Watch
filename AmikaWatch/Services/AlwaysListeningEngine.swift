@@ -10,22 +10,34 @@ import WatchKit
 import AmikaCore
 
 /// Mic capture for the wake phrase: AVAudioEngine tap -> 16 kHz Int16 -> WakeSnippetCollector (energy VAD with a
-/// 0.5 s pre-roll). Only completed snippets leave the audio thread. The tap runs off the main actor.
+/// 0.5 s pre-roll) -> speech gate (Silero VAD on Core ML, AmikaCore SpeechGate). Only snippets the gate calls speech
+/// leave the Watch; if the model cannot run, snippets go as before (it fails open, counted in gateErrors).
+/// The tap runs off the main actor; the gate runs on its own serial queue so the tap never waits for it.
 final class WakeCapture: @unchecked Sendable {
     private let engine = AVAudioEngine()
     private let lock = NSLock()
     private var converter: AVAudioConverter?
     private var collector: WakeSnippetCollector
     private let output: AVAudioFormat
+    private let sampleRate: Int
     private var tapInstalled = false
+    // Speech gate. `stats` and `generation` under `lock`; `gateModel` and `gateLoadFailed` on `gateQueue` only.
+    private let gateQueue = DispatchQueue(label: "amika.listening.speechgate", qos: .utility)
+    private let gate = SpeechGate()
+    private var gateModel: CoreMLSileroVAD?
+    private var gateLoadFailed = false
+    private var stats = SpeechGateStats()
+    /// Bumped on start and stop: a snippet still in the gate from an earlier run is dropped, not sent.
+    private var generation = 0
 
-    /// A finished snippet as little-endian PCM16 at `sampleRate`, on the audio thread.
+    /// A snippet that passed the gate, as little-endian PCM16 at `sampleRate`, on the gate queue.
     var onSnippet: (@Sendable (Data) -> Void)?
 
     init(sampleRate: Int = WakeSnippetChunk.sampleRate) {
         var config = WakeSnippetCollector.Config()
         config.sampleRate = sampleRate
         collector = WakeSnippetCollector(config: config)
+        self.sampleRate = sampleRate
         output = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(sampleRate), channels: 1, interleaved: true)!
     }
 
@@ -40,7 +52,10 @@ final class WakeCapture: @unchecked Sendable {
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw AmikaAudioError.noMicrophone }
         converter = AVAudioConverter(from: format, to: output)
-        lock.withLock { collector.reset() }
+        lock.withLock {
+            collector.reset()
+            generation += 1
+        }
         if tapInstalled { input.removeTap(onBus: 0) }
         input.installTap(onBus: 0, bufferSize: 1_024, format: format) { [weak self] buffer, _ in
             self?.consume(buffer)
@@ -62,7 +77,51 @@ final class WakeCapture: @unchecked Sendable {
             tapInstalled = false
         }
         engine.stop()
-        lock.withLock { collector.reset() }
+        lock.withLock {
+            collector.reset()
+            generation += 1
+        }
+    }
+
+    // MARK: speech gate
+
+    var gateStats: SpeechGateStats { lock.withLock { stats } }
+
+    func restoreGateStats(_ saved: SpeechGateStats) { lock.withLock { stats = saved } }
+
+    func resetGateStats() { lock.withLock { stats = SpeechGateStats() } }
+
+    /// On the gate queue. Times each 32 ms chunk (wall clock, and this thread's CPU time) for the Lab.
+    private func check(_ snippet: [Int16], generation runId: Int) {
+        var snippet = snippet
+        defer { for i in snippet.indices { snippet[i] = 0 } }
+        if gateModel == nil, !gateLoadFailed {
+            do { gateModel = try CoreMLSileroVAD() } catch { gateLoadFailed = true }
+        }
+        var passed = true
+        var failed = gateModel == nil
+        var timings: [(wall: Double, cpu: Double)] = []
+        if let gateModel {
+            do {
+                let verdict = try gate.evaluate(snippet, model: gateModel) { _, run in
+                    let wall = DispatchTime.now().uptimeNanoseconds
+                    let cpu = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+                    let p = try run()
+                    timings.append((Double(DispatchTime.now().uptimeNanoseconds - wall) / 1e6,
+                                    Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - cpu) / 1e6))
+                    return p
+                }
+                passed = verdict.passed
+            } catch {
+                failed = true
+            }
+        }
+        let current = lock.withLock {
+            stats.record(passed: passed, error: failed)
+            for t in timings { stats.recordChunk(wallMs: t.wall, cpuMs: t.cpu) }
+            return generation == runId
+        }
+        if current, passed || failed { onSnippet?(PCM16.data(snippet)) }
     }
 
     private func consume(_ buffer: AVAudioPCMBuffer) {
@@ -75,10 +134,12 @@ final class WakeCapture: @unchecked Sendable {
         let status = converter.convert(to: converted, error: &error) { _, inputStatus in input.take(inputStatus) }
         guard status != .error, error == nil, let channel = converted.int16ChannelData?[0], converted.frameLength > 0 else { return }
         let samples = Array(UnsafeBufferPointer(start: channel, count: Int(converted.frameLength)))
-        let snippets = lock.withLock { collector.feed(samples) }
-        for var snippet in snippets {
-            onSnippet?(PCM16.data(snippet))
-            for i in snippet.indices { snippet[i] = 0 }
+        let (snippets, runId) = lock.withLock {
+            stats.addListening(seconds: Double(samples.count) / Double(sampleRate))
+            return (collector.feed(samples), generation)
+        }
+        for snippet in snippets {
+            gateQueue.async { [weak self] in self?.check(snippet, generation: runId) }
         }
     }
 }
@@ -120,6 +181,8 @@ final class AlwaysListeningEngine {
     var mutedVoiceForQuietTurn = false
     /// The iPhone engine's last status (listeningDevice = both).
     private(set) var phoneStatus: ListeningStatus?
+    /// The speech gate's Debug line: snippets kept of those the energy VAD cut.
+    private(set) var gateSummary = "0 of 0"
 
     // Wiring, set by WatchViewModel.wireAlwaysListening().
     @ObservationIgnored var settingsProvider: (@MainActor () -> AmikaSettings)?
@@ -143,6 +206,8 @@ final class AlwaysListeningEngine {
     @ObservationIgnored private var lastStatusKey = ""
     @ObservationIgnored private var savedCounters = ListeningCounters()
     @ObservationIgnored private var notificationsAsked = false
+    @ObservationIgnored private var savedGateStats = SpeechGateStats()
+    @ObservationIgnored private var gateSavedAt = Date.distantPast
 
     private init() {
         let saved = UserDefaults.standard.data(forKey: Keys.counters)
@@ -150,6 +215,37 @@ final class AlwaysListeningEngine {
         core = ListeningMachine(counters: saved)
         machine = core
         savedCounters = saved
+        if let gate = UserDefaults.standard.data(forKey: Keys.gateStats)
+            .flatMap({ try? JSONDecoder().decode(SpeechGateStats.self, from: $0) }) {
+            capture.restoreGateStats(gate)
+            savedGateStats = gate
+        }
+        updateGateSummary(capture.gateStats)
+    }
+
+    // MARK: - speech gate (the Lab reads these)
+
+    /// Listening time, snippets with and without the gate, time per chunk: kept across launches until reset.
+    var gateStats: SpeechGateStats { capture.gateStats }
+
+    func resetGateStats() {
+        capture.resetGateStats()
+        saveGateStats(force: true)
+    }
+
+    private func updateGateSummary(_ stats: SpeechGateStats) {
+        let next = "\(stats.snippetsPassed) of \(stats.snippetsHeard)" + (stats.gateErrors > 0 ? " (\(stats.gateErrors) unchecked)" : "")
+        if gateSummary != next { gateSummary = next }  // equal writes still re-render
+    }
+
+    /// At most once a minute (the listening time changes every tick), or at once on reset.
+    private func saveGateStats(force: Bool = false) {
+        let stats = capture.gateStats
+        updateGateSummary(stats)
+        guard stats != savedGateStats, force || Date().timeIntervalSince(gateSavedAt) >= 60 else { return }
+        savedGateStats = stats
+        gateSavedAt = Date()
+        if let data = try? JSONEncoder().encode(stats) { UserDefaults.standard.set(data, forKey: Keys.gateStats) }
     }
 
     // MARK: - what the screens show
@@ -284,6 +380,7 @@ final class AlwaysListeningEngine {
         }
         reportStatusIfChanged()
         saveCounters()
+        saveGateStats()
     }
 
     private func run(_ event: ListeningEvent) {
@@ -390,6 +487,7 @@ final class AlwaysListeningEngine {
 
     private enum Keys {
         static let counters = "amika.listening.counters"
+        static let gateStats = "amika.listening.speechGate"
     }
 }
 

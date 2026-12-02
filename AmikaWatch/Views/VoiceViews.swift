@@ -52,6 +52,9 @@ struct VoiceAtHourWatchView: View {
     }
 
     private var smartAlarmLine: String {
+        if !SmartAlarmChain.available {
+            return "Not in this build: the Watch app uses its one extended-runtime session for breathing (mindfulness)."
+        }
         if let hour = chain.armedFor {
             return "Armed for \(hour.formatted(date: .omitted, time: .shortened))."
         }

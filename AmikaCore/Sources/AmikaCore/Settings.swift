@@ -101,6 +101,10 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     @ListeningSetting<VoiceRouteOff> public var smartAlarmChain = false
     /// Her voice from the iPhone when the Watch is off the wrist (the iPhone hourly's sound is her clip).
     @ListeningSetting<VoiceRouteOn> public var phoneVoice = true
+    /// Heart & rituals (Moments.swift): one toggle per moment, default on. Old saved settings decode as on.
+    @DefaultOn public var momentMorning = true
+    @DefaultOn public var momentStress = true
+    @DefaultOn public var momentBedtime = true
 
     public init() {}
 
@@ -118,7 +122,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
             "talk_mode": talkMode.rawValue,
             "companion_mode": companionMode, "companion_battery_floor": companionBatteryFloor,
             "smart_alarm_chain": smartAlarmChain, "phone_voice": phoneVoice,
-        ]
+        ].merging(momentsDictionary()) { current, _ in current }
     }
 
     /// Reads a settings dictionary; a missing or malformed key keeps its default.
@@ -151,6 +155,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
         s.companionBatteryFloor = r.int("companion_battery_floor").map { min(max($0, 0), 100) } ?? s.companionBatteryFloor
         s.smartAlarmChain = r.bool("smart_alarm_chain") ?? s.smartAlarmChain
         s.phoneVoice = r.bool("phone_voice") ?? s.phoneVoice
+        s.readMoments(r)
         self = s
     }
 }

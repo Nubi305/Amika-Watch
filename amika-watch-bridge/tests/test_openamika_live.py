@@ -464,7 +464,12 @@ def test_her_speak_first_turn_is_not_mistaken_for_a_reply(oa, log_dir):
     with client:
         assert client.post("/talk", json=body("Hello"), headers=AUTH).status_code == 200
         oa.host.run(oa.brain.speak_first("I was thinking about you."))
-        assert wait_for(lambda: "proactive_turn_dropped" in read_log(log_dir))
+        # v1.5 (bridge/alerts.py): no longer dropped, it reaches the user as a capped proactive `notify` alert.
+        def delivered():
+            alerts = client.get("/alerts", headers=AUTH).json()["alerts"]
+            return [a for a in alerts if a["proactive"] and "thinking about you" in a["body"]]
+        assert wait_for(lambda: bool(delivered()))
+        assert delivered()[0]["requested_kind"] == "notify"
         r = client.post("/talk", json=body("Hello again"), headers=AUTH)
     assert r.json()["text"] == "Hi! You said: Hello again"
 
@@ -723,3 +728,31 @@ def test_hourly_line_never_reaches_the_log(oa, log_dir):
     with client:
         client.post("/hourly/clip", json=HOURLY, headers=AUTH)
     assert "Sarah" not in read_log(log_dir)
+
+
+# --- v1.5 scheduled tasks (bridge/scheduler.py): her `inject`, text only, delivered as an alert ---
+
+def test_a_scheduled_prompt_is_injected_and_her_words_come_back_as_an_alert(oa, log_dir):
+    client, _ = live_client(oa, log_dir)
+    with client:
+        task = client.post("/scheduled-tasks", json={"cron": "0 8 * * *", "prompt": "Remind him to stretch"}, headers=AUTH).json()
+        run = client.post(f"/scheduled-tasks/{task['id']}/run", headers=AUTH).json()
+        assert run["ok"] and run["status"] == "sent"
+        sent = client.get("/alerts", headers=AUTH).json()["alerts"]
+    assert [a["body"] for a in sent] == ["About your note: Remind him to stretch"]
+    assert not sent[0]["proactive"]  # her answer to the user's own task, not her idle reflection: never capped
+    names = oa.brain.names()
+    assert names[:1] == ["inject"] and "protect" in names and "speech_done" in names
+    inject = dict(oa.brain.events)["inject"]
+    assert inject["text"] == "Remind him to stretch" and "scheduled note" in inject["context"]
+    assert oa.voice.requests == []  # words only: no voice was asked for
+
+
+def test_an_empty_or_refused_inject_counts_as_her_brain_down(oa, log_dir):
+    client, app = live_client(oa, log_dir)
+    with client:
+        async def run():
+            return await app.state.ctx.openamika.inject("", "[Context]")
+        from bridge.openamika import OpenAmikaDown
+        with pytest.raises(OpenAmikaDown, match="inject refused"):
+            client.portal.call(run)

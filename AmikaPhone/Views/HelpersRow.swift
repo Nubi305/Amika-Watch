@@ -17,16 +17,14 @@ struct HelpersRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(minHeight: 44)
                 }
-                .buttonStyle(.bordered)
-                .tint(.primary)  // full-contrast text (the app tint is a light pink)
+                .buttonStyle(AmikaCardButtonStyle())  // palette text on palette surface, contrast-tested (r2 B3)
                 .accessibilityIdentifier("approvalsButton")
                 Button { showBoard = true } label: {
                     Label(sparks.jobsSummary.line, systemImage: "sparkles")
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(minHeight: 44)
                 }
-                .buttonStyle(.bordered)
-                .tint(.primary)
+                .buttonStyle(AmikaCardButtonStyle())
                 .accessibilityIdentifier("sparksButton")
                 .accessibilityHint("Opens the Sparks board")
             }

@@ -16,6 +16,8 @@ final class IdeaRelay {
     private var flushing = false
     /// An idea arrived during a flush: go round again so it doesn't wait for the next connection test.
     private var flushAgain = false
+    /// Bumped by wipe(): a flush started before it stops instead of sending the old outbox's ideas.
+    private var wipes = 0
 
     private let defaults: UserDefaults
     private static let key = "amika.phoneIdeaOutbox"
@@ -36,11 +38,22 @@ final class IdeaRelay {
         persist()
     }
 
-    /// Delete All (M6): forget every waiting idea on this iPhone.
+    /// Delete All (M6): forget every waiting idea on this iPhone. A flush under way stops before its next idea.
     func wipe() {
+        wipes += 1
         outbox = IdeaOutbox()
         lastError = nil
         defaults.removeObject(forKey: Self.key)
+    }
+
+    /// Delete All (review N7): waits (at most 20 s) for a flush under way to end, so no idea reaches the Bridge
+    /// after its wipe.
+    func waitUntilIdle() async {
+        var waited = 0
+        while flushing, waited < 200 {
+            try? await Task.sleep(for: .milliseconds(100))
+            waited += 1
+        }
     }
 
     /// Sends every waiting idea, oldest first. An idea the Bridge refuses (422 and the like) is dropped and said so;
@@ -49,9 +62,11 @@ final class IdeaRelay {
         guard !flushing else { flushAgain = true; return }
         flushing = true
         defer { flushing = false }
+        let wipesBefore = wipes
         repeat {
             flushAgain = false
             for idea in outbox.pending {
+                guard wipes == wipesBefore else { return }  // Delete All came meanwhile
                 do {
                     _ = try await client.postIdea(IdeaRequest(idea, source: "watch"))
                     outbox.acknowledge(idea.id)

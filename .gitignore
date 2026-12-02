@@ -39,3 +39,6 @@ art/private/
 
 # Personal signing values (docs/BUILD_ON_MAC.md)
 Config/Local.xcconfig
+
+# uv and WinSW downloaded by the installers (pinned, SHA-256 checked)
+.tools/

@@ -23,6 +23,18 @@ public enum ListScreenState: Equatable, Sendable {
         if !hasDigest { return .loading(slow: loadingTooLong) }
         return .empty
     }
+
+    /// Watch Digest. The Watch model reports one status banner as text; only a problem (offline, failed) is the
+    /// Digest's error. "Queued ..." or "Sent" while nothing has arrived is still loading.
+    public static func watchDigest(hasDigest: Bool, banner: String?, visibleCount: Int) -> ListScreenState {
+        let problem = banner.flatMap { text -> String? in
+            switch BannerTone.of(text) {
+            case .error, .warning: text
+            case .info, .success: nil
+            }
+        }
+        return digest(hasDigest: hasDigest, error: hasDigest ? nil : problem, visibleCount: visibleCount)
+    }
 }
 
 /// How a one-line status banner looks, from its text (the Watch view model reports banners as plain strings).
