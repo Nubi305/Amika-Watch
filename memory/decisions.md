@@ -101,29 +101,29 @@ Why: the spec audit (docs/SPEC_STATUS.md 2.19) listed deviations with no D-numbe
 ## D-020 Tailscale via tailscale serve, not tailscale cert
 Away-from-home access (D-34) uses tailscale serve --bg <port>: the Bridge has no TLS; serve terminates and renews HTTPS itself and sets X-Forwarded-For to the tailnet caller (tailscale ipn/ipnlocal/serve.go), which uvicorn trusts only from 127.0.0.1, so the LAN guard (100.64.0.0/10) judges the real caller. Opt-in: install.sh --tailscale / install.ps1 -Tailscale; never installs Tailscale. Rejected: tailscale cert (Bridge TLS code + manual 90-day renewal).
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 ## D-022 ipa.yml runs only by hand and on main
 Per the lead's CI rule (2026-12-02, macOS runners are the bottleneck): ipa.yml triggers are workflow_dispatch and push to main only, never claude/**; the gate job is gone. One branch run (e8c4be0) was already queued when the rule arrived and was left to finish as the only evidence before main.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
 
-## D-023 setup-mac.sh: one command sets up Amika on the Mac (B-hybrid default, A only on request)
-setup-mac.sh (repo root, branch claude/v15-mac-setup, 2026-12-02) picks by chip/memory/macOS: Option A real OpenAmika only with --tier a on Apple Silicon 32 GB+ (macOS 14+); B-hybrid at 16 GB+ (her own voice via OpenAmika's setup_tts.py at eaf2a641, the user types yes to the license, never --accept-voice-license); B-lite under 16 GB, on macOS 13 or on Intel. Models follow amika-brain's hardware.py: <12 GB gemma3:4b, <20 GB qwen3:8b, else gemma3:12b; A gemma3:27b. Login items com.amika.bridge/.brain/.voice/.openamika/.awake; keep-awake is opt-in caffeinate -s (no pmset, no sudo). It never installs Ollama (prints the download steps). Bridge .env goes mock->live once. Tests: amika-watch-bridge/tests/test_setup_mac_sh.py (fakes on Linux). Rejected: making A the default at 32 GB (untested on macOS by its authors), pmset (needs sudo, changes system settings), installing Ollama with brew. Not measured: any run on a real Mac.
-
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
-
-## D-024 setup-mac.sh on an Intel Mac: gemma3:4b on the processor, Xcode 26.3 check, device versions
-On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU only there; speed not measured; mac-brain may measure a better pick). Its health check now has an Xcode line (macOS below 15.6: update first; Xcode 26.3 from Apple's developer downloads on Sequoia, the App Store only on Tahoe 26.2+) and one line per iPhone/Watch that Xcode sees, by model and OS version, never by name. A device newer than Xcode is 'check ... not measured'. If her brain's speech packages do not install (Intel: PyTorch), the brain is installed for typed chat and the script says so. resideload.sh prints the Xcode and iOS versions and a PROBLEM block when Xcode refuses a build or install. CI job setup-mac-intel runs the real script on macos-15-intel. Rejected: failing the whole setup when Xcode is missing (the Mac side works without it).
-
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
-
 ## D-023 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
 2026-12-02, branch claude/v15-voice-b. (1) AmikaWatch/Info.plist keeps mindfulness, drops alarm: SmartAlarmPlan.inThisBuild=false, the chain never arms, Settings say 'Not in this build'; WatchSessionTypeTests ties plist and flag. Rejected: keeping alarm (breaks heart's breathing session), listing both (Apple: one type; behaviour not measured). Needs the lead's D-number; user may reverse. (2) B1: ListeningMachine .ownVoice(until)/.ownVoiceEnded, tail 3 s, cap 60 s; Watch and iPhone captures drop audio while her voice plays. (3) B2: VoiceHourLedger + VoiceLab.unaccounted record every Companion/smart-alarm hour as spoken, late (>10 s) or missed when the app next runs. (4) B3: SmartAlarmPlan.disarmReason re-checked on mute, settings, foreground, session start and :00. (5) AudioDisruptionPolicy named in the brief does not exist on the lead; SpeechRouteChange stays the one policy.
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
 
 ## D-024 Our Story grounding v3: a sentence restates count facts in their own order or quotes the user whole
 bridge/journal.py grounded(): a kept sentence is only (1) count facts restated: the fact's words in the fact's order from its first word, whole, or stopped at the fact's own 'and N ...', or without a last 'in 1 conversation'; allowed differences are singular/plural, number words, 'her' for Amika, 'no' for 0, and the added words a/an/the/today/also/too/your; clauses need and/but/punctuation between them; after a you-clause the next may drop 'you'; (2) the user's quotes whole, in quotation marks, after 'you said|mentioned|told amika' / 'idea' / '... ideas:'; before the introduction only restated facts, after the quote only a separator and a clause that itself starts with 'you'. Rejected: in-order subsequence with skips (lets 'You asked Amika 2 times' through); be-forms as free words (passive flips roles). Limits: joining true clauses with 'but' or by order can suggest a link; a true quote can mislead. Price: nearly every free retelling is dropped; on the r3 review's listed true sentences 9 of 25 are kept. Real Ollama: not measured.
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-025 setup-mac.sh: one command sets up Amika on the Mac (B-hybrid default, A only on request)
+setup-mac.sh (repo root, branch claude/v15-mac-setup, 2026-12-02) picks by chip/memory/macOS: Option A real OpenAmika only with --tier a on Apple Silicon 32 GB+ (macOS 14+); B-hybrid at 16 GB+ (her own voice via OpenAmika's setup_tts.py at eaf2a641, the user types yes to the license, never --accept-voice-license); B-lite under 16 GB, on macOS 13 or on Intel. Models follow amika-brain's hardware.py: <12 GB gemma3:4b, <20 GB qwen3:8b, else gemma3:12b; A gemma3:27b. Login items com.amika.bridge/.brain/.voice/.openamika/.awake; keep-awake is opt-in caffeinate -s (no pmset, no sudo). It never installs Ollama (prints the download steps). Bridge .env goes mock->live once. Tests: amika-watch-bridge/tests/test_setup_mac_sh.py (fakes on Linux). Rejected: making A the default at 32 GB (untested on macOS by its authors), pmset (needs sudo, changes system settings), installing Ollama with brew. Not measured: any run on a real Mac.
+
+<!-- librarian {"since":"2026-12-02","evidence":[]} -->
+
+## D-026 setup-mac.sh on an Intel Mac: gemma3:4b on the processor, Xcode 26.3 check, device versions
+On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU only there; speed not measured; mac-brain may measure a better pick). Its health check now has an Xcode line (macOS below 15.6: update first; Xcode 26.3 from Apple's developer downloads on Sequoia, the App Store only on Tahoe 26.2+) and one line per iPhone/Watch that Xcode sees, by model and OS version, never by name. A device newer than Xcode is 'check ... not measured'. If her brain's speech packages do not install (Intel: PyTorch), the brain is installed for typed chat and the script says so. resideload.sh prints the Xcode and iOS versions and a PROBLEM block when Xcode refuses a build or install. CI job setup-mac-intel runs the real script on macos-15-intel. Rejected: failing the whole setup when Xcode is missing (the Mac side works without it).
+
+<!-- librarian {"since":"2026-12-02","evidence":[]} -->
