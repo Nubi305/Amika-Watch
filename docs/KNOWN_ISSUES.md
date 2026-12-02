@@ -44,12 +44,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 ## Known bugs
 
 - **Delete All on the iPhone (with the Watch and backups) is new and not run on a device.** It wipes the iPhone,
-  tells the Watch twice (message and queued transfer), deletes the Bridge's data and backups (D-29), and keeps the
-  Bridge address and the Face ID lock. Known gaps from its review (docs/reviews/v15-redteam.md and re-review): a Quick
-  Idea arriving from the Watch during the Bridge call can survive the wipe; a Watch wipe is not sent while
-  WatchConnectivity isn't activated; an hourly clip already in flight can land after it; the iPhone's helper-jobs
-  screen and a Talk turn in progress keep their content in memory until the app restarts; Delete All can hold the
-  Bridge for about 5 s when another program reads its database.
+  tells the Watch twice (message and queued transfer, or at activation), deletes the Bridge's data and backups (D-29),
+  and keeps the Bridge address and the Face ID lock. A Quick Idea said before it is dropped, one said during it waits;
+  an hourly clip made before it is dropped by the Watch (docs/reviews/v15-redteam-r2.md). Not measured on devices:
+  WatchConnectivity delivery order, and whether a clip can still arrive after the queued wipe.
 - **Delete All while a backup runs** leaves deleted text in `bridge.db-wal` until a background finisher clears it
   (every 5 s for an hour; docs/SECURITY.md RT-09).
 - **No onboarding screen.** The first-run steps and the "Amika is an AI companion, not a medical professional"
