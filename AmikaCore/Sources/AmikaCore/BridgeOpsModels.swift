@@ -238,11 +238,21 @@ public struct DeleteDataResponse: Codable, Sendable, Equatable {
         case deleted, counts, openamikaMemory = "openamika_memory", openamikaBackupId = "openamika_backup_id", error
     }
 
+    public init(deleted: Bool, counts: [String: Int], openamikaMemory: String, openamikaBackupId: String?, error: String) {
+        self.deleted = deleted
+        self.counts = counts
+        self.openamikaMemory = openamikaMemory
+        self.openamikaBackupId = openamikaBackupId
+        self.error = error
+    }
+
     /// What the iPhone shows after Delete All (spec 20.2, 16.10: never a silent failure).
     public var userMessage: String {
         if deleted { return "All Amika data deleted" }
+        // RT-09: a backup program had the database open; the Bridge finishes on its own as soon as it lets go.
+        if error == "finishing" { return "Almost done - the PC is finishing the last step on its own" }
         switch openamikaMemory {
-        case "busy": return "Amika is busy - try again in a few seconds, or force it"
+        case "busy": return "Amika is busy - try again in a few seconds, or delete anyway"
         case "unreachable": return "OpenAmika is not running - start it on the PC, then delete again"
         case "unconfirmed": return "OpenAmika did not confirm the wipe - check her memory on the PC, then delete again"
         default:

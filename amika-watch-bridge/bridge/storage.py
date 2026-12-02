@@ -66,9 +66,12 @@ class Storage:
         return self._each(lambda spec: spec.purge(self._conn, now), on_error)
 
     def wipe_all(self, on_error: ErrorHook | None = None) -> dict[str, int]:
-        return self._each(lambda spec: spec.wipe(self._conn), on_error)
+        """Delete All. Its checkpoint does not wait for another reader (it runs on the event loop): Delete All's own
+        retries and background finisher wait instead, without holding the lock (red team re-review note 1)."""
+        return self._each(lambda spec: spec.wipe(self._conn), on_error, checkpoint_busy_ms=0)
 
-    def _each(self, hook: Callable[[StoreSpec], int], on_error: ErrorHook | None) -> dict[str, int]:
+    def _each(self, hook: Callable[[StoreSpec], int], on_error: ErrorHook | None,
+              checkpoint_busy_ms: int | None = None) -> dict[str, int]:
         with self._lock:
             counts: dict[str, int] = {}
             for name, spec in sorted(self._stores.items()):
@@ -83,9 +86,27 @@ class Storage:
             # crash leaves them there: copy the WAL into bridge.db and truncate it to 0 bytes (no-op on :memory:).
             # Another reader (backup.sh at that moment) can hold it past the busy timeout: then `wal_left` says so,
             # and the next purge or wipe truncates it.
-            busy = self._conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
-            self.wal_left = bool(busy)
+            if checkpoint_busy_ms is None:  # the daily purge: sqlite's usual busy timeout
+                busy = self._conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+                self.wal_left = bool(busy)
+            else:
+                self.checkpoint(checkpoint_busy_ms)  # the lock is re-entrant
             return counts
+
+    def checkpoint(self, busy_ms: int = 0) -> bool:
+        """Copies bridge.db-wal into bridge.db and truncates it (RT-09: Delete All retries this while a reader holds
+        it). Returns True when the WAL is still there, i.e. `wal_left`. It waits at most `busy_ms` for the other
+        reader (default: not at all), so a retry never holds the lock, and every other request, for the 5 s busy
+        timeout: the callers pause between tries instead, off the lock."""
+        with self._lock:
+            usual = int(self._conn.execute("PRAGMA busy_timeout").fetchone()[0])
+            self._conn.execute(f"PRAGMA busy_timeout = {max(0, int(busy_ms))}")
+            try:
+                busy = self._conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+            finally:
+                self._conn.execute(f"PRAGMA busy_timeout = {usual}")
+            self.wal_left = bool(busy)
+            return self.wal_left
 
     def count_all(self) -> dict[str, int | None]:
         """Rows held per store (counts only). None when a store has no count hook and no table of its name."""

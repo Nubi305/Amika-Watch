@@ -225,7 +225,7 @@ public final class BridgeClient: Sendable {
     public func deleteAllData(force: Bool = false) async throws -> DeleteDataResponse {
         let response = try await send("DELETE", "data", body: try Self.encode(DeleteDataRequest(force: force)),
                                       timeout: Self.deleteTimeout)
-        try Self.check(response, allow: [200, 400, 409, 500, 502, 503])
+        try Self.check(response, allow: [200, 202, 400, 409, 500, 502, 503])  // 202: finishing (RT-09)
         do {
             return try Self.decode(DeleteDataResponse.self, response.body)
         } catch where response.status != 200 {
@@ -327,6 +327,16 @@ extension URL {
 
 /// URLSession over the system's networking. The app uses this; tests use a fake.
 public struct URLSessionTransport: HTTPTransport {
+    /// RT-13 / review N5: nothing the Bridge answers (digest snippets, chat history, alerts) is kept on disk. The
+    /// shared session's URLCache writes responses to Library/Caches, which Delete All would not reach; this one is
+    /// ephemeral and has no cache at all. The digest's ETag is the client's own (If-None-Match, 304), not the cache's.
+    public static let session: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: configuration)
+    }()
+
     public init() {}
 
     public func send(_ request: HTTPRequest) async throws -> HTTPResponse {
@@ -334,7 +344,7 @@ public struct URLSessionTransport: HTTPTransport {
         urlRequest.httpMethod = request.method
         urlRequest.httpBody = request.body
         for (name, value) in request.headers { urlRequest.setValue(value, forHTTPHeaderField: name) }
-        let (data, response) = try await URLSession.shared.data(for: urlRequest)
+        let (data, response) = try await Self.session.data(for: urlRequest)
         guard let http = response as? HTTPURLResponse else { throw BridgeError.invalidResponse }
         var headers: [String: String] = [:]
         for (key, value) in http.allHeaderFields {
@@ -480,5 +490,59 @@ extension BridgeClient {
         try Self.check(response, allow: [200])
         guard response.body.count == file.size else { throw BridgeError.invalidResponse }
         return response.body
+    }
+}
+
+// MARK: - v1.5 alerts and scheduled tasks (docs/V15_DESIGN.md sections 5, 6), appended by the alerts piece
+
+extension BridgeClient {
+    /// Alerts made after `since` (the last alert's `created_at`), oldest first.
+    public func alerts(since: String? = nil, limit: Int = 50) async throws -> AlertsResponse {
+        var path = "alerts?limit=\(limit)"
+        if let since { path += "&since=\(QueryValue.encode(since))" }
+        let response = try await send("GET", path)
+        try Self.check(response, allow: [200])
+        return try Self.decode(AlertsResponse.self, response.body)
+    }
+
+    public func reportFocus(_ report: FocusReport) async throws {
+        let response = try await send("POST", "alerts/focus", body: try Self.encode(report))
+        try Self.check(response, allow: [200])
+    }
+
+    /// One test alert through every channel (Settings, docs/BARK.md).
+    public func sendTestAlert(kind: AlertKind = .notify) async throws -> AlertDelivery {
+        let response = try await send("POST", "alerts/test", body: try Self.encode(["kind": kind.rawValue]))
+        try Self.check(response, allow: [200])
+        return try Self.decode(AlertDelivery.self, response.body)
+    }
+
+    public func scheduledTasks() async throws -> ScheduledTasksResponse {
+        let response = try await send("GET", "scheduled-tasks")
+        try Self.check(response, allow: [200])
+        return try Self.decode(ScheduledTasksResponse.self, response.body)
+    }
+
+    public func createScheduledTask(_ task: ScheduledTaskCreate) async throws -> ScheduledTask {
+        let response = try await send("POST", "scheduled-tasks", body: try Self.encode(task))
+        try Self.check(response, allow: [201])
+        return try Self.decode(ScheduledTask.self, response.body)
+    }
+
+    public func updateScheduledTask(id: String, _ update: ScheduledTaskUpdate) async throws -> ScheduledTask {
+        let response = try await send("PATCH", "scheduled-tasks/" + Self.pathSegment(id), body: try Self.encode(update))
+        try Self.check(response, allow: [200])
+        return try Self.decode(ScheduledTask.self, response.body)
+    }
+
+    public func deleteScheduledTask(id: String) async throws {
+        let response = try await send("DELETE", "scheduled-tasks/" + Self.pathSegment(id))
+        try Self.check(response, allow: [200])
+    }
+
+    public func runScheduledTask(id: String) async throws -> ScheduledTaskRun {
+        let response = try await send("POST", "scheduled-tasks/" + Self.pathSegment(id) + "/run")
+        try Self.check(response, allow: [200])
+        return try Self.decode(ScheduledTaskRun.self, response.body)
     }
 }

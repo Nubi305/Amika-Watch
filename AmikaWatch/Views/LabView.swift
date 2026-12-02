@@ -20,6 +20,9 @@ struct WatchLabPorts {
     var reachable: @MainActor () -> Bool = { false }
     /// The last WatchConnectivity error code a ping got, if any (for the CI self-test line).
     var lastErrorCode: @MainActor () -> Int? = { nil }
+    /// The speech gate's counts and timings (AlwaysListeningEngine); nil in UI tests.
+    var gateStats: @MainActor () -> SpeechGateStats? = { nil }
+    var resetGate: @MainActor () -> Void = {}
 }
 
 /// The Watch side of Amika Lab (docs/LAB.md). Every number comes from a real run; until then "not measured".
@@ -299,6 +302,27 @@ final class WatchLab {
         save()
     }
 
+    // MARK: - speech gate (snippets per hour with and without it, time per chunk)
+
+    /// What the gate has counted since the last reset; nil when there is no listening engine (UI tests).
+    var gateStats: SpeechGateStats? { ports.gateStats() }
+
+    /// Records the four speech-gate results from what Always Listening has counted. Each stays "not measured"
+    /// until there is something to measure (a minute of listening; a chunk the model checked).
+    func saveGate() {
+        guard let stats = ports.gateStats() else {
+            status = "No listening engine: not measured."
+            return
+        }
+        for result in stats.labResults(at: now) where result.status != .notMeasured { record(result) }
+        status = stats.listeningSeconds < 60 ? "Listen for at least a minute first." : "Saved."
+    }
+
+    func resetGate() {
+        ports.resetGate()
+        status = "Counts reset."
+    }
+
     // MARK: - incoming
 
     func handle(_ wire: LabWire) {
@@ -477,6 +501,15 @@ struct WatchLabCheckView: View {
             } else {
                 Text("No wake-word detector in this build: she cannot wake, so there is nothing to count.").font(.caption2)
             }
+        case .snippetsPerHourUngated, .snippetsPerHourGated, .speechGateChunkMs, .speechGateCpuMs:
+            if let stats = lab.gateStats {
+                Text("\(Int(stats.listeningSeconds / 60)) min listening · \(stats.snippetsPassed) of \(stats.snippetsHeard) snippets kept · \(stats.chunkWallMs.count) chunks timed")
+                    .font(.caption2)
+            } else {
+                Text("No listening engine in this run: not measured.").font(.caption2)
+            }
+            Button("Save") { lab.saveGate() }
+            Button("Reset counts", role: .destructive) { lab.resetGate() }
         default:
             Text("Runs on iPhone").font(.caption2)
         }

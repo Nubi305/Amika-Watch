@@ -1,0 +1,35 @@
+{
+  "source": "silero-vad 6.3 (PyPI), data/silero_vad_16k.safetensors",
+  "source_sha256": "64cf7fecff23d5f1c4053940a94290b21959efae78b32b6e535f69758591797d",
+  "license": "MIT, Copyright (c) 2020-present Silero Team (tools/silero_vad/LICENSE-silero-vad)",
+  "weights_sha256": "959f10cc85fcec2bb38d3c94b453f08535a5a1d930db023581c2172dca8b8b5d",
+  "max_abs_diff_vs_silero_torchscript": 0.0,
+  "inputs": {
+    "audio": [
+      1,
+      576
+    ],
+    "h": [
+      1,
+      128
+    ],
+    "c": [
+      1,
+      128
+    ]
+  },
+  "outputs": {
+    "probability": [
+      1,
+      1
+    ],
+    "h_out": [
+      1,
+      128
+    ],
+    "c_out": [
+      1,
+      128
+    ]
+  }
+}

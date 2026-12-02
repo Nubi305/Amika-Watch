@@ -18,7 +18,8 @@ KEEP = [
     ("failed test", re.compile(r"Test Case '-\[([^\]]+)\]' failed \(([\d.]+) seconds\)")),
     ("passed test", re.compile(r"Test Case '-\[([^\]]+)\]' passed")),
     ("xcodebuild", re.compile(r"\*\* (TEST|BUILD) (FAILED|SUCCEEDED) \*\*")),
-    ("audit", re.compile(r"^(AUDIT(?:-[A-Z]+)?(?: \([^)]*\))? \[.*)$")),
+    # AUDIT [Tab] ..., AUDIT-DARK [Tab] ..., AUDIT-IGNORED (reason, D-46) AUDIT [Tab] ..., AUDIT-DT-SCALE [Tab] ...
+    ("audit", re.compile(r"^(AUDIT(?:-[A-Z]+)*(?: \([^)]*\))?(?: AUDIT(?:-[A-Z]+)*)? \[.*)$")),
     ("swift error", re.compile(r"(\S+\.swift:\d+:\d+: error: .*)$")),
     ("pytest", re.compile(r"^(FAILED tests/\S+.*|=+ .*(passed|failed).* =+|\d+ (passed|failed).*)$")),
     ("not measured", re.compile(r"(not measured: .*)$")),

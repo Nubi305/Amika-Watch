@@ -56,6 +56,7 @@ struct AlwaysListeningWatchView: View {
                 LabeledContent("Skipped, no iPhone", value: "\(c.skippedUnreachable)")
                 LabeledContent("Skipped, rate", value: "\(c.skippedRateLimited)")
                 LabeledContent("Pauses", value: "\(c.pauses)")
+                LabeledContent("Speech gate kept", value: engine.gateSummary)
             }
         }
         .navigationTitle("Listening")

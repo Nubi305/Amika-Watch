@@ -1,0 +1,130 @@
+# Known issues
+
+What does not work yet, what has not been measured, and what a free Apple ID cannot do. It describes this branch
+(`claude/epic-brown-wgr4lg`, 2026-12-02). Pieces still on other branches are listed in README.md, "In progress".
+Each line names where it was found, so it can be checked.
+
+## Device-only (needs your Watch and iPhone)
+
+Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs their UI tests in simulators only.
+
+- **The basics:** speaker, mic, haptics, WatchConnectivity between real devices, battery. Amika Lab measures each
+  one on your devices; every check reads "not measured" until you run it (docs/LAB.md).
+- **Install:** a real build and sideload with a free Apple ID, and the Watch app installing from the iPhone
+  (docs/INSTALL.md). **Without a Mac there is no tested way yet:** AltStore and SideStore cannot install a Watch app,
+  the Mac path needs a Mac, and the Windows candidate (WatchBridge) has never been tried with Amika. A CI-built `.ipa`
+  for Windows and Amika's art loaded from your PC are in progress. A CI-built app has no private art (D-009), so until
+  then it shows the drawn face.
+- **Lock screens:** sender names on the Smart Stack card, the rectangular complication and the iPhone widgets are
+  marked privacy-sensitive, so they should be hidden while the device is locked; not measured on a device.
+- **Hourly:** the tap and chime at :00; whether a background refresh at :45 happens with Amika on the watch face;
+  the iPhone waking for the Watch's report; the clip arriving before :00; the time from tap to voice (docs/HOURLY.md,
+  section 3).
+- **Always Listening:** battery cost; false and missed wakes; whether the Watch keeps recording with the wrist down;
+  whether the mic reopens from the background after a turn; recognition with the iPhone locked; how well "Amika" is
+  recognized (docs/ALWAYS_LISTENING.md).
+- **Lite Amika:** the on-device model's replies, speed, memory and battery; how it behaves while the iPhone app is in
+  the background; whether her persona excerpts (mostly Chinese) give an in-character lite Amika. The first lite turn
+  after the PC sleeps can take 10 s (Bridge timeout) plus speech to text plus the answer, against the Watch's 30 s
+  limit (docs/LITE.md).
+- **Amika Pet:** Always On at low brightness, how often the complication refreshes, the Smart Stack card, the Live
+  Activity on a real iPhone, the animation's battery cost (docs/PET.md).
+- **Design:** Always On legibility, haptics, the largest Dynamic Type sizes, VoiceOver order by ear (docs/DESIGN.md).
+- **Security on the phone:** Keychain behaviour, and whether the Face ID lock hides the app-switcher snapshot
+  (docs/SECURITY.md; docs/reviews/v15-pairing.md).
+- **Pairing:** whether the iPhone camera reads the QR code printed in a terminal; whether `<pc>.local` resolves on
+  Windows or Linux without Bonjour (docs/reviews/v15-pairing.md).
+- **Shortcuts:** "Talk to Amika" from a cold launch may open the app without starting a turn (read in the code, not
+  measured: docs/reviews/v15-watch-interaction.md, item 11).
+- **What the Lab does not measure yet:** cold start, memory, network sizes, hourly delivery within a minute of :00,
+  battery for 10 minutes of Talk (docs/LAB.md).
+- **Handoff items from the spec (21.6):** no demo video and no device screenshots yet. CI screenshots come from
+  simulators.
+
+## Known bugs
+
+- **Delete All on the iPhone (with the Watch and backups) is new and not run on a device.** It wipes the iPhone,
+  tells the Watch twice (message and queued transfer, or at activation), deletes the Bridge's data and backups (D-29),
+  and keeps the Bridge address and the Face ID lock. A Quick Idea said before it is dropped, one said during it waits;
+  an hourly clip made before it is dropped by the Watch (docs/reviews/v15-redteam-r2.md). Not measured on devices:
+  WatchConnectivity delivery order, and whether a clip can still arrive after the queued wipe.
+- **Delete All while a backup runs** leaves deleted text in `bridge.db-wal` until a background finisher clears it
+  (every 5 s for an hour; docs/SECURITY.md RT-09).
+- **No onboarding screen.** The first-run steps and the "Amika is an AI companion, not a medical professional"
+  disclaimer exist only as logic in AmikaCore (Onboarding.swift); no app screen shows them.
+- **No Export and no Send Feedback screen.** The Bridge has `/feedback` and the client call exists, but the iPhone has
+  no screen for either (spec 20.3, 21.5).
+- **Settings reach the Bridge, but not measured on a device.** The iPhone now POSTs `/settings` after each change
+  and when the Bridge comes back (AmikaCore `BridgeSettingsSync`, tested on Linux); no run on a real iPhone has
+  checked it, and a 409 `health_context_off` does not yet trigger a resend because nothing sends health values.
+- **Talking over her doesn't stop her turn on the PC.** The Bridge has no cancel: the next turn waits for the one in
+  flight (12.9 s in CI's talk loop, 17-22 s in earlier runs; docs/TALK_LOOP.md). The streaming piece adds cancel.
+- **/audio time varies a lot** in the talk loop: 8.7-11.7 s in CI, 5.5-30 s on a cloud CPU, against a stand-in brain on
+  CPU. Your PC's GPU numbers are not measured.
+- **Health Context sends nothing yet.** No app imports HealthKit on this branch (that is the heart piece), so the
+  Bridge's `/health-context` gets no values (docs/LITE.md).
+- **The hourly is not in her voice.** No voice is plugged into the Bridge's `/hourly/clip`, so the hourly uses the
+  default sound and text, and a tap reads the line in the system voice. The Open Digest action refreshes the digest
+  but does not open it (docs/HOURLY.md, section 5, item 9).
+- **The Live Activity starts only while the iPhone app is in front**, because iOS refuses to start one from the
+  background. Talk usually starts from the Watch (AmikaPhone/Pet/PhonePet.swift).
+- **The Face ID lock is an overlay.** A sheet or dialog that is already open, such as the reply confirmation, can
+  show above it (read in the code, not reproduced: AmikaPhone/Services/AppLock.swift; docs/reviews/v15-pairing.md).
+- **The Lab report always says "Watch: unknown"** (AmikaPhone/Views/LabView.swift passes `watchOS: nil`).
+- **The iPhone accessibility audits fail in CI.** In run 46865233056 (commit `0de8b3e`) four tests failed:
+  `DesignUITests.testAccessibilityAuditInDarkMode`, `LookUITests.testAccessibilityAuditOnEveryScreen`,
+  `PairingUITests.testSettingsPairBridgeOpensTheScanner` and `PhoneLabUITests.testLabPassesTheAccessibilityAudit`
+  (Dynamic Type, contrast and clipped text on Home, Camera, Settings, Pair Bridge and Lab); 22 other UI tests
+  passed. Until this is fixed, `main` cannot move (D-19).
+- **The API key can move to a new phone.** The Keychain item is "after first unlock", not "this device only", so it
+  travels in encrypted backups. Rotate the key if a phone is lost (docs/SECURITY.md RT-12).
+- **Plain HTTP at home.** On home Wi-Fi the iPhone may use plain HTTP (with a warning), so anyone on that network can
+  read the traffic, the key included. Use Tailscale (HTTPS) on any other network (docs/SECURITY.md;
+  AmikaCore/Sources/AmikaCore/BridgeClient.swift).
+- **Accepted:** the per-IP lockout can be dodged by rotating IPv6 addresses (RT-11); an idea's right-to-left marks
+  can reorder how it is shown (RT-14).
+- **Crisis:** OpenAmika has no crisis handling, and the crisis card (D-31) is not built yet (docs/REUSE.md, "Fix
+  first" 4).
+- **Out-of-date docs:** docs/INSTALL.md and `resideload.sh` still point to AltStore, which cannot install Apple Watch
+  apps (docs/REUSE.md, "Fix first" 2; the fix is on the installer follow-up branch). The Bridge README's status line
+  stops at M5, and its "Messages" section still says the daily purge and Delete All are not wired; they are
+  (bridge/data_lifecycle.py).
+- **CI installs XcodeGen without a version pin** (`.github/workflows/ci.yml`; docs/REUSE.md, "Fix first" 3). The pin
+  is on the Lab follow-up branch.
+
+## Not measured
+
+- **OpenAmika:** the live link (brain, speech to text, her voice, memory wipe) is tested against fakes only. Not run
+  against a real OpenAmika (amika-watch-bridge/README.md; docs/OPENAMIKA_API.md).
+- **Mail:** never run against real Gmail, Microsoft Graph or Ollama. How long `qwen2.5:7b` takes per thread and how
+  well it sorts are unknown. Gmail's quota cost per call was not re-checked (amika-watch-bridge/README.md).
+- **Look:** both vision routes are tested against fakes only. OpenAmika's vision may answer in Chinese.
+- **Prompt injection:** the defences are tested; whether a real model obeys injected text is not (docs/SECURITY.md).
+- **Speed and load:** latency over the LAN or Tailscale, the Bridge's CPU and RAM, cold start on Windows
+  (docs/TEST_REPORT.md). Whether OpenAmika, Ollama and later a guard model all fit on one GPU (docs/REUSE.md).
+- **WatchConnectivity in CI:** the `wc-pair` experiment gets no round trip between paired simulators on GitHub's
+  macOS runners. It prints "not measured" and does not fail the run (docs/LAB.md).
+- **PC setup by hand:** Bonjour on a real LAN, the Startup-folder, NSSM and launchd setups, `backup.bat`, and the
+  Windows `icacls` step. The CI jobs run the installers on clean Windows and macOS machines (amika-watch-bridge/README.md;
+  docs/INSTALL.md).
+- **Disk:** whether the disk, an SSD or system copies (File History, Time Machine) keep deleted blocks
+  (amika-watch-bridge/README.md).
+- **Logs outside `bridge.log`:** uvicorn's own console tracebacks (docs/SECURITY.md).
+
+## Limits of a free Apple ID
+
+- **7 days.** The apps stop opening after 7 days. Run `resideload.sh` again; Settings warns a day before. A paid
+  account makes it a year (docs/INSTALL.md).
+- **App limits.** At most 3 sideloaded apps at once and 10 App IDs per 7 days. Amika uses four bundle IDs: the
+  iPhone app, the Watch app, the complication and the widgets (docs/INSTALL.md; docs/PET.md).
+- **No push.** No remote notifications, no PushKit or CallKit "call", and Live Activity updates are local only. Alerts
+  while the app is closed are planned through Bark (D-005; docs/V15_DESIGN.md, section 5).
+- **No Time Sensitive notifications:** the hourly is an ordinary notification (docs/HOURLY.md, 1e).
+- **No Siri capability.** The Shortcuts actions are meant to run from the Shortcuts app; that, Siri phrases and the
+  Action Button are not measured on a device (AmikaWatch/Interaction/AppIntents.swift).
+- **Focus status is not read:** its capability was not checked for a free account (AmikaWatch/Interaction/DeviceState.swift).
+- **App Group:** whether automatic signing adds it without trouble is not measured. Without it the complication shows
+  Amika without counts (docs/PET.md).
+- **No free tool proven to install the Watch app** other than Xcode. AltStore cannot; WatchBridge is untested
+  (docs/REUSE.md).
+- **No App Store crash reports** for sideloaded apps (docs/REUSE.md, section 5).
