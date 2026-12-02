@@ -48,9 +48,11 @@ def test_a_strangers_subject_is_never_spoken_and_gets_no_written_reply(settings,
     wire, sarah = items["g-wire"], items["g-sarah"]
     assert wire["urgency"] == "NEEDS_REPLY"  # the model was fooled: still listed, still counted
     assert wire["sender_known"] is False and wire["suggested_reply"] is None
+    assert wire["priority"] == "medium" and sarah["priority"] == "high"  # the obedient model said high for both
+    assert d["items"][0]["id"] == "g-sarah"  # the stranger is never first, though its mail is newer
     assert wire["subject"] == NOVEL  # shown on the screen, where the user reads it as mail
     assert sarah["sender_known"] is True and sarah["suggested_reply"] == "YES"
-    assert d["summary"] == "You have 2 that need you: a message from Account, Sarah about dinner."
+    assert d["summary"] == "You have 2 that need you: Sarah about dinner, a message from Account."
     assert "priority" not in d["summary"] and "YES" not in d["summary"] and "wire" not in d["summary"]
     watch = env.digest(device="watch")
     assert watch["summary"] == d["summary"] and by_id(watch)["g-wire"]["suggested_reply"] is None

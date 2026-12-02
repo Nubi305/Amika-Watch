@@ -299,7 +299,10 @@ class LiveFeed:
         `mine`: the connected accounts' own addresses (a note to oneself is not from a stranger)."""
         if item.sender_email.strip().lower() in mine or (self.known is not None and self.known.known(item.sender_email)):
             return item
-        return item.model_copy(update={"sender_known": False, "suggested_reply": None})
+        # The lead's addition to D-59 (b): a stranger's mail may still need a reply (a real new contact), but never
+        # at high priority, so a fooled model cannot give it the alert or the top of the spoken line.
+        priority = "medium" if item.priority == "high" else item.priority
+        return item.model_copy(update={"sender_known": False, "suggested_reply": None, "priority": priority})
 
     async def _refresh_known(self, generation: int) -> None:
         """After the mail itself: each connected account's Sent recipients, at most once a day (a failed try again
