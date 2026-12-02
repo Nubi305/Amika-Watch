@@ -47,6 +47,12 @@ final class PairingUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Pair Bridge"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["pairingInstructions"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["pairingManualButton"].exists, "manual entry must stay as the fallback")
+        // Bonjour flips from "Looking..." to found or help after BridgeDiscovery.patience (6 s). The audit reads pixels,
+        // so let that change land first: an audit during the change reported contrast on a node with no frame.
+        let settled = app.staticTexts["bonjourHelp"].waitForExistence(timeout: 15)
+            || app.buttons["bonjourBridge"].exists
+        XCTAssertTrue(settled, "the Bonjour section should settle within 15 s")
+        sleep(1)  // the row change animates
         shot(app, "phone-pair-bridge")
         // Audit this screen. The tab bar and the navigation bar are system chrome of the base app, audited by
         // LookUITests, so issues inside them are left to that test. Every issue is printed for the CI log.
