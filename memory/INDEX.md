@@ -18,11 +18,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-02)
 - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-02)
 - F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, mail, 2026-12-02)
-- F-mac-02 The user's iPhone and Watch are on 26.1 (finding, mac, 2026-12-02)
+- F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm) (finding, mac, 2026-12-02)
+- F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app (finding, mac, 2026-12-02)
 - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most (finding, mac, 2026-12-02)
 - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
 - F-journal-01 Journal grounding still keeps recombined count facts (finding, journal, 2026-12-02)
-- F-installer-01 Bridge needs Python 3.12+, not 3.11 (finding, installer, 2026-12-02)
 
 ## Every entry
 
@@ -61,8 +61,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
 - `findings/audio.md`: 1 finding
   - F-audio-01 D-47 upload rate travels in audio_format
-- `findings/ci.md`: 1 finding
+- `findings/ci.md`: 2 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
+  - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
 - `findings/crisis.md`: 1 finding
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
 - `findings/heart.md`: 1 finding
@@ -77,9 +78,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-journal-01 Journal grounding still keeps recombined count facts
 - `findings/listening.md`: 1 finding
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
-- `findings/mac.md`: 2 findings
+- `findings/mac.md`: 3 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
-  - F-mac-02 The user's iPhone and Watch are on 26.1
+  - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
+  - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
 - `findings/mail.md`: 1 finding
   - F-mail-01 Instruction regex misses 18 of 25 rewrites
 - `findings/merge.md`: 2 findings
@@ -96,4 +98,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
-- `ARCHIVE.md`: 4 superseded or retired entries
+- `ARCHIVE.md`: 6 superseded or retired entries

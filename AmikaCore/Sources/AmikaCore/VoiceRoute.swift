@@ -453,6 +453,37 @@ public enum TalkVoice {
     }
 }
 
+/// Where a Talk turn was made. A reply made on the iPhone (Amika Lite, an error text) goes back to where he is.
+public enum TurnOrigin: Sendable, Equatable {
+    case watch, phone
+
+    /// The iPhone's own turns (its Talk button, a typed message) carry this in their session id.
+    public static let phoneSessionPrefix = "phone-"
+
+    public static func phoneSessionId(turnId: String) -> String { phoneSessionPrefix + turnId }
+
+    public init(sessionId: String) { self = sessionId.hasPrefix(Self.phoneSessionPrefix) ? .phone : .watch }
+
+    /// talk_reply messages are for the Watch that made the turn; the iPhone's own turn has no Watch waiting for it.
+    public var repliesToWatch: Bool { self == .watch }
+}
+
+public extension TalkVoice {
+    /// Who says a reply the iPhone relays. A Watch turn: D-57, as above. A turn made on the iPhone: the iPhone,
+    /// under the same two switches a streamed iPhone turn uses (Voice on, not quiet hours); the Watch's charger has
+    /// nothing to do with it. `isError`: the reply is an error text ("Bridge offline"), which the iPhone shows as a
+    /// line and does not read out on its own turn.
+    static func phoneSpeaks(origin: TurnOrigin, isError: Bool = false, turnCharging: Bool?, lastReport: WatchStateReport?,
+                            settings: AmikaSettings, now: Date, calendar: Calendar) -> Bool {
+        switch origin {
+        case .watch:
+            phoneSpeaks(turnCharging: turnCharging, lastReport: lastReport, settings: settings, now: now, calendar: calendar)
+        case .phone:
+            !isError && phoneSpeaks(speaker: .phone, settings: settings, now: now, calendar: calendar)
+        }
+    }
+}
+
 /// The replies the iPhone says for the Watch, one at a time in arrival order, each tied to its turn. Stop on the
 /// Watch (talk_interrupted) names a turn: only that turn's replies are dropped, and her voice is cut only if that
 /// turn is the one being said, so a late Stop for an old turn never cuts the next reply.

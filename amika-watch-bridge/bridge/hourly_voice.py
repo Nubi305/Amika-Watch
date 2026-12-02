@@ -9,6 +9,8 @@ TimeText, because the iPhone knows the user's 12h/24h setting and time zone. The
   fails, a short two-note tone with `voice: "tone"`. The apps treat a tone as no clip
   (docs/reviews/v15-hourly.md B1): the Watch then reads the line with the system voice, the iPhone uses the
   default notification sound;
+- first of all, a line made ahead of time in her own voice (`amika-studio lines`, bridge/fallback_voice.py
+  PremadeLines) when the text is exactly one of them, e.g. "It's 3pm." with nothing to report: no TTS runs;
 - as a WAV file (RIFF, Linear PCM 16-bit, mono, 24 kHz): a format Apple lists for notification sounds, kept under
   their 30-second limit (MAX_SECONDS) with a short fade-out when her line runs long.
 
@@ -106,7 +108,11 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             return JSONResponse({"error": "text_required"}, status_code=400)
         synthesize = find_tts(ctx)
         pcm, voice, error = b"", "tone", ""
-        if synthesize is None:
+        premade: Any = ctx.state.get("premade_lines")  # the exact line made ahead of time in her own voice (D-69)
+        ready = premade.get(text) if premade is not None else None
+        if ready:
+            pcm, voice = bytes(ready), "amika"
+        elif synthesize is None:
             error = "tts_unavailable"
         else:
             try:

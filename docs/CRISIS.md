@@ -89,8 +89,8 @@ behind), and both are tested on one vector file, so the two cannot drift apart:
 
 | List in `crisis_backstop.json` | Lines | Bridge (`re`) | iPhone rule (ICU, run on Linux) |
 |---|---|---|---|
-| `card`: must add the card | 155 | 155 of 155 | 155 of 155 |
-| `no_card`: must not | 111 | 0 of 111 | 0 of 111 |
+| `card`: must add the card | 171 | 171 of 171 | 171 of 171 |
+| `no_card`: must not | 127 | 0 of 127 | 0 of 127 |
 | `known_false_cards`: cards it should not (an essay about suicide, a song lyric, a joke with "lol", a denial told to a doctor) | 4 | 4 of 4 | 4 of 4 |
 | `known_misses`: indirect lines, the guard model's job | 4 | 0 of 4 | 0 of 4 |
 
@@ -273,7 +273,7 @@ no GPU, on all 78 lines at the thresholds above. The raw scores are in `tests/da
   only when her reply itself is slow; otherwise the turn has the backstop only. Not measured: Apple Silicon with Metal, any GPU, Ollama's own latency.
 
 On the backstop's own vector file (`crisis_backstop.json`, the statements and false-card lines of the review plus
-variants): all 155 card lines get the card and all 111 no-card lines do not, in Python and in Swift. 4 further lines
+variants): all 171 card lines get the card and all 127 no-card lines do not, in Python and in Swift. 4 further lines
 are recorded as known cards by mistake and 4 as known misses. These lines were written to shape the rule, so the
 numbers say the rule does what was asked, not how it does on words nobody has tried.
 

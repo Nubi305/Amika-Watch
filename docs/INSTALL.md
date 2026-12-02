@@ -78,6 +78,9 @@ continues whatever was left. What it does, in order:
    app. If Ollama is missing it tells you how: open <https://ollama.com/download/mac>, click Download, open the
    downloaded file, drag **Ollama** into **Applications**, open it once (a small llama appears in the menu bar), then
    run `./setup-mac.sh` again.
+   If Ollama (or the model) arrived only after her brain was already installed, the script starts her brain again
+   once (`Her brain loads the language model`), so the model is in memory before your first words to her and not
+   loaded during them. It reads Ollama's own list of loaded models to decide; `--check` never restarts anything.
 5. **Downloads the language model** for your Mac with `ollama pull` (it asks first; several GB). Only free models
    that run on your Mac: nothing is sent to a cloud and there is no key to buy.
 6. **Installs her voice** (not on B-lite) with OpenAmika's own installer, `scripts/setup_tts.py`, from OpenAmika's
@@ -102,6 +105,11 @@ continues whatever was left. What it does, in order:
 
    A line that is not `ok` says what is missing, and "Next step" says the one thing to do about it. See this list
    again at any time, changing nothing: `./setup-mac.sh --check`.
+
+   On B-lite (every Intel Mac) the `Her voice` line is a real test: the script asks the stock voice to speak one
+   short line and reads `ok  spoke a test line: 1.4 s of sound, made in 2.1 s` only when sound came back (it is not
+   played and not kept). `PROBLEM` there means the voice answers but cannot speak; `~/Library/Logs/Amika/brain.log`
+   says why. The first line after a start is the slowest.
 
 **Option A (32 GB or more), exactly as the study lists it.** `./setup-mac.sh --tier a` runs OpenAmika's
 `scripts/setup_core.py` **without `--cpu`** (on a Mac that flag asks for PyTorch builds the Mac path does not use),
