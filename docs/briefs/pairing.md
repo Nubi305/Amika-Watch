@@ -1,0 +1,33 @@
+# Brief: pairing (branch claude/v15-pairing)
+
+You are one of several Claude Code sessions building Amika Watch v1.5 in parallel: an AI companion (Amika, from OpenAmika) on Apple Watch + iPhone through a Python Bridge on the user's PC. A lead session integrates every branch: session_01E2Fzvjg9MPV57DYBrUApSA.
+
+YOUR PIECE: Pair by QR + app lock — docs/V15_DESIGN.md section(s) 4 (and the Demo Mode banner of spec 16.2) is your contract; docs/STEAL_LIST.md items #30, #38 (Face ID lock only).
+
+Read first: AMIKA_WATCH_SPEC.md section 26 and the spec sections your piece names, docs/V15_DESIGN.md (whole), docs/DECISIONS.md, docs/PLAN.md, docs/OPENAMIKA_API.md, docs/BUILD_ON_MAC.md, amika-watch-bridge/README.md. OpenAmika's source (read-only reference, commit eaf2a641): clone it with `GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/zeekk0/openamika /tmp/openamika` if your piece talks to OpenAmika.
+
+The user's standing rules (memory/rules.md; the session-start brief repeats them):
+- R-001 "No paid models, only free models." No paid APIs or services. LLMs = local Ollama only.
+- R-002 "Don't claim anything you haven't checked. Say 'not measured' where you haven't measured."
+- R-003 "Every change gets tests, and they pass before you push."
+- R-004 Work only on your branch claude/v15-pairing. Never push to main or any other branch. Never force-push.
+- R-005 Don't change context-librarian (the tool in .context-librarian/). When it gets something wrong, record it with `node .context-librarian/cli.mjs flag <what happened>` and keep going.
+- R-006 Ask the user only when a decision is theirs. Otherwise decide, and put what you chose and why in your report.
+Decisions already made by the user: D-005 (free Apple ID: no APNs/PushKit/CallKit yet; Bark self-hosted/public/off), D-006 (code-drawn vector Amika, no image generation), D-07 (Swift logic in AmikaCore tested on Linux; app code judged by macOS CI).
+
+Environment: the setup script should have installed Swift 6.2.4 at /opt/swift and the Bridge venv at amika-watch-bridge/.venv. If not: `cd amika-watch-bridge && python3 -m venv .venv && .venv/bin/pip install -q -r requirements-dev.txt`; Swift from download.swift.org (verify the .sig with https://www.swift.org/keys/all-keys.asc fetched with curl --compressed). No Xcode here.
+
+Judges (all must pass before you call your piece done):
+1. `cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q` (every new behaviour has a test that fails without it; no external network: fake every service).
+2. `cd AmikaCore && /opt/swift/usr/bin/swift test`.
+3. The macOS GitHub Actions CI, which runs on every push to claude/** branches (.github/workflows/ci.yml): AmikaCore swift test on macOS, xcodegen, xcodebuild test for the AmikaPhone and AmikaWatch schemes on simulators (UI tests, accessibility audit, screenshots). Read it with `gh api "repos/Nubi305/Amika-Watch/actions/runs?branch=claude/v15-pairing&per_page=3"` and job logs via `gh api repos/Nubi305/Amika-Watch/actions/jobs/<id>/logs`. Your Apple code is done only when that CI is green on your branch. Push early to get CI feedback; fix and push again (normal pushes only).
+
+Architecture you must follow: Bridge features are their own modules with `register(app, ctx)` listed in bridge/features.py FEATURES; tables via ctx.storage.register(StoreSpec(...)) with purge + wipe hooks; logs only via log_event with whitelisted field names (never content); untrusted text via bridge/sanitize.py; snake_case JSON; contract fixtures in tests/test_contract.py (UPDATE_FIXTURES=1) decoded by AmikaCore tests. Swift: plain logic in AmikaCore with swift-testing tests; app targets stay thin; Swift 6 strict concurrency; new targets via project.yml (XcodeGen).
+Ownership: you own bridge/pairing.py + tests; AmikaCore Pairing.swift (PairingLink parser, URL choice) + tests; iPhone PairingScanner.swift (AVFoundation QR metadata), PairingView.swift, AppLock.swift (LocalAuthentication Face ID lock, Settings toggle), DemoModeBanner.swift. Shared files (bridge/features.py, main.py (a --pair flag that prints the QR in the terminal), bridge/config.py (BRIDGE_NAME, pairing TTL), bridge/auth.py (reuse the wrong-key lockout for wrong tokens, additively), requirements.txt (pin a free QR library such as segno), PhoneViews.swift Settings section, PhoneModel.swift, AmikaPhone/Info.plist (NSFaceIDUsageDescription)) only additively, appended at the end of the relevant section/file, because other sessions edit them at the same time. Never rename or remove existing fields, files or tests.
+
+When done (or when blocked and you have done all you can): make sure your branch is pushed and CI's result is known, then send ONE message to the lead with the claude-code-remote send_message tool (session_id session_01E2Fzvjg9MPV57DYBrUApSA) containing: branch, final commit, pytest and swift test counts, the CI run id and result, decisions (what, why, rejected), what is not measured, open issues. Do not open a pull request.
+
+BASE CODE NOTE: the existing Watch/iPhone app code has never compiled before; the lead is fixing compile errors in the EXISTING app files on branch claude/epic-brown-wgr4lg right now. Before each CI round, merge it: `git fetch origin claude/epic-brown-wgr4lg && git merge --no-edit FETCH_HEAD` (merge, never rebase). Don't fix errors in files you don't own: if one blocks you, send the lead a short message and work on your own files meanwhile. Other sessions are building, in parallel: approvals/jobs, QR pairing, Amika Pet everywhere, Watch interaction, plus the lead's agents building the live OpenAmika client (M4), Gmail/Outlook triage (M5), settings/data lifecycle (M6) and AmikaCore M3 logic (complication timeline, hourly notification plan, onboarding state machine, health sampling, background refresh planner). Use their pieces once merged into the lead branch; never build a second copy.
+
+PIECE SPECIFICS:
+Musts: (1) /pair answers only loopback clients; a non-loopback client gets 403 and X-Forwarded-For is never trusted (test both). (2) One-time 128-bit token, valid 5 minutes (injected clock), dead after one verify; the API key is never in the QR payload (test the payload string). (3) Wrong tokens hit the same 10-per-minute lockout as wrong keys. (4) QR as inline SVG on the page and as text in the terminal. (5) The iPhone tries each URL in the payload in order, saves the key to the Keychain and pushes settings to the Watch; manual entry stays. (6) The onboarding state machine is being built in AmikaCore by another agent: build only the pairing step and its UI, not a second onboarding. (7) UI test: Settings > Pair Bridge opens the scanner screen (camera permission alert handled); Face ID toggle present. Screenshots attached.
