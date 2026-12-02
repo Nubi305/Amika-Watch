@@ -81,6 +81,8 @@ public enum LabUnit: String, Codable, Sendable {
     case pct
     case dbfs
     case count
+    /// Events per hour of use (the speech gate's snippets per hour).
+    case perHour = "per_hour"
 }
 
 /// Every number the Lab can produce. Raw values are the Bridge's `check` field (bridge/diagnostics.py CHECKS).
@@ -110,6 +112,11 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     case wakeFalse = "wake_false"
     /// A read-only tool question ("What's my PC doing?"): the user marks her answer real or invented.
     case mcpRead = "mcp_read"
+    // Speech gate (Silero VAD before a wake snippet leaves the Watch, docs/ALWAYS_LISTENING.md)
+    case snippetsPerHourUngated = "snippets_per_hour_ungated"
+    case snippetsPerHourGated = "snippets_per_hour_gated"
+    case speechGateChunkMs = "speech_gate_chunk_ms"
+    case speechGateCpuMs = "speech_gate_cpu_ms"
 
     public var title: String {
         switch self {
@@ -136,6 +143,10 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .wakeWordTest: "Wake word: 20 tries"
         case .wakeFalse: "Wake word: false wakes"
         case .mcpRead: "Ask her: What's my PC doing?"
+        case .snippetsPerHourUngated: "Wake snippets per hour, no gate"
+        case .snippetsPerHourGated: "Wake snippets per hour, speech gate"
+        case .speechGateChunkMs: "Speech gate: ms per 32 ms chunk"
+        case .speechGateCpuMs: "Speech gate: CPU ms per chunk"
         }
     }
 
@@ -151,6 +162,7 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         switch self {
         case .speaker, .haptics, .wakeWordTest, .wakeFalse, .mcpRead: .count
         case .micLevel: .dbfs
+        case .snippetsPerHourUngated, .snippetsPerHourGated: .perHour
         case .batteryWatch, .batteryPhone: .pctPerHour
         case .batteryWatchExtra4h, .batteryPhoneExtra4h, .batteryWatch8h: .pct
         default: .ms
@@ -177,6 +189,10 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .wakeFalse: "Tap She woke by mistake whenever she wakes without the wake word."
         case .mcpRead:
             "Ask her \"What's my PC doing?\" (a read-only tool question). Read her answer, then mark it Real if it matches your PC, Invented if not."
+        case .snippetsPerHourUngated, .snippetsPerHourGated:
+            "Turn on Always Listening on the Watch and leave it in a normal room (fan, music, TV) for an hour or more. Both rates come from the same listening: every snippet the energy VAD cut, and those the speech gate let through. Tap Save."
+        case .speechGateChunkMs, .speechGateCpuMs:
+            "Timed on the Watch while Always Listening runs: each 32 ms chunk the speech gate checks, wall clock and the app's CPU time. Tap Save."
         }
     }
 
@@ -356,6 +372,7 @@ public struct LabResult: Codable, Sendable, Equatable, Identifiable {
         case .pctPerHour: return "\(Self.fixed(value, 2)) %/h over \(samples) samples"
         case .pct: return "\(Self.fixed(value, 1)) %"
         case .dbfs: return "\(Self.fixed(value, 1)) dBFS peak"
+        case .perHour: return "\(Self.fixed(value, 1)) per hour · n=\(samples)" + (label.map { " · \($0)" } ?? "")
         case .count:
             if check == .wakeFalse { return "\(Int(value ?? 0)) false wakes" }
             return "\(Int(value ?? 0)) of \(samples)"
