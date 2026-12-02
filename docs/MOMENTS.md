@@ -37,6 +37,13 @@ open the day's limit again: a ledger record up to a day ahead of the clock still
 further ahead is taken as a wrong clock when it was written, and ignored). So with Health Context off the PC learns nothing of it: no row, no count, no slot, no
 skipped bedtime or capped alert by elimination. With Health Context on, it is claimed like any moment, as below.
 
+**Stress check-in with Health Context on and no Bridge (D-54).** When the claim comes back `unreachable` (the PC
+asleep or off), or nothing answers within the Watch's 30 s wait, the Watch shows the same fixed check-in itself
+(`MomentPolicy.watchFallback`) under its own rules as they are at that moment: the toggle, quiet hours, a workout, not
+refused today, and at most one a local day whoever showed the first. The ask keeps its id; if the Bridge's answer
+arrives after all, it is recorded and not shown on top (`MomentPolicy.handling`, the B5 rule), though the Bridge may
+have counted a slot for it. A refusal (`cap_reached`) never falls back. Other moments still fail closed.
+
 Every claimed moment, whatever its kind, is claimed as `moment` with `private=True`: the hub writes no log line for
 it, and its `proactive_claims` row holds the local day (created_at is the day's real start, 00:00 local on its first
 pass, even in a repeated fall-back hour), never the time. `/moments/claim` is left out of the request log

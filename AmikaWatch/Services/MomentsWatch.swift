@@ -9,7 +9,7 @@ import AmikaCore
 /// workout, cooldown); then one moment_request goes to the iPhone, which asks the Bridge's scheduler (the only
 /// proactive counter). With Health Context off a stress check-in is not asked at all: the Watch shows it itself,
 /// once a day (D-49). Only an allowed moment_push shows anything. No iPhone, no Bridge, no answer within 30 s:
-/// no moment. Bedtime is not started here: the Bridge's scheduler sends it at quiet-hours start (an iPhone
+/// no moment, except a stress check-in, which then falls back to the Watch's own (D-54). Bedtime is not started here: the Bridge's scheduler sends it at quiet-hours start (an iPhone
 /// notification the Watch mirrors), and the Breathe button is always there.
 @MainActor
 @Observable
@@ -125,7 +125,21 @@ final class MomentsWatch {
         if request.onDemand {
             morningLoading = false
             morningText = MomentText.briefFallback(at: Date(), calendar: .current, clock: HourClock.preferred(), settings: settings())
+        } else {
+            fallBack(request.kind)  // D-54: no answer at all (the iPhone away, the Mac asleep)
         }
+    }
+
+    /// D-54: a stress check-in with Health Context on and the Bridge unreachable: the Watch's own check-in (D-49's
+    /// fixed message, one a local day) instead of nothing. The ask keeps its id; a late answer is not shown on top.
+    private func fallBack(_ kind: MomentKind, now: Date = Date()) {
+        let health = HealthKitManager.shared
+        let conditions = MomentConditions(now: now, calendar: .current, settings: settings(), focus: false,
+                                          workoutActive: health.exercising, lastWorkoutEnded: health.lastWorkoutEnded)
+        guard let push = MomentPolicy.watchFallback(kind, conditions, ledger: ledger) else { return }
+        ledger.record(kind, at: now)
+        saveLedger()
+        present(push)
     }
 
     // MARK: - answers (WatchViewModel hands every message it does not handle itself)
@@ -158,6 +172,7 @@ final class MomentsWatch {
         if what.record { ledger.record(push.kind, at: now) }  // a refused morning too: not asked on every foreground
         if what.refuse { ledger.refuse(push.kind, at: now) }  // a refused stress check-in: not asked again today
         saveLedger()
+        if MomentPolicy.fallsBackToWatch(push) { fallBack(push.kind, now: now) }  // D-54: the Bridge was not reached
         guard what.present else { return }  // refused, or too late to show
         if push.kind == .morning { morningText = push.text }
         present(push)

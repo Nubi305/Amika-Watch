@@ -811,4 +811,72 @@ struct MomentsTests {
         let morning = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Views/MorningView.swift"), encoding: .utf8)
         #expect(!morning.contains("Until the Watch has a Delete All"))
     }
+
+    // MARK: - D-54: Health Context on, the Bridge unreachable
+
+    /// D-54: with Health Context on and the Bridge unreachable (the Mac asleep: the claim answers "unreachable", or
+    /// nothing answers), a stress check-in falls back to the Watch-only one: D-49's fixed message, the Watch's own
+    /// limit of one a local day. Not for a refusal, not for another kind.
+    @Test func anUnreachableBridgeFallsBackToTheWatchOnlyCheckIn() {
+        let now = at(2026, 12, 2, 14, 10)
+        let unreachable = MomentPush(id: "s1", kind: .stress, allowed: false, reason: "unreachable", text: "", timestamp: 0)
+        #expect(MomentPolicy.fallsBackToWatch(unreachable))
+        #expect(!MomentPolicy.fallsBackToWatch(MomentPush(id: "s1", kind: .stress, allowed: false, reason: "cap_reached", text: "", timestamp: 0)))
+        #expect(!MomentPolicy.fallsBackToWatch(MomentPush(id: "s1", kind: .stress, allowed: true, reason: "", text: "x", timestamp: 0)))
+        #expect(!MomentPolicy.fallsBackToWatch(MomentPush(id: "m1", kind: .morning, allowed: false, reason: "unreachable", text: "", timestamp: 0)))
+        var ledger = MomentLedger()
+        let push = MomentPolicy.watchFallback(.stress, conditions(now, settings: healthOn), ledger: ledger)
+        #expect(push?.allowed == true && push?.kind == .stress && push?.text == MomentText.stressCheckIn)
+        #expect(MomentPolicy.watchFallback(.morning, conditions(now, settings: healthOn), ledger: ledger) == nil)
+        #expect(MomentPolicy.watchFallback(.bedtime, conditions(now, settings: healthOn), ledger: ledger) == nil)
+        // Health Context off never gets here (nothing was asked: D-49 showed it already).
+        #expect(MomentPolicy.watchFallback(.stress, conditions(now), ledger: ledger) == nil)
+        // What changed during the wait still counts: the toggle, Focus, a workout, quiet hours.
+        var toggledOff = healthOn
+        toggledOff.momentStress = false
+        #expect(MomentPolicy.watchFallback(.stress, conditions(now, settings: toggledOff), ledger: ledger) == nil)
+        #expect(MomentPolicy.watchFallback(.stress, conditions(now, settings: healthOn, focus: true), ledger: ledger) == nil)
+        #expect(MomentPolicy.watchFallback(.stress, conditions(now, settings: healthOn, workout: true), ledger: ledger) == nil)
+        #expect(MomentPolicy.watchFallback(.stress, conditions(at(2026, 12, 2, 23, 30), settings: healthOn), ledger: ledger) == nil)
+        // The Watch's own limit: one a local day, whoever showed the first (the fallback or a claimed one).
+        ledger.record(.stress, at: now)
+        #expect(MomentPolicy.watchFallback(.stress, conditions(at(2026, 12, 2, 18, 0), settings: healthOn), ledger: ledger) == nil)
+        #expect(MomentPolicy.watchFallback(.stress, conditions(at(2026, 12, 3, 14, 10), settings: healthOn), ledger: ledger) != nil)
+        // A check-in the Bridge refused today is not replaced by the Watch's own.
+        var refused = MomentLedger()
+        refused.refuse(.stress, at: at(2026, 12, 2, 9, 0))
+        #expect(MomentPolicy.watchFallback(.stress, conditions(now, settings: healthOn), ledger: refused) == nil)
+    }
+
+    /// D-54 with r5 B5: the Bridge comes back and the answer to the ask arrives late, allowed. The fallback was shown
+    /// since the ask, so the answer is recorded and not shown: one check-in. A resend of the id is not made either
+    /// (the 3-hour cooldown), and a later "unreachable" for it brings no second fallback.
+    @Test func aLateAnswerAfterTheFallbackIsNotShownAgain() {
+        let asked = at(2026, 12, 2, 14, 10)
+        var ids = MomentAskIds()
+        let id = ids.id(for: .stress, now: asked, make: { "s1" })
+        var ledger = MomentLedger()
+        // "unreachable" comes 15 s later: nothing recorded by the answer itself, the id is kept, the fallback shows.
+        let shownAt = asked.addingTimeInterval(15)
+        let unreachable = MomentPush(id: id, kind: .stress, allowed: false, reason: "unreachable", text: "", timestamp: 0)
+        let first = MomentPolicy.handling(unreachable, askedAt: ids.asked(id)?.at, waiting: true, now: shownAt, lastShown: ledger.lastShown(.stress))
+        #expect(first?.present == false && first?.record == false && first?.refuse == false)
+        #expect(MomentPolicy.watchFallback(.stress, conditions(shownAt, settings: healthOn), ledger: ledger) != nil)
+        ledger.record(.stress, at: shownAt)
+        // The Mac wakes; the iPhone's queued answer to the same id arrives, allowed, in or out of the 30 s wait.
+        let allowed = MomentPush(id: id, kind: .stress, allowed: true, reason: "", text: MomentText.stressCheckIn, timestamp: 0)
+        for (waiting, later) in [(true, 25.0), (false, 120.0), (false, 20 * 60.0)] {
+            let late = MomentPolicy.handling(allowed, askedAt: ids.asked(id)?.at, waiting: waiting, now: asked.addingTimeInterval(later),
+                                             lastShown: ledger.lastShown(.stress))
+            #expect(late?.present == false && late?.record == true)
+        }
+        // No new ask in the cooldown, and no second fallback that day.
+        let soon = conditions(asked.addingTimeInterval(10 * 60), settings: healthOn)
+        #expect(MomentPolicy.localBlock(.stress, soon, ledger: ledger) == .cooldown)
+        #expect(MomentPolicy.watchFallback(.stress, soon, ledger: ledger) == nil)
+        // The Watch falls back on an "unreachable" answer and on no answer at all.
+        let source = (try? String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Services/MomentsWatch.swift"),
+                                  encoding: .utf8)) ?? ""
+        #expect(source.contains("MomentPolicy.fallsBackToWatch(push)") && source.components(separatedBy: "fallBack(").count >= 4)
+    }
 }

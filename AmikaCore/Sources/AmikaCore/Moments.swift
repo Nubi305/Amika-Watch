@@ -11,6 +11,7 @@ import Foundation
 // (D-49: 3 in all are possible that day). Locally it checks
 // only what it can see (toggle, quiet hours, Focus, workout, per-moment cooldown), then asks the Bridge, which
 // answers allowed or not. No answer (iPhone or Bridge away) means no moment: missing one is better than spamming.
+// The exception (D-54): a stress check-in with Health Context on and no Bridge falls back to the Watch's own.
 
 public enum MomentKind: String, Sendable, Codable, CaseIterable, Equatable {
     case morning, stress, bedtime
@@ -189,6 +190,24 @@ public enum MomentPolicy {
         let id = "watch-\(kind.rawValue)-\(Int(now.timeIntervalSince1970))"
         return MomentPush(id: id, kind: .stress, allowed: true, reason: "", text: MomentText.stressCheckIn,
                           timestamp: now.timeIntervalSince1970)
+    }
+
+    /// D-54: with Health Context on, a stress ask the Bridge could not be reached for ("unreachable": the Mac asleep)
+    /// falls back to the Watch-only check-in instead of showing nothing. A refusal (the cap, quiet hours) does not.
+    public static func fallsBackToWatch(_ push: MomentPush) -> Bool {
+        push.kind == .stress && !push.allowed && push.reason == MomentBlock.unreachable.rawValue
+    }
+
+    /// The fallback itself (D-54), for an "unreachable" answer or none at all: D-49's fixed message under the Watch's
+    /// own rules as they are now (toggle, Focus, workout, quiet hours, not refused today, and one a local day whoever
+    /// showed the first). nil: nothing is shown. The ask keeps its id, so the Bridge's answer, if it comes after
+    /// all, is recorded and not shown on top (`handling`, r5 B5).
+    public static func watchFallback(_ kind: MomentKind, _ c: MomentConditions, ledger: MomentLedger) -> MomentPush? {
+        guard kind == .stress, !stressStaysOnWatch(c.settings) else { return nil }
+        var alone = c
+        alone.settings.healthContext = false
+        guard localBlock(.stress, alone, ledger: ledger) == nil else { return nil }
+        return watchOnlyPush(.stress, at: c.now)
     }
 
     /// How late a proactive push may arrive (after its ask) and still be shown. The morning greeting says the time it
