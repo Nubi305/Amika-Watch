@@ -79,6 +79,14 @@ class DigestItem(BaseModel):
     is_invite: bool = False  # spec 16.6: Outlook calendar invite badge; never auto-accepted
 
 
+class DigestSection(BaseModel):
+    """Spec 18.4 / 24.1: the digest in ordered sections. Kinds today: needs_reply, waiting, done (calendar and reminders
+    come later). `item_ids` point into `items`, in their order. An app that does not know a kind skips it."""
+    kind: str
+    title: str
+    item_ids: List[str] = Field(default_factory=list)
+
+
 class DigestResponse(BaseModel):
     digest_id: str
     timestamp: str
@@ -90,12 +98,16 @@ class DigestResponse(BaseModel):
     # M5, additive: per source "connected" | "disconnected" | "not_connected" | "throttled" | "error" | "syncing".
     # Empty in DIGEST_MODE=mock. "disconnected" is the spec 16.6 "Gmail disconnected" badge.
     source_status: Dict[str, str] = Field(default_factory=dict)
+    # bridge-ops, additive (spec 18.4, 24.1): the same items, grouped. Older apps ignore it.
+    sections: List[DigestSection] = Field(default_factory=list)
 
 
 class LookRequest(BaseModel):
     user_id: str = Field(default="main", max_length=64)
     photo_base64: Optional[str] = None  # If Phone sends photo
     source: Literal["watch_button", "phone_button", "auto_look"] = "watch_button"
+    # Spec 24.1: Desk Mode (v2) will send "continuous"; this Bridge answers it 400 "not_in_v1".
+    mode: Literal["single", "continuous"] = "single"
 
 
 class LookResponse(BaseModel):
@@ -126,6 +138,10 @@ class HealthResponse(BaseModel):
     outlook: str
     server_time: str
     version: str
+    # bridge-ops, additive (spec 17.3, 24.3). None: not known (mock mode, no OPENAMIKA_DIR, never down).
+    openamika_down_since: Optional[str] = None
+    openamika_version: Optional[str] = None
+    openamika_pinned: Optional[bool] = None
 
 
 # ---- M5 message triage actions (spec 16.6, 16.8). All local to the Bridge: nothing is changed in Gmail/Outlook. ----
@@ -312,6 +328,44 @@ class DebugResponse(BaseModel):
     health_context_enabled: bool = False
     health_context_age_s: Optional[int] = None
     store_counts: Dict[str, Optional[int]] = {}
+    # bridge-ops, additive (spec 21.1, 17.3, 17.4, 24.3). None: that part is not on this Bridge.
+    user_id: Optional[str] = None
+    gmail: Optional[str] = None
+    outlook: Optional[str] = None
+    pc: Optional["PcStatus"] = None
+    gpu: Optional["GpuStatus"] = None
+    openamika_down_since: Optional[str] = None
+    openamika_restarts: Optional[int] = None
+    openamika_restart: Optional[str] = None  # off | on | gave_up
+    openamika_version: Optional[str] = None
+    openamika_pinned: Optional[bool] = None
+    openamika_api_fingerprint: Optional[str] = None
+    persona_hash: Optional[str] = None
+
+
+class PcStatus(BaseModel):
+    """The PC's load (spec 21.1). Numbers only; None where the PC does not say."""
+    cpu_pct: Optional[float] = None
+    ram_pct: Optional[float] = None
+    ram_used_mb: Optional[int] = None
+    ram_total_mb: Optional[int] = None
+    source: str = "psutil"  # psutil | unavailable
+
+
+class GpuStatus(BaseModel):
+    """The GPU guard's last reading (spec 17.4). guard "off": no reading, so heavy routes are never refused."""
+    state: str  # not_read | ok | busy | no_nvidia_smi | read_failed
+    guard: str  # on | off
+    temp_c: Optional[int] = None
+    vram_used_mb: Optional[int] = None
+    vram_total_mb: Optional[int] = None
+    vram_pct: Optional[float] = None
+    max_temp_c: int
+    max_vram_pct: int
+    read_at: Optional[str] = None
+
+
+DebugResponse.model_rebuild()
 
 # --- v1.5 approvals and helper jobs (docs/V15_DESIGN.md sections 2 and 3) ---
 

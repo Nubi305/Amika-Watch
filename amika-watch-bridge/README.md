@@ -41,7 +41,7 @@ from one IP within 60 s block that IP for 10 minutes (429).
 
 | Method | Path | M1 behaviour |
 |---|---|---|
-| GET | `/health` | `{status, openamika, gmail, outlook, server_time, version}` |
+| GET | `/health` | `{status, openamika, gmail, outlook, server_time, version}`, plus `openamika_down_since`, `openamika_version`, `openamika_pinned` (bridge-ops) |
 | POST | `/talk` | `TalkRequest` → `TalkResponse` (mock text + 0.4 s 24 kHz tone). OpenAmika down or slower than `TALK_TIMEOUT_S` → 503 with `fallback: true` and `fallbackText`. |
 | GET | `/hourly-digest?device=watch\|phone&force_refresh=` | `DigestResponse`: Watch 10 items / 120-char snippets, Phone 50 / 200. Sends an `ETag`; `If-None-Match` gives 304. |
 | POST | `/reply` | `{thread_id, source, text, confirmed}`. Refused without `confirmed: true`. Mock: moves the thread to WAITING. |
@@ -242,10 +242,66 @@ memory (`memory_f`, `brain/memories`); stop OpenAmika first. The Bridge warns in
 and `/debug` shows `backup_age_days` when the newest backup is older than 7 days.
 
 Restore: stop the Bridge, delete `bridge.db-wal` and `bridge.db-shm` next to `bridge.db` if they are there (after a
-crash they can hold an old write-ahead log, which SQLite would replay onto the restored file), copy `.env` and
-`bridge.db` from a backup folder back into `amika-watch-bridge/`, start it.
+crash they can hold an old write-ahead log, which SQLite would replay onto the restored file), copy `.env` from a
+backup folder back into `amika-watch-bridge/` and `bridge.db` to where it was: into `amika-watch-bridge/` too, or, if
+`.env` sets `BRIDGE_DB_PATH`, to that path (a copy next to `.env` would be ignored and the Bridge would start empty),
+start it. `tests/test_disaster.py` runs exactly this (backup.sh while the Bridge runs, `.env` and `bridge.db` deleted,
+restore, then `/health`, `/talk`, `/chat/history` and settings as before), for both places of `bridge.db`.
 
 `backup.sh` is tested here in a temp folder; `backup.bat` is not run here (no Windows): **not measured**.
+
+## Keeping it running: OpenAmika watch, GPU guard, version pin, export (bridge-ops)
+
+**OpenAmika crash watch (spec 17.3).** While the Bridge runs (live mode), it asks OpenAmika every 30 s whether she
+answers (her speech gateway's `/health` and the brain link, as `/health` does). When she stops, `/health` says
+`openamika: "down"` with `openamika_down_since`, and bridge.log gets `openamika_down` once. If `.env` sets
+`OPENAMIKA_RESTART_CMD`, that command is started (never through a shell) at most 3 times: 30 s after she went down,
+then 2 min and 5 min after the try before. Still down 5 min after the third: `openamika_restart_gave_up`, and
+nothing more is tried until she has been up once. Without `OPENAMIKA_RESTART_CMD` nothing is ever started.
+
+```ini
+# Windows: OpenAmika's own start script (a .bat needs cmd /c)
+OPENAMIKA_RESTART_CMD=cmd /c C:\OpenAmika\Start_OpenAmika.bat
+# a path with spaces: quote it, or give a JSON list
+OPENAMIKA_RESTART_CMD=["cmd", "/c", "C:\\Program Files\\OpenAmika\\Start_OpenAmika.bat"]
+# Mac / Linux
+OPENAMIKA_RESTART_CMD=/home/me/OpenAmika/start.sh
+```
+
+Tested with a fake OpenAmika and a fake command; a real OpenAmika restarted by its real `.bat`: **not measured**.
+
+**GPU guard (spec 17.4).** With `nvidia-smi` on the PATH, the Bridge reads GPU memory and temperature (at most every
+15 s, the worst GPU counts). Above `GPU_MAX_TEMP_C` (83) or `GPU_MAX_VRAM_PCT` (95), `/look` answers
+503 `{"error": "pc_busy"}` with `Retry-After: 60`. `/talk` and `/audio` are never refused. No `nvidia-smi` (Mac, CI):
+no guard, and `/debug` `gpu.state` says `no_nvidia_smi`. Tested with fake `nvidia-smi` output only: **not measured**
+on a real GPU.
+
+**Version pin (spec 17.2, 24.3).** OpenAmika has no route that tells its version. With `OPENAMIKA_DIR` set, the Bridge
+reads the commit checked out there (from `.git`, at startup and daily) and compares it with the pin `eaf2a641`:
+`/health` and `/debug` show `openamika_version` and `openamika_pinned`; a new commit logs `openamika_version_changed`.
+It also logs `openamika_api_changed` when the field names of OpenAmika's health answers change, and
+`openamika_persona_changed` when the cached persona summary (`/persona/summary`) changes (`/debug` `persona_hash`).
+
+| Method | Path | Behaviour |
+|---|---|---|
+| GET | `/export` | Spec 20.3 (GDPR / CCPA): one JSON of everything the Bridge keeps about you: `chat_history`, `digest_marks`, `muted_senders`, `settings`, `ideas`, `feedback`, `journal` (if a feature adds one), `user_id`. Not in it because never stored: mail bodies, photos, audio, health values; nor the mail tokens. Authed, LAN / Tailscale only, `Cache-Control: no-store`, logged as counts only. |
+
+`/debug` also shows `user_id`, `gmail` / `outlook` status, the PC's `pc` load (CPU %, RAM, from psutil), the `gpu`
+reading, and the OpenAmika watch and version fields. Every bridge.log line has `ts` with the UTC offset
+(`2026-12-01T15:00:00-05:00`) and a `component` (`talk`, `digest`, `look`, `health`, `openamika`, ...).
+
+`BRIDGE_USER_ID` (default `main`) names the one user this Bridge serves (spec 24.1): `/talk` and `/look` accept that
+id or the apps' default `main` and refuse any other with 403 `unknown_user`, so a second device can never start a
+separate memory by accident. `/export` and `/debug` show it.
+
+Contract additions (additive; older apps ignore them): `/hourly-digest` carries `sections`
+(`[{kind, title, item_ids}]`, kinds `needs_reply`, `waiting`, `done`, always in that order); `/look` takes
+`mode: "single" | "continuous"` (default `single`; `continuous` is Desk Mode, v2: 400 `not_in_v1`).
+
+Small rules: when her brain answers in a non-Latin script (Japanese, Chinese, ...), the reply starts with "I only speak
+English for now." (a script check, so a Spanish or French reply is not caught). In Gmail and Outlook triage a message
+to two or more recipients needs a reply only when you are named (your first name or @name) or asked (you are the only
+To and it asks a question); otherwise it is DONE. Outlook triages unread conversations first.
 
 ## Start at login (spec 17.3)
 

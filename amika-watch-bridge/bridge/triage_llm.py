@@ -58,6 +58,7 @@ UNCLEAR = "Not sorted: the local model gave no clear answer"
 OUT_OF_TIME = "Not sorted yet: too many new messages this hour"
 _LINKISH = re.compile(r"(https?:|www\.|\S@\S|\.(com|net|org|io|ru|cn)\b)", re.IGNORECASE)
 _NO_REPLY = ("noreply", "donotreply")
+GROUP_NOT_ADDRESSED = "Group message: you are not named or asked"
 
 
 @dataclass(frozen=True)
@@ -102,6 +103,9 @@ def rule_for(thread: MailThread, muted: set[str]) -> Classification | None:
         return Classification("NEEDS_REPLY", SUSPICIOUS, "low")
     if thread.is_invite:
         return Classification("NEEDS_REPLY", "Calendar invite: not answered yet", "medium")
+    if thread.extra.get("group") and not thread.extra.get("addressed", True):
+        # Spec 4.9: a group message needs a reply only when the user is named or asked (mail_sources.group_flags).
+        return Classification("DONE", GROUP_NOT_ADDRESSED)
     return None
 
 

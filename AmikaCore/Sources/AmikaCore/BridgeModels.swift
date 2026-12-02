@@ -237,14 +237,17 @@ public struct DigestResponse: Codable, Sendable, Equatable {
     /// M5: per source "connected", "disconnected", "not_connected", "throttled", "error" or "syncing".
     /// Empty from a mock Bridge. See `badges` for what to show.
     public var sourceStatus: [String: String]
+    /// bridge-ops (spec 18.4, 24.1): the items grouped in order (needs_reply, waiting, done; calendar later).
+    /// Empty from an older Bridge. See `groupedSections` for the items themselves.
+    public var sections: [DigestSection]
 
     enum CodingKeys: String, CodingKey {
         case digestId = "digest_id", timestamp, needsReplyCount = "needs_reply_count", waitingCount = "waiting_count"
-        case items, summary, moreCount = "more_count", sourceStatus = "source_status"
+        case items, summary, moreCount = "more_count", sourceStatus = "source_status", sections
     }
 
     public init(digestId: String, timestamp: String, needsReplyCount: Int, waitingCount: Int, items: [DigestItem],
-                summary: String, moreCount: Int = 0, sourceStatus: [String: String] = [:]) {
+                summary: String, moreCount: Int = 0, sourceStatus: [String: String] = [:], sections: [DigestSection] = []) {
         self.digestId = digestId
         self.timestamp = timestamp
         self.needsReplyCount = needsReplyCount
@@ -253,6 +256,7 @@ public struct DigestResponse: Codable, Sendable, Equatable {
         self.summary = summary
         self.moreCount = moreCount
         self.sourceStatus = sourceStatus
+        self.sections = sections
     }
 
     public init(from decoder: Decoder) throws {
@@ -265,6 +269,7 @@ public struct DigestResponse: Codable, Sendable, Equatable {
         summary = try c.decode(String.self, forKey: .summary)
         moreCount = try c.decodeIfPresent(Int.self, forKey: .moreCount) ?? 0
         sourceStatus = try c.decodeIfPresent([String: String].self, forKey: .sourceStatus) ?? [:]
+        sections = try c.decodeIfPresent([DigestSection].self, forKey: .sections) ?? []
     }
 }
 
@@ -276,15 +281,26 @@ public struct LookRequest: Codable, Sendable, Equatable {
     public var userId: String
     public var photoBase64: String?
     public var source: LookSource
+    /// Spec 24.1: v1 sends `.single`; `.continuous` (Desk Mode, v2) is refused with 400 "not_in_v1".
+    public var mode: LookMode
 
     enum CodingKeys: String, CodingKey {
-        case userId = "user_id", photoBase64 = "photo_base64", source
+        case userId = "user_id", photoBase64 = "photo_base64", source, mode
     }
 
-    public init(userId: String = "main", photoBase64: String?, source: LookSource) {
+    public init(userId: String = "main", photoBase64: String?, source: LookSource, mode: LookMode = .single) {
         self.userId = userId
         self.photoBase64 = photoBase64
         self.source = source
+        self.mode = mode
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        userId = try c.decodeIfPresent(String.self, forKey: .userId) ?? "main"
+        photoBase64 = try c.decodeIfPresent(String.self, forKey: .photoBase64)
+        source = try c.decode(LookSource.self, forKey: .source)
+        mode = try c.decodeIfPresent(LookMode.self, forKey: .mode) ?? .single
     }
 }
 
@@ -344,9 +360,16 @@ public struct HealthResponse: Codable, Sendable, Equatable {
     public var outlook: String
     public var serverTime: String
     public var version: String
+    /// bridge-ops (spec 17.3, 24.3), nil from an older Bridge or when not known: since when OpenAmika has not
+    /// answered, the OpenAmika commit on the PC (short) and whether it is the one the Bridge was built against.
+    public var openamikaDownSince: String?
+    public var openamikaVersion: String?
+    public var openamikaPinned: Bool?
 
     enum CodingKeys: String, CodingKey {
         case status, openamika, gmail, outlook, serverTime = "server_time", version
+        case openamikaDownSince = "openamika_down_since", openamikaVersion = "openamika_version"
+        case openamikaPinned = "openamika_pinned"
     }
 }
 

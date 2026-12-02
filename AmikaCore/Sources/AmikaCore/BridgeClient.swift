@@ -180,7 +180,16 @@ public final class BridgeClient: Sendable {
 
     public func look(_ request: LookRequest) async throws -> LookResponse {
         let response = try await send("POST", "look", body: try Self.encode(request))
-        try Self.check(response, allow: [200, 400, 413])
+        try Self.check(response, allow: [200, 400, 413, 503])
+        if response.status == 503 {
+            // bridge-ops GPU guard (spec 17.4): {"error": "pc_busy"} with Retry-After. Any other 503 stays an error.
+            struct Refusal: Decodable { var error: String }
+            guard (try? JSONDecoder().decode(Refusal.self, from: response.body))?.error == LookResponse.pcBusyError else {
+                throw BridgeError.badStatus(503)
+            }
+            return LookResponse(description: LookResponse.pcBusyText, timestamp: response.header("X-Server-Time") ?? "",
+                                photoTaken: false, photoDeleted: true, error: LookResponse.pcBusyError)
+        }
         return try Self.decode(LookResponse.self, response.body)
     }
 
@@ -238,6 +247,17 @@ public final class BridgeClient: Sendable {
         let response = try await send("GET", "debug")
         try Self.check(response, allow: [200])
         return try Self.decode(DebugInfo.self, response.body)
+    }
+
+    /// GET /export (bridge-ops, spec 20.3): everything the Bridge keeps about the user, as one JSON file.
+    public func exportData() async throws -> BridgeExport {
+        let response = try await send("GET", "export")
+        try Self.check(response, allow: [200])
+        do {
+            return try BridgeExport(json: response.body)
+        } catch {
+            throw BridgeError.invalidResponse
+        }
     }
 
     /// The Bridge allows OpenAmika up to 120 s for a memory wipe; a little more so the answer is not cut off.

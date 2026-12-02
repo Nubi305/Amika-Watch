@@ -64,6 +64,30 @@
   ],
   "more_count": 0,
   "needs_reply_count": 2,
+  "sections": [
+    {
+      "item_ids": [
+        "mock-g-1",
+        "mock-o-2"
+      ],
+      "kind": "needs_reply",
+      "title": "NEEDS REPLY"
+    },
+    {
+      "item_ids": [
+        "mock-g-3"
+      ],
+      "kind": "waiting",
+      "title": "WAITING"
+    },
+    {
+      "item_ids": [
+        "mock-g-4"
+      ],
+      "kind": "done",
+      "title": "DONE"
+    }
+  ],
   "source_status": {},
   "summary": "You have 2 that need you: Sarah about dinner, Mike about code review.",
   "timestamp": "2026-12-01T15:00:00-05:00",

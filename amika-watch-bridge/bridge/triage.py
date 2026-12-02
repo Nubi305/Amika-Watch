@@ -10,12 +10,20 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Iterable
 
-from .schemas import SNIPPET_MAX, DigestItem, DigestResponse
+from .schemas import SNIPPET_MAX, DigestItem, DigestResponse, DigestSection
 
 WATCH_MAX, PHONE_MAX = 10, 50
 WATCH_SNIPPET = 120  # spec 4.9: "only snippet 120 chars" on the Watch
 _ORDER = {"NEEDS_REPLY": 0, "WAITING": 1, "DONE": 2}
 _PRIORITY = {"high": 0, "medium": 1, "low": 2}
+# Spec 18.4 / 24.1: the digest's sections, in this order. Always all three (an empty one is hidden by the apps);
+# calendar and reminders join later (the context piece).
+SECTIONS = (("needs_reply", "NEEDS REPLY", "NEEDS_REPLY"), ("waiting", "WAITING", "WAITING"), ("done", "DONE", "DONE"))
+
+
+def sections_for(shown: list[DigestItem]) -> list[DigestSection]:
+    return [DigestSection(kind=kind, title=title, item_ids=[i.id for i in shown if i.urgency == urgency])
+            for kind, title, urgency in SECTIONS]
 
 
 def cut(text: str, limit: int) -> str:
@@ -62,6 +70,7 @@ def build_digest(items: Iterable[DigestItem], now: datetime, device: str, source
         summary=summary if summary is not None else summary_line(ordered),
         more_count=max(0, len(ordered) - limit),
         source_status=dict(source_status or {}),
+        sections=sections_for(shown),
     )
 
 

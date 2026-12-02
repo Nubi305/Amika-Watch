@@ -41,7 +41,7 @@ GRAPH_API = "https://graph.microsoft.com/v1.0"
 GMAIL_MAX_THREADS = 20  # spec 4.9 / 16.6: max 20 threads
 GMAIL_PAGE_CAP = 3
 GMAIL_EXCLUDED_LABELS = frozenset({"SPAM", "TRASH", "CATEGORY_PROMOTIONS"})  # spec 17.9
-GMAIL_HEADERS = ("From", "To", "Subject", "Date", "List-Unsubscribe", "Message-ID", "References")
+GMAIL_HEADERS = ("From", "To", "Cc", "Subject", "Date", "List-Unsubscribe", "Message-ID", "References")
 GMAIL_UNITS = {"threads.list": 10, "threads.get": 10, "messages.send": 100}
 SPEC_17_9_UNITS = {"threads.list": 5, "threads.get": 5}  # the figures spec 17.9 used
 GMAIL_USER_UNITS_PER_S = 250
@@ -50,8 +50,8 @@ GMAIL_DAILY_UNITS = 1_000_000_000
 OUTLOOK_MAX_THREADS = 20
 OUTLOOK_PAGE_CAP = 3
 WELL_KNOWN_FOLDERS = ("junkemail", "deleteditems", "sentitems", "inbox")
-OUTLOOK_SELECT = ("id,conversationId,subject,bodyPreview,from,toRecipients,receivedDateTime,hasAttachments,isDraft,"
-                  "parentFolderId,internetMessageHeaders")
+OUTLOOK_SELECT = ("id,conversationId,subject,bodyPreview,from,toRecipients,ccRecipients,receivedDateTime,hasAttachments,"
+                  "isDraft,isRead,parentFolderId,internetMessageHeaders")
 
 WINDOW = timedelta(hours=24)
 MAX_BACKOFF_S = 60.0  # spec 17.9: back off 60 s; Retry-After is honoured up to this cap
@@ -116,6 +116,32 @@ class MailThread:
     is_invite: bool = False
     reply: ReplyTarget | None = None
     extra: dict[str, Any] = field(default_factory=dict)
+
+
+def _my_names(account: str, recipients: list[tuple[str, str]]) -> set[str]:
+    """Words the user is called by: the first name shown for their own address, and the first part of the address."""
+    names: set[str] = set()
+    for name, address in recipients:
+        if account and address.lower() == account and name.strip():
+            names.add(name.strip().split()[0].strip("\"'").lower())
+    local = account.split("@", 1)[0]
+    if local:
+        names.add(re.split(r"[._+-]", local)[0].lower())
+    return {n for n in names if len(n) >= 3}
+
+
+def group_flags(account: str, to: list[tuple[str, str]], cc: list[tuple[str, str]], subject: str, text: str) -> dict[str, bool]:
+    """Spec 4.9: a message to a group needs the user only when they are named or asked. Group: two or more recipients
+    (To + Cc). Named: one of their names as a word (or @name) in the subject or text. Asked: they are the only To
+    recipient and the text asks a question."""
+    addresses = {a.lower() for _, a in to + cc if a}
+    if len(addresses) < 2:
+        return {"group": False, "addressed": True}
+    words = set(re.findall(r"@?([\w'-]+)", f"{subject} {text}".lower()))
+    named = bool(_my_names(account, to + cc) & words)
+    to_addresses = {a.lower() for _, a in to if a}
+    asked = bool(account) and to_addresses == {account} and "?" in text
+    return {"group": True, "addressed": named or asked}
 
 
 def display_text(text: str | None, limit: int = 200) -> str:
@@ -411,6 +437,8 @@ def parse_gmail_thread(data: dict[str, Any], account: str, tz: Any) -> MailThrea
     answered = counterpart or latest
     answered_headers = _gmail_headers(answered)
     subject = _clean_header(latest_headers.get("subject"))
+    group = group_flags(account, getaddresses([answered_headers.get("to", "")]), getaddresses([answered_headers.get("cc", "")]),
+                        subject, html.unescape(str(answered.get("snippet") or "")))
     message_id = _MESSAGE_ID.search(answered_headers.get("message-id", ""))
     references = " ".join(_MESSAGE_ID.findall(answered_headers.get("references", "")))
     return MailThread(
@@ -427,6 +455,7 @@ def parse_gmail_thread(data: dict[str, Any], account: str, tz: Any) -> MailThrea
         has_attachment=any(_gmail_has_attachment(m.get("payload") or {}) for m in messages),
         reply=ReplyTarget(message_id=str(answered.get("id")), to_address=_single_address(address), subject=subject,
                           rfc822_message_id=message_id.group(0) if message_id else "", references=references),
+        extra=group,
     )
 
 
@@ -505,8 +534,9 @@ class OutlookSource(MailSource):
             if url and not str(url).startswith(GRAPH_API + "/"):
                 url = None  # never send the bearer token anywhere but Graph
         sent_folder, inbox_folder = folders.get("sentitems", ""), folders.get("inbox", "")
-        return [parse_outlook_conversation(key, messages, account, sent_folder, tz, inbox_folder)
-                for key, messages in conversations.items()]
+        threads = [parse_outlook_conversation(key, messages, account, sent_folder, tz, inbox_folder)
+                   for key, messages in conversations.items()]
+        return unread_first(threads)
 
     async def _send(self, client: httpx.AsyncClient, thread: MailThread, text: str) -> None:
         target = thread.reply
@@ -514,6 +544,13 @@ class OutlookSource(MailSource):
         body = {"message": {"toRecipients": [{"emailAddress": {"address": target.to_address}}]}, "comment": text}
         await self._request(client, "POST", f"{GRAPH_API}/me/messages/{quote(target.message_id, safe='')}/reply",
                             wait_on_throttle=False, json=body)
+
+
+def unread_first(threads: list[MailThread]) -> list[MailThread]:
+    """Spec 17.9: Outlook fetches read and unread mail but lists unread first (newest first within each), so they are
+    triaged first when the LLM budget runs short."""
+    by_time = sorted(threads, key=lambda t: t.received_at, reverse=True)
+    return sorted(by_time, key=lambda t: not t.extra.get("unread", False))
 
 
 def _graph_address(entry: dict[str, Any] | None) -> tuple[str, str]:
@@ -553,6 +590,10 @@ def parse_outlook_conversation(conversation_id: str, messages: list[dict[str, An
         received = received.replace(tzinfo=timezone.utc)
     subject = _clean_header(latest.get("subject"))
     last_from_user = from_user(latest)
+    group = group_flags(account, [_graph_address(r) for r in answered.get("toRecipients") or []],
+                        [_graph_address(r) for r in answered.get("ccRecipients") or []], subject,
+                        str(answered.get("bodyPreview") or ""))
+    group["unread"] = any(m.get("isRead") is False for m in others)
     return MailThread(
         source="outlook",
         thread_id=conversation_id,
@@ -567,4 +608,5 @@ def parse_outlook_conversation(conversation_id: str, messages: list[dict[str, An
         has_attachment=any(bool(m.get("hasAttachments")) for m in messages),
         is_invite=not last_from_user and _is_invite(latest),
         reply=ReplyTarget(message_id=str(answered.get("id")), to_address=_single_address(address), subject=subject),
+        extra=group,
     )

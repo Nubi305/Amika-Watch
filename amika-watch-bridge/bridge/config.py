@@ -1,8 +1,11 @@
 """Loads .env, validates it, exposes Settings (spec 25.1, 25.2, 25.5 startup checks)."""
 from __future__ import annotations
 
+import json
 import os
 import platform
+import re
+import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Mapping
@@ -110,6 +113,11 @@ class Settings:
     bridge_name: str = ""
     pairing_ttl_s: int = 300
     tailscale_url: str | None = None
+    # bridge-ops (spec 17.3, 17.4, 24.3). Empty restart command: the Bridge never restarts OpenAmika itself.
+    openamika_restart_cmd: tuple[str, ...] = ()
+    gpu_max_temp_c: int = 83
+    gpu_max_vram_pct: int = 95
+    openamika_dir: Path | None = None  # OpenAmika's folder on this PC: its git commit is compared with the pin
 
     def __repr__(self) -> str:  # never print the key, even in a traceback
         return f"Settings(host={self.host!r}, port={self.port}, openamika_mode={self.openamika_mode!r}, api_key=<hidden>)"
@@ -134,6 +142,24 @@ def _flag(env: Mapping[str, str], name: str, default: bool, problems: list[str])
         problems.append(f"{name} must be on or off, got {raw!r}.")
         return default
     return FLAG_VALUES[raw]
+
+
+def parse_command(raw: str) -> list[str]:
+    """OPENAMIKA_RESTART_CMD -> an argv list, never run through a shell. Either a JSON list
+    (["cmd", "/c", "C:\\OpenAmika\\Start_OpenAmika.bat"]) or words split like a command line; on Windows backslashes
+    are kept as they are and "double quotes" group words with spaces."""
+    raw = raw.strip()
+    if not raw:
+        return []
+    if raw.startswith("["):
+        value = json.loads(raw)
+        if not isinstance(value, list) or not all(isinstance(v, str) and v for v in value):
+            raise ValueError("not a list of words")
+        return list(value)
+    if os.name == "nt" or "\\" in raw:
+        words = shlex.split(raw, posix=False)
+        return [w[1:-1] if len(w) >= 2 and w[0] == w[-1] == '"' else w for w in words]
+    return shlex.split(raw)
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
@@ -211,6 +237,22 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         # The iPhone sends plain HTTP only to LAN addresses (spec 16.13); use `tailscale serve` or `tailscale cert`.
         problems.append(f"TAILSCALE_URL must start with https:// (e.g. https://my-pc.tail1234.ts.net), got {tailscale!r}.")
 
+    try:
+        restart_cmd = parse_command(env.get("OPENAMIKA_RESTART_CMD") or "")
+    except ValueError:
+        restart_cmd = []
+        problems.append("OPENAMIKA_RESTART_CMD must be a command line (e.g. cmd /c C:\\OpenAmika\\Start_OpenAmika.bat) "
+                        "or a JSON list of words.")
+    gpu_temp = _int(env, "GPU_MAX_TEMP_C", 83, problems)
+    if not 40 <= gpu_temp <= 110:
+        problems.append(f"GPU_MAX_TEMP_C must be 40-110, got {gpu_temp}.")
+    gpu_vram = _int(env, "GPU_MAX_VRAM_PCT", 95, problems)
+    if not 10 <= gpu_vram <= 100:
+        problems.append(f"GPU_MAX_VRAM_PCT must be 10-100, got {gpu_vram}.")
+    user_id = (env.get("BRIDGE_USER_ID") or "main").strip()
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", user_id):
+        problems.append(f"BRIDGE_USER_ID must be 1-64 letters, digits, dot, dash or underscore, got {user_id!r}.")
+    openamika_dir = (env.get("OPENAMIKA_DIR") or "").strip()
 
     if problems:
         raise ConfigError(problems)
@@ -218,7 +260,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         api_key=key,
         host=(env.get("BRIDGE_HOST") or "0.0.0.0").strip(),
         port=port,
-        user_id=(env.get("BRIDGE_USER_ID") or "main").strip(),
+        user_id=user_id,
         openamika_mode=mode,
         openamika_base_url=(env.get("OPENAMIKA_BASE_URL") or "http://127.0.0.1:53000").rstrip("/"),
         openamika_brain_url=(env.get("OPENAMIKA_BRAIN_URL") or "http://127.0.0.1:5202").rstrip("/"),
@@ -247,4 +289,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         bridge_name=(env.get("BRIDGE_NAME") or "").strip()[:64],
         pairing_ttl_s=pairing_ttl,
         tailscale_url=tailscale or None,
+        openamika_restart_cmd=tuple(restart_cmd),
+        gpu_max_temp_c=gpu_temp,
+        gpu_max_vram_pct=gpu_vram,
+        openamika_dir=Path(openamika_dir).expanduser() if openamika_dir else None,
     )

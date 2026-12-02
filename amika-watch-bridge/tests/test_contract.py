@@ -47,7 +47,7 @@ REQUESTS = {
                     "heart_rate": None, "workout_active": False, "workout_type": None, "steps_today": None,
                     "location_city": None, "last_look_description": None, "digest_summary": None, "quiet_hours": False}}),
     "reply_request.json": (ReplyRequest, {"thread_id": "mock-g-1", "source": "gmail", "text": "Yes, 7 works.", "confirmed": True}),
-    "look_request.json": (LookRequest, {"user_id": "main", "photo_base64": JPEG_B64, "source": "watch_button"}),
+    "look_request.json": (LookRequest, {"user_id": "main", "photo_base64": JPEG_B64, "source": "watch_button", "mode": "single"}),
     # M5 message triage (bridge/messages.py)
     "mute_request.json": (MuteRequest, {"sender_email": "mike@example.org", "muted": True, "updated_at": "2026-12-01T14:58:00-05:00"}),
     "snooze_request.json": (SnoozeRequest, {"thread_id": "mock-g-1", "source": "gmail", "minutes": 60, "updated_at": "2026-12-01T14:58:00-05:00"}),
@@ -158,6 +158,7 @@ def test_m6_response_fixtures_match_the_bridge(make_client, auth, settings):
     import dataclasses
 
     client = make_client(features=M6_FEATURES)
+    client.app.state.ctx.state["pc_reader"] = fixed_pc  # the build machine's load would change the fixture
     check("settings_default.json", client.get("/settings", headers=auth).json())
     check("settings_response.json", client.post("/settings", json=REQUESTS["settings_request.json"][1], headers=auth).json())
     check("health_context_response.json",
@@ -176,6 +177,43 @@ def test_m6_response_fixtures_match_the_bridge(make_client, auth, settings):
     busy = live.request("DELETE", "/data", json=REQUESTS["delete_request.json"][1], headers=auth)
     assert busy.status_code == 409
     check("delete_response_busy.json", busy.json())
+
+
+async def fixed_pc():
+    return {"cpu_pct": 12.5, "ram_pct": 41.0, "ram_used_mb": 13_120, "ram_total_mb": 32_000, "source": "psutil"}
+
+
+async def hot_gpu():
+    return "7800, 8192, 86\n"
+
+
+def test_bridge_ops_fixtures_match_the_bridge(make_client, auth, settings, tmp_path):
+    """docs/briefs/bridge-ops.md: /debug with every part, /export, Look `mode`, digest `sections` (digest_watch.json)."""
+    import dataclasses
+
+    from bridge.version_check import OPENAMIKA_PIN
+
+    repo = tmp_path / "OpenAmika"
+    (repo / ".git").mkdir(parents=True)
+    (repo / ".git" / "HEAD").write_text(OPENAMIKA_PIN + "0" * (40 - len(OPENAMIKA_PIN)) + "\n", encoding="utf-8")
+    client = make_client(settings=dataclasses.replace(settings, openamika_dir=repo))
+    ctx = client.app.state.ctx
+    ctx.state["pc_reader"] = fixed_pc
+    ctx.state["gpu_guard"].reader = hot_gpu
+    client.post("/talk", json=REQUESTS["talk_request.json"][1], headers=auth)
+    client.post("/ideas", json={"id": "7A0E1C2B-0000-4000-8000-0000000000AB", "text": "Buy a new watch band",
+                                "created_at": "2026-12-01T14:58:00-05:00", "source": "watch"}, headers=auth)
+    client.post("/digest/done", json=REQUESTS["done_request.json"][1], headers=auth)
+    client.post("/feedback", json=REQUESTS["feedback_request.json"][1], headers=auth)
+    check("health_ops.json", client.get("/health").json())
+    check("debug_ops.json", client.get("/debug", headers=auth).json())
+    check("export.json", client.get("/export", headers=auth).json())
+    busy = client.post("/look", json=REQUESTS["look_request.json"][1], headers=auth)
+    assert busy.status_code == 503 and busy.headers["Retry-After"] == "60"
+    check("error_pc_busy.json", busy.json())
+    continuous = make_client().post("/look", json={**REQUESTS["look_request.json"][1], "mode": "continuous"}, headers=auth)
+    assert continuous.status_code == 400
+    check("look_response_not_in_v1.json", continuous.json())
 
 
 # Quick Idea (#17, bridge/ideas.py): request and responses shared with AmikaCore's IdeaTests.

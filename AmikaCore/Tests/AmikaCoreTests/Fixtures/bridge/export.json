@@ -1,0 +1,82 @@
+{
+  "bridge_version": "0.1.0",
+  "chat_history": [
+    {
+      "at": "2026-12-01T15:00:00-05:00",
+      "id": 1,
+      "role": "user",
+      "session_id": "6F1C2D3E-0000-4000-8000-000000000001",
+      "text": "Hi Amika"
+    },
+    {
+      "at": "2026-12-01T15:00:00-05:00",
+      "id": 2,
+      "role": "amika",
+      "session_id": "6F1C2D3E-0000-4000-8000-000000000001",
+      "text": "Hi, it's Amika (mock Bridge). I heard: Hi Amika"
+    }
+  ],
+  "digest_marks": [
+    {
+      "active": true,
+      "kind": "done",
+      "source": "outlook",
+      "thread_id": "mock-o-2",
+      "until": null,
+      "updated_at": "2026-12-01T20:00:00+00:00"
+    }
+  ],
+  "exported_at": "2026-12-01T15:00:00-05:00",
+  "feedback": [
+    {
+      "created_at": "2026-12-01T20:00:00+00:00",
+      "id": 1,
+      "said": "It is 3pm in Tokyo.",
+      "session_id": "6F1C2D3E-0000-4000-8000-000000000001",
+      "should_say": "It is 3pm here in Miami."
+    }
+  ],
+  "format": 1,
+  "ideas": [
+    {
+      "created_at": "2026-12-01T19:58:00+00:00",
+      "id": "7A0E1C2B-0000-4000-8000-0000000000AB",
+      "received_at": "2026-12-01T20:00:00.000000+00:00",
+      "source": "watch",
+      "text": "Buy a new watch band"
+    }
+  ],
+  "journal": [],
+  "muted_senders": [],
+  "not_included": [
+    "mail bodies (never stored)",
+    "photos (never stored)",
+    "audio (never stored)",
+    "health values (never stored)",
+    "mail tokens (secrets)"
+  ],
+  "settings": {
+    "always_listening": false,
+    "auto_look_enabled": false,
+    "gmail_enabled": true,
+    "haptics_enabled": true,
+    "haptics_only": false,
+    "health_context_enabled": false,
+    "hourly_digest_enabled": true,
+    "hourly_enabled": true,
+    "imessage_enabled": false,
+    "listening_battery_floor": 20,
+    "listening_device": "watch",
+    "manual_look_enabled": true,
+    "outlook_enabled": true,
+    "quiet_end": "07:00",
+    "quiet_hours_enabled": true,
+    "quiet_start": "23:00",
+    "voice_during_workout": false,
+    "voice_enabled": true,
+    "voice_speed": "normal",
+    "voice_with_voiceover": false,
+    "wake_phrase": "Hey Amika"
+  },
+  "user_id": "main"
+}

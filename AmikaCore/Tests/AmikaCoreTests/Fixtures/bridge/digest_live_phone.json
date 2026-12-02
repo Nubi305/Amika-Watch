@@ -124,6 +124,34 @@
   ],
   "more_count": 0,
   "needs_reply_count": 5,
+  "sections": [
+    {
+      "item_ids": [
+        "g-sarah",
+        "o-invite",
+        "o-files",
+        "o-mike",
+        "g-mallory"
+      ],
+      "kind": "needs_reply",
+      "title": "NEEDS REPLY"
+    },
+    {
+      "item_ids": [
+        "g-ana"
+      ],
+      "kind": "waiting",
+      "title": "WAITING"
+    },
+    {
+      "item_ids": [
+        "g-list",
+        "g-news"
+      ],
+      "kind": "done",
+      "title": "DONE"
+    }
+  ],
   "source_status": {
     "gmail": "connected",
     "outlook": "connected"
