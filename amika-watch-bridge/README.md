@@ -11,6 +11,9 @@ Auth, rate limiting, no-PII logs, the OpenAmika-down fallback and photo wiping a
 
 ## Run
 
+**One command:** `./install.sh` (Mac/Linux) or `.\install.ps1` (Windows) does all of this, sets up start at login
+and prints the pairing code: [../docs/INSTALL.md](../docs/INSTALL.md). By hand:
+
 ```bash
 python -m venv .venv
 .venv/bin/pip install -r requirements.txt          # Windows: .venv\Scripts\pip ...
@@ -47,6 +50,7 @@ from one IP within 60 s block that IP for 10 minutes (429).
 | GET | `/digest/sources` | `{mode, sources: [{source, status, account_email, last_sync, error}], muted_senders}` |
 | POST | `/digest/disconnect` | `{source}`: deletes the Bridge's token (Google's is also revoked) |
 | GET | `/chat/history?limit=50` | `{turns: [{id, session_id, role, text, at}]}`, newest `limit` lines (1-500), oldest first. `role`: `user` or `amika`. Every `/talk` and `/audio` turn is kept in `bridge.db`, at most 500 lines; Delete All wipes them. |
+| POST | `/hourly/clip` | `{text, hour}` → `{hour, audio_base64, audio_format: "wav_pcm16_24k_mono", sample_rate, duration_ms, voice, truncated, error}`: the hourly line as a WAV notification sound under 30 s. Her TTS when one is plugged in (`ctx.state["tts"]`: a proposed interface, no piece provides it yet), else a two-note chime (`voice: "tone"`), which the apps ignore. Nothing stored, the text never logged. See `../docs/HOURLY.md`. |
 
 Every response carries `X-Server-Time` (spec 18.7). `/talk` and `/audio` also carry
 `Server-Timing: stt;dur=…, brain;dur=…, tts;dur=…` (milliseconds, numbers only).

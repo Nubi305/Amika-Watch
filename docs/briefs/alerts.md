@@ -49,3 +49,8 @@ ADDED AFTER THE HOURLY AND APPROVALS PIECES MERGED (these override anything abov
 - Delete All on the iPhone (when it lands) must call the wipe hooks that exist: PhoneModel.wipeLite(), PetStore.clear(),
   the hourly clip wipe() and the ideas outbox wipe(). Add any your piece stores.
 - The user is still deciding the :00 question (tap-to-hear vs an experimental alarm session). Build nothing for the alarm.
+- The heart (morning greeting, stress check-in, bedtime wind-down) and story (21:00 journal) sessions start with you.
+  They will not build timers: they call your scheduler's API to register built-in tasks and ask your proactive cap
+  before anything proactive. Make that API small, documented in docs/V15_DESIGN.md section 6 (additively), and
+  answer their send_message questions promptly.
+

@@ -1,0 +1,202 @@
+"""Reviewer probes for heart (4bd540c) merged with claude/v15-alerts. Not part of the branch."""
+from __future__ import annotations
+
+import asyncio
+import time
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import pytest
+from fastapi.testclient import TestClient
+
+from conftest import API_KEY, read_log
+from bridge import moments
+from bridge.app import create_app
+from bridge.features import FEATURES
+from bridge.logging_setup import setup_logging
+from bridge.storage import Storage
+
+NY = ZoneInfo("America/New_York")
+H = {"X-API-Key": API_KEY}
+
+
+@pytest.fixture
+def box():
+    return {"now": datetime(2026, 12, 1, 15, 0, tzinfo=NY)}
+
+
+@pytest.fixture
+def make(settings, log_dir, clock, box):
+    def build(openamika=None) -> TestClient:
+        logger = setup_logging(log_dir, [settings.api_key], to_stdout=False)
+        app = create_app(settings, openamika=openamika, logger=logger, clock=clock, now=lambda: box["now"],
+                         storage=Storage(None))
+        return TestClient(app)
+    return build
+
+
+def test_order_of_features():
+    print("FEATURES tail:", FEATURES[-5:])
+
+
+def test_bedtime_registered_with_real_scheduler(make):
+    client = make()
+    ids = [t["id"] for t in client.get("/scheduled-tasks", headers=H).json()["tasks"]]
+    print("scheduled task ids:", ids)
+    assert "builtin-heart-bedtime" in ids
+
+
+class StrBrain:
+    """The real live client's inject contract (openamika_live.py on claude/v15-alerts): returns str."""
+    mode = "live"
+
+    def __init__(self, delay=0.0):
+        self.delay = delay
+        self.calls = 0
+
+    async def health(self):
+        return "up"
+
+    async def talk(self, *a):
+        raise AssertionError
+
+    async def inject(self, note, context_line):
+        self.calls += 1
+        await asyncio.sleep(self.delay)
+        return "Morning, love. You have two messages."
+
+
+def test_voiced_brief_with_real_inject_contract(make):
+    brain = StrBrain()
+    client = make(openamika=brain)
+    brief = asyncio.run(moments.morning_brief(client.app.state.ctx, datetime(2026, 12, 2, 7, 5, tzinfo=NY)))
+    print("inject calls", brain.calls, "voiced", brief.voiced, "text", brief.text)
+    assert brief.voiced, "her words were thrown away: inject returns str, moments reads .text"
+
+
+def test_real_cap_one_count_each(make, box):
+    client = make()
+    ctx = client.app.state.ctx
+    hub = ctx.state["alerts"]
+    box["now"] = datetime(2026, 12, 2, 9, 0, tzinfo=NY)
+    r1 = client.post("/moments/claim", json={"id": "S1", "kind": "stress"}, headers=H).json()
+    r1b = client.post("/moments/claim", json={"id": "S1", "kind": "stress"}, headers=H).json()
+    r2 = client.post("/moments/claim", json={"id": "M1", "kind": "morning"}, headers=H).json()
+    r3 = client.post("/moments/claim", json={"id": "S2", "kind": "stress"}, headers=H).json()
+    print(r1, r1b, r2, r3, "today", hub.proactive_today())
+    assert r1["allowed"] and r1b == r1 and r2["allowed"] and r3["reason"] == "cap_reached"
+    assert hub.proactive_today() == 2
+
+
+def test_bedtime_through_real_scheduler_counts_once_and_not_downgraded(make, box):
+    client = make()
+    ctx = client.app.state.ctx
+    sched, hub = ctx.state["scheduler"], ctx.state["alerts"]
+    if "builtin-heart-bedtime" not in sched.builtins:
+        moments.register_with_scheduler(ctx)
+    box["now"] = datetime(2026, 12, 2, 23, 0, tzinfo=NY)
+    sched.last_tick = None
+    started = asyncio.run(sched.tick(box["now"]))
+    alerts = client.get("/alerts", headers=H).json()
+    print("started", started, "alerts", [(a["kind"], a["body"], a["proactive"]) for a in alerts["alerts"]],
+          "today", hub.proactive_today())
+    assert "builtin-heart-bedtime" in started
+    assert [a["kind"] for a in alerts["alerts"] if a["body"] == moments.BEDTIME_TEXT] == ["notify"]
+    assert hub.proactive_today() == 1
+
+
+def test_bedtime_spends_the_last_slot_of_a_day_whose_cap_is_used(make, box):
+    client = make()
+    ctx = client.app.state.ctx
+    sched, hub = ctx.state["scheduler"], ctx.state["alerts"]
+    if "builtin-heart-bedtime" not in sched.builtins:
+        moments.register_with_scheduler(ctx)
+    box["now"] = datetime(2026, 12, 2, 10, 0, tzinfo=NY)
+    for i in range(2):
+        assert client.post("/moments/claim", json={"id": f"S{i}", "kind": "morning"}, headers=H).json()["allowed"]
+    box["now"] = datetime(2026, 12, 2, 23, 0, tzinfo=NY)
+    sched.last_tick = None
+    started = asyncio.run(sched.tick(box["now"]))
+    row = sched.row("builtin-heart-bedtime")
+    print("started", started, "status", row["last_status"], "today", hub.proactive_today())
+    assert hub.proactive_today() == 2
+
+
+def test_morning_claim_latency_vs_iphone_timeout(make, box, monkeypatch):
+    """The cap is claimed first, then the brief is built; the iPhone's BridgeClient gives up at 10 s."""
+    brain = StrBrain(delay=30)
+    client = make(openamika=brain)
+    ctx = client.app.state.ctx
+    hub = ctx.state["alerts"]
+    box["now"] = datetime(2026, 12, 2, 7, 30, tzinfo=NY)
+    t = time.perf_counter()
+    r = client.post("/moments/claim", json={"id": "M1", "kind": "morning"}, headers=H).json()
+    took = time.perf_counter() - t
+    print(f"morning claim took {took:.1f}s, allowed={r['allowed']}, slots used={hub.proactive_today()}")
+    assert took < 10, "slower than the iPhone's 10 s BridgeClient timeout: slot spent, Watch shows nothing"
+
+
+def test_concurrent_resend_same_id_counts_twice(make, box):
+    brain = StrBrain(delay=1)
+    client = make(openamika=brain)
+    ctx = client.app.state.ctx
+    hub = ctx.state["alerts"]
+    box["now"] = datetime(2026, 12, 2, 7, 30, tzinfo=NY)
+
+    async def both():
+        body = moments.MomentClaim(id="M1", kind="morning")
+        return await asyncio.gather(moments.claim(ctx, body, box["now"]), moments.claim(ctx, body, box["now"]))
+    asyncio.run(both())
+    print("slots used by one claim id sent twice:", hub.proactive_today())
+    assert hub.proactive_today() == 1
+
+
+def test_stress_logged_and_stored_with_health_context_off(make, box, log_dir):
+    client = make()
+    ctx = client.app.state.ctx
+    assert not ctx.state.get("health_opt_in")
+    box["now"] = datetime(2026, 12, 2, 14, 3, tzinfo=NY)
+    client.post("/moments/claim", json={"id": "S1", "kind": "stress"}, headers=H)
+    log = read_log(log_dir)
+    rows = ctx.storage.query("SELECT kind, local_day, created_at FROM proactive_claims")
+    lines = [l for l in log.splitlines() if "stress" in l]
+    print("log lines naming stress:", len(lines)); [print("  ", l[:220]) for l in lines]
+    print("db rows:", [dict(r) for r in rows])
+
+
+def test_delete_all_clears_claims_and_moment_memory(make, box):
+    client = make()
+    ctx = client.app.state.ctx
+    box["now"] = datetime(2026, 12, 2, 14, 3, tzinfo=NY)
+    client.post("/moments/claim", json={"id": "S1", "kind": "stress"}, headers=H)
+    r = client.request("DELETE", "/data", json={"confirm": "DELETE", "force": True}, headers=H)
+    assert r.status_code == 200, r.text
+    rows = ctx.storage.query("SELECT COUNT(*) AS n FROM proactive_claims")
+    print("after Delete All: claims", rows[0]["n"], "memory", len(ctx.state["moment_claims"].answers))
+    assert rows[0]["n"] == 0 and not ctx.state["moment_claims"].answers
+
+
+def test_spring_forward_bedtime_real_scheduler(make, box, settings):
+    client = make()
+    ctx = client.app.state.ctx
+    sched = ctx.state["scheduler"]
+    if "builtin-heart-bedtime" not in sched.builtins:
+        moments.register_with_scheduler(ctx)
+    client.post("/settings", json={"quiet_start": "02:30"}, headers=H)
+    fired = []
+    t = datetime(2026, 3, 7, 22, 0, tzinfo=NY).astimezone(ZoneInfo("UTC"))
+    sched.last_tick = None
+    for _ in range(8 * 60):
+        box["now"] = t
+        fired += asyncio.run(sched.tick(t))
+        t += timedelta(minutes=1)
+    print("spring forward night fired:", fired)
+    client.post("/settings", json={"quiet_start": "01:30"}, headers=H)
+    fired = []
+    t = datetime(2026, 10, 31, 22, 0, tzinfo=NY).astimezone(ZoneInfo("UTC"))
+    sched.last_tick = None
+    for _ in range(8 * 60):
+        box["now"] = t
+        fired += asyncio.run(sched.tick(t))
+        t += timedelta(minutes=1)
+    print("fall back night fired:", fired)
