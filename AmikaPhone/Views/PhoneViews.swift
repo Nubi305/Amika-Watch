@@ -21,32 +21,79 @@ struct PhoneRootView: View {
             Tab("Camera", systemImage: "eye.fill") { CameraView(model: model) }
             Tab("Settings", systemImage: "gearshape.fill") { PhoneSettingsView(model: model) }
         }
-        .tint(pink)
+        .tabBarMinimizeBehavior(.onScrollDown)
+        .amikaTheme()  // palette, tint and the user's theme (Shared/AmikaDesign.swift, steal list #38)
     }
 }
 
 /// Screen 1 (spec 4.2). Live2D comes in M4 (renderer chosen then, spec 12); until then a placeholder stage.
 struct HomeView: View {
     @Bindable var model: PhoneModel
+    @Environment(\.amikaPalette) private var palette
 
     var body: some View {
-        VStack(spacing: 16) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 24).fill(pink.opacity(0.15))
-                VStack {
-                    Image(systemName: "person.crop.circle.fill").resizable().scaledToFit().frame(maxWidth: 140)
-                        .foregroundStyle(pink).accessibilityHidden(true)
-                    Text("Live2D Amika arrives in M4").font(.footnote).foregroundStyle(.primary)
+        let colors = palette.colors
+        ScrollView {
+            VStack(alignment: .leading, spacing: AmikaSpacing.l) {
+                TimelineView(.everyMinute) { context in
+                    VStack(alignment: .leading, spacing: AmikaSpacing.xxs) {
+                        Text(HomeGreeting.text(for: context.date)).amikaFont(AmikaType.phoneTitle).foregroundStyle(colors.text)
+                        Text(context.date, format: .dateTime.weekday(.wide).month().day().hour().minute())
+                            .amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                }
+                Stage(art: "amika_idle") {
+                    VStack(spacing: AmikaSpacing.s) {
+                        Image(systemName: "person.crop.circle.fill").resizable().scaledToFit().frame(maxWidth: 140)
+                            .foregroundStyle(pink).accessibilityHidden(true)
+                        Text("Live2D Amika arrives in M4").amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+                    }
+                }
+                if let line = model.chat.last(where: \.fromAmika) {
+                    ChatBubble(text: line.text, fromAmika: true, time: line.at)
+                } else {
+                    ChatBubble(text: "Say Hi to Amika to start", fromAmika: true)
+                }
+                ViewThatFits {
+                    HStack(spacing: AmikaSpacing.s) { homeChips }
+                    VStack(alignment: .leading, spacing: AmikaSpacing.s) { homeChips }
+                }
+                if let look = model.lastLook {
+                    AmikaCard {
+                        AmikaSectionHeader(title: "Last look", symbol: AmikaSymbol.look)
+                        Text(look.text).amikaFont(AmikaType.phoneBody).foregroundStyle(colors.text)
+                        Text(look.at, style: .time).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+                    }
                 }
             }
-            .frame(maxHeight: 420)
-            Text(model.chat.last(where: \.fromAmika)?.text ?? "Say Hi to Amika to start").multilineTextAlignment(.center)
-            if let look = model.lastLook {
-                Label("Last look: \(look.text)", systemImage: "eye").font(.footnote)
-            }
-            Text(model.watchReachable ? "Watch connected" : "Watch not connected").font(.footnote).foregroundStyle(.primary)
+            .padding(.horizontal, AmikaSpacing.phonePadding)
+            .padding(.vertical, AmikaSpacing.l)
         }
-        .padding()
+        .amikaScreenBackground()
+    }
+
+    @ViewBuilder private var homeChips: some View {
+        StatusChip(model.watchReachable ? "Watch connected" : "Watch not connected", symbol: AmikaSymbol.watch,
+                   tone: model.watchReachable ? .success : .neutral)
+        if let digest = model.digest {
+            StatusChip(digest.needsReplyCount == 0 ? "All caught up" : "\(digest.needsReplyCount) need you",
+                       symbol: digest.needsReplyCount == 0 ? AmikaSymbol.done : AmikaSymbol.needsReply,
+                       tone: digest.needsReplyCount == 0 ? .success : .danger)
+        }
+    }
+}
+
+/// The Home header's greeting by time of day.
+enum HomeGreeting {
+    static func text(for date: Date, calendar: Calendar = .current) -> String {
+        switch calendar.component(.hour, from: date) {
+        case 5..<12: "Good morning"
+        case 12..<17: "Good afternoon"
+        case 17..<22: "Good evening"
+        default: "Hi, night owl"
+        }
     }
 }
 
@@ -56,15 +103,21 @@ struct ChatView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                if model.chat.isEmpty { Text("Say Hi to Amika to start") }
-                ForEach(model.chat) { line in
-                    VStack(alignment: .leading) {
-                        Text(line.fromAmika ? "Amika" : "You").font(.caption.weight(.semibold)).foregroundStyle(line.fromAmika ? pink : .primary)
-                        Text(line.text)
+            ScrollView {
+                LazyVStack(spacing: AmikaSpacing.s) {
+                    if model.chat.isEmpty {
+                        EmptyState(symbol: AmikaSymbol.chat, title: "Say Hi to Amika to start",
+                                   message: "Talk to her on your Watch. Your conversation shows up here.")
+                    }
+                    ForEach(model.chat) { line in
+                        ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
                     }
                 }
+                .padding(.horizontal, AmikaSpacing.l)
+                .padding(.vertical, AmikaSpacing.s)
             }
+            .defaultScrollAnchor(.bottom)
+            .amikaScreenBackground()
             .navigationTitle("Chat")
         }
     }
@@ -73,35 +126,62 @@ struct ChatView: View {
 /// Screen 3 (spec 4.2, 16.6): 50 items, search, pull to refresh, reply with suggested reply chip.
 struct PhoneDigestView: View {
     @Bindable var model: PhoneModel
+    @Environment(\.amikaPalette) private var palette
 
     var body: some View {
         NavigationStack {
             List {
                 if let error = model.digestError {
-                    Label { Text(error) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red) }
-                }
-                if model.searchedDigest.isEmpty { Text(DigestText.allCaughtUp) }
-                ForEach(model.searchedDigest) { item in
-                    NavigationLink { PhoneThreadView(model: model, item: item) } label: {
-                        let pill = DigestText.pill(item.urgency)
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text(item.senderName).font(.headline)
-                                Spacer()
-                                Text(item.source.rawValue.capitalized).font(.caption)
-                            }
-                            Text(item.subject).font(.subheadline)
-                            Text(item.snippet).font(.footnote).lineLimit(2)
-                            Label(pill.label, systemImage: pill.symbol).font(.caption)
-                        }
+                    Banner(.error, title: "Couldn't load messages", message: error, actionTitle: "Retry") {
+                        Task { await model.refreshDigest(force: true) }
                     }
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                }
+                if model.digest == nil && model.digestError == nil {
+                    // Loading (spec 19.4): three skeleton rows, not a spinner.
+                    ForEach(0..<3, id: \.self) { _ in
+                        SkeletonRow().listRowSeparator(.hidden).listRowBackground(Color.clear)
+                    }
+                } else if model.searchedDigest.isEmpty {
+                    EmptyState(symbol: AmikaSymbol.done, title: DigestText.allCaughtUp,
+                               message: model.digestSearch.isEmpty ? "Amika will tell you when someone needs you." : "No match for that search.")
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
+                ForEach(model.searchedDigest) { item in
+                    NavigationLink { PhoneThreadView(model: model, item: item) } label: { PhoneDigestRow(item: item) }
+                        .listRowBackground(Color(palette.surface))
                 }
             }
+            .amikaScreenBackground()
             .searchable(text: $model.digestSearch, prompt: "Name, subject or text")
             .refreshable { await model.refreshDigest(force: true) }
             .task { await model.refreshDigest() }
             .navigationTitle(model.digest.map { "\($0.needsReplyCount) need you" } ?? "Digest")
         }
+    }
+}
+
+/// One digest row: who, when, what, and the status chip (colour + word + icon, spec 16.9).
+struct PhoneDigestRow: View {
+    let item: DigestItem
+    @Environment(\.amikaPalette) private var palette
+
+    var body: some View {
+        let colors = palette.colors
+        VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(item.senderName).amikaFont(AmikaType.phoneHeadline).foregroundStyle(colors.text)
+                Spacer()
+                Text(item.source.rawValue.capitalized).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+            }
+            Text(item.subject).amikaFont(AmikaType.phoneCallout).foregroundStyle(colors.text)
+            Text(item.snippet).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary).lineLimit(2)
+            StatusChip(item.urgency).padding(.top, AmikaSpacing.xxs)
+        }
+        .padding(.vertical, AmikaSpacing.xs)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -118,12 +198,16 @@ struct PhoneThreadView: View {
             Section {
                 TextField("Reply", text: $draft, axis: .vertical)
                 if let suggestion = item.suggestedReply {
-                    Button(suggestion) { draft = suggestion }  // a chip, never auto-sent (spec 19.3)
+                    Button(suggestion, systemImage: AmikaSymbol.amika) { draft = suggestion }  // a chip, never auto-sent (spec 19.3)
+                        .buttonStyle(.glass)
                 }
-                Button("Send") { confirming = true }.disabled(draft.isEmpty)
+                AmikaButton("Send", systemImage: AmikaSymbol.send) { confirming = true }
+                    .disabled(draft.isEmpty)
+                    .listRowBackground(Color.clear)
                 if !status.isEmpty { Text(status).font(.footnote) }
             }
         }
+        .amikaScreenBackground()
         .confirmationDialog("Send reply to \(item.senderName)?", isPresented: $confirming) {
             Button("Send") { Task { status = await model.sendReply(item, text: draft) } }
             Button("Cancel", role: .cancel) {}
@@ -134,6 +218,7 @@ struct PhoneThreadView: View {
 /// Screen 4 (spec 4.2, 19.3): last description, Look Now, and the log proving no photo is kept.
 struct CameraView: View {
     @Bindable var model: PhoneModel
+    @Environment(\.amikaPalette) private var palette
     @State private var looking = false
     @State private var answer = ""
 
@@ -142,12 +227,16 @@ struct CameraView: View {
             List {
                 Section {
                     if let look = model.lastLook {
-                        Text(look.text)
-                        Text(look.at, style: .time).font(.caption)
+                        VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                            AmikaSectionHeader(title: "She sees", symbol: AmikaSymbol.look)
+                            Text(look.text).amikaFont(AmikaType.phoneBody)
+                            Text(look.at, style: .time).amikaFont(AmikaType.phoneCaption).foregroundStyle(Color(palette.textSecondary))
+                        }
                     } else {
-                        Text("Amika hasn't looked yet - Tap Look Now")
+                        EmptyState(symbol: AmikaSymbol.look, title: "Amika hasn't looked yet - Tap Look Now",
+                                   message: "She describes what the camera sees. The photo is deleted right after.")
                     }
-                    Button(looking ? "Amika is looking..." : "Look Now") {
+                    AmikaButton(looking ? "Amika is looking..." : "Look Now", systemImage: AmikaSymbol.camera) {
                         looking = true
                         Task {
                             answer = await model.lookNow().description
@@ -156,6 +245,8 @@ struct CameraView: View {
                     }
                     .disabled(looking)
                     .accessibilityIdentifier("lookNowButton")
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: AmikaSpacing.s, leading: 0, bottom: AmikaSpacing.s, trailing: 0))
                     if !answer.isEmpty { Text(answer).font(.footnote) }
                 }
                 Section("Toggles") {
@@ -169,6 +260,7 @@ struct CameraView: View {
             }
             .onChange(of: model.settings) { model.pushSettings() }
             .headerProminence(.increased)
+            .amikaScreenBackground()
             .navigationTitle("Eyes")
         }
     }
@@ -177,10 +269,17 @@ struct CameraView: View {
 /// Screen 5 (spec 4.2): Bridge connection + every setting, synced to the Watch.
 struct PhoneSettingsView: View {
     @Bindable var model: PhoneModel
+    @AppStorage("amikaTheme") private var theme = AmikaTheme.pink.rawValue
 
     var body: some View {
         NavigationStack {
             Form {
+                Section("Appearance") {
+                    // Steal list #38: Amika Pink (follows light/dark) / Dark / Light. Applied by .amikaTheme().
+                    Picker("Theme", selection: $theme) {
+                        ForEach(AmikaTheme.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                    }
+                }
                 Section("Bridge") {
                     TextField("http://192.168.1.10:8000", text: $model.bridgeURL)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -224,6 +323,7 @@ struct PhoneSettingsView: View {
             }
             .onChange(of: model.settings) { model.pushSettings() }
             .headerProminence(.increased)
+            .amikaScreenBackground()
             .navigationTitle("Settings")
         }
     }
