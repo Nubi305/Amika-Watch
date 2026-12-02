@@ -31,6 +31,10 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
     public var listeningDevice: String
     /// Crisis care (D-31): the crisis card beside her reply; the Bridge does not screen turns while it is off.
     public var crisisCardEnabled: Bool
+    // Heart & rituals (Moments.swift)
+    public var momentMorningEnabled: Bool
+    public var momentStressEnabled: Bool
+    public var momentBedtimeEnabled: Bool
 
     enum CodingKeys: String, CodingKey {
         case quietHoursEnabled = "quiet_hours_enabled", quietStart = "quiet_start", quietEnd = "quiet_end"
@@ -43,6 +47,8 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         case alwaysListening = "always_listening", wakePhrase = "wake_phrase"
         case listeningBatteryFloor = "listening_battery_floor", listeningDevice = "listening_device"
         case crisisCardEnabled = "crisis_card_enabled"
+        case momentMorningEnabled = "moment_morning_enabled", momentStressEnabled = "moment_stress_enabled"
+        case momentBedtimeEnabled = "moment_bedtime_enabled"
     }
 
     /// Every key is optional on the way in (spec 22.2 forward compatibility): an older Bridge does not send a key a
@@ -75,6 +81,9 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         listeningBatteryFloor = try value(.listeningBatteryFloor, d.listeningBatteryFloor)
         listeningDevice = try value(.listeningDevice, d.listeningDevice)
         crisisCardEnabled = try value(.crisisCardEnabled, d.crisisCardEnabled)
+        momentMorningEnabled = try value(.momentMorningEnabled, d.momentMorningEnabled)
+        momentStressEnabled = try value(.momentStressEnabled, d.momentStressEnabled)
+        momentBedtimeEnabled = try value(.momentBedtimeEnabled, d.momentBedtimeEnabled)
     }
 
     /// The Bridge's copy of `settings`: what the iPhone POSTs (spec 16.8: the iPhone is the source of truth).
@@ -101,6 +110,9 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         listeningBatteryFloor = settings.listeningBatteryFloor
         listeningDevice = settings.listeningDevice.rawValue
         crisisCardEnabled = settings.crisisCard
+        momentMorningEnabled = settings.momentMorning
+        momentStressEnabled = settings.momentStress
+        momentBedtimeEnabled = settings.momentBedtime
     }
 }
 
@@ -129,6 +141,9 @@ extension AmikaSettings {
         s.listeningBatteryFloor = min(max(b.listeningBatteryFloor, 0), 100)
         s.listeningDevice = ListeningDevice(rawValue: b.listeningDevice) ?? s.listeningDevice
         s.crisisCard = b.crisisCardEnabled
+        s.momentMorning = b.momentMorningEnabled
+        s.momentStress = b.momentStressEnabled
+        s.momentBedtime = b.momentBedtimeEnabled
         self = s
     }
 
@@ -244,11 +259,21 @@ public struct DeleteDataResponse: Codable, Sendable, Equatable {
         case deleted, counts, openamikaMemory = "openamika_memory", openamikaBackupId = "openamika_backup_id", error
     }
 
+    public init(deleted: Bool, counts: [String: Int], openamikaMemory: String, openamikaBackupId: String?, error: String) {
+        self.deleted = deleted
+        self.counts = counts
+        self.openamikaMemory = openamikaMemory
+        self.openamikaBackupId = openamikaBackupId
+        self.error = error
+    }
+
     /// What the iPhone shows after Delete All (spec 20.2, 16.10: never a silent failure).
     public var userMessage: String {
         if deleted { return "All Amika data deleted" }
+        // RT-09: a backup program had the database open; the Bridge finishes on its own as soon as it lets go.
+        if error == "finishing" { return "Almost done - the PC is finishing the last step on its own" }
         switch openamikaMemory {
-        case "busy": return "Amika is busy - try again in a few seconds, or force it"
+        case "busy": return "Amika is busy - try again in a few seconds, or delete anyway"
         case "unreachable": return "OpenAmika is not running - start it on the PC, then delete again"
         case "unconfirmed": return "OpenAmika did not confirm the wipe - check her memory on the PC, then delete again"
         default:

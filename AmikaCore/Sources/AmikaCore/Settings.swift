@@ -94,6 +94,10 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     /// The country whose helplines the card shows (ISO 3166 code, e.g. "US"). "" = not chosen yet: the card then
     /// uses the device region and says so (CrisisCountry.resolve), never silently. Stays on the devices.
     @ListeningSetting<CrisisCountryNotChosen> public var crisisCountry = ""
+    /// Heart & rituals (Moments.swift): one toggle per moment, default on. Old saved settings decode as on.
+    @DefaultOn public var momentMorning = true
+    @DefaultOn public var momentStress = true
+    @DefaultOn public var momentBedtime = true
 
     public init() {}
 
@@ -110,7 +114,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
             "listening_device": listeningDevice.rawValue,
             "talk_mode": talkMode.rawValue,
             "crisis_card_enabled": crisisCard, "crisis_country": crisisCountry,
-        ]
+        ].merging(momentsDictionary()) { current, _ in current }
     }
 
     /// Reads a settings dictionary; a missing or malformed key keeps its default.
@@ -141,6 +145,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
         s.talkMode = r.string("talk_mode").flatMap(TalkMode.init(rawValue:)) ?? s.talkMode
         s.crisisCard = r.bool("crisis_card_enabled") ?? s.crisisCard
         s.crisisCountry = r.string("crisis_country").map(CrisisCountry.sanitized) ?? s.crisisCountry
+        s.readMoments(r)
         self = s
     }
 }

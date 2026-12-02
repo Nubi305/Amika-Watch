@@ -97,3 +97,13 @@ Recorded in docs/DECISIONS.md D-39..D-45 on 2026-12-02. D-39 hourly clips are th
 Why: the spec audit (docs/SPEC_STATUS.md 2.19) listed deviations with no D-number; each is a technical trade-off the lead decides under R-006.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+## D-020 Tailscale via tailscale serve, not tailscale cert
+Away-from-home access (D-34) uses tailscale serve --bg <port>: the Bridge has no TLS; serve terminates and renews HTTPS itself and sets X-Forwarded-For to the tailnet caller (tailscale ipn/ipnlocal/serve.go), which uvicorn trusts only from 127.0.0.1, so the LAN guard (100.64.0.0/10) judges the real caller. Opt-in: install.sh --tailscale / install.ps1 -Tailscale; never installs Tailscale. Rejected: tailscale cert (Bridge TLS code + manual 90-day renewal).
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## D-022 ipa.yml runs only by hand and on main
+Per the lead's CI rule (2026-12-02, macOS runners are the bottleneck): ipa.yml triggers are workflow_dispatch and push to main only, never claude/**; the gate job is gone. One branch run (e8c4be0) was already queued when the rule arrived and was left to finish as the only evidence before main.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->

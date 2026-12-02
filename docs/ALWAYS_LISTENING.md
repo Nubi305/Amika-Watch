@@ -21,7 +21,10 @@ Watch mic ─► AVAudioEngine tap ─► 16 kHz Int16 ─► EnergyVAD (hystere
                                                     │ speech
                                                     ▼
                          0.5 s pre-roll ring + up to 2 s of speech = a snippet (RAM only)
-                                                    │ rate limit 20/min, iPhone reachable?
+                                                    │
+                                                    ▼
+             speech gate: Silero VAD on Core ML, 32 ms chunks (drops fans, music, TV hum; see "Speech gate")
+                                                    │ speech, rate limit 20/min, iPhone reachable?
                                                     ▼
                       wake_snippet chunks (9,600 B, WatchConnectivity sendMessage)
                                                     ▼
@@ -38,6 +41,8 @@ Watch: ListeningMachine ─► stop the wake mic ─► start a Talk turn (the T
 | Settings `alwaysListening`, `wakePhrase`, `listeningBatteryFloor`, `listeningDevice` (old saved settings still decode) | `Settings.swift` | `WakeWordTests.swift` |
 | Watch engine: capture, VAD, snippet relay, interruptions, resume notification, battery / Low Power Mode | `AmikaWatch/Services/AlwaysListeningEngine.swift` | macOS CI build + UI steps `AlwaysListeningSteps` (in the Watch walk-through) |
 | Watch screens: Home status line, Settings › Always Listening (Start / Stop / "That wasn't me" / Debug) | `AmikaWatch/Views/AlwaysListeningViews.swift` | UI steps `AlwaysListeningSteps` |
+| Speech gate: `SpeechGate` (windows, decision), `SpeechGateStats` (Lab), `CoreMLSileroVAD` (Core ML wrapper) | `AmikaCore/Sources/AmikaCore/SpeechGate.swift` | `SpeechGateTests.swift`: logic on Linux with a fake model; the real model on the macOS CI runner |
+| Silero VAD converted to Core ML (MIT) | `tools/silero_vad/`, `AmikaWatch/Models/SileroVAD.mlpackage` | CI job `silero-vad` (converts again, compares hashes and Core ML output) |
 | iPhone verifier (on-device recognizer, injectable fake) | `AmikaPhone/Services/WakeVerifier.swift` | macOS CI build |
 | iPhone engine (listen on iPhone, answer on iPhone when no Watch) | `AmikaPhone/Services/PhoneAlwaysListening.swift` | macOS CI build |
 | iPhone Settings switch + consent screen + options + Debug | `AmikaPhone/Views/AlwaysListeningViews.swift` | UI test `ListeningUITests` |
@@ -82,6 +87,40 @@ A custom phrase from Settings works the same way ("Hello Luna").
   `matched`. Counters (snippets sent/checked, wakes, false wakes the user reports, pauses) are the only record.
 - When the iPhone answers by itself (no Watch reachable), the request after the wake goes to the user's own PC
   Bridge (`POST /audio`) exactly like a Watch Talk turn.
+
+### Speech gate
+
+The energy VAD cuts a snippet whenever the room gets loud, so a fan switching on, music or the TV made snippets that
+went to the iPhone and its recognizer for nothing. Before a snippet leaves the Watch it now goes through Silero VAD
+(MIT, code and weights, https://github.com/snakers4/silero-vad, notice in `tools/silero_vad/LICENSE-silero-vad`):
+
+- **Model**: `silero_vad_16k.safetensors` from the pinned `silero-vad 6.3` wheel (sha256 checked), rebuilt in plain
+  PyTorch and converted with coremltools 9.0 to an ML Program (float32, 1.3 MB) by
+  `tools/silero_vad/convert_silero_vad.py`. The rebuilt model matches Silero's own TorchScript model exactly on the
+  script's test audio (max |dp| = 0.0). Our own conversion, not a third-party Core ML file.
+- **State outside the model**: the LSTM state `h`, `c` [1,128] goes in and comes back out, so no `MLState` is
+  needed. One call = one 32 ms chunk (64 samples of context + 512 new ones at 16 kHz).
+- **Decision** (`SpeechGate`): each snippet starts from a zero state (its 0.5 s pre-roll lets the LSTM settle); it
+  passes when at least 8 chunks (256 ms, Silero's default minimum speech) have p ≥ 0.5 (Silero's default threshold).
+- **Fails open**: if the model cannot load or a prediction throws, the snippet is sent as before and counted in
+  `gateErrors` ("unchecked" on the Debug row). Listening never goes deaf because of the gate.
+- **Where it runs**: on its own serial queue after the snippet is cut, never on the audio tap. A snippet still in the
+  gate when listening stops is dropped. Core ML is set to the CPU only (tiny model; not measured whether the Neural
+  Engine would be cheaper).
+- **Pinned and checked in CI**: `tools/silero_vad/requirements.lock` (every wheel hash-locked, macOS arm64). The CI job
+  `silero-vad` installs it with `--require-hashes`, converts again and fails unless the weights' sha256 equals the
+  committed model's and `manifest.json`'s, and on macOS runs the committed Core ML model against PyTorch.
+
+What was checked (not on a Watch): on the PyTorch reference, espeak-ng "Hey Amika" had 15 of 44 chunks ≥ 0.5,
+"Amika" 11 of 37; the tests' white noise, fan (brown noise + 60 Hz hum) and piano chords had 0 of 79. A pure
+120 Hz buzz with harmonics scored 7 of 78 (just under the 8-chunk bar). The macOS tests run the real Core ML model on
+the same fixture (against the PyTorch numbers), on `say` speech and on the noise, fan and music signals.
+
+**Not measured**: time and CPU per chunk on a Watch, the battery cost, and how many real-world snippets (fans,
+music, TV, other people talking — Silero passes any speech, so the TV's dialogue still goes through) it removes. The
+Lab measures them: "Wake snippets per hour, no gate" / "... speech gate" (both from the same listening time), "Speech
+gate: ms per 32 ms chunk" and "Speech gate: CPU ms per chunk" (this thread's CPU time; Core ML worker threads, if any,
+are not counted). Battery: a Lab battery run labelled "Always Listening on".
 
 ## WatchConnectivity messages (WCMessage `.listening`)
 
@@ -146,10 +185,12 @@ Use the Debug rows (Watch: Settings › Always Listening; iPhone: Settings › L
 | Background | Lower the wrist / lock the iPhone, wait 10 min, say the phrase | works, or the status honestly shows Paused |
 | Interruption | Take a phone call, then check the Watch | status shows "Paused - tap to resume" and a notification appears |
 | Snippet traffic | `snippets_sent` per hour in a quiet room vs a talking room | — (informs Phase 2) |
+| Speech gate | Lab: snippets per hour without and with the gate (1 h+ with a fan, music or TV on), ms and CPU per chunk | — (not measured) |
 
 ## Not measured (as of this branch)
 
 Battery cost; false-wake and missed-wake rates; latency; whether the Watch keeps recording with the wrist down for
 hours; whether watchOS lets the mic reopen from the background after a turn (if not, the status says "Paused - tap to
 resume" after each wake); whether on-device recognition runs with the iPhone locked; recognition accuracy for the name
-"Amika" with `contextualStrings`.
+"Amika" with `contextualStrings`; the speech gate's speed, CPU, battery cost and real-world snippet reduction on a
+Watch.

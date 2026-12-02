@@ -35,7 +35,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Amika needs mic to hear you</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>So Amika knows your heart rate and whether you are in a workout. Amika's health comments are not medical advice.</string>
+	<string>Amika reads your heart rate, steps, active energy, workouts and (if you allow it) sleep, to notice when you might like a breathing minute and to say how you slept. It stays on your devices and your PC. Not medical advice.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Amika does not write health data; iOS asks for this text alongside reading.</string>
 	<key>NSLocalNetworkUsageDescription</key>
@@ -64,5 +64,16 @@
 	<string>group.$(AMIKA_BUNDLE_PREFIX).amikawatch</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID keeps your chats with Amika private when the lock is on in Settings.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER).deeplink</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>amika</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

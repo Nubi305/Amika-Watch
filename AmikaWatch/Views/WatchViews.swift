@@ -82,6 +82,7 @@ struct AmikaHomeView: View {
                     }
                     ListeningStatusLine(engine: model.alwaysListening)  // Always Listening status, only when it is on (D-007)
                     JobsHomeRow()  // v1.5 approvals and jobs (JobsView.swift)
+                    MomentsHomeRow()  // v1.5 heart & rituals: Breathe, Morning, moments (MorningView.swift)
                 }
                 .padding(.horizontal, AmikaSpacing.watchPadding)
             }
@@ -158,7 +159,7 @@ struct DigestListView: View {
             }
             // Spec 19.4 (ListScreenState, tested in AmikaCore): skeletons while the first digest is on its way, the
             // problem when there is none, "All caught up" only for a real empty digest.
-            switch ListScreenState.digest(hasDigest: model.digest != nil, error: model.digest == nil ? model.banner : nil,
+            switch ListScreenState.watchDigest(hasDigest: model.digest != nil, banner: model.banner,
                                           visibleCount: model.visibleItems.count) {
             case .loading:
                 ForEach(0..<2, id: \.self) { _ in SkeletonRow().listRowBackground(Color.clear) }

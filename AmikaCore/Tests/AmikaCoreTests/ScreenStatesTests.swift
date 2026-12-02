@@ -39,6 +39,20 @@ struct ScreenStatesTests {
         #expect(BannerTone.of("Amika is sleeping - her brain is down") == .warning)
     }
 
+    /// CI screenshot watch162-digest: "Queued - will send when iPhone connects" showed as a red error with Retry.
+    @Test func watchDigestOnlyTreatsProblemBannersAsErrors() {
+        let queued = ListScreenState.watchDigest(hasDigest: false, banner: "Queued - will send when iPhone connects",
+                                                 visibleCount: 0)
+        #expect(queued == .loading(slow: false))
+        let sent = ListScreenState.watchDigest(hasDigest: false, banner: "Sent", visibleCount: 0)
+        #expect(sent == .loading(slow: false))
+        let offline = ListScreenState.watchDigest(hasDigest: false, banner: "Bridge offline - Check PC is on", visibleCount: 0)
+        #expect(offline == .error("Bridge offline - Check PC is on"))
+        // A cached digest is shown with its "Updated ... - Tap to retry" line instead of an error.
+        let cached = ListScreenState.watchDigest(hasDigest: true, banner: "Bridge offline - Check PC is on", visibleCount: 0)
+        #expect(cached == .empty)
+    }
+
     @Test func greetingByHour() {
         // A local first: inside #expect this chain was too slow for the macOS compiler to type-check (CI).
         let greetings: [String] = (0..<24).map { HomeGreeting.text(hour: $0) }

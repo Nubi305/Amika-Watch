@@ -278,3 +278,78 @@ def test_crisis_selftest_fixture_matches_the_bridge(client, auth):
     """D-31 Lab check (AmikaCore CrisisSelftest): the guard is off in tests, so latencies are empty and no VRAM is read."""
     body = client.post("/crisis/selftest", headers=auth).json()
     check("crisis_selftest.json", body)
+
+
+# --- heart & rituals (docs/MOMENTS.md), appended by the heart piece ---
+# The iPhone's settings dictionary now carries the moment toggles too (AmikaCore Moments.swift).
+REQUESTS["settings_request.json"][1].update({"moment_morning_enabled": True, "moment_stress_enabled": False,
+                                             "moment_bedtime_enabled": True})
+MOMENT_CLAIM_REQUEST = {"id": "7A0E1C2B-0000-4000-8000-0000000000B1", "kind": "morning", "sleep_minutes": 432}
+
+
+class FixtureScheduler:
+    """bridge/scheduler.py's claim_proactive (docs/V15_DESIGN.md section 6a), always allowing."""
+
+    def claim_proactive(self, now, kind, *, quiet_exempt=False, private=False):
+        return True
+
+
+def test_moment_fixtures_match_the_bridge(make_client, auth):
+    from bridge.moments import MomentClaim
+
+    client = make_client()
+    client.app.state.ctx.state["scheduler"] = FixtureScheduler()  # as bridge/scheduler.py (claude/v15-alerts)
+    # The fixed clock is 3pm: quiet hours ending at 14:00 put it in the morning window (the 4 hours after them).
+    assert client.post("/settings", json={"quiet_end": "14:00"}, headers=auth).status_code == 200
+    assert MomentClaim.model_validate(MOMENT_CLAIM_REQUEST).model_dump() == MOMENT_CLAIM_REQUEST
+    check("moment_claim_request.json", MOMENT_CLAIM_REQUEST)
+    check("moment_claim_response.json", client.post("/moments/claim", json=MOMENT_CLAIM_REQUEST, headers=auth).json())
+    check("morning_brief.json", client.get("/moments/morning", headers=auth).json())
+
+
+# --- v1.5 alerts and scheduled tasks (bridge/alerts.py, bridge/scheduler.py), decoded by AmikaCore AlertsTests ---
+
+def test_alerts_and_scheduled_task_fixtures_match_the_bridge(settings, log_dir, auth):
+    import asyncio
+
+    from fastapi.testclient import TestClient
+
+    from bridge.alerts import Alert, FocusRequest
+    from bridge.app import create_app
+    from bridge.logging_setup import setup_logging
+    from bridge.scheduler import TaskCreate, TaskUpdate
+    from bridge.storage import Storage
+    from conftest import NOW
+
+    app = create_app(settings, logger=setup_logging(log_dir, [settings.api_key], to_stdout=False), now=lambda: NOW,
+                     storage=Storage(None))
+    client = TestClient(app)
+    hub = app.state.ctx.state["alerts"]
+    asyncio.run(hub.deliver(Alert(kind="notify", title="Sarah needs you", body="Dinner at 7?", category="amika-digest-item",
+                                  deep_link="amika://digest/mock-g-1", data={"thread_id": "mock-g-1", "source": "gmail"})))
+    asyncio.run(hub.deliver(Alert(kind="call", title="Hermes is done", body="The trip plan is ready.", category="amika-job",
+                                  deep_link="amika://sparks", data={"server": "hermes", "job": "j-1"})))
+    body = client.get("/alerts", headers=auth).json()
+    for alert in body["alerts"]:
+        alert["id"] = f"al-fixture-{body['alerts'].index(alert)}"  # ids are random
+    check("alerts_response.json", body)
+    focus = {"focus": True, "until": "2026-12-01T16:00:00-05:00"}
+    assert FocusRequest.model_validate(focus).model_dump() == focus
+    check("alerts_focus_request.json", focus)
+    create = {"cron": "0 8 * * 1-5", "prompt": "Remind me to stretch", "enabled": True, "deliver": "call"}
+    assert TaskCreate.model_validate(create).model_dump() == create
+    check("scheduled_task_create_request.json", create)
+    update = {"cron": None, "prompt": None, "enabled": False, "deliver": None}
+    assert TaskUpdate.model_validate(update).model_dump() == update
+    check("scheduled_task_update_request.json", update)
+    created = client.post("/scheduled-tasks", json=create, headers=auth).json()
+    tasks = client.get("/scheduled-tasks", headers=auth).json()
+    # Only this piece's built-ins and the user's task: other features' built-ins (heart, story) must not move the fixture.
+    tasks["tasks"] = [t for t in tasks["tasks"] if t["id"] in ("builtin-hourly", "builtin-daily-summary", created["id"])]
+    for task in tasks["tasks"]:
+        if task["id"] == created["id"]:
+            task["id"] = "st-fixture"
+    check("scheduled_tasks_response.json", tasks)
+    run = client.post("/scheduled-tasks/builtin-daily-summary/run", headers=auth).json()
+    run["delivery"]["alert_id"] = "al-fixture-run"
+    check("scheduled_task_run_response.json", run)
