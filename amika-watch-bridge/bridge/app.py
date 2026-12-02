@@ -197,6 +197,8 @@ def create_app(
 
     for module_path in (FEATURES if features is None else features):
         importlib.import_module(module_path).register(app, ctx)
+    for hook in ctx.state.pop("after_features", []):  # work that needs every feature loaded (bridge/features.py)
+        hook()
 
     # When each request arrived (TALK_TIMEOUT_S counts from there) and what runs once its response has gone out.
     # Added last, so it wraps every other middleware and sees the response leave (a BaseHTTPMiddleware around it,

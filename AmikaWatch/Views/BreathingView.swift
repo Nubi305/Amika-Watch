@@ -117,7 +117,7 @@ final class BreathingRunner: NSObject {
 
     private func finish() {
         finished = true
-        if session?.state == .running { session?.invalidate() }
+        session?.invalidate()  // whatever its state (scheduled, running): never left to run out on its own
         session = nil
     }
 

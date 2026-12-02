@@ -56,15 +56,18 @@ final class HealthKitManager {
 
     private var needed: Bool { settings().healthContext || settings().momentStress }
 
-    /// Called once launch has finished. Nothing in UI-test mode (no prompt on CI).
+    /// Called once launch has finished, and again when settings change (with both Health toggles off at launch,
+    /// turning one on starts it then). Nothing in UI-test mode (no prompt on CI).
     func start() {
         guard !started, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
+        guard needed || asked else { return }  // nothing wants Health yet: try again when settings change
         started = true
         Task {
             await requestAuthorizationIfNeeded()
             guard authorized else { return }
-            reader.observe(onHeartRate: { [weak self] in Task { @MainActor in await self?.wake() } },
-                           onWorkout: { [weak self] in Task { @MainActor in await self?.workoutSaved() } })
+            // completion() only once the work is done, so background delivery keeps the app awake for it.
+            reader.observe(onHeartRate: { [weak self] done in Task { @MainActor in await self?.wake(); done.call() } },
+                           onWorkout: { [weak self] done in Task { @MainActor in await self?.workoutSaved(); done.call() } })
             ticker = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
                 Task { @MainActor in await self?.wake() }
             }
@@ -106,11 +109,12 @@ final class HealthKitManager {
     /// A workout was saved: it just ended. Tell the iPhone at once (spec 4.8) when Health Context is on.
     private func workoutSaved() async {
         guard let latest = await reader.latestWorkoutEnd(),
-              let ended = ExerciseSignal.workoutEnd(latest.end, savedByAmika: latest.savedByAmika),
-              Date().timeIntervalSince(ended) < 15 * 60 else { return }
-        lastWorkoutEnded = ended
+              let ended = ExerciseSignal.workoutEnd(latest.end, savedByAmika: latest.savedByAmika) else { return }
+        // Always: delivery is hourly, so a workout seen late still blocks check-ins for its 30 minutes.
+        let saved = ExerciseSignal.saved(ended, previous: lastWorkoutEnded, now: Date())
+        lastWorkoutEnded = saved.lastEnded
         workoutActive = false
-        if settings().healthContext { await sendHealthUpdate(now: Date(), trigger: .workoutEnded) }
+        if saved.tellPhone, settings().healthContext { await sendHealthUpdate(now: Date(), trigger: .workoutEnded) }
     }
 
     private func sendHealthUpdate(now: Date, trigger: HealthTrigger) async {
@@ -149,16 +153,18 @@ final class HealthReader: @unchecked Sendable {
     }
 
     /// Observer queries with hourly background delivery (never .immediate: spec 4.8, 17.8).
-    func observe(onHeartRate: @escaping @Sendable () -> Void, onWorkout: @escaping @Sendable () -> Void) {
+    /// Each handler gets HealthKit's completion and calls it when its work is done (not before: background
+    /// delivery may stop waking an app that answers at once).
+    func observe(onHeartRate: @escaping @Sendable (ObserverDone) -> Void, onWorkout: @escaping @Sendable (ObserverDone) -> Void) {
         let heart = HKQuantityType(.heartRate)
         let workout = HKObjectType.workoutType()
-        store.execute(HKObserverQuery(sampleType: heart, predicate: nil) { _, completion, _ in
-            completion()
-            onHeartRate()
+        store.execute(HKObserverQuery(sampleType: heart, predicate: nil) { _, completion, error in
+            guard error == nil else { completion(); return }
+            onHeartRate(ObserverDone(call: completion))
         })
-        store.execute(HKObserverQuery(sampleType: workout, predicate: nil) { _, completion, _ in
-            completion()
-            onWorkout()
+        store.execute(HKObserverQuery(sampleType: workout, predicate: nil) { _, completion, error in
+            guard error == nil else { completion(); return }
+            onWorkout(ObserverDone(call: completion))
         })
         store.enableBackgroundDelivery(for: heart, frequency: .hourly) { _, _ in }
         store.enableBackgroundDelivery(for: workout, frequency: .hourly) { _, _ in }
@@ -204,4 +210,10 @@ final class HealthReader: @unchecked Sendable {
         }
         return SleepTotal.minutes(asleep.map { (start: $0.startDate, end: $0.endDate) })
     }
+}
+
+/// HealthKit's observer completion, carried to the main actor and called once the work is done. HealthKit allows it
+/// from any thread; it is not marked Sendable, hence unchecked.
+struct ObserverDone: @unchecked Sendable {
+    let call: () -> Void
 }

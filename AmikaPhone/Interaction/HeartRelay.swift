@@ -20,7 +20,7 @@ enum HeartRelay {
                     return try await client.claimMoment(request)
                 }, morning: {
                     guard let client else { throw BridgeError.unreachable("no Bridge set up") }
-                    return try await client.morningBrief()
+                    return try await client.morningBrief(sleepMinutes: ask.sleepMinutes)
                 })
                 PhoneConnectivityManager.shared.sendOrQueue(.momentPush(push))
             }

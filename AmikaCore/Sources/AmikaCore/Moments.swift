@@ -120,6 +120,8 @@ public struct MomentLedger: Sendable, Equatable, Codable {
 }
 
 public enum MomentPolicy {
+    /// How long the Watch waits for a moment_push before it gives up (MomentsWatch).
+    public static let watchWait: TimeInterval = 30
     /// No second stress check-in within 3 hours of the last.
     public static let stressCooldown: TimeInterval = 3 * 3600
     /// No stress check-in in the 30 minutes after a workout ends (recovery heart rate).
@@ -137,6 +139,14 @@ public enum MomentPolicy {
         case .stress: settings.momentStress
         case .bedtime: settings.momentBedtime
         }
+    }
+
+    /// Whether the Watch's ledger records this answer (so the moment is not asked again in its window). Allowed: yes.
+    /// A refused morning: yes, the Bridge answered for today (else every foreground would ask again). "unreachable"
+    /// (the Bridge was never asked) and a refused stress check-in (the next pattern may be let through): no.
+    public static func recordsAnswer(_ push: MomentPush) -> Bool {
+        if push.allowed { return true }
+        return push.kind == .morning && push.reason != MomentBlock.unreachable.rawValue
     }
 
     /// The local check, before asking the Bridge's cap. nil = ask the cap; a block = no moment, nothing asked.
@@ -607,5 +617,12 @@ public enum ExerciseSignal {
     /// exercise (Companion Mode saves none today; this guards a later change).
     public static func workoutEnd(_ end: Date?, savedByAmika: Bool) -> Date? {
         savedByAmika ? nil : end
+    }
+
+    /// A saved workout was seen (background delivery is hourly, so maybe long after it ended). `lastEnded` always
+    /// moves forward to it, so the 30-minute block holds however late it was seen; `tellPhone` only for a fresh one
+    /// (ended in the last 15 minutes: the spec 4.8 health update).
+    public static func saved(_ ended: Date, previous: Date?, now: Date) -> (lastEnded: Date, tellPhone: Bool) {
+        (max(ended, previous ?? ended), now.timeIntervalSince(ended) < 15 * 60)
     }
 }

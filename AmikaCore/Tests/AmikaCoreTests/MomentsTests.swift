@@ -375,6 +375,19 @@ struct MomentsTests {
         #expect(answer.allowed)
         let sent = try #require(transport.sent.first)
         #expect(sent.method == "POST" && sent.url.path == "/moments/claim")
+        // The iPhone gives up before the Watch does (review of 4bd540c, blocking 2).
+        #expect(sent.timeout == BridgeClient.momentTimeout && BridgeClient.momentTimeout < MomentPolicy.watchWait)
+    }
+
+    @Test func openingMorningSendsLastNightsSleep() async throws {
+        let base = try #require(URL(string: "http://192.168.1.10:8000"))
+        let body = try fixture("morning_brief.json")
+        let transport = FakeTransport([HTTPResponse(status: 200, body: body), HTTPResponse(status: 200, body: body)])
+        let client = try BridgeClient(baseURL: base, apiKey: "KEY", transport: transport)
+        _ = try await client.morningBrief(sleepMinutes: 432)
+        _ = try await client.morningBrief(sleepMinutes: nil)
+        #expect(transport.sent.map { $0.url.query } == ["sleep_minutes=432", nil])
+        #expect(transport.sent.allSatisfy { $0.url.path == "/moments/morning" && $0.timeout == BridgeClient.momentTimeout })
     }
 
     @Test func sleepMinutesCountOverlapsOnce() {
@@ -463,5 +476,38 @@ struct MomentsTests {
         #expect(MomentPolicy.localBlock(.stress, conditions, ledger: MomentLedger()) == nil)
         // A real workout still blocks it.
         #expect(!StressRule.standard.matches(samples: samples, stepsInWindow: 0, workoutActive: true, now: now))
+    }
+
+    /// Review of 4bd540c: background delivery is hourly, so a workout is often seen more than 15 minutes after it
+    /// ended. It still blocks check-ins for its 30 minutes; only the iPhone update is for a fresh one.
+    @Test func aLateSeenWorkoutStillBlocks() {
+        let ended = at(2026, 12, 2, 14, 0)
+        let seen = ended.addingTimeInterval(25 * 60)
+        let saved = ExerciseSignal.saved(ended, previous: nil, now: seen)
+        #expect(saved.lastEnded == ended && !saved.tellPhone)
+        #expect(ExerciseSignal.saved(ended, previous: nil, now: ended.addingTimeInterval(60)).tellPhone)
+        // An older workout seen later never moves the block back.
+        #expect(ExerciseSignal.saved(ended.addingTimeInterval(-3600), previous: ended, now: seen).lastEnded == ended)
+        let conditions = MomentConditions(now: seen, calendar: ny, settings: AmikaSettings(), lastWorkoutEnded: saved.lastEnded)
+        #expect(MomentPolicy.localBlock(.stress, conditions, ledger: MomentLedger()) == .workout)
+    }
+
+    /// A refused morning claim is not asked again on every foreground: the cap, quiet hours or the toggle answered
+    /// for today. Unreachable (the Bridge was not asked) may be asked again; a refused stress check-in may too.
+    @Test func aRefusedMorningIsNotAskedAgainToday() {
+        func push(_ kind: MomentKind, _ allowed: Bool, _ reason: String) -> MomentPush {
+            MomentPush(id: "a", kind: kind, allowed: allowed, reason: reason, text: "", timestamp: 0)
+        }
+        #expect(MomentPolicy.recordsAnswer(push(.morning, true, "")))
+        #expect(MomentPolicy.recordsAnswer(push(.morning, false, "cap_reached")))
+        #expect(MomentPolicy.recordsAnswer(push(.morning, false, "no_scheduler")))
+        #expect(!MomentPolicy.recordsAnswer(push(.morning, false, "unreachable")))
+        #expect(MomentPolicy.recordsAnswer(push(.stress, true, "")))
+        #expect(!MomentPolicy.recordsAnswer(push(.stress, false, "cap_reached")))
+        let now = at(2026, 12, 2, 7, 30)
+        var ledger = MomentLedger()
+        ledger.record(.morning, at: now)
+        let later = MomentConditions(now: now.addingTimeInterval(600), calendar: ny, settings: AmikaSettings())
+        #expect(MomentPolicy.localBlock(.morning, later, ledger: ledger) != nil)
     }
 }

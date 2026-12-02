@@ -95,7 +95,7 @@ final class MomentsWatch {
             Task { @MainActor in self?.unanswered(request.id) }
         })
         Task {
-            try? await Task.sleep(for: .seconds(30))
+            try? await Task.sleep(for: .seconds(MomentPolicy.watchWait))
             unanswered(request.id)
         }
     }
@@ -119,9 +119,11 @@ final class MomentsWatch {
                 ? push.text : MomentText.morningFallback(at: Date(), calendar: .current, clock: HourClock.preferred())
             return
         }
+        if MomentPolicy.recordsAnswer(push) {  // a refused morning too: not asked again on every foreground
+            ledger.record(push.kind, at: Date())
+            if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: Keys.ledger) }
+        }
         guard push.allowed else { return }  // cap reached, off, no scheduler: nothing shows
-        ledger.record(push.kind, at: Date())
-        if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: Keys.ledger) }
         if push.kind == .morning { morningText = push.text }
         present(push)
     }
@@ -151,5 +153,18 @@ final class MomentsWatch {
     func dismiss() {
         presented = nil
         showingDisclaimer = false
+    }
+
+    /// For the Watch's Delete All (like HourlyScheduler.wipe): when moments were shown, the disclaimer flag, the
+    /// moment on screen and any ask still out. The Watch's Delete All, when it lands, must call this.
+    func wipe() {
+        ledger = MomentLedger()
+        waiting = [:]
+        presented = nil
+        showingDisclaimer = false
+        morningText = nil
+        morningLoading = false
+        UserDefaults.standard.removeObject(forKey: Keys.ledger)
+        UserDefaults.standard.removeObject(forKey: Keys.disclaimer)
     }
 }

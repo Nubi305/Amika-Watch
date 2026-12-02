@@ -3,6 +3,8 @@
 A feature module exposes `register(app: FastAPI, ctx: AppContext) -> None`: it adds its routes (protected ones with
 `dependencies=ctx.authed`), registers its tables with `ctx.storage.register(...)`, and may put shared objects in
 `ctx.state` for other features. Add the module to FEATURES; order is the order of registration.
+Work that needs another feature's shared object, whatever the order, goes in `ctx.state["after_features"]` (a list
+of no-argument callables): bridge.app runs them once every feature has registered (heart's bedtime built-in).
 """
 from __future__ import annotations
 

@@ -63,7 +63,7 @@ class LiveBrain:
         self.injected.append((text, context_line))
         if self.fail:
             raise RuntimeError("brain down")
-        return Reply(self.text)
+        return self.text  # the real live client's contract (openamika_live.py on claude/v15-alerts): a str
 
 
 @pytest.fixture
@@ -111,7 +111,7 @@ def test_claim_asks_the_scheduler_once_per_id(app_for, box):
     ctx_of(client).state["scheduler"] = sched
     first = claim(client).json()
     assert first["allowed"] is True and first["text"] == moments.STRESS_TEXT
-    assert sched.calls == [(box["now"], "moment_stress", False)]
+    assert sched.calls == [(box["now"], "moment", False)]  # neutral: no health-derived record (lead decision)
     # The Watch resends the same claim (it lost the answer): not counted again, same answer.
     assert claim(client).json() == first
     assert len(sched.calls) == 1
@@ -165,7 +165,7 @@ def test_bedtime_task(app_for):
     sched = FakeScheduler()
     ctx.state["scheduler"] = sched
     alert = asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 1, 23, 0, tzinfo=NY)))
-    assert (alert.kind, alert.body, alert.deep_link) == ("notify", moments.BEDTIME_TEXT, "amika://moment/bedtime")
+    assert (alert.kind, alert.body, alert.deep_link) == ("notify", moments.BEDTIME_TEXT, "amika://home")  # a link the app handles (review)
     # Counted by the claim (quiet-exempt), so the alert is not proactive (not counted twice) and quiet hours keep it.
     assert (alert.proactive, alert.quiet_exempt) == (False, True)
     assert sched.calls == [(datetime(2026, 12, 1, 23, 0, tzinfo=NY), "moment_bedtime", True)]
@@ -365,7 +365,8 @@ def test_the_log_holds_no_text_and_no_health(app_for, log_dir):
     claim(client, "morning", "M1", sleep_minutes=433)
     claim(client, "stress", "S1")
     log = read_log(log_dir)
-    assert '"event": "moment"' in log and '"mode": "stress"' in log
+    assert '"event": "moment"' in log and '"mode": "moment"' in log
+    assert "stress" not in log  # with Health Context off or on, the log never says what the Watch noticed
     for secret in ("433", "7h 13m", "Sarah", "dinner", "heart rate", "Good morning"):
         assert secret not in log, secret
 
@@ -403,3 +404,121 @@ def test_the_stress_words_match_the_watch_and_never_diagnose():
 def test_spoken_time():
     at = lambda h, m: datetime(2026, 12, 1, h, m, tzinfo=NY)  # noqa: E731
     assert [moments.spoken_time(at(h, m)) for h, m in [(0, 0), (7, 5), (12, 0), (15, 30)]] == ["12am", "7:05am", "12pm", "3:30pm"]
+
+
+# --- review of 4bd540c (docs/reviews/v15-heart.md) ---
+
+def test_her_voice_accepts_an_object_with_text_too(app_for):
+    class ReplyBrain(LiveBrain):
+        async def inject(self, text, context_line):
+            return Reply("Morning from an object.")
+
+    client = app_for(openamika=ReplyBrain())
+    brief = asyncio.run(moments.morning_brief(ctx_of(client), datetime(2026, 12, 2, 7, 5, tzinfo=NY)))
+    assert brief.voiced is True and brief.text == "Morning from an object."
+
+
+class SlowBrain(LiveBrain):
+    async def inject(self, text, context_line):
+        self.injected.append((text, context_line))
+        await asyncio.sleep(30)
+        return self.text
+
+
+def test_a_morning_claim_answers_at_once_with_the_template(app_for, box):
+    """Blocking 2: the slot is spent at the claim, so the answer can't wait on her voice (the iPhone gives up at
+    BridgeClient.momentTimeout). The claim answers with the template; Opening Morning still asks for her voice."""
+    import time
+    brain = SlowBrain()
+    client = app_for(openamika=brain)
+    ctx_of(client).state["scheduler"] = FakeScheduler()
+    box["now"] = datetime(2026, 12, 2, 7, 5, tzinfo=NY)
+    started = time.perf_counter()
+    answer = claim(client, "morning", "M1").json()
+    assert time.perf_counter() - started < 2
+    assert answer["allowed"] and answer["text"].startswith("Good morning. It's 7:05am.")
+    assert brain.injected == []
+
+
+def test_the_bridges_budgets_stay_under_the_iphones_timeout():
+    # GET /moments/morning: digest then her voice, one after the other; the iPhone waits 15 s
+    # (AmikaCore BridgeClient.momentTimeout), the Watch 30 s (MomentPolicy.watchWait).
+    assert moments.DIGEST_TIMEOUT_S + moments.INJECT_TIMEOUT_S <= 9
+    swift = (Path(__file__).resolve().parents[2] / "AmikaCore/Sources/AmikaCore/BridgeClient.swift").read_text()
+    assert "public static let momentTimeout: TimeInterval = 15" in swift
+
+
+def test_one_claim_id_sent_twice_at_once_counts_once(app_for, box):
+    client = app_for()
+    ctx = ctx_of(client)
+    sched = FakeScheduler()
+    ctx.state["scheduler"] = sched
+
+    class SlowFeed:
+        async def digest(self, device, force_refresh=False):
+            await asyncio.sleep(0.2)
+            raise RuntimeError("slow and down")
+
+    ctx.state["digest_feed"] = SlowFeed()
+    body = moments.MomentClaim(id="M1", kind="morning")
+    now = datetime(2026, 12, 2, 7, 30, tzinfo=NY)
+
+    async def both():
+        return await asyncio.gather(moments.claim(ctx, body, now), moments.claim(ctx, body, now))
+
+    first, second = asyncio.run(both())
+    assert first == second and first.allowed
+    assert len(sched.calls) == 1
+
+
+def _fake_builtin_module(monkeypatch):
+    try:
+        import bridge.scheduler  # noqa: F401  the alerts piece's, once merged
+        return
+    except ImportError:
+        pass
+
+    @dataclass
+    class BuiltinTask:
+        id: str
+        title: str
+        cron: str
+        deliver: str = "notify"
+        prompt: str = ""
+        proactive: bool = False
+        enabled: bool = True
+        runs_on: str = "bridge"
+        run: object = None
+        context: object = None
+        cron_from: object = None
+
+    module = types.ModuleType("bridge.scheduler")
+    module.BuiltinTask = BuiltinTask
+    monkeypatch.setitem(sys.modules, "bridge.scheduler", module)
+
+
+@pytest.mark.parametrize("moments_first", [True, False])
+def test_bedtime_is_registered_whatever_the_load_order(settings, log_dir, clock, monkeypatch, moments_first):
+    """Blocking 3: bridge.moments may load before or after the scheduler; the built-in is there either way."""
+    _fake_builtin_module(monkeypatch)
+    sched = FakeScheduler()
+    fake = types.ModuleType("tests_fake_scheduler_feature")
+    fake.register = lambda app, ctx: ctx.state.__setitem__("scheduler", sched)
+    monkeypatch.setitem(sys.modules, "tests_fake_scheduler_feature", fake)
+    order = ["bridge.user_settings", "bridge.moments", "tests_fake_scheduler_feature"]
+    if not moments_first:
+        order = ["bridge.user_settings", "tests_fake_scheduler_feature", "bridge.moments"]
+    logger = setup_logging(log_dir, [settings.api_key], to_stdout=False)
+    create_app(settings, logger=logger, clock=clock, storage=Storage(None), features=order)
+    assert [t.id for t in sched.builtins] == [moments.BEDTIME_TASK_ID]
+
+
+def test_the_bedtime_alert_expires_with_its_window(app_for):
+    """Blocking 4: a late fetch must not post 'Quiet hours are starting' at 01:40. The alert carries
+    data["expires_at"] (UTC, quiet-hours start + 30 min); the alerts piece's poster drops it after that."""
+    client = app_for()
+    ctx_of(client).state["scheduler"] = FakeScheduler()
+    start = datetime(2026, 12, 1, 23, 0, tzinfo=NY)
+    alert = asyncio.run(moments.bedtime_winddown(ctx_of(client), start + timedelta(seconds=20)))
+    assert alert.data == {"expires_at": (start + timedelta(minutes=30)).astimezone(UTC).isoformat(timespec="seconds")}
+    assert moments.BEDTIME_EXPIRY == timedelta(minutes=30)
