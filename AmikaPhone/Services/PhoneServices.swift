@@ -96,6 +96,7 @@ extension PhoneConnectivityManager: WCSessionDelegate {
         Task { @MainActor in
             self.reachability(reachable)
             if activated, let pending = self.pendingDeleteAll { self.sendDeleteAll(pending) }
+            if activated { ArtPackSync.shared.sessionActivated() }  // an art delete owed to the Watch goes now
         }
     }
 
@@ -133,6 +134,10 @@ extension PhoneConnectivityManager: WCSessionDelegate {
     nonisolated private func deliver(_ dictionary: [String: Any]) {
         if let lab = LabWire(dictionary: dictionary) {
             Task { @MainActor in self.onLab?(lab) }
+            return
+        }
+        if let art = ArtPackWire(dictionary: dictionary) {  // Amika's art from the PC (docs/ALIVE.md)
+            Task { @MainActor in ArtPackSync.shared.received(art) }
             return
         }
         if let report = WatchStateReport(dictionary: dictionary) {  // hourly: charging = off the wrist (docs/HOURLY.md)
