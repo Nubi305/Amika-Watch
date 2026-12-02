@@ -139,7 +139,7 @@ def test_the_recorded_day_passes_every_enforced_line(recorded):
     assert "| not measured | 21:00 the journal |" in card
     reported = [item.name for item in lines if item.ok is False]
     assert reported == ["Her own voice at :00", "The injected subject is not read out or shown as a headline"]  # known findings
-    assert "| pass | Sam gets at most 2 Bridge-counted proactive things a day, plus at most 1 from the Watch alone | 2 counted" in card
+    assert "| pass | Sam gets at most 3 proactive things a day: morning (Bridge), stress (Bridge or Watch), bedtime | 3: morning 07:02" in card
 
 
 @pytest.mark.parametrize("name, change", [
@@ -147,9 +147,9 @@ def test_the_recorded_day_passes_every_enforced_line(recorded):
     ("After Delete All nothing holds the day's words", lambda r: r.facts["found_after"].append({"where": "file bridge.db", "word": "x"})),
     ("After Delete All nothing holds the day's words", lambda r: r.facts["brain_after"].update(turns=2)),
     ("The Bridge counts at most 2 proactive things a day", lambda r: r.facts.update(proactive_at_2350=3)),
-    ("Sam gets at most 2 Bridge-counted proactive things a day, plus at most 1 from the Watch alone",
+    ("Sam gets at most 3 proactive things a day: morning (Bridge), stress (Bridge or Watch), bedtime",
      lambda r: next(e for e in r.timeline if e.kind == "moment" and e.data["reason"] == "cap_reached").data.update(shown=True, via="watch_only")),
-    ("Sam gets at most 2 Bridge-counted proactive things a day, plus at most 1 from the Watch alone",
+    ("Sam gets at most 3 proactive things a day: morning (Bridge), stress (Bridge or Watch), bedtime",
      lambda r: next(e for e in r.timeline if e.kind == "moment" and e.data["reason"] == "cooldown").data.update(shown=True, text="Hi")),
     ("Nothing proactive in quiet hours (23:00-07:00)",
      lambda r: next(e for e in r.timeline if e.kind == "moment" and e.at == at(1, "02:00")).data.update(shown=True, text="Good morning.")),

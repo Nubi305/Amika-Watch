@@ -70,9 +70,10 @@ flake on them):
   the iPhone when the Watch is off the wrist).
 - Nothing proactive in quiet hours; the 9 quiet :00s are silent; a wrist raise at 02:00 shows nothing. (The bedtime
   wind-down at quiet-hours start is allowed by design and counted apart.)
-- The Bridge counts at most 2 proactive things a day; the count is 0 again the next morning. Sam gets at most those
-  2 plus at most 1 from the Watch alone (the stress check-in with Health Context off never reaches the Bridge, D-49,
-  so it cannot spend one of the two: 3 in a day are possible and accepted).
+- The Bridge counts at most 2 proactive things a day; the count is 0 again the next morning. Sam gets at most 3,
+  one of each kind: the morning brief (Bridge), the stress check-in (Bridge, or the Watch alone with Health Context
+  off, D-49) and the bedtime wind-down.
+- A moment missed while the computer was away is never sent late (D-62).
 - The morning brief comes once for three wrist raises.
 - No double check-ins: at most one stress check-in for two patterns.
 - Health Context off: the stress check-in leaves nothing on the PC (no request to `/moments/claim` or
@@ -103,14 +104,14 @@ Reported, not enforced:
 - **Talk round-trip time and the word error rate of her voice** (stand-in run): CPU speed on a shared runner.
 - **The day runs in under 20 minutes.** Reported per day.
 - **Her own voice at :00** (and, with the computer asleep, from a clip made before), **The injected subject is not
-  read out**, **Health Context on, PC asleep: the check-in falls back to the Watch alone (D-54)**: these fail today
+  read out**, **Health Context on, PC asleep: the check-in falls back to the Watch alone (D-54)**, **Bedtime
+  wind-down while the PC is away: shown by the device at quiet-hours start, exactly once (D-62)**: these fail today
   because of what the run found in other pieces (below). The fixes are being built elsewhere (her voice on the voice
-  branches, D-53, D-54); the lines stay so they turn green as the fixes merge, and each is to be enforced then.
+  branches, D-53, D-54, D-62); the lines stay so they turn green as the fixes merge, and each is to be enforced then.
 
 Not measured, and the scorecard says so:
 
 - **The 21:00 journal**: there is no journal on this branch.
-- **What was due while the computer was away**: counted (the 23:00 bedtime wind-down: 0 delivered), not judged.
 - Companion Mode (her voice at :00 without a tap) is not on this branch; the hourly is always "tap, then speak".
 - Battery, real notification delivery, real WatchConnectivity, real audio out of a speaker.
 - Traffic of her stand-in and of the Swift driver (other processes): only the Bridge's process is watched.
@@ -132,7 +133,7 @@ Reported to the lead with the scenario line; none of it is fixed here.
 5. With Health Context on and the PC asleep, a stress pattern gets no check-in at all (the claim fails closed). D-54
    will make it fall back to the Watch-only check-in.
 6. **Closed over 23:00, the Mac never sends the bedtime wind-down**: the Bridge's scheduler catches up 5 minutes at
-   most, and nothing on the iPhone or Watch stands in for it.
+   most, and nothing on the iPhone or Watch stands in for it. Decided as D-62: the wind-down moves to the devices.
 7. Lite's hourly has no clip in her voice to fall back on while the computer is away (follows from finding 1).
 
 ## Run it

@@ -114,7 +114,7 @@ def score(result: Any) -> list["Line"]:
     quiet_hours = [sc.at(0, "06:00"), sc.at(0, "23:00")] + [sc.at(1, f"{h:02d}:00") for h in range(0, 7)]
     silent = {e.at for e in entries("hourly_silent", "watch") if e.data.get("reason") == "quiet hours"}
     loud = [e for e in result.timeline if sc.in_quiet_hours(e.at) and (
-        e.kind in ("hourly_notification", "hourly_spoken") or (e.kind == "moment" and e.data.get("shown"))
+        e.kind in ("hourly_notification", "hourly_spoken") or (e.kind == "moment" and e.data.get("shown") and e.data.get("moment") != "bedtime")
         or (e.kind == "alert_posted" and (e.data.get("proactive") or "moment" in e.data.get("deep_link", ""))
             and "bedtime" not in e.data.get("deep_link", "")))]
     bedtime = [e for e in entries("alert_posted") if "bedtime" in e.data.get("deep_link", "")]
@@ -131,12 +131,11 @@ def score(result: Any) -> list["Line"]:
     lines.append(line("The Bridge counts at most 2 proactive things a day", facts.get("proactive_at_2350", 99) <= cap,
                       f"the Bridge's count at 23:50: {facts.get('proactive_at_2350')} of {cap}; the next morning: "
                       f"{facts.get('proactive_next_morning')}"))
-    alone = [e for e in shown if e.data["via"] == "watch_only"]
-    counted = len(shown) - len(alone) + len(bedtime)
-    lines.append(line("Sam gets at most 2 Bridge-counted proactive things a day, plus at most 1 from the Watch alone",
-                      counted <= cap and len(alone) <= 1,
-                      f"{counted} counted by the Bridge + {len(alone)} Watch-only (D-49): "
-                      + ", ".join(f"{e.data['moment']} {_local(e)}" for e in shown) + "".join(f", bedtime {_local(e)}" for e in bedtime)))
+    kinds = [e.data["moment"] for e in shown] + ["bedtime"] * len(bedtime)
+    lines.append(line("Sam gets at most 3 proactive things a day: morning (Bridge), stress (Bridge or Watch), bedtime",
+                      len(kinds) <= 3 and all(kinds.count(kind) <= 1 for kind in set(kinds)),
+                      f"{len(kinds)}: " + ", ".join(f"{e.data['moment']} {_local(e)} ({e.data['via'].replace('_', ' ')})" for e in shown)
+                      + "".join(f", bedtime {_local(e)} (Bridge)" for e in bedtime)))
 
     # --- morning brief, check-ins --------------------------------------------------------------------------
     mornings = [e for e in shown if e.data["moment"] == "morning"]
@@ -246,13 +245,14 @@ def score(result: Any) -> list["Line"]:
                           uploaded == 2 * n and in_history == n and (not v.mail_while_asleep or has),
                           f"Lite lines handed to the Bridge: {uploaded} of {2 * n}; Sam's Lite lines in the Bridge's chat history: "
                           f"{in_history} of {n}" + "".join("; " + c for c in caught)))
-        missed = [name for name, when in (("bedtime wind-down 23:00", sc.at(0, "23:00")), ("task 16:00", sc.at(0, "16:00")),
-                                         ("summary 21:00", sc.at(0, "21:00"))) if v.asleep_at(when)]
-        if missed:
-            late = [e for e in entries("alert_posted") if "bedtime" in e.data.get("deep_link", "")]
-            lines.append(line("What was due while the PC was away", None,
-                              f"{', '.join(missed)}: {len(late)} delivered (the Bridge's scheduler catches up 5 minutes at most, "
-                              "so what was due in a longer sleep does not come; whether it should is not decided)", enforced=False))
+        if v.asleep_at(sc.at(0, "23:00")):  # D-62: the wind-down moves to the devices; a missed moment is never sent late
+            local = [e for e in shown if e.data["moment"] == "bedtime" and e.device in ("watch", "phone")]
+            late = [e for e in bedtime if e.at >= sc.at(1, "00:00")]
+            lines.append(line("Bedtime wind-down while the PC is away: shown by the device at quiet-hours start, exactly once (D-62)",
+                              len(local) == 1 and local[0].at == sc.at(0, "23:00") and not bedtime,
+                              f"{len(local)} shown by a device; {len(bedtime)} sent by the Bridge, {len(late)} of them late",
+                              enforced=False))
+            lines.append(line("A moment missed while the PC was away is never sent late", not late, f"{len(late)} sent after waking"))
     looks = entries("look", "watch")
     lines.append(line("10:05 Look: she says what she sees, the photo is deleted", len(looks) == 1 and looks[0].data["description"]
                       and looks[0].data["photo_deleted"] and not looks[0].data["error"],
