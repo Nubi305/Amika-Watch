@@ -320,6 +320,18 @@ def test_moment_fixtures_match_the_bridge(make_client, auth):
     check("morning_brief.json", client.get("/moments/morning", headers=auth).json())
 
 
+# Lite Amika's on-device models (bridge/model_files.py): the listing AmikaCore's LiteModelManifest decodes.
+def test_model_manifest_fixture_matches_the_bridge(tmp_path):
+    from bridge.model_files import ModelStore, load_manifest
+
+    entries = load_manifest()
+    sample = [next(e for e in entries if e["group"] == g) for g in ("kokoro_ane", "kokoro_lexicon", "silero_vad")]
+    store = ModelStore(tmp_path, sample)
+    store.root.mkdir(exist_ok=True)
+    store.path(sample[1]["sha256"]).write_bytes(b"\0" * sample[1]["size"])  # one ready, two not
+    check("model_manifest.json", store.listing())
+
+
 # --- v1.5 alerts and scheduled tasks (bridge/alerts.py, bridge/scheduler.py), decoded by AmikaCore AlertsTests ---
 
 def test_alerts_and_scheduled_task_fixtures_match_the_bridge(settings, log_dir, auth):
