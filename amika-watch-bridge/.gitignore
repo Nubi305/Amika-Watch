@@ -1,5 +1,5 @@
 .env
-bridge.db
+bridge.db*
 __pycache__/
 logs/
 .venv/
