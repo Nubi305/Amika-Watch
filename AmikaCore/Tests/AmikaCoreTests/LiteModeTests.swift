@@ -73,7 +73,7 @@ struct LiteSwitchTests {
     }
 
     @Test func oldFallbackTextsStayForWhenLiteIsUnavailable() {
-        #expect(LiteReason.pcAsleep.fallbackText == "PC asleep - Wake PC to talk to Amika")  // spec 16.10
+        #expect(LiteReason.pcAsleep.fallbackText == "Bridge offline - Check PC is on")  // = BridgeError.userMessage
         #expect(LiteReason.brainDown.fallbackText == "Amika is sleeping, Bridge is up but brain is down")
         #expect(LiteReason.turnFailed.fallbackText == "Bridge offline - Check PC is on")
         #expect(LiteReason.pcAsleep.banner.hasPrefix("Lite Amika"))
@@ -250,5 +250,46 @@ struct LiteWordingTests {
         #expect(LiteText.badge == "lite" && LiteText.accessibilityBadge.contains("Lite Amika"))
         #expect(LiteText.didNotHear == "I didn't catch that - try again")  // same as the Bridge's DID_NOT_HEAR
         #expect(LiteText.refused.contains("lite") && LiteBudget.clip(LiteText.refused) == LiteText.refused)
+    }
+}
+
+
+@Suite("Lite Amika agrees with the error matrix")
+struct LiteMatrixAgreementTests {
+    @Test func everyBridgeErrorMakesTheSameDecisionAsTheErrorMatrix() {
+        let errors: [BridgeError] = [.unauthorized, .rateLimited, .unreachable("x"), .badStatus(500), .badStatus(503),
+                                     .invalidResponse, .insecureURL("no")]
+        for error in errors {
+            let outcome = BridgeOutcome.of(error)
+            switch ErrorMatrix.failure(for: error) {
+            case .bridgeDown?: #expect(outcome == .unreachable || outcome == .failed, "\(error)")
+            case .openAmikaDown?: #expect(outcome == .brainDown, "\(error)")
+            default: #expect(outcome == .needsUser(error.userMessage), "\(error)")
+            }
+        }
+    }
+
+    @Test func liteReasonsAreMatrixRows() {
+        #expect(LiteReason.pcAsleep.failure == .bridgeDown && LiteReason.turnFailed.failure == .bridgeDown)
+        #expect(LiteReason.brainDown.failure == .openAmikaDown)
+        var s = LiteSwitch()
+        if case .answerInLite(let why) = s.record(BridgeOutcome.of(BridgeError.badStatus(503)), now: 0) {
+            #expect(why.failure == .openAmikaDown)
+        } else { Issue.record("503 must go lite") }
+    }
+
+    @Test func onlyTheBridgesOutageRepliesSwitchToLite() {
+        // M4's Bridge (app.py, openamika_live.py): 503 bodies vs answers from a working Amika.
+        let down = TalkResponse(text: "Amika is sleeping, Bridge is up but brain is down", avatarState: "sad", fallback: true, error: "openamika_down")
+        let slow = TalkResponse(text: "Amika is thinking...", avatarState: "thinking", fallback: true, error: "openamika_timeout")
+        #expect(BridgeOutcome.of(down) == .brainDown && BridgeOutcome.of(slow) == .brainDown)
+        for error in ["stt_empty", "empty_reply", "empty_text", ""] {
+            #expect(BridgeOutcome.of(TalkResponse(text: "I didn't catch that - try again", avatarState: "idle", fallback: true, error: error)) == .answered)
+        }
+    }
+
+    @Test func theBridgeFallbackFixtureGoesLite() throws {
+        let reply = try JSONDecoder().decode(TalkResponse.self, from: try fixture("talk_response_fallback.json"))
+        #expect(BridgeOutcome.of(reply) == .brainDown)
     }
 }

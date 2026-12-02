@@ -243,8 +243,10 @@ final class PhoneModel {
         let route = liteSwitch.route(now: nowStamp)
         if case .lite(let why) = route { await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why); return }
         let decision: TurnDecision
+        var original: TalkResponse?  // what the Watch got before lite: relayed unchanged when lite can't run
         do {
             let response = try await bridge(for: route).audio(AudioRequest(sessionId: sessionId, pcm: pcm, context: context()))
+            original = response.reply
             decision = liteSwitch.record(.of(response.reply), now: nowStamp)
             if case .useBridgeReply(let cameBack) = decision {
                 if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
@@ -253,12 +255,13 @@ final class PhoneModel {
                 return
             }
         } catch let error as BridgeError {
+            original = TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge")
             decision = liteSwitch.record(.of(error), now: nowStamp)
         } catch {
             decision = liteSwitch.record(.unreachable, now: nowStamp)
         }
         switch decision {
-        case .answerInLite(let why): await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why)
+        case .answerInLite(let why): await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why, original: original)
         case .showError(let message): relay(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
         case .useBridgeReply: break
         }
@@ -268,8 +271,10 @@ final class PhoneModel {
         let route = liteSwitch.route(now: nowStamp)
         if case .lite(let why) = route { await liteText(id: id, sessionId: sessionId, text: text, why: why); return }
         let decision: TurnDecision
+        var original: TalkResponse?
         do {
             let reply = try await bridge(for: route).talk(TalkRequest(sessionId: sessionId, text: text, context: context()))
+            original = reply
             decision = liteSwitch.record(.of(reply), now: nowStamp)
             if case .useBridgeReply(let cameBack) = decision {
                 relay(reply, id: id, sessionId: sessionId)
@@ -277,12 +282,13 @@ final class PhoneModel {
                 return
             }
         } catch let error as BridgeError {
+            original = TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge")
             decision = liteSwitch.record(.of(error), now: nowStamp)
         } catch {
             decision = liteSwitch.record(.unreachable, now: nowStamp)
         }
         switch decision {
-        case .answerInLite(let why): await liteText(id: id, sessionId: sessionId, text: text, why: why)
+        case .answerInLite(let why): await liteText(id: id, sessionId: sessionId, text: text, why: why, original: original)
         case .showError(let message): relay(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
         case .useBridgeReply: break
         }
@@ -353,20 +359,20 @@ extension PhoneModel {
                            lastLookDescription: lastLook?.text)
     }
 
-    fileprivate func liteAudio(id: String, sessionId: String, pcm: Data, why: LiteReason) async {
-        guard lite.availability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why) }
+    fileprivate func liteAudio(id: String, sessionId: String, pcm: Data, why: LiteReason, original: TalkResponse? = nil) async {
+        guard lite.availability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why, original: original) }
         do {
             let heard = try await LiteListener.transcribe(pcm)
-            await liteText(id: id, sessionId: sessionId, text: heard, why: why)
+            await liteText(id: id, sessionId: sessionId, text: heard, why: why, original: original)
         } catch {
             relay(TalkResponse(text: LiteText.didNotHear, avatarState: "idle", fallback: true, error: "stt_empty"), id: id,
                   sessionId: sessionId, mode: .lite)
         }
     }
 
-    fileprivate func liteText(id: String, sessionId: String, text: String, why: LiteReason) async {
+    fileprivate func liteText(id: String, sessionId: String, text: String, why: LiteReason, original: TalkResponse? = nil) async {
         liteAvailability = lite.availability
-        guard liteAvailability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why) }
+        guard liteAvailability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why, original: original) }
         chat.append(ChatLine(fromAmika: false, text: text, at: Date(), mode: .lite))
         liteDraft = ""
         do {
@@ -382,13 +388,14 @@ extension PhoneModel {
             relay(.lite(LiteText.refused), id: id, sessionId: sessionId, mode: .lite)
         } catch {
             liteDraft = ""
-            liteUnavailable(id: id, sessionId: sessionId, why: why)
+            liteUnavailable(id: id, sessionId: sessionId, why: why, original: original)
         }
     }
 
-    /// Lite can't answer on this iPhone: the old fallback text stays (spec 16.10), so nothing is worse than before.
-    private func liteUnavailable(id: String, sessionId: String, why: LiteReason) {
-        relay(TalkResponse(text: why.fallbackText, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
+    /// Lite can't answer on this iPhone: the Watch gets exactly what it got before Lite Amika (the Bridge's own
+    /// fallback reply, or the error's text), so nothing is worse. One decision about "down": ErrorMatrix's.
+    private func liteUnavailable(id: String, sessionId: String, why: LiteReason, original: TalkResponse?) {
+        relay(original ?? TalkResponse(text: why.fallbackText, avatarState: "sad", fallback: true, error: "bridge"), id: id, sessionId: sessionId)
     }
 
     /// The Bridge answered again. Lite turns wait in `liteHistory` for the Bridge's chat history endpoint, which does

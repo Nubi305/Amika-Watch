@@ -1,0 +1,20 @@
+{
+  "mode": "live",
+  "muted_senders": [],
+  "sources": [
+    {
+      "account_email": "me@example.com",
+      "error": "",
+      "last_sync": "2026-12-01T15:00:00-05:00",
+      "source": "gmail",
+      "status": "connected"
+    },
+    {
+      "account_email": "me@example.com",
+      "error": "",
+      "last_sync": "2026-12-01T15:00:00-05:00",
+      "source": "outlook",
+      "status": "connected"
+    }
+  ]
+}

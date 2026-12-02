@@ -30,17 +30,26 @@ Watch ◀──talk_reply {…, fallback: true, mode: "lite"}── iPhone      
 
 ## When it switches (AmikaCore `LiteSwitch`, tested)
 
-| Bridge attempt | Outcome | This turn | Next turns |
-|---|---|---|---|
-| Reply, `fallback: false` | answered | her reply | full |
-| 503 / `fallback: true` (OpenAmika down or slow) | brainDown | lite | lite |
-| Transport error (PC asleep, off, iPhone away from home) | unreachable | lite | lite |
-| Other status, broken JSON (mid-turn failure) | failed | lite | lite |
-| 401, 429, refused URL | needsUser | the 16.10 message, **not** lite | unchanged |
+One decision about "down", not two: Lite reads the same rows as M3's `ErrorMatrix` and M4's Bridge fallback.
+`BridgeOutcome.of(error)` goes through `ErrorMatrix.failure(for:)`; `BridgeOutcome.of(reply)` only treats M4's
+outage replies (`fallback: true` with `error` `openamika_down` or `openamika_timeout`) as down. Tested in
+`LiteMatrixAgreementTests` for every `BridgeError`.
+
+| Bridge attempt | ErrorMatrix row | Outcome | This turn | Next turns |
+|---|---|---|---|---|
+| Reply, `fallback: false` | — | answered | her reply | full |
+| Reply, `fallback: true`, error `openamika_down`/`openamika_timeout` (M4) | openAmikaDown | brainDown | lite | lite |
+| Reply, `fallback: true`, any other error (`stt_empty`, `empty_reply`, …) | — | answered | the Bridge's text | unchanged |
+| HTTP 503 | openAmikaDown | brainDown | lite | lite |
+| Transport error (PC asleep, off, iPhone away from home) | bridgeDown | unreachable | lite | lite |
+| Other status, broken JSON (mid-turn failure) | bridgeDown | failed | lite | lite |
+| 401, 429 | bridgeAuthFailed | needsUser | the 16.10 message, **not** lite | unchanged |
+| Refused (insecure) URL | none (setup) | needsUser | its setup message | unchanged |
 
 - While lite, turns go straight to the iPhone (no 10 s wait on a sleeping PC). At most every **60 s** a turn first
-  probes the Bridge with a **3 s** timeout; *Save & Test Connection* probes `/health` too. Back to full only when
-  the Bridge answers *and* OpenAmika is not `down`.
+  probes the Bridge with a **3 s** timeout; *Save & Test Connection* and the iPhone's 5-minute health poll (the
+  16.10 "Retry every 5 min" of the Bridge-down row) probe `/health` too. Back to full only when the Bridge answers
+  *and* OpenAmika is not `down`.
 - A wrong key is never hidden by lite: the user must see it to fix it.
 
 ## The prompt (AmikaCore `LitePrompt`, tested)
@@ -66,8 +75,9 @@ conversation; then a fresh session with fresh instructions. Replies are capped a
 
 Lite is built unavailable-first. `LiteAmika.availability` maps Apple's `SystemLanguageModel.Availability`
 (`deviceNotEligible`, `appleIntelligenceNotEnabled`, `modelNotReady`) plus `supportsLocale()`. When it is not
-available, or the model fails, the Watch gets exactly the old spec 16.10 text: "PC asleep - Wake PC to talk to
-Amika", "Amika is sleeping, Bridge is up but brain is down", "Bridge offline - Check PC is on". Settings > Lite
+available, or the model fails, the Watch gets exactly what it got before Lite Amika: the Bridge's own fallback reply
+(M4's text), or the error's `userMessage` ("Bridge offline - Check PC is on"), or for a 503 "Amika is sleeping,
+Bridge is up but brain is down". Settings > Lite
 Amika says which ("Lite Amika is not available on this iPhone (needs an Apple Intelligence iPhone)", …). Apple's
 guardrails declining a prompt gives a lite-labelled "I can't answer that one in lite mode…".
 
@@ -78,8 +88,8 @@ Spoken turns in lite need speech to text on the iPhone: `SFSpeechRecognizer` wit
 ## Her memory (lite history)
 
 Every lite exchange is kept on the iPhone (`LiteHistory`, at most 50, oldest dropped, in the app's UserDefaults;
-Settings > Lite Amika > Delete Lite Data clears it with the cached persona). **Follow-up:** the Bridge has no chat
-history endpoint yet in the lead branch (spec 18.2's `/chat/history` is M4). When it lands, `liteCameBack()` in
+Settings > Lite Amika > Delete Lite Data clears it with the cached persona). **Follow-up:** the Bridge has `GET
+/chat/history` (M4) but no way to add turns to it. When a POST lands, `liteCameBack()` in
 `PhoneModel.swift` drains `liteHistory` and POSTs it (`[{session_id, user, amika, at, mode: "lite"}]`), with
 `restore()` on failure, so OpenAmika's memory includes what was said in lite. Until then the turns wait, nothing is
 sent anywhere.
@@ -100,6 +110,8 @@ deletes it, purge keeps it). Logs carry only `event`, `source`, `error_kind`: ne
 | `mode` written only when lite | Old Watches and every existing message stay byte-identical | Always writing `mode: "full"` |
 | 401/429 never switch to lite | A config problem must be seen to be fixed | Lite for every failure |
 | Probe every 60 s with 3 s timeout while lite | No 10 s wait per turn on a sleeping PC, still notices it waking | Asking the Bridge every turn; only manual re-test |
+| Lite's "down" = ErrorMatrix's `bridgeDown`/`openAmikaDown` rows and M4's outage replies only | One decision about when she's down, not two | Treating every `fallback: true` reply as down |
+| When lite can't run, relay the Bridge's original reply/error text | Nothing is worse than before Lite | A lite-specific "unavailable" text |
 | On-device speech for spoken lite turns | The Watch's main input is voice; STT normally runs on the PC | Lite for typed turns only |
 
 ## Not measured

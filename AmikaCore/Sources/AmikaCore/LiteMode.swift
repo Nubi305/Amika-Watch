@@ -62,12 +62,21 @@ public enum LiteReason: String, Sendable, Equatable, Codable {
     /// The Bridge failed in the middle of a turn (bad status, broken answer).
     case turnFailed
 
-    /// The old fallback text (spec 16.10). Shown when lite is not available on this iPhone, so nothing gets worse.
+    /// The ErrorMatrix row (spec 16.10) this reason is: lite and the error matrix make ONE decision about "down".
+    public var failure: AmikaFailure {
+        switch self {
+        case .pcAsleep, .turnFailed: .bridgeDown
+        case .brainDown: .openAmikaDown
+        }
+    }
+
+    /// The text the Watch got before Lite Amika, for a turn lite can't answer and the Bridge wasn't asked this turn
+    /// (when it was asked, its own reply or error text is relayed unchanged). Same words as BridgeError.userMessage
+    /// and the Bridge's FALLBACK_TEXT, so nothing is worse than before.
     public var fallbackText: String {
         switch self {
-        case .pcAsleep: "PC asleep - Wake PC to talk to Amika"
+        case .pcAsleep, .turnFailed: BridgeError.unreachable("").userMessage
         case .brainDown: "Amika is sleeping, Bridge is up but brain is down"
-        case .turnFailed: "Bridge offline - Check PC is on"
         }
     }
 
@@ -94,15 +103,22 @@ public enum BridgeOutcome: Sendable, Equatable {
     /// Anything else failing mid-turn.
     case failed
 
+    /// The Bridge's 503 replies (app.py /talk, /audio): the openAmikaDown row. Other `fallback: true` replies
+    /// ("I didn't catch that", an empty reply) come from a working Amika and are relayed as they are.
+    public static let brainDownErrors: Set<String> = ["openamika_down", "openamika_timeout"]
+
     public static func of(_ reply: TalkResponse) -> BridgeOutcome {
-        reply.fallback ? .brainDown : .answered
+        reply.fallback && brainDownErrors.contains(reply.error) ? .brainDown : .answered
     }
 
+    /// Classified by ErrorMatrix.failure(for:), the same rule the error screens use.
     public static func of(_ error: BridgeError) -> BridgeOutcome {
-        switch error {
-        case .unreachable: .unreachable
-        case .unauthorized, .rateLimited, .insecureURL: .needsUser(error.userMessage)
-        case .badStatus, .invalidResponse: .failed
+        switch ErrorMatrix.failure(for: error) {
+        case .openAmikaDown?: return .brainDown
+        case .bridgeDown?:
+            if case .unreachable = error { return .unreachable }
+            return .failed
+        default: return .needsUser(error.userMessage)  // bridgeAuthFailed, or a refused URL (nil)
         }
     }
 }

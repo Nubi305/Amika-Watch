@@ -25,12 +25,32 @@ struct ContractTests {
         let reply = try JSONDecoder().decode(TalkResponse.self, from: try fixture("talk_response.json"))
         #expect(reply.text.contains("Hi Amika") && !reply.fallback && reply.audioFormat == "pcm16_24k_mono")
         #expect((reply.audio?.count ?? 0) > 0)
+        #expect(reply.emotion == "casual_neutral")
     }
 
     @Test func decodesFallbackReply() throws {
         let reply = try JSONDecoder().decode(TalkResponse.self, from: try fixture("talk_response_fallback.json"))
         #expect(reply.fallback && reply.audio == nil && reply.text == "Amika is sleeping, Bridge is up but brain is down")
         #expect(AvatarState(bridge: reply.avatarState) == .sad)
+        #expect(reply.emotion.isEmpty)
+    }
+
+    @Test func replyFromAnOlderBridgeHasNoEmotion() throws {
+        let json = Data(#"{"text":"hi","avatar_state":"happy"}"#.utf8)
+        let reply = try JSONDecoder().decode(TalkResponse.self, from: json)
+        #expect(reply.emotion == "" && AvatarState(bridge: reply.avatarState) == .happy)
+    }
+
+    @Test func decodesChatHistory() throws {
+        let history = try JSONDecoder().decode(ChatHistory.self, from: try fixture("chat_history.json"))
+        #expect(history.turns.map(\.role) == [.user, .amika] && history.turns.map(\.id) == [1, 2])
+        #expect(history.turns[0].text == "Hi Amika" && history.turns[1].text.contains("I heard: Hi Amika"))
+        #expect(history.turns.allSatisfy { $0.sessionId == "6F1C2D3E-0000-4000-8000-000000000001" && $0.date != nil })
+    }
+
+    @Test func unknownChatRoleReadsAsHers() throws {
+        let json = Data(#"{"id":7,"session_id":"s","role":"system","text":"x","at":"2026-12-01T15:00:00-05:00"}"#.utf8)
+        #expect(try JSONDecoder().decode(ChatTurn.self, from: json).role == .amika)
     }
 
     @Test func decodesDigest() throws {
@@ -129,6 +149,19 @@ struct BridgeClientTests {
         let sent = try JSONSerialization.jsonObject(with: try #require(transport.sent.first?.body)) as? [String: Any]
         #expect(sent?["audio_base64"] as? String == "AQABAA==" && sent?["audio_format"] as? String == "pcm16_24k_mono")
         #expect(transport.sent.first?.url.path == "/audio")
+    }
+
+    @Test func chatHistoryAsksForTheNewestLinesWithTheKey() async throws {
+        let transport = FakeTransport([HTTPResponse(status: 200, body: try fixture("chat_history.json")),
+                                       HTTPResponse(status: 200, body: try fixture("chat_history.json"))])
+        let client = try BridgeClient(baseURL: base, apiKey: "KEY", transport: transport)
+        let history = try await client.chatHistory(limit: 20)
+        #expect(history.turns.count == 2)
+        let request = try #require(transport.sent.first)
+        #expect(request.method == "GET" && request.headers["X-API-Key"] == "KEY")
+        #expect(request.url.absoluteString == "http://192.168.1.10:8000/chat/history?limit=20")
+        _ = try await client.chatHistory(limit: 9_999)  // the Bridge keeps 500 at most
+        #expect(transport.sent.last?.url.query == "limit=500")
     }
 
     @Test func healthIsSentWithoutTheKey() async throws {
