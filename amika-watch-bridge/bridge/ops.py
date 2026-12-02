@@ -42,7 +42,7 @@ TAILSCALE_V4 = ipaddress.ip_network("100.64.0.0/10")  # CGNAT range Tailscale ha
 # IETF protocol assignments. Python's is_private counts all of it as private, but it holds Teredo (2001::/32) and AMT
 # (2001:3::/32), which carry internet hosts over IPv6, and no LAN address at all.
 IETF_PROTOCOL_V6 = ipaddress.ip_network("2001::/23")
-BENIGN_ERROR_KINDS = frozenset({"too_dark", "stt_empty"})  # answers, not failures
+BENIGN_ERROR_KINDS = frozenset({"too_dark", "stt_empty", "no_art_pack"})  # answers, not failures
 DAY = timedelta(hours=24)
 MAX_TRACKED = 10_000
 
@@ -75,6 +75,15 @@ def _is_ip(host: str | None) -> bool:
     except ValueError:
         return False
     return True
+
+
+def is_local_client(scope: Scope) -> bool:
+    """The LAN guard's own test, for a route that must hold it even when BRIDGE_LAN_ONLY is off (bridge/art_pack.py):
+    the caller's address is local or on the tailnet, and a proxy header does not come with a client that is not an
+    address (RT-04)."""
+    client = scope.get("client")
+    host = client[0] if client else None
+    return is_local_address(host) and not (_forwarded(scope) and not _is_ip(host))
 
 
 class LanOnlyMiddleware:

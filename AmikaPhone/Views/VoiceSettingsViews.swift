@@ -27,7 +27,7 @@ struct VoiceAtHourSettingsSection: View {
             }
             Toggle("Her voice on the iPhone", isOn: $model.settings.phoneVoice)
                 .accessibilityIdentifier("phoneVoiceToggle")
-            Text("When the Watch is on its charger or away, the iPhone's hourly plays her line. AirPods: iOS decides where a notification sound plays, and usually keeps it on the iPhone. To hear the line in AirPods, try Settings > Notifications > Announce Notifications for Amika (Siri would read it in Siri's voice; not checked on a device).")
+            Text("For the hourly only: when the Watch is on its charger or away, the iPhone's hourly plays her line. Her replies when you talk to her are not changed by this switch. AirPods: iOS decides where a notification sound plays, and usually keeps it on the iPhone. To hear the line in AirPods, try Settings > Notifications > Announce Notifications for Amika (Siri would read it in Siri's voice; not checked on a device).")
                 .font(.footnote)
         } header: {
             Text("Amika at :00")

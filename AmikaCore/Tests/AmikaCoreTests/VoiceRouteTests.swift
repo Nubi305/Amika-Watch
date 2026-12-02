@@ -522,10 +522,16 @@ struct OwnVoiceTests {
         let hour = at(2026, 12, 1, 16).timeIntervalSince1970
         let clip = HourlyClipMeta(id: "c", timestamp: hour - 900, hourStart: hour, fileName: "x.wav", text: "", durationMs: 6000,
                                   voice: "amika", digestId: "")
-        #expect(!OwnVoiceWindow.admitsWatchSnippet(now: hour + 3, clips: [clip]))
-        #expect(OwnVoiceWindow.admitsWatchSnippet(now: hour + 6 + OwnVoiceWindow.slack + 0.1, clips: [clip]))
-        #expect(OwnVoiceWindow.admitsWatchSnippet(now: hour - 60, clips: [clip]))
-        #expect(OwnVoiceWindow.admitsWatchSnippet(now: hour, clips: []))
+        #expect(!OwnVoiceWindow.admitsWatchSnippet(now: hour + 3, clips: [clip], phonePlaysClip: true))
+        #expect(OwnVoiceWindow.admitsWatchSnippet(now: hour + 6 + OwnVoiceWindow.slack + 0.1, clips: [clip], phonePlaysClip: true))
+        #expect(OwnVoiceWindow.admitsWatchSnippet(now: hour - 60, clips: [clip], phonePlaysClip: true))
+        #expect(OwnVoiceWindow.admitsWatchSnippet(now: hour, clips: [], phonePlaysClip: true))
+        // A clip that exists but plays nowhere on the iPhone (spare clips, the Watch is the speaker, or "Her voice
+        // on the iPhone" off): a real "Hey Amika" on the Watch at :00 is checked.
+        #expect(OwnVoiceWindow.admitsWatchSnippet(now: hour + 3, clips: [clip], phonePlaysClip: false))
+        #expect(OwnVoiceWindow.phonePlaysClip(speaker: .phone, phoneVoice: true))
+        #expect(!OwnVoiceWindow.phonePlaysClip(speaker: .watch, phoneVoice: true))
+        #expect(!OwnVoiceWindow.phonePlaysClip(speaker: .phone, phoneVoice: false))
     }
 
     @Test func theiPhoneIsDeafWhileItsHourlyNotificationPlaysHerClip() {

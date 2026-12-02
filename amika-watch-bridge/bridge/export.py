@@ -6,7 +6,10 @@ What is in it, each section only when its feature runs on this Bridge (an empty 
   digest itself is fetched live from Gmail/Outlook and never stored past its cache).
 - settings: the user's settings as the Bridge holds them (defaults when never set).
 - ideas, feedback: the user's own words, as kept (30 days each).
-- journal: any `journal` table a later feature adds.
+- journal: Our Story's entries (bridge/journal.py): day, text, when written, and whether a postcard exists. The
+  postcard picture itself is not in the JSON (a PNG; the app shows it from the journal's own route).
+- journal_day_events (what the day's entry is written from, kept until then), journal_settings (how long entries
+  are kept).
 - scheduled_tasks (the user's own prompts and times), alerts (what she alerted about, 7 days: every column, with
   where each one was delivered), proactive_claims (which check-ins were shown on which day), approvals (what she
   asked leave for and the answer), lab_runs (Amika Lab's timing reports).
@@ -44,7 +47,7 @@ QUERIES: dict[str, str] = {
     "muted_senders": "SELECT sender_email, muted, updated_at FROM muted_senders ORDER BY updated_at",
     "ideas": "SELECT id, text, source, created_at, received_at FROM ideas ORDER BY received_at",
     "feedback": "SELECT id, created_at, said, should_say, session_id FROM feedback ORDER BY created_at",
-    "journal": "SELECT * FROM journal",
+    "journal": "SELECT day, body, created_at, postcard_status FROM journal_entries ORDER BY day",
     # v1.5 stores (other pieces' tables; an empty list on a Bridge without the feature)
     "scheduled_tasks": "SELECT id, cron, prompt, enabled, deliver, builtin, created_at, last_run_key, last_run_at, last_status "
                        "FROM scheduled_tasks ORDER BY created_at",
@@ -55,15 +58,21 @@ QUERIES: dict[str, str] = {
                  "FROM approvals ORDER BY created_at",
     "lab_runs": "SELECT run_id, received_at, body FROM lab_runs ORDER BY received_at",
     "known_senders": "SELECT source, address_hash FROM known_senders ORDER BY source, address_hash",
+    "journal_day_events": "SELECT id, kind, detail, at FROM journal_day_events ORDER BY id",
+    "journal_settings": "SELECT retention_days FROM journal_settings",
 }
 BOOL_COLUMNS = {"active", "muted", "enabled", "builtin", "proactive"}
 # The first eleven keys keep their place (format 1 as first shipped); later sections follow in this order.
-LATER_SECTIONS = ("scheduled_tasks", "alerts", "proactive_claims", "approvals", "lab_runs", "known_senders")
+LATER_SECTIONS = ("scheduled_tasks", "alerts", "proactive_claims", "approvals", "lab_runs", "known_senders",
+                  "journal_day_events", "journal_settings")
 # Columns of an exported table that are not exported, and why. tests/test_bridge_ops.py fails for a column that is
 # in neither the query nor here.
 COLUMNS_LEFT_OUT: dict[str, dict[str, str]] = {
     "approvals": {"payload": "the internal arguments of the waiting action (can hold another person's address and "
                              "message text); what the user was shown is in title and detail"},
+    "journal_entries": {"postcard_job": "ComfyUI's id of the drawing job: internal",
+                        "postcard_png": "the postcard picture: a PNG, not JSON; postcard_status says whether one exists"},
+    "journal_settings": {"id": "always 1: the table has one row"},
 }
 # Every other table in bridge.db, and why it is not exported. tests/test_bridge_ops.py fails when a new table is
 # in neither list, so a later feature has to decide.
@@ -72,6 +81,7 @@ NOT_EXPORTED: dict[str, str] = {
     "bridge_settings": "exported as `settings`",
     "persona_summary": "Amika's persona as OpenAmika gave it: hers, not the user's",
     "ops_state": "OpenAmika's version and the hashes the version check compares",
+    "journal_postcard_jobs": "which postcard drawing is queued in ComfyUI: internal, gone when the drawing is done",
     "known_senders_state": "the random salt of the known_senders hashes and when each Sent folder was last read",
 }
 

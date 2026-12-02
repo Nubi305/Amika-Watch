@@ -632,11 +632,20 @@ def test_export_needs_the_key_and_is_empty_after_delete_all(client):
     assert body["chat_history"] == [] and body["ideas"] == [] and body["feedback"] == []
 
 
-def test_export_includes_a_journal_when_one_exists(client):
+def test_export_includes_the_journal(client):
+    """Our Story's tables: the entry's words and day, the day's events, the retention; never the PNG or the job id."""
     ctx = client.app.state.ctx
-    ctx.storage.execute("CREATE TABLE journal (id INTEGER PRIMARY KEY, at TEXT, text TEXT)")
-    ctx.storage.execute("INSERT INTO journal (at, text) VALUES ('2026-12-01', 'A good day')")
-    assert client.get("/export", headers=AUTH).json()["journal"] == [{"id": 1, "at": "2026-12-01", "text": "A good day"}]
+    ctx.storage.execute("INSERT INTO journal_entries (day, body, created_at, postcard_status, postcard_job, postcard_png) "
+                        "VALUES ('2026-12-01', 'A good day', '2026-12-01T21:05:00', 'ready', 'job-1', x'89504e47')")
+    ctx.storage.execute("INSERT INTO journal_day_events (kind, detail, at) VALUES ('talk', 'You talked', '2026-12-01T10:00:00')")
+    ctx.storage.execute("INSERT OR REPLACE INTO journal_settings (id, retention_days) VALUES (1, 90)")
+    response = client.get("/export", headers=AUTH)
+    body = response.json()
+    assert body["journal"] == [{"day": "2026-12-01", "body": "A good day", "created_at": "2026-12-01T21:05:00",
+                                "postcard_status": "ready"}]
+    assert [(e["kind"], e["detail"], e["at"]) for e in body["journal_day_events"]] == [("talk", "You talked", "2026-12-01T10:00:00")]
+    assert body["journal_settings"] == [{"retention_days": 90}]
+    assert "job-1" not in response.text and "postcard_png" not in response.text
 
 
 def test_every_table_in_the_database_is_exported_or_says_why_not(client):

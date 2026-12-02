@@ -53,8 +53,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-019 Spec-audit decisions D-39..D-45: hourly clips, Lite prompt, talk timers, mail tokens on PC, no private APIs, naming, iMe
   - D-020 Tailscale via tailscale serve, not tailscale cert
   - D-022 ipa.yml runs only by hand and on main
-  - D-023 bridge-ops: GPU guard, user id, version pin choices
-  - D-024 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
+  - D-023 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
+  - D-024 Our Story grounding v3: a sentence restates count facts in their own order or quotes the user whole
 - `findings/audio.md`: 1 finding
   - F-audio-01 D-47 upload rate travels in audio_format
 - `findings/ci.md`: 1 finding

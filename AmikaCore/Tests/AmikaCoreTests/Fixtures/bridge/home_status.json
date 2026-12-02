@@ -1,0 +1,9 @@
+{
+  "configured": false,
+  "connected": true,
+  "enabled": false,
+  "openamika": "live",
+  "pending_approvals": 1,
+  "server": "home_assistant",
+  "server_enabled": true
+}

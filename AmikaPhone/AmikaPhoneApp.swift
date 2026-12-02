@@ -14,6 +14,7 @@ struct AmikaPhoneApp: App {
         AmikaNotifications.shared.attach(model)
         AlertsFetcher.shared.attach(model)
         HourlyClipRenderer.shared.attach(model)  // hourly: her line as a clip for the Watch (docs/HOURLY.md)
+        DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
         _model = State(initialValue: model)
     }
 
@@ -39,6 +40,7 @@ struct AmikaPhoneApp: App {
                     await AmikaNotifications.shared.answerTappedLook()
                     await AlertsFetcher.shared.fetch()
                 }
+                Task { await DayContextRelay.shared.refresh() }  // next events, weather, home (docs/CONTEXT.md)
             }
         }
         .backgroundTask(.appRefresh(HourlyClipRenderer.refreshIdentifier)) {

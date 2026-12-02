@@ -49,6 +49,8 @@
     }
   ],
   "journal": [],
+  "journal_day_events": [],
+  "journal_settings": [],
   "known_senders": [],
   "lab_runs": [],
   "muted_senders": [],
@@ -88,6 +90,18 @@
     {
       "builtin": true,
       "created_at": "2026-12-01T20:00:00+00:00",
+      "cron": "5 21 * * *",
+      "deliver": "digest",
+      "enabled": true,
+      "id": "builtin-story-journal",
+      "last_run_at": null,
+      "last_run_key": null,
+      "last_status": null,
+      "prompt": ""
+    },
+    {
+      "builtin": true,
+      "created_at": "2026-12-01T20:00:00+00:00",
       "cron": "0 23 * * *",
       "deliver": "notify",
       "enabled": true,
@@ -101,10 +115,12 @@
   "settings": {
     "always_listening": false,
     "auto_look_enabled": false,
+    "calendar_context_enabled": false,
     "gmail_enabled": true,
     "haptics_enabled": true,
     "haptics_only": false,
     "health_context_enabled": false,
+    "home_context_enabled": false,
     "hourly_digest_enabled": true,
     "hourly_enabled": true,
     "imessage_enabled": false,
@@ -122,7 +138,8 @@
     "voice_enabled": true,
     "voice_speed": "normal",
     "voice_with_voiceover": false,
-    "wake_phrase": "Hey Amika"
+    "wake_phrase": "Hey Amika",
+    "weather_enabled": false
   },
   "user_id": "main"
 }
