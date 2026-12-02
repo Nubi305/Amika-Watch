@@ -14,6 +14,11 @@
 name: Art pack proof
 on:
   workflow_dispatch:
+  # One time only: GitHub lists a workflow that is not on the default branch only after it has run once.
+  # This starts that first run from this branch; the next commit takes it out again.
+  push:
+    branches: [claude/v15-art-proof]
+    paths: [".github/workflows/art-proof.yml"]
 
 concurrency:
   group: art-proof-${{ github.ref }}

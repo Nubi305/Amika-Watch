@@ -109,7 +109,8 @@ def load() -> dict:
 
 def test_the_workflow_starts_by_hand_only_on_the_users_toolchain():
     workflow = load()
-    assert list(workflow["on"]) == ["workflow_dispatch"]
+    assert list(workflow["on"]) == ["workflow_dispatch", "push"]  # REGISTER-ONCE: back to by-hand only next commit
+    assert workflow["on"]["push"] == {"branches": ["claude/v15-art-proof"], "paths": [".github/workflows/art-proof.yml"]}
     job = workflow["jobs"]["art-proof"]
     assert job["runs-on"] == "macos-15"  # D-61: Xcode 26.3
     assert job["timeout-minutes"] <= 90
