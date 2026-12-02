@@ -24,6 +24,8 @@ public enum WCMessage: Sendable, Equatable {
     case talkInterrupted(id: String, timestamp: TimeInterval)
     case healthUpdate(HealthUpdate)
     case bridgeStatus(BridgeStatus)
+    /// Always Listening (D-007): wake_snippet, wake_result, listening_status (WakeWord.swift).
+    case listening(ListeningMessage)
     case unknown(type: String)
 
     public var type: String {
@@ -43,6 +45,7 @@ public enum WCMessage: Sendable, Equatable {
         case .talkInterrupted: "talk_interrupted"
         case .healthUpdate: "health_update"
         case .bridgeStatus: "bridge_status"
+        case .listening(let m): m.type
         case .unknown(let type): type
         }
     }
@@ -338,6 +341,8 @@ extension WCMessage {
         case .bridgeStatus(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "bridge_connected": m.bridgeConnected,
                   "openamika_connected": m.openAmikaConnected]
+        case .listening(let m):
+            d += m.fields()
         case .unknown:
             break
         }
@@ -405,6 +410,9 @@ extension WCMessage {
         case "bridge_status":
             self = .bridgeStatus(BridgeStatus(id: id, timestamp: ts, bridgeConnected: r.bool("bridge_connected") ?? false,
                                               openAmikaConnected: r.bool("openamika_connected") ?? false))
+        case _ where ListeningMessage.types.contains(type):
+            guard let m = ListeningMessage(type: type, dictionary: d) else { return nil }
+            self = .listening(m)
         default:
             self = .unknown(type: type)
         }

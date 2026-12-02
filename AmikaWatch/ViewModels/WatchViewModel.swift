@@ -73,6 +73,7 @@ final class WatchViewModel {
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
+        wireAlwaysListening()
     }
 
     var needsReplyCount: Int { digest?.needsReplyCount ?? 0 }
@@ -255,6 +256,8 @@ final class WatchViewModel {
         case .replyResult(let r):
             Haptics.play(r.success ? .success : .failure, enabled: settings.haptics)
             banner = r.success ? "Sent" : "Not sent - \(r.error)"
+        case .listening(let m):
+            AlwaysListeningEngine.shared.received(m)
         default:
             break
         }
@@ -287,4 +290,48 @@ final class WatchViewModel {
     }
 
     private var now: TimeInterval { Date().timeIntervalSince1970 }
+}
+
+// MARK: - Always Listening (D-007): the wake phrase starts a Talk turn
+
+extension WatchViewModel {
+    var alwaysListening: AlwaysListeningEngine { .shared }
+
+    /// Connects the Always Listening engine to this model: settings, the iPhone link, and the Talk turn.
+    func wireAlwaysListening() {
+        let engine = AlwaysListeningEngine.shared
+        let uiTestListening = ProcessInfo.processInfo.arguments.contains("-AmikaUITestListening")
+        engine.settingsProvider = { [weak self] in
+            var s = self?.settings ?? AmikaSettings()
+            if uiTestListening { s.alwaysListening = true }
+            return s
+        }
+        engine.reachability = { [weak self] in self?.connectivity.isReachable ?? false }
+        engine.sendMessage = { [weak self] message in self?.connectivity.send(message) { _ in } }
+        engine.talkIsIdle = { [weak self] in
+            switch self?.talk.state ?? .idle {
+            case .listening, .thinking, .speaking: false
+            case .idle, .replayOffered, .failed, .paused: true
+            }
+        }
+        engine.onWake = { [weak self] quiet in self?.startTurnFromWakePhrase(quiet: quiet) }
+        engine.onTurnFinished = { [weak self] in self?.endQuietWakeTurn() }
+        engine.start(uiTestMode: uiTestMode)
+    }
+
+    /// The wake phrase was heard: start a Talk turn as a tap would (the TalkModes wake hook once it is merged).
+    /// In quiet hours her reply is text + haptic only, so her voice is muted for this one turn.
+    func startTurnFromWakePhrase(quiet: Bool) {
+        if quiet, settings.voice {
+            settings.voice = false
+            alwaysListening.mutedVoiceForQuietTurn = true
+        }
+        tapTalk()
+    }
+
+    private func endQuietWakeTurn() {
+        guard alwaysListening.mutedVoiceForQuietTurn else { return }
+        alwaysListening.mutedVoiceForQuietTurn = false
+        settings.voice = true
+    }
 }

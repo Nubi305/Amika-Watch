@@ -78,6 +78,13 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     public var voiceWithVoiceOver = false
     /// Spec 4.4: in a workout, haptic only unless the user overrides.
     public var voiceDuringWorkout = false
+    /// D-007 Always Listening: off until the user turns it on (after the one-time consent screen on the iPhone).
+    /// Settings saved before these existed decode with these defaults (ListeningSetting, WakeWord.swift).
+    @ListeningSetting<ListeningOffByDefault> public var alwaysListening = false
+    @ListeningSetting<ListeningDefaultPhrase> public var wakePhrase = WakePhraseMatcher.defaultPhrase
+    /// Pause listening below this battery percent; 0 = never pause for battery.
+    @ListeningSetting<ListeningDefaultBatteryFloor> public var listeningBatteryFloor = 20
+    @ListeningSetting<ListeningDefaultDevice> public var listeningDevice = ListeningDevice.watch
 
     public init() {}
 
@@ -90,6 +97,8 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
             "health_context_enabled": healthContext, "voice_speed": voiceSpeed.rawValue, "gmail_enabled": gmail,
             "outlook_enabled": outlook, "imessage_enabled": iMessage, "voice_with_voiceover": voiceWithVoiceOver,
             "voice_during_workout": voiceDuringWorkout,
+            "always_listening": alwaysListening, "wake_phrase": wakePhrase, "listening_battery_floor": listeningBatteryFloor,
+            "listening_device": listeningDevice.rawValue,
         ]
     }
 
@@ -114,6 +123,10 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
         s.iMessage = r.bool("imessage_enabled") ?? s.iMessage
         s.voiceWithVoiceOver = r.bool("voice_with_voiceover") ?? s.voiceWithVoiceOver
         s.voiceDuringWorkout = r.bool("voice_during_workout") ?? s.voiceDuringWorkout
+        s.alwaysListening = r.bool("always_listening") ?? s.alwaysListening
+        s.wakePhrase = r.string("wake_phrase").map(WakePhraseMatcher.sanitizedPhrase) ?? s.wakePhrase
+        s.listeningBatteryFloor = r.int("listening_battery_floor").map { min(max($0, 0), 100) } ?? s.listeningBatteryFloor
+        s.listeningDevice = r.string("listening_device").flatMap(ListeningDevice.init(rawValue:)) ?? s.listeningDevice
         self = s
     }
 }

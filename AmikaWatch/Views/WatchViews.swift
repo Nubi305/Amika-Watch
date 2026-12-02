@@ -70,6 +70,7 @@ struct AmikaHomeView: View {
                         NavigationLink { WatchSettingsView(model: model) } label: { Image(systemName: "gearshape.fill") }
                             .accessibilityLabel("Settings")
                     }
+                    ListeningStatusLine(engine: model.alwaysListening)
                 }
                 .padding(8)
             }
@@ -218,6 +219,8 @@ struct WatchSettingsView: View {
             LabeledContent("Auto Look", value: s.autoLook ? "On" : "Off")
             LabeledContent("iPhone", value: model.iPhoneReachable ? "Connected" : "Not connected")
             Text("Change settings in the Amika app on your iPhone.").font(.footnote).foregroundStyle(.secondary)
+            NavigationLink("Always Listening") { AlwaysListeningWatchView(engine: model.alwaysListening) }
+                .accessibilityIdentifier("alwaysListeningRow")
         }
     }
 }

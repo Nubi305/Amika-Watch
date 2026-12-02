@@ -43,6 +43,7 @@ final class PhoneModel {
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.checkAssemblers() }
         }
+        wireAlwaysListening()
     }
 
     // MARK: - Bridge
@@ -178,6 +179,8 @@ final class PhoneModel {
                 answer.id = ask.id
                 connectivity.send(.lookReply(answer))
             }
+        case .listening(let m):
+            PhoneListening.shared.received(m)
         default:
             break
         }
@@ -249,6 +252,44 @@ final class PhoneModel {
                                                         audioTotalChunks: total, audioIsFinal: index == total - 1,
                                                         avatarState: reply.avatarState, fallback: reply.fallback, error: reply.error,
                                                         timestamp: now)))
+        }
+    }
+}
+
+// MARK: - Always Listening (D-007)
+
+extension PhoneModel {
+    var listening: PhoneListening { .shared }
+
+    func wireAlwaysListening() {
+        let listening = PhoneListening.shared
+        listening.settingsProvider = { [weak self] in self?.settings ?? AmikaSettings() }
+        listening.watchReachable = { [weak self] in self?.connectivity.watchReachable ?? false }
+        listening.sendToWatch = { [weak self] message in self?.connectivity.send(message) }
+        listening.answer = { [weak self] pcm in await self?.answerWakeOnPhone(pcm: pcm) }
+        listening.start()
+    }
+
+    /// The consent screen's "Turn On". Returns false (and leaves the switch off) when a permission is missing.
+    func turnOnAlwaysListening() async -> Bool {
+        guard await PhoneListening.shared.grantConsent() else { return false }
+        settings.alwaysListening = true
+        pushSettings()
+        return true
+    }
+
+    /// No Watch nearby: the iPhone heard the wake phrase and the request after it. Same Bridge call as a Watch turn.
+    func answerWakeOnPhone(pcm: Data) async -> TalkResponse? {
+        do {
+            let response = try await client().audio(AudioRequest(sessionId: UUID().uuidString, pcm: pcm, context: context()))
+            if !response.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: response.transcript, at: Date())) }
+            chat.append(ChatLine(fromAmika: true, text: response.reply.text, at: Date()))
+            return response.reply
+        } catch let error as BridgeError {
+            chat.append(ChatLine(fromAmika: true, text: error.userMessage, at: Date()))
+            return TalkResponse(text: error.userMessage, avatarState: "sad", fallback: true, error: "bridge")
+        } catch {
+            return TalkResponse(text: "Bridge offline - Check PC is on", avatarState: "sad", fallback: true, error: "bridge")
         }
     }
 }

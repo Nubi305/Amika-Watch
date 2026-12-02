@@ -38,6 +38,7 @@ struct HomeView: View {
                 Label("Last look: \(look.text)", systemImage: "eye").font(.footnote)
             }
             Text(model.watchReachable ? "Watch connected" : "Watch not connected").font(.footnote).foregroundStyle(.secondary)
+            ListeningHomeLine(model: model)
         }
         .padding()
     }
@@ -211,6 +212,7 @@ struct PhoneSettingsView: View {
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
                 }
+                AlwaysListeningSettingsSection(model: model)
             }
             .onChange(of: model.settings) { model.pushSettings() }
             .navigationTitle("Settings")
