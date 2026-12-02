@@ -21,6 +21,7 @@ jobs:
           python-version: "3.13"
       - run: pip install -r amika-watch-bridge/requirements-dev.txt
       - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main --cov-fail-under=80
+      - run: python -m pytest .github/scripts -q -p no:cacheprovider  # CI tools' own tests (ci_summary)
       - run: python3 .github/scripts/lint_plists.py
       - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
         run: |

@@ -1,0 +1,218 @@
+// Reviewer probes (not part of the branch). Run: swift test --filter ReviewProbes
+import AmikaCore
+import Foundation
+import Testing
+@testable import AmikaSimKit
+
+/// The Watch as shipped: WatchViewModel calls takePlayable() (no skip), PhoneModel resends once, quick gap request.
+let shippedPolicy = RelayPolicy(phoneTickSeconds: 0.5, phoneRetransmitsReply: true, gapRequestAfter: 0.3, watchGapSkip: nil)
+
+struct DownProbe { var first: Double?; var finished: Bool; var played: Int; var total: Int; var gotFinal = false; var resendAsked: [Int] = [] }
+
+/// runDownlink, copied, plus whether the Watch ever finished her reply (isFinished -> player isLast -> audioFinished).
+func probeDownlink(reply: TalkResponse, profile: LinkProfile, policy: RelayPolicy, rng: inout SeededRandom, horizon: Double = 60, trace: Bool = false) -> DownProbe {
+    func log(_ s: String) { if trace { print("DTRACE " + s) } }
+    var relay = ReplyRelay(reply: reply, id: "sim", sessionId: "s", timestamp: 0)
+    enum Event { case phoneSends(TalkReplyChunk), watchGets(TalkReplyChunk), phoneGetsMissing(Int), watchTick }
+    var queue = EventQueue<Event>()
+    var up = SerialLink(model: profile.up), down = SerialLink(model: profile.down)
+    for m in relay.messages { queue.push(0, .phoneSends(m)) }
+    var playback = PlaybackBuffer()
+    var first: Double?
+    var played = 0
+    var gotFinal = false
+    var asked: [Int] = []
+    func play(_ t: Double) {
+        let ready = policy.watchGapSkip.map { playback.takePlayable(at: t, skipAfter: $0) } ?? playback.takePlayable()
+        log(String(format: "%.3f play() -> %d chunks, gap %@, finished %@", t, ready.count, String(describing: playback.gap), playback.isFinished.description))
+        guard !ready.isEmpty else { return }
+        played += ready.count
+        if first == nil { first = t }
+    }
+    while let (t, event) = queue.pop() {
+        if t > horizon { break }
+        switch event {
+        case .phoneSends(let m):
+            if let a = down.send(at: t, bytes: payloadBytes(.talkReply(m)), rng: &rng) { queue.push(a, .watchGets(m)) } else { log("chunk \(m.audioChunkIndex) lost") }
+        case .watchGets(let r):
+            guard let chunk = r.audioChunk else { continue }
+            if r.audioIsFinal { gotFinal = true }
+            log(String(format: "%.3f Watch gets %d", t, r.audioChunkIndex))
+            playback.add(index: r.audioChunkIndex, data: chunk, isFinal: r.audioIsFinal)
+            play(t)
+            if let gap = playback.gap {
+                if let skip = policy.watchGapSkip { queue.push(t + skip + 0.001, .watchTick) }
+                if let a = up.send(at: t, bytes: 0, rng: &rng) { queue.push(a, .phoneGetsMissing(gap)) } else { log("chunk_missing \(gap) lost") }
+            }
+        case .phoneGetsMissing(let index):
+            asked.append(index)
+            guard policy.phoneRetransmitsReply, let again = relay.retransmit(index: index) else { continue }
+            log(String(format: "%.3f iPhone resends %d", t, index))
+            if let a = down.send(at: t, bytes: payloadBytes(.talkReply(again)), rng: &rng) { queue.push(a, .watchGets(again)) } else { log("resend \(index) lost") }
+        case .watchTick:
+            log(String(format: "%.3f tick", t))
+            play(t)
+        }
+    }
+    return DownProbe(first: first, finished: playback.isFinished, played: played, total: relay.messages.count, gotFinal: gotFinal, resendAsked: asked)
+}
+
+@Suite("ReviewProbes")
+struct ReviewProbes {
+    static let sixSeconds = TalkResponse(text: "Hi", audioBase64: Data(count: 48_000 * 6).base64EncodedString())
+
+    @Test func shippedWatchVsLabCurrentOnLossyLinks() {
+        for profile in [LinkProfile.lossy, LinkProfile.ciLossy] {
+            for (name, policy) in [("v1", RelayPolicy.v1), ("shipped (no skip)", shippedPolicy), ("lab current", RelayPolicy.current)] {
+                var neverStarted = 0, neverFinished = 0
+                let n = 2_000
+                for seed in UInt64(1)...UInt64(n) {
+                    var rng = SeededRandom(seed: seed)
+                    let r = probeDownlink(reply: Self.sixSeconds, profile: profile, policy: policy, rng: &rng)
+                    if r.first == nil { neverStarted += 1 }
+                    if !r.finished { neverFinished += 1 }
+                }
+                print("PROBE downlink \(profile.name) \(name): \(n) replies of 6 s: never started \(neverStarted), never finished \(neverFinished)")
+            }
+        }
+    }
+
+    @Test func aLostFinalVoiceChunkIsNeverAskedForAndNeverEnds() {
+        // 3-chunk reply, final (2) lost: plays 0,1 then waits forever; no gap is ever reported.
+        var b = PlaybackBuffer()
+        b.add(index: 0, data: Data([0, 0]), isFinal: false)
+        b.add(index: 1, data: Data([1, 1]), isFinal: false)
+        _ = b.takePlayable(at: 0)
+        _ = b.takePlayable(at: 100)
+        print("PROBE lost final of 3: gap \(String(describing: b.gap)), isFinished \(b.isFinished)")
+        #expect(b.gap == nil && !b.isFinished)
+        // 2-chunk reply, final (1) lost: never starts at all, even with the 1 s skip.
+        var c = PlaybackBuffer()
+        c.add(index: 0, data: Data([0, 0]), isFinal: false)
+        let out = c.takePlayable(at: 0) + c.takePlayable(at: 100)
+        print("PROBE lost final of 2: played \(out.count), gap \(String(describing: c.gap))")
+        #expect(out.isEmpty && c.gap == nil)
+    }
+
+    /// simulateUplink, but with PhoneModel's `assemblers[id] ?? ChunkAssembler(...)`: a chunk for an id that already
+    /// completed starts a new assembler. Counts how many times the iPhone calls the Bridge for one utterance.
+    func bridgeCalls(seconds: Double, profile: LinkProfile, policy: RelayPolicy, seed: UInt64, trace: Bool = false) -> (calls: Int, times: [Double]) {
+        func log(_ s: String) { if trace { print("TRACE " + s) } }
+        enum Event { case watchSends(TalkChunk), phoneGets(TalkChunk), watchGetsMissing(Int), phoneTick }
+        var rng = SeededRandom(seed: seed)
+        let bytes = Int(seconds * Double(AudioFormat.bytesPerSecond)) / 2 * 2
+        var parts = AudioChunker.split(Data(count: bytes))
+        var rest = Data()
+        if let last = parts.last, last.count < wcMaxChunkBytes { rest = last; parts.removeLast() }
+        var queue = EventQueue<Event>()
+        func chunk(_ i: Int, _ d: Data, final: Bool, total: Int, at t: Double) -> TalkChunk {
+            TalkChunk(id: "x", sessionId: "s", audioData: d, chunkIndex: i, totalChunks: total, isFinal: final, timestamp: t, context: WatchContext())
+        }
+        for (i, d) in parts.enumerated() {
+            let produced = min(Double(i + 1) * Double(wcMaxChunkBytes) / Double(AudioFormat.bytesPerSecond), seconds)
+            queue.push(produced, .watchSends(chunk(i, d, final: false, total: -1, at: produced)))
+        }
+        queue.push(seconds, .watchSends(chunk(parts.count, rest, final: true, total: parts.count + 1, at: seconds)))
+        var sent: [Int: Data] = [:]
+        var up = SerialLink(model: profile.up), down = SerialLink(model: profile.down)
+        var assembler: ChunkAssembler?
+        var calls: [Double] = []
+        var tickStarted = false
+        func evaluate(_ t: Double) {
+            guard var a = assembler else { return }
+            let next = a.next(at: t)
+            assembler = a
+            switch next {
+            case .wait: break
+            case .complete, .proceedWithGaps, .timedOut:
+                if case .proceedWithGaps(let pcm, let missing) = next { log(String(format: "%.2f proceedWithGaps %d bytes missing %@", t, pcm.count, missing.description)) }
+                if case .complete(let pcm) = next { log(String(format: "%.2f complete %d bytes", t, pcm.count)) }
+                assembler = nil  // PhoneModel: assemblers[id] = nil, then answerAudio
+                if case .timedOut = next {} else { calls.append(t) }
+            case .requestRetransmit(let indices):
+                log(String(format: "%.2f iPhone asks for %@", t, indices.description))
+                for i in indices { if let a = down.send(at: t, bytes: 0, rng: &rng) { queue.push(a, .watchGetsMissing(i)) } }
+            }
+        }
+        while let (t, e) = queue.pop() {
+            if t > 60 { break }
+            switch e {
+            case .watchSends(let c):
+                sent[c.chunkIndex] = c.audioData
+                if let a = up.send(at: t, bytes: c.audioData.count, rng: &rng) { queue.push(a, .phoneGets(c)) } else { log(String(format: "%.2f chunk %d lost", t, c.chunkIndex)) }
+            case .phoneGets(let c):
+                if assembler == nil { log(String(format: "%.2f NEW assembler for chunk %d (final %@)", t, c.chunkIndex, c.isFinal.description)) }
+                if c.isFinal { log(String(format: "%.2f final chunk %d arrives", t, c.chunkIndex)) }
+                if assembler == nil { assembler = ChunkAssembler(startedAt: t, gapRequestAfter: policy.gapRequestAfter) }
+                assembler?.add(index: c.chunkIndex, data: c.audioData, isFinal: c.isFinal, total: c.totalChunks, at: t)
+                evaluate(t)
+            case .phoneTick:
+                evaluate(t)
+                queue.push(t + 0.5, .phoneTick)
+            case .watchGetsMissing(let i):
+                // WatchViewModel: talkId unchanged while thinking/speaking, sentChunks kept: resend as not-final.
+                guard let d = sent[i] else { continue }
+                log(String(format: "%.2f Watch resends %d", t, i))
+                if let a = up.send(at: t, bytes: d.count, rng: &rng) { queue.push(a, .phoneGets(chunk(i, d, final: false, total: -1, at: t))) }
+            }
+            if case .phoneGets = e, !tickStarted { tickStarted = true; queue.push(t + 0.5, .phoneTick) }
+        }
+        return (calls.count, calls)
+    }
+    @Test func traceOneDoubleTurn() {
+        let slowLossy = LinkProfile(name: "slow-lossy", up: LinkModel(latencyMs: 90, jitterMs: 30, bytesPerSecond: 40_000, loss: 0.02),
+                                    down: LinkModel(latencyMs: 90, jitterMs: 30, bytesPerSecond: 40_000, loss: 0.02),
+                                    lanRttMs: 4, lanUpBytesPerSecond: 2.5e6, lanDownBytesPerSecond: 2.5e6)
+        _ = bridgeCalls(seconds: 10, profile: slowLossy, policy: .current, seed: 5, trace: true)
+    }
+
+    @Test func aLateResendStartsASecondTurn() {
+        let slowLossy = LinkProfile(name: "slow-lossy", up: LinkModel(latencyMs: 90, jitterMs: 30, bytesPerSecond: 40_000, loss: 0.02),
+                                    down: LinkModel(latencyMs: 90, jitterMs: 30, bytesPerSecond: 40_000, loss: 0.02),
+                                    lanRttMs: 4, lanUpBytesPerSecond: 2.5e6, lanDownBytesPerSecond: 2.5e6)
+        for profile in [LinkProfile.lossy, slowLossy] {
+            for (name, policy) in [("v1", RelayPolicy.v1), ("current", RelayPolicy.current)] {
+                for seconds in [3.0, 10.0, 15.0] {
+                    var doubled = 0
+                    var example = ""
+                    for seed in UInt64(1)...500 {
+                        let r = bridgeCalls(seconds: seconds, profile: profile, policy: policy, seed: seed)
+                        if r.calls > 1 { doubled += 1; if example.isEmpty { example = "seed \(seed): calls at \(r.times.map { String(format: "%.2f", $0) })" } }
+                    }
+                    print("PROBE uplink \(profile.name) \(name) \(seconds) s: \(doubled)/500 utterances sent to the Bridge twice. \(example)")
+                }
+            }
+        }
+    }
+    /// Lab.run's rng sequence for the CI gate (profile, seed 1, 5 runs x 1/3/10/15 s), without the Bridge: the Bridge
+    /// draws no random numbers, so losses repeat exactly. Reports first-voice hangs and replies that never finish.
+    @Test func ciGateReplayedOffline() {
+        let text = (1...3).map { "Sentence \($0) of her simulated reply." }.joined(separator: " ")
+        let reply = TalkResponse(text: text, audioBase64: Data(count: 48_000 * 6).base64EncodedString())
+        for profile in [LinkProfile.ci, LinkProfile.ciLossy, LinkProfile.lossy] {
+            for (name, policy) in [("lab current", RelayPolicy.current), ("shipped (no skip)", shippedPolicy), ("v1", RelayPolicy.v1)] {
+                var rng = SeededRandom(seed: 1)
+                var neverStarted = 0, neverFinished = 0, tails: [Double: [Double]] = [:]
+                let runs = profile.name == "lossy" ? 50 : 5
+                for length in [1.0, 3.0, 10.0, 15.0] {
+                    for _ in 0..<runs {
+                        let up = simulateUplink(seconds: length, profile: profile, policy: policy, rng: &rng)
+                        guard let ready = up.phoneReadyAt else { neverStarted += 1; continue }
+                        tails[length, default: []].append((ready - length) * 1000)
+                        // Same rng draws as simulateDownlink (the copy only adds the isFinished check).
+                        let saved = rng
+                        let d = probeDownlink(reply: reply, profile: profile, policy: policy, rng: &rng, horizon: 30)
+                        if !d.finished && d.gotFinal && profile.name == "ci-lossy" && name == "lab current" {
+                            var again = saved
+                            _ = probeDownlink(reply: reply, profile: profile, policy: policy, rng: &again, horizon: 30, trace: true)
+                        }
+                        if d.first == nil { neverStarted += 1 }
+                        if !d.finished { neverFinished += 1; print("PROBE   \(profile.name) \(name) \(length) s: unfinished, final chunk reached Watch: \(d.gotFinal), played \(d.played)/\(d.total), iPhone got chunk_missing for \(Set(d.resendAsked).sorted())") }
+                    }
+                }
+                let p50 = tails.keys.sorted().map { k in String(format: "%.0f", tails[k]!.sorted()[tails[k]!.count / 2]) }
+                print("PROBE gate-replay \(profile.name) \(name) x\(runs): never played \(neverStarted), never finished \(neverFinished), uplink tail p50 \(p50)")
+            }
+        }
+    }
+}
