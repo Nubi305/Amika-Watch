@@ -85,7 +85,8 @@ false), `sentence` audio → audio chunks in order, `done` → `text_is_final` t
 
 `WS /live` (header `X-API-Key`, optional `?session_id=`) relays one live conversation to OpenAmika's `/ws/dialog`.
 Tested against a stand-in for `/ws/dialog` written from its source; never run against a real OpenAmika, and no app
-uses it yet.
+uses it yet. AmikaCore `LiveMessages.swift` holds the messages both ways (`LiveClientMessage`,
+`LiveServerEvent`), checked against the Bridge's own output in `Fixtures/bridge/live_*.jsonl`.
 
 Client to Bridge:
 

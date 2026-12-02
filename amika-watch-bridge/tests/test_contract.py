@@ -405,3 +405,72 @@ def test_stream_fixtures_match_the_bridge(client, auth):
     r = client.post("/talk/stop", json=stop, headers=auth)
     assert r.status_code == 200 and StopResponse.model_validate(r.json())
     check("talk_stop_response.json", r.json())
+
+
+# v1.5 live voice (bridge/live_dialog.py): what WS /live sends and reads, one JSON message per line, decoded and
+# encoded by AmikaCore's LiveMessages.
+def _lines(messages) -> str:
+    out = []
+    for message in messages:
+        if message.get("audio_base64"):
+            message = {**message, "audio_base64": message["audio_base64"][:64]}
+        out.append(json.dumps(message, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+    return "\n".join(out) + "\n"
+
+
+def test_live_fixtures_match_the_bridge(client, auth):
+    import asyncio
+
+    from test_live_dialog import PET, TAB, FakeDialog, FakeModel, Rig, tts_audio
+
+    turn = "20261202-101500-1"
+
+    async def session() -> Rig:
+        rig = Rig(FakeModel(0.91))
+        await rig.relay.upstream_message({"type": "speech_start", "ts": 1})
+        await rig.pause("I was thinking about")
+        await rig.relay.upstream_message({"type": "commit", "text": "I was thinking about", "turn_id": turn})
+        rig.clock.t += 2
+        await rig.relay.upstream_message({"type": "speech_start", "continuation": True})
+        await rig.relay.upstream_message({"type": "cancel"})
+        await rig.relay.upstream_message({"type": "ai_begin", "turn_id": turn})
+        await rig.relay.upstream_message(tts_audio(turn, 0, "The lake sounds lovely."))
+        await rig.relay.upstream_message({"type": "tts_error", "turn_id": f"{turn}-0", "idx": 1, "error": "x"})
+        await rig.relay.client_message({"type": "stop"})
+        await rig.relay.upstream_message({"type": "ai_error", "turn_id": turn, "message": "x"})
+        return rig
+
+    state = client.app.state.ctx.state
+    state["live_connect"], state["smart_turn"] = FakeDialog(), FakeModel()
+    with client.websocket_connect("/live", headers=auth) as ws:
+        ready = ws.receive_json()
+        with client.websocket_connect("/live", headers=auth) as second:
+            phone_busy = second.receive_json()
+    refusals = []
+    for dialog in (FakeDialog(first=PET, refuse=True), FakeDialog(first=TAB, refuse=True), None, FakeDialog(fail=OSError("down"))):
+        if dialog is None:
+            refusals.append(phone_busy)
+            continue
+        state["live_connect"] = dialog
+        with client.websocket_connect("/live", headers=auth) as ws:
+            refusals.append(ws.receive_json())
+    check_text("live_session.jsonl", _lines([ready] + asyncio.run(session()).client))
+    check_text("live_refusals.jsonl", _lines(refusals))
+
+    # What the apps send: each line is read by the relay and becomes this for OpenAmika.
+    sent = [{"type": "playing", "turn_id": f"{turn}-0", "index": 0}, {"type": "finished", "turn_id": f"{turn}-0", "index": 0},
+            {"type": "end_turn"}, {"type": "stop"}, {"type": "text", "text": "What's \"next\"? 日本語/ok"}, {"type": "ping"},
+            {"type": "bye"}]
+    check_text("live_client_messages.jsonl", _lines(sent))
+
+    async def read() -> Rig:
+        rig = Rig()
+        for message in sent:
+            await rig.relay.client_message(message)
+        return rig
+
+    rig = asyncio.run(read())
+    assert rig.upstream == [{"type": "tts_playing", "turn_id": f"{turn}-0", "idx": 0},
+                            {"type": "tts_finished", "turn_id": f"{turn}-0", "idx": 0}, {"type": "stop"},
+                            {"type": "text", "text": "What's \"next\"? 日本語/ok"}]
+    assert rig.client == [{"type": "stop_audio"}]  # Stop with nothing running; `bye` is the route's (it ends the session)
