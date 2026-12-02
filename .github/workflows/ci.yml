@@ -76,6 +76,14 @@ jobs:
             [ -d "$r" ] && xcrun xcresulttool export attachments --path "$r" --output-path "build/screens-$(basename "$r" .xcresult)" || true
           done
           ls -R build/screens-* 2>/dev/null | head -40 || true
+          # Artifacts live on a blob host this project's sessions cannot reach, so the screenshots go into the log:
+          # downscaled JPEGs, base64, between markers (decode with .github/scripts/screens_from_log.py).
+          for f in $(find build/screens-* -name "*.png" 2>/dev/null | head -40); do
+            sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
+            echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
+            base64 -i /tmp/shot.jpg | fold -w 1000
+            echo "SCREENSHOT-END"
+          done
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
