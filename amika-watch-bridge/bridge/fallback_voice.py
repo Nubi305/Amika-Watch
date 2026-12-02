@@ -7,7 +7,12 @@ FALLBACK_VOICE_DIR (default ~/AmikaStudio/voice). When that file exists, this fe
   uses it for a turn's sentences when her voice server cannot be reached or fails (bridge/openamika_live.py `_speak`);
 - fills `ctx.state["tts"]` for the hourly clip (bridge/hourly_voice.py) when nothing else has: her voice server first
   (the live client's own sentence path), this voice when that fails;
-- serves `GET /voice/fallback` (authed): whether it is set up and its last measured numbers (no text, no audio).
+- serves `GET /voice/fallback` (authed): whether it is set up and its last measured numbers (no text, no audio);
+- plays lines made ahead of time (`amika-studio lines`, D-69): `ctx.state["premade_lines"]` answers the exact text of
+  a line with its file from `<folder>/lines`, which the hourly clip asks first. On an Intel Mac the CPU voice is slower
+  than speech, so this is how the hourly time line is in her own voice there;
+- keeps `<folder>/talk.busy` while a Talk request is being answered (`TalkMarker`), so that job never renders while
+  he talks to her.
 
 Genie runs in its own process and venv (`python -m studio.genie_worker serve`, FALLBACK_VOICE_PYTHON), started on first
 use and kept warm: the Bridge never imports onnxruntime or torch, and a crash there costs one sentence, not the
@@ -17,10 +22,12 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import json
 import logging
 import os
 import sys
+import wave
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Mapping, Optional
@@ -51,6 +58,96 @@ def default_python() -> str:
         if p.is_file():
             return str(p)
     return sys.executable
+
+
+TALK_MARKER = "talk.busy"  # = studio/lines.py
+TALK_PATHS = frozenset({"/talk", "/audio", "/talk/stream", "/audio/stream", "/live"})
+LINES_SCHEMA = "amika-premade-lines/1"
+LINE_RATE = 24_000
+
+
+def line_key(text: str) -> str:
+    """= studio/lines.py line_key: SHA-256 of the text with runs of white space made one space."""
+    return hashlib.sha256(" ".join(str(text).split()).encode("utf-8")).hexdigest()
+
+
+class PremadeLines:
+    """Lines `amika-studio lines` rendered in her own voice: `<folder>/lines/<key>.wav` listed in index.json.
+    `get(text)` is the line as 24 kHz mono PCM16, or None (not made, unreadable, or not in that format)."""
+
+    def __init__(self, folder: Path) -> None:
+        self.dir = Path(folder) / "lines"
+        self.hits = 0
+        self._index: tuple[float, frozenset[str]] = (-1.0, frozenset())
+
+    def _keys(self) -> frozenset[str]:
+        path = self.dir / "index.json"
+        try:
+            mtime = path.stat().st_mtime
+            if mtime != self._index[0]:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                keys = frozenset(data.get("lines") or {}) if data.get("schema") == LINES_SCHEMA else frozenset()
+                self._index = (mtime, keys)
+        except (OSError, ValueError, AttributeError):
+            self._index = (-1.0, frozenset())
+        return self._index[1]
+
+    def count(self) -> int:
+        return len(self._keys())
+
+    def get(self, text: str) -> Optional[bytes]:
+        key = line_key(text)
+        if key not in self._keys():
+            return None
+        try:
+            with wave.open(str(self.dir / f"{key}.wav")) as w:
+                if (w.getframerate(), w.getnchannels(), w.getsampwidth()) != (LINE_RATE, 1, 2):
+                    return None
+                pcm = w.readframes(w.getnframes())
+        except (OSError, wave.Error, EOFError):
+            return None
+        if len(pcm) < 2:
+            return None
+        self.hits += 1
+        return pcm
+
+
+class TalkMarker:
+    """Pure ASGI middleware: `<folder>/talk.busy` exists while a request to a Talk path is being answered (a streamed
+    reply until its last byte, /live while the socket is open). `amika-studio lines` reads it and stops its voice
+    worker, so the CPU and the memory are hers to talk with. The file holds this process's id, so a marker left by a
+    Bridge that crashed is ignored there. Nothing about the request is written."""
+
+    def __init__(self, app, folder: Path) -> None:
+        self.app = app
+        self.marker = Path(folder) / TALK_MARKER
+        self.active = 0
+        self.clear()
+
+    def clear(self) -> None:
+        try:
+            self.marker.unlink()
+        except OSError:
+            pass
+
+    def _write(self) -> None:
+        try:
+            self.marker.write_text(json.dumps({"pid": os.getpid()}), encoding="utf-8")
+        except OSError:
+            pass  # a folder that went away must never cost a Talk turn
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") not in ("http", "websocket") or scope.get("path") not in TALK_PATHS:
+            return await self.app(scope, receive, send)
+        self.active += 1
+        if self.active == 1:
+            self._write()
+        try:
+            return await self.app(scope, receive, send)
+        finally:
+            self.active -= 1
+            if self.active == 0:
+                self.clear()
 
 
 class FallbackVoiceError(Exception):
@@ -237,6 +334,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         if hasattr(ctx.openamika, "fallback_voice"):
             ctx.openamika.fallback_voice = voice
         ctx.state.setdefault("tts", HourlyVoice(ctx, voice))
+        ctx.state.setdefault("premade_lines", PremadeLines(voice.folder))
+        app.add_middleware(TalkMarker, folder=voice.folder)
         log_event(ctx.logger, "fallback voice ready", event="fallback_voice", mode="genie")
 
         @asynccontextmanager
@@ -245,10 +344,18 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 yield
             finally:
                 await voice.close()
+                try:
+                    (voice.folder / TALK_MARKER).unlink()
+                except OSError:
+                    pass
 
         add_lifespan(app, stop_worker)
 
     @app.get("/voice/fallback", dependencies=ctx.authed)
     async def fallback_status():
         v = ctx.state.get("fallback_voice")
-        return v.status() if v is not None else {"available": False}
+        if v is None:
+            return {"available": False}
+        lines = ctx.state.get("premade_lines")
+        return {**v.status(), "premade_lines": lines.count() if lines is not None else 0,
+                "premade_hits": lines.hits if lines is not None else 0}
