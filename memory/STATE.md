@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T20:38:19.261Z"
+updated: "2026-12-02T22:36:13.710Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 1,200 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 1,160 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Lead (local d/9d525d7, pushed under skip-ci heads): merged voice-b, perf-b, context-merge, talkloop-b, studio-b (18801b3), alive-b, story-b, heart-b D-62 (f00d57a), voice-b follow-ups (5beb685). D-61 (Xcode 26.3, iOS/watchOS 26.0, CI apple on macos-15), D-62 (bedtime on devices), D-59 amended (DMARC, strangers' priority, alert_count). Isolation session started for Swift 6 callback traps.
+- **Last step**: crisis-b r3 follow-up done on the lead's 95bb061: six missed lines carded, backstop 66 phrases, vectors 171 card / 127 no-card right in Python and Swift; stopped line only with the card; Bridge 2586 passed, AmikaCore 1168 passed. Reported to the lead.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
