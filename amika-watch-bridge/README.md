@@ -159,6 +159,20 @@ thread ids, counts and statuses, never a sender, subject, snippet, reply text or
 hand-written fake answers. How long `qwen2.5:7b` takes per thread on your PC, and how well it sorts, are not
 measured. The connect flows were tested with the Google and Microsoft libraries replaced by fakes.
 
+## Her voice on the CPU when her voice server is down (Amika Studio)
+
+`amika-studio voice` (docs/STUDIO.md) converts her voice once; after that the Bridge speaks with it whenever her voice
+server fails, and for the hourly clip. Two optional settings in `.env`:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `FALLBACK_VOICE_DIR` | `~/AmikaStudio/voice` | the folder with `voice.json`; `off` disables the fallback |
+| `FALLBACK_VOICE_PYTHON` | `studio/.venv-voice`'s python when it exists, else the Bridge's own | the python that has genie-tts |
+
+`GET /voice/fallback` (authed) says whether it is set up. It is used when OpenAmika's brain answers and her voice
+server does not; when OpenAmika is off altogether, Lite Amika answers on the iPhone or Watch in its own on-device
+voice (docs/LITE.md), not this one.
+
 ## Vision for Look (`VISION_PROVIDER`)
 
 Every photo is first turned upright from its EXIF orientation, shrunk to 1024 px, and re-encoded as JPEG 70% with no
@@ -198,6 +212,8 @@ All need `X-API-Key`. Field names are snake_case (spec 25.4 style, docs/DECISION
 - **Backups outside `BACKUP_DIR`.** Delete All deletes the folders `backup.sh` / `backup.bat` made there (a stamped
   name such as `20261202-031500`, holding bridge.db or .env; links and anything else in the folder are left alone).
   Copies you moved elsewhere are yours to delete.
+- **`~/AmikaStudio`** (Amika Studio's outputs, docs/STUDIO.md: her converted voice, her lip-sync profile, the motion
+  clips and the downloaded models). It is outside the Bridge's data folder; delete the folder yourself.
 - **bridge.log** holds no message text, but does hold times, thread ids and session ids. It rotates at 10 MB.
 - In mock mode there is no OpenAmika memory to wipe (`openamika_memory: "skipped_mock"`).
 - **Old disk blocks.** Delete All (and the daily purge) deletes the rows, vacuums bridge.db and truncates its
