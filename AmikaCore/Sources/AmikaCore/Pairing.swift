@@ -48,9 +48,19 @@ public struct PairingLink: Equatable, Sendable {
         guard version <= supportedVersion else { throw .tooNew(version) }
         guard let token = fields["t"]?.removingPercentEncoding, isToken(token) else { throw .missingToken }
 
+        let (urls, skipped) = usableURLs(fields["u"] ?? "")
+        guard !urls.isEmpty else { throw .noUsableURL }
+        let decodedName = (fields["n"] ?? "").replacingOccurrences(of: "+", with: " ").removingPercentEncoding ?? ""
+        let name = String(decodedName.filter { !$0.isNewline }.prefix(64)).trimmingCharacters(in: .whitespaces)
+        return PairingLink(version: version, bridgeName: name.isEmpty ? "Amika Bridge" : name, urls: urls, token: token, skipped: skipped)
+    }
+
+    /// The Bridge's URL list (`u` in the QR and in the Bonjour TXT record): comma-separated, each percent-encoded.
+    /// Keeps the order; leaves out what BridgeURLPolicy refuses, URLs with credentials, queries or fragments.
+    static func usableURLs(_ list: String) -> (urls: [URL], skipped: [String]) {
         var urls: [URL] = []
         var skipped: [String] = []
-        for encoded in (fields["u"] ?? "").split(separator: ",").map(String.init) where !encoded.isEmpty {
+        for encoded in list.split(separator: ",").map(String.init) where !encoded.isEmpty {
             let raw = encoded.removingPercentEncoding ?? encoded
             guard let url = URL(string: raw), url.query == nil, url.fragment == nil, url.user == nil else {
                 skipped.append(raw)
@@ -59,10 +69,7 @@ public struct PairingLink: Equatable, Sendable {
             if case .rejected = BridgeURLPolicy.check(url) { skipped.append(raw); continue }
             if !urls.contains(url) { urls.append(url) }
         }
-        guard !urls.isEmpty else { throw .noUsableURL }
-        let decodedName = (fields["n"] ?? "").replacingOccurrences(of: "+", with: " ").removingPercentEncoding ?? ""
-        let name = String(decodedName.filter { !$0.isNewline }.prefix(64)).trimmingCharacters(in: .whitespaces)
-        return PairingLink(version: version, bridgeName: name.isEmpty ? "Amika Bridge" : name, urls: urls, token: token, skipped: skipped)
+        return (urls, skipped)
     }
 
     /// base64url, 16-64 characters (the Bridge sends 22: 128 bits).
@@ -218,5 +225,50 @@ public enum PairingStep: Equatable, Sendable {
         default:
             return self
         }
+    }
+}
+
+// MARK: - Bonjour (spec 17.5: Bonjour first, QR second, manual third)
+
+/// A Bridge found on the Wi-Fi as `_amika._tcp`. Its TXT record holds `v`, `n` (name) and `u` (URLs, encoded as in
+/// the QR). No key: after picking one, the user still scans the QR or types the key.
+public struct BonjourBridge: Equatable, Hashable, Sendable, Identifiable {
+    public static let serviceType = "_amika._tcp"
+
+    public let serviceName: String
+    public let name: String
+    public let urls: [URL]
+    public var id: String { serviceName }
+
+    /// nil when the record is from a newer Bridge, or has no URL this iPhone may use.
+    public init?(serviceName: String, txt: [String: String]) {
+        guard let version = Int(txt["v"] ?? ""), version >= 1, version <= PairingLink.supportedVersion else { return nil }
+        let (urls, _) = PairingLink.usableURLs(txt["u"] ?? "")
+        guard !urls.isEmpty else { return nil }
+        let name = String((txt["n"] ?? "").filter { !$0.isNewline }.prefix(64)).trimmingCharacters(in: .whitespaces)
+        self.serviceName = serviceName
+        self.name = name.isEmpty ? serviceName : name
+        self.urls = urls
+    }
+}
+
+/// What the "Find your Bridge" section shows while browsing.
+public enum BridgeDiscovery: Equatable, Sendable {
+    /// Seconds to wait before saying nothing was found.
+    public static let patience: TimeInterval = 6
+    public static let blockedHelp = "Bonjour blocked? Some routers and guest Wi-Fi hide other devices. Check the iPhone is on the same Wi-Fi as the PC and Local Network is allowed for Amika in iPhone Settings > Privacy, or scan the QR code, or enter the address by hand."
+
+    case searching
+    case found([BonjourBridge])
+    /// Nothing after `patience` seconds, or the browser failed: show blockedHelp; QR and manual stay below.
+    case nothingFound
+    /// The user said no to Local Network access.
+    case denied
+
+    public static func state(found: [BonjourBridge], elapsed: TimeInterval, failed: Bool, denied: Bool) -> BridgeDiscovery {
+        if !found.isEmpty { return .found(found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }) }
+        if denied { return .denied }
+        if failed || elapsed >= patience { return .nothingFound }
+        return .searching
     }
 }

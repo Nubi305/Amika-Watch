@@ -72,3 +72,11 @@ On the PC that runs the Bridge, either open <http://localhost:8000/pair> in a br
   no `X-Forwarded-For`); anything else gets 403. Behind `tailscale serve` or another proxy it is refused on purpose.
 - Wrong codes count toward the same lockout as wrong API keys (10 a minute, then 10 minutes blocked).
 - Manual entry (address + key in Settings) still works.
+
+## Found on the Wi-Fi (Bonjour)
+
+The Bridge advertises itself as `_amika._tcp` (`BONJOUR=on`, the default). The TXT record holds its name and the same
+address list as the QR code, never the key. On the iPhone, **Settings > Pair Bridge** lists Bridges on this Wi-Fi
+first; picking one saves its address, then the QR code (or typing the key) gives the key. If nothing shows up, the
+router or a guest Wi-Fi may block Bonjour: use the QR code, or type the address. If port 5353 is unavailable on the PC,
+the Bridge logs `bonjour failed` and keeps running.

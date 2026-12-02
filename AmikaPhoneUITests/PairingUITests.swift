@@ -48,12 +48,15 @@ final class PairingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["pairingInstructions"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["pairingManualButton"].exists, "manual entry must stay as the fallback")
         shot(app, "phone-pair-bridge")
-        // Audit this screen. The tab bar belongs to the base app and is audited by LookUITests, so issues inside
-        // the tab bar are left to that test.
-        let tabBar = app.tabBars.firstMatch.frame
+        // Audit this screen. The tab bar and the navigation bar are system chrome of the base app, audited by
+        // LookUITests, so issues inside them are left to that test. Every issue is printed for the CI log.
+        let chrome = [app.tabBars.firstMatch.frame, app.navigationBars.firstMatch.frame].filter { !$0.isEmpty }
         try app.performAccessibilityAudit { issue in
-            guard let element = issue.element else { return false }
-            return !tabBar.isEmpty && tabBar.intersects(element.frame)
+            let element = issue.element
+            let frame = element?.frame ?? .zero
+            let ignored = !frame.isEmpty && chrome.contains { $0.intersects(frame) }
+            print("AUDIT [Pair Bridge] \(issue.compactDescription) | label='\(element?.label ?? "")' type=\(element?.elementType.rawValue ?? 0) frame=\(frame) ignored=\(ignored) | \(issue.detailedDescription)")
+            return ignored
         }
 
         // Manual entry goes back to Settings, where the address and key fields are.

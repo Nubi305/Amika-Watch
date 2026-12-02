@@ -1,0 +1,13 @@
+{
+  "service_name": "Desk PC",
+  "txt": {
+    "n": "Desk PC",
+    "u": "http://192.168.1.20:8000,http://amika-pc.local:8000,https://amika-pc.tail1.ts.net",
+    "v": "1"
+  },
+  "urls": [
+    "http://192.168.1.20:8000",
+    "http://amika-pc.local:8000",
+    "https://amika-pc.tail1.ts.net"
+  ]
+}

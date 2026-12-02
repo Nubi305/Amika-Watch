@@ -31,4 +31,5 @@ class AppContext:
 # Module paths, imported lazily by bridge.app. Example: "bridge.chat_history".
 FEATURES: list[str] = [
     "bridge.pairing",
+    "bridge.discovery",
 ]

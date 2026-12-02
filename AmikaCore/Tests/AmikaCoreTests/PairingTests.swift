@@ -243,3 +243,37 @@ struct AppLockTests {
         #expect(DemoMode.banner == "Demo Mode - Connect Bridge in Settings")
     }
 }
+
+@Suite("Bonjour discovery")
+struct BonjourTests {
+    @Test func decodesTheBridgesTXTRecord() throws {
+        let fixture = try jsonObject(try fixture("bonjour_txt.json"))
+        let txt = try #require(fixture["txt"] as? [String: String])
+        let bridge = try #require(BonjourBridge(serviceName: "Desk PC", txt: txt))
+        #expect(bridge.name == "Desk PC" && bridge.urls.map(\.absoluteString) == (fixture["urls"] as? [String]))
+        #expect(bridge.id == "Desk PC" && BonjourBridge.serviceType == "_amika._tcp")
+    }
+
+    @Test func refusesNewerOrUnusableRecords() {
+        #expect(BonjourBridge(serviceName: "x", txt: ["v": "2", "u": "http://10.0.0.2:8000"]) == nil)
+        #expect(BonjourBridge(serviceName: "x", txt: ["u": "http://10.0.0.2:8000"]) == nil)
+        #expect(BonjourBridge(serviceName: "x", txt: ["v": "1", "u": "http://8.8.8.8:8000"]) == nil)
+        #expect(BonjourBridge(serviceName: "x", txt: ["v": "1"]) == nil)
+    }
+
+    @Test func missingNameFallsBackToTheServiceName() throws {
+        let bridge = try #require(BonjourBridge(serviceName: "amika-pc", txt: ["v": "1", "u": "http://10.0.0.2:8000"]))
+        #expect(bridge.name == "amika-pc")
+    }
+
+    @Test func statesInOrder() throws {
+        let b = try #require(BonjourBridge(serviceName: "b", txt: ["v": "1", "n": "Bravo", "u": "http://10.0.0.2:8000"]))
+        let a = try #require(BonjourBridge(serviceName: "a", txt: ["v": "1", "n": "alpha", "u": "http://10.0.0.3:8000"]))
+        #expect(BridgeDiscovery.state(found: [], elapsed: 1, failed: false, denied: false) == .searching)
+        #expect(BridgeDiscovery.state(found: [], elapsed: 6, failed: false, denied: false) == .nothingFound)
+        #expect(BridgeDiscovery.state(found: [], elapsed: 0, failed: true, denied: false) == .nothingFound)
+        #expect(BridgeDiscovery.state(found: [], elapsed: 0, failed: true, denied: true) == .denied)
+        #expect(BridgeDiscovery.state(found: [b, a], elapsed: 9, failed: true, denied: true) == .found([a, b]))
+        #expect(BridgeDiscovery.blockedHelp.contains("QR") && BridgeDiscovery.blockedHelp.contains("by hand"))
+    }
+}

@@ -60,6 +60,7 @@ class Settings:
     bridge_name: str = ""
     pairing_ttl_s: int = 300
     tailscale_url: str | None = None
+    bonjour: bool = True  # advertise _amika._tcp on the LAN (spec 17.5)
 
     def __repr__(self) -> str:  # never print the key, even in a traceback
         return f"Settings(host={self.host!r}, port={self.port}, openamika_mode={self.openamika_mode!r}, api_key=<hidden>)"
@@ -126,6 +127,10 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         # The iPhone sends plain HTTP only to LAN addresses (spec 16.13); use `tailscale serve` or `tailscale cert`.
         problems.append(f"TAILSCALE_URL must start with https:// (e.g. https://my-pc.tail1234.ts.net), got {tailscale!r}.")
 
+    bonjour = (env.get("BONJOUR") or "on").strip().lower()
+    if bonjour not in ("on", "off"):
+        problems.append(f"BONJOUR must be on or off, got {bonjour!r}.")
+
     if problems:
         raise ConfigError(problems)
     return Settings(
@@ -149,4 +154,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         bridge_name=(env.get("BRIDGE_NAME") or "").strip()[:64],
         pairing_ttl_s=pairing_ttl,
         tailscale_url=tailscale or None,
+        bonjour=bonjour != "off",
     )

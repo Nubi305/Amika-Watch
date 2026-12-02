@@ -13,6 +13,8 @@ struct PairingView: View {
     @State private var step: PairingStep = .scanning
     @State private var problem: ScannerProblem?
     @State private var scannerID = UUID()
+    @State private var browser = BridgeBrowser()
+    @State private var picked: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -48,11 +50,11 @@ struct PairingView: View {
             }
         }
         .navigationTitle("Pair Bridge")
-        .navigationBarTitleDisplayMode(.inline)
         .tint(readablePink)
     }
 
     @ViewBuilder private var scanning: some View {
+        onThisWiFi
         Section {
             if let problem {
                 Label(problem == .denied ? "Camera not allowed - enable it in iPhone Settings > Amika"
@@ -67,12 +69,53 @@ struct PairingView: View {
                     .listRowInsets(EdgeInsets())
                     .accessibilityLabel("Camera viewfinder for the pairing code")
             }
+        } header: {
+            Text("Scan the code")
         } footer: {
             Text("On your PC, open http://localhost:8000/pair or run: python main.py --pair. Then point the camera at the code.")
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("pairingInstructions")
         }
         Section { manualEntry }
+    }
+
+    /// Spec 17.5: Bonjour first. Picking a Bridge saves its address; the key still comes from the code or by hand.
+    @ViewBuilder private var onThisWiFi: some View {
+        Section {
+            switch browser.discovery {
+            case .searching:
+                HStack(spacing: 12) {
+                    ProgressView()
+                    Text("Looking for your Bridge on this Wi-Fi...")
+                }
+            case .found(let bridges):
+                ForEach(bridges) { bridge in
+                    Button {
+                        model.bridgeURL = bridge.urls[0].absoluteString
+                        model.saveConnection()
+                        picked = bridge.name
+                    } label: {
+                        LabeledContent(bridge.name, value: bridge.urls[0].host() ?? "")
+                    }
+                    .accessibilityIdentifier("bonjourBridge")
+                }
+            case .nothingFound, .denied:
+                Text(BridgeDiscovery.blockedHelp)
+                    .font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("bonjourHelp")
+                Button("Look Again") { browser.start() }
+            }
+            if let picked {
+                Text("Address saved for \(picked). Now scan the code on the PC to get the key, or enter the key by hand.")
+                    .font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } header: {
+            Text("On this Wi-Fi")
+        }
+        .onAppear { browser.start() }
+        .onDisappear { browser.stop() }
     }
 
     @ViewBuilder private func confirm(_ link: PairingLink) -> some View {
