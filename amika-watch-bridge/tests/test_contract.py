@@ -274,6 +274,8 @@ def test_moment_fixtures_match_the_bridge(make_client, auth):
 
     client = make_client()
     client.app.state.ctx.state["scheduler"] = FixtureScheduler()  # as bridge/scheduler.py (claude/v15-alerts)
+    # The fixed clock is 3pm: quiet hours ending at 14:00 put it in the morning window (the 4 hours after them).
+    assert client.post("/settings", json={"quiet_end": "14:00"}, headers=auth).status_code == 200
     assert MomentClaim.model_validate(MOMENT_CLAIM_REQUEST).model_dump() == MOMENT_CLAIM_REQUEST
     check("moment_claim_request.json", MOMENT_CLAIM_REQUEST)
     check("moment_claim_response.json", client.post("/moments/claim", json=MOMENT_CLAIM_REQUEST, headers=auth).json())

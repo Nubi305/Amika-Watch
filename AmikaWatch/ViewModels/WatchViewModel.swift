@@ -592,11 +592,19 @@ extension WatchViewModel {
 
 extension WatchViewModel {
     /// Hands MomentsWatch and HealthKitManager the current settings, then starts HealthKit (asks once).
-    func startMoments() {
+    /// At launch (AmikaWatchApp.init), before any view: the closures, then HealthKit's observers if Health was asked
+    /// on an earlier run (no prompt).
+    func wireMoments() {
         MomentsWatch.shared.settings = { [weak self] in self?.settings ?? AmikaSettings() }
         let health = HealthKitManager.shared
         health.settings = { [weak self] in self?.settings ?? AmikaSettings() }
+        health.settingsKnown = { UserDefaults.standard.dictionary(forKey: Keys.settings) != nil }
         health.onStressPattern = { MomentsWatch.shared.stressPatternSeen() }
-        health.start()
+        health.launch()
+    }
+
+    /// From the home view's task: may ask for Health (once the user's settings are known).
+    func startMoments() {
+        HealthKitManager.shared.start()
     }
 }

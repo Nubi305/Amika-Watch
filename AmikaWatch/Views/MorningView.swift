@@ -8,6 +8,7 @@ import AmikaCore
 /// as a moment (counted by the Bridge's scheduler). No Bridge: the time alone, from the Watch.
 struct MorningView: View {
     @Bindable var moments = MomentsWatch.shared
+    @State private var confirmingForget = false
 
     var body: some View {
         ScrollView {
@@ -29,10 +30,19 @@ struct MorningView: View {
                 }
                 .buttonStyle(AmikaPrimaryButtonStyle())
                 .accessibilityIdentifier("morningBreathe")
+                // Until the Watch has a Delete All (which must call MomentsWatch.wipe() too): when moments were shown
+                // and the health note's "seen" flag, cleared here.
+                Button("Forget moments", role: .destructive) { confirmingForget = true }
+                    .frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap)
+                    .accessibilityIdentifier("forgetMoments")
             }
             .padding(.horizontal, AmikaSpacing.watchPadding)
         }
         .navigationTitle("Morning")
+        .confirmationDialog("Forget when moments were shown, and that you saw the health note?",
+                            isPresented: $confirmingForget, titleVisibility: .visible) {
+            Button("Forget", role: .destructive) { moments.wipe(); moments.openMorning() }
+        }
         .onAppear { moments.openMorning() }
     }
 }

@@ -111,7 +111,7 @@ def test_claim_asks_the_scheduler_once_per_id(app_for, box):
     ctx_of(client).state["scheduler"] = sched
     first = claim(client).json()
     assert first["allowed"] is True and first["text"] == moments.STRESS_TEXT
-    assert sched.calls == [(box["now"], "moment", False)]  # neutral: no health-derived record (lead decision)
+    assert sched.calls == [(box["now"], "moment", False)]  # one neutral kind for every moment (lead decision)
     # The Watch resends the same claim (it lost the answer): not counted again, same answer.
     assert claim(client).json() == first
     assert len(sched.calls) == 1
@@ -165,10 +165,12 @@ def test_bedtime_task(app_for):
     sched = FakeScheduler()
     ctx.state["scheduler"] = sched
     alert = asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 1, 23, 0, tzinfo=NY)))
-    assert (alert.kind, alert.body, alert.deep_link) == ("notify", moments.BEDTIME_TEXT, "amika://home")  # a link the app handles (review)
+    assert (alert.kind, alert.body, alert.deep_link) == ("notify", moments.BEDTIME_TEXT, moments.BEDTIME_DEEP_LINK)
+    swift = (Path(__file__).resolve().parents[2] / "AmikaCore/Sources/AmikaCore/Moments.swift").read_text()
+    assert f'public static let bedtime = "{moments.BEDTIME_DEEP_LINK}"' in swift  # the Watch opens it (MomentLink)
     # Counted by the claim (quiet-exempt), so the alert is not proactive (not counted twice) and quiet hours keep it.
     assert (alert.proactive, alert.quiet_exempt) == (False, True)
-    assert sched.calls == [(datetime(2026, 12, 1, 23, 0, tzinfo=NY), "moment_bedtime", True)]
+    assert sched.calls == [(datetime(2026, 12, 1, 23, 0, tzinfo=NY), "moment", True)]
     # Not bedtime: no alert, and the cap is not asked.
     for hour, minute in [(21, 0), (22, 59), (23, 1), (3, 0)]:
         assert asyncio.run(moments.bedtime_winddown(ctx, datetime(2026, 12, 1, hour, minute, tzinfo=NY))) is None
@@ -319,7 +321,7 @@ def test_morning_brief_without_digest_or_messages(app_for):
 
     ctx.state["digest_feed"] = BrokenFeed()
     brief = asyncio.run(moments.morning_brief(ctx, datetime(2026, 12, 2, 12, 0, tzinfo=NY)))
-    assert brief.text == "Good morning. It's 12pm. Nothing needs you yet." and brief.needs_reply_count == 0
+    assert brief.text == "Hi. It's 12pm. Nothing needs you yet." and brief.needs_reply_count == 0  # after 11:00
     assert moments.template("9am", None, 1, None, None) == "Good morning. It's 9am. 1 message needs you."
     assert moments.sleep_text(45) == "45m"
 
@@ -365,8 +367,8 @@ def test_the_log_holds_no_text_and_no_health(app_for, log_dir):
     claim(client, "morning", "M1", sleep_minutes=433)
     claim(client, "stress", "S1")
     log = read_log(log_dir)
-    assert '"event": "moment"' in log and '"mode": "moment"' in log
-    assert "stress" not in log  # with Health Context off or on, the log never says what the Watch noticed
+    assert '"event": "moment"' in log
+    assert "stress" not in log and '"mode"' not in log  # the log never says which moment it was
     for secret in ("433", "7h 13m", "Sarah", "dinner", "heart rate", "Good morning"):
         assert secret not in log, secret
 
@@ -522,3 +524,65 @@ def test_the_bedtime_alert_expires_with_its_window(app_for):
     alert = asyncio.run(moments.bedtime_winddown(ctx_of(client), start + timedelta(seconds=20)))
     assert alert.data == {"expires_at": (start + timedelta(minutes=30)).astimezone(UTC).isoformat(timespec="seconds")}
     assert moments.BEDTIME_EXPIRY == timedelta(minutes=30)
+
+
+# --- re-review of 7b73e91 (docs/reviews/v15-heart-r2.md) ---
+
+import json as _json
+
+
+def _records(log_dir) -> list[dict]:
+    """Every log line, without the fields that differ run to run (clock, salts, timings)."""
+    rows = []
+    for line in read_log(log_dir).splitlines():
+        row = _json.loads(line)
+        for noisy in ("ts", "ip_hash", "duration_ms", "request_id", "path_ms"):
+            row.pop(noisy, None)
+        rows.append(row)
+    return rows
+
+
+@pytest.mark.parametrize("kind", ["morning", "bedtime"])
+def test_a_stress_claim_leaves_the_same_records_as_any_other_moment(settings, log_dir, clock, tmp_path, kind):
+    """Lead decision (r2 blocking B1): with Health Context off, nothing a stress check-in leaves (log, the
+    scheduler's claim kind) tells it apart from another moment. Two fresh Bridges, the same clock: one stress claim,
+    one other claim (bedtime is the scheduler's own claim, so it goes through claim_cap directly)."""
+    seen = {}
+    for name in ("stress", kind):
+        folder = tmp_path / name
+        folder.mkdir()
+        logger = setup_logging(folder, [settings.api_key], to_stdout=False)
+        now = datetime(2026, 12, 2, 23, 0, tzinfo=NY)
+        app = create_app(settings, logger=logger, clock=clock, now=lambda: now, storage=Storage(None))
+        client = TestClient(app)
+        sched = FakeScheduler()
+        ctx_of(client).state["scheduler"] = sched
+        if name == "bedtime":
+            moments.claim_cap(ctx_of(client), now, "bedtime")
+        else:
+            assert claim(client, name, "C1").json()["allowed"]
+        seen[name] = ([k for _, k, _ in sched.calls], _records(folder))
+    assert seen["stress"][0] == seen[kind][0] == ["moment"]
+    if kind == "morning":  # every log line, start-up to the claim, the same
+        assert any(r.get("message", r.get("msg")) == "moment claim" or "moment claim" in _json.dumps(r)
+                   for r in seen["stress"][1])
+        assert seen["stress"][1] == seen["morning"][1]
+
+
+def test_her_morning_note_only_in_the_morning_window(app_for, box):
+    """r2 N3: Morning is always on the Watch's home row. Opened at 21:00 she must not say good morning. The window
+    is the 4 hours after quiet hours end (07:00-11:00 here), 05:00-09:00 with quiet hours off."""
+    brain = LiveBrain()
+    client = app_for(openamika=brain)
+    ctx = ctx_of(client)
+    asyncio.run(moments.morning_brief(ctx, datetime(2026, 12, 2, 7, 5, tzinfo=NY)))
+    asyncio.run(moments.morning_brief(ctx, datetime(2026, 12, 2, 21, 0, tzinfo=NY)))
+    assert [note for note, _ in brain.injected] == [moments.MORNING_NOTE, moments.BRIEF_NOTE]
+    assert "morning" not in moments.BRIEF_NOTE.lower()
+    late = asyncio.run(moments.morning_brief(ctx_of(app_for()), datetime(2026, 12, 2, 21, 0, tzinfo=NY)))
+    assert late.text.startswith("Hi. It's 9pm.")
+    assert moments.in_morning_window(ctx, datetime(2026, 12, 2, 10, 59, tzinfo=NY))
+    assert not moments.in_morning_window(ctx, datetime(2026, 12, 2, 6, 59, tzinfo=NY))
+    set_settings(client, quiet_hours_enabled=False)
+    assert moments.in_morning_window(ctx, datetime(2026, 12, 2, 5, 0, tzinfo=NY))
+    assert not moments.in_morning_window(ctx, datetime(2026, 12, 2, 9, 0, tzinfo=NY))

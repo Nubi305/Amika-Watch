@@ -212,3 +212,39 @@ def test_spring_forward_bedtime_real_scheduler(make, box, settings):
         fired += asyncio.run(sched.tick(t))
         t += timedelta(minutes=1)
     assert fired.count("builtin-heart-bedtime") == 1  # 01:30 happens twice; once
+
+
+def _all_records(client, log_dir) -> tuple[dict, list]:
+    """Every table the Bridge keeps, and every log line, without the clock, salts and timings."""
+    import json
+    storage = client.app.state.ctx.storage
+    tables = {r["name"]: [tuple(row) for row in storage.query(f'SELECT * FROM "{r["name"]}"')]
+              for r in storage.query("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    lines = []
+    for line in read_log(log_dir).splitlines():
+        row = json.loads(line)
+        for noisy in ("ts", "ip_hash", "duration_ms", "request_id"):
+            row.pop(noisy, None)
+        lines.append(row)
+    return tables, lines
+
+
+def test_a_stress_claim_leaves_nothing_a_morning_claim_does_not(settings, clock, tmp_path):
+    """Re-review of 7b73e91, blocking B1: Health Context off; one stress claim on one Bridge, one morning claim on
+    another, the same clock. Every table and every log line is the same."""
+    seen = {}
+    for kind in ("stress", "morning"):
+        folder = tmp_path / kind
+        folder.mkdir()
+        logger = setup_logging(folder, [settings.api_key], to_stdout=False)
+        now = datetime(2026, 12, 2, 9, 0, tzinfo=NY)
+        client = TestClient(create_app(settings, logger=logger, clock=clock, now=lambda: now, storage=Storage(None)))
+        assert not client.app.state.ctx.state.get("health_opt_in")
+        r = client.post("/moments/claim", json={"id": "C1", "kind": kind}, headers=H).json()
+        assert r["allowed"], r
+        seen[kind] = _all_records(client, folder)
+    import re
+    def same(x):  # random row ids (pc-<hex>) differ run to run
+        return re.sub(r"\b([a-z]+)-[0-9a-f]{12,}\b", r"\1-<id>", str(x))
+    assert same(seen["stress"]) == same(seen["morning"])
+    assert "stress" not in str(seen["stress"])

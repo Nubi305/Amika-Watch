@@ -5,7 +5,7 @@ GET  /moments/morning?sleep_minutes=            -> MorningBrief (the user opened
 
 The Watch decides when a moment might happen (AmikaCore Moments.swift: heart rate high while still, the first wrist
 raise after quiet hours) and asks here. The count is the alerts piece's, never ours (docs/V15_DESIGN.md section 6a):
-`ctx.state["scheduler"].claim_proactive(now, "moment_<kind>", quiet_exempt=...)`, the one counter shared with
+`ctx.state["scheduler"].claim_proactive(now, "moment", quiet_exempt=...)` (one kind for all), the one counter shared with
 proactive alerts (2 a local day), which also says no in quiet hours and Focus. Without the scheduler the answer is no
 (`no_scheduler`): missing a moment is better than a second count.
 
@@ -46,7 +46,7 @@ MomentKindName = Literal["morning", "stress", "bedtime"]
 STRESS_TEXT = "Your heart rate has been high for a while and you've been still. Want to breathe with me for a minute?"
 BEDTIME_TEXT = "Quiet hours are starting. Want to breathe with me for a minute before bed?"
 BEDTIME_TASK_ID = "builtin-heart-bedtime"
-BEDTIME_DEEP_LINK = "amika://home"  # no moment screen on the iPhone; Breathe is on the Watch home row
+BEDTIME_DEEP_LINK = "amika://moment/bedtime"  # AmikaCore MomentLink.bedtime: Breathe on the Watch, Amika tab on the iPhone
 # GET /moments/morning runs the digest, then her voice: together under the iPhone's 15 s (BridgeClient.momentTimeout).
 INJECT_TIMEOUT_S = 6.0
 DIGEST_TIMEOUT_S = 3.0
@@ -55,6 +55,9 @@ CLAIM_MEMORY = timedelta(hours=24)
 _ID = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 MORNING_NOTE = ("It is morning and he just raised his wrist for the first time today. Greet him warmly and give him a "
                 "short morning brief from the context, in two or three sentences.")
+BRIEF_NOTE = ("He opened his brief on his Apple Watch. Give him a short brief from the context, in two or three "
+              "sentences, fitting the time of day.")
+MORNING_WINDOW = timedelta(hours=4)
 
 
 class MomentClaim(BaseModel):
@@ -197,26 +200,39 @@ def claim_cap(ctx: AppContext, now: datetime, kind: str) -> bool | None:
     claim = getattr(scheduler, "claim_proactive", None)
     if claim is None:
         return None
-    return bool(claim(now, record_kind(kind), quiet_exempt=(kind == "bedtime")))
+    return bool(claim(now, CLAIM_KIND, quiet_exempt=(kind == "bedtime")))
 
 
-def record_kind(kind: str) -> str:
-    """The kind in the log and in the scheduler's proactive_claims. A stress check-in is health-derived ("heart rate
-    high while still at T"), so it is recorded as the neutral "moment" (lead decision on the review of 4bd540c)."""
-    return "moment" if kind == "stress" else f"moment_{kind}"
+# The one kind every moment is recorded under (the scheduler's proactive_claims, its log): a stress check-in is
+# health-derived ("heart rate high while still at T"), so nothing it leaves may tell it apart from a morning greeting
+# or a bedtime wind-down (lead decision, reviews of 4bd540c and 7b73e91). The claim log names no kind either.
+CLAIM_KIND = "moment"
 
 
 # --- the morning brief ---
 
-async def _digest(ctx: AppContext):
+async def _digest(ctx: AppContext, log: bool = True):
     feed = ctx.state.get("digest_feed")
     if feed is None:
         return None
     try:
         return await asyncio.wait_for(feed.digest("watch"), DIGEST_TIMEOUT_S)
     except Exception:  # the brief still comes without the digest  # noqa: BLE001
-        log_event(ctx.logger, "morning brief without digest", event="moment", mode="morning", error_kind="digest_unavailable")
+        if log:
+            log_event(ctx.logger, "morning brief without digest", event="moment", mode="morning",
+                      error_kind="digest_unavailable")
         return None
+
+
+def in_morning_window(ctx: AppContext, now: datetime) -> bool:
+    """The 4 hours after quiet hours end (05:00-09:00 with quiet hours off), as on the Watch (MomentPolicy)."""
+    on, _, end = _quiet(ctx)
+    start_clock = end if on else dtime(5, 0)
+    zone = user_zone(ctx)
+    now = now.astimezone(UTC)
+    today = now.astimezone(zone).date()
+    starts = [_local(today + timedelta(days=d), start_clock, zone) for d in (-1, 0)]
+    return any(start <= now < start + MORNING_WINDOW for start in starts)
 
 
 def _first_approval(ctx: AppContext) -> str | None:
@@ -230,11 +246,12 @@ def _first_approval(ctx: AppContext) -> str | None:
 
 async def morning_brief(ctx: AppContext, now: datetime, sleep_minutes: int | None = None, *,
                         voice: bool = True) -> MorningBrief:
-    """`voice=False` (a claim: the slot is already spent, the answer can't wait) skips her inject: the template."""
+    """`voice=False` (a claim: the slot is already spent, the answer can't wait) skips her inject: the template.
+    A claim's brief logs nothing either, so a morning claim leaves the same lines as a stress claim."""
     local = now.astimezone(user_zone(ctx))
     when = spoken_time(local)
     sleep = sleep_minutes if (sleep_minutes is not None and ctx.state.get("health_opt_in")) else None
-    digest = await _digest(ctx)
+    digest = await _digest(ctx, log=voice)
     needs = digest.needs_reply_count if digest is not None else 0
     first = None
     if digest is not None:
@@ -242,9 +259,14 @@ async def morning_brief(ctx: AppContext, now: datetime, sleep_minutes: int | Non
         if item is not None:
             first = clean_untrusted(f"{item.sender_name} about {item.subject}", 120)
     approval = _first_approval(ctx)
-    brief = MorningBrief(text=template(when, sleep, needs, first, approval), time=local.isoformat(timespec="seconds"),
+    morning = in_morning_window(ctx, now)
+    brief = MorningBrief(text=template(when, sleep, needs, first, approval, morning=morning),
+                         time=local.isoformat(timespec="seconds"),
                          sleep_minutes=sleep, needs_reply_count=needs, first_item=first, first_approval=approval)
-    voiced = await _in_her_voice(ctx, local, sleep, needs, first, approval) if voice else None
+    if not voice:
+        return brief
+    note = MORNING_NOTE if morning else BRIEF_NOTE
+    voiced = await _in_her_voice(ctx, local, sleep, needs, first, approval, note)
     if voiced:
         brief.text, brief.voiced = voiced, True
     log_event(ctx.logger, "morning brief", event="moment", mode="morning", status="voiced" if brief.voiced else "template",
@@ -252,8 +274,9 @@ async def morning_brief(ctx: AppContext, now: datetime, sleep_minutes: int | Non
     return brief
 
 
-def template(when: str, sleep: int | None, needs: int, first: str | None, approval: str | None) -> str:
-    parts = [f"Good morning. It's {when}."]
+def template(when: str, sleep: int | None, needs: int, first: str | None, approval: str | None, *,
+             morning: bool = True) -> str:
+    parts = [f"{'Good morning' if morning else 'Hi'}. It's {when}."]
     if sleep is not None:
         parts.append(f"You slept {sleep_text(sleep)}.")
     if needs:
@@ -280,7 +303,8 @@ def context_line(local: datetime, sleep: int | None, needs: int, first: str | No
     return line
 
 
-async def _in_her_voice(ctx: AppContext, local: datetime, sleep, needs, first, approval) -> str | None:
+async def _in_her_voice(ctx: AppContext, local: datetime, sleep, needs, first, approval,
+                        note: str = "") -> str | None:
     """Her words through OpenAmika's `inject` (a note that makes her speak first) when the live client has it.
     `inject(text, context_line)` -> str (openamika_live.py), or an object with `.text`. None when absent, down or
     slow: the template is used."""
@@ -288,7 +312,7 @@ async def _in_her_voice(ctx: AppContext, local: datetime, sleep, needs, first, a
     if inject is None or getattr(ctx.openamika, "mode", "mock") != "live":
         return None
     try:
-        reply = await asyncio.wait_for(inject(MORNING_NOTE, context_line(local, sleep, needs, first, approval)),
+        reply = await asyncio.wait_for(inject(note or MORNING_NOTE, context_line(local, sleep, needs, first, approval)),
                                        INJECT_TIMEOUT_S)
     except Exception:  # noqa: BLE001
         log_event(ctx.logger, "morning brief: inject failed", event="moment", mode="morning", error_kind="inject_failed")
@@ -350,8 +374,7 @@ async def claim(ctx: AppContext, body: MomentClaim, now: datetime) -> MomentClai
             del memory.inflight[body.id]
     memory.put(now, result)
     future.set_result(result)
-    log_event(ctx.logger, "moment claim", event="moment", mode=record_kind(body.kind).removeprefix("moment_"),
-              decision=result.reason or "allowed")
+    log_event(ctx.logger, "moment claim", event="moment", decision=result.reason or "allowed")  # no kind: CLAIM_KIND
     return result
 
 

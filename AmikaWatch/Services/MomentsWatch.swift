@@ -31,6 +31,7 @@ final class MomentsWatch {
 
     private var ledger: MomentLedger
     private var waiting: [String: MomentAsk] = [:]
+    private var askIds = MomentAskIds()
     private let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
 
     init() {
@@ -75,13 +76,16 @@ final class MomentsWatch {
         // Asked once per window: a second wrist raise while the first ask is out does not ask again.
         guard !waiting.values.contains(where: { $0.kind == kind && !$0.onDemand }) else { return }
         let sleep = kind == .morning ? await health.sleepLastNight(now: now) : nil
-        ask(MomentAsk(id: UUID().uuidString, kind: kind, timestamp: now.timeIntervalSince1970, sleepMinutes: sleep))
+        // The same id while unanswered (a lost push): the Bridge answers it again from memory, uncounted.
+        let id = askIds.id(for: kind, now: now, make: { UUID().uuidString })
+        ask(MomentAsk(id: id, kind: kind, timestamp: now.timeIntervalSince1970, sleepMinutes: sleep))
     }
 
     /// MorningView opened: the brief on demand (not proactive, the Bridge does not count it).
     func openMorning() {
         guard !uiTest else { return }
         morningLoading = true
+        morningText = nil  // not the last brief while the new one loads
         Task {
             let sleep = await HealthKitManager.shared.sleepLastNight()
             ask(MomentAsk(id: UUID().uuidString, kind: .morning, timestamp: Date().timeIntervalSince1970, sleepMinutes: sleep,
@@ -112,8 +116,13 @@ final class MomentsWatch {
     // MARK: - answers (WatchViewModel hands every message it does not handle itself)
 
     func handle(_ message: WCMessage) {
-        guard case .momentPush(let push) = message, let request = waiting.removeValue(forKey: push.id) else { return }
-        if request.onDemand {
+        guard case .momentPush(let push) = message else { return }
+        let request = waiting.removeValue(forKey: push.id)
+        let late = request == nil && askIds.pending(push.id) != nil  // came after the 30 s wait: still ours
+        guard request != nil || late else { return }
+        // "unreachable" (the iPhone gave up on the Bridge, which may still have counted it): keep the id for a resend.
+        if push.reason != MomentBlock.unreachable.rawValue { askIds.answered(push.id) }
+        if request?.onDemand == true {
             morningLoading = false
             morningText = push.allowed && !push.text.isEmpty
                 ? push.text : MomentText.morningFallback(at: Date(), calendar: .current, clock: HourClock.preferred())
@@ -128,9 +137,10 @@ final class MomentsWatch {
         present(push)
     }
 
-    private func present(_ push: MomentPush) {
+    private func present(_ push: MomentPush, sound: Bool = true) {
         presented = push
         showingDisclaimer = HealthDisclaimer.shouldShow(alreadyShown: disclaimerShown, kind: push.kind)
+        guard sound else { return }  // the user opened it
         Haptics.play(.notification, enabled: settings().haptics)
         if WKApplication.shared().applicationState != .active { notify(push) }
     }
@@ -143,6 +153,13 @@ final class MomentsWatch {
         content.threadIdentifier = "Amika"
         content.interruptionLevel = .active
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "amika-moment-\(push.id)", content: content, trigger: nil))
+    }
+
+    /// amika://moment/bedtime (the wind-down notification, mirrored from the iPhone): her line and Breathe.
+    func open(_ url: URL) {
+        guard let kind = MomentLink.kind(for: url) else { return }
+        if kind == .morning { return }  // Morning is its own screen on the home row
+        if let push = MomentLink.push(for: kind, at: Date().timeIntervalSince1970) { present(push, sound: false) }
     }
 
     func acknowledgeDisclaimer() {
@@ -160,6 +177,7 @@ final class MomentsWatch {
     func wipe() {
         ledger = MomentLedger()
         waiting = [:]
+        askIds = MomentAskIds()
         presented = nil
         showingDisclaimer = false
         morningText = nil

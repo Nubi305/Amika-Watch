@@ -328,7 +328,9 @@ struct MomentsTests {
         let answer = MomentClaimResponse(id: "a", kind: "morning", allowed: true, reason: "", text: "Good morning.")
         #expect(answer.push(at: 5) == MomentPush(id: "a", kind: .morning, allowed: true, reason: "", text: "Good morning.", timestamp: 5))
         #expect(MomentClaimResponse(id: "a", kind: "nap", allowed: true, reason: "", text: "").push(at: 0) == nil)
-        #expect(MomentKind.stress.capKind == "moment_stress")
+        // r2 N5: every moment is counted under one neutral kind on the Bridge (bridge/moments.py CLAIM_KIND), so the
+        // Watch has no per-kind cap name; health_off was never sent.
+        #expect(MomentBlock(rawValue: "health_off") == nil)
     }
 
     @Test func momentTogglesSyncAndOldSettingsDecodeAsOn() throws {
@@ -494,6 +496,39 @@ struct MomentsTests {
 
     /// A refused morning claim is not asked again on every foreground: the cap, quiet hours or the toggle answered
     /// for today. Unreachable (the Bridge was not asked) may be asked again; a refused stress check-in may too.
+    /// r2: the bedtime wind-down's link opens the moment on the Watch (and Amika's tab on the iPhone).
+    @Test func theBedtimeLinkOpensTheMoment() throws {
+        #expect(MomentLink.bedtime == "amika://moment/bedtime")
+        #expect(MomentLink.kind(for: try #require(URL(string: MomentLink.bedtime))) == .bedtime)
+        #expect(MomentLink.kind(for: try #require(URL(string: "AMIKA://moment/morning"))) == .morning)
+        #expect(MomentLink.kind(for: try #require(URL(string: "amika://moment/nap"))) == nil)
+        #expect(MomentLink.kind(for: try #require(URL(string: "amika://chat"))) == nil)
+        #expect(MomentLink.kind(for: try #require(URL(string: "https://moment/bedtime"))) == nil)
+        let opened = MomentLink.push(for: .bedtime, at: 3)
+        #expect(opened?.allowed == true && opened?.text == MomentText.bedtime && opened?.kind == .bedtime)
+        #expect(MomentLink.push(for: .stress, at: 3) == nil)  // a stress check-in is never opened from a link
+    }
+
+    /// r2 N1: a moment_push lost on the way (wrist down) must not let the next raise claim again under a new id: the
+    /// same id is sent again within the moment's window, and the Bridge answers it from its memory, uncounted.
+    @Test func anUnansweredMomentIsAskedAgainUnderTheSameId() {
+        let t = at(2026, 12, 2, 7, 30)
+        var ids = MomentAskIds()
+        var made = 0
+        func make() -> String { made += 1; return "id\(made)" }
+        let first = ids.id(for: .morning, now: t, make: make)
+        #expect(ids.id(for: .morning, now: t.addingTimeInterval(600), make: make) == first)
+        #expect(ids.pending(first) == .morning)
+        #expect(ids.id(for: .stress, now: t, make: make) != first)  // per kind
+        ids.answered(first)
+        #expect(ids.pending(first) == nil)
+        #expect(ids.id(for: .morning, now: t.addingTimeInterval(700), make: make) != first)
+        // Past the window, a new id.
+        let late = ids.id(for: .stress, now: t.addingTimeInterval(MomentPolicy.resendWindow(.stress) + 1), make: make)
+        #expect(late == "id4")
+        #expect(MomentPolicy.resendWindow(.morning) == MomentPolicy.morningWindow)
+    }
+
     @Test func aRefusedMorningIsNotAskedAgainToday() {
         func push(_ kind: MomentKind, _ allowed: Bool, _ reason: String) -> MomentPush {
             MomentPush(id: "a", kind: kind, allowed: allowed, reason: reason, text: "", timestamp: 0)

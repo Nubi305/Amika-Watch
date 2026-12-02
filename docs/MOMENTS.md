@@ -20,13 +20,15 @@ condition or says "stress". The spec 16.15 disclaimer is shown once, before the 
 
 ### The count
 
-`ctx.state["scheduler"].claim_proactive(now, kind, quiet_exempt=...)` (docs/V15_DESIGN.md section 6a) is
+`ctx.state["scheduler"].claim_proactive(now, "moment", quiet_exempt=...)` (docs/V15_DESIGN.md section 6a) is
 the one counter, shared with proactive alerts: 2 a local day in the Bridge's TIMEZONE. It also says no in quiet hours
 (unless `quiet_exempt`, bedtime only) and in Focus. A refusal comes back as `cap_reached` (the scheduler does not
 say which). Without the scheduler the answer is `no_scheduler`: a missed moment is better than a second count.
 
-The kind is `moment_morning` or `moment_bedtime`. A stress check-in is recorded as the neutral `moment`, in the log
-and in the scheduler's `proactive_claims`, so no row says "heart rate high while still at T" (lead decision).
+Every moment, whatever its kind, is claimed as `moment`, and the claim's log line names no kind. A morning claim
+logs nothing more (its brief is the template, logged only when opened on demand). So nothing a stress check-in
+leaves, in `proactive_claims` or in the log, tells it apart from a morning greeting: no record says "heart rate high
+while still at T" (lead decision; tested by comparing every table and log line after each).
 
 A resent claim id (the Watch lost the answer) gets the same answer from a RAM memory kept for 24 h. It is not counted
 again, even when the two copies arrive together: the id is taken before anything is awaited. Delete All clears that
@@ -61,7 +63,12 @@ instead, with last night's sleep: on demand, not proactive and not counted, and 
 OpenAmika can `inject` (a `str` reply; at most 6 s, so digest and voice stay under the iPhone's 15 s
 `BridgeClient.momentTimeout`, itself under the Watch's 30 s `MomentPolicy.watchWait`). With no Bridge, the Watch says
 the time alone. A refused morning is recorded in the Watch's ledger, so it is not asked again on every foreground
-(an unreachable one may be).
+(an unreachable one may be). Outside the morning window (the 4 hours after quiet hours end), the opened brief starts
+"Hi." and her note asks for a brief "fitting the time of day", never a good morning.
+
+An ask that got no answer (the moment_push was lost, the wrist went down) keeps its id: the next ask of that kind
+within its window (morning: the morning window; stress: 30 min) resends it, and the Bridge answers from its memory
+without counting again (AmikaCore `MomentAskIds`). A push that arrives after the Watch's 30 s wait is still taken.
 
 **Bedtime wind-down.** This is the scheduler's built-in task `builtin-heart-bedtime`. Its schedule comes from
 `cron_from`, which the scheduler reads on every tick, so it follows the user's quiet-hours start. At quiet-hours start
@@ -71,8 +78,9 @@ does), and `proactive=False`, because the claim already counted it. On the sprin
 exist (02:30) is skipped by the scheduler, so there is no bedtime that night. The Watch never claims bedtime.
 
 The Alert carries `data["expires_at"]` (UTC, quiet-hours start + 30 min): the alerts piece's poster drops a wind-down
-fetched later, so "Quiet hours are starting" never sounds at 01:40. Its deep link is `amika://home` (Breathe is on the
-Watch's home row; there is no moment screen on the iPhone).
+fetched later, so "Quiet hours are starting" never sounds at 01:40. Its deep link is `amika://moment/bedtime`
+(AmikaCore `MomentLink`): on the Watch it opens her line and Breathe (`onOpenURL`), on the iPhone Amika's tab (the
+alerts piece's `DeepLink`).
 
 In /scheduled-tasks, bedtime behaves unlike the other tasks: "Run now" outside the start minute returns
 `nothing_to_send`; a spent cap also shows `nothing_to_send` (not `capped`); an edit of its cron is stored but
@@ -96,12 +104,14 @@ In UI tests (`-AmikaUITest`) the pattern is 1 s in and 2 s out over 6 s, and no 
 Read only. Exactly these types: heart rate, step count, active energy, workouts, sleep analysis. Nothing is written.
 Authorization is asked once, never again. HealthKit hides denial: a denied type returns no samples, so it looks like
 no data, and nothing crashes. Observer queries on heart rate and workouts use background delivery `.hourly`; each
-calls HealthKit's completion once its work is done. With both Health toggles off at launch, nothing starts; turning
-one on (a settings sync) starts it. A saved workout always moves the 30-minute block, however late delivery saw it;
+calls HealthKit's completion once its work is done. They are set up at app launch (`AmikaWatchApp.init`, no prompt)
+when Health was asked on an earlier run. The one Health prompt waits until the user's settings have arrived from the
+iPhone and a Health toggle is on; turning one on later (a settings sync) starts it without a relaunch. A saved workout always moves the 30-minute block, however late delivery saw it;
 only one that ended in the last 15 minutes is sent to the iPhone.
 
-Delete All on the Watch: `MomentsWatch.wipe()` clears the ledger, the disclaimer flag and any ask still out. The
-Watch has no Delete All yet; when it lands it must call this (like `HourlyScheduler.wipe()`).
+Delete All on the Watch: `MomentsWatch.wipe()` clears the ledger, the disclaimer flag and any ask still out. Until the
+Watch has an app-wide Delete All (which must call it, like `HourlyScheduler.wipe()`), Morning > "Forget moments"
+(after a confirmation) calls it.
 
 `health_update` goes to the iPhone, per `HealthSamplingPolicy`, only with Health Context on. The iPhone sends it on to
 `/health-context`. There is no public API for another app's running workout, so `workoutActive` stays false. The stress
@@ -109,7 +119,7 @@ rule relies on steps, energy and the 30 minutes after a saved workout instead.
 
 Companion Mode (voice at :00) runs Amika's own HKWorkoutSession only to keep the Watch awake. It is not exercise
 (AmikaCore `ExerciseSignal`, tested): `HealthKitManager.companionActive` (set by the voice piece to
-`{ CompanionMode.shared.isActive }`) keeps it from counting as a workout, and a workout saved by Amika herself is
+`{ CompanionMode.shared.isActive }`, wired at the merge with voice) keeps it from counting as a workout, and a workout saved by Amika herself is
 ignored for the 30-minute block (Companion Mode saves none today).
 
 ## Wire
@@ -122,7 +132,7 @@ ignored for the 30-minute block (Companion Mode saves none today).
 - Fixtures: `AmikaCore/Tests/AmikaCoreTests/Fixtures/bridge/moment_claim_request.json`, `moment_claim_response.json` and
   `morning_brief.json`.
 
-Reasons: `off`, `quiet_hours`, `focus`, `not_now`, `cooldown`, `cap_reached`, `unreachable`, `health_off`,
+Reasons: `off`, `quiet_hours`, `focus`, `not_now`, `cooldown`, `cap_reached`, `unreachable`,
 `no_scheduler`.
 
 ## Not measured

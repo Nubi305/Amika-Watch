@@ -33,13 +33,15 @@ final class HealthKitManager {
     private var policy = HealthSamplingPolicy()
     private var ticker: Timer?
     private var lastStressCheck = Date.distantPast
-    private var started = false
+    private var observing = false
+    private let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
 
-    /// Set by the Watch view model: the current settings.
+    /// Set by the Watch view model: the current settings, and whether the user's have arrived from the iPhone yet.
     var settings: () -> AmikaSettings = { AmikaSettings() }
+    var settingsKnown: () -> Bool = { false }
     /// The stress check-in pattern matched (MomentsWatch asks the Bridge's cap).
     var onStressPattern: () -> Void = {}
-    /// Amika's own Companion Mode is running (voice at :00 sets it: `{ CompanionMode.shared.isRunning }`). Its
+    /// Amika's own Companion Mode is running (voice at :00 sets it: `{ CompanionMode.shared.isActive }`). Its
     /// HKWorkoutSession only keeps the Watch awake: not exercise (AmikaCore ExerciseSignal).
     var companionActive: () -> Bool = { false }
 
@@ -56,23 +58,34 @@ final class HealthKitManager {
 
     private var needed: Bool { settings().healthContext || settings().momentStress }
 
-    /// Called once launch has finished, and again when settings change (with both Health toggles off at launch,
-    /// turning one on starts it then). Nothing in UI-test mode (no prompt on CI).
+    /// At app launch (AmikaWatchApp.init), before any view: when Health was asked on an earlier run, the observer
+    /// queries are set up at once, so a background launch by HealthKit's delivery finds them. Never prompts.
+    func launch() {
+        guard !uiTest, authorized else { return }
+        beginObserving()
+    }
+
+    /// From the home view's task and on every settings sync: asks for Health once the user's settings are known
+    /// (never with the defaults before they arrive) and a Health toggle is on; then observes. Turning a toggle on later
+    /// starts it without a relaunch. No-op once observing. Nothing in UI-test mode (no prompt on CI).
     func start() {
-        guard !started, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
-        guard needed || asked else { return }  // nothing wants Health yet: try again when settings change
-        started = true
+        guard !uiTest, !observing, settingsKnown(), needed || asked else { return }
         Task {
             await requestAuthorizationIfNeeded()
-            guard authorized else { return }
-            // completion() only once the work is done, so background delivery keeps the app awake for it.
-            reader.observe(onHeartRate: { [weak self] done in Task { @MainActor in await self?.wake(); done.call() } },
-                           onWorkout: { [weak self] done in Task { @MainActor in await self?.workoutSaved(); done.call() } })
-            ticker = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-                Task { @MainActor in await self?.wake() }
-            }
-            await wake()
+            if authorized { beginObserving() }
         }
+    }
+
+    private func beginObserving() {
+        guard !observing else { return }
+        observing = true
+        // completion() only once the work is done, so background delivery keeps the app awake for it.
+        reader.observe(onHeartRate: { [weak self] done in Task { @MainActor in await self?.wake(); done.call() } },
+                       onWorkout: { [weak self] done in Task { @MainActor in await self?.workoutSaved(); done.call() } })
+        ticker = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            Task { @MainActor in await self?.wake() }
+        }
+        Task { await wake() }
     }
 
     /// Asks once; never again, whatever the answer (spec 17.8).

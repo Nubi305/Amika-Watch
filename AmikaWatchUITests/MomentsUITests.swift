@@ -72,6 +72,7 @@ final class MomentsUITests: XCTestCase {
         let text = app.staticTexts["morningText"]
         XCTAssertTrue(text.waitForExistence(timeout: 15), "the morning brief is not on screen")
         XCTAssertTrue(text.label.hasPrefix("Good morning."))
+        XCTAssertTrue(app.buttons["forgetMoments"].firstMatch.exists, "no way to clear the moments ledger")
         screenshot(app, "morning")
         try audit(app, "morning")
     }

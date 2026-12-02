@@ -12,9 +12,6 @@ import Foundation
 
 public enum MomentKind: String, Sendable, Codable, CaseIterable, Equatable {
     case morning, stress, bedtime
-
-    /// The kind the Bridge's scheduler counts under (`claim_proactive(now, kind)`).
-    public var capKind: String { "moment_\(rawValue)" }
 }
 
 /// Why a moment did not happen. Raw values travel in moment_push `reason` and the Bridge's /moments/claim answer.
@@ -27,7 +24,6 @@ public enum MomentBlock: String, Sendable, Equatable, Codable {
     case cooldown          // the same moment happened too recently
     case capReached = "cap_reached"  // the Bridge's scheduler said no (2 a day)
     case unreachable       // iPhone or Bridge away: no answer, no moment
-    case healthOff = "health_off"  // stress check-in needs Health access
     case noScheduler = "no_scheduler"  // the Bridge has no scheduler yet (the alerts piece): no answer, no moment
 }
 
@@ -138,6 +134,16 @@ public enum MomentPolicy {
         case .morning: settings.momentMorning
         case .stress: settings.momentStress
         case .bedtime: settings.momentBedtime
+        }
+    }
+
+    /// How long an unanswered ask keeps its id (MomentAskIds): the morning window; half an hour for a stress check-in
+    /// (the next pattern after that is a new moment); the bedtime window.
+    public static func resendWindow(_ kind: MomentKind) -> TimeInterval {
+        switch kind {
+        case .morning: morningWindow
+        case .stress: 30 * 60
+        case .bedtime: bedtimeWindow
         }
     }
 
@@ -624,5 +630,58 @@ public enum ExerciseSignal {
     /// (ended in the last 15 minutes: the spec 4.8 health update).
     public static func saved(_ ended: Date, previous: Date?, now: Date) -> (lastEnded: Date, tellPhone: Bool) {
         (max(ended, previous ?? ended), now.timeIntervalSince(ended) < 15 * 60)
+    }
+}
+
+/// The id each proactive ask goes under. While an ask is unanswered (its moment_push lost: the wrist went down), the
+/// next ask of the same kind within `MomentPolicy.resendWindow` reuses its id, so the Bridge answers from its memory
+/// (ClaimMemory) and does not count it again. A push that comes late for a pending id is still taken.
+public struct MomentAskIds: Sendable, Equatable {
+    private var open: [MomentKind: (id: String, at: Date)] = [:]
+
+    public init() {}
+
+    public mutating func id(for kind: MomentKind, now: Date, make: () -> String) -> String {
+        if let pending = open[kind], now >= pending.at, now.timeIntervalSince(pending.at) <= MomentPolicy.resendWindow(kind) {
+            return pending.id
+        }
+        let fresh = make()
+        open[kind] = (fresh, now)
+        return fresh
+    }
+
+    /// The kind of a pending (unanswered) id, or nil.
+    public func pending(_ id: String) -> MomentKind? {
+        open.first { $0.value.id == id }?.key
+    }
+
+    public mutating func answered(_ id: String) {
+        open = open.filter { $0.value.id != id }
+    }
+
+    public static func == (a: MomentAskIds, b: MomentAskIds) -> Bool {
+        a.open.mapValues(\.id) == b.open.mapValues(\.id) && a.open.mapValues(\.at) == b.open.mapValues(\.at)
+    }
+}
+
+/// `amika://moment/<kind>`: the bedtime wind-down's link (bridge/moments.py BEDTIME_DEEP_LINK). On the Watch it opens
+/// the moment (her line and Breathe); on the iPhone the alerts piece's DeepLink opens Amika's tab.
+public enum MomentLink {
+    public static let bedtime = "amika://moment/bedtime"
+
+    public static func kind(for url: URL) -> MomentKind? {
+        guard url.scheme?.lowercased() == "amika", url.host?.lowercased() == "moment" else { return nil }
+        return MomentKind(rawValue: url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased())
+    }
+
+    /// What the Watch shows for an opened link: bedtime or morning, never a stress check-in (only the Watch's own rule
+    /// starts one). The user opened it, so it is allowed and not counted.
+    public static func push(for kind: MomentKind, at timestamp: TimeInterval) -> MomentPush? {
+        switch kind {
+        case .bedtime:
+            MomentPush(id: "link-bedtime", kind: .bedtime, allowed: true, reason: "", text: MomentText.bedtime, timestamp: timestamp)
+        case .morning, .stress:
+            nil
+        }
     }
 }
