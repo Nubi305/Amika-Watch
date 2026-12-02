@@ -82,7 +82,8 @@ jobs:
 
   apple:
     needs: changes
-    if: needs.changes.outputs.apple == 'true'
+    # macOS runners are the bottleneck: on a push only the lead and main use them (any branch: run it by hand).
+    if: needs.changes.outputs.apple == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg' || github.event_name != 'push')
     # D-61: macos-15 carries Xcode 26.3 (iOS/watchOS 26.2 SDKs), the newest Xcode the user's Mac (macOS Sequoia, no
     # Tahoe) can run, so CI builds with the user's toolchain. These runners also start much sooner than macos-26.
     runs-on: macos-15
@@ -182,7 +183,8 @@ jobs:
   # run; it goes green by itself the day a pong comes back. The real numbers come from Lab check 1 on devices.
   silero-vad:
     needs: changes
-    if: needs.changes.outputs.vad == 'true'
+    # macOS runners are the bottleneck: on a push only the lead and main use them (any branch: run it by hand).
+    if: needs.changes.outputs.vad == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg' || github.event_name != 'push')
     # The Watch's speech gate model (docs/ALWAYS_LISTENING.md "Speech gate"): converts Silero VAD (MIT) again from the
     # pinned, hash-locked wheels and fails unless it matches the committed AmikaWatch/Models/SileroVAD.mlpackage.
     # macOS arm64: CPU-only torch wheels on PyPI, and Core ML runs here, so the converted model is checked too.
@@ -198,7 +200,8 @@ jobs:
 
   wc-pair:
     needs: changes
-    if: needs.changes.outputs.experiments == 'true'
+    # macOS runners are the bottleneck: on a push only the lead and main use them (any branch: run it by hand).
+    if: needs.changes.outputs.experiments == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg' || github.event_name != 'push')
     runs-on: macos-26
     timeout-minutes: 45
     continue-on-error: true
@@ -409,7 +412,8 @@ jobs:
 
   install-macos:
     needs: changes
-    if: needs.changes.outputs.installer == 'true'
+    # macOS runners are the bottleneck: on a push only the lead and main use them (any branch: run it by hand).
+    if: needs.changes.outputs.installer == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg' || github.event_name != 'push')
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
