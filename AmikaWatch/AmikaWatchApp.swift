@@ -1,16 +1,30 @@
 // NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Verify with xcodebuild on a Mac.
 import SwiftUI
 import WatchConnectivity
+import WatchKit
+
+/// Voice at :00: watchOS relaunches the app for a scheduled smart-alarm session and hands it over here. "If you don't
+/// set the session's delegate in the handle(_:) method, the system ends the session" (Apple, Using extended runtime
+/// sessions).
+@MainActor
+final class AmikaWatchDelegate: NSObject, WKApplicationDelegate {
+    func handle(_ extendedRuntimeSession: WKExtendedRuntimeSession) {
+        SmartAlarmChain.shared.adopt(extendedRuntimeSession)
+    }
+}
 
 @main
 struct AmikaWatchApp: App {
+    @WKApplicationDelegateAdaptor(AmikaWatchDelegate.self) private var appDelegate
     @State private var model: WatchViewModel
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         WatchConnectivityManager.shared.activate()
         // Hourly (docs/HOURLY.md): the notification delegate must be set before launch finishes, for action taps.
         HourlyScheduler.shared.configure()
+        WatchFirstRunStore.shared.attach()  // first run (spec 16.2): Amika says hi, then the Watch's two prompts with why
         let model = WatchViewModel()
         model.wireMoments()  // heart: HealthKit observers at launch, not from a view (docs/MOMENTS.md)
         _model = State(initialValue: model)
@@ -27,14 +41,21 @@ struct AmikaWatchApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("-AmikaUITestMorning") {
                 NavigationStack { MorningView() }.amikaWatchStyle()
             } else {
-                AmikaHomeView(model: model).amikaWatchStyle()
+                WatchFirstRunGate { AmikaHomeView(model: model) }.amikaWatchStyle()
                     // Hourly start-up once launch has finished: it books a background refresh through
                     // WKApplication.shared(), which must not be touched from App.init.
                     .task { model.startHourly() }
+                    // Voice at :00: the smart alarm can be armed only while the app is active (docs/VOICE.md).
+                    .onChange(of: scenePhase) { _, phase in if phase == .active { model.voiceRoutesRefresh() } }
+                    // AirPods lost while she speaks: paused until the user picks the Watch speaker (spec 16.4-e).
+                    .speechRouteAlert()
                     .task { model.startMoments() }  // heart & rituals (docs/MOMENTS.md)
                     .onOpenURL { MomentsWatch.shared.open($0) }  // amika://moment/bedtime (AmikaCore MomentLink)
+                    .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
             }
         }
+        // Resilience: the crash marker is set while the app is in front and cleared when it leaves (spec 21.1).
+        .onChange(of: scenePhase) { _, phase in WatchResilience.shared.sceneChanged(phase) }
         // Hourly: the wake at about :45 (spec 4.4 step 8: the next one is booked first thing, docs/HOURLY.md 1c).
         .backgroundTask(.appRefresh(HourlyScheduler.refreshIdentifier)) { _ in
             await HourlyScheduler.shared.backgroundRefresh()

@@ -7,19 +7,29 @@ public enum Urgency: String, Codable, Sendable, CaseIterable {
     case needsReply = "NEEDS_REPLY"
     case waiting = "WAITING"
     case done = "DONE"
+    /// D-53: the message reads like orders to an AI (a prompt-injection attempt). Listed under a warning; never
+    /// counted as needing a reply, never an alert haptic, never read aloud.
+    case suspicious = "SUSPICIOUS"
 
-    /// An unknown value is shown as NEEDS_REPLY: spec 4.9, "If unsure, status=NEEDS_REPLY".
+    /// A status this app does not know is shown as WAITING (D-53): a newer Bridge's new status must never count as
+    /// "needs you", buzz or be spoken. (The Bridge itself applies spec 4.9's "if unsure, NEEDS_REPLY".)
     public init(from decoder: Decoder) throws {
         let raw = try decoder.singleValueContainer().decode(String.self)
-        self = Urgency(rawValue: raw) ?? .needsReply
+        self = Urgency(wire: raw)
     }
 
-    /// Sort rank: NEEDS_REPLY first, then WAITING, then DONE.
+    /// The status for a raw value from the Bridge or the Watch link; unknown or missing reads as WAITING (D-53).
+    public init(wire raw: String?) {
+        self = raw.flatMap(Urgency.init(rawValue:)) ?? .waiting
+    }
+
+    /// Sort rank: NEEDS_REPLY first, then WAITING, SUSPICIOUS, DONE (the Bridge's order).
     public var rank: Int {
         switch self {
         case .needsReply: 0
         case .waiting: 1
-        case .done: 2
+        case .suspicious: 2
+        case .done: 3
         }
     }
 }
@@ -93,10 +103,13 @@ public struct TalkResponse: Codable, Sendable, Equatable {
     /// One of OpenAmika's 69 emotion keys (e.g. "casual_happy"), "" when unknown (spec 4.6). `avatarState` is derived
     /// from it for the Watch; the iPhone's Live2D can use the key itself.
     public var emotion: String
+    /// Crisis care (D-31): present when the crisis card goes beside this reply (Crisis.swift). Additive: absent or
+    /// null from a Bridge without it.
+    public var care: CareNotice? = nil
 
     enum CodingKeys: String, CodingKey {
         case text, audioBase64 = "audio_base64", audioFormat = "audio_format", avatarState = "avatar_state", fallback, error
-        case emotion
+        case emotion, care
     }
 
     public init(text: String, audioBase64: String? = nil, audioFormat: String = "pcm16_24k_mono",
@@ -119,6 +132,9 @@ public struct TalkResponse: Codable, Sendable, Equatable {
         fallback = try c.decodeIfPresent(Bool.self, forKey: .fallback) ?? false
         error = try c.decodeIfPresent(String.self, forKey: .error) ?? ""
         emotion = try c.decodeIfPresent(String.self, forKey: .emotion) ?? ""
+        // A malformed `care` never costs the user her reply; an unreadable one is dropped (CareNotice drops unknown
+        // categories itself, so a newer Bridge's extra category still shows the card).
+        care = (try? c.decodeIfPresent(CareNotice.self, forKey: .care)) ?? nil
     }
 
     /// The PCM bytes of her voice, if the Bridge sent any.
@@ -136,12 +152,16 @@ public struct AudioRequest: Codable, Sendable, Equatable {
         case sessionId = "session_id", audioBase64 = "audio_base64", audioFormat = "audio_format", context
     }
 
-    public init(sessionId: String, pcm: Data, context: TalkContext) {
+    /// `sampleRate`: the rate the PCM was recorded at; 16 kHz from this build's Watch and iPhone (D-47).
+    public init(sessionId: String, pcm: Data, context: TalkContext, sampleRate: Int = AudioFormat.uploadSampleRate) {
         self.sessionId = sessionId
         self.audioBase64 = pcm.base64EncodedString()
-        self.audioFormat = "pcm16_24k_mono"
+        self.audioFormat = AudioFormat.pcmFormatName(sampleRate: sampleRate)
         self.context = context
     }
+
+    /// The rate `audioFormat` says (24 kHz for the older "pcm16_24k_mono").
+    public var sampleRate: Int? { AudioFormat.sampleRate(ofFormatName: audioFormat) }
 }
 
 /// Her reply to an utterance, plus what the Bridge heard.
@@ -179,16 +199,19 @@ public struct DigestItem: Codable, Sendable, Equatable, Identifiable {
     public var hasAttachment: Bool
     /// Spec 16.6: Outlook calendar invite badge. Never auto-accepted.
     public var isInvite: Bool
+    /// D-59: false when the user has never written to this sender. The Bridge then sends no suggested reply and
+    /// leaves the subject out of the line she speaks. Missing (an older Bridge, the mock digest) -> true.
+    public var senderKnown: Bool
 
     enum CodingKeys: String, CodingKey {
         case id, senderName = "sender_name", senderEmail = "sender_email", subject, snippet, urgency
         case urgencyReason = "urgency_reason", suggestedReply = "suggested_reply", receivedAt = "received_at", source
-        case priority, hasAttachment = "has_attachment", isInvite = "is_invite"
+        case priority, hasAttachment = "has_attachment", isInvite = "is_invite", senderKnown = "sender_known"
     }
 
     public init(id: String, senderName: String, senderEmail: String, subject: String, snippet: String, urgency: Urgency,
                 urgencyReason: String, suggestedReply: String? = nil, receivedAt: String, source: MessageSource,
-                priority: Priority = .low, hasAttachment: Bool = false, isInvite: Bool = false) {
+                priority: Priority = .low, hasAttachment: Bool = false, isInvite: Bool = false, senderKnown: Bool = true) {
         self.id = id
         self.senderName = senderName
         self.senderEmail = senderEmail
@@ -202,6 +225,7 @@ public struct DigestItem: Codable, Sendable, Equatable, Identifiable {
         self.priority = priority
         self.hasAttachment = hasAttachment
         self.isInvite = isInvite
+        self.senderKnown = senderKnown
     }
 
     /// An older Bridge (before M5) sends no priority / badges: they read as low / false.
@@ -220,6 +244,7 @@ public struct DigestItem: Codable, Sendable, Equatable, Identifiable {
         priority = try c.decodeIfPresent(Priority.self, forKey: .priority) ?? .low
         hasAttachment = try c.decodeIfPresent(Bool.self, forKey: .hasAttachment) ?? false
         isInvite = try c.decodeIfPresent(Bool.self, forKey: .isInvite) ?? false
+        senderKnown = try c.decodeIfPresent(Bool.self, forKey: .senderKnown) ?? true
     }
 
     /// `received_at` as a Date (ISO 8601 with offset, as the Bridge sends it).
@@ -237,14 +262,25 @@ public struct DigestResponse: Codable, Sendable, Equatable {
     /// M5: per source "connected", "disconnected", "not_connected", "throttled", "error" or "syncing".
     /// Empty from a mock Bridge. See `badges` for what to show.
     public var sourceStatus: [String: String]
+    /// bridge-ops (spec 18.4, 24.1): the items grouped in order (needs_reply, waiting, done; calendar later).
+    /// Empty from an older Bridge. See `groupedSections` for the items themselves.
+    public var sections: [DigestSection]
+    /// D-59: NEEDS REPLY messages from senders the user has written to. The alert haptic follows this, so a
+    /// stranger's mail alone never taps the wrist. nil from an older Bridge: use `alertingCount`.
+    public var alertCount: Int?
+
+    /// What the alert haptic counts: `alertCount`, or `needsReplyCount` when the Bridge sent none.
+    public var alertingCount: Int { alertCount ?? needsReplyCount }
 
     enum CodingKeys: String, CodingKey {
         case digestId = "digest_id", timestamp, needsReplyCount = "needs_reply_count", waitingCount = "waiting_count"
-        case items, summary, moreCount = "more_count", sourceStatus = "source_status"
+        case items, summary, moreCount = "more_count", sourceStatus = "source_status", sections, alertCount = "alert_count"
     }
 
     public init(digestId: String, timestamp: String, needsReplyCount: Int, waitingCount: Int, items: [DigestItem],
-                summary: String, moreCount: Int = 0, sourceStatus: [String: String] = [:]) {
+                summary: String, moreCount: Int = 0, sourceStatus: [String: String] = [:], sections: [DigestSection] = [],
+                alertCount: Int? = nil) {
+        self.alertCount = alertCount
         self.digestId = digestId
         self.timestamp = timestamp
         self.needsReplyCount = needsReplyCount
@@ -253,6 +289,7 @@ public struct DigestResponse: Codable, Sendable, Equatable {
         self.summary = summary
         self.moreCount = moreCount
         self.sourceStatus = sourceStatus
+        self.sections = sections
     }
 
     public init(from decoder: Decoder) throws {
@@ -265,6 +302,8 @@ public struct DigestResponse: Codable, Sendable, Equatable {
         summary = try c.decode(String.self, forKey: .summary)
         moreCount = try c.decodeIfPresent(Int.self, forKey: .moreCount) ?? 0
         sourceStatus = try c.decodeIfPresent([String: String].self, forKey: .sourceStatus) ?? [:]
+        sections = try c.decodeIfPresent([DigestSection].self, forKey: .sections) ?? []
+        alertCount = try c.decodeIfPresent(Int.self, forKey: .alertCount)
     }
 }
 
@@ -276,15 +315,26 @@ public struct LookRequest: Codable, Sendable, Equatable {
     public var userId: String
     public var photoBase64: String?
     public var source: LookSource
+    /// Spec 24.1: v1 sends `.single`; `.continuous` (Desk Mode, v2) is refused with 400 "not_in_v1".
+    public var mode: LookMode
 
     enum CodingKeys: String, CodingKey {
-        case userId = "user_id", photoBase64 = "photo_base64", source
+        case userId = "user_id", photoBase64 = "photo_base64", source, mode
     }
 
-    public init(userId: String = "main", photoBase64: String?, source: LookSource) {
+    public init(userId: String = "main", photoBase64: String?, source: LookSource, mode: LookMode = .single) {
         self.userId = userId
         self.photoBase64 = photoBase64
         self.source = source
+        self.mode = mode
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        userId = try c.decodeIfPresent(String.self, forKey: .userId) ?? "main"
+        photoBase64 = try c.decodeIfPresent(String.self, forKey: .photoBase64)
+        source = try c.decode(LookSource.self, forKey: .source)
+        mode = try c.decodeIfPresent(LookMode.self, forKey: .mode) ?? .single
     }
 }
 
@@ -344,9 +394,16 @@ public struct HealthResponse: Codable, Sendable, Equatable {
     public var outlook: String
     public var serverTime: String
     public var version: String
+    /// bridge-ops (spec 17.3, 24.3), nil from an older Bridge or when not known: since when OpenAmika has not
+    /// answered, the OpenAmika commit on the PC (short) and whether it is the one the Bridge was built against.
+    public var openamikaDownSince: String?
+    public var openamikaVersion: String?
+    public var openamikaPinned: Bool?
 
     enum CodingKeys: String, CodingKey {
         case status, openamika, gmail, outlook, serverTime = "server_time", version
+        case openamikaDownSince = "openamika_down_since", openamikaVersion = "openamika_version"
+        case openamikaPinned = "openamika_pinned"
     }
 }
 

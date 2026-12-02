@@ -1,0 +1,107 @@
+# Measures the CPU voices on the user's kind of Mac (D-61 Intel, D-63: Genie is her own voice there once the
+# conversion works). On an Intel macOS runner: convert a stand-in GPT-SoVITS model with the Intel pins (torch 2.2.2),
+# speak two-sentence replies with Genie, then the same with Kokoro ONNX. Stand-ins only (D-009): GPT-SoVITS's own
+# MIT base model (pinned by revision and SHA-256 in studio/pins.py) and a synthetic reference clip; her voice is
+# never here. Run by hand only (approved by the user, 2026-12-02). The numbers are printed and uploaded as measure-*.json.
+name: Studio voice measured on an Intel Mac
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-mac-measure-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: amika-watch-bridge
+    steps:
+      - name: Work folder (the runner context is not available in job-level env)
+        run: echo "W=$RUNNER_TEMP/voice" >> "$GITHUB_ENV"
+        working-directory: .
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: This runner
+        run: uname -m && sw_vers && sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+      - name: Voice venv (Intel pins) and the Bridge venv
+        run: |
+          python -m venv studio/.venv-voice
+          studio/.venv-voice/bin/pip install -q -r studio/requirements-voice-intel-mac.txt
+          python -m venv .venv
+          .venv/bin/pip install -q -r requirements-dev.txt
+      - name: Pinned downloads (Genie's resource pack, the stand-in base model), hashes checked
+        run: |
+          mkdir -p "$W"
+          .venv/bin/python - <<'PY'
+          import os
+          from pathlib import Path
+          from studio.common import Out
+          from studio.download import fetch
+          from studio.pins import GENIE_DATA, STANDIN_VOICE
+          w = Path(os.environ["W"])
+          fetch(GENIE_DATA, w, Out())
+          fetch(STANDIN_VOICE, w / "base", Out())
+          PY
+      - name: Convert the stand-in model with torch 2.2.2 (Genie's converter)
+        run: |
+          .venv/bin/python -m studio.measure_voice convert --folder "$W" --ckpt "$W/base/s1v3.ckpt" \
+            --pth "$W/base/v2Pro/s2Gv2ProPlus.pth" --python "$PWD/studio/.venv-voice/bin/python" --out "$W/measure-convert.json"
+      - name: Genie speaks Japanese (two-sentence replies)
+        if: always()
+        run: |
+          .venv/bin/python -m studio.measure_voice genie --folder "$W" --language Japanese \
+            --python "$PWD/studio/.venv-voice/bin/python" --out "$W/measure-genie-ja.json"
+      - name: Genie speaks English
+        if: always()
+        continue-on-error: true
+        run: |
+          .venv/bin/python -m studio.measure_voice genie --folder "$W" --language English \
+            --python "$PWD/studio/.venv-voice/bin/python" --out "$W/measure-genie-en.json"
+      - name: Lines made ahead of time (amika-studio lines, D-69), the 48 hourly lines with the stand-in voice
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/studio"
+          ln -s "$W" "$RUNNER_TEMP/studio/voice"
+          cp "$W/voice-Japanese.json" "$W/voice.json"
+          vm_stat | head -8
+          sysctl -n kern.memorystatus_vm_pressure_level
+          /usr/bin/time -l ./amika-studio --out "$RUNNER_TEMP/studio" lines
+          ls "$W/lines" | wc -l
+          cp "$W/lines_report.json" "$W/measure-lines.json"
+          python3 -c "import json,sys; r=json.load(open(sys.argv[1])); r.pop('seconds'); print(r)" "$W/measure-lines.json"
+      - name: Kokoro ONNX venv and model files
+        if: always()
+        run: |
+          python -m venv "$W/kokoro-venv"
+          "$W/kokoro-venv/bin/pip" install -q kokoro-onnx==0.6.1 onnxruntime==1.22.1 numpy==2.5.5 phonemizer==3.6.0 espeakng-loader==0.2.4
+          cd "$W"
+          for f in kokoro-v1.0.onnx kokoro-v1.0.int8.onnx voices-v1.0.bin; do
+            curl -sSfL --retry 3 -o "$f" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"
+          done
+          ls -l kokoro-v1.0.onnx kokoro-v1.0.int8.onnx voices-v1.0.bin
+          shasum -a 256 kokoro-v1.0.onnx kokoro-v1.0.int8.onnx voices-v1.0.bin
+      - name: Kokoro ONNX speaks English (full precision)
+        if: always()
+        run: |
+          "$W/kokoro-venv/bin/python" -m studio.measure_voice kokoro --model "$W/kokoro-v1.0.onnx" \
+            --voices "$W/voices-v1.0.bin" --out "$W/measure-kokoro-fp32.json"
+      - name: Kokoro ONNX speaks English (int8)
+        if: always()
+        continue-on-error: true
+        run: |
+          "$W/kokoro-venv/bin/python" -m studio.measure_voice kokoro --model "$W/kokoro-v1.0.int8.onnx" \
+            --voices "$W/voices-v1.0.bin" --out "$W/measure-kokoro-int8.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voice-measurements
+          path: ${{ runner.temp }}/voice/measure-*.json

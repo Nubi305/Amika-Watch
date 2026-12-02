@@ -33,6 +33,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 from .features import AppContext
+from .known_senders import RETRY_AFTER, KnownSenders
 from .logging_setup import log_event
 from .mail_sources import GmailSource, MailSource, MailThread, OutlookSource, SourceDisconnected, SourceError, SourceNotConnected, SourceThrottled
 from .schemas import (DigestActionResponse, DigestItem, DigestResponse, DisconnectRequest, DoneRequest, MailSourceStatus,
@@ -194,7 +195,7 @@ def live_summary(items: list[DigestItem], status: dict[str, str]) -> str | None:
         notes.append(note if read or items else note + " I'll try again soon.")
     if gone:
         one = len(gone) == 1
-        notes.append(f"{' and '.join(gone)} {'is' if one else 'are'} disconnected. Reconnect {'it' if one else 'them'} on the PC.")
+        notes.append(f"{' and '.join(gone)} {'is' if one else 'are'} disconnected. Reconnect {'it' if one else 'them'} on the Mac.")
     if read or items:  # the usual line about what is shown, then what could not be read
         notes.insert(0, summary_line(order_items(items)))
     return " ".join(notes)
@@ -249,7 +250,8 @@ class Triaged:
                           urgency=c.status, urgency_reason=c.reason,
                           suggested_reply=c.suggested_reply if c.status == "NEEDS_REPLY" else None,
                           received_at=t.received_at.isoformat(timespec="seconds"), source=t.source, priority=c.priority,
-                          has_attachment=t.has_attachment, is_invite=t.is_invite)
+                          has_attachment=t.has_attachment, is_invite=t.is_invite,
+                          sender_known=False)  # LiveFeed._stranger_rules says who is known
 
 
 class LiveFeed:
@@ -258,8 +260,11 @@ class LiveFeed:
     def __init__(self, sources: dict[str, MailSource], llm: OllamaTriage, marks: MarksStore, tokens: TokenStore,
                  now: Callable[[], datetime], logger: logging.Logger, wait_s: float = DIGEST_WAIT_S,
                  llm_budget_s: float = LLM_BUDGET_S, revoke_transport: httpx.AsyncBaseTransport | None = None,
-                 monotonic: Callable[[], float] = time.monotonic):
+                 monotonic: Callable[[], float] = time.monotonic, known: KnownSenders | None = None):
         self.sources, self.llm, self.marks, self.tokens = sources, llm, marks, tokens
+        # D-59 (b): who the user has written to. None (a feed built without the store): every sender is unknown.
+        self.known = known
+        self._known_tried: dict[str, datetime] = {}  # the last refresh try per account, RAM only
         self.now, self.logger, self.wait_s, self.llm_budget_s = now, logger, wait_s, llm_budget_s
         self.revoke_transport, self.monotonic = revoke_transport, monotonic
         self._triaged: dict[str, list[Triaged]] = {name: [] for name in sources}
@@ -282,10 +287,63 @@ class LiveFeed:
     def cached(self, device: str) -> DigestResponse:
         """The last refresh's digest, never refreshing (heart's morning claim: no fetch or triage on its time)."""
         now = self.now()
-        items = apply_marks([t.item() for group in self._triaged.values() for t in group], self.marks.marks(), self.marks.muted(), now)
+        items = apply_marks([self._stranger_rules(t) for group in self._triaged.values() for t in group],
+                            self.marks.marks(), self.marks.muted(), now)
         status = self.health_status()
         summary = SYNCING if self._fetched_at is None else live_summary(items, status)
         return build_digest(items, now, device, status, summary)
+
+    def _trusted(self, thread: MailThread) -> bool:
+        """D-59: the shown sender is known. Either the newest message is the user's own (the provider's Sent label
+        or folder says so, never a From header: a forged From with the user's address is a stranger's), or the user
+        has written to that address AND the provider says this message's From is not forged."""
+        if thread.last_sent_by_user:
+            return True
+        return thread.sender_authenticated and self.known is not None and self.known.known(thread.sender_email)
+
+    def _stranger_rules(self, triaged: Triaged) -> DigestItem:
+        """D-59 (b): mail from a sender who is not known keeps no model-written reply, is never high priority, and
+        is marked so the spoken line leaves its subject out and the alert haptic does not count it. Looked up at
+        every digest, so it follows the set as it is now."""
+        item = triaged.item()
+        if self._trusted(triaged.thread):
+            return item.model_copy(update={"sender_known": True})
+        # The lead's addition to D-59 (b): a stranger's mail may still need a reply (a real new contact), but never
+        # at high priority, so a fooled model cannot give it the alert or the top of the spoken line.
+        priority = "medium" if item.priority == "high" else item.priority
+        return item.model_copy(update={"sender_known": False, "suggested_reply": None, "priority": priority})
+
+    async def _refresh_known(self, generation: int, never_read: bool = False) -> None:
+        """Each connected account's Sent recipients, at most once a day (a failed try again after an hour): the
+        first read of an account before the mail is sorted (`never_read`), the daily re-reads after it. Never
+        raises; until it has worked once, every sender is unknown."""
+        if self.known is None:
+            return
+        for name, source in self.sources.items():
+            now = self.now()
+            tried = self._known_tried.get(name)
+            if self.tokens.status(name) != "connected" or not self.known.due(name, now):
+                continue
+            if never_read and self.known.refreshed_at(name) is not None:
+                continue
+            if tried is not None and timedelta(0) <= now - tried < RETRY_AFTER:
+                continue
+            self._known_tried[name] = now
+            try:
+                addresses = await source.sent_recipients()
+            except SourceError as error:
+                log_event(self.logger, "known senders: Sent folder not read", logging.WARNING, event="known_senders",
+                          source=name, status="failed", error_kind=error.code, requests=source.sent_requests)
+                continue
+            except Exception as error:  # noqa: BLE001  (a refresh must never take the Bridge down)
+                log_event(self.logger, "known senders failed", logging.ERROR, event="known_senders", source=name,
+                          status="failed", error_kind=type(error).__name__)
+                continue
+            if generation != self._generation:  # Delete All or a disconnect meanwhile: nothing is put back
+                return
+            count = self.known.replace(name, addresses, now)
+            log_event(self.logger, "known senders", event="known_senders", source=name, status="ok", count=count,
+                      requests=source.sent_requests)
 
     async def _refresh_soon(self) -> None:
         """One refresh at a time; wait for it at most wait_s, then answer with what is cached."""
@@ -302,6 +360,8 @@ class LiveFeed:
         generation = self._generation
         try:
             fetched = await asyncio.gather(*(self._fetch(source) for source in self.sources.values()))
+            # An account whose Sent folder was never read: read it before sorting, which depends on who is known.
+            await self._refresh_known(generation, never_read=True)
             sorted_, learned = await self._classify(dict(zip(self.sources, fetched)))
             if generation == self._generation:  # a Delete All during the refresh wins: nothing is put back
                 self._triaged.update(sorted_)
@@ -313,6 +373,7 @@ class LiveFeed:
             self._drop_older_than(self.now() - MEMORY_MAX_AGE)  # a source that keeps failing keeps its last items: 24 h at most
             if generation == self._generation:
                 self._fetched_at = self.now()
+        await self._refresh_known(generation)
 
     def _drop_older_than(self, cutoff: datetime) -> int:
         dropped = 0
@@ -344,7 +405,7 @@ class LiveFeed:
                 continue
             results = []
             for thread in threads:
-                result = rule_for(thread, muted)
+                result = rule_for(thread, muted, trusted=self._trusted(thread))
                 key = (thread.source, thread.thread_id, thread.message_id)
                 if result is None and key in self._llm_cache:
                     result = self._llm_cache[key][0]
@@ -423,6 +484,8 @@ class LiveFeed:
                       error_kind=error.code)
             return 502, "send_failed"
         self.marks.set_mark(source, thread_id, "replied", True, None, self.now())
+        if self.known is not None and thread.reply is not None:
+            self.known.add(source, thread.reply.to_address)  # the user has now written to them
         return 200, ""
 
     # -- status --
@@ -446,6 +509,9 @@ class LiveFeed:
             await revoke_google(record.refresh_token, self.revoke_transport)
         self._generation += 1  # a refresh already running must not put this source's items back
         self._triaged[source] = []
+        if self.known is not None:
+            self.known.forget(source)
+        self._known_tried.pop(source, None)
         return self.tokens.delete(source)
 
     # -- data lifecycle (spec 20.2) --
@@ -467,6 +533,7 @@ class LiveFeed:
         self._llm_cache.clear()
         self._triaged = {name: [] for name in self.sources}
         self._fetched_at = None
+        self._known_tried.clear()
         self._sends.clear()
         return count
 
@@ -497,6 +564,7 @@ def build_live_feed(ctx: AppContext, http_transport: httpx.AsyncBaseTransport | 
         "outlook": OutlookSource(tokens, MicrosoftRefresher(s.outlook_client_id, s.outlook_tenant, http_transport), **common),
     }
     llm = OllamaTriage(s.ollama_base_url, s.ollama_model, transport=ollama_transport)
+    feed_options.setdefault("known", ctx.state.get("known_senders"))
     return LiveFeed(sources, llm, ctx.state["digest_marks"], tokens, ctx.now, ctx.logger, revoke_transport=http_transport, **feed_options)
 
 
@@ -520,6 +588,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     ctx.storage.register(TOKENS_SPEC)  # in every mode, so Delete All also removes tokens saved earlier
     marks = MarksStore(ctx.storage)
     ctx.state["digest_marks"] = marks
+    ctx.state["known_senders"] = KnownSenders(ctx.storage)  # in every mode, so Delete All and /export always cover it
     if ctx.settings.digest_mode == "live":
         try:
             feed: Feed = build_live_feed(ctx)

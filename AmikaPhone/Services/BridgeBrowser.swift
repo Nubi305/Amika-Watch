@@ -26,7 +26,7 @@ final class BridgeBrowser {
         let parameters = NWParameters()
         parameters.includePeerToPeer = false
         let browser = NWBrowser(for: .bonjourWithTXTRecord(type: BonjourBridge.serviceType, domain: nil), using: parameters)
-        browser.stateUpdateHandler = { [weak self] state in
+        browser.stateUpdateHandler = { @Sendable [weak self] state in
             let failure: (failed: Bool, denied: Bool)?
             switch state {
             case .failed(let error), .waiting(let error):
@@ -41,7 +41,7 @@ final class BridgeBrowser {
                 self?.refresh()
             }
         }
-        browser.browseResultsChangedHandler = { [weak self] results, _ in
+        browser.browseResultsChangedHandler = { @Sendable [weak self] results, _ in
             let bridges = results.compactMap { result -> BonjourBridge? in
                 guard case .service(let name, _, _, _) = result.endpoint, case .bonjour(let txt) = result.metadata else { return nil }
                 return BonjourBridge(serviceName: name, txt: txt.dictionary)

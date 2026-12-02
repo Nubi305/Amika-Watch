@@ -1,6 +1,7 @@
 """Amika Watch Bridge entry point.
 
-    uvicorn main:app --host 0.0.0.0 --port 8000     (spec 6.2)
+    uvicorn main:app --host 0.0.0.0 --port 8000 --no-access-log   (spec 6.2; uvicorn's own access log would print
+                                                                  request paths, e.g. art file names)
     python main.py                                  (same, plus a clear message when the port is taken, spec 17.3)
     python main.py --pair                           (also prints the pairing QR code in this terminal)
 
@@ -52,7 +53,7 @@ def pair_in_terminal(argv: list[str], running: bool, fetch=None, out=sys.stdout,
     host = settings.host if host is None else host
     if host not in LOOPBACK_SERVING_HOSTS:
         # /pair answers only over loopback, and a Bridge bound to one LAN address does not listen on 127.0.0.1.
-        print(f"BRIDGE_HOST is {host}, so the pairing code (served only to this PC, on 127.0.0.1) cannot be reached. "
+        print(f"BRIDGE_HOST is {host}, so the pairing code (served only to this Mac, on 127.0.0.1) cannot be reached. "
               "Set BRIDGE_HOST=0.0.0.0, restart the Bridge and run --pair again.", file=sys.stderr)
         return False
     if fetch is None:

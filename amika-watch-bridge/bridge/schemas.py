@@ -35,6 +35,20 @@ class TalkRequest(BaseModel):
     context: TalkContext
 
 
+class Care(BaseModel):
+    """Crisis care (D-31, bridge/crisis.py): the app shows the crisis card beside the reply that carries this. The
+    card's words and numbers live on the device (AmikaCore Crisis.swift); the Bridge says only that it is due and why."""
+    # "crisis": show the crisis card. "medical": no card, only the medical note (spec 18.2).
+    kind: Literal["crisis", "medical"] = "crisis"
+    categories: List[Literal["self_harm", "distress", "harm_to_others"]]
+    # What flagged the user's words: the guard model ("user") or the phrase backstop ("phrase"). Her reply is not
+    # judged (D-60).
+    sources: List[Literal["user", "phrase"]]
+    version: int = 1
+    # "medical": the user asked something medical; the app adds its fixed note under her reply (AmikaCore CareNotice).
+    notes: List[Literal["medical"]] = []
+
+
 class TalkResponse(BaseModel):
     text: str
     audio_base64: Optional[str] = None  # 24kHz mono PCM, base64, chunked by Phone, not Bridge
@@ -45,17 +59,33 @@ class TalkResponse(BaseModel):
     # Spec 4.6 lists `emotion` in the reply: one of OpenAmika's 69 keys (e.g. "casual_happy"), "" when unknown.
     # avatar_state is derived from it for the Watch; the iPhone's Live2D can use the key itself.
     emotion: str = ""
+    # Crisis care (D-31, bridge/crisis.py): present when the app should show the crisis card beside this reply.
+    # {kind: "crisis", categories: [...], sources: [...], version: 1}; null otherwise. Her text is never changed.
+    care: Optional["Care"] = None
 
 
-MAX_AUDIO_B64 = 1_100_000  # 15 s = 720,000 bytes = 960,000 base64 chars; the app gives a clear 413 above 16 s
+MAX_AUDIO_B64 = 1_100_000  # sized for 15 s at 24 kHz (720,000 bytes = 960,000 base64 chars), which an older Watch still
+# sends; a 16 kHz upload (D-47) is 480,000 bytes = 640,000 chars; the app gives a clear 413 above 16 s
+
+
+# D-47: uploads are 16 kHz mono PCM16; older apps send (or leave out) "pcm16_24k_mono". The rate travels in the
+# existing `audio_format` string, so an older Bridge answers a 16 kHz upload with a 422 instead of hearing it at the
+# wrong speed. Her replies stay 24 kHz (TalkResponse.audio_format).
+UPLOAD_FORMATS = {"pcm16_24k_mono": 24_000, "pcm16_16k_mono": 16_000}
+MAX_UPLOAD_S = 16  # spec 4.6's 15 s cap plus 1 s of slack, at whatever rate the upload says
 
 
 class AudioRequest(BaseModel):
     """One whole utterance from the Watch, reassembled by the iPhone (spec 5.2 POST /audio, 22.3)."""
     session_id: str = Field(min_length=1, max_length=128)
     audio_base64: str = Field(min_length=1, max_length=MAX_AUDIO_B64)
-    audio_format: Literal["pcm16_24k_mono"] = "pcm16_24k_mono"
+    audio_format: Literal["pcm16_24k_mono", "pcm16_16k_mono"] = "pcm16_24k_mono"
     context: TalkContext
+
+    @property
+    def sample_rate(self) -> int:
+        """Samples per second of `audio_base64`, from `audio_format` (24,000 when an older app left it out)."""
+        return UPLOAD_FORMATS[self.audio_format]
 
 
 class AudioResponse(TalkResponse):
@@ -68,7 +98,9 @@ class DigestItem(BaseModel):
     sender_email: str
     subject: str
     snippet: str  # build_digest cuts it: 120 chars on the Watch, SNIPPET_MAX on the Phone
-    urgency: Literal["NEEDS_REPLY", "WAITING", "DONE"]
+    # SUSPICIOUS (D-53): the message reads like orders to an AI. Shown under a warning; never counted as needing a
+    # reply, never named in `summary` (the line she speaks), no suggested reply. Apps that do not know it show WAITING.
+    urgency: Literal["NEEDS_REPLY", "WAITING", "DONE", "SUSPICIOUS"]
     urgency_reason: str
     suggested_reply: Optional[str] = None
     received_at: str
@@ -77,6 +109,18 @@ class DigestItem(BaseModel):
     priority: Literal["high", "medium", "low"] = "low"
     has_attachment: bool = False  # spec 16.6: show a paperclip; the attachment itself is never fetched
     is_invite: bool = False  # spec 16.6: Outlook calendar invite badge; never auto-accepted
+    # D-59 (b), additive. False: the user has never written to this sender (bridge/known_senders.py). Then
+    # `suggested_reply` is always null, `summary` (the line she speaks) names the sender only, never the subject,
+    # and `priority` is never "high".
+    sender_known: bool = True
+
+
+class DigestSection(BaseModel):
+    """Spec 18.4 / 24.1: the digest in ordered sections. Kinds today: needs_reply, waiting, suspicious, done (calendar and reminders
+    come later). `item_ids` point into `items`, in their order. An app that does not know a kind skips it."""
+    kind: str
+    title: str
+    item_ids: List[str] = Field(default_factory=list)
 
 
 class DigestResponse(BaseModel):
@@ -90,12 +134,20 @@ class DigestResponse(BaseModel):
     # M5, additive: per source "connected" | "disconnected" | "not_connected" | "throttled" | "error" | "syncing".
     # Empty in DIGEST_MODE=mock. "disconnected" is the spec 16.6 "Gmail disconnected" badge.
     source_status: Dict[str, str] = Field(default_factory=dict)
+    # bridge-ops, additive (spec 18.4, 24.1): the same items, grouped. Older apps ignore it.
+    sections: List[DigestSection] = Field(default_factory=list)
+    # D-59 (b), additive: how many of the NEEDS_REPLY messages are from senders the user has written to. The hourly
+    # alert haptic follows this, not needs_reply_count (which stays the list's and the spoken count), so a stranger's
+    # mail alone never gives the alert. SUSPICIOUS is in neither. An app that gets none uses needs_reply_count.
+    alert_count: Optional[int] = None
 
 
 class LookRequest(BaseModel):
     user_id: str = Field(default="main", max_length=64)
     photo_base64: Optional[str] = None  # If Phone sends photo
     source: Literal["watch_button", "phone_button", "auto_look"] = "watch_button"
+    # Spec 24.1: Desk Mode (v2) will send "continuous"; this Bridge answers it 400 "not_in_v1".
+    mode: Literal["single", "continuous"] = "single"
 
 
 class LookResponse(BaseModel):
@@ -126,6 +178,10 @@ class HealthResponse(BaseModel):
     outlook: str
     server_time: str
     version: str
+    # bridge-ops, additive (spec 17.3, 24.3). None: not known (mock mode, no OPENAMIKA_DIR, never down).
+    openamika_down_since: Optional[str] = None
+    openamika_version: Optional[str] = None
+    openamika_pinned: Optional[bool] = None
 
 
 # ---- M5 message triage actions (spec 16.6, 16.8). All local to the Bridge: nothing is changed in Gmail/Outlook. ----
@@ -224,10 +280,16 @@ class BridgeSettings(BaseModel):
     wake_phrase: str = Field(default="Hey Amika", min_length=3, max_length=40)
     listening_battery_floor: int = Field(default=20, ge=0, le=100)
     listening_device: Literal["watch", "phone", "both"] = "watch"
+    # Crisis care (D-31, docs/CRISIS.md): the crisis card beside her reply, on by default. Off: turns are not screened.
+    crisis_card_enabled: bool = True
     # Heart & rituals (bridge/moments.py): one toggle per moment, default on.
     moment_morning_enabled: bool = True
     moment_stress_enabled: bool = True
     moment_bedtime_enabled: bool = True
+    # Her knowledge of your day (docs/CONTEXT.md, D-36..D-38): each off until the user turns it on.
+    calendar_context_enabled: bool = False
+    weather_enabled: bool = False
+    home_context_enabled: bool = False
 
 
 class SettingsRequest(BaseModel):
@@ -316,6 +378,59 @@ class DebugResponse(BaseModel):
     health_context_enabled: bool = False
     health_context_age_s: Optional[int] = None
     store_counts: Dict[str, Optional[int]] = {}
+    # Optional endpoints this Bridge has (e.g. "export"), so the iPhone never shows a button for a missing one.
+    capabilities: list[str] = Field(default_factory=list)
+    # bridge-ops, additive (spec 21.1, 17.3, 17.4, 24.3). None: that part is not on this Bridge.
+    user_id: Optional[str] = None
+    gmail: Optional[str] = None
+    outlook: Optional[str] = None
+    pc: Optional["PcStatus"] = None
+    gpu: Optional["GpuStatus"] = None
+    mac: Optional["MacStatus"] = None
+    openamika_down_since: Optional[str] = None
+    openamika_restarts: Optional[int] = None
+    openamika_restart: Optional[str] = None  # off | on | gave_up
+    pc_woke_at: Optional[str] = None  # the last wake from sleep the OpenAmika watch noticed (D-52)
+    openamika_version: Optional[str] = None
+    openamika_pinned: Optional[bool] = None
+    openamika_api_fingerprint: Optional[str] = None
+    persona_hash: Optional[str] = None
+
+
+class PcStatus(BaseModel):
+    """The PC's load (spec 21.1). Numbers only; None where the PC does not say."""
+    cpu_pct: Optional[float] = None
+    ram_pct: Optional[float] = None
+    ram_used_mb: Optional[int] = None
+    ram_total_mb: Optional[int] = None
+    source: str = "psutil"  # psutil | unavailable
+
+
+class GpuStatus(BaseModel):
+    """The GPU guard's last reading (spec 17.4). guard "off": no reading, so heavy routes are never refused."""
+    state: str  # not_read | ok | busy | no_nvidia_smi | read_failed
+    guard: str  # on | off
+    temp_c: Optional[int] = None
+    vram_used_mb: Optional[int] = None
+    vram_total_mb: Optional[int] = None
+    vram_pct: Optional[float] = None
+    max_temp_c: int
+    max_vram_pct: int
+    read_at: Optional[str] = None
+
+
+class MacStatus(BaseModel):
+    """The Mac guard's last reading (bridge/mac_guard.py, D-52). guard "off": not a Mac or nothing readable."""
+    state: str  # not_read | ok | busy | not_a_mac | read_failed
+    guard: str  # on | off
+    memory_pressure: Optional[str] = None  # normal | warn | critical
+    cpu_speed_limit: Optional[int] = None  # percent (Intel Macs)
+    thermal_warning: Optional[int] = None
+    min_speed_limit: int
+    read_at: Optional[str] = None
+
+
+DebugResponse.model_rebuild()
 
 # --- v1.5 approvals and helper jobs (docs/V15_DESIGN.md sections 2 and 3) ---
 

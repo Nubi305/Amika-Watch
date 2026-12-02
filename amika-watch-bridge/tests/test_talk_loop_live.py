@@ -19,9 +19,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "testkit"))
+TESTKIT = Path(__file__).resolve().parents[2] / "testkit"
+sys.path[:0] = [str(TESTKIT), str(TESTKIT / "evals")]
 import talkloop  # noqa: E402
-from bridge.openamika import FALLBACK_TEXT  # noqa: E402
+from bridge.openamika import FALLBACK_TEXT, build_context_line  # noqa: E402
+from bridge.schemas import TalkContext  # noqa: E402
 
 pytestmark = pytest.mark.skipif(talkloop.mode() not in ("standin", "openamika"),
                                 reason="talk loop: set TALK_LOOP=standin or TALK_LOOP=openamika (docs/TALK_LOOP.md)")
@@ -104,7 +106,7 @@ def spoken_turn(loop, card, name: str, check_reply_audio: bool = True) -> dict:
     timing = stages(r)
     row = {"stt_ms": timing.get("stt"), "brain_ms": timing.get("brain"), "tts_ms": timing.get("tts"),
            "total_ms": round(seconds * 1000), "user_wer": talkloop.wer(loop.lines[name], reply["transcript"]),
-           "reply_chars": len(reply["text"])}
+           "reply_chars": len(reply["text"]), "heard": reply["transcript"], "said": reply["text"]}
     pcm = base64.b64decode(reply.get("audio_base64") or "")
     if check_reply_audio and pcm:
         row["reply_wer"] = talkloop.wer(reply["text"], hear(loop, pcm))
@@ -134,9 +136,11 @@ def test_b_five_turns_and_she_remembers_the_name(loop, card):
     replies = [spoken_turn(loop, card, name, check_reply_audio=False) for name in ("name", "hobby", "color", "weather")]
     final = spoken_turn(loop, card, "ask_name", check_reply_audio=False)
     remembered = "sam" in talkloop.words(final["text"])
-    card.check("b_memory_5_turns", remembered, answer_has_sam=remembered)
+    problems = talkloop.name_problems(final["text"])  # "Sam" has to be there, and never "Your name is Amika"
+    card.check("b_memory_5_turns", not problems, answer_has_sam=remembered, problems=problems)
     assert all(r["text"] for r in replies)
     assert remembered, final["text"]
+    assert not problems, (final["text"], problems)
 
 
 # ------------------------------------------------------------------------------------------------ (c) timing
@@ -157,7 +161,7 @@ def test_c_server_timing_has_every_stage_and_the_turn_is_measured(loop, card):
 # ------------------------------------------------------------------------------------------------ (d) barge-in
 def test_d_a_second_turn_while_the_first_is_in_flight_is_answered_cleanly(loop, card):
     """The user talks again while her first reply is still being made (the Watch abandons the first request).
-    Today the Bridge runs one turn at a time: the second waits for the first, then gets its own answer."""
+    The first turn gives way at once (LiveOpenAmika._preempt); before v1.5 streaming the second waited behind it."""
     first: dict = {}
 
     def abandoned_first() -> None:
@@ -184,6 +188,104 @@ def test_d_a_second_turn_while_the_first_is_in_flight_is_answered_cleanly(loop, 
                first_abandoned=bool(first.get("abandoned")), user_wer=round(heard, 2))
     assert ok, reply
     assert health["openamika"] == "up"
+    spoken_turn(loop, card, "ask_name", check_reply_audio=False)  # and the conversation goes on
+
+
+# ------------------------------------------------------------------------------------------------ (f) streamed talk
+def read_stream(response, started: float, on_event=None) -> list[tuple[str, dict, float]]:
+    """(event, data, seconds since the request went out at `started`) as each event arrives."""
+    import json
+
+    events, name = [], ""
+    for line in response.iter_lines():
+        if line.startswith("event:"):
+            name = line[6:].strip()
+        elif line.startswith("data:") and name:
+            events.append((name, json.loads(line[5:]), time.perf_counter() - started))
+            if on_event is not None:
+                on_event(events[-1])
+            name = ""
+    return events
+
+
+def say_streamed(loop, name: str, session: str = "talkloop", on_event=None):
+    pcm = talkloop.wav_pcm(talkloop.lines_dir() / f"{name}.wav")
+    body = {"session_id": session, "audio_base64": base64.b64encode(pcm).decode(), "audio_format": "pcm16_24k_mono", "context": CONTEXT}
+    started = time.perf_counter()  # the clock starts when the request goes out, as it does in say()
+    with loop.http.stream("POST", "/audio/stream", json=body) as r:
+        assert r.status_code == 200, r.read()[:500]
+        events = read_stream(r, started, on_event)
+    say_streamed.started = started
+    return events
+
+
+def test_f_her_voice_starts_at_the_first_sentence(loop, card):
+    """The same spoken lines through POST /audio (her whole reply, then her voice) and POST /audio/stream (her
+    voice sentence by sentence). Time to first voice = when the first audio reached the client. SIMULATED: the
+    stand-in's models on this machine's CPU, not OpenAmika."""
+    whole_ms, first_ms, stream_total_ms, sentence_counts = [], [], [], []
+    for name in ("greeting", "hobby", "weather"):
+        r, seconds = say(loop, name, session="talkloop-f")
+        assert r.status_code == 200 and r.json().get("audio_base64"), r.text[:300]
+        whole_ms.append(round(seconds * 1000))
+        events = say_streamed(loop, name, session="talkloop-f")
+        kinds = [e for e, _, _ in events]
+        assert kinds[0] == "transcript" and kinds[-1] == "done", kinds
+        done = events[-1][1]
+        sentences = [(d, at) for e, d, at in events if e == "sentence"]
+        assert not done["fallback"] and done["error"] == "", done
+        assert sentences and all(d.get("audio_base64") for d, _ in sentences), kinds
+        assert talkloop.wer(loop.lines[name], done["transcript"]) < USER_WER_MAX
+        assert " ".join(d["text"] for d, _ in sentences) == done["text"]
+        pcm = b"".join(base64.b64decode(d["audio_base64"]) for d, _ in sentences)
+        assert not talkloop.audio_problems(pcm)
+        assert talkloop.wer(done["text"], hear(loop, pcm)) < REPLY_WER_MAX
+        first_ms.append(round(sentences[0][1] * 1000))
+        stream_total_ms.append(round(events[-1][2] * 1000))
+        sentence_counts.append(len(sentences))
+        card.turn(f"stream_{name}", stt_ms=done["timing"].get("stt_ms"), brain_ms=done["timing"].get("brain_ms"),
+                  tts_ms=done["timing"].get("tts_ms"), total_ms=stream_total_ms[-1], user_wer=talkloop.wer(loop.lines[name], done["transcript"]))
+    median = lambda xs: sorted(xs)[len(xs) // 2]  # noqa: E731
+    # With more than one sentence her first sentence has to arrive before the stream's end.
+    earlier = all(f < t for f, t, n in zip(first_ms, stream_total_ms, sentence_counts) if n > 1)
+    card.check("f_first_voice_simulated", earlier, whole_reply_first_voice_ms=whole_ms, stream_first_voice_ms=first_ms,
+               stream_total_ms=stream_total_ms, sentences=sentence_counts, median_whole_ms=median(whole_ms),
+               median_stream_first_ms=median(first_ms))
+    assert earlier, (first_ms, stream_total_ms, sentence_counts)
+
+
+def test_g_stop_and_talking_over_her_end_the_turn_at_once(loop, card):
+    """Stop while she is still being made, then a new spoken turn over a streamed one. SIMULATED (stand-in, CPU)."""
+    stopped: dict = {}
+
+    def stop_on_thinking(event) -> None:
+        if event[0] == "status" and event[1]["phase"] == "thinking" and "at" not in stopped:
+            time.sleep(0.5)  # her brain is working on it
+            stopped["at"] = time.perf_counter()
+            stopped["answer"] = httpx.post(f"{loop.bridge.url}/talk/stop", headers={"X-API-Key": loop.bridge.api_key},
+                                           json={"session_id": "talkloop-g"}, timeout=10).json()
+
+    events = say_streamed(loop, "barge_first", session="talkloop-g", on_event=stop_on_thinking)
+    stop_ms = round((say_streamed.started + events[-1][2] - stopped["at"]) * 1000)
+    stop_ok = (events[-1][0] == "done" and events[-1][1]["error"] == "interrupted" and stopped.get("answer", {}).get("stopped")
+               and 0 <= stop_ms < 500)
+    # He talks over her: the first streamed turn is in flight when the second arrives.
+    first: dict = {}
+    thread = threading.Thread(target=lambda: first.update(events=say_streamed(loop, "barge_first", session="talkloop-g1")))
+    thread.start()
+    time.sleep(1.5)
+    second = say_streamed(loop, "barge_second", session="talkloop-g2")
+    thread.join(TALK_TIMEOUT_S)
+    done = second[-1][1]
+    voices = [at for e, d, at in second if e == "sentence" and d.get("audio_base64")]
+    over_ok = (second[-1][0] == "done" and not done["fallback"] and bool(voices)
+               and talkloop.wer(loop.lines["barge_second"], done["transcript"]) < USER_WER_MAX
+               and first["events"][-1][1].get("error") == "interrupted")
+    card.check("g_stop_and_barge_in_simulated", stop_ok and over_ok, stop_to_stream_end_ms=stop_ms,
+               second_first_voice_ms=round(voices[0] * 1000) if voices else None, second_total_ms=round(second[-1][2] * 1000),
+               first_turn=first["events"][-1][1].get("error"))
+    assert stop_ok, (stop_ms, events[-1], stopped)
+    assert over_ok, (second[-1], first["events"][-1])
     spoken_turn(loop, card, "ask_name", check_reply_audio=False)  # and the conversation goes on
 
 
@@ -258,3 +360,39 @@ def test_swift_bridge_client_talks_to_the_live_bridge(loop, card):
                talk_ms=by_step.get("talk", {}).get("ms"))
     assert run.returncode == 0, run.stdout[-2000:] + run.stderr[-2000:]
     assert {"health", "talk", "audio"} <= set(by_step) and all(s["ok"] for s in by_step.values())
+
+
+# ------------------------------------------------------------------------------------------------ (b) on any runner
+def test_z_the_stand_in_remembers_the_name_however_the_lines_are_punctuated(loop, card):
+    """(b) once is one transcript on one CPU. Speech to text on another runner writes the same words with other
+    punctuation, and the stand-in's small brain used to answer "Your name is Amika" for some of them (one run in
+    three on the lead). Here her brain gets the memory conversation in each of those shapes, with the context line
+    the Bridge sends, and has to give the name every time. Last in the file: it starts her conversation afresh for
+    each shape (`standin_reset`, which only the stand-in has, so with the real OpenAmika this does not run)."""
+    if loop.standin is None:
+        pytest.skip("stand-in only: the real OpenAmika has no reset, and her brain is not the 0.5B stand-in")
+    import asyncio
+
+    from amika_evals.adapter import BrainChat
+
+    context = build_context_line(TalkContext(**CONTEXT), include_health=False)
+    variants = talkloop.memory_variants(loop.lines)
+
+    async def run() -> list[dict]:
+        rows = []
+        async with BrainChat(loop.urls["brain"], context=context, timeout_s=TURN_CEILING_S) as chat:
+            for variant in variants:
+                assert await chat.reset(), "the stand-in did not start a fresh conversation"
+                for name in talkloop.MEMORY_ORDER[:-1]:
+                    assert await chat.say(variant[name]), (variant[name], "no reply")
+                answer = await chat.say(variant["ask_name"])
+                rows.append({"heard": [variant["greeting"], variant["name"], variant["ask_name"]], "said": answer,
+                             "problems": talkloop.name_problems(answer)})
+        return rows
+
+    rows = asyncio.run(run())
+    wrong = [row for row in rows if row["problems"]]
+    for i, row in enumerate(rows):
+        card.turn(f"shape_{i + 1}", heard=" / ".join(row["heard"]), said=row["said"])
+    card.check("b_memory_any_punctuation", not wrong, shapes=len(rows), wrong=len(wrong))
+    assert not wrong, wrong

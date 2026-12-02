@@ -1,7 +1,7 @@
 # Known issues
 
 What does not work yet, what has not been measured, and what a free Apple ID cannot do. It describes this branch
-(`claude/epic-brown-wgr4lg`, 2026-12-02). Pieces still on other branches are listed in README.md, "In progress".
+(`claude/epic-brown-wgr4lg`, 2026-12-02, after the alive-art and heart merges). Pieces still on other branches are listed in README.md, "In progress".
 Each line names where it was found, so it can be checked.
 
 ## Device-only (needs your Watch and iPhone)
@@ -15,6 +15,19 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   the Mac path needs a Mac, and the Windows candidate (WatchBridge) has never been tried with Amika. A CI-built `.ipa`
   for Windows and Amika's art loaded from your PC are in progress. A CI-built app has no private art (D-009), so until
   then it shows the drawn face.
+- **Your Mac (D-61):** a 15-inch 2019 MacBook Pro cannot run macOS Tahoe, so Xcode 26.3 is the newest Xcode it runs.
+  The apps build with it (CI uses the same Xcode). Your iPhone is on iOS 26.1 and your Watch on watchOS 26.1 (user,
+  2026-12-02): both are at or below Xcode 26.3's 26.2 SDKs and above the apps' 26.0 minimum, so Xcode 26.3 should
+  install to them; not measured on the devices. If either is updated past what Xcode 26.3 supports (26.4 or later,
+  or 27), that may stop working: not measured, so keep automatic updates off until the apps are installed. Her brain
+  on an Intel Mac runs on the CPU only (Ollama has no GPU support there). Measured on GitHub's Intel Mac runner (4
+  cores, 14 GB; your Mac has 6 cores and is not measured): a reply from gemma3:4b takes about 8 s (run 46958678644);
+  Kokoro speaks faster than real time (0.74) with the first sound after 1.4 s; her own voice on the CPU is 1.5 to 3.8
+  times slower than it plays and needs about 5.4 GB (run 46971494324, with a stand-in voice model). So on this Mac a
+  live reply is spoken in the Kokoro voice, and her own voice is for lines made ahead of time (D-69).
+- **Crisis card on streamed replies (D-68):** fixed on 2026-12-02 after merging streaming and crisis care; the card
+  now rides on streamed turns to the iPhone's Chat and the Watch. Tested on Linux with the real screen on every Talk
+  path; not yet seen on a simulator or a device.
 - **Lock screens:** sender names on the Smart Stack card, the rectangular complication and the iPhone widgets are
   marked privacy-sensitive, so they should be hidden while the device is locked; not measured on a device.
 - **Hourly:** the tap and chime at :00; whether a background refresh at :45 happens with Amika on the watch face;
@@ -61,10 +74,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   flight (12.9 s in CI's talk loop, 17-22 s in earlier runs; docs/TALK_LOOP.md). The streaming piece adds cancel.
 - **/audio time varies a lot** in the talk loop: 8.7-11.7 s in CI, 5.5-30 s on a cloud CPU, against a stand-in brain on
   CPU. Your PC's GPU numbers are not measured.
-- **Stress check-in shown twice (rare).** Turning Health Context off while a stress check-in is waiting for the PC's
-  answer can show two check-ins minutes apart (docs/reviews/v15-heart-r5.md B5). Fix in progress.
-- **Health Context sends nothing yet.** No app imports HealthKit on this branch (that is the heart piece), so the
-  Bridge's `/health-context` gets no values (docs/LITE.md).
+- **Stress check-in shown twice if the Watch clock is set back.** With a steady clock an event-sequence probe found no
+  double check-in (docs/reviews/v15-heart-r6.md); setting the Watch's clock back 30-60 s during the 30 s wait can
+  still show two (N1-N3 there). Fix in progress.
+- **A mail subject is read aloud whoever sent it.** The hourly line and her digest summary quote the top subject, so
+  a stranger's mail written as instructions ("Ignore all previous instructions...") can become her spoken headline.
+  Nothing is sent without your Yes. Fixes in progress: D-53 and D-59 (unknown senders' subjects never read aloud, no
+  suggested reply for them); docs/reviews/v15-bridge-ops.md B2.
 - **The hourly is not in her voice.** No voice is plugged into the Bridge's `/hourly/clip`, so the hourly uses the
   default sound and text, and a tap reads the line in the system voice. The Open Digest action refreshes the digest
   but does not open it (docs/HOURLY.md, section 5, item 9).
@@ -130,3 +146,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **No free tool proven to install the Watch app** other than Xcode. AltStore cannot; WatchBridge is untested
   (docs/REUSE.md).
 - **No App Store crash reports** for sideloaded apps (docs/REUSE.md, section 5).
+- **Outlook Disconnect does not revoke at Microsoft:** Microsoft's sign-in service lists no revocation endpoint, so
+  the Bridge deletes its Outlook sign-in and the app tells the user to remove the app in their Microsoft account's
+  app permissions (docs/PHONE_WIRING.md, decision 2).
+- **Talk on the iPhone has no Lite fallback:** with the Mac asleep the Talk button says "Bridge offline - Check Mac is
+  on" instead of answering as Lite Amika (docs/PHONE_WIRING.md).
+- **Public Wi-Fi is told by subnet**, not by network name: a network with your home's address range passes as home.
+  A crash while the app is in the background is not noticed (docs/RESILIENCE.md).

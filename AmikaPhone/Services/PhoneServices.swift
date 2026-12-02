@@ -16,11 +16,22 @@ final class PhoneConnectivityManager: NSObject {
     /// Amika Lab messages (lab_*), handed over before WCMessage decoding (docs/LAB.md).
     var onLab: (@MainActor (LabWire) -> Void)?
     private(set) var watchReachable = false
+    // Resilience (SPEC_STATUS 2.9): activation, isPaired and isWatchAppInstalled for Settings > Debug (spec 17.6).
+    private(set) var linkStatus = WatchLinkStatus()
+    var onLinkStatus: (@MainActor (WatchLinkStatus) -> Void)?
+    /// The session is up: settings are pushed again (spec 16.1).
+    var onActivated: (@MainActor () -> Void)?
+    /// phone_link / crash_report (AmikaCore ResilienceWire), handed over before WCMessage decoding.
+    var onResilience: (@MainActor (ResilienceWire) -> Void)?
     /// A Delete All asked for before WatchConnectivity was activated: sent on activation.
     private var pendingDeleteAll: WCMessage?
 
     func activate() {
-        guard WCSession.isSupported() else { return }
+        guard WCSession.isSupported() else {
+            AmikaLog.link.notice("WatchConnectivity is not supported on this device")
+            linkStatus.activation = .unsupported
+            return
+        }
         WCSession.default.delegate = self
         WCSession.default.activate()
     }
@@ -28,10 +39,13 @@ final class PhoneConnectivityManager: NSObject {
     /// Immediate (talk_reply, look_reply, chunk_missing, talk_timeout). Always with an error handler (spec 22.5).
     func send(_ message: WCMessage) {
         let session = WCSession.default
-        guard session.activationState == .activated, session.isReachable else { return }
-        session.sendMessage(message.dictionary(), replyHandler: nil) { error in
-            print("[amika] sendMessage failed: \(error.localizedDescription)")
+        let wire = message.dictionary()
+        let type = wire["type"] as? String ?? "?"
+        guard session.activationState == .activated, session.isReachable else {
+            AmikaLog.link.debug("not sent, Watch not reachable: \(type, privacy: .public)")
+            return
         }
+        session.sendMessage(wire, replyHandler: nil, errorHandler: AmikaLog.sendFailed(type))
     }
 
     /// Spec 22.1: digest goes with transferUserInfo (queued, delivered in order, survives the Watch app being closed).
@@ -65,9 +79,7 @@ final class PhoneConnectivityManager: NSObject {
         session.outstandingFileTransfers.forEach { $0.cancel() }
         let wire = message.dictionary()
         if session.isReachable {
-            session.sendMessage(wire, replyHandler: nil) { error in
-                print("[amika] delete_all sendMessage failed (the queued copy follows): \(error.localizedDescription)")
-            }
+            session.sendMessage(wire, replyHandler: nil, errorHandler: AmikaLog.sendFailed("delete_all (the queued copy follows)"))
         }
         session.transferUserInfo(wire)
     }
@@ -76,7 +88,26 @@ final class PhoneConnectivityManager: NSObject {
     func sendLab(_ wire: LabWire) {
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else { return }
-        session.sendMessage(wire.dictionary(), replyHandler: nil) { _ in }
+        session.sendMessage(wire.dictionary(), replyHandler: nil, errorHandler: AmikaLog.sendFailed("lab"))
+    }
+
+    /// The iPhone's link report to the Watch: now when it is there, else queued, and only the newest one waits.
+    func sendResilience(_ wire: ResilienceWire) {
+        let session = WCSession.default
+        guard session.activationState == .activated else { return }
+        let dictionary = wire.dictionary()
+        let type = dictionary["type"] as? String ?? "?"
+        if session.isReachable {
+            session.sendMessage(dictionary, replyHandler: nil, errorHandler: AmikaLog.sendFailed(type))
+        } else {
+            session.outstandingUserInfoTransfers.filter { $0.userInfo["type"] as? String == type }.forEach { $0.cancel() }
+            session.transferUserInfo(dictionary)
+        }
+    }
+
+    fileprivate func linkStatusChanged(_ status: WatchLinkStatus) {
+        linkStatus = status
+        onLinkStatus?(status)
     }
 
     fileprivate func received(_ message: WCMessage) { onMessage?(message) }
@@ -84,8 +115,15 @@ final class PhoneConnectivityManager: NSObject {
     fileprivate func reachability(_ reachable: Bool) {
         watchReachable = reachable
         onWatchReachability?(reachable)
+        if linkStatus.reachable != reachable {
+            linkStatus.reachable = reachable
+            onLinkStatus?(linkStatus)
+        }
     }
 }
+
+/// Spec 22.2: a newer protocol_version is logged once per version.
+private let newerProtocol = NewerProtocolLog()
 
 extension PhoneConnectivityManager: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
@@ -93,9 +131,36 @@ extension PhoneConnectivityManager: WCSessionDelegate {
         labTrace("activated state=\(activationState.rawValue) paired=\(session.isPaired) watch_app=\(session.isWatchAppInstalled) "
                  + "reachable=\(reachable) error=\((error as NSError?)?.code.description ?? "none")")
         let activated = activationState == .activated
+        // Spec 22.1-h / 22.5 "Log error" / 17.6: a failed activation is logged and reaches Settings > Debug.
+        let code = (error as NSError?)?.code
+        let status = WatchLinkStatus(activation: activated && error == nil ? .activated : .failed(code: code), paired: session.isPaired,
+                                     watchAppInstalled: session.isWatchAppInstalled, reachable: reachable)
+        if status.activation == .activated {
+            AmikaLog.link.info("activated paired=\(status.paired, privacy: .public) watch_app=\(status.watchAppInstalled, privacy: .public) reachable=\(reachable, privacy: .public)")
+        } else {
+            AmikaLog.link.error("activation failed: state \(activationState.rawValue, privacy: .public) code \(code ?? 0, privacy: .public)")
+        }
         Task { @MainActor in
+            self.linkStatusChanged(status)
             self.reachability(reachable)
             if activated, let pending = self.pendingDeleteAll { self.sendDeleteAll(pending) }
+            if activated { self.onActivated?() }
+            if activated { ArtPackSync.shared.sessionActivated() }  // an art delete owed to the Watch goes now
+            BedtimePhone.plan()  // heart (D-62): now it is known whether a Watch app is there
+        }
+    }
+
+    /// The Watch was paired or unpaired, or the Watch app installed or removed.
+    nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
+        let paired = session.isPaired
+        let installed = session.isWatchAppInstalled
+        AmikaLog.link.info("watch state paired=\(paired, privacy: .public) watch_app=\(installed, privacy: .public)")
+        Task { @MainActor in
+            var status = self.linkStatus
+            status.paired = paired
+            status.watchAppInstalled = installed
+            self.linkStatusChanged(status)
+            BedtimePhone.plan()  // the bedtime wind-down has one sender (D-62)
         }
     }
 
@@ -135,8 +200,19 @@ extension PhoneConnectivityManager: WCSessionDelegate {
             Task { @MainActor in self.onLab?(lab) }
             return
         }
+        if let version = newerProtocol.versionToLog(dictionary) {
+            AmikaLog.link.notice("the Watch app speaks protocol_version \(version, privacy: .public), newer than this app's: update the iPhone app")
+        }
+        if let art = ArtPackWire(dictionary: dictionary) {  // Amika's art from the PC (docs/ALIVE.md)
+            Task { @MainActor in ArtPackSync.shared.received(art) }
+            return
+        }
         if let report = WatchStateReport(dictionary: dictionary) {  // hourly: charging = off the wrist (docs/HOURLY.md)
             Task { @MainActor in HourlyClipRenderer.shared.watchReported(report) }
+            return
+        }
+        if let wire = ResilienceWire(dictionary: dictionary) {  // resilience: the Watch's crash report
+            Task { @MainActor in self.onResilience?(wire) }
             return
         }
         guard let message = WCMessage(dictionary: dictionary) else { return }
@@ -192,6 +268,7 @@ enum KeychainManager {
 private struct CaptureParts: @unchecked Sendable {
     let session: AVCaptureSession
     let output: AVCapturePhotoOutput
+    let device: AVCaptureDevice
 }
 
 enum CameraError: Error, Equatable {
@@ -225,18 +302,32 @@ final class CameraManager: NSObject, AVCapturePhotoCaptureDelegate, @unchecked S
         guard session.canAddInput(input), session.canAddOutput(output) else { throw CameraError.unavailable }
         session.addInput(input)
         session.addOutput(output)
-        let parts = CaptureParts(session: session, output: output)
+        let parts = CaptureParts(session: session, output: output, device: device)
+        // Spec 17.10: the session runs only for the shot. On every way out of here, a failed capture included.
+        defer { queue.async { parts.session.stopRunning() } }
         let jpeg: Data = try await withCheckedThrowingContinuation { continuation in
             queue.async {
                 self.continuation = continuation
+                // Spec 16.5: the smallest capture size that still covers 1024 px (AmikaCore PhotoBudget), only if
+                // the camera lists it for its format.
+                let supported = parts.device.activeFormat.supportedMaxPhotoDimensions
+                if let pick = PhotoBudget.captureSize(supported: supported.map { (width: Int($0.width), height: Int($0.height)) }),
+                   let size = supported.first(where: { Int($0.width) == pick.width && Int($0.height) == pick.height }) {
+                    parts.output.maxPhotoDimensions = size
+                }
                 parts.session.startRunning()
+                // Upright however the iPhone is held (iOS 17+ videoRotationAngle; no preview layer is shown).
+                let angle = AVCaptureDevice.RotationCoordinator(device: parts.device, previewLayer: nil).videoRotationAngleForHorizonLevelCapture
+                if let connection = parts.output.connection(with: .video), connection.isVideoRotationAngleSupported(angle) {
+                    connection.videoRotationAngle = angle
+                }
                 let settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])
                 settings.flashMode = .off  // spec 16.5: never flash
                 settings.photoQualityPrioritization = .balanced
+                settings.maxPhotoDimensions = parts.output.maxPhotoDimensions  // what the output holds now: always valid
                 parts.output.capturePhoto(with: settings, delegate: self)
             }
         }
-        queue.async { parts.session.stopRunning() }  // spec 17.10: the session runs only for the shot
         return try Self.shrink(jpeg)
     }
 
@@ -251,17 +342,21 @@ final class CameraManager: NSObject, AVCapturePhotoCaptureDelegate, @unchecked S
         }
     }
 
-    /// Upright, at most 1024 px, JPEG 70% (spec 16.5). Re-encoding through UIImage leaves the GPS metadata behind;
-    /// the Bridge strips metadata again regardless.
+    /// Upright, at most 1024 px, JPEG 70%, under 300 KB (spec 16.5): AmikaCore's PhotoBudget steps down only when
+    /// a busy scene does not fit, and refuses what the Bridge would (1 MB). Re-encoding through UIImage leaves the
+    /// GPS metadata behind; the Bridge strips metadata again regardless.
     static func shrink(_ jpeg: Data) throws -> Data {
         guard let image = UIImage(data: jpeg) else { throw CameraError.captureFailed }
-        let longest = max(image.size.width, image.size.height)
-        let scale = min(1, 1024 / max(longest, 1))
-        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let resized = UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
-        guard let out = resized.jpegData(compressionQuality: 0.7) else { throw CameraError.captureFailed }
+        let longest = max(image.size.width, image.size.height, 1)
+        let fitted = PhotoBudget.fit { step in
+            let scale = min(1, CGFloat(step.longestSide) / longest)
+            let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let resized = UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+            return resized.jpegData(compressionQuality: step.quality)
+        }
+        guard let out = fitted else { throw CameraError.captureFailed }
         return out
     }
 }

@@ -99,7 +99,7 @@ enum PhoneHandoffNotifier {
     static func deliver(_ handoff: PhoneHandoff) async {
         UIPasteboard.general.string = handoff.text
         let center = UNUserNotificationCenter.current()
-        let granted = (try? await center.requestAuthorization(options: [.alert, .badge])) ?? false
+        let granted = await PhoneOnboarding.notificationsAllowed(options: [.alert, .badge])  // never over first-run
         guard granted else { return }
         let content = UNMutableNotificationContent()
         content.title = "From your Watch"

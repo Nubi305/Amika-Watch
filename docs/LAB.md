@@ -175,6 +175,37 @@ they are not stored on the iPhone, not added to Chat and not in the report (only
 the Bridge's `/talk` to OpenAmika (session `lab-<id>`); whether OpenAmika's own memory keeps them is **not checked**.
 Whether answering truly needs a tool is also not checked: that is what you are judging.
 
+### 11. Alive Amika (Watch and iPhone, 10 s each)
+
+Watch Lab > **Alive Amika** > **Run**, and iPhone Lab > **Alive Amika** > **Run**. She talks for 10 s, lip-synced to
+a synthetic test voice (five vowels, muted: only the lip-sync reads it, nothing is played) while the screen draws
+the alive drawn Amika (docs/ALIVE.md). Keep the screen on and the app in front.
+
+- **Alive frame time** (`alive_frame_watch`, `alive_frame_phone`): the gap between drawn frames in ms (p50, p95,
+  max). The director asks for 30 fps while she talks (33 ms); p95 well above that means dropped frames.
+- **Alive CPU** (`alive_cpu_watch`, `alive_cpu_phone`): the app's CPU time (user + system, getrusage) over the 10 s
+  wall time, in % of one core. Includes everything the app does in that time, not only the face.
+
+No spec budget: both show **Measured**, never Pass. Your private layered art is not what this check draws (it draws
+the drawn face, the same on every install); with private art installed, the sprite player's cost is **not measured**.
+
+### 12. Crisis guard (iPhone, the guard model on the Bridge's computer)
+
+iPhone Lab > **Crisis guard** > **Run guard selftest** (check `crisis_guard`, D-31, docs/CRISIS.md). The guard model
+is optional (`./install.sh --guard`, docs/CRISIS.md "Install"). The line under the button says what screens a turn
+now: "Guard model and phrases", or "Phrases only" with the reason (no model installed, switched off, not
+answering, or answering later than replies wait for it). With phrases only, the crisis card still comes for explicit statements; there is nothing to time.
+
+The Bridge judges 3 made-up lines with the guard (`POST /crisis/selftest`):
+
+- Each judgement is timed.
+- The guard's VRAM is read from Ollama's `/api/ps`.
+- The screen shows how many it got right.
+
+No spec budget, so the result is reported as measured. If every judgement is lost, the check fails. On a real turn
+the guard has `CRISIS_WAIT_MS` (1500 ms) after her reply to finish; a p50 well under that means the card won't be
+skipped. Only the timings go in the report, never a line or a score.
+
 ## Checked automatically on CI
 
 The `wc-pair` job of `.github/workflows/ci.yml` pairs an iPhone and a Watch simulator, runs both apps, and has
@@ -195,7 +226,7 @@ come from check 1 on your own Watch and iPhone.
 
 iPhone Lab, top section:
 
-- The headline: "N of 23 measured · P pass · F fail".
+- The headline: "N of M measured · P pass · F fail" (M: every check of both devices).
 - **Checks**: every check of both devices with its latest result, or **not measured**. Watch results come to the
   iPhone with `transferUserInfo`, so they arrive even if the iPhone app was closed during the check (they show
   when it next opens).

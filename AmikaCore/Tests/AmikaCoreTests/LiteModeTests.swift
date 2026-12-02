@@ -102,9 +102,9 @@ struct LiteSwitchTests {
     }
 
     @Test func oldFallbackTextsStayForWhenLiteIsUnavailable() {
-        #expect(LiteReason.pcAsleep.fallbackText == "Bridge offline - Check PC is on")  // = BridgeError.userMessage
+        #expect(LiteReason.pcAsleep.fallbackText == "Bridge offline - Check Mac is on")  // = BridgeError.userMessage
         #expect(LiteReason.brainDown.fallbackText == "Amika is sleeping, Bridge is up but brain is down")
-        #expect(LiteReason.turnFailed.fallbackText == "Bridge offline - Check PC is on")
+        #expect(LiteReason.turnFailed.fallbackText == "Bridge offline - Check Mac is on")
         #expect(LiteReason.pcAsleep.banner.hasPrefix("Lite Amika"))
     }
 }
@@ -340,5 +340,33 @@ struct LiteMatrixAgreementTests {
     @Test func theBridgeFallbackFixtureGoesLite() throws {
         let reply = try JSONDecoder().decode(TalkResponse.self, from: try fixture("talk_response_fallback.json"))
         #expect(BridgeOutcome.of(reply) == .brainDown)
+    }
+}
+
+@Suite("Lite Amika: wake engines compared in the Lab")
+struct WakeEngineTallyTests {
+    @Test func countsEachEnginesWakesOnlyWhileRunning() {
+        var t = WakeEngineTally()
+        t.record(analyzer: true, sfSpeech: true)  // not started: ignored
+        #expect(t.snippets == 0)
+        t.start()
+        t.record(analyzer: false, sfSpeech: true)   // "America": SFSpeech woke, the analyzer didn't
+        t.record(analyzer: false, sfSpeech: false)
+        t.record(analyzer: nil, sfSpeech: true)     // analyzer model not installed yet
+        t.stop()
+        t.record(analyzer: true, sfSpeech: true)    // stopped: ignored
+        #expect(t.snippets == 3 && t.analyzerWakes == 0 && t.sfSpeechWakes == 2 && t.analyzerMissing == 1)
+        let rows = t.results(at: 10)
+        #expect(rows.map(\.check) == [.wakeFalseAnalyzer, .wakeFalseSFSpeech])
+        #expect(rows[0].samples == 2 && rows[0].value == 0 && rows[0].status == .info)
+        #expect(rows[1].summary == "2 false wakes in 3 snippets" && rows[1].device == .phone && rows[1].unit == .count)
+    }
+
+    @Test func anEngineThatNeverAnsweredIsNotMeasured() {
+        var t = WakeEngineTally()
+        t.start()
+        t.record(analyzer: nil, sfSpeech: false)
+        #expect(t.results(at: 1)[0].status == .notMeasured && t.results(at: 1)[1].status == .info)
+        #expect(LabCheck.wakeFalseAnalyzer.instruction.contains("Start comparing"))
     }
 }

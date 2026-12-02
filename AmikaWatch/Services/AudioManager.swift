@@ -10,15 +10,20 @@ final class MicRecorder: @unchecked Sendable {
     private let lock = NSLock()
     private var converter: AVAudioConverter?
     private var pending = Data()
-    private var heardVoice = false
-    private var lastVoiceAt = Date()
-    private let output = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(AudioFormat.sampleRate),
+    /// VAD and the level meter (AmikaCore VoiceActivity: the meter is held still for the first second).
+    private var activity = VoiceActivity(startedAt: 0)
+    /// D-47: the upload is 16 kHz mono PCM16. The mic runs at the hardware's own rate (the input node's tap must use
+    /// its format), and AVAudioConverter does the sample-rate conversion only, as it already did to 24 kHz before;
+    /// AlwaysListeningEngine records its wake snippets at 16 kHz the same way.
+    private let output = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(AudioFormat.uploadSampleRate),
                                        channels: 1, interleaved: true)!
 
-    /// Called with each full 9,600-byte chunk, on the audio thread.
+    /// Called with each full `AudioFormat.uploadChunkBytes` (6,400-byte, 0.2 s) chunk, on the audio thread.
     var onChunk: (@Sendable (Data) -> Void)?
     /// Called once after 1.5 s of silence following speech (spec 4.6 VAD).
     var onSilence: (@Sendable () -> Void)?
+    /// The mic level, 0...1, for the meter; on the audio thread.
+    var onLevel: (@Sendable (Double) -> Void)?
 
     func start() throws {
         let input = engine.inputNode
@@ -27,8 +32,7 @@ final class MicRecorder: @unchecked Sendable {
         converter = AVAudioConverter(from: format, to: output)
         lock.withLock {
             pending = Data()
-            heardVoice = false
-            lastVoiceAt = Date()
+            activity = VoiceActivity(startedAt: Date().timeIntervalSince1970)
         }
         input.installTap(onBus: 0, bufferSize: 1_024, format: format) { [weak self] buffer, _ in
             self?.consume(buffer)
@@ -63,23 +67,18 @@ final class MicRecorder: @unchecked Sendable {
         for i in 0..<count { peak = max(peak, abs(Int32(samples[i]))) }
 
         var ready: [Data] = []
-        var silent = false
+        var reading = VoiceActivity.Reading(level: 0, speechEnded: false)
         lock.withLock {
-            if peak > 1_500 {
-                heardVoice = true
-                lastVoiceAt = Date()
-            } else if heardVoice, Date().timeIntervalSince(lastVoiceAt) >= 1.5 {
-                silent = true
-                heardVoice = false
-            }
+            reading = activity.feed(peak: peak, at: Date().timeIntervalSince1970)
             pending.append(bytes)
-            while pending.count >= wcMaxChunkBytes {
-                ready.append(pending.prefix(wcMaxChunkBytes))
-                pending.removeFirst(wcMaxChunkBytes)
+            while pending.count >= AudioFormat.uploadChunkBytes {
+                ready.append(pending.prefix(AudioFormat.uploadChunkBytes))
+                pending.removeFirst(AudioFormat.uploadChunkBytes)
             }
         }
         for chunk in ready { onChunk?(Data(chunk)) }
-        if silent { onSilence?() }
+        onLevel?(reading.level)
+        if reading.speechEnded { onSilence?() }
     }
 }
 
@@ -112,7 +111,7 @@ enum AmikaAudioError: Error {
 final class VoicePlayer: NSObject {
     private let engine = AVAudioEngine()
     private let node = AVAudioPlayerNode()
-    private let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(AudioFormat.sampleRate),
+    private let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(AudioFormat.replySampleRate),
                                        channels: 1, interleaved: false)!
     private let speech = AVSpeechSynthesizer()
     private var scheduled = 0
@@ -129,9 +128,12 @@ final class VoicePlayer: NSObject {
     }
 
     /// Spec 22.4: play-and-record, so she can be heard while the mic is ready. Routes to AirPods when connected.
+    /// `.allowBluetoothA2DP` (watchOS 3+): her voice may go to AirPods while the mic stays the Watch's. Apple documents
+    /// it as required for A2DP output with playAndRecord; whether watchOS also routes without it: not documented, not
+    /// measured. `.defaultToSpeaker` does not exist on watchOS (docs/VOICE.md, AirPods).
     static func activateSession() throws {
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playAndRecord, mode: .voiceChat)
+        try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetoothA2DP])
         try session.setActive(true)
     }
 
@@ -144,21 +146,44 @@ final class VoicePlayer: NSObject {
         speech.stopSpeaking(at: .immediate)
         scheduled = 0
         finishedScheduling = false
+        VoiceMouth.shared.stop()  // alive (D-27): her mouth closes with her voice
+    }
+
+    /// Lip-sync (D-27): the face reads the node's play position; the analysed track runs ahead of it.
+    private func startMouth() {
+        let mouth = VoiceMouth.shared
+        mouth.begin()
+        mouth.outputLatency = AVAudioSession.sharedInstance().outputLatency
+        mouth.position = { [weak self] in
+            guard let self, self.node.isPlaying, let nodeTime = self.node.lastRenderTime,
+                  let playerTime = self.node.playerTime(forNodeTime: nodeTime), playerTime.sampleRate > 0 else { return nil }
+            return Double(playerTime.sampleTime) / playerTime.sampleRate
+        }
     }
 
     /// Plays 16-bit PCM chunks in order; `isLast` marks the end of her reply.
     func enqueue(_ chunks: [Data], isLast: Bool) {
         do {
             if !engine.isRunning { try engine.start() }
+            if scheduled == 0 {
+                if node.isPlaying { VoiceMouth.shared.alignToPosition() } else { startMouth() }
+            }
             for chunk in chunks {
                 guard let buffer = floatBuffer(from: chunk) else { continue }
+                VoiceMouth.shared.append(chunk)
                 scheduled += 1
-                node.scheduleBuffer(buffer) { [weak self] in
+                // The completion comes on a player thread: @Sendable, and it hops (docs/ISOLATION.md).
+                node.scheduleBuffer(buffer) { @Sendable [weak self] in
                     Task { @MainActor in self?.bufferDone() }
                 }
             }
-            if isLast { finishedScheduling = true }
+            if isLast {
+                finishedScheduling = true
+                VoiceMouth.shared.finish()
+            }
             if !node.isPlaying { node.play() }
+            // The end with nothing left playing (a lost last chunk was skipped): finished now, not never (review B2).
+            if isLast, scheduled <= 0 { onFinished?() }
         } catch {
             onFailed?()
         }
@@ -169,12 +194,33 @@ final class VoicePlayer: NSObject {
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
         utterance.rate = speed.speechRate
+        utterance.volume = volume  // Settings > Volume (watch-screens)
         speech.speak(utterance)
     }
 
     func stop() {
         reset()
         onFinished?()
+    }
+
+    // Voice at :00 follow-up (spec 16.4-e): AirPods lost mid-reply pause her until the user picks the Watch speaker.
+    var isSpeaking: Bool { node.isPlaying || speech.isSpeaking }
+
+    func pauseForRoute() {
+        if node.isPlaying { node.pause() }
+        if speech.isSpeaking { speech.pauseSpeaking(at: .word) }
+    }
+
+    /// Continues where she paused, on whatever output the system now uses (the Watch speaker).
+    func resumeAfterRoute() {
+        if speech.isPaused { speech.continueSpeaking() }
+        guard scheduled > 0 else { return }
+        do {
+            if !engine.isRunning { try engine.start() }  // a route change can stop the engine
+            node.play()
+        } catch {
+            onFailed?()
+        }
     }
 
     private func bufferDone() {

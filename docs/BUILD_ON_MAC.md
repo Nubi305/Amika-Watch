@@ -1,5 +1,8 @@
 # Build and test on your Mac
 
+New to Terminal and Xcode, or setting up the whole thing (Bridge, her brain, her voice)? Start with docs/INSTALL.md:
+`./setup-mac.sh` first, then its step 2 for the apps. This page is the developer's version: build, test, report.
+
 The Watch and iPhone apps were written in a Linux container that has no Xcode, so **they have not been compiled
 yet** (docs/DECISIONS.md D-07). `main` holds only what was tested; the app code is on branch
 `claude/epic-brown-wgr4lg` until these steps pass on your Mac.
@@ -10,8 +13,14 @@ Not checked: the SwiftUI screens and the Apple-framework services (WatchConnecti
 
 ## 1. Once
 
+On a Mac that cannot run macOS Tahoe (such as a 15-inch 2019 MacBook Pro), update macOS Sequoia to 15.6 or later
+(System Settings > General > Software Update; free), then install Xcode 26.3: Xcode 26.4 and later need macOS Tahoe
+26.2 (Apple's Xcode system requirements). Xcode 26.3 builds with the iOS and watchOS 26.2 SDKs, the same as CI.
+Whether Xcode 26.3 can install the apps on an iPhone or Watch that runs a newer system (26.4 or later, or 27) is not
+measured.
+
 ```bash
-xcode-select -p                      # Xcode 26.5 or newer
+xcode-select -p                      # Xcode 26.3 or newer (26.3 is the newest on macOS Sequoia, D-61)
 brew install xcodegen
 git clone https://github.com/Nubi305/Amika-Watch && cd Amika-Watch
 git checkout claude/epic-brown-wgr4lg

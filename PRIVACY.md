@@ -23,6 +23,9 @@ It describes the code on this branch. Where something is not built yet, it says 
 | "Hey Amika" snippets (Always Listening, off by default) | Memory: Watch to iPhone, checked by on-device speech recognition | The check only | Nothing is kept; only counters, the speech gate's counts and timings, and your consent flag (Delete All clears them). | <!-- AmikaPhone/Services/WakeVerifier.swift; docs/ALWAYS_LISTENING.md -->
 | What you say and her replies | Bridge: `bridge.db` (text, session id, time). iPhone Chat: memory only. | The newest 500 lines | Delete All | <!-- bridge/chat_history.py; AmikaPhone/Models/PhoneModel.swift -->
 | Her memory of you | OpenAmika's own files on your PC | Until deleted | Delete All in live mode asks OpenAmika to wipe it. OpenAmika first copies it to `memory_f/backups/<id>`: delete that folder by hand. | <!-- bridge/openamika_wipe.py; bridge/data_lifecycle.py -->
+| iPhone mic while her lite voice plays (barge-in, on by default when her voice is downloaded) | Memory on the iPhone: 256 ms chunks into Silero VAD on device | Seconds: only while her reply plays, plus 1 s | Nothing is kept: no audio, no text, no counts. Off: Settings > Lite Amika > "Stop her when I talk". | <!-- AmikaPhone/Services/LiteVoice.swift (BargeInListener); docs/LITE.md -->
+| Her lite voice's model files (Kokoro, Silero VAD; no personal data) | Bridge: `MODEL_DIR`. iPhone: app storage (LiteModels). | Until deleted | Delete All or Delete Lite Data removes the iPhone copy; delete `MODEL_DIR` by hand on the PC. | <!-- bridge/model_files.py; AmikaPhone/Services/LiteVoice.swift -->
+| Amika's art (her look, made on your PC; not data about you) | PC: `ART_PACK_DIR` (never in git). iPhone and Watch: app storage (ArtPack), excluded from backup. Served only on your LAN or tailnet. | Until deleted, or two checks in a row find no art on the PC | Delete All or Settings > Amika > Remove Downloaded Art clears the iPhone and Watch copies. The PC keeps it, so the devices fetch it again at the next connection; to remove it for good, delete the folder on the PC. | <!-- bridge/art_pack.py; AmikaPhone/Services/ArtPackSync.swift; AmikaWatch/Services/ArtPackReceiver.swift; docs/ALIVE.md -->
 | Lite Amika turns (PC asleep) | iPhone (at most 50 turns), then the Bridge's chat history | Until sent to the Bridge | iPhone: Settings > Lite Amika > Delete Lite Data. Bridge: Delete All. | <!-- AmikaPhone/Models/PhoneModel.swift; bridge/lite_history.py -->
 | Mail: sender, subject, snippet, how it was sorted | Bridge memory only; the iPhone's memory | Dropped once older than 24 hours | Delete All, or it ages out | <!-- bridge/messages.py; bridge/mail_sources.py -->
 | The latest digest and her last line, on the Watch | Watch app storage: at most 10 threads (sender, subject, a snippet of at most 120 characters) | Until the next one replaces it | No Watch Delete All yet (in progress). Removing the app removes it. | <!-- AmikaWatch/ViewModels/WatchViewModel.swift; AmikaCore/Sources/AmikaCore/WCMessage.swift -->
@@ -72,6 +75,9 @@ line, without content, when a message to the Watch fails. <!-- bridge/logging_se
   the pairing code. <!-- bridge/config.py; bridge/pairing.py -->
 - **Your home network:** on home Wi-Fi the iPhone may use plain HTTP, with a warning. Anyone on that network could
   read it, the API key included. The iPhone refuses plain HTTP to any address outside your LAN. <!-- AmikaCore/Sources/AmikaCore/BridgeClient.swift -->
+- **Hugging Face**, when the Bridge first fetches Lite Amika's voice files (after you tap "Download her voice from
+  your PC", or `python -m bridge.model_files fetch`): plain downloads of public files at pinned commits; nothing of
+  yours is sent. <!-- bridge/model_files.py -->
 - **Hugging Face**, only if you run the art tools, to download pinned model weights. Your reference image stays on
   your machine. <!-- art/generate.py; art/README.md -->
 - **In progress, not on this branch:** Bark alerts (encrypted end to end when you set a key), weather from Open-Meteo
@@ -104,3 +110,20 @@ heart rate or health is not medical advice. Amika Watch is for personal use by a
 
 Amika does not yet watch for a crisis: a crisis card beside her reply is in progress (D-31). If you are in danger or
 thinking about hurting yourself, call your local emergency number or a crisis line now.
+
+## Our Story (the journal)
+
+Each night around 9 pm the Bridge writes a page about your day with Amika (docs/STORY.md). A page **quotes your own
+words**: up to 6 things you said to her and up to 5 Quick Ideas you saved that day, word for word, plus the types of
+your workouts (only while Health Context is on) and how many messages needed a reply (counts only: never a sender or
+subject). Pages are kept in `bridge.db` for as long as the "Keep pages" setting says (1 year unless you change it, 1
+month to 10 years; Our Story > Keep pages), so your words stay that long even though the chat history itself keeps only
+its newest 500 lines. Turning Health Context off stops new workouts from being written, but pages already written keep the workout types they name until the page is purged or you use Delete All. The page is written by Ollama on your PC, or is the plain list of facts when Ollama is off. The
+log never holds a page's words. Delete All deletes every page, its postcard, the day's counters and the setting.
+<!-- bridge/journal.py; AmikaPhone/Views/JournalView.swift -->
+
+**Postcards** (off unless you set `COMFYUI_URL`): your own ComfyUI on this PC or your home network paints one picture
+per page from fixed words (never your sentences). The Bridge keeps the picture with the page. ComfyUI also keeps its
+own copy (`amika_postcard_*.png` in its output folder) and the job in its history. Delete All asks ComfyUI to forget
+those jobs and deletes the `amika_postcard_*` files if you set `COMFYUI_OUTPUT_DIR`; without it the Bridge cannot reach
+them: delete them from ComfyUI's output folder by hand. <!-- bridge/postcard.py -->

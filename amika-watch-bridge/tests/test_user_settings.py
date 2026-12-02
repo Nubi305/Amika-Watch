@@ -90,11 +90,9 @@ def test_a_damaged_row_falls_back_to_defaults_with_health_off(make_client, auth,
 
 def test_log_names_the_changed_settings_never_their_values(client, auth, log_dir, monkeypatch):
     # The log's clock reads 21:45:07, as it does once a day: "21:45" in "ts" is the clock, not the setting.
-    import time
-
     from bridge import logging_setup
 
-    monkeypatch.setattr(logging_setup.time, "localtime", lambda secs=None: time.struct_time((2026, 12, 2, 21, 45, 7, 2, 336, 0)))
+    monkeypatch.setattr(logging_setup, "iso_timestamp", lambda created: "2026-12-02T21:45:07-05:00")
     client.post("/settings", json={"quiet_start": "21:45", "voice_enabled": False}, headers=auth)
     assert "21:45" in read_log(log_dir)  # in "ts": a check on the raw log would fail once a day
     log = read_log_content(log_dir)

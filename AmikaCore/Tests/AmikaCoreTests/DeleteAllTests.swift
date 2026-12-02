@@ -56,6 +56,19 @@ struct DeleteAllTests {
         #expect(DeleteAll.keysToRemove(from: ["amika.faceIDLock"]).isEmpty)
     }
 
+    @Test func deleteAllRemovesHerArtOnBothDevices() throws {
+        // Re-review v15-alive-r2: the art pack is a store (DeleteAll.Store.artPack) and both wipes delete it.
+        func body(_ file: String, of function: String) throws -> Substring {
+            let source = try String(contentsOf: Self.repo.appendingPathComponent(file), encoding: .utf8)
+            let start = try #require(source.range(of: "func \(function)("))
+            let rest = source[start.upperBound...]
+            return rest[..<(rest.range(of: "\n    }\n")?.lowerBound ?? rest.endIndex)]
+        }
+        #expect(try body("AmikaPhone/Models/PhoneModel.swift", of: "wipeThisPhone").contains("ArtPackSync.shared.deleteAll()"))
+        #expect(try body("AmikaWatch/ViewModels/WatchViewModel.swift", of: "wipeThisWatch").contains("ArtPackReceiver.deleteAll()"))
+        #expect(DeleteAll.knownStoringCalls.values.contains(.artPack))
+    }
+
     @Test func aBusyOpenAmikaOffersDeleteAnyway() {
         // Review N4: only a busy OpenAmika gets the force button; everything else is retried as it is.
         func response(_ memory: String, deleted: Bool = false, error: String = "") -> DeleteDataResponse {
@@ -140,7 +153,7 @@ struct DeleteAllTests {
         let client = try BridgeClient(baseURL: URL(string: "http://192.168.1.10:8000")!, apiKey: "K", transport: transport)
         let response = try await client.deleteAllData()
         #expect(!response.deleted && response.error == "finishing")
-        #expect(response.userMessage == "Almost done - the PC is finishing the last step on its own")
+        #expect(response.userMessage == "Almost done - the Mac is finishing the last step on its own")
         #expect(response.userMessage != "All Amika data deleted")
     }
 

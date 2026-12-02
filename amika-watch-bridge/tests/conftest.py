@@ -36,6 +36,7 @@ def log_dir(tmp_path: Path) -> Path:
 def settings(log_dir: Path):
     # BONJOUR off: a test that runs the app's lifespan must not multicast on the build machine's network.
     return load_settings({"BRIDGE_API_KEY": API_KEY, "BRIDGE_LOG_DIR": str(log_dir), "TALK_TIMEOUT_S": "1", "BONJOUR": "off",
+                          "CRISIS_GUARD": "off",  # no model in tests; tests/test_crisis.py puts a fake guard in
                           "WATCHDOG_STALL_S": "0",  # off: a slow test must never os._exit the test run
                           "BACKUP_DIR": str(log_dir.parent / "backups")})
 
@@ -176,9 +177,21 @@ def log_leaks(paths, needles) -> list[str]:
     return leaks
 
 
+def pytest_configure(config):
+    # tests/test_crisis.py: the optional run of the real guard model on the labelled set (CRISIS_GUARD_LIVE).
+    config.addinivalue_line("markers", "guard_model: needs the crisis guard model (skipped unless CRISIS_GUARD_LIVE is set)")
+
+
 @pytest.fixture(autouse=True)
 def no_real_home(tmp_path_factory, monkeypatch):
     """Delete All deletes BACKUP_DIR's backups (D-29), and its default is ~/AmikaBackups: no test may reach the real
     one, whatever settings it builds."""
     monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
     monkeypatch.setenv("USERPROFILE", os.environ["HOME"])
+
+
+@pytest.fixture(autouse=True)
+def _no_fallback_voice(monkeypatch):
+    """Amika Studio's fallback voice (bridge/fallback_voice.py) is off in every test unless the test sets it up: a
+    developer's own ~/AmikaStudio/voice must not change what the suite sees."""
+    monkeypatch.setenv("FALLBACK_VOICE_DIR", "off")

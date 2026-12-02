@@ -116,19 +116,35 @@ enum LiteListener {
         }
     }
 
-    /// 24 kHz mono PCM16 (the Watch's format) -> text, on device only.
-    static func transcribe(_ pcm: Data) async throws -> String {
+    /// Mono PCM16 (the Watch's upload) -> text, on device only. SpeechAnalyzer first (AnalyzerSpeech.swift,
+    /// finalized at the end of the turn, "Amika" as a contextual string); SFSpeechRecognizer when it can't run.
+    /// `sampleRate`: the Watch's upload rate (D-47: 16 kHz; a chunk from an older Watch says 24 kHz).
+    static func transcribe(_ pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async throws -> String {
+        do {
+            let texts = try await AnalyzerSpeech.transcripts(pcm: pcm, sampleRate: sampleRate, timeout: 10)
+            guard let best = texts.first else { throw LiteError.nothingHeard }
+            return best
+        } catch let error as LiteError {
+            throw error
+        } catch {
+            // unavailable, model not installed yet, or failed: the SFSpeechRecognizer path below
+        }
+        return try await transcribeWithSFSpeech(pcm, sampleRate: sampleRate)
+    }
+
+    static func transcribeWithSFSpeech(_ pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async throws -> String {
         guard await authorize(), let recognizer = SFSpeechRecognizer(), recognizer.isAvailable,
               recognizer.supportsOnDeviceRecognition else { throw LiteError.speechUnavailable }
-        guard let buffer = floatBuffer(pcm) else { throw LiteError.nothingHeard }
+        guard let buffer = floatBuffer(pcm, sampleRate: sampleRate) else { throw LiteError.nothingHeard }
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.requiresOnDeviceRecognition = true
         request.shouldReportPartialResults = false
         request.append(buffer)
         request.endAudio()
         let once = Once()
+        let cancel = Cancel()
         return try await withCheckedThrowingContinuation { (done: CheckedContinuation<String, Error>) in
-            nonisolated(unsafe) let task = recognizer.recognitionTask(with: request) { @Sendable result, error in
+            let task = recognizer.recognitionTask(with: request) { @Sendable result, error in
                 if let result, result.isFinal {
                     let text = result.bestTranscription.formattedString
                     once.run { text.isEmpty ? done.resume(throwing: LiteError.nothingHeard) : done.resume(returning: text) }
@@ -136,19 +152,22 @@ enum LiteListener {
                     once.run { done.resume(throwing: LiteError.nothingHeard) }
                 }
             }
+            // The recognition task is not Sendable, so the timeout reaches it through a locked box: Swift 6.2 (Xcode
+            // 26.3) refuses a Task closure that captures it, even as `nonisolated(unsafe)` (CI run 46957712756).
+            cancel.set { task.cancel() }
             // Spec 16.10: no spinner forever.
             Task {
                 try? await Task.sleep(for: .seconds(10))
-                task.cancel()
+                cancel.run()
                 once.run { done.resume(throwing: LiteError.nothingHeard) }
             }
         }
     }
 
-    private static func floatBuffer(_ pcm: Data) -> AVAudioPCMBuffer? {
+    private static func floatBuffer(_ pcm: Data, sampleRate: Int) -> AVAudioPCMBuffer? {
         let frames = pcm.count / 2
         guard frames > 0,
-              let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(AudioFormat.sampleRate), channels: 1,
+              let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(sampleRate), channels: 1,
                                          interleaved: false),
               let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)),
               let out = buffer.floatChannelData?[0] else { return nil }
@@ -164,6 +183,26 @@ enum LiteListener {
 }
 
 /// Resumes a continuation once, whichever callback comes first.
+/// Holds one action (cancel the recognition) so another task can run it once. The lock makes it safe to share.
+private final class Cancel: @unchecked Sendable {
+    private let lock = NSLock()
+    private var action: (() -> Void)?
+
+    func set(_ action: @escaping () -> Void) {
+        lock.lock()
+        self.action = action
+        lock.unlock()
+    }
+
+    func run() {
+        lock.lock()
+        let pending = action
+        action = nil
+        lock.unlock()
+        pending?()
+    }
+}
+
 private final class Once: @unchecked Sendable {
     private let lock = NSLock()
     private var done = false

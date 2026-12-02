@@ -77,7 +77,8 @@ struct ContractTests {
     @Test func audioRequestMatchesTheBridge() throws {
         let data = try fixture("audio_request.json")
         let decoded = try JSONDecoder().decode(AudioRequest.self, from: data)
-        let rebuilt = AudioRequest(sessionId: decoded.sessionId, pcm: Data(base64Encoded: decoded.audioBase64)!, context: decoded.context)
+        let rebuilt = AudioRequest(sessionId: decoded.sessionId, pcm: Data(base64Encoded: decoded.audioBase64)!, context: decoded.context,
+                                   sampleRate: decoded.sampleRate ?? AudioFormat.replySampleRate)
         let mine = try jsonObject(try JSONEncoder().encode(rebuilt)).mutableCopy() as! NSMutableDictionary
         let theirs = try jsonObject(data).mutableCopy() as! NSMutableDictionary
         // The Bridge's example spells out null context fields; Swift leaves nil fields out. Same meaning to pydantic.
@@ -85,6 +86,24 @@ struct ContractTests {
         for (key, value) in theirContext where value is NSNull { theirContext.removeObject(forKey: key) }
         theirs["context"] = theirContext
         #expect(mine == theirs)
+    }
+
+    /// D-47: what this build's iPhone sends, decoded from the Bridge's own example (audio_request_16k.json).
+    @Test func uploadIs16kAndMatchesTheBridge() throws {
+        let data = try fixture("audio_request_16k.json")
+        let decoded = try JSONDecoder().decode(AudioRequest.self, from: data)
+        #expect(decoded.audioFormat == "pcm16_16k_mono" && decoded.sampleRate == 16_000)
+        let pcm = Data(base64Encoded: decoded.audioBase64)!
+        #expect(AudioFormat.uploadSeconds(ofBytes: pcm.count) == 1.0)
+        let rebuilt = AudioRequest(sessionId: decoded.sessionId, pcm: pcm, context: decoded.context)  // the default rate
+        let mine = try jsonObject(try JSONEncoder().encode(rebuilt)).mutableCopy() as! NSMutableDictionary
+        let theirs = try jsonObject(data).mutableCopy() as! NSMutableDictionary
+        let theirContext = (theirs["context"] as! NSDictionary).mutableCopy() as! NSMutableDictionary
+        for (key, value) in theirContext where value is NSNull { theirContext.removeObject(forKey: key) }
+        theirs["context"] = theirContext
+        #expect(mine == theirs)
+        // The older fixture still reads as 24 kHz.
+        #expect(try JSONDecoder().decode(AudioRequest.self, from: try fixture("audio_request.json")).sampleRate == 24_000)
     }
 
     @Test(arguments: ["talk_request.json", "reply_request.json", "look_request.json"])
@@ -99,9 +118,10 @@ struct ContractTests {
         #expect(try jsonObject(reencoded) == jsonObject(data))
     }
 
-    @Test func unknownUrgencyReadsAsNeedsReply() throws {
+    @Test func unknownUrgencyReadsAsWaitingNeverNeedsReply() throws {
         let json = Data(#"{"id":"x","sender_name":"A","sender_email":"a@b.c","subject":"s","snippet":"p","urgency":"URGENT","urgency_reason":"r","received_at":"2026-12-01T15:00:00-05:00","source":"gmail"}"#.utf8)
-        #expect(try JSONDecoder().decode(DigestItem.self, from: json).urgency == .needsReply)
+        #expect(try JSONDecoder().decode(DigestItem.self, from: json).urgency == .waiting)  // D-53
+        #expect(Urgency(wire: nil) == .waiting && Urgency(wire: "SUSPICIOUS") == .suspicious && Urgency(wire: "DONE") == .done)
     }
 }
 
@@ -147,7 +167,7 @@ struct BridgeClientTests {
         let reply = try await client.audio(AudioRequest(sessionId: "s", pcm: Data([1, 0, 1, 0]), context: context))
         #expect(reply.transcript.contains("mock transcript"))
         let sent = try JSONSerialization.jsonObject(with: try #require(transport.sent.first?.body)) as? [String: Any]
-        #expect(sent?["audio_base64"] as? String == "AQABAA==" && sent?["audio_format"] as? String == "pcm16_24k_mono")
+        #expect(sent?["audio_base64"] as? String == "AQABAA==" && sent?["audio_format"] as? String == "pcm16_16k_mono")  // D-47
         #expect(transport.sent.first?.url.path == "/audio")
     }
 
@@ -192,7 +212,7 @@ struct BridgeClientTests {
             Issue.record("expected an error")
         } catch let error as BridgeError {
             guard case .unreachable = error else { Issue.record("got \(error)"); return }
-            #expect(error.userMessage == "Bridge offline - Check PC is on")
+            #expect(error.userMessage == "Bridge offline - Check Mac is on")
         }
     }
 

@@ -14,6 +14,8 @@ struct AmikaPhoneApp: App {
         AmikaNotifications.shared.attach(model)
         AlertsFetcher.shared.attach(model)
         HourlyClipRenderer.shared.attach(model)  // hourly: her line as a clip for the Watch (docs/HOURLY.md)
+        PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
+        DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
         _model = State(initialValue: model)
     }
 
@@ -22,8 +24,9 @@ struct AmikaPhoneApp: App {
             if ProcessInfo.processInfo.arguments.contains("-AmikaDesignShowcase") {
                 DesignShowcase().amikaTheme()
             } else {
-                PhoneRootView(model: model)
+                PhoneFirstRunGate(model: model) { PhoneRootView(model: model) }
                     .onOpenURL { AppNavigator.shared.open($0) }  // the amika:// scheme (Info.plist CFBundleURLTypes)
+                    .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
                     // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
                     .onChange(of: scenePhase) { _, phase in if phase == .active { model.publishPet() } }
             }
@@ -31,14 +34,17 @@ struct AmikaPhoneApp: App {
         // Hourly (docs/HOURLY.md): re-book the iPhone's own hours on each return to the foreground and at its
         // background refresh (spec 18.6), not only when the Watch reports in (review B2).
         .onChange(of: scenePhase) { _, phase in
+            PhoneResilience.shared.sceneChanged(phase)  // resilience: the crash marker follows the app in and out of the front
             if phase == .active, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
                 Task { await HourlyClipRenderer.shared.prepareNextHour() }
+                BedtimePhone.plan()  // heart (D-62, review r7 B-N4): a night left out of the plan comes back on a later day
                 // v1.5 alerts: the Watch's pending Look (after its notification was tapped) and the queued alerts.
                 Task {
                     // Only a tap on "Amika wants to look" takes the photo, never opening the app by hand (review).
                     await AmikaNotifications.shared.answerTappedLook()
                     await AlertsFetcher.shared.fetch()
                 }
+                Task { await DayContextRelay.shared.refresh() }  // next events, weather, home (docs/CONTEXT.md)
             }
         }
         .backgroundTask(.appRefresh(HourlyClipRenderer.refreshIdentifier)) {

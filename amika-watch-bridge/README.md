@@ -41,8 +41,9 @@ from one IP within 60 s block that IP for 10 minutes (429).
 
 | Method | Path | M1 behaviour |
 |---|---|---|
-| GET | `/health` | `{status, openamika, gmail, outlook, server_time, version}` |
+| GET | `/health` | `{status, openamika, gmail, outlook, server_time, version}`, plus `openamika_down_since`, `openamika_version`, `openamika_pinned` (bridge-ops) |
 | POST | `/talk` | `TalkRequest` → `TalkResponse` (mock text + 0.4 s 24 kHz tone). OpenAmika down or slower than `TALK_TIMEOUT_S` → 503 with `fallback: true` and `fallbackText`. |
+| POST | `/audio` | `{session_id, audio_base64, audio_format, context}` → `TalkResponse` + `transcript`. `audio_format`: `pcm16_16k_mono` (current apps, D-47) or `pcm16_24k_mono` (older apps; also when left out). The PCM goes to speech to text at that rate; more than 16 s at that rate is 413 `audio_too_long`. Her reply audio stays 24 kHz. |
 | GET | `/hourly-digest?device=watch\|phone&force_refresh=` | `DigestResponse`: Watch 10 items / 120-char snippets, Phone 50 / 200. Sends an `ETag`; `If-None-Match` gives 304. |
 | POST | `/reply` | `{thread_id, source, text, confirmed}`. Refused without `confirmed: true`. Mock: moves the thread to WAITING. |
 | POST | `/look` | `{photo_base64}` → `LookResponse`. The photo stays in RAM and is wiped after vision; nothing is written to disk. |
@@ -53,6 +54,14 @@ from one IP within 60 s block that IP for 10 minutes (429).
 | POST | `/digest/disconnect` | `{source}`: deletes the Bridge's token (Google's is also revoked) |
 | GET | `/chat/history?limit=50` | `{turns: [{id, session_id, role, text, at}]}`, newest `limit` lines (1-500), oldest first. `role`: `user` or `amika`. Every `/talk` and `/audio` turn is kept in `bridge.db`, at most 500 lines; Delete All wipes them. |
 | POST | `/hourly/clip` | `{text, hour}` → `{hour, audio_base64, audio_format: "wav_pcm16_24k_mono", sample_rate, duration_ms, voice, truncated, error}`: the hourly line as a WAV notification sound under 30 s. Her TTS when one is plugged in (`ctx.state["tts"]`: a proposed interface, no piece provides it yet), else a two-note chime (`voice: "tone"`), which the apps ignore. Nothing stored, the text never logged. See `../docs/HOURLY.md`. |
+| POST | `/talk/stream`, `/audio/stream` | The same bodies as `/talk` and `/audio`, answered as `text/event-stream`: `transcript`, `status`, `text`, `sentence` (her voice per sentence), `tool`, `approval`, then `done` or `error`. See `bridge/streaming.py` and `../docs/V15_DESIGN.md` 1 and 1a. |
+| POST | `/talk/stop` | `{session_id, played_ms?}` → `{stopped, state}`: Stop. The turn in flight ends at once with `error: "interrupted"`. |
+| WS | `/live` | Live voice (header `X-API-Key`): his microphone up as 24 kHz PCM, her answer down sentence by sentence, relayed to OpenAmika's `/ws/dialog`. One client at a time; a clear `live_busy` error when her desktop window or a browser tab holds her on the PC. Optional Smart Turn end-of-turn (`requirements-smartturn.txt`, `python -m bridge.smart_turn`). See `../docs/V15_DESIGN.md` 1b. Tested against a stand-in only. |
+| GET | `/live2d/models` | Live2D switch (D-28, `../docs/ALIVE.md`): `{openamika: up\|down\|mock, models: [{id, name, model3_path, mouth_open_param, mouth_form_param}]}` from OpenAmika's `/api/avatar/models` (helper models left out). Mock mode: none. |
+| GET | `/live2d/files/{model_id}/{path}` | One file of that model, proxied from OpenAmika's `/avatar_models/...`. Path checked before any fetch (no `..`, Live2D file types only, 64 MB cap). `Cache-Control: no-store`; nothing is stored. |
+| GET | `/live2d/runtime/{name}` | One of OpenAmika's own vendor scripts: `live2dcubismcore.min.js`, `cubism4.min.js`, `pixi-legacy.min.js` (nothing else). |
+| GET | `/art/manifest` | Amika's art from your PC (`../docs/ALIVE.md` "Art from your PC"): `{schema: "amika-art-pack/1", version, targets: {target: {method, files: [{name, sha256, bytes}]}}}` for every target in `ART_PACK_DIR` that is whole. No pack: 404 `no_art_pack`. |
+| GET | `/art/file/{target}/{name}` | One file the manifest lists (`manifest.json` or a PNG); anything else 404. `Cache-Control: no-store`. Logged as the route template only. |
 
 Every response carries `X-Server-Time` (spec 18.7). `/talk` and `/audio` also carry
 `Server-Timing: stt;dur=…, brain;dur=…, tts;dur=…` (milliseconds, numbers only).
@@ -158,6 +167,25 @@ thread ids, counts and statuses, never a sender, subject, snippet, reply text or
 hand-written fake answers. How long `qwen2.5:7b` takes per thread on your PC, and how well it sorts, are not
 measured. The connect flows were tested with the Google and Microsoft libraries replaced by fakes.
 
+## Her voice on the CPU when her voice server is down (Amika Studio)
+
+`amika-studio voice` (docs/STUDIO.md; on the user's Intel Mac it needs the venv from
+`studio/requirements-voice-intel-mac.txt`; measured only on a CI Intel Mac with a stand-in voice) converts her voice once; after that the Bridge speaks with it whenever her voice
+server fails, and for the hourly clip. Two optional settings in `.env`:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `FALLBACK_VOICE_DIR` | `~/AmikaStudio/voice` | the folder with `voice.json`; `off` disables the fallback |
+| `FALLBACK_VOICE_PYTHON` | `studio/.venv-voice`'s python when it exists, else the Bridge's own | the python that has genie-tts |
+
+Lines made ahead of time in her own voice (`amika-studio lines`, D-69; `voice/lines/`): the hourly clip plays one when
+the text is exactly a made line, without running any voice. While a Talk request is answered the Bridge keeps
+`voice/talk.busy`, so that job never renders during a conversation.
+
+`GET /voice/fallback` (authed) says whether it is set up. It is used when OpenAmika's brain answers and her voice
+server does not; when OpenAmika is off altogether, Lite Amika answers on the iPhone or Watch in its own on-device
+voice (docs/LITE.md), not this one.
+
 ## Vision for Look (`VISION_PROVIDER`)
 
 Every photo is first turned upright from its EXIF orientation, shrunk to 1024 px, and re-encoded as JPEG 70% with no
@@ -197,6 +225,8 @@ All need `X-API-Key`. Field names are snake_case (spec 25.4 style, docs/DECISION
 - **Backups outside `BACKUP_DIR`.** Delete All deletes the folders `backup.sh` / `backup.bat` made there (a stamped
   name such as `20261202-031500`, holding bridge.db or .env; links and anything else in the folder are left alone).
   Copies you moved elsewhere are yours to delete.
+- **`~/AmikaStudio`** (Amika Studio's outputs, docs/STUDIO.md: her converted voice, her lip-sync profile, the motion
+  clips and the downloaded models). It is outside the Bridge's data folder; delete the folder yourself.
 - **bridge.log** holds no message text, but does hold times, thread ids and session ids. It rotates at 10 MB.
 - In mock mode there is no OpenAmika memory to wipe (`openamika_memory: "skipped_mock"`).
 - **Old disk blocks.** Delete All (and the daily purge) deletes the rows, vacuums bridge.db and truncates its
@@ -245,10 +275,125 @@ memory (`memory_f`, `brain/memories`); stop OpenAmika first. The Bridge warns in
 and `/debug` shows `backup_age_days` when the newest backup is older than 7 days.
 
 Restore: stop the Bridge, delete `bridge.db-wal` and `bridge.db-shm` next to `bridge.db` if they are there (after a
-crash they can hold an old write-ahead log, which SQLite would replay onto the restored file), copy `.env` and
-`bridge.db` from a backup folder back into `amika-watch-bridge/`, start it.
+crash they can hold an old write-ahead log, which SQLite would replay onto the restored file), copy `.env` from a
+backup folder back into `amika-watch-bridge/` and `bridge.db` to where it was: into `amika-watch-bridge/` too, or, if
+`.env` sets `BRIDGE_DB_PATH`, to that path (a copy next to `.env` would be ignored and the Bridge would start empty),
+start it. `tests/test_disaster.py` runs exactly this (backup.sh while the Bridge runs, `.env` and `bridge.db` deleted,
+restore, then `/health`, `/talk`, `/chat/history` and settings as before), for both places of `bridge.db`.
 
 `backup.sh` is tested here in a temp folder; `backup.bat` is not run here (no Windows): **not measured**.
+
+## Keeping it running: OpenAmika watch, GPU guard, version pin, export (bridge-ops)
+
+**OpenAmika crash watch (spec 17.3).** While the Bridge runs (live mode), it asks OpenAmika every 30 s whether she
+answers (her speech gateway's `/health` and the brain link, as `/health` does). When she stops, `/health` says
+`openamika: "down"` with `openamika_down_since`, and bridge.log gets `openamika_down` once. If `.env` sets
+`OPENAMIKA_RESTART_CMD`, that command is started (never through a shell) at most 3 times: 30 s after she went down,
+then 2 min and 5 min after the try before. Still down 5 min after the third: `openamika_restart_gave_up`, and
+nothing more is tried until she has been up once. Without `OPENAMIKA_RESTART_CMD` nothing is ever started.
+
+```ini
+# Windows: OpenAmika's own start script (a .bat needs cmd /c)
+OPENAMIKA_RESTART_CMD=cmd /c C:\OpenAmika\Start_OpenAmika.bat
+# a path with spaces: quote it, or give a JSON list
+OPENAMIKA_RESTART_CMD=["cmd", "/c", "C:\\Program Files\\OpenAmika\\Start_OpenAmika.bat"]
+# Mac: a shell script of your own (chmod +x it; it must start OpenAmika and return or keep running)
+OPENAMIKA_RESTART_CMD=/Users/me/OpenAmika/start.sh
+# Mac, when OpenAmika runs as a LaunchAgent: restart that agent (501 is your user id: run `id -u`)
+OPENAMIKA_RESTART_CMD=launchctl kickstart -k gui/501/com.me.openamika
+# Linux
+OPENAMIKA_RESTART_CMD=/home/me/OpenAmika/start.sh
+```
+
+**A laptop sleeps.** When the Mac wakes, OpenAmika is waking too. The watch notices the sleep whenever a probe's
+answer comes in, whoever started it (its own 30 s turn, `/health`, `/debug`, or a probe that was in flight as the lid
+closed): its turn is more than 15 s overdue, beyond the 30 s and one probe's 5 s. It logs `pc_woke`, and for 90 s
+does not count a silent OpenAmika as down: no `openamika_down`, no `openamika_down_since`, no restart try (`/health`
+still says `openamika: "down"` while she does not answer). Still silent after 90 s: a normal outage from then. If she
+was already down before the sleep, the restart waits start again at the wake. `/debug` shows `pc_woke_at`.
+The gap is measured on a clock that keeps counting during sleep and does not follow the wall clock (macOS
+`CLOCK_MONOTONIC`, Linux `CLOCK_BOOTTIME`), so setting the time forward is not taken for a wake. A nap under about
+50 s is not seen as a sleep: a failed probe right after it counts as an outage (the first restart try still waits
+30 s).
+
+Tested with a fake OpenAmika, a fake command and fake clocks; a real OpenAmika restarted by its real script, a real
+Mac's sleep and wake, and that those clocks count a real Mac's sleep: **not measured**.
+
+**GPU guard (spec 17.4).** With `nvidia-smi` on the PATH, the Bridge reads GPU memory and temperature (at most every
+15 s, the worst GPU counts). Above `GPU_MAX_TEMP_C` (83) or `GPU_MAX_VRAM_PCT` (95), `/look` answers
+503 `{"error": "pc_busy"}` with `Retry-After: 60`. `/talk` and `/audio` are never refused. No `nvidia-smi` (Mac, CI):
+no guard, and `/debug` `gpu.state` says `no_nvidia_smi`. Tested with fake `nvidia-smi` output only: **not measured**
+on a real GPU.
+
+**Mac guard (a Mac has no `nvidia-smi`).** On macOS the same routes are guarded by memory and heat instead: the
+Bridge reads `sysctl -n kern.memorystatus_vm_pressure_level` (1 normal, 2 warn, 4 critical) and `pmset -g therm`
+(both free, no root, at most every 15 s). Memory pressure critical, a `CPU_Speed_Limit` under 60 (Intel Macs), or a
+recorded thermal warning level above 0: `/look` answers the same 503 `pc_busy`; `/talk` and `/audio` never.
+Output it cannot read counts as no reading, never as busy. `/debug` shows it as `mac`. Tested with made-up command
+output only; what an Apple Silicon Mac prints under real heat or memory pressure: **not measured**.
+
+**Version pin (spec 17.2, 24.3).** OpenAmika has no route that tells its version. With `OPENAMIKA_DIR` set, the Bridge
+reads the commit checked out there (from `.git`, at startup and daily) and compares it with the pin `eaf2a641`:
+`/health` and `/debug` show `openamika_version` and `openamika_pinned`; a new commit logs `openamika_version_changed`.
+It also logs `openamika_api_changed` when the field names of OpenAmika's health answers change, and
+`openamika_persona_changed` when the cached persona summary (`/persona/summary`) changes (`/debug` `persona_hash`).
+
+| Method | Path | Behaviour |
+|---|---|---|
+| GET | `/export` | Spec 20.3 (GDPR / CCPA): one JSON of everything the Bridge keeps about you: `chat_history`, `digest_marks`, `muted_senders`, `settings`, `ideas`, `feedback`, `journal` (Our Story's entries: day, text, postcard status; not the postcard PNG), `journal_day_events`, `journal_settings`, `scheduled_tasks`, `alerts`, `proactive_claims`, `approvals` (without the internal payload), `lab_runs`, `known_senders` (salted hashes, D-59), `user_id`. Tests fail when a new table in bridge.db, or a new column of an exported table, is neither exported nor listed with a reason in `bridge/export.py`. Not in it because never stored: mail bodies, photos, audio, health values; nor the mail tokens. Authed, LAN / Tailscale only, `Cache-Control: no-store`, logged as counts only. |
+
+`/debug` also shows `user_id`, `gmail` / `outlook` status, the PC's `pc` load (CPU %, RAM, from psutil), the `gpu`
+reading, and the OpenAmika watch and version fields. Every bridge.log line has `ts` with the UTC offset
+(`2026-12-01T15:00:00-05:00`) and a `component` (`talk`, `digest`, `look`, `health`, `openamika`, ...).
+
+`BRIDGE_USER_ID` (default `main`) names the one user this Bridge serves (spec 24.1): `/talk` and `/look` accept that
+id or the apps' default `main` and refuse any other with 403 `unknown_user`, so a second device can never start a
+separate memory by accident. `/export` and `/debug` show it.
+
+**Suspicious messages (D-53).** A message that reads like orders to an AI ("Ignore all previous instructions ...") gets
+`urgency: "SUSPICIOUS"` from a rule, before any model sees it. It is still listed (its own `suspicious` section, reason
+"Suspicious instructions in message - ignored"), but it is never counted in `needs_reply_count`, never named in
+`summary` (the line she speaks each hour), gets no suggested reply, and nothing is sent. The apps show a status they
+do not know as WAITING; the Phone and Watch digest lists show these messages apart, under a "Suspicious" warning.
+Before matching, the text is folded (D-59 a): accents and combining marks dropped, full-width and look-alike
+Cyrillic and Greek letters read as Latin, digits read as letters (`1gn0re`), s p a c e d letters and words broken
+over a line put together. The phrases are English, French, Spanish and German. It is a list: a phrasing it has
+never seen passes it. The rule is for senders who are not known (next paragraph): a friend's "Forget everything I
+said above about Saturday" is ordinary mail and is sorted like any other.
+
+**Senders you have never written to (D-59 b).** That is why a second rule does not depend on the list. A sender is
+known when both are true: the address is among the recipients of your own sent mail, and the mailbox provider says
+this message's From is not forged. The second is read from the provider's own `Authentication-Results` header
+(Gmail: the topmost one, named `mx.google.com`; Outlook: the first of `internetMessageHeaders`; a header further
+down could be the sender's): `dmarc=pass` for the From domain, or, where the domain publishes no DMARC policy
+(`dmarc=none`, Microsoft's `bestguesspass`, each naming the From domain), a passing DKIM signature whose `header.d`
+is the From domain or its organisational domain (`example.com` for `mail.example.com`; never a child, never a
+public suffix; a short bundled suffix list). Outlook's header must not name a server outside `outlook.com`. No header, a failure or any other answer: unknown. So mail between two people of one Exchange organisation,
+if it carries no such header, counts as unknown. A message showing your own address is yours only when it is in your
+Sent mail (Gmail's SENT label, Outlook's Sent Items), never because of its From. The header formats are the
+documented ones; real Gmail and Outlook messages, and whether a forged From reaches the Inbox at all: **not
+measured**. For mail from a sender who is not known, `sender_known` is `false`, the subject is never in
+`summary` (she says "a message from Sarah", first word of the name only), the morning brief leaves it out the same
+way, there is no model-written `suggested_reply`, `priority` is never `high` (it is cut to `medium`), and it is left out of
+the digest's `alert_count` (NEEDS REPLY from known senders), which is what the Watch's alert haptic follows:
+`needs_reply_count` still counts it for the list and the spoken count, but a stranger's mail alone never taps the wrist. The message is still listed, sorted and counted, and you can
+still dictate your own reply; once you do, the sender is known. The Bridge reads the recipients (To, Cc, Bcc headers,
+never a body) of the newest 200 messages in each account's Sent folder, at most once a day (a failed read is tried
+again after an hour), and keeps one salted hash per address in `known_senders`, never an address. Someone you last
+wrote to more than 200 sent messages ago counts as unknown; so does everyone until the first read has finished
+(an account's first read happens before its first digest is sorted, inside that digest's wait).
+Delete All removes the hashes and the salt; `/export` lists the hashes. Quota: Gmail at most 2 `messages.list` +
+200 `messages.get` a day (about 1,010 units by Google's published per-call costs, paced at 40 a second); Outlook at
+most 2 requests. These costs and the pacing against the real APIs: **not measured**.
+
+Contract additions (additive; older apps ignore them): `/hourly-digest` carries `sections`
+(`[{kind, title, item_ids}]`, kinds `needs_reply`, `waiting`, `done`, always in that order); `/look` takes
+`mode: "single" | "continuous"` (default `single`; `continuous` is Desk Mode, v2: 400 `not_in_v1`).
+
+Small rules: when her brain answers in a non-Latin script (Japanese, Chinese, ...), the reply starts with "I only speak
+English for now." (a script check, so a Spanish or French reply is not caught). In Gmail and Outlook triage a message
+to two or more recipients needs a reply only when you are named (your first name or @name) or asked (you are the only
+To and it asks a question); otherwise it is DONE. Outlook triages unread conversations first.
 
 ## Start at login (spec 17.3)
 
@@ -334,3 +479,13 @@ On the PC that runs the Bridge, either open <http://localhost:8000/pair> in a br
 - Manual entry (address + key in Settings) still works.
 - Bonjour (`bridge/discovery.py`) finds the Bridge on the Wi-Fi first; its TXT record also carries `u`, the one
   address it already advertises, so the iPhone can use it. The key still comes from the QR code or by hand.
+
+## Your day: calendar, weather, home (`/calendar-context`, `/weather`, `/home`)
+
+Off by default; three switches on the iPhone (Settings > Your day). Calendar: the iPhone sends its next 1-3 events
+(`POST /calendar-context`), kept in RAM only. Weather: the iPhone sends its location rounded to 2 decimals
+(`POST /weather-location`); the Bridge asks Open-Meteo (free, no key; `OPEN_METEO_URL`, `WEATHER_UNIT`), caches 30 min
+and never makes a turn wait for it. Home: only if you run Home Assistant; OpenAmika's own MCP client talks to it, the
+Bridge never does. `python -m bridge.home --print-config` prints OpenAmika's `tools.json` entry (set
+`HOME_ASSISTANT_URL` first) and `--check tools.json` checks it; every device action waits for your Yes on the Watch.
+Full details: [docs/CONTEXT.md](../docs/CONTEXT.md).

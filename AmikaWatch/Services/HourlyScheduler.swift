@@ -53,7 +53,7 @@ final class HourlyScheduler: NSObject {
         center.setNotificationCategories([UNNotificationCategory(identifier: HourlyNotification.categoryIdentifier,
                                                                  actions: actions, intentIdentifiers: [])])
         WKInterfaceDevice.current().isBatteryMonitoringEnabled = true  // else batteryState reads .unknown (1d)
-        NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { _ in
+        NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { @Sendable _ in
             Task { @MainActor in await HourlyScheduler.shared.replan() }  // spec 16.7: travel moves the hours
         }
     }
@@ -98,6 +98,8 @@ final class HourlyScheduler: NSObject {
         content.title = note.title
         content.body = HourlyRuntime.body(for: note, clips: clips)
         // watchOS: never her clip here (no custom notification sounds, docs/HOURLY.md 1a): the system tap + chime.
+        // Kept although spec 19.2 says no chimes: whether a sound-less notification still taps is undocumented, and
+        // the tap is criterion 2 (docs/VOICE.md 2b; check on a device).
         let sound = HourlyRuntime.sound(for: note, speaks: false, clips: clips, customSounds: false)
         content.sound = sound == .silent ? nil : .default
         content.categoryIdentifier = note.categoryIdentifier
@@ -126,7 +128,7 @@ final class HourlyScheduler: NSObject {
                                                         lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
                                                         recentRuns: recentRuns(), calendar: .current)
         WKApplication.shared().scheduleBackgroundRefresh(withPreferredDate: date,
-                                                         userInfo: Self.refreshIdentifier as NSString) { _ in }
+                                                         userInfo: Self.refreshIdentifier as NSString) { @Sendable _ in }
     }
 
     private func recentRuns() -> [Date] {
@@ -146,12 +148,16 @@ final class HourlyScheduler: NSObject {
         let device = WKInterfaceDevice.current()
         let charging = device.batteryState == .charging || device.batteryState == .full
         let level = device.batteryLevel >= 0 ? Double(device.batteryLevel) : nil
-        let report = WatchStateReport(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, charging: charging,
-                                      batteryLevel: level, mute: mute).dictionary()
+        let state = WatchStateReport(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, charging: charging,
+                                     batteryLevel: level, mute: mute)
+        let report = state.dictionary()
         let session = WCSession.default
         guard session.activationState == .activated else { return }
         if session.isReachable {
-            session.sendMessage(report, replyHandler: nil) { _ in WCSession.default.transferUserInfo(report) }
+            // The handler runs on WatchConnectivity's queue, so it is built outside the main actor (AmikaLog.sendFailed).
+            session.sendMessage(report, replyHandler: nil, errorHandler: AmikaLog.sendFailed("watch_state (queued instead)") { _ in
+                WCSession.default.transferUserInfo(state.dictionary())
+            })
         } else {
             session.transferUserInfo(report)
         }
@@ -166,10 +172,30 @@ final class HourlyScheduler: NSObject {
         let settings = inputs?().settings ?? AmikaSettings()
         let conditions = DeviceConditions(lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
                                           voiceOverRunning: WKAccessibilityIsVoiceOverRunning())
+        // Haptics Only (spec 18.9; docs/VOICE.md): the app plays the pattern itself when the hourly arrives with it open.
+        if arrived {
+            HourVoice.shared.playHapticsOnly(hour: hour, settings: settings, mute: mute, conditions: conditions,
+                                             needsReply: inputs?().digest?.alertingCount ?? 0)  // D-59: known senders only
+        }
         guard HourlyRuntime.speaksAt(hour, calendar: .current, settings: settings, mute: arrived ? mute : nil,
                                      conditions: conditions),
               isTalking?() != true else { return }
+        // Spec 23.5 (watch-screens): at 5% battery the hourly is text and a haptic, no voice.
+        guard !LowBattery.textOnly(batteryLevel: DeviceState.batteryLevel) else { return }
+        // Voice at :00 (docs/VOICE.md): Companion Mode or the smart alarm may have said this hour already.
+        guard HourlyRuntime.shouldSpeak(hour: hour, onArrival: arrived, spokenHours: HourVoice.shared.spokenHours) else { return }
+        HourVoice.shared.markSpoken(hour)
+        // Arriving with the app open in an hour a Watch route was to speak: the Lab has its line (review N8).
+        if arrived {
+            let planned = CompanionMode.shared.route(for: hour).route
+            if planned.playedByTheWatch { HourVoice.shared.recordSpoken(hour: hour, route: planned) }
+        }
         if HourlyVoiceClips.shared.play(hour: hour) { return }
+        // The system voice into an open wake mic: deaf until the synthesizer says the line is over (the delegate
+        // below), for at most the cap.
+        AlwaysListeningEngine.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax,
+                                              source: .systemVoice)
+        speech.delegate = self
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
         utterance.rate = settings.voiceSpeed.speechRate
@@ -190,6 +216,7 @@ final class HourlyScheduler: NSObject {
             mute = new
             if let data = try? JSONEncoder().encode(new) { UserDefaults.standard.set(data, forKey: Self.muteKey) }
             reportWatchState()  // the iPhone's own hours obey it too (review B3)
+            SmartAlarmChain.shared.recheck()  // voice at :00: a muted or snoozed hour is disarmed before its alarm
         }
         await replan()
     }
@@ -286,5 +313,15 @@ struct HourlyScheduleView: View {
                                       needsReplyCount: 2, receivedAt: now)
         return HourlyNotificationPlan.plan(after: now, hours: 12, calendar: calendar, clock: .twelve, settings: AmikaSettings(),
                                            mute: nil, digest: digest)
+    }
+}
+
+extension HourlyScheduler: AVSpeechSynthesizerDelegate {
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in AlwaysListeningEngine.shared.ownVoice(until: nil, source: .systemVoice) }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        Task { @MainActor in AlwaysListeningEngine.shared.ownVoice(until: nil, source: .systemVoice) }
     }
 }

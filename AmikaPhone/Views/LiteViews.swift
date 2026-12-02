@@ -19,6 +19,7 @@ struct LiteBadge: View {
 struct LiteSettingsSection: View {
     let model: PhoneModel
     @State private var confirmDelete = false
+    private var voice: LiteVoice { .shared }
 
     var body: some View {
         Section {
@@ -26,6 +27,20 @@ struct LiteSettingsSection: View {
             LabeledContent("Persona", value: model.persona.source == "openamika" ? "OpenAmika" : "Neutral")
             LabeledContent("Now", value: model.showsLite ? "Lite" : "Full")
             LabeledContent("Lite turns queued", value: "\(model.liteHistory.pending.count)")
+            // Her Kokoro voice and the barge-in VAD (LiteVoice): ~96 MB from your PC, once.
+            LabeledContent("Her voice", value: voice.status)
+                .accessibilityIdentifier("liteVoiceStatus")
+            if voice.guardState.disabled {
+                Button("Use her voice again") { voice.reenable() }
+            } else if !voice.voiceReady || !voice.vadReady {
+                Button(voice.downloading ? "Downloading..." : "Download her voice from your Mac") {
+                    Task { if let client = try? model.client() { await voice.download(from: client) } }
+                }
+                .disabled(voice.downloading)
+                .accessibilityIdentifier("liteVoiceDownload")
+            }
+            Toggle("Stop her when I talk", isOn: Bindable(voice).bargeIn)
+                .accessibilityIdentifier("liteBargeIn")
             Button("Delete Lite Data", role: .destructive) { confirmDelete = true }
                 .confirmationDialog("Delete what Lite Amika keeps on this iPhone?", isPresented: $confirmDelete, titleVisibility: .visible) {
                     Button("Delete Lite Data", role: .destructive) { model.wipeLite() }
@@ -34,7 +49,7 @@ struct LiteSettingsSection: View {
         } header: {
             Text("Lite Amika")
         } footer: {
-            Text("When your PC is asleep, a short on-device Amika answers on this iPhone. No memory, no tools. What you said goes to your PC's chat history when it is back. Every lite reply is labelled \"lite\".")
+            Text("When your Mac is asleep, a short on-device Amika answers on this iPhone. No memory, no tools. What you said goes to your Mac's chat history when it is back. Every lite reply is labelled \"lite\". With her voice downloaded she speaks in it (Kokoro, on this iPhone); while she speaks, this iPhone's mic listens only for when you start talking.")
         }
     }
 }

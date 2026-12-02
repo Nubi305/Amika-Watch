@@ -81,8 +81,9 @@ final class HourlyClipRenderer: NSObject {
     func scheduleNextRefresh(now: Date = Date()) {
         let request = BGAppRefreshTaskRequest(identifier: Self.refreshIdentifier)
         request.earliestBeginDate = BackgroundRefreshPlanner.nextRefresh(
-            after: now, device: .phone, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, recentRuns: recentRuns(),
-            calendar: .current)
+            after: now, device: .phone, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+            cellular: PhoneResilience.shared.network.isCellular,  // spec 21.4: one refresh an hour on cellular
+            recentRuns: recentRuns(), calendar: .current)
         try? BGTaskScheduler.shared.submit(request)
     }
 
@@ -92,8 +93,9 @@ final class HourlyClipRenderer: NSObject {
         running = true
         defer { running = false }
         await model.refreshDigest()
-        digestConfirmedAt = HourlyRuntime.digestConfirmedAt(previous: digestConfirmedAt, refreshSucceeded: model.digestError == nil,
-                                                            now: now)
+        // Resilience: a fetch skipped on cellular or in Low Power (spec 21.4) confirms nothing.
+        let fetched = model.digestError == nil && !PhoneResilience.shared.lastDigestFetchSkipped
+        digestConfirmedAt = HourlyRuntime.digestConfirmedAt(previous: digestConfirmedAt, refreshSucceeded: fetched, now: now)
         UserDefaults.standard.set(digestConfirmedAt, forKey: Self.digestAtKey)
         let calendar = Calendar.current
         let mute = effectiveMute()
@@ -103,14 +105,23 @@ final class HourlyClipRenderer: NSObject {
            note.fireDate == hour {
             await render(hour: hour, text: note.body, digestId: model.digest?.digestId ?? "", model: model)
         }
+        // D-52: the PC is a laptop and sleeps. While it is awake, spare clips of her saying only the time are made
+        // for the hours ahead, so the Watch and the iPhone still speak the hour in her voice when it is not.
+        for spare in HourlyRuntime.spareClipsToRender(now: now, calendar: calendar, clock: HourClock.preferred(),
+                                                      settings: model.settings, mute: mute, existing: clips) {
+            await render(hour: spare.hour, text: spare.text, digestId: HourlyRuntime.timeOnlyDigestId, model: model)
+            // No clip came back (the Bridge is asleep, or it has no voice for her): the rest would fail the same way.
+            guard HourlyRuntime.clip(for: spare.hour, in: clips) != nil else { break }
+        }
         let planned = await schedulePhoneHours(now: now)
-        cleanUp(now: now, plannedHours: planned + HourlySchedule.hoursAhead(after: now, count: 2, calendar: calendar))
+        cleanUp(now: now, plannedHours: planned + HourlySchedule.hoursAhead(after: now, count: HourlyRuntime.spareHoursAhead + 1,
+                                                                            calendar: calendar))
         scheduleNextRefresh(now: now)
     }
 
     private func digestInfo() -> HourlyDigestInfo? {
         guard let digest = model?.digest, let at = digestConfirmedAt else { return nil }
-        return HourlyDigestInfo(summary: digest.summary, needsReplyCount: digest.needsReplyCount, receivedAt: at)
+        return HourlyDigestInfo(digest: digest, receivedAt: at)
     }
 
     /// The newer of the Watch's mute (in its report) and the iPhone's own.
@@ -147,6 +158,7 @@ final class HourlyClipRenderer: NSObject {
         } catch {
             // The Bridge is down or has no clip: the Watch's hourly still taps with the text, the iPhone's (if any)
             // uses the default sound. Nothing to show here; the Digest screen already says when the Bridge is offline.
+            PhoneResilience.shared.noteWriteFailure(error)  // unless the iPhone is out of space (spec 23.5)
         }
     }
 
@@ -165,7 +177,9 @@ final class HourlyClipRenderer: NSObject {
         let pending = await center.pendingNotificationRequests().map(\.identifier)
         center.removePendingNotificationRequests(withIdentifiers: HourlyRuntime.staleIdentifiers(pending: pending, keep: ids, phone: true))
         guard !notes.isEmpty else { return [] }
-        _ = try? await center.requestAuthorization(options: [.alert, .sound])
+        // Not while first-run is on screen: its Notifications step asks, with why (spec 16.2). Afterwards this is the
+        // fallback for a skipped step.
+        if PhoneOnboarding.shared.mayAskInContext { _ = try? await center.requestAuthorization(options: [.alert, .sound]) }
         let conditions = DeviceConditions(lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
         for (note, id) in zip(notes, ids) {
             let speaks = HourlyRuntime.speaks(note, calendar: calendar, settings: model.settings, mute: effectiveMute(),
@@ -173,7 +187,8 @@ final class HourlyClipRenderer: NSObject {
             let content = UNMutableNotificationContent()
             content.title = note.title
             content.body = HourlyRuntime.body(for: note, clips: clips)
-            switch HourlyRuntime.sound(for: note, speaks: speaks, clips: clips, customSounds: true) {
+            // Voice at :00 (docs/VOICE.md): "Her voice on the iPhone" off = the default sound, the line as text.
+            switch HourlyRuntime.sound(for: note, speaks: speaks && model.settings.phoneVoice, clips: clips, customSounds: true) {
             case .clip(let fileName): content.sound = UNNotificationSound(named: UNNotificationSoundName(fileName))
             case .systemDefault: content.sound = .default
             case .silent: content.sound = nil

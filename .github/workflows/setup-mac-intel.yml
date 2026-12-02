@@ -1,0 +1,125 @@
+# setup-mac.sh run for real on GitHub's one Intel macOS image (the user's Mac is Intel, docs/DECISIONS.md D-61).
+# Its own file, and never on a push: macOS runners are scarce (docs/briefs/CONTINUATIONS.md, CI DISCIPLINE).
+name: setup-mac on Intel
+on:
+  workflow_dispatch:   # the lead runs it by hand when a change to setup-mac.sh or the installers needs it
+  schedule:
+    - cron: "43 5 * * *"  # nightly: also times the Intel model pick on this runner's processor
+
+concurrency:
+  group: setup-mac-intel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # setup-mac.sh for real on an Intel Mac: macos-15-intel is GitHub's one x86_64 macOS image (its last), the closest
+  # judge to the user's 2019 Intel MacBook Pro (D-61). No Ollama model and no voice here by default: the Bridge, the
+  # login items, her brain when amika-brain/ is in the tree, the Xcode and device lines, a second run that changes
+  # nothing. The runner has 4 cores and no iPhone, so speed and the device install stay not measured.
+  setup-mac-intel:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: this runner
+        run: |
+          uname -m; sysctl -n hw.memsize hw.ncpu; sw_vers -productVersion
+          xcodebuild -version || true
+          test "$(uname -m)" = x86_64
+      - name: setup-mac.sh --yes, then a second run that changes nothing, then --check
+        run: |
+          set -euo pipefail
+          AMIKA_SETUP_WAIT=120 ./setup-mac.sh --yes --skip-model --skip-voice | tee first.log
+          grep -q "chip     Intel (x86_64)" first.log
+          grep -q "Setting up: B-lite" first.log
+          grep -q "Language model: gemma3:4b" first.log
+          grep -Eq "^Bridge +ok " first.log
+          grep -Eq "^Xcode +(ok|PROBLEM|missing|waiting) " first.log
+          grep -q "^Next step: " first.log
+          launchctl list | grep com.amika.bridge
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health)" = 200
+          if [ -d amika-brain/amika_brain ]; then
+            launchctl list | grep com.amika.brain
+            grep -E "^Her (brain|voice) " first.log
+            if grep -Eq "^Her brain +ok " first.log; then echo "her brain answers on an Intel Mac"; else echo "not measured: her brain did not answer on this runner (lines above)"; fi
+          else
+            echo "not measured: amika-brain/ is not in this tree, so her brain was not installed here"
+          fi
+          BEFORE=$(shasum amika-watch-bridge/.env "$HOME"/Library/LaunchAgents/com.amika.*.plist)
+          ./setup-mac.sh --yes --skip-model --skip-voice > second.log
+          test "$(shasum amika-watch-bridge/.env "$HOME"/Library/LaunchAgents/com.amika.*.plist)" = "$BEFORE"
+          ./setup-mac.sh --check | tee check.log
+          grep -Eq "^Bridge +ok " check.log
+          test "$(shasum amika-watch-bridge/.env "$HOME"/Library/LaunchAgents/com.amika.*.plist)" = "$BEFORE"
+      # Nightly and on demand only (a 3 GB download): how fast the Intel pick answers on this runner's processor.
+      # An indication for the user's Mac, not a measurement of it.
+      - name: gemma3:4b on the processor (experiment; never fails the run)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          set -u
+          brew install ollama > brew.log 2>&1 || { tail -5 brew.log; echo "not measured: Ollama did not install on this runner"; exit 0; }
+          (ollama serve > ollama.log 2>&1 &)
+          sleep 8
+          ollama pull gemma3:4b > pull.log 2>&1 || { tail -5 pull.log; echo "not measured: the model did not download"; exit 0; }
+          curl -s -m 600 http://127.0.0.1:11434/api/generate \
+            -d '{"model":"gemma3:4b","prompt":"Greet a friend who just came home, in two short sentences.","stream":false}' > answer.json \
+            || { echo "not measured: no answer within 10 minutes"; exit 0; }
+          python3 - <<'EOF'
+          import json
+          try:
+              a = json.load(open("answer.json"))
+              print("load %.1f s, first token after %.1f s, %d tokens at %.1f tokens/s (macos-15-intel, processor only)" % (
+                  a["load_duration"] / 1e9, a["prompt_eval_duration"] / 1e9, a["eval_count"], a["eval_count"] / (a["eval_duration"] / 1e9)))
+          except Exception as error:
+              print("not measured:", error)
+          EOF
+      # On demand only: the whole way once, as the iPhone would ask. Ollama and the model come from the step above;
+      # setup-mac.sh runs again so the Bridge, her brain and her voice see them, then three Talks go to the Bridge
+      # (the first is the slowest: her brain's first turn). Says how long each whole reply took and whether sound
+      # came back. The key is read from .env and never printed. This runner has 4 cores: not the user's Mac.
+      - name: one Talk through the Bridge and her brain (on demand; never fails the run)
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          set -u
+          curl -fsS -m 5 http://127.0.0.1:11434/api/version > /dev/null \
+            || { echo "not measured: Ollama is not running on this runner (the step above says why)"; exit 0; }
+          AMIKA_SETUP_WAIT=120 AMIKA_VOICE_WAIT=180 ./setup-mac.sh --yes --skip-voice > talk-setup.log 2>&1 || true
+          grep -E "^(Ollama model|Her brain|Her voice|Look) " talk-setup.log || echo "not measured: setup-mac.sh printed no health lines"
+          grep -E "TALK_TIMEOUT_S" talk-setup.log || true
+          python3 - <<'EOF'
+          import base64, json, time, urllib.request
+          env = dict(line.strip().split("=", 1) for line in open("amika-watch-bridge/.env") if "=" in line and not line.lstrip().startswith("#"))
+          key, port = env.get("BRIDGE_API_KEY", "").strip("\"'"), env.get("BRIDGE_PORT", "8000") or "8000"
+          print("the Bridge waits TALK_TIMEOUT_S=%s for her reply" % env.get("TALK_TIMEOUT_S", "(unset)"))
+          for number, text in enumerate(("Good morning, Amika.", "What should I have for lunch?", "Goodnight."), start=1):
+              body = json.dumps({"session_id": "intel-runner", "text": text,
+                                 "context": {"time": "2026-01-01T08:05:00", "device": "phone"}}).encode()
+              request = urllib.request.Request("http://127.0.0.1:%s/talk" % port, data=body,
+                                               headers={"X-API-Key": key, "Content-Type": "application/json"})
+              started = time.monotonic()
+              try:
+                  with urllib.request.urlopen(request, timeout=300) as response:
+                      answer = json.load(response)
+              except Exception as error:
+                  print("talk %d: not measured: no answer from the Bridge (%s)" % (number, type(error).__name__))
+                  continue
+              took = time.monotonic() - started
+              audio = len(base64.b64decode(answer.get("audio_base64") or ""))
+              print("talk %d: whole reply in %.1f s; fallback=%s error=%r; %d characters of text; sound: %s (macos-15-intel, processor only)" % (
+                  number, took, answer.get("fallback"), answer.get("error", ""), len(answer.get("text") or ""),
+                  "%.1f s (%d bytes, %s)" % (audio / 48000, audio, answer.get("audio_format")) if audio else "none came back"))
+          EOF
+      - name: logs
+        if: always()
+        run: |
+          tail -n 60 "$HOME/Library/Logs/Amika/setup.log" 2>/dev/null || true
+          tail -n 40 "$HOME/Library/Logs/Amika/brain.log" 2>/dev/null || true
+          tail -n 30 "$HOME/Library/Logs/Amika/bridge-install.log" 2>/dev/null || true
+      - name: remove the login items
+        if: always()
+        run: |
+          ./setup-mac.sh --uninstall || true
+          ./amika-watch-bridge/uninstall.sh || true

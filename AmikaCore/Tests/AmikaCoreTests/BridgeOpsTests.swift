@@ -102,10 +102,10 @@ struct BridgeOpsContractTests {
         let debug = try JSONDecoder().decode(DebugInfo.self, from: try fixture("debug.json"))
         #expect(debug.openamika == "mock" && debug.uptimeS == 0 && debug.lastTalkAt != nil && debug.lastDigestAt == nil)
         #expect(debug.storeCounts["feedback"] == .some(1) && debug.healthContextEnabled && debug.lanOnly)
-        #expect(debug.backupWarning == "No Bridge backup found - run backup on the PC")
+        #expect(debug.backupWarning == "No Bridge backup found - run backup on the Mac")
         var aged = debug
         aged.backupAgeDays = 9.5
-        #expect(aged.backupWarning == "Last Bridge backup is 9 days old - run backup on the PC")
+        #expect(aged.backupWarning == "Last Bridge backup is 9 days old - run backup on the Mac")
         aged.backupAgeDays = 2
         #expect(aged.backupWarning == nil)
     }
@@ -125,7 +125,7 @@ struct BridgeOpsClientTests {
         let request = try #require(transport.sent.first)
         #expect(request.method == "POST" && request.url.path == "/settings" && request.headers["X-API-Key"] == "KEY")
         let body = try jsonObject(try #require(request.body))
-        #expect(body["health_context_enabled"] as? Bool == true && body.count == 21 + AmikaSettings.momentKeys.count)  // 17 + the 4 Always Listening keys (D-007) + Moments
+        #expect(body["health_context_enabled"] as? Bool == true && body.count == 22 + AmikaSettings.momentKeys.count + 3)  // 17 + the 4 Always Listening keys (D-007) + crisis_card_enabled (D-31) + Moments + 3 day-context switches
     }
 
     @Test func readsSettingsBack() async throws {
@@ -192,8 +192,8 @@ struct ClockDriftWarningTests {
     let now = ISO8601.parse("2026-12-01T15:00:00-05:00")!
 
     @Test func warnsBeyondFiveMinutesEitherWay() {
-        #expect(ClockDrift.warning(serverTime: "2026-12-01T15:12:00-05:00", now: now) == "PC clock is off by 12 min - Fix PC clock for correct hourly")
-        #expect(ClockDrift.warning(serverTime: "2026-12-01T14:50:00-05:00", now: now) == "PC clock is off by 10 min - Fix PC clock for correct hourly")
+        #expect(ClockDrift.warning(serverTime: "2026-12-01T15:12:00-05:00", now: now) == "Mac clock is off by 12 min - Fix Mac clock for correct hourly")
+        #expect(ClockDrift.warning(serverTime: "2026-12-01T14:50:00-05:00", now: now) == "Mac clock is off by 10 min - Fix Mac clock for correct hourly")
     }
 
     @Test func quietWithinFiveMinutesOrUnreadable() {

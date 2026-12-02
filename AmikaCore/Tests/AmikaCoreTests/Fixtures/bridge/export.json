@@ -1,0 +1,146 @@
+{
+  "alerts": [],
+  "approvals": [],
+  "bridge_version": "0.1.0",
+  "chat_history": [
+    {
+      "at": "2026-12-01T15:00:00-05:00",
+      "id": 1,
+      "role": "user",
+      "session_id": "6F1C2D3E-0000-4000-8000-000000000001",
+      "text": "Hi Amika"
+    },
+    {
+      "at": "2026-12-01T15:00:00-05:00",
+      "id": 2,
+      "role": "amika",
+      "session_id": "6F1C2D3E-0000-4000-8000-000000000001",
+      "text": "Hi, it's Amika (mock Bridge). I heard: Hi Amika"
+    }
+  ],
+  "digest_marks": [
+    {
+      "active": true,
+      "kind": "done",
+      "source": "outlook",
+      "thread_id": "mock-o-2",
+      "until": null,
+      "updated_at": "2026-12-01T20:00:00+00:00"
+    }
+  ],
+  "exported_at": "2026-12-01T15:00:00-05:00",
+  "feedback": [
+    {
+      "created_at": "2026-12-01T20:00:00+00:00",
+      "id": 1,
+      "said": "It is 3pm in Tokyo.",
+      "session_id": "6F1C2D3E-0000-4000-8000-000000000001",
+      "should_say": "It is 3pm here in Miami."
+    }
+  ],
+  "format": 1,
+  "ideas": [
+    {
+      "created_at": "2026-12-01T19:58:00+00:00",
+      "id": "7A0E1C2B-0000-4000-8000-0000000000AB",
+      "received_at": "2026-12-01T20:00:00.000000+00:00",
+      "source": "watch",
+      "text": "Buy a new watch band"
+    }
+  ],
+  "journal": [],
+  "journal_day_events": [],
+  "journal_settings": [],
+  "known_senders": [],
+  "lab_runs": [],
+  "muted_senders": [],
+  "not_included": [
+    "mail bodies (never stored)",
+    "photos (never stored)",
+    "audio (never stored)",
+    "health values (never stored)",
+    "mail tokens (secrets)"
+  ],
+  "proactive_claims": [],
+  "scheduled_tasks": [
+    {
+      "builtin": true,
+      "created_at": "2026-12-01T20:00:00+00:00",
+      "cron": "0 * * * *",
+      "deliver": "notify",
+      "enabled": true,
+      "id": "builtin-hourly",
+      "last_run_at": null,
+      "last_run_key": null,
+      "last_status": null,
+      "prompt": ""
+    },
+    {
+      "builtin": true,
+      "created_at": "2026-12-01T20:00:00+00:00",
+      "cron": "0 21 * * *",
+      "deliver": "notify",
+      "enabled": true,
+      "id": "builtin-daily-summary",
+      "last_run_at": null,
+      "last_run_key": null,
+      "last_status": null,
+      "prompt": ""
+    },
+    {
+      "builtin": true,
+      "created_at": "2026-12-01T20:00:00+00:00",
+      "cron": "5 21 * * *",
+      "deliver": "digest",
+      "enabled": true,
+      "id": "builtin-story-journal",
+      "last_run_at": null,
+      "last_run_key": null,
+      "last_status": null,
+      "prompt": ""
+    },
+    {
+      "builtin": true,
+      "created_at": "2026-12-01T20:00:00+00:00",
+      "cron": "0 23 * * *",
+      "deliver": "notify",
+      "enabled": true,
+      "id": "builtin-heart-bedtime",
+      "last_run_at": null,
+      "last_run_key": null,
+      "last_status": null,
+      "prompt": ""
+    }
+  ],
+  "settings": {
+    "always_listening": false,
+    "auto_look_enabled": false,
+    "calendar_context_enabled": false,
+    "crisis_card_enabled": true,
+    "gmail_enabled": true,
+    "haptics_enabled": true,
+    "haptics_only": false,
+    "health_context_enabled": false,
+    "home_context_enabled": false,
+    "hourly_digest_enabled": true,
+    "hourly_enabled": true,
+    "imessage_enabled": false,
+    "listening_battery_floor": 20,
+    "listening_device": "watch",
+    "manual_look_enabled": true,
+    "moment_bedtime_enabled": true,
+    "moment_morning_enabled": true,
+    "moment_stress_enabled": true,
+    "outlook_enabled": true,
+    "quiet_end": "07:00",
+    "quiet_hours_enabled": true,
+    "quiet_start": "23:00",
+    "voice_during_workout": false,
+    "voice_enabled": true,
+    "voice_speed": "normal",
+    "voice_with_voiceover": false,
+    "wake_phrase": "Hey Amika",
+    "weather_enabled": false
+  },
+  "user_id": "main"
+}

@@ -10,12 +10,21 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Iterable
 
-from .schemas import SNIPPET_MAX, DigestItem, DigestResponse
+from .schemas import SNIPPET_MAX, DigestItem, DigestResponse, DigestSection
 
 WATCH_MAX, PHONE_MAX = 10, 50
 WATCH_SNIPPET = 120  # spec 4.9: "only snippet 120 chars" on the Watch
-_ORDER = {"NEEDS_REPLY": 0, "WAITING": 1, "DONE": 2}
+_ORDER = {"NEEDS_REPLY": 0, "WAITING": 1, "SUSPICIOUS": 2, "DONE": 3}
 _PRIORITY = {"high": 0, "medium": 1, "low": 2}
+# Spec 18.4 / 24.1: the digest's sections, in this order. Always all of them (an empty one is hidden by the apps);
+# calendar and reminders join later (the context piece). "suspicious" (D-53) is the warning section.
+SECTIONS = (("needs_reply", "NEEDS REPLY", "NEEDS_REPLY"), ("waiting", "WAITING", "WAITING"),
+            ("suspicious", "SUSPICIOUS", "SUSPICIOUS"), ("done", "DONE", "DONE"))
+
+
+def sections_for(shown: list[DigestItem]) -> list[DigestSection]:
+    return [DigestSection(kind=kind, title=title, item_ids=[i.id for i in shown if i.urgency == urgency])
+            for kind, title, urgency in SECTIONS]
 
 
 def cut(text: str, limit: int) -> str:
@@ -24,7 +33,8 @@ def cut(text: str, limit: int) -> str:
 
 
 def order_items(items: Iterable[DigestItem]) -> list[DigestItem]:
-    """Dedup by id (the newest copy wins), then NEEDS_REPLY (high priority first), WAITING, DONE; newest first within each."""
+    """Dedup by id (the newest copy wins), then NEEDS_REPLY (high priority first), WAITING, SUSPICIOUS, DONE; newest
+    first within each."""
     newest: dict[str, DigestItem] = {}
     for item in items:
         kept = newest.get(item.id)
@@ -34,12 +44,25 @@ def order_items(items: Iterable[DigestItem]) -> list[DigestItem]:
     return sorted(by_time, key=lambda i: (_ORDER[i.urgency], _PRIORITY[i.priority] if i.urgency == "NEEDS_REPLY" else 0))
 
 
+def spoken_name(item: DigestItem, whole_name: bool = False) -> str:
+    """How she names one message aloud or to the model: "Sarah about dinner". From a sender the user has never
+    written to (D-59 b) the subject is left out, whatever it says: "a message from Sarah" (first word of the name,
+    24 characters at most: the name is the stranger's own text too)."""
+    words = item.sender_name.split()
+    first = cut(words[0], 24) if words else "someone"
+    if not item.sender_known:
+        return f"a message from {first}"
+    return f"{item.sender_name if whole_name else first} about {cut(item.subject, 40)}"
+
+
 def summary_line(items: list[DigestItem]) -> str:
-    """What she says after the time (the Watch says the time itself, in the user's 12h/24h format)."""
+    """What she says after the time (the Watch says the time itself, in the user's 12h/24h format). Only NEEDS_REPLY
+    is counted and named: a SUSPICIOUS message's sender and subject are never part of what she speaks (D-53), and
+    neither is the subject of mail from a sender the user has never written to (D-59 b)."""
     needing = [i for i in items if i.urgency == "NEEDS_REPLY"]
     if not needing:
         return "All caught up. Nothing needs you."
-    named = ", ".join(f"{i.sender_name.split()[0]} about {cut(i.subject, 40)}" for i in needing[:3])
+    named = ", ".join(spoken_name(i) for i in needing[:3])
     extra = f", and {len(needing) - 3} more" if len(needing) > 3 else ""
     return f"You have {len(needing)} that need{'s' if len(needing) == 1 else ''} you: {named}{extra}."
 
@@ -62,6 +85,8 @@ def build_digest(items: Iterable[DigestItem], now: datetime, device: str, source
         summary=summary if summary is not None else summary_line(ordered),
         more_count=max(0, len(ordered) - limit),
         source_status=dict(source_status or {}),
+        sections=sections_for(shown),
+        alert_count=sum(1 for i in ordered if i.urgency == "NEEDS_REPLY" and i.sender_known),
     )
 
 

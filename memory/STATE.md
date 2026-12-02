@@ -1,17 +1,16 @@
 ---
 title: State
 type: state
-updated: "2026-12-02T18:21:42.193Z"
 newest: 2026-12-02
 ---
 # State
 
-> About 1,250 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 2,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Weekly usage limit stops Opus sessions until Dec 5 01:00 UTC; Fable 5.2 works. Restarted all stopped work as -b branches on Fable (docs/briefs/CONTINUATIONS.md), started phone-wiring, onboarding, watch-screens, resilience, streaming, and a new end-to-end piece: a day with Amika (docs/briefs/dayinlife.md).
+- **Last step**: Lead at 34b5b005: mouth compile fix, crisis-b, mac-setup art pack and voice check, approval card, honesty rule merged; crisis card wired through streamed turns (D-68); Intel voice numbers and D-69. context-librarian updated to 0.2.0+ae86f7dd27, home branch set to the lead. Five workers started with handoff briefs (docs/briefs): art-proof, seams, character, presence, motion. alive-art-b's cba91c32 duplicates 6db33461 already on the lead: not to be merged or redone.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -23,9 +22,10 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - (none)
 
 ## Next
-- [ ] T-014 15 Fable sessions running (tag fable): perf-b, voice-b, alive-b, alive-art-b, context-b, crisis-b, bridge-ops-b, talkloop-b, heart-b, phone-wiring, onboarding, watch-screens, resilience, streaming, dayinlife; review workflow wddgmqjmj (Fable) on story, lite, watch-interaction, studio
-- [ ] T-009 Merge as reviews pass; perf-b before streaming's Watch side; read lead CI on 419bea4+ and fast-forward main when fully green
-- [ ] T-015 Old Opus sessions told to push local commits as-is and stop when they resume (Dec 5)
+- [ ] T-021 Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
+- [ ] T-022 Read Intel run 46986686477 (one whole Talk through Bridge and brain)
+- [ ] T-023 Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
+- [ ] T-024 Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -43,8 +43,18 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Tasks (the agent's own list)
-_Copied from the agent's task tool calls in session 0f3b7068, 2026-12-02._
-- [in progress] #1 RT fixes round 2
+_Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
+- [in progress] #5 Get macOS CI green (xcodebuild iOS + watchOS + UI tests)
+- [in progress] #9 Alive Amika: blink/breath/sway preview from the locked look, then the full living set
+- [in progress] #10 Integrate session branches (review each, merge, CI green, ff main)
+- [in progress] #13 Mac install path: build/install with Xcode on the user's Mac; OpenAmika on Mac
+- [in progress] #15 Merge open branches as reviews pass (desktop, ci-guards, design, alive-art-b); fast-forward main on green
+- [in progress] #16 New wave: art-proof, seams, character, presence, motion (review and merge each)
+- [in progress] #17 Her real art: rebuild the private pack with the fixed exporter and show one preview
+- [done] #12 M7 handoff docs: README, PRIVACY, CHANGELOG, KNOWN_ISSUES
+- [done] #14 Start the app-screen pieces after design/pairing/redteam/perf merge
+- [done] #11 Launch dependent sessions after merges: streaming, alerts, installer, moments, red team
+- … 7 done earlier
 
 ## Files
 - (none)

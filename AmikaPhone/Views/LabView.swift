@@ -30,6 +30,8 @@ final class PhoneLab {
     private(set) var storedRuns: [LabReport] = []
     private(set) var mcpAnswer: String?
     private(set) var mcpAsking = false
+    private(set) var guardRunning = false
+    private(set) var guardSummary: String?
     /// What the Watch said it runs, with its last Lab result ("watchOS 26.1"); nil until it sent one.
     private(set) var watchOS: String?
     private var marks: [String: [String: TimeInterval]] = [:]
@@ -39,6 +41,8 @@ final class PhoneLab {
 
     init() {
         load()
+        WakeComparison.shared.publish = { [weak self] rows in rows.forEach { self?.record($0) } }
+        LiteVoice.shared.publishLab = { [weak self] result in self?.record(result) }
         ticker = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.sampleBattery() }
         }
@@ -47,6 +51,11 @@ final class PhoneLab {
     private var now: TimeInterval { Date().timeIntervalSince1970 }
 
     func result(_ check: LabCheck) -> LabResult { results[check] ?? .notMeasured(check) }
+
+    /// Alive Amika (D-27): the frame interval and CPU results of a run (Shared/AliveLabRunner.swift).
+    func recordAlive(_ list: [LabResult]) {
+        for result in list { record(result) }
+    }
 
     private func record(_ result: LabResult) {
         guard result.status != .notMeasured else { return }
@@ -151,9 +160,25 @@ final class PhoneLab {
         digestRunning = false
     }
 
+    // MARK: - Crisis guard (D-31, docs/CRISIS.md): screening time and VRAM on the PC
+
+    func runCrisisGuard() async {
+        guard !guardRunning else { return }
+        guardRunning = true
+        guardSummary = nil
+        do {
+            let test = try await ports.client().crisisSelftest()
+            guardSummary = test.summary
+            if test.measuresTheGuard { record(test.labResult(at: Date().timeIntervalSince1970)) }
+        } catch {
+            guardSummary = "No answer - check the Bridge in Settings"
+        }
+        guardRunning = false
+    }
+
     // MARK: - MCP read-only question
 
-    static let mcpQuestion = "What's my PC doing?"
+    static let mcpQuestion = "What's my Mac doing?"
 
     func askPC() async {
         guard !mcpAsking else { return }
@@ -297,7 +322,13 @@ struct PhoneLabView: View {
                 Button(lab.digestRunning ? "Fetching..." : "Run digest fetch (5 times)") { Task { await lab.runDigest() } }
                     .disabled(lab.digestRunning)
             }
-            Section("Ask her about your PC") {
+            Section("Crisis guard") {
+                Text(LabCheck.crisisGuard.instruction).font(.footnote)
+                if let summary = lab.guardSummary { Text(summary).font(.footnote) }
+                Button(lab.guardRunning ? "Screening..." : "Run guard selftest") { Task { await lab.runCrisisGuard() } }
+                    .disabled(lab.guardRunning)
+            }
+            Section("Ask her about your Mac") {
                 Text(LabCheck.mcpRead.instruction).font(.footnote)
                 if let answer = lab.mcpAnswer {
                     Text(answer)
@@ -306,6 +337,22 @@ struct PhoneLabView: View {
                 } else {
                     Button(lab.mcpAsking ? "Asking..." : "Ask \"\(PhoneLab.mcpQuestion)\"") { Task { await lab.askPC() } }
                         .disabled(lab.mcpAsking)
+                }
+            }
+            Section("Alive Amika") {
+                Text(LabCheck.aliveFramePhone.instruction).font(.footnote)
+                AliveLabRunner(device: .phone, size: 200) { lab.recordAlive($0) }
+            }
+            Section("Wake word: false wakes") {
+                Text(LabCheck.wakeFalseAnalyzer.instruction).font(.footnote)
+                let comparison = WakeComparison.shared
+                Text("\(comparison.tally.snippets) snippets: SpeechAnalyzer \(comparison.tally.analyzerWakes), "
+                     + "SFSpeechRecognizer \(comparison.tally.sfSpeechWakes)")
+                    .accessibilityIdentifier("lab.wakeTally")
+                if comparison.running {
+                    Button("Stop comparing", role: .destructive) { comparison.stop() }
+                } else {
+                    Button("Start comparing") { comparison.start() }
                 }
             }
             Section("iPhone battery") {

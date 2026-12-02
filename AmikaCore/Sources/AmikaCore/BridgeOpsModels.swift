@@ -29,10 +29,16 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
     public var wakePhrase: String
     public var listeningBatteryFloor: Int
     public var listeningDevice: String
+    /// Crisis care (D-31): the crisis card beside her reply; the Bridge does not screen turns while it is off.
+    public var crisisCardEnabled: Bool
     // Heart & rituals (Moments.swift)
     public var momentMorningEnabled: Bool
     public var momentStressEnabled: Bool
     public var momentBedtimeEnabled: Bool
+    // Her knowledge of your day (docs/CONTEXT.md): each off by default.
+    public var calendarContextEnabled: Bool
+    public var weatherEnabled: Bool
+    public var homeContextEnabled: Bool
 
     enum CodingKeys: String, CodingKey {
         case quietHoursEnabled = "quiet_hours_enabled", quietStart = "quiet_start", quietEnd = "quiet_end"
@@ -44,8 +50,11 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         case voiceDuringWorkout = "voice_during_workout"
         case alwaysListening = "always_listening", wakePhrase = "wake_phrase"
         case listeningBatteryFloor = "listening_battery_floor", listeningDevice = "listening_device"
+        case crisisCardEnabled = "crisis_card_enabled"
         case momentMorningEnabled = "moment_morning_enabled", momentStressEnabled = "moment_stress_enabled"
         case momentBedtimeEnabled = "moment_bedtime_enabled"
+        case calendarContextEnabled = "calendar_context_enabled", weatherEnabled = "weather_enabled"
+        case homeContextEnabled = "home_context_enabled"
     }
 
     /// Every key is optional on the way in (spec 22.2 forward compatibility): an older Bridge does not send a key a
@@ -77,9 +86,13 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         wakePhrase = try value(.wakePhrase, d.wakePhrase)
         listeningBatteryFloor = try value(.listeningBatteryFloor, d.listeningBatteryFloor)
         listeningDevice = try value(.listeningDevice, d.listeningDevice)
+        crisisCardEnabled = try value(.crisisCardEnabled, d.crisisCardEnabled)
         momentMorningEnabled = try value(.momentMorningEnabled, d.momentMorningEnabled)
         momentStressEnabled = try value(.momentStressEnabled, d.momentStressEnabled)
         momentBedtimeEnabled = try value(.momentBedtimeEnabled, d.momentBedtimeEnabled)
+        calendarContextEnabled = try value(.calendarContextEnabled, d.calendarContextEnabled)
+        weatherEnabled = try value(.weatherEnabled, d.weatherEnabled)
+        homeContextEnabled = try value(.homeContextEnabled, d.homeContextEnabled)
     }
 
     /// The Bridge's copy of `settings`: what the iPhone POSTs (spec 16.8: the iPhone is the source of truth).
@@ -105,9 +118,13 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         wakePhrase = settings.wakePhrase
         listeningBatteryFloor = settings.listeningBatteryFloor
         listeningDevice = settings.listeningDevice.rawValue
+        crisisCardEnabled = settings.crisisCard
         momentMorningEnabled = settings.momentMorning
         momentStressEnabled = settings.momentStress
         momentBedtimeEnabled = settings.momentBedtime
+        calendarContextEnabled = settings.calendarContext
+        weatherEnabled = settings.weatherContext
+        homeContextEnabled = settings.homeContext
     }
 }
 
@@ -135,9 +152,13 @@ extension AmikaSettings {
         s.wakePhrase = WakePhraseMatcher.sanitizedPhrase(b.wakePhrase)
         s.listeningBatteryFloor = min(max(b.listeningBatteryFloor, 0), 100)
         s.listeningDevice = ListeningDevice(rawValue: b.listeningDevice) ?? s.listeningDevice
+        s.crisisCard = b.crisisCardEnabled
         s.momentMorning = b.momentMorningEnabled
         s.momentStress = b.momentStressEnabled
         s.momentBedtime = b.momentBedtimeEnabled
+        s.calendarContext = b.calendarContextEnabled
+        s.weatherContext = b.weatherEnabled
+        s.homeContext = b.homeContextEnabled
         self = s
     }
 
@@ -265,11 +286,11 @@ public struct DeleteDataResponse: Codable, Sendable, Equatable {
     public var userMessage: String {
         if deleted { return "All Amika data deleted" }
         // RT-09: a backup program had the database open; the Bridge finishes on its own as soon as it lets go.
-        if error == "finishing" { return "Almost done - the PC is finishing the last step on its own" }
+        if error == "finishing" { return "Almost done - the Mac is finishing the last step on its own" }
         switch openamikaMemory {
         case "busy": return "Amika is busy - try again in a few seconds, or delete anyway"
-        case "unreachable": return "OpenAmika is not running - start it on the PC, then delete again"
-        case "unconfirmed": return "OpenAmika did not confirm the wipe - check her memory on the PC, then delete again"
+        case "unreachable": return "OpenAmika is not running - start it on the Mac, then delete again"
+        case "unconfirmed": return "OpenAmika did not confirm the wipe - check her memory on the Mac, then delete again"
         default:
             return error == "confirmation_required" ? "Type DELETE to confirm" : "Not everything was deleted - try again"
         }
@@ -303,6 +324,26 @@ public struct DebugInfo: Codable, Sendable, Equatable {
     public var healthContextEnabled: Bool
     public var healthContextAgeS: Int?
     public var storeCounts: [String: Int?]
+    /// Optional endpoints this Bridge has ("export"). nil from a Bridge older than phone-wiring.
+    public var capabilities: [String]?
+    // bridge-ops (spec 21.1, 17.3, 17.4, 24.3): nil from an older Bridge or when that part is not on it.
+    public var userId: String?
+    public var gmail: String?
+    public var outlook: String?
+    public var pc: PcStatus?
+    public var gpu: GpuStatus?
+    /// The Mac guard's reading (memory pressure, heat): the guard that matters when the PC is a Mac (D-52).
+    public var mac: MacStatus?
+    /// The last wake from sleep the Bridge noticed; for 90 s after it a silent OpenAmika is not counted as down.
+    public var pcWokeAt: String?
+    public var openamikaDownSince: String?
+    public var openamikaRestarts: Int?
+    /// "off" (no OPENAMIKA_RESTART_CMD), "on", or "gave_up" after three tries.
+    public var openamikaRestart: String?
+    public var openamikaVersion: String?
+    public var openamikaPinned: Bool?
+    public var openamikaApiFingerprint: String?
+    public var personaHash: String?
 
     enum CodingKeys: String, CodingKey {
         case version, startedAt = "started_at", uptimeS = "uptime_s", serverTime = "server_time", timezone
@@ -311,12 +352,17 @@ public struct DebugInfo: Codable, Sendable, Equatable {
         case errors24h = "errors_24h", authFailures24h = "auth_failures_24h", blockedIps = "blocked_ips"
         case lastPurgeAt = "last_purge_at", lastPurgeRows = "last_purge_rows", backupAgeDays = "backup_age_days", bonjour
         case lanOnly = "lan_only", apiKeyRotation = "api_key_rotation", healthContextEnabled = "health_context_enabled"
-        case healthContextAgeS = "health_context_age_s", storeCounts = "store_counts"
+        case healthContextAgeS = "health_context_age_s", storeCounts = "store_counts", capabilities
+        case userId = "user_id", gmail, outlook, pc, gpu, mac, pcWokeAt = "pc_woke_at"
+        case openamikaDownSince = "openamika_down_since"
+        case openamikaRestarts = "openamika_restarts", openamikaRestart = "openamika_restart"
+        case openamikaVersion = "openamika_version", openamikaPinned = "openamika_pinned"
+        case openamikaApiFingerprint = "openamika_api_fingerprint", personaHash = "persona_hash"
     }
 
     /// Spec 21.2: back up weekly. nil when no backup is due.
     public var backupWarning: String? {
-        guard let age = backupAgeDays else { return "No Bridge backup found - run backup on the PC" }
-        return age > 7 ? "Last Bridge backup is \(Int(age)) days old - run backup on the PC" : nil
+        guard let age = backupAgeDays else { return "No Bridge backup found - run backup on the Mac" }
+        return age > 7 ? "Last Bridge backup is \(Int(age)) days old - run backup on the Mac" : nil
     }
 }

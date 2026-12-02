@@ -63,7 +63,7 @@ if [ "$OS" != Darwin ]; then
 fi
 TOOL_PROBLEMS=$PROBLEMS
 if ! command -v xcodebuild >/dev/null 2>&1 || ! xcodebuild -version >/dev/null 2>&1; then
-    problem "Xcode is missing. Install Xcode from the App Store, open it once, then: sudo xcode-select -s /Applications/Xcode.app"
+    problem "Xcode is missing (or only Apple's command-line tools are selected). ./setup-mac.sh --check says which Xcode this Mac can run and where to get it; open it once, then: sudo xcode-select -s /Applications/Xcode.app"
 fi
 if [ ! -d "$ROOT/AmikaWatch.xcodeproj" ] && ! command -v xcodegen >/dev/null 2>&1; then
     problem "xcodegen is missing (it makes the Xcode project from project.yml): brew install xcodegen"
@@ -131,6 +131,7 @@ fi
 # The iPhone: AMIKA_DEVICE_ID, else the one connected iPhone devicectl lists.
 DEVICE=${AMIKA_DEVICE_ID:-}
 DEVICE_NAME=""
+DEVICE_OS=""
 MANY=0
 if [ -z "$DEVICE" ] && command -v xcrun >/dev/null 2>&1 && [ "$OS" = Darwin ]; then
     list=$(mktemp)
@@ -145,16 +146,18 @@ for d in data.get("result", {}).get("devices", []):
         continue
     if conn.get("pairingState") != "paired" or conn.get("tunnelState") == "unavailable":
         continue
-    phones.append((hw.get("udid") or d.get("identifier", ""), props.get("name", "iPhone")))
+    phones.append((hw.get("udid") or d.get("identifier", ""), props.get("name", "iPhone"),
+                   str(props.get("osVersionNumber") or "")))
 print(len(phones))
-for udid, name in phones:
-    print(udid + "\t" + name)
+for udid, name, version in phones:
+    print(udid + "\t" + name + "\t" + version)
 EOF
 ) || found=0
         count=$(printf '%s\n' "$found" | head -n 1)
         if [ "$count" = 1 ]; then
             DEVICE=$(printf '%s\n' "$found" | sed -n 2p | cut -f1)
             DEVICE_NAME=$(printf '%s\n' "$found" | sed -n 2p | cut -f2)
+            DEVICE_OS=$(printf '%s\n' "$found" | sed -n 2p | cut -f3)
         elif [ "${count:-0}" -gt 1 ] 2>/dev/null; then
             MANY=1
             problem "More than one iPhone is connected. Pick one: AMIKA_DEVICE_ID=<udid> ./resideload.sh"
@@ -179,7 +182,21 @@ if [ "$PROBLEMS" -gt 0 ]; then
 fi
 
 # ------------------------------------------------------------------ build + install
+XCODE_VERSION=$(xcodebuild -version 2>/dev/null | sed -n 's/^Xcode \([0-9.]*\).*/\1/p' | head -n 1) || XCODE_VERSION=""
 say "Building Amika for ${DEVICE_NAME:-$DEVICE} (team $TEAM, bundle prefix $PREFIX)"
+say "Xcode ${XCODE_VERSION:-version not read}; the iPhone runs iOS ${DEVICE_OS:-version not read}"
+refused() {
+    # A build or install that Xcode refused: never silent. $1 is "build" or "install".
+    {
+        printf 'PROBLEM  Xcode did not %s Amika for this iPhone. Its own lines are above; the last lines that begin "error:" say why.\n' "$1"
+        printf '         Xcode %s, iPhone on iOS %s.\n' "${XCODE_VERSION:-version not read}" "${DEVICE_OS:-version not read}"
+        printf '         If the error says this iOS or watchOS "is not supported", "may need to be updated" or names a missing\n'
+        printf '         "device support" or "platform": this Xcode is older than the iPhone or Watch software. Whether Xcode 26.3\n'
+        printf '         installs onto iOS or watchOS 26.4 and later is not measured. What to do is in docs/INSTALL.md,\n'
+        printf '         "When Xcode refuses your iPhone or Watch". Anything else: its resideload.sh table, "When something fails".\n'
+    } >&2
+    exit 1
+}
 cd "$ROOT"
 # Always regenerate when xcodegen is there (a few seconds), so the project matches project.yml after a git pull.
 if command -v xcodegen >/dev/null 2>&1 || [ ! -d "$ROOT/AmikaWatch.xcodeproj" ]; then
@@ -188,9 +205,9 @@ fi
 run xcodebuild build -project "$ROOT/AmikaWatch.xcodeproj" -scheme AmikaPhone -configuration Debug \
     -destination "id=$DEVICE" -derivedDataPath "$DERIVED" \
     -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
-    DEVELOPMENT_TEAM="$TEAM" AMIKA_BUNDLE_PREFIX="$PREFIX" CODE_SIGN_STYLE=Automatic
+    DEVELOPMENT_TEAM="$TEAM" AMIKA_BUNDLE_PREFIX="$PREFIX" CODE_SIGN_STYLE=Automatic || refused build
 APP="$DERIVED/Build/Products/Debug-iphoneos/Amika.app"
-run xcrun devicectl device install app --device "$DEVICE" "$APP"
+run xcrun devicectl device install app --device "$DEVICE" "$APP" || refused install
 
 if [ "$DRY" = 1 ]; then
     say "Dry run: nothing was built or installed."

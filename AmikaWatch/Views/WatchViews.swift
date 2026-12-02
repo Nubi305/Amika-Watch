@@ -24,67 +24,39 @@ struct AmikaHomeView: View {
                         .accessibilityElement(children: .combine)
                     }
                     if let banner = model.banner {
-                        Banner(Banner.Kind(BannerTone.of(banner)), title: banner)
+                        HomeBanner(model: model, text: banner)  // with Retry where it can help (WatchScreens.swift)
                     }
+                    WatchDemoHomeRow(model: model)  // Demo Mode (spec 16.2), only with no Bridge and no digest
                     // v1.5 #26: hold Amika to talk, let go to send (or tap, per the Talk mode setting). The hold area
                     // wraps design's stage; the Talk screen opens from "Tap to Talk" below.
                     HoldToTalkArea(model: model) {
                         // Design's stage (glow); the pet's AmikaAvatar inside it plays the private art (D-009) for the
                         // pet state when the catalog has it, else draws her.
-                        Stage(art: nil) {
-                            AmikaAvatar(state: model.petState, size: 96)
+                        Stage(art: nil, height: WatchHomeLayout.stageHeight) {
+                            AmikaAvatar(state: model.petState, size: WatchHomeLayout.avatarSize)  // spec 4.1: 120 pt
                         }
                         .onChange(of: model.petState, initial: true) { model.publishPet() }
                     }
                     HoldTraceView(model: model)
                     PetCycleButton()
-                    Text(model.lastAmikaText).amikaFont(AmikaType.watchAmika).lineLimit(3)
+                    Text(model.lastAmikaText).amikaFont(AmikaType.watchAmika).lineLimit(WatchHomeLayout.lastTextLines)
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     if model.lastReplyMode == .lite { WatchLiteBadge() }
+                    if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
+                    if let card = model.crisisCard { CrisisCardView(card: card) }  // crisis care, D-31
                     NavigationLink { TalkView(model: model) } label: {
                         Label("Tap to Talk", systemImage: AmikaSymbol.talk).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(AmikaPrimaryButtonStyle())
                     .accessibilityLabel("Talk, double-tap to talk to Amika")
-                    GlassEffectContainer(spacing: AmikaSpacing.s) {
-                        HStack(spacing: AmikaSpacing.s) {
-                            NavigationLink { DigestListView(model: model) } label: {
-                                // Icon with a count badge: "✉ 3" as a label clipped in a third of a 40 mm screen.
-                                Image(systemName: AmikaSymbol.digest)
-                                    .frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap)
-                                    .overlay(alignment: .topTrailing) {
-                                        if model.needsReplyCount > 0 {
-                                            Text(ComplicationText.circular(needsReply: model.needsReplyCount))
-                                                .amikaFont(AmikaType.chip)
-                                                .foregroundStyle(Color(AmikaPalette.watch.onAccent))
-                                                .padding(.horizontal, 4)
-                                                .background(Color(AmikaPalette.watch.accentFill), in: .capsule)
-                                        }
-                                    }
-                            }
-                            .accessibilityLabel("Digest, \(model.needsReplyCount) need reply")
-                            NavigationLink { LookView(model: model) } label: {
-                                Image(systemName: AmikaSymbol.look).frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap)
-                            }
-                            .accessibilityLabel("Look, double-tap to let Amika see")
-                            NavigationLink { WatchSettingsView(model: model) } label: {
-                                Image(systemName: AmikaSymbol.settings).frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap)
-                            }
-                            .accessibilityLabel("Settings")
-                            NavigationLink { QuickIdeaView() } label: {  // v1.5 #17
-                                Image(systemName: "lightbulb.fill").frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap)
-                            }
-                            .accessibilityLabel(AccessibilityText.label(.quickIdea))
-                            .accessibilityIdentifier("quickIdeaButton")
-                        }
-                        .buttonStyle(.glass)
-                    }
+                    HomeButtonGrid(model: model)  // two rows of two: 44 pt on every Watch (WatchScreens.swift)
                     ListeningStatusLine(engine: model.alwaysListening)  // Always Listening status, only when it is on (D-007)
                     JobsHomeRow()  // v1.5 approvals and jobs (JobsView.swift)
                     MomentsHomeRow()  // v1.5 heart & rituals: Breathe, Morning, moments (MorningView.swift)
                 }
                 .padding(.horizontal, AmikaSpacing.watchPadding)
             }
+            .modifier(HomeRoutes(model: model))  // swipe left = Digest, swipe up = Settings, "Open Digest" (spec 19.2)
             .overlay { ApprovalOverlay() }  // v1.5: the approval card is the primary Watch UI (ApprovalCard.swift)
         }
         // "Hey Siri, talk to Amika" / the Action Button (AppIntents.swift) land here.
@@ -103,6 +75,8 @@ struct TalkView: View {
                     ForEach(Array(model.transcript.enumerated()), id: \.offset) { _, line in
                         ChatBubble(text: line, fromAmika: true)
                     }
+                    if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
+                    if let card = model.crisisCard { CrisisCardView(card: card) }  // crisis care, D-31
                 }
             }
             .defaultScrollAnchor(.bottom)
@@ -110,8 +84,7 @@ struct TalkView: View {
                 StreamingTextView(text: model.streaming)  // #4: her reply as it streams; the Crown scrolls it (#35)
                 SendToPhoneButton(text: model.streaming.isFinal ? model.streaming.text : "") { model.sendToPhone($0) }
             }
-            AmikaAvatar(state: model.petState, size: 52)
-                .onChange(of: model.petState) { model.publishPet() }
+            TalkStage(model: model)  // Amika, or Retry / Type instead after a failed turn (spec 16.10)
             Text(model.talk.state.label).amikaFont(AmikaType.watchTitle).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("talkStateLabel")
@@ -124,12 +97,9 @@ struct TalkView: View {
                 .accessibilityIdentifier("talkButton")
                 .accessibilityLabel("Talk, double-tap to talk to Amika")
                 .handGestureShortcut(.primaryAction)  // v1.5 #5: the Double Tap gesture presses Talk
-                Button(role: .destructive) { model.stopTalking() } label: {
-                    Image(systemName: AmikaSymbol.stop).frame(minWidth: AmikaSpacing.minTap, minHeight: AmikaSpacing.minTap)
-                }
-                .buttonStyle(.glass)
-                .accessibilityLabel("Stop")
+                TalkStopOrReplay(model: model)  // Stop, or Replay of her last answer (spec 4.1)
             }
+            .modifier(TalkSwipeCancel(model: model))  // spec 19.2: swipe down on Talk = cancel
         }
         .padding(.horizontal, AmikaSpacing.watchPadding)
     }
@@ -158,20 +128,33 @@ struct DigestListView: View {
             // Spec 19.4 (ListScreenState, tested in AmikaCore): skeletons while the first digest is on its way, the
             // problem when there is none, "All caught up" only for a real empty digest.
             switch ListScreenState.watchDigest(hasDigest: model.digest != nil, banner: model.banner,
-                                          visibleCount: model.visibleItems.count) {
+                                          visibleCount: model.visibleItems.count,
+                                          waited: model.digestTimedOut ? ErrorMatrix.spinnerTimeout + 1 : nil) {
             case .loading:
                 ForEach(0..<2, id: \.self) { _ in SkeletonRow().listRowBackground(Color.clear) }
             case .error(let message):
                 Banner(.error, title: message, actionTitle: "Retry") { model.refreshDigest() }
                     .listRowBackground(Color.clear)
             case .empty:
-                EmptyState(symbol: AmikaSymbol.done, title: DigestText.allCaughtUp)
+                AllCaughtUp()  // with her happy face (spec 19.4)
                     .listRowBackground(Color.clear)
             case .items:
                 EmptyView()
             }
-            ForEach(model.visibleItems) { item in
+            ForEach(model.visibleItems.suspiciousApart.regular) { item in
                 NavigationLink { ThreadDetailView(model: model, item: item) } label: { DigestRow(item: item) }
+            }
+            // D-53: messages that read like orders to an AI, apart and under a warning. Never counted or spoken.
+            if !model.visibleItems.suspiciousApart.suspicious.isEmpty {
+                Section {
+                    ForEach(model.visibleItems.suspiciousApart.suspicious) { item in
+                        NavigationLink { ThreadDetailView(model: model, item: item) } label: { DigestRow(item: item) }
+                    }
+                } header: {
+                    Text(DigestWarningText.suspiciousTitle)
+                } footer: {
+                    Text(DigestWarningText.suspiciousMessage)
+                }
             }
             if let more = DigestText.moreLine(model.digest?.moreCount ?? 0) {
                 Text(more).font(.footnote).foregroundStyle(.secondary)
@@ -185,19 +168,28 @@ struct DigestRow: View {
     let item: DigestItem
 
     var body: some View {
+        let ago = item.receivedDate.map { TimeText.ago($0, now: Date()) } ?? ""
         VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(item.senderName).amikaFont(AmikaType.watchDigestName).lineLimit(2)
+            HStack(alignment: .center, spacing: AmikaSpacing.xs) {
+                DigestInitial(name: item.senderName)
+                // Spec 4.1: the name is bold when the message needs a reply.
+                Text(item.senderName).amikaFont(AmikaType.watchDigestName)
+                    .fontWeight(DigestRowText.nameIsBold(item.urgency) ? .bold : .regular).lineLimit(2)
                 Spacer(minLength: AmikaSpacing.xs)
-                Text(item.receivedDate.map { TimeText.ago($0, now: Date()) } ?? "").amikaFont(AmikaType.watchCaption)
+                Text(ago).amikaFont(AmikaType.watchCaption)
                     .foregroundStyle(Color(AmikaPalette.watch.textSecondary))
             }
             Text(item.snippet).amikaFont(AmikaType.watchSnippet).foregroundStyle(Color(AmikaPalette.watch.textSecondary))
-                .lineLimit(2)
-            StatusChip(item.urgency)
+                .lineLimit(DigestRowText.snippetLines)
+            HStack(spacing: AmikaSpacing.xs) {
+                StatusChip(item.urgency)
+                Text(DigestRowText.sourceBadge(item.source)).amikaFont(AmikaType.chip)
+                    .foregroundStyle(Color(AmikaPalette.watch.textSecondary))
+            }
         }
         .padding(.vertical, AmikaSpacing.xxs)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(DigestRowText.accessibilityLabel(item, ago: ago))
     }
 }
 
@@ -213,12 +205,16 @@ struct ThreadDetailView: View {
                 Text(item.senderName).font(.headline)
                 Text(item.subject).font(.subheadline)
                 Text(item.snippet).font(.footnote)
+                if let note = DigestWarningText.note(for: item) {  // D-53 suspicious / D-59 a sender never written to
+                    Label(note, systemImage: "exclamationmark.shield.fill").font(.footnote)
+                }
                 TextField("Dictate Reply", text: $draft)
                 if let suggestion = item.suggestedReply {
                     Button(suggestion) { draft = suggestion }.font(.footnote)
                 }
                 Button("Send") { confirming = !draft.isEmpty }
                     .disabled(draft.isEmpty)
+                ThreadActions(model: model, item: item)  // reply status + Retry, Mark Done, Open on iPhone
             }
         }
         // Spec 18.3: a write action needs a Yes.
@@ -238,14 +234,22 @@ struct LookView: View {
         ScrollView {
             VStack(spacing: AmikaSpacing.s) {
                 EmptyStateSymbol(name: AmikaSymbol.look)
-                Text(model.look.label).multilineTextAlignment(.center).amikaFont(AmikaType.watchAmika)
+                Text(model.lookText).multilineTextAlignment(.center).amikaFont(AmikaType.watchAmika)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("lookStateLabel")
-                if case .sees(_, let at) = model.look {
+                if let at = model.lookTime {
                     Text(at, style: .time).amikaFont(AmikaType.watchCaption).foregroundStyle(Color(AmikaPalette.watch.textSecondary))
                 }
-                AmikaButton("Look Now", systemImage: AmikaSymbol.camera) { model.lookNow() }
-                AmikaButton("Look at me", kind: .secondary) { model.lookNow(camera: .front) }
+                if model.lookOffersTryAgain {
+                    // Spec 16.5: a Look that failed offers Try Again and Cancel.
+                    AmikaButton(LookStage.tryAgain, systemImage: AmikaSymbol.retry) { model.tryLookAgain() }
+                        .accessibilityIdentifier("lookTryAgainButton")
+                    AmikaButton(LookStage.cancel, kind: .secondary) { model.cancelLook() }
+                        .accessibilityIdentifier("lookCancelButton")
+                } else {
+                    AmikaButton("Look Now", systemImage: AmikaSymbol.camera) { model.lookNow() }
+                    AmikaButton("Look at me", kind: .secondary) { model.lookNow(camera: .front) }
+                }
             }
             .padding(.horizontal, AmikaSpacing.watchPadding)
         }
@@ -267,10 +271,15 @@ struct WatchSettingsView: View {
             LabeledContent("Manual Look", value: s.manualLook ? "On" : "Off")
             LabeledContent("Auto Look", value: s.autoLook ? "On" : "Off")
             LabeledContent("Talk Mode", value: s.talkMode.title)
+            WatchSettingsMoreRows(model: model)  // Health Context, sources, voice speed (WatchScreens.swift)
+            WatchVolumeRow(model: model)
             LabeledContent("iPhone", value: model.iPhoneReachable ? "Connected" : "Not connected")
             Text("Change settings in the Amika app on your iPhone.").font(.footnote).foregroundStyle(.secondary)
             NavigationLink("Always Listening") { AlwaysListeningWatchView(engine: model.alwaysListening) }
                 .accessibilityIdentifier("alwaysListeningRow")
+            NavigationLink("Amika at :00") { VoiceAtHourWatchView(companion: model.companionMode, chain: model.smartAlarmChain) }
+                .accessibilityIdentifier("voiceAtHourRow")
+            WatchAboutSection(model: model)
             Section("Debug") {
                 NavigationLink("Lab") { WatchLabView(lab: model.lab) }
                     .accessibilityIdentifier("labLink")

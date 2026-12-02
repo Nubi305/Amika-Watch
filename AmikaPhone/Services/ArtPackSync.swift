@@ -1,0 +1,249 @@
+// NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). CI's xcodebuild is the check.
+//
+// Amika's art from your PC, the iPhone side (docs/ALIVE.md "Art from your PC"). When the Bridge answers its health
+// check, the iPhone asks for the pack's index (GET /art/manifest). If the version changed, it downloads the phone
+// target and the target that suits the paired Watch's screen (the Watch says which in art_pack_hello), only the files
+// whose hash changed, checks each SHA-256, and switches to the new pack only when it is whole (AmikaCore
+// ArtPackStore, which protects every folder and file as it makes them). A failed download, or no pack on the PC
+// (404 no_art_pack), discards staged files. One "no pack" keeps the kept art (the art tools may be rewriting the
+// folder); two health checks in a row saying so remove it here and on the Watch (ArtPackAbsence): art taken off the
+// PC does not stay on the devices. Then it sends the Watch its target with transferFile. Removing (Delete All, or
+// Remove Downloaded Art) deletes it here, stops a download in flight, and owes the Watch an art_pack_delete until the
+// Watch says it keeps none (ArtPackDeleteRelay): sent now if WatchConnectivity is activated, else on activation, and
+// again whenever the Watch still reports a version. The pack downloads again at the next successful health check.
+// Nothing about the files (names, sizes) is logged.
+import Foundation
+import Observation
+import SwiftUI
+import WatchConnectivity
+import WidgetKit
+import AmikaCore
+
+@MainActor
+@Observable
+final class ArtPackSync {
+    static let shared = ArtPackSync()
+
+    /// For Settings: what this iPhone keeps ("phone", "watch-45"), and whether a download runs.
+    private(set) var keptTargets: [String] = []
+    /// Anything of the pack on disk (a kept pack, or files of an unfinished download): Settings offers to remove it.
+    private(set) var onDisk = false
+    private(set) var syncing = false
+    private(set) var lastProblem: String?
+    /// Bumped by Delete All: a sync that started before it does not commit or send what it downloaded.
+    private var generation = 0
+    /// After Delete All, only the next successful health check downloads again (not the Watch's hello right after).
+    private var waitForNextConnection = false
+
+    /// The Bridge client, when one is configured (set by PhoneModel): a Watch that says hello with a target this
+    /// iPhone does not keep yet starts a download without waiting for the next health check.
+    var client: (@MainActor () -> BridgeClient?)?
+
+    private static let watchTargetsKey = "amika.artPack.watchTargets"
+    private static let watchVersionKey = "amika.artPack.watchVersion"
+    private static let relayKey = "amika.artPack.deleteRelay"
+    private static let absenceKey = "amika.artPack.absence"
+
+    /// The delete owed to the Watch; kept across launches.
+    private var relay = ArtPackDeleteRelay() {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(relay), forKey: Self.relayKey) }
+    }
+
+    /// How many health checks in a row found no pack on the PC; kept across launches.
+    private var absence = ArtPackAbsence() {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(absence), forKey: Self.absenceKey) }
+    }
+
+    /// The paired Watch's targets, nearest to its screen first (from its hello).
+    private var watchTargets: [String] {
+        get { UserDefaults.standard.stringArray(forKey: Self.watchTargetsKey) ?? [] }
+        set { UserDefaults.standard.set(newValue, forKey: Self.watchTargetsKey) }
+    }
+
+    /// The pack version the Watch said it keeps.
+    private var watchVersion: String? {
+        get { UserDefaults.standard.string(forKey: Self.watchVersionKey) }
+        set { UserDefaults.standard.set(newValue, forKey: Self.watchVersionKey) }
+    }
+
+    private init() {
+        let defaults = UserDefaults.standard
+        if let data = defaults.data(forKey: Self.relayKey), let kept = try? JSONDecoder().decode(ArtPackDeleteRelay.self, from: data) {
+            relay = kept
+        }
+        if let data = defaults.data(forKey: Self.absenceKey), let kept = try? JSONDecoder().decode(ArtPackAbsence.self, from: data) {
+            absence = kept
+        }
+        keptTargets = Self.kept()
+        onDisk = ArtPackFiles.store?.hasFiles ?? false
+    }
+
+    private static func kept() -> [String] {
+        (ArtPackFiles.store?.installed()?.targets.keys).map { Array($0).sorted() } ?? []
+    }
+
+    /// The Bridge answered its health check: fetch the index and download what changed. Safe to call often.
+    func connected(client: BridgeClient) async {
+        waitForNextConnection = false
+        await sync(client: client)
+    }
+
+    /// Fetches the index and downloads what changed. A failed or abandoned download leaves no staged files (the store
+    /// protects them while they exist).
+    func sync(client: BridgeClient) async {
+        guard !syncing, !waitForNextConnection, let store = ArtPackFiles.store else { return }
+        syncing = true
+        let started = generation
+        defer {
+            syncing = false
+            onDisk = store.hasFiles
+        }
+        do {
+            guard let index = try await client.artIndex() else {
+                store.discardStaging()
+                lastProblem = nil
+                // No pack on the PC. Once: keep what is here. Twice in a row: it was taken off the PC, so it goes
+                // from this iPhone and the Watch too.
+                if absence.answered(hasPack: false) == .remove {
+                    if store.hasFiles || watchVersion != nil { deleteAll() }
+                } else {
+                    sendWatchIfNeeded()
+                }
+                return
+            }
+            _ = absence.answered(hasPack: true)
+            let plan = ArtPackPlan.targets(in: index, watchTargets: watchTargets)
+            let wanted = [plan.phone, plan.watch].compactMap { $0 }
+            let installed = store.installed()
+            if ArtPackPlan.needsUpdate(index, wanted: wanted, installed: installed) {
+                for item in ArtPackPlan.downloads(index, wanted: wanted, installed: installed) {
+                    let data = try await client.artFile(target: item.target, name: item.file.name)
+                    guard generation == started else { throw CancellationError() }
+                    try store.stage(version: index.version, target: item.target, file: item.file, data: data)
+                }
+                guard generation == started else { throw CancellationError() }
+                let targets = index.targets.filter { wanted.contains($0.key) }
+                try store.commit(version: index.version, targets: targets)
+                changed()
+            }
+            lastProblem = nil
+        } catch is CancellationError {
+            if generation != started { ArtPackFiles.deleteAll() } else { store.discardStaging() }
+            return
+        } catch ArtPackStore.Problem.hashMismatch {
+            store.discardStaging()
+            lastProblem = "A file from your Mac didn't match its checksum. Amika keeps the art she had."
+        } catch {
+            store.discardStaging()
+            lastProblem = "Couldn't download Amika's art. She keeps the art she had."
+        }
+        sendWatchIfNeeded()
+    }
+
+    /// From the Watch.
+    func received(_ wire: ArtPackWire) {
+        guard case .hello(let targets, let version) = wire else { return }
+        watchTargets = targets
+        watchVersion = version
+        if relay.hello(watchVersion: version) == .sendDeleteAgain {
+            watchVersion = nil  // what it keeps is on its way out
+            sendDeleteIfOwed()
+            return
+        }
+        let installed = ArtPackFiles.store?.installed()
+        if !targets.isEmpty, !targets.contains(where: { installed?.targets[$0] != nil }), let bridge = client?() {
+            Task { await self.sync(client: bridge) }
+        } else {
+            sendWatchIfNeeded()
+        }
+    }
+
+    /// Sends the Watch its target when it keeps another version (or none). Skipped while a transfer of this version
+    /// is still on its way.
+    func sendWatchIfNeeded() {
+        let session = WCSession.default
+        guard relay.maySendArt, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
+              let store = ArtPackFiles.store, let installed = store.installed(), watchVersion != installed.version,
+              let target = watchTargets.first(where: { installed.targets[$0] != nil }),
+              let files = installed.targets[target]?.files else { return }
+        let pending = session.outstandingFileTransfers.contains { transfer in
+            guard case .file(let version, _, _, _)? = ArtPackWire(dictionary: transfer.file.metadata ?? [:]) else { return false }
+            return version == installed.version
+        }
+        guard !pending else { return }
+        for file in files {
+            guard let url = store.fileURL(target: target, name: file.name) else { return }
+            let wire = ArtPackWire.file(version: installed.version, target: target, file: file, files: files)
+            session.transferFile(url, metadata: wire.dictionary())
+        }
+    }
+
+    /// WatchConnectivity activated: a delete owed to the Watch goes now; otherwise the Watch gets its art if it lacks it.
+    func sessionActivated() {
+        sendDeleteIfOwed()
+        sendWatchIfNeeded()
+    }
+
+    /// Queues art_pack_delete for the Watch while one is owed and the session can take it. One copy in the queue is
+    /// enough: transferUserInfo keeps it until the Watch app next runs.
+    private func sendDeleteIfOwed() {
+        let session = WCSession.default
+        guard relay.shouldSend(activated: session.activationState == .activated) else { return }
+        let queued = session.outstandingUserInfoTransfers.contains { ArtPackWire(dictionary: $0.userInfo) == .delete }
+        if !queued { session.transferUserInfo(ArtPackWire.delete.dictionary()) }
+    }
+
+    /// Delete All, Remove Downloaded Art, or the pack left the PC: the art goes from this iPhone and from the Watch.
+    /// It downloads again at the next successful health check if the PC still has it.
+    func deleteAll() {
+        generation += 1
+        waitForNextConnection = true
+        relay.deleted()
+        let session = WCSession.default
+        for transfer in session.outstandingFileTransfers where ArtPackWire(dictionary: transfer.file.metadata ?? [:]) != nil {
+            transfer.cancel()
+        }
+        ArtPackFiles.deleteAll()
+        sendDeleteIfOwed()
+        watchVersion = nil
+        changed()
+    }
+
+    private func changed() {
+        keptTargets = Self.kept()
+        onDisk = ArtPackFiles.store?.hasFiles ?? false
+        AliveArtLibrary.shared.reload()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+}
+
+/// Settings: where Amika's art comes from, and removing only the art (whatever of the pack is on disk, and the
+/// Watch's copy). Delete All My Amika Data removes it too.
+struct ArtPackRow: View {
+    @State private var sync = ArtPackSync.shared
+    @State private var confirm = false
+
+    var body: some View {
+        LabeledContent("Amika's art", value: summary)
+            .accessibilityIdentifier("artPackStatus")
+        if let problem = sync.lastProblem {
+            Text(problem).font(.footnote).foregroundStyle(.secondary)
+        }
+        if sync.onDisk || !sync.keptTargets.isEmpty {
+            Button("Remove Downloaded Art", role: .destructive) { confirm = true }
+                .accessibilityIdentifier("artPackRemove")
+                .confirmationDialog("Remove Amika's art from this iPhone and your Watch?", isPresented: $confirm,
+                                    titleVisibility: .visible) {
+                    Button("Remove Downloaded Art", role: .destructive) { sync.deleteAll() }
+                } message: {
+                    Text("She shows the drawn face until the art downloads again from your Mac.")
+                }
+        }
+    }
+
+    private var summary: String {
+        if sync.syncing { return "Downloading..." }
+        if !sync.keptTargets.isEmpty { return "From your Mac" }
+        return sync.onDisk ? "Drawn face (download unfinished)" : "Drawn face"
+    }
+}

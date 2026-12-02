@@ -58,6 +58,7 @@ FEATURES: list[str] = [
     "bridge.avatar",  # GET /avatar-state
     "bridge.feedback",  # POST /feedback, kept 30 days
     "bridge.data_lifecycle",  # DELETE /data, daily 03:00 purge, backup reminder
+    "bridge.gpu_guard",  # bridge-ops: heavy routes wait while the GPU is too hot or full (spec 17.4); inside LAN-only
     "bridge.ops",  # GET /debug, LAN-only guard, file permissions, API key reload
     "bridge.discovery",  # Bonjour _amika._tcp
     "bridge.ideas",  # Quick Idea (#17): POST/GET /ideas, 30-day retention
@@ -70,9 +71,22 @@ FEATURES: list[str] = [
 # Lite Amika (docs/LITE.md): the short persona summary the iPhone caches for its on-device fallback.
 FEATURES.append("bridge.persona_cache")
 FEATURES.append("bridge.lite_history")  # POST /chat/history: lite turns join M4's history (docs/LITE.md)
+# bridge-ops (docs/briefs/bridge-ops.md): OpenAmika crash watch, version pin, GET /export
+FEATURES.extend(["bridge.openamika_watch", "bridge.version_check", "bridge.export"])
+FEATURES.append("bridge.crisis")  # D-31 crisis care: the guard beside each turn, `care` on /talk and /audio (docs/CRISIS.md)
+FEATURES.append("bridge.live2d")  # D-28: optional Live2D switch, model + runtime read from the user's own OpenAmika
+FEATURES.append("bridge.art_pack")  # Amika's art from the PC: the CI-built apps download the private pack (docs/ALIVE.md)
 FEATURES.append("bridge.watchdog")  # installer: exit when the event loop stalls, so the supervisor restarts it
 # v1.5 alerts and scheduled tasks (docs/V15_DESIGN.md sections 5, 6): alerts first, the scheduler delivers through it.
 FEATURES.append("bridge.alerts")  # GET /alerts, POST /alerts/focus, /alerts/test, GET /alerts/channels; Bark, APNs stub
 FEATURES.append("bridge.scheduler")  # /scheduled-tasks CRUD, cron runner via her inject, built-in daily summary
 FEATURES.append("bridge.moments")  # heart & rituals: POST /moments/claim, GET /moments/morning (docs/MOMENTS.md)
+FEATURES.append("bridge.streaming")  # v1.5: POST /talk/stream, /audio/stream (SSE, her voice per sentence), /talk/stop
+FEATURES.append("bridge.live_dialog")  # v1.5: WS /live, live voice relayed to OpenAmika's /ws/dialog, Smart Turn end of turn
+FEATURES.append("bridge.fallback_voice")  # Amika Studio (docs/STUDIO.md): her voice on the CPU when her voice server is down
+FEATURES.append("bridge.model_files")  # GET /models/manifest, /models/files/{sha256}: Lite voice + VAD, pinned (docs/LITE.md)
+FEATURES.append("bridge.day_context")  # calendar, weather, home in her context (docs/CONTEXT.md, D-36..D-38)
+# Our Story (docs/STORY.md): the nightly journal, then its optional postcard (COMFYUI_URL, off by default).
+FEATURES.append("bridge.journal")
+FEATURES.append("bridge.postcard")
 FEATURES.append("bridge.hardening")  # red team (docs/SECURITY.md): body cap, no browser requests; outermost of the features

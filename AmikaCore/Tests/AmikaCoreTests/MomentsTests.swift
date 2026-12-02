@@ -99,8 +99,11 @@ struct MomentsTests {
         #expect(MomentPolicy.localBlock(.stress, afterRun, ledger: MomentLedger()) == .workout)
         let later = MomentConditions(now: now, calendar: ny, settings: AmikaSettings(), lastWorkoutEnded: now.addingTimeInterval(-1900))
         #expect(MomentPolicy.localBlock(.stress, later, ledger: MomentLedger()) == nil)
-        // A clock set back before the last check-in does not lock the moment out.
-        #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(-60)), ledger: ledger) == nil)
+        // A clock set back before the last check-in does not lock the moment out for good: a record more than a day
+        // ahead is ignored. Within a day it still counts, so a set-back cannot skip the daily limit (review r5;
+        // this line expected nil at -60 s before, see aClockSetBackDoesNotSkipTheDailyLimit).
+        #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(-60)), ledger: ledger) == .capReached)
+        #expect(MomentPolicy.localBlock(.stress, conditions(now.addingTimeInterval(-3 * 86400)), ledger: ledger) == nil)
     }
 
     @Test func theCapAnswerIsTheBridgesOnly() {
@@ -624,7 +627,8 @@ struct MomentsTests {
             claimed = true
             throw Down()
         }, morning: { throw Down() })
-        #expect(!claimed && !answer.allowed && answer.block == .off && answer.text.isEmpty)
+        // "watch_only", not "off": the Watch shows its own check-in for it (review of 86a9451, N4).
+        #expect(!claimed && !answer.allowed && answer.block == .watchOnly && answer.text.isEmpty)
         let on = await MomentRelay.answer(ask, now: Date(), settings: healthOn, claim: { request in
             claimed = true
             return MomentClaimResponse(id: request.id, kind: "stress", allowed: true, reason: "", text: MomentText.stressCheckIn)
@@ -684,5 +688,578 @@ struct MomentsTests {
                                 encoding: .utf8)
         let body = try #require(source.range(of: "private func wipeThisWatch()"))
         #expect(source[body.lowerBound...].prefix(2500).contains("MomentsWatch.shared.wipe()"))
+    }
+
+    // MARK: - re-review 5 (docs/reviews/v15-heart-r5.md)
+
+    /// B5: Health Context switched off while a stress ask is out. The Watch shows its own check-in (D-49); the answer
+    /// to the ask then comes back allowed. It is recorded (the id is done) but not shown: one check-in, not two.
+    @Test func aStressAnswerIsNotShownOnTopOfACheckInShownSinceItsAsk() {
+        let asked = at(2026, 12, 2, 14, 3)
+        let push = MomentPush(id: "s1", kind: .stress, allowed: true, reason: "", text: MomentText.stressCheckIn, timestamp: 0)
+        var ledger = MomentLedger()
+        ledger.record(.stress, at: at(2026, 12, 2, 9, 0))  // an earlier one, before the ask: no bar
+        let now = asked.addingTimeInterval(8 * 60)
+        let alone = MomentPolicy.handling(push, askedAt: asked, waiting: false, now: now, lastShown: ledger.lastShown(.stress))
+        #expect(alone?.present == true)
+        // The Watch-only check-in 5 minutes after the ask (Health Context went off in between).
+        ledger.record(.stress, at: asked.addingTimeInterval(5 * 60))
+        for waiting in [true, false] {
+            let second = MomentPolicy.handling(push, askedAt: asked, waiting: waiting, now: now, lastShown: ledger.lastShown(.stress))
+            #expect(second?.present == false && second?.record == true)
+        }
+        // A refusal is still a refusal; a morning greeting is not held back by a check-in.
+        let refused = MomentPush(id: "s1", kind: .stress, allowed: false, reason: "cap_reached", text: "", timestamp: 0)
+        #expect(MomentPolicy.handling(refused, askedAt: asked, waiting: true, now: now, lastShown: ledger.lastShown(.stress))?.refuse == true)
+        let morning = MomentPush(id: "m1", kind: .morning, allowed: true, reason: "", text: "Good morning.", timestamp: 0)
+        #expect(MomentPolicy.handling(morning, askedAt: asked, waiting: true, now: now, lastShown: ledger.lastShown(.stress))?.present == true)
+        // And the other order holds too: shown through the Bridge, then Health Context off the same day: no second.
+        var off = AmikaSettings()
+        off.healthContext = false
+        #expect(MomentPolicy.localBlock(.stress, MomentConditions(now: now, calendar: ny, settings: off), ledger: ledger) == .capReached)
+    }
+
+    /// NB1: the ids of asks still out survive a relaunch of the Watch app (saved as JSON): the next ask of that kind
+    /// resends the same id, and a late answer is still known.
+    @Test func askIdsSurviveARelaunch() throws {
+        let t = at(2026, 12, 2, 7, 30)
+        var ids = MomentAskIds()
+        let m = ids.id(for: .morning, now: t, make: { "m1" })
+        let s = ids.id(for: .stress, now: t.addingTimeInterval(60), make: { "s1" })
+        let done = ids.id(for: .bedtime, now: t, make: { "b1" })
+        ids.answered(done)
+        let relaunched = try JSONDecoder().decode(MomentAskIds.self, from: JSONEncoder().encode(ids))
+        #expect(relaunched == ids)
+        var again = relaunched
+        #expect(again.id(for: .morning, now: t.addingTimeInterval(900), make: { "new" }) == m)
+        #expect(again.pending(s, now: t.addingTimeInterval(120)) == .stress)
+        #expect(again.asked(s)?.at == t.addingTimeInterval(60) && again.asked(done) == nil)
+        // Saved data from a broken or older build never stops the app: unknown kinds are dropped.
+        let odd = try JSONDecoder().decode(MomentAskIds.self, from: Data(#"{"open":{"nap":{"id":"n","kind":"nap","at":0}},"asked":[{"id":"n","kind":"nap","at":0},{"id":"s9","kind":"stress","at":10}]}"#.utf8))
+        #expect(odd.asked("n") == nil && odd.asked("s9")?.kind == .stress)
+        // The Watch saves them, loads them at launch and removes them on its wipe.
+        let source = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Services/MomentsWatch.swift"),
+                                encoding: .utf8)
+        #expect(source.contains("decode(MomentAskIds.self") && source.contains("removeObject(forKey: Keys.askIds)"))
+        #expect(DeleteAll.keysToRemove(from: ["amika.moments.askIds"]) == ["amika.moments.askIds"])
+    }
+
+    /// NB3: a morning answer says the time it was made ("It's 7:05am"). An old copy that turns up while a resend of
+    /// the same id is waiting (the iPhone's queue) is not shown and not taken as the answer: the fresh one is.
+    @Test func anOldMorningAnswerIsNotShownForAResend() {
+        let asked = at(2026, 12, 2, 7, 5)
+        let resent = asked.addingTimeInterval(85 * 60)  // 8:30, the same id (the morning window)
+        let old = MomentPush(id: "m1", kind: .morning, allowed: true, reason: "", text: "Good morning. It's 7:05am.",
+                             timestamp: asked.timeIntervalSince1970 + 4)
+        let fresh = MomentPush(id: "m1", kind: .morning, allowed: true, reason: "", text: "Good morning. It's 8:30am.",
+                               timestamp: resent.timeIntervalSince1970 + 2)
+        let now = resent.addingTimeInterval(3)
+        #expect(MomentPolicy.staleAnswer(old, waiting: true, now: now))
+        #expect(MomentPolicy.handling(old, askedAt: asked, waiting: true, now: now)?.present == false)
+        #expect(!MomentPolicy.staleAnswer(fresh, waiting: true, now: now))
+        #expect(MomentPolicy.handling(fresh, askedAt: asked, waiting: true, now: now)?.present == true)
+        // Not waiting any more: the old copy is the answer (recorded, the slot is spent), still not shown.
+        #expect(!MomentPolicy.staleAnswer(old, waiting: false, now: now))
+        let late = MomentPolicy.handling(old, askedAt: asked, waiting: false, now: now)
+        #expect(late?.record == true && late?.present == false)
+        // A refusal has no time in it, a stress check-in neither; an iPhone that sends no time is taken as before.
+        let refused = MomentPush(id: "m1", kind: .morning, allowed: false, reason: "cap_reached", text: "", timestamp: asked.timeIntervalSince1970)
+        #expect(!MomentPolicy.staleAnswer(refused, waiting: true, now: now))
+        let stress = MomentPush(id: "s1", kind: .stress, allowed: true, reason: "", text: MomentText.stressCheckIn, timestamp: asked.timeIntervalSince1970)
+        #expect(!MomentPolicy.staleAnswer(stress, waiting: true, now: now))
+        let unstamped = MomentPush(id: "m1", kind: .morning, allowed: true, reason: "", text: "Good morning.", timestamp: 0)
+        #expect(!MomentPolicy.staleAnswer(unstamped, waiting: true, now: now))
+        // The Watch keeps waiting for the fresh answer when an old copy comes.
+        let source = (try? String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Services/MomentsWatch.swift"),
+                                  encoding: .utf8)) ?? ""
+        #expect(source.contains("MomentPolicy.staleAnswer("))
+    }
+
+    /// A Watch clock set back (the record is then ahead of the clock) must not open the day's limit again: a record up
+    /// to a day ahead counts as now. Further ahead it is taken as a wrong clock at the time, and ignored as before.
+    @Test func aClockSetBackDoesNotSkipTheDailyLimit() {
+        var off = AmikaSettings()
+        off.healthContext = false
+        let shown = at(2026, 12, 2, 14, 0)
+        var ledger = MomentLedger()
+        ledger.record(.stress, at: shown)
+        func block(_ now: Date, _ s: AmikaSettings, _ l: MomentLedger) -> MomentBlock? {
+            MomentPolicy.localBlock(.stress, MomentConditions(now: now, calendar: ny, settings: s), ledger: l)
+        }
+        #expect(block(at(2026, 12, 2, 13, 0), off, ledger) == .capReached)   // back one hour
+        #expect(block(at(2026, 12, 1, 15, 0), off, ledger) == .capReached)   // back to yesterday afternoon
+        #expect(block(at(2026, 12, 2, 13, 0), healthOn, ledger) == .cooldown)  // the 3 h cooldown too
+        #expect(block(at(2026, 11, 20, 13, 0), off, ledger) == nil)  // days ahead: that clock was wrong, not this one
+        // A refusal held until the end of the day holds across a set-back too.
+        var refusedLedger = MomentLedger()
+        refusedLedger.refuse(.stress, at: shown)
+        #expect(block(at(2026, 12, 2, 13, 0), healthOn, refusedLedger) == .capReached)
+        #expect(block(at(2026, 12, 3, 9, 0), healthOn, refusedLedger) == nil)
+        // Morning: shown at 7:30, the clock goes back to 7:10: not asked again.
+        var morning = MomentLedger()
+        morning.record(.morning, at: at(2026, 12, 2, 7, 30))
+        #expect(MomentPolicy.localBlock(.morning, MomentConditions(now: at(2026, 12, 2, 7, 10), calendar: ny, settings: AmikaSettings()),
+                                        ledger: morning) == .cooldown)
+    }
+
+    /// The limit as the user reads it: 2 a day in all, and with Health Context off one heart check-in on top, kept on
+    /// the Watch (D-49). The iPhone's Settings footer and docs/MOMENTS.md say so.
+    @Test func theSettingsTextSaysTheWatchOnlyCheckInComesOnTop() throws {
+        // D-62: bedtime comes from the device, so 3 moments a day in all (this test read "At most 2 a day" before).
+        #expect(MomentText.limitFooter.contains("At most 3 moments a day") && MomentText.limitFooter.contains("Health Context off"))
+        // Review NB5: what holds the check-in back is said as it is (movement, 30 minutes after a workout).
+        #expect(MomentText.limitFooter.contains("30 minutes after a workout") && !MomentText.limitFooter.contains("in Focus or a workout"))
+        let relay = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaPhone/Interaction/HeartRelay.swift"), encoding: .utf8)
+        #expect(relay.contains("Text(MomentText.limitFooter)") && !relay.contains("At most 2 a day in all, never"))
+        let morning = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Views/MorningView.swift"), encoding: .utf8)
+        #expect(!morning.contains("Until the Watch has a Delete All"))
+    }
+
+    // MARK: - D-54: Health Context on, the Bridge unreachable
+
+    /// D-54: with Health Context on and the Bridge unreachable (the Mac asleep: the claim answers "unreachable", or
+    /// nothing answers), a stress check-in falls back to the Watch-only one: D-49's fixed message, the Watch's own
+    /// limit of one a local day. Not for a refusal, not for another kind.
+    @Test func anUnreachableBridgeFallsBackToTheWatchOnlyCheckIn() {
+        let now = at(2026, 12, 2, 14, 10)
+        let unreachable = MomentPush(id: "s1", kind: .stress, allowed: false, reason: "unreachable", text: "", timestamp: 0)
+        #expect(MomentPolicy.fallsBackToWatch(unreachable))
+        #expect(!MomentPolicy.fallsBackToWatch(MomentPush(id: "s1", kind: .stress, allowed: false, reason: "cap_reached", text: "", timestamp: 0)))
+        #expect(!MomentPolicy.fallsBackToWatch(MomentPush(id: "s1", kind: .stress, allowed: true, reason: "", text: "x", timestamp: 0)))
+        #expect(!MomentPolicy.fallsBackToWatch(MomentPush(id: "m1", kind: .morning, allowed: false, reason: "unreachable", text: "", timestamp: 0)))
+        var ledger = MomentLedger()
+        let push = MomentPolicy.watchFallback(.stress, conditions(now, settings: healthOn), ledger: ledger)
+        #expect(push?.allowed == true && push?.kind == .stress && push?.text == MomentText.stressCheckIn)
+        #expect(MomentPolicy.watchFallback(.morning, conditions(now, settings: healthOn), ledger: ledger) == nil)
+        #expect(MomentPolicy.watchFallback(.bedtime, conditions(now, settings: healthOn), ledger: ledger) == nil)
+        // Health Context off never gets here (nothing was asked: D-49 showed it already).
+        #expect(MomentPolicy.watchFallback(.stress, conditions(now), ledger: ledger) == nil)
+        // What changed during the wait still counts: the toggle, Focus, a workout, quiet hours.
+        var toggledOff = healthOn
+        toggledOff.momentStress = false
+        #expect(MomentPolicy.watchFallback(.stress, conditions(now, settings: toggledOff), ledger: ledger) == nil)
+        #expect(MomentPolicy.watchFallback(.stress, conditions(now, settings: healthOn, focus: true), ledger: ledger) == nil)
+        #expect(MomentPolicy.watchFallback(.stress, conditions(now, settings: healthOn, workout: true), ledger: ledger) == nil)
+        #expect(MomentPolicy.watchFallback(.stress, conditions(at(2026, 12, 2, 23, 30), settings: healthOn), ledger: ledger) == nil)
+        // The Watch's own limit: one a local day, whoever showed the first (the fallback or a claimed one).
+        ledger.record(.stress, at: now)
+        #expect(MomentPolicy.watchFallback(.stress, conditions(at(2026, 12, 2, 18, 0), settings: healthOn), ledger: ledger) == nil)
+        #expect(MomentPolicy.watchFallback(.stress, conditions(at(2026, 12, 3, 14, 10), settings: healthOn), ledger: ledger) != nil)
+        // A check-in the Bridge refused today is not replaced by the Watch's own.
+        var refused = MomentLedger()
+        refused.refuse(.stress, at: at(2026, 12, 2, 9, 0))
+        #expect(MomentPolicy.watchFallback(.stress, conditions(now, settings: healthOn), ledger: refused) == nil)
+    }
+
+    /// D-54 with r5 B5: the Bridge comes back and the answer to the ask arrives late, allowed. The fallback was shown
+    /// since the ask, so the answer is recorded and not shown: one check-in. A resend of the id is not made either
+    /// (the 3-hour cooldown), and a later "unreachable" for it brings no second fallback.
+    @Test func aLateAnswerAfterTheFallbackIsNotShownAgain() {
+        let asked = at(2026, 12, 2, 14, 10)
+        var ids = MomentAskIds()
+        let id = ids.id(for: .stress, now: asked, make: { "s1" })
+        var ledger = MomentLedger()
+        // "unreachable" comes 15 s later: nothing recorded by the answer itself, the id is kept, the fallback shows.
+        let shownAt = asked.addingTimeInterval(15)
+        let unreachable = MomentPush(id: id, kind: .stress, allowed: false, reason: "unreachable", text: "", timestamp: 0)
+        let first = MomentPolicy.handling(unreachable, askedAt: ids.asked(id)?.at, waiting: true, now: shownAt, lastShown: ledger.lastShown(.stress))
+        #expect(first?.present == false && first?.record == false && first?.refuse == false)
+        #expect(MomentPolicy.watchFallback(.stress, conditions(shownAt, settings: healthOn), ledger: ledger) != nil)
+        ledger.record(.stress, at: shownAt)
+        // The Mac wakes; the iPhone's queued answer to the same id arrives, allowed, in or out of the 30 s wait.
+        let allowed = MomentPush(id: id, kind: .stress, allowed: true, reason: "", text: MomentText.stressCheckIn, timestamp: 0)
+        for (waiting, later) in [(true, 25.0), (false, 120.0), (false, 20 * 60.0)] {
+            let late = MomentPolicy.handling(allowed, askedAt: ids.asked(id)?.at, waiting: waiting, now: asked.addingTimeInterval(later),
+                                             lastShown: ledger.lastShown(.stress))
+            #expect(late?.present == false && late?.record == true)
+        }
+        // No new ask in the cooldown, and no second fallback that day.
+        let soon = conditions(asked.addingTimeInterval(10 * 60), settings: healthOn)
+        #expect(MomentPolicy.localBlock(.stress, soon, ledger: ledger) == .cooldown)
+        #expect(MomentPolicy.watchFallback(.stress, soon, ledger: ledger) == nil)
+        // The Watch falls back on an "unreachable" answer and on no answer at all.
+        let source = (try? String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Services/MomentsWatch.swift"),
+                                  encoding: .utf8)) ?? ""
+        #expect(source.contains("MomentPolicy.fallsBackToWatch(push)") && source.components(separatedBy: "fallBack(").count >= 4)
+    }
+
+    // MARK: - review of 86a9451 (N1-N4, N6)
+
+    /// N1/N2: "shown since its ask" is the ask's own mark, not a comparison of clock times. The clock steps back 60 s
+    /// during the wait: the fallback is recorded at 14:09:30, before the ask's 14:10:00, and the allowed answer that
+    /// comes later must still not be shown.
+    @Test func anAskTheWatchAnsweredItselfIsMarkedNotTimed() throws {
+        let asked = at(2026, 12, 2, 14, 10)
+        var ids = MomentAskIds()
+        let id = ids.id(for: .stress, now: asked, make: { "s1" })
+        let morning = ids.id(for: .morning, now: asked, make: { "m1" })
+        #expect(!ids.shownByWatch(id))
+        var ledger = MomentLedger()
+        let shownAt = asked.addingTimeInterval(-30)  // the clock went back 60 s, then 30 s passed
+        ledger.record(.stress, at: shownAt)
+        ids.markShownByWatch(.stress)
+        #expect(ids.shownByWatch(id) && !ids.shownByWatch(morning) && !ids.shownByWatch("never"))
+        let allowed = MomentPush(id: id, kind: .stress, allowed: true, reason: "", text: MomentText.stressCheckIn, timestamp: 0)
+        for waiting in [true, false] {
+            let late = MomentPolicy.handling(allowed, askedAt: ids.asked(id)?.at, waiting: waiting, now: asked.addingTimeInterval(60),
+                                             lastShown: ledger.lastShown(.stress), shownByWatch: ids.shownByWatch(id))
+            #expect(late?.present == false && late?.record == true)
+        }
+        // The mark survives a relaunch and goes with the answer; an ask made after the mark is not marked.
+        var relaunched = try JSONDecoder().decode(MomentAskIds.self, from: JSONEncoder().encode(ids))
+        #expect(relaunched.shownByWatch(id) && relaunched == ids)
+        relaunched.answered(id)
+        #expect(!relaunched.shownByWatch(id))
+        let next = relaunched.id(for: .stress, now: asked.addingTimeInterval(4 * 3600), make: { "s2" })
+        #expect(!relaunched.shownByWatch(next))
+        // Saved before the mark existed: decodes, nothing marked.
+        let old = try JSONDecoder().decode(MomentAskIds.self, from: Data(#"{"open":{},"asked":[{"id":"s9","kind":"stress","at":10}]}"#.utf8))
+        #expect(!old.shownByWatch("s9") && old.asked("s9") != nil)
+        // The Watch marks on both paths (Watch-only with an ask out, and the fallback) and passes the mark on.
+        let source = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Services/MomentsWatch.swift"), encoding: .utf8)
+        #expect(source.components(separatedBy: "askIds.markShownByWatch(").count == 3 && source.contains("shownByWatch: askIds.shownByWatch(push.id)"))
+    }
+
+    /// N3: a ledger record is never replaced by an earlier time (a late answer recorded after the clock went back
+    /// would move "today's check-in" to yesterday and open the day again). A record far ahead (a wrong clock when it
+    /// was written) is still replaced.
+    @Test func theLedgerNeverMovesBackwards() {
+        var off = AmikaSettings()
+        off.healthContext = false
+        off.quietHours.enabled = false
+        let shown = at(2026, 12, 3, 0, 29)
+        var ledger = MomentLedger()
+        ledger.record(.stress, at: shown)
+        ledger.record(.stress, at: shown.addingTimeInterval(-3600 + 60))  // the clock back 1 h: 23:30 the day before
+        #expect(ledger.lastShown(.stress) == shown)
+        let later = MomentConditions(now: at(2026, 12, 3, 2, 40), calendar: ny, settings: off)  // 3 h 10 min after 23:30
+        #expect(MomentPolicy.localBlock(.stress, later, ledger: ledger) == .capReached)
+        ledger.record(.stress, at: shown.addingTimeInterval(60))
+        #expect(ledger.lastShown(.stress) == shown.addingTimeInterval(60))  // forwards as ever
+        ledger.refuse(.stress, at: shown)
+        ledger.refuse(.stress, at: shown.addingTimeInterval(-7200))
+        #expect(ledger.refused(.stress, sameDayAs: shown.addingTimeInterval(60), calendar: ny))
+        // Written under a clock days ahead: the next real record replaces it.
+        var wrong = MomentLedger()
+        wrong.record(.stress, at: shown.addingTimeInterval(30 * 86400))
+        wrong.record(.stress, at: shown)
+        #expect(wrong.lastShown(.stress) == shown)
+    }
+
+    /// N4: the iPhone's Health Context is off and the Watch has not got that setting yet, so the Watch asked. The
+    /// answer is "watch_only": not a refusal (it must not block the day), and the Watch shows its own check-in.
+    /// A toggle that is off on the iPhone answers "off": nothing is shown, and that is no refusal for the day either.
+    @Test func anAnswerOfWatchOnlyIsNotARefusal() async {
+        var phone = AmikaSettings()
+        phone.healthContext = false
+        let now = at(2026, 12, 2, 14, 10)
+        let ask = MomentAsk(id: "s1", kind: .stress, timestamp: 0)
+        let answer = await MomentRelay.answer(ask, now: now, settings: phone, claim: { _ in throw Down() }, morning: { throw Down() })
+        #expect(answer.reason == "watch_only" && answer.block == .watchOnly && !answer.allowed)
+        #expect(!MomentPolicy.recordsRefusal(answer) && !MomentPolicy.recordsAnswer(answer))
+        #expect(MomentPolicy.fallsBackToWatch(answer))
+        // The Watch still believes Health Context is on: the fallback shows, under the Watch-only limit.
+        #expect(MomentPolicy.watchFallback(.stress, conditions(now, settings: healthOn), ledger: MomentLedger()) != nil)
+        // The heart check-in switched off on the iPhone, not yet on the Watch: "off", nothing claimed, nothing shown.
+        var toggledOff = healthOn
+        toggledOff.momentStress = false
+        var claimed = false
+        let off = await MomentRelay.answer(ask, now: now, settings: toggledOff, claim: { _ in claimed = true; throw Down() }, morning: { throw Down() })
+        #expect(!claimed && off.block == .off && !MomentPolicy.fallsBackToWatch(off) && !MomentPolicy.recordsRefusal(off))
+        phone.momentStress = false
+        let both = await MomentRelay.answer(ask, now: now, settings: phone, claim: { _ in throw Down() }, morning: { throw Down() })
+        #expect(both.block == .off)
+        // A real refusal still holds for the day.
+        #expect(MomentPolicy.recordsRefusal(MomentPush(id: "s1", kind: .stress, allowed: false, reason: "cap_reached", text: "", timestamp: 0)))
+    }
+
+    /// N6: how old a morning answer is, is measured on the Watch's clock alone: the iPhone sends back the time of the
+    /// request it answers (the Watch's). An iPhone clock 20 minutes off must not hide every morning greeting.
+    @Test func aMorningAnswerCarriesTheWatchsRequestTime() async {
+        let watchNow = at(2026, 12, 2, 7, 5)
+        let phoneNow = watchNow.addingTimeInterval(20 * 60)  // the iPhone's clock is 20 minutes ahead
+        let ask = MomentAsk(id: "m1", kind: .morning, timestamp: watchNow.timeIntervalSince1970)
+        let push = await MomentRelay.answer(ask, now: phoneNow, settings: healthOn, claim: { request in
+            MomentClaimResponse(id: request.id, kind: "morning", allowed: true, reason: "", text: "Good morning. It's 7:05am.")
+        }, morning: { throw Down() })
+        #expect(push.timestamp == watchNow.timeIntervalSince1970)
+        let seen = watchNow.addingTimeInterval(4)
+        #expect(MomentPolicy.handling(push, askedAt: watchNow, waiting: true, now: seen)?.present == true)
+        #expect(!MomentPolicy.staleAnswer(push, waiting: true, now: seen))
+        // The same answer, delivered 85 minutes later while a resend waits: old, by the Watch's clock.
+        #expect(MomentPolicy.staleAnswer(push, waiting: true, now: watchNow.addingTimeInterval(85 * 60)))
+        // A request with no time (an older Watch): the iPhone's own time, as before.
+        let unstamped = await MomentRelay.answer(MomentAsk(id: "m2", kind: .morning, timestamp: 0), now: phoneNow, settings: healthOn,
+                                                 claim: { request in
+            MomentClaimResponse(id: request.id, kind: "morning", allowed: true, reason: "", text: "x")
+        }, morning: { throw Down() })
+        #expect(unstamped.timestamp == phoneNow.timeIntervalSince1970)
+    }
+
+    // MARK: - D-62: the bedtime wind-down is the devices' own local notification
+
+    /// The notice: the fixed text, the Breathe link, at the start of quiet hours, every night. None (cancel) with the
+    /// switch off, quiet hours off or empty.
+    @Test func theBedtimeNoticeFollowsQuietHoursAndItsSwitch() {
+        var s = AmikaSettings()
+        let notice = BedtimeSchedule.notice(settings: s, device: .watch)
+        #expect(notice?.hour == s.quietHours.start.hour && notice?.minute == s.quietHours.start.minute)
+        #expect(notice?.body == MomentText.bedtime && notice?.title == "Amika" && notice?.deepLink == MomentLink.bedtime)
+        #expect(notice?.userInfo == ["deep_link": MomentLink.bedtime])
+        #expect(BedtimeNotice.identifier == "amika-moment-bedtime")
+        s.quietHours.start = ClockTime(hour: 21, minute: 30)
+        #expect(BedtimeSchedule.notice(settings: s, device: .watch)?.hour == 21)   // re-planned when quiet hours change
+        #expect(BedtimeSchedule.notice(settings: s, device: .watch)?.minute == 30)
+        var off = s
+        off.momentBedtime = false
+        #expect(BedtimeSchedule.notice(settings: off, device: .watch) == nil)
+        var noQuiet = s
+        noQuiet.quietHours.enabled = false
+        #expect(BedtimeSchedule.notice(settings: noQuiet, device: .watch) == nil)
+        var empty = s
+        empty.quietHours.end = empty.quietHours.start
+        #expect(BedtimeSchedule.notice(settings: empty, device: .watch) == nil)
+        // The other moments' switches and Health Context do not matter.
+        var others = s
+        others.momentMorning = false
+        others.momentStress = false
+        others.healthContext = false
+        #expect(BedtimeSchedule.notice(settings: others, device: .watch) != nil)
+    }
+
+    /// One sender, never both: the Watch when its app is installed, the iPhone only when it is not.
+    @Test func oneDeviceSendsTheBedtimeNotice() {
+        let s = AmikaSettings()
+        #expect(BedtimeSchedule.sends(.watch))
+        #expect(!BedtimeSchedule.sends(.phone(paired: true, watchAppInstalled: true)))
+        #expect(BedtimeSchedule.sends(.phone(paired: true, watchAppInstalled: false)))
+        #expect(BedtimeSchedule.sends(.phone(paired: false, watchAppInstalled: false)))
+        #expect(BedtimeSchedule.sends(.phone(paired: false, watchAppInstalled: true)))  // a stale flag without a paired Watch
+        #expect(BedtimeSchedule.notice(settings: s, device: .phone(paired: true, watchAppInstalled: true)) == nil)
+        #expect(BedtimeSchedule.notice(settings: s, device: .phone(paired: false, watchAppInstalled: false)) != nil)
+        for paired in [true, false] {
+            for installed in [true, false] {
+                let phone = BedtimeSchedule.sends(.phone(paired: paired, watchAppInstalled: installed))
+                let watchRuns = paired && installed  // the Watch app can only plan when it is there
+                #expect(phone != watchRuns)
+            }
+        }
+    }
+
+    /// Once a night across the DST nights, as a daily calendar trigger on hour and minute fires. A start inside the
+    /// missing hour (02:30 on the spring-forward night) moves to the next valid time, still once.
+    @Test func theBedtimeNoticeFiresOnceANightAcrossDST() throws {
+        var s = AmikaSettings()
+        for (y, mo, d) in [(2026, 3, 6), (2026, 10, 30), (2026, 12, 30)] {
+            for start in [ClockTime(hour: 23, minute: 0), ClockTime(hour: 1, minute: 30), ClockTime(hour: 2, minute: 30), ClockTime(hour: 0, minute: 5)] {
+                s.quietHours.start = start
+                s.quietHours.end = ClockTime(hour: 7, minute: 0)
+                let notice = try #require(BedtimeSchedule.notice(settings: s, device: .watch))
+                let from = at(y, mo, d, 12, 0)
+                let dates = BedtimeSchedule.fireDates(notice, after: from, count: 4, calendar: ny)
+                #expect(dates.count == 4)
+                var days = Set<DateComponents>()
+                for (i, date) in dates.enumerated() {
+                    days.insert(ny.dateComponents([.year, .month, .day], from: date))
+                    if i > 0 {
+                        let gap = date.timeIntervalSince(dates[i - 1])
+                        #expect(gap >= 23 * 3600 - 1800 && gap <= 25 * 3600 + 1800)
+                    }
+                    // It is the start of quiet hours as the Watch's own rule sees it: the wind-down's window is open.
+                    let c = MomentConditions(now: date, calendar: ny, settings: s)
+                    #expect(MomentPolicy.bedtimeStart(atOrBefore: date, c) == date)
+                }
+                #expect(days.count == 4)
+            }
+        }
+        // Another zone, another hemisphere's DST.
+        let santiago = m3Cal("America/Santiago")
+        s.quietHours.start = ClockTime(hour: 23, minute: 30)
+        let notice = try #require(BedtimeSchedule.notice(settings: s, device: .watch))
+        let dates = BedtimeSchedule.fireDates(notice, after: at(2026, 9, 4, 12, 0, cal: santiago), count: 3, calendar: santiago)
+        #expect(Set(dates.map { santiago.dateComponents([.day], from: $0).day }).count == 3)
+    }
+
+    /// Delete All and the wiring: the Watch's wipe removes every amika-moment-* request (this one too), the iPhone's
+    /// removes all pending requests; both apps plan through AmikaCore and the Watch plans when settings arrive.
+    @Test func theBedtimeNoticeIsWipedAndWired() throws {
+        #expect(MomentNotifications.ours([BedtimeNotice.identifier, "hourly-1"]) == [BedtimeNotice.identifier])
+        func read(_ path: String) throws -> String {
+            try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)
+        }
+        let watch = try read("AmikaWatch/Services/MomentsWatch.swift")
+        #expect(watch.contains("BedtimeSchedule.plan(settings:") && watch.contains("device: .watch"))
+        // Review NB3: the listed wipe leaves the bedtime requests out; they go by name and are planned again.
+        #expect(watch.contains("removePendingNotificationRequests(withIdentifiers: MomentNotifications.listed(pending))"))
+        #expect(watch.contains("removePendingNotificationRequests(withIdentifiers: BedtimeNotice.allIdentifiers)"))
+        let model = try read("AmikaWatch/ViewModels/WatchViewModel.swift")
+        #expect(model.components(separatedBy: "MomentsWatch.shared.planBedtime(").count >= 3)  // at launch and on a settings sync
+        let phone = try read("AmikaPhone/Interaction/HeartRelay.swift")
+        #expect(phone.contains("BedtimeSchedule.plan(settings:") && phone.contains(".phone(paired:"))
+        let phoneModel = try read("AmikaPhone/Models/PhoneModel.swift")
+        #expect(phoneModel.contains("BedtimePhone.plan(") && phoneModel.contains("center.removeAllPendingNotificationRequests()"))
+        let services = try read("AmikaPhone/Services/PhoneServices.swift")
+        #expect(services.contains("sessionWatchStateDidChange") && services.contains("BedtimePhone.plan("))
+        #expect(DeleteAll.knownStoringCalls["AmikaPhone/Interaction/HeartRelay.swift .add(UNNotificationRequest"] == .notifications)
+    }
+
+    /// Review NB2: right after Delete All the defaults (bedtime on, quiet hours 23:00) are planned at once, on the
+    /// device that sends; both apps call it at the end of their wipe.
+    @Test func deleteAllPlansTheDefaultsAtOnce() throws {
+        let now = at(2026, 12, 2, 15, 0)
+        let alone = BedtimeSchedule.afterDeleteAll(device: .phone(paired: false, watchAppInstalled: false), now: now, calendar: ny)
+        #expect(alone.requests == [BedtimeNotice(hour: 23, minute: 0)])
+        #expect(alone.requests.first?.requestIdentifier == BedtimeNotice.identifier)
+        #expect(alone.memory == BedtimeMemory(hour: 23, minute: 0, since: now))  // nothing remembered from before
+        #expect(!alone.remove.contains(BedtimeNotice.identifier) && alone.remove.count == 7)
+        let withWatch = BedtimeSchedule.afterDeleteAll(device: .phone(paired: true, watchAppInstalled: true), now: now, calendar: ny)
+        #expect(withWatch.requests.isEmpty && withWatch.remove == BedtimeNotice.allIdentifiers)
+        #expect(BedtimeSchedule.afterDeleteAll(device: .watch, now: now, calendar: ny).requests.count == 1)
+        func read(_ path: String) throws -> String {
+            try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)
+        }
+        // After the stores are gone, so the plan is the last thing a wipe does.
+        let phone = try read("AmikaPhone/Models/PhoneModel.swift")
+        let wipe = try #require(phone.range(of: "private func wipeThisPhone()"))
+        let reset = try #require(phone.range(of: "settings = AmikaSettings()", range: wipe.upperBound..<phone.endIndex))
+        let planned = try #require(phone.range(of: "BedtimePhone.planAfterDeleteAll()", range: wipe.upperBound..<phone.endIndex))
+        let removeAll = try #require(phone.range(of: "center.removeAllPendingNotificationRequests()", range: wipe.upperBound..<phone.endIndex))
+        #expect(removeAll.lowerBound < reset.lowerBound && reset.lowerBound < planned.lowerBound)
+        let watch = try read("AmikaWatch/ViewModels/WatchViewModel.swift")
+        let watchWipe = try #require(watch.range(of: "private func wipeThisWatch()"))
+        let momentsWipe = try #require(watch.range(of: "MomentsWatch.shared.wipe()", range: watchWipe.upperBound..<watch.endIndex))
+        let plan = try #require(watch.range(of: "MomentsWatch.shared.planBedtimeAfterDeleteAll()", range: watchWipe.upperBound..<watch.endIndex))
+        let keys = try #require(watch.range(of: "DeleteAll.keysToRemove(from: domain.keys)", range: watchWipe.upperBound..<watch.endIndex))
+        #expect(momentsWipe.lowerBound < keys.lowerBound && keys.lowerBound < plan.lowerBound)
+    }
+
+    /// Review NB3: a wipe that has to list pending requests first never touches the bedtime requests; those have
+    /// known names, so they are removed without waiting and a plan made meanwhile stays.
+    @Test func theListedWipeLeavesTheBedtimeRequestsToTheirNames() {
+        let pending = [BedtimeNotice.identifier, BedtimeNotice.identifier + "-w3", "amika-moment-abc", "hourly-1"]
+        #expect(MomentNotifications.listed(pending) == ["amika-moment-abc"])
+        #expect(MomentNotifications.ours(pending).count == 3)
+        #expect(BedtimeNotice.allIdentifiers.count == 8 && Set(BedtimeNotice.allIdentifiers).count == 8)
+        #expect(BedtimeNotice.allIdentifiers.allSatisfy { $0.hasPrefix(MomentNotifications.prefix) })
+        var weekly = BedtimeNotice(hour: 23, minute: 0)
+        weekly.weekday = 3
+        #expect(BedtimeNotice.allIdentifiers.contains(weekly.requestIdentifier))
+        // Every plan names all eight between what it adds and what it removes.
+        let plan = BedtimeSchedule.plan(settings: AmikaSettings(), device: .watch, memory: BedtimeMemory(), now: at(2026, 12, 2, 15, 0), calendar: ny)
+        #expect(Set(plan.remove + plan.requests.map(\.requestIdentifier)) == Set(BedtimeNotice.allIdentifiers))
+    }
+
+    /// Review NB4: quiet hours moved later after tonight's notice fired: no second wind-down the same evening.
+    @Test func movingQuietHoursLaterDoesNotBringASecondWindDownTonight() {
+        func settings(_ hour: Int, _ minute: Int = 0) -> AmikaSettings {
+            var s = AmikaSettings()
+            s.quietHours.start = ClockTime(hour: hour, minute: minute)
+            return s
+        }
+        func plan(_ s: AmikaSettings, _ memory: BedtimeMemory, _ now: Date) -> BedtimePlan {
+            BedtimeSchedule.plan(settings: s, device: .watch, memory: memory, now: now, calendar: ny)
+        }
+        // Wednesday 2 December 2026. Planned at 15:00 for 22:00.
+        let first = plan(settings(22), BedtimeMemory(), at(2026, 12, 2, 15, 0))
+        #expect(first.requests == [BedtimeNotice(hour: 22, minute: 0)] && first.memory.shown == nil)
+        // 22:30: it fired at 22:00; quiet hours now start at 23:00. Tonight (a Wednesday, weekday 4) is left out.
+        let moved = plan(settings(23), first.memory, at(2026, 12, 2, 22, 30))
+        #expect(moved.memory.shown == at(2026, 12, 2, 22, 0))
+        #expect(moved.memory.skipped == at(2026, 12, 2, 23, 0))
+        #expect(moved.requests.count == 6 && moved.requests.allSatisfy { $0.hour == 23 && $0.weekday != nil && $0.weekday != 4 })
+        #expect(moved.remove.contains(BedtimeNotice.identifier) && moved.remove.contains(BedtimeNotice.identifier + "-w4"))
+        // Asked again before 23:00 (a wrist raise): the same plan, nothing new remembered.
+        let again = plan(settings(23), moved.memory, at(2026, 12, 2, 22, 45))
+        #expect(again.requests == moved.requests && again.memory == moved.memory)
+        // After 23:00 the same night: the left-out time did not fire; the nightly request is back, first tomorrow.
+        let late = plan(settings(23), moved.memory, at(2026, 12, 2, 23, 10))
+        #expect(late.requests == [BedtimeNotice(hour: 23, minute: 0)])
+        #expect(late.memory.shown == at(2026, 12, 2, 22, 0) && late.memory.skipped == nil)
+        // No re-plan until Thursday 23:30: Thursday's weekly request fired, and that is remembered.
+        let thursday = plan(settings(23), moved.memory, at(2026, 12, 3, 23, 30))
+        #expect(thursday.memory.shown == at(2026, 12, 3, 23, 0) && thursday.requests.count == 1)
+        // Moved earlier, or later before it fired: one wind-down tonight, nothing left out.
+        let earlier = plan(settings(21), first.memory, at(2026, 12, 2, 20, 0))
+        #expect(earlier.requests == [BedtimeNotice(hour: 21, minute: 0)] && earlier.memory.shown == nil)
+        // A time set after it had passed today did not fire today.
+        let setLate = plan(settings(22), BedtimeMemory(), at(2026, 12, 2, 22, 30))
+        let then = plan(settings(23), setLate.memory, at(2026, 12, 2, 22, 40))
+        #expect(then.memory.shown == nil && then.requests == [BedtimeNotice(hour: 23, minute: 0)])
+        // Past midnight is the same evening: 23:30 fired, moved to 00:15.
+        let night = plan(settings(23, 30), BedtimeMemory(), at(2026, 12, 2, 15, 0))
+        let past = plan(settings(0, 15), night.memory, at(2026, 12, 2, 23, 45))
+        #expect(past.memory.skipped == at(2026, 12, 3, 0, 15) && past.requests.count == 6)
+        #expect(past.requests.allSatisfy { $0.weekday != 5 })  // Thursday is left out
+        // The next evening is not: an unchanged plan stays nightly, night after night.
+        let nextDay = plan(settings(22), first.memory, at(2026, 12, 3, 9, 0))
+        #expect(nextDay.requests == [BedtimeNotice(hour: 22, minute: 0)] && nextDay.memory.shown == at(2026, 12, 2, 22, 0))
+        // Switched off: everything is removed; what fired stays remembered, so off-and-on does not bring a second.
+        var off = settings(23)
+        off.momentBedtime = false
+        let none = plan(off, first.memory, at(2026, 12, 2, 22, 30))
+        #expect(none.requests.isEmpty && none.remove == BedtimeNotice.allIdentifiers && none.memory.shown == at(2026, 12, 2, 22, 0))
+        #expect(plan(settings(23), none.memory, at(2026, 12, 2, 22, 35)).requests.count == 6)
+        // Both apps plan through this and keep the memory.
+        for path in ["AmikaWatch/Services/MomentsWatch.swift", "AmikaPhone/Interaction/HeartRelay.swift"] {
+            let source = (try? String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)) ?? ""
+            #expect(source.contains("BedtimeSchedule.plan(settings:") && source.contains("parts.weekday = notice.weekday"))
+            #expect(source.contains("\"amika.moments.bedtime\""))
+        }
+    }
+
+    /// Review r7. B-N2: Forget moments re-plans with the memory it kept, so tonight's notice is still known; Delete
+    /// All starts from an empty one. B-N3: the Watch's Delete All resets its settings in memory before it plans.
+    /// B-N4: the iPhone re-plans when the app comes to the front.
+    @Test func aWipeAndTonightsWindDown() throws {
+        var ten = AmikaSettings()
+        ten.quietHours.start = ClockTime(hour: 22, minute: 0)
+        var eleven = AmikaSettings()
+        eleven.quietHours.start = ClockTime(hour: 23, minute: 0)
+        let planned = BedtimeSchedule.plan(settings: ten, device: .watch, memory: BedtimeMemory(), now: at(2026, 12, 2, 15, 0), calendar: ny)
+        // 22:10, Forget moments (memory kept), then quiet hours moved to 23:00: tonight stays left out.
+        let forgot = BedtimeSchedule.plan(settings: ten, device: .watch, memory: planned.memory, now: at(2026, 12, 2, 22, 10), calendar: ny)
+        #expect(forgot.memory.shown == at(2026, 12, 2, 22, 0) && forgot.requests == [BedtimeNotice(hour: 22, minute: 0)])
+        let moved = BedtimeSchedule.plan(settings: eleven, device: .watch, memory: forgot.memory, now: at(2026, 12, 2, 22, 20), calendar: ny)
+        #expect(moved.requests.count == 6 && moved.memory.skipped == at(2026, 12, 2, 23, 0))
+        // Had the memory been dropped, a second would come at 23:00: what Delete All (a fresh start) does.
+        let fresh = BedtimeSchedule.afterDeleteAll(device: .watch, now: at(2026, 12, 2, 22, 20), calendar: ny)
+        #expect(fresh.requests == [BedtimeNotice(hour: 23, minute: 0)] && fresh.memory.shown == nil)
+        func read(_ path: String) throws -> String {
+            try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)
+        }
+        let moments = try read("AmikaWatch/Services/MomentsWatch.swift")
+        #expect(!moments.contains("removeObject(forKey: Keys.bedtime)"))
+        let watch = try read("AmikaWatch/ViewModels/WatchViewModel.swift")
+        let wipe = try #require(watch.range(of: "private func wipeThisWatch()"))
+        let reset = try #require(watch.range(of: "settings = AmikaSettings()", range: wipe.upperBound..<watch.endIndex))
+        let plan = try #require(watch.range(of: "MomentsWatch.shared.planBedtimeAfterDeleteAll()", range: wipe.upperBound..<watch.endIndex))
+        let keys = try #require(watch.range(of: "DeleteAll.keysToRemove(from: domain.keys)", range: wipe.upperBound..<watch.endIndex))
+        #expect(keys.lowerBound < reset.lowerBound && reset.lowerBound < plan.lowerBound)
+        let app = try read("AmikaPhone/AmikaPhoneApp.swift")
+        let front = try #require(app.range(of: "if phase == .active, !ProcessInfo.processInfo.arguments.contains(\"-AmikaUITest\") {"))
+        #expect(app.range(of: "BedtimePhone.plan()", range: front.upperBound..<app.endIndex) != nil)
+    }
+
+    /// At most 3 moments a day: the Bridge's 2 shared slots plus the device's bedtime. For that, a check-in the Watch
+    /// showed by itself (Health Context off, or the Bridge unreachable) is the day's check-in: none is claimed from
+    /// the Bridge later that day, whatever Health Context says then.
+    @Test func aWatchOwnCheckInIsTheDaysCheckIn() {
+        let shown = at(2026, 12, 2, 10, 0)
+        var ledger = MomentLedger()
+        ledger.recordWatchOwn(.stress, at: shown)
+        #expect(ledger.lastShown(.stress) == shown)
+        func block(_ now: Date) -> MomentBlock? {
+            MomentPolicy.localBlock(.stress, MomentConditions(now: now, calendar: ny, settings: healthOn), ledger: ledger)
+        }
+        #expect(block(at(2026, 12, 2, 11, 0)) == .cooldown)
+        #expect(block(at(2026, 12, 2, 14, 0)) == .capReached)  // past the 3 h cooldown, Health Context on: still no ask
+        #expect(block(at(2026, 12, 3, 14, 0)) == nil)
+        // A check-in claimed from the Bridge does not do this (the Bridge's own count decides the next).
+        var claimed = MomentLedger()
+        claimed.record(.stress, at: shown)
+        #expect(MomentPolicy.localBlock(.stress, MomentConditions(now: at(2026, 12, 2, 14, 0), calendar: ny, settings: healthOn),
+                                        ledger: claimed) == nil)
+        let source = (try? String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaWatch/Services/MomentsWatch.swift"), encoding: .utf8)) ?? ""
+        #expect(source.components(separatedBy: "ledger.recordWatchOwn(").count == 3)
     }
 }

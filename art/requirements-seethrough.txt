@@ -1,0 +1,28 @@
+# art/seethrough.py: its own environment (See-through pins diffusers 0.37 and transformers 5.0,
+# older than requirements.txt). Versions are See-through's requirements.txt at commit
+# fc4440db7c076518e313f378e28b1504e9886a95, inference part only (no Qt UI, no training extras).
+# Install PyTorch first, for an NVIDIA GPU (CUDA 12.8), as See-through's README says:
+#   pip install torch==2.8.0+cu128 torchvision==0.23.0+cu128 --index-url https://download.pytorch.org/whl/cu128
+# then: pip install -r art/requirements-seethrough.txt
+numpy==2.2.6
+opencv-python-headless==4.13.0.92
+pillow==12.1.1
+scikit-learn==1.7.2
+scipy==1.15.3
+scikit-image==0.25.2
+einops==0.8.2
+transformers==5.0.0
+diffusers==0.37.0
+huggingface-hub==1.7.2
+tokenizers==0.22.2
+accelerate==1.13.0
+safetensors==0.7.0
+kornia==0.8.2
+omegaconf==2.3.0
+psd-tools[composite]==1.14.2
+tqdm==4.67.3
+natsort==8.4.0
+termcolor==3.3.0
+pyyaml==6.0.3
+matplotlib==3.9.4
+pandas==2.3.3
