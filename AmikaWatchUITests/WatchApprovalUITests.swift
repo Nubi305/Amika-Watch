@@ -3,8 +3,9 @@ import XCTest
 
 /// Steal list #3/#27 (docs/V15_DESIGN.md section 2): the approval card is on screen with a pending approval; a tap
 /// does nothing, a 0.8 s hold approves, tap x denies. Seeded data: `-AmikaUITestApprovals` (two approvals, no iPhone).
-/// One launch for the whole walk-through (relaunching the watchOS simulator app between tests is flaky on CI).
-final class ApprovalUITests: XCTestCase {
+/// One launch for the whole walk-through. Named to sort after TalkUITests: the first launch on a cold watchOS
+/// simulator timed out on CI.
+final class WatchApprovalUITests: XCTestCase {
     private func screenshot(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "watch-\(name)"
@@ -16,7 +17,7 @@ final class ApprovalUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaUITestApprovals"]
         app.launch()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 90))
 
         let first = app.staticTexts["Let Amika run gmail send_email?"]
         XCTAssertTrue(first.waitForExistence(timeout: 15), "the approval card is not on screen")
