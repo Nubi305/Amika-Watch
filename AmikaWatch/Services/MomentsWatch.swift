@@ -70,7 +70,7 @@ final class MomentsWatch {
     func consider(_ kind: MomentKind, now: Date = Date()) async {
         let health = HealthKitManager.shared
         let conditions = MomentConditions(now: now, calendar: .current, settings: settings(), focus: false,
-                                          workoutActive: health.workoutActive, lastWorkoutEnded: health.lastWorkoutEnded)
+                                          workoutActive: health.exercising, lastWorkoutEnded: health.lastWorkoutEnded)
         guard MomentPolicy.localBlock(kind, conditions, ledger: ledger) == nil else { return }
         // Asked once per window: a second wrist raise while the first ask is out does not ask again.
         guard !waiting.values.contains(where: { $0.kind == kind && !$0.onDemand }) else { return }

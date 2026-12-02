@@ -443,4 +443,25 @@ struct MomentsTests {
         s.healthContext = true
         #expect(MomentRelay.healthContext(update, settings: s) == HealthContextRequest(heartRate: 72, stepsToday: 4000))
     }
+
+    // MARK: - Companion Mode is not exercise
+
+    @Test func companionModeIsNotExercise() {
+        #expect(ExerciseSignal.exercising(workoutSessionActive: true, companionModeActive: false))
+        #expect(!ExerciseSignal.exercising(workoutSessionActive: true, companionModeActive: true))
+        #expect(!ExerciseSignal.exercising(workoutSessionActive: false, companionModeActive: true))
+        let end = at(2026, 12, 2, 14, 0)
+        #expect(ExerciseSignal.workoutEnd(end, savedByAmika: false) == end)
+        #expect(ExerciseSignal.workoutEnd(end, savedByAmika: true) == nil)
+        // End to end through the rule and the gate: Companion Mode running, heart high, still: the check-in may come.
+        let now = at(2026, 12, 2, 14, 30)
+        let samples = (0...10).map { HeartSample(at: now.addingTimeInterval(Double(-$0) * 60), bpm: 110) }
+        let exercising = ExerciseSignal.exercising(workoutSessionActive: true, companionModeActive: true)
+        #expect(StressRule.standard.matches(samples: samples, stepsInWindow: 0, workoutActive: exercising, now: now))
+        let conditions = MomentConditions(now: now, calendar: ny, settings: AmikaSettings(), workoutActive: exercising,
+                                          lastWorkoutEnded: ExerciseSignal.workoutEnd(now.addingTimeInterval(-600), savedByAmika: true))
+        #expect(MomentPolicy.localBlock(.stress, conditions, ledger: MomentLedger()) == nil)
+        // A real workout still blocks it.
+        #expect(!StressRule.standard.matches(samples: samples, stepsInWindow: 0, workoutActive: true, now: now))
+    }
 }

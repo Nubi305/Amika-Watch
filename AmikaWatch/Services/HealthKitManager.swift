@@ -39,6 +39,12 @@ final class HealthKitManager {
     var settings: () -> AmikaSettings = { AmikaSettings() }
     /// The stress check-in pattern matched (MomentsWatch asks the Bridge's cap).
     var onStressPattern: () -> Void = {}
+    /// Amika's own Companion Mode is running (voice at :00 sets it: `{ CompanionMode.shared.isRunning }`). Its
+    /// HKWorkoutSession only keeps the Watch awake: not exercise (AmikaCore ExerciseSignal).
+    var companionActive: () -> Bool = { false }
+
+    /// A workout the user is doing. Never Companion Mode's session.
+    var exercising: Bool { ExerciseSignal.exercising(workoutSessionActive: workoutActive, companionModeActive: companionActive()) }
 
     var available: Bool { HKHealthStore.isHealthDataAvailable() }
     /// Asked and available. Reading may still have been denied: that shows as no data.
@@ -79,7 +85,7 @@ final class HealthKitManager {
         guard authorized else { return }
         let s = settings()
         let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-        if let trigger = policy.check(now: now, workoutActive: workoutActive, settings: s, authorized: authorized, lowPower: lowPower) {
+        if let trigger = policy.check(now: now, workoutActive: exercising, settings: s, authorized: authorized, lowPower: lowPower) {
             await sendHealthUpdate(now: now, trigger: trigger)
         }
         // The stress rule every 5 minutes at most; never in Low Power (spec 16.3: no health polling).
@@ -92,14 +98,16 @@ final class HealthKitManager {
         let steps = await reader.sum(.stepCount, unit: .count(), from: now.addingTimeInterval(-rule.window), to: now)
         let kcal = await reader.sum(.activeEnergyBurned, unit: .kilocalorie(), from: now.addingTimeInterval(-rule.window), to: now)
         // No step samples in the window is how sitting still looks (HealthKit gives no sum), so nil counts as 0.
-        if rule.matches(samples: samples, stepsInWindow: steps ?? 0, workoutActive: workoutActive, now: now, activeKcalInWindow: kcal) {
+        if rule.matches(samples: samples, stepsInWindow: steps ?? 0, workoutActive: exercising, now: now, activeKcalInWindow: kcal) {
             onStressPattern()
         }
     }
 
     /// A workout was saved: it just ended. Tell the iPhone at once (spec 4.8) when Health Context is on.
     private func workoutSaved() async {
-        guard let ended = await reader.latestWorkoutEnd(), Date().timeIntervalSince(ended) < 15 * 60 else { return }
+        guard let latest = await reader.latestWorkoutEnd(),
+              let ended = ExerciseSignal.workoutEnd(latest.end, savedByAmika: latest.savedByAmika),
+              Date().timeIntervalSince(ended) < 15 * 60 else { return }
         lastWorkoutEnded = ended
         workoutActive = false
         if settings().healthContext { await sendHealthUpdate(now: Date(), trigger: .workoutEnded) }
@@ -109,7 +117,7 @@ final class HealthKitManager {
         guard settings().healthContext else { return }
         let heart = await reader.latestHeartRate(since: now.addingTimeInterval(-15 * 60))
         let steps = await reader.sum(.stepCount, unit: .count(), from: Calendar.current.startOfDay(for: now), to: now)
-        let reading = HealthReading(heartRate: heart, stepsToday: steps, workoutActive: workoutActive, workoutType: nil)
+        let reading = HealthReading(heartRate: heart, stepsToday: steps, workoutActive: exercising, workoutType: nil)
         WatchConnectivityManager.shared.sendOrQueue(HealthSamplingPolicy.message(reading, id: UUID().uuidString, at: now))
     }
 
@@ -178,10 +186,12 @@ final class HealthReader: @unchecked Sendable {
         return (try? await descriptor.result(for: store))?.sumQuantity()?.doubleValue(for: unit)
     }
 
-    func latestWorkoutEnd() async -> Date? {
+    /// The latest saved workout's end, and whether this app saved it (Companion Mode saves none today).
+    func latestWorkoutEnd() async -> (end: Date, savedByAmika: Bool)? {
         let descriptor = HKSampleQueryDescriptor(predicates: [.workout()], sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)],
                                                  limit: 1)
-        return (try? await descriptor.result(for: store))?.first?.endDate
+        guard let workout = (try? await descriptor.result(for: store))?.first else { return nil }
+        return (workout.endDate, workout.sourceRevision.source.bundleIdentifier == HKSource.default().bundleIdentifier)
     }
 
     func sleepMinutes(from start: Date, to end: Date) async -> Int? {

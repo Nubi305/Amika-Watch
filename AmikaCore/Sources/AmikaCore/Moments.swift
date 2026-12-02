@@ -592,3 +592,20 @@ public enum MomentRelay {
                                     workoutType: update.workoutType)
     }
 }
+
+// MARK: - exercise vs Companion Mode
+
+/// Amika's own Companion Mode (voice at :00, docs/VOICE.md) runs an HKWorkoutSession only to keep the Watch awake.
+/// The user is not exercising: it must not block the heart check-in, nor count as a workout anywhere in Moments.
+public enum ExerciseSignal {
+    /// A workout session counts as exercise unless it is Companion Mode's.
+    public static func exercising(workoutSessionActive: Bool, companionModeActive: Bool) -> Bool {
+        workoutSessionActive && !companionModeActive
+    }
+
+    /// The end of the latest saved workout, for the 30-minute block after one. A workout Amika saved herself is not
+    /// exercise (Companion Mode saves none today; this guards a later change).
+    public static func workoutEnd(_ end: Date?, savedByAmika: Bool) -> Date? {
+        savedByAmika ? nil : end
+    }
+}
