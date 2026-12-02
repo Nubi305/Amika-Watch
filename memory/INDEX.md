@@ -15,6 +15,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, openamika, 2026-12-02)
 - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-02)
 - F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, mail, 2026-12-02)
+- F-mac-02 The user's iPhone and Watch are on 26.1 (finding, mac, 2026-12-02)
 - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most (finding, mac, 2026-12-02)
 - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
 - F-journal-01 Journal grounding still keeps recombined count facts (finding, journal, 2026-12-02)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-install-01 No-Mac install: AltStore/SideStore can't install Watch apps; CI-built app has no private art (finding, install, 2026-12-02)
 - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign (finding, hourly, 2026-12-02)
 - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps (finding, heart, 2026-12-02)
-- F-crisis-01 Crisis backstop and guard gaps (review of 30a2801) (finding, crisis, 2026-12-02)
 
 ## Every entry
 
@@ -53,10 +53,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-019 Spec-audit decisions D-39..D-45: hourly clips, Lite prompt, talk timers, mail tokens on PC, no private APIs, naming, iMe
   - D-020 Tailscale via tailscale serve, not tailscale cert
   - D-022 ipa.yml runs only by hand and on main
-  - D-023 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
-  - D-024 Our Story grounding v3: a sentence restates count facts in their own order or quotes the user whole
-  - D-025 setup-mac.sh: one command sets up Amika on the Mac (B-hybrid default, A only on request)
-  - D-026 setup-mac.sh on an Intel Mac: gemma3:4b on the processor, Xcode 26.3 check, device versions
+  - D-023 setup-mac.sh: one command sets up Amika on the Mac (B-hybrid default, A only on request)
+  - D-024 setup-mac.sh on an Intel Mac: gemma3:4b on the processor, Xcode 26.3 check, device versions
+  - D-025 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
+  - D-026 Our Story grounding v3: a sentence restates count facts in their own order or quotes the user whole
 - `findings/audio.md`: 1 finding
   - F-audio-01 D-47 upload rate travels in audio_format
 - `findings/ci.md`: 1 finding
@@ -75,8 +75,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-journal-01 Journal grounding still keeps recombined count facts
 - `findings/listening.md`: 1 finding
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
-- `findings/mac.md`: 1 finding
+- `findings/mac.md`: 2 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
+  - F-mac-02 The user's iPhone and Watch are on 26.1
 - `findings/mail.md`: 1 finding
   - F-mail-01 Instruction regex misses 18 of 25 rewrites
 - `findings/merge.md`: 1 finding
