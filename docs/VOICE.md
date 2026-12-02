@@ -194,9 +194,12 @@ refresh runs: not measured), so after a long sleep the Watch falls back to the s
 default sound. Tested in AmikaCore (`SpareClipTests`); on devices: not measured.
 
 Where her voice is made: `LiveOpenAmika.synthesize` is an HTTP call to OpenAmika's own voice server; the Bridge
-runs no model. Whether that voice server runs on an Apple Silicon Mac (MPS or CPU), and how fast: not measured here
-(the lead's study of OpenAmika on the Mac decides). If it does not, `/hourly/clip` answers with the tone, no clip is
-kept, and every hour takes the "Bridge asleep, no spare" column above.
+runs no model. On the user's Mac (D-52) that server is OpenAmika's GPT-SoVITS build, which has an Apple Silicon path
+(read in its code, see `docs/OPENAMIKA_ON_MAC.md`): device "auto" picks cuda, then mps, then cpu; start it with
+`--device cpu`, then try mps; OpenAmika's `scripts/setup_tts.py` installs it alone; about 3-4 GB at fp32 (an
+estimate). Not measured: that it runs on macOS at all, MPS correctness, and its speed on a Mac, so whether a clip
+is ready before :00 is not known. While the voice server is not running, `/hourly/clip` answers with the tone, no
+clip is kept, and every hour takes the "Bridge asleep, no spare" column above.
 
 ## 3. Lab (docs/LAB.md)
 
