@@ -118,9 +118,10 @@ struct ContractTests {
         #expect(try jsonObject(reencoded) == jsonObject(data))
     }
 
-    @Test func unknownUrgencyReadsAsNeedsReply() throws {
+    @Test func unknownUrgencyReadsAsWaitingNeverNeedsReply() throws {
         let json = Data(#"{"id":"x","sender_name":"A","sender_email":"a@b.c","subject":"s","snippet":"p","urgency":"URGENT","urgency_reason":"r","received_at":"2026-12-01T15:00:00-05:00","source":"gmail"}"#.utf8)
-        #expect(try JSONDecoder().decode(DigestItem.self, from: json).urgency == .needsReply)
+        #expect(try JSONDecoder().decode(DigestItem.self, from: json).urgency == .waiting)  // D-53
+        #expect(Urgency(wire: nil) == .waiting && Urgency(wire: "SUSPICIOUS") == .suspicious && Urgency(wire: "DONE") == .done)
     }
 }
 
@@ -211,7 +212,7 @@ struct BridgeClientTests {
             Issue.record("expected an error")
         } catch let error as BridgeError {
             guard case .unreachable = error else { Issue.record("got \(error)"); return }
-            #expect(error.userMessage == "Bridge offline - Check PC is on")
+            #expect(error.userMessage == "Bridge offline - Check Mac is on")
         }
     }
 

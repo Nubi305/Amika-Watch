@@ -200,7 +200,8 @@ def job_motion(args, out: Out, *, encoder=None, fetcher=fetch, mlx_runner=None, 
             kind = "mlx" if found == "apple" else "wan22"
         need = missing_bytes(WAN22_TI2V_5B, model_dir) + 3 * GIB  # the model + frames and clips
         vram = WAN_VRAM_GIB if args.no_offload else WAN_VRAM_OFFLOAD_GIB
-        _check(preflight.Needs("motion", vram, {model_dir: need}, mac_memory_gib=WAN_MAC_MEMORY_GIB if kind == "mlx" else 0.0),
+        mac_memory = WAN_MAC_MEMORY_GIB if kind == "mlx" or args.backend == "auto" else 0.0
+        _check(preflight.Needs("motion", vram, {model_dir: need}, mac_memory_gib=mac_memory),
                args, out, **pf)
         look = motion.load_look(alive_dir=args.alive, look=args.look, face_box=_face_box(args.face_box))
         out.say(f"Model: {WAN22_TI2V_5B.repo} @ {WAN22_TI2V_5B.revision[:10]} ({WAN22_TI2V_5B.license}, "

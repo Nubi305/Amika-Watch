@@ -43,7 +43,7 @@ public struct ClockDrift: Sendable, Equatable {
 
     /// The Phone Settings warning, or nil within 5 minutes.
     public var warning: String? {
-        isOff ? "PC clock is off by \(Self.amount(abs(offset))) - Fix PC clock for correct hourly" : nil
+        isOff ? "Mac clock is off by \(Self.amount(abs(offset))) - Fix Mac clock for correct hourly" : nil
     }
 
     /// "12 min", "2 h", "2 h 5 min", "3 days".

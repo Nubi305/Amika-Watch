@@ -59,6 +59,7 @@ dependencies = [
     "segno==1.6.6",
     "ifaddr==0.2.0",
     "tzdata==2026.5",
+    "psutil==7.1.3",  # /debug: the PC's CPU and RAM (spec 21.1)
 ]
 
 [tool.uv]
