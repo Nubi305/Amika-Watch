@@ -185,6 +185,15 @@ Simulated, not measured on devices.
   First voice is the same seed by seed (the skip only acts after playback started), so `perf/budget.json` does not
   move: the gate re-run gives p50 within 2 ms of it, never played / never finished / sent twice all 0. The
   reviewer's own model gave 636 -> 301 and 1,533 -> 914 skips over 2,000 replies, with 0 in-time drops after.
+  End to end through the real Bridge (`lossy`, 50 runs per length, `--policy skip-on-gap-seen` vs `current`):
+
+  | utterance | p50 ms | p95 ms | max ms | voice skipped | cut in time |
+  |---|---|---|---|---|---|
+  | 1 s | 3,590 -> 3,589 | 4,236 -> 4,241 | 4,731 -> 4,731 | 20 -> 7 | 4 -> 0 |
+  | 3 s | 3,705 -> 3,705 | 4,804 -> 4,803 | 4,861 -> 4,863 | 20 -> 11 | 5 -> 0 |
+  | 10 s | 4,111 -> 4,111 | 5,245 -> 5,245 | 5,258 -> 5,258 | 12 -> 7 | 2 -> 0 |
+  | 15 s | 4,400 -> 4,398 | 5,051 -> 5,052 | 5,467 -> 5,465 | 22 -> 9 | 7 -> 0 |
+
   Unit tests: "Voice gap skip waits for the player to run dry" (the reviewer's 30-chunk probe: the resend at 2.9 s
   now plays; the old clock still cuts it).
 - **N1: Talk sat on Thinking while she spoke** when the chunk carrying her text (and its resend) were lost. New
