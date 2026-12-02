@@ -252,3 +252,16 @@ def test_hourly_clip_fixtures(client, auth):
     check("hourly_clip_request.json", HOURLY_CLIP_REQUEST)
     response = client.post("/hourly/clip", json=HOURLY_CLIP_REQUEST, headers=auth).json()
     check("hourly_clip_response.json", normalize("hourly_clip", response))
+
+
+# --- Our Story journal (docs/STORY.md), appended by the story piece ---
+
+def test_journal_fixtures(client, auth):
+    from test_journal import EchoWriter, seed_day
+
+    ctx = client.app.state.amika_ctx
+    seed_day(ctx)
+    ctx.state["journal"].writer = EchoWriter()
+    check("journal_run_response.json", client.post("/journal/run", headers=auth).json())
+    check("journal_list.json", client.get("/journal", params={"days": 7}, headers=auth).json())
+    check("journal_settings.json", client.get("/journal/settings", headers=auth).json())

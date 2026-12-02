@@ -68,3 +68,6 @@ FEATURES: list[str] = [
 # Lite Amika (docs/LITE.md): the short persona summary the iPhone caches for its on-device fallback.
 FEATURES.append("bridge.persona_cache")
 FEATURES.append("bridge.lite_history")  # POST /chat/history: lite turns join M4's history (docs/LITE.md)
+# Our Story (docs/STORY.md): the nightly journal, then its optional postcard (COMFYUI_URL, off by default).
+FEATURES.append("bridge.journal")
+FEATURES.append("bridge.postcard")

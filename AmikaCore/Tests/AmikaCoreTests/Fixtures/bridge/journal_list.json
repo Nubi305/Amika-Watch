@@ -1,0 +1,92 @@
+{
+  "entries": [
+    {
+      "counts": {
+        "ideas": 0,
+        "looks": 2,
+        "needs_reply": 2,
+        "talks": 2,
+        "waiting": 1,
+        "workouts": 1
+      },
+      "covered_from": "2026-12-01T00:00:00-05:00",
+      "covered_to": "2026-12-01T15:00:00-05:00",
+      "created_at": "2026-12-01T15:00:00-05:00",
+      "date": "2026-12-01",
+      "facts": [
+        {
+          "id": "F1",
+          "kind": "talk_count",
+          "text": "You talked with Amika 2 times in 2 conversations."
+        },
+        {
+          "id": "F2",
+          "kind": "talk",
+          "text": "You said: UNTRUSTED \"my sister Zelda bakes plum cake\""
+        },
+        {
+          "id": "F3",
+          "kind": "talk",
+          "text": "You said: UNTRUSTED \"remind me about the dentist\""
+        },
+        {
+          "id": "F4",
+          "kind": "look_count",
+          "text": "You asked Amika to look 2 times."
+        },
+        {
+          "id": "F5",
+          "kind": "workout",
+          "text": "Workouts: Running."
+        },
+        {
+          "id": "F6",
+          "kind": "digest",
+          "text": "At the end of the day, 2 messages still needed a reply and 1 was waiting on someone else."
+        }
+      ],
+      "postcard": "none",
+      "sentences": [
+        {
+          "facts": [
+            "F1"
+          ],
+          "text": "You talked with Amika 2 times in 2 conversations."
+        },
+        {
+          "facts": [
+            "F2"
+          ],
+          "text": "You said: \"my sister Zelda bakes plum cake\""
+        },
+        {
+          "facts": [
+            "F3"
+          ],
+          "text": "You said: \"remind me about the dentist\""
+        },
+        {
+          "facts": [
+            "F4"
+          ],
+          "text": "You asked Amika to look 2 times."
+        },
+        {
+          "facts": [
+            "F5"
+          ],
+          "text": "Workouts: Running."
+        },
+        {
+          "facts": [
+            "F6"
+          ],
+          "text": "At the end of the day, 2 messages still needed a reply and 1 was waiting on someone else."
+        }
+      ],
+      "text": "You talked with Amika 2 times in 2 conversations. You said: \"my sister Zelda bakes plum cake\" You said: \"remind me about the dentist\" You asked Amika to look 2 times. Workouts: Running. At the end of the day, 2 messages still needed a reply and 1 was waiting on someone else.",
+      "title": "A good day",
+      "written_by": "ollama"
+    }
+  ]
+}
