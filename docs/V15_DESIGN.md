@@ -80,6 +80,9 @@ false), `sentence` audio → audio chunks in order, `done` → `text_is_final` t
   (`StreamRelay.stoppedHere`), also for the Watch. A stream that goes silent after a failed stop call ends only when
   the connection does.
 - Messages typed on the iPhone while a Watch turn streams are sent when that turn ends, oldest first.
+- D-57 in a streamed Watch turn: the same per-turn decision as the whole-reply path
+  (`PhoneTalkVoice.phoneSpeaks(turnId:)`). While the Watch is on its charger the iPhone says the reply sentence by
+  sentence and every `talk_reply` carries `spoken_on_phone`, so the Watch shows it and stays silent.
 
 ### 1b. Live voice as built (Bridge side only: `bridge/live_dialog.py`, `bridge/smart_turn.py`)
 

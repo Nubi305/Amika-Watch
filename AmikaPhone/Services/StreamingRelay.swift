@@ -28,14 +28,17 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate {
     func begin() {
         stop()
         finishedSeconds = 0
+        // Always Listening's session is left as it is (its mic keeps running), as PhoneTalkVoice does.
+        if PhoneListening.shared.isListening { return }
         let session = AVAudioSession.sharedInstance()
-        // The same category the iPhone's listening engine uses, so the two never fight over the session.
         try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .mixWithOthers])
         try? session.setActive(true)
     }
 
     func enqueue(_ pcm: Data) {
         waiting.append(pcm)
+        // Her voice from this speaker must not wake her through the iPhone's own wake mic (as PhoneTalkVoice does).
+        PhoneListening.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax, source: .reply)
         playNext()
     }
 
@@ -90,6 +93,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate {
     }
 
     private func releaseWaiters() {
+        PhoneListening.shared.ownVoice(until: nil, source: .reply)  // nothing left to say (or stopped)
         let waiters = idleWaiters
         idleWaiters = []
         for waiter in waiters { waiter.resume() }

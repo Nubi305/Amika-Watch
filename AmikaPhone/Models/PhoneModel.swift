@@ -826,7 +826,10 @@ extension PhoneModel {
             ?? bridge.talkStream(TalkRequest(sessionId: sessionId, text: text ?? "", context: context()))
         var look: CameraSide?
         var first = true
-        let (relay, diverted) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: false, divert: { heard in
+        // D-57: the iPhone says the reply only while the Watch is on its charger (the same decision as `relay`); the
+        // Watch still gets every message, marked so it shows the reply and stays silent.
+        let onPhone = PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
+        let (relay, diverted) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: onPhone, divert: { heard in
             // A spoken "Amika, look" is a Look, not a Talk (as in answerAudio): the stream is dropped before she answers.
             guard case .look(let side) = SpokenRequest.route(heard) else { return false }
             look = side
@@ -837,6 +840,8 @@ extension PhoneModel {
                 lab.talkMark(id, "bridge_replied")
                 lab.talkMark(id, "reply_sent")
             }
+            var chunk = chunk
+            chunk.spokenOnPhone = onPhone
             connectivity.send(.talkReply(chunk))
         })
         // Messages typed on the iPhone while the Watch's turn ran are sent now, oldest first.
