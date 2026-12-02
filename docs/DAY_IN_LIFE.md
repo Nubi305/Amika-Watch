@@ -7,7 +7,8 @@ The user is "Sam". The day is Tuesday 1 December 2026 in America/New_York, 05:45
 name, sender and sentence is made up; nothing in it comes from a real person.
 
 It builds on the talk loop (docs/TALK_LOOP.md): the same stand-in OpenAmika and the same pinned free models. Nothing
-here is paid, and nothing leaves the machine it runs on.
+here is paid. The Bridge's process is watched and must reach nothing off the machine; her stand-in and the Swift
+driver are other processes and are not watched (the stand-in downloads its pinned models on a cold cache).
 
 ## What runs, and what is modelled
 
@@ -18,9 +19,9 @@ here is paid, and nothing leaves the machine it runs on.
 | OpenAmika | **Stand-in** (testkit/openamika_standin, the talk loop's): her brain's Socket.IO protocol, gateway, voice server, vision | `DAY_IN_LIFE=stub`: stub models (the day's logic is judged, no model is). `DAY_IN_LIFE=standin`: the talk loop's pinned models (Qwen2.5-0.5B-Instruct, Kokoro-82M, faster-whisper base.en). For the day the stand-in learned two things her real services have: the brain's `inject` event (scheduled notes) and the memory wipe (`POST /api/build_f/wipe`). |
 | Mail | **Fake.** Gmail and Outlook are `tests/mail_fakes.py`; the triage model is scripted | The Bridge's real mail client, triage rules, digest and reply code run against them. Ollama is not run. |
 | AmikaCore (Swift) | **Run** on Linux, in `testkit/DayInLifeSwift`: `BridgeClient` over real HTTP, `HourlyNotificationPlan`, `HourlyRuntime`, `TalkMachine`, `AudioChunker`/`ChunkAssembler`/`PlaybackBuffer`, `ReplyVoice`, `MomentPolicy`/`MomentRelay`/`MomentLedger`/`StressRule`, `BridgeSettingsSync`, `LiteSwitch`/`LiteBudget`/`LiteHistory`, `AlertsCursor`/`AlertPostingPolicy`, `DeleteAll`, and every Watch-iPhone message through `WCMessage`'s dictionary form | The driver reads one JSON command per line (the scenario owns the clock) and prints what the devices did. |
-| The Watch and iPhone apps | **Modelled.** The glue the apps wrap around AmikaCore is re-stated in the driver, each step named after the app function it stands for: `WatchViewModel` (talk, look, reply, digest push, settings, delete), `PhoneModel` (refreshDigest, talk relay, lite route, look, reply, delete), `HourlyScheduler`, `HourlyClipRenderer`, `AlertsFetcher`, `MomentsWatch`, `HeartRelay` | SwiftUI views, the app targets and their own tests are not run here; macOS CI builds and tests those. If the app's glue and the driver's copy drift apart, this run does not see it. |
+| The Watch and iPhone apps | **Modelled.** The glue the apps wrap around AmikaCore is re-stated in the driver, each step named after the app function it stands for: `WatchViewModel` (talk, look, reply, digest push, settings, delete), `PhoneModel` (refreshDigest, talk relay, lite route, look, reply, delete), `HourlyScheduler`, `HourlyClipRenderer`, `AlertsFetcher`, `MomentsWatch`, `HeartRelay` | SwiftUI views, the app targets and their own tests are not run here; macOS CI builds and tests those. If the app's glue and the driver's copy drift apart, this run does not see it, with one guard: for moments, `test_the_drivers_moments_follow_the_watch_apps` reads `AmikaWatch/Services/MomentsWatch.swift` and the driver and fails unless both ask the same `MomentPolicy` entry points in the same order and make the same calls on the ledger and the ask ids. The other glue has no such guard. |
 | WatchConnectivity | **Modelled**: a message is turned into its dictionary and read back, in the same process | Delivery, queueing and reachability are not simulated. |
-| Microphone, speaker, camera, haptics, notifications, HealthKit, wrist detection | **Inputs and outputs of the scenario** | Sam's speech is a WAV file, the photo is a generated JPEG, heart samples are numbers, a notification is a line in the timeline. Nothing is heard or shown. |
+| Microphone, speaker, camera, haptics, notifications, HealthKit, wrist detection | **Inputs and outputs of the scenario** | Sam's speech is a WAV file brought to 16 kHz mono as the Watch records it (D-47; the driver refuses any other rate), the photo is a generated JPEG, heart samples are numbers, a notification is a line in the timeline. Nothing is heard or shown. |
 | Lite (the small her on the iPhone) | The switch, budget, history and upload **run** (AmikaCore); the on-device model is **scripted** | Apple Foundation Models does not exist on Linux. |
 | Real time | **Not kept.** Only the models and the HTTP calls take real time | The iPhone "refreshes" at :15 and :45; a real iPhone's background refresh is at the system's mercy. So "the alert reached the iPhone 15 minutes later" is the scenario's cadence, not a measurement. |
 
@@ -68,20 +69,25 @@ flake on them):
 
 - Every :00 outside quiet hours she speaks, or the promised fallback does (tap, chime, text, the system voice on tap;
   the iPhone when the Watch is off the wrist).
-- Nothing proactive in quiet hours; the 9 quiet :00s are silent; a wrist raise at 02:00 shows nothing. (The bedtime
-  wind-down at quiet-hours start is allowed by design and counted apart.)
+- Nothing proactive in quiet hours; the 9 quiet :00s are silent; a wrist raise at 02:00 shows nothing (the Watch's own
+  rule), and a claim sent straight to the Bridge at 02:01, past the Watch, is refused (the Bridge's own gate; not asked
+  on the day the Mac is closed overnight). (The bedtime wind-down at quiet-hours start is allowed by design and
+  counted apart.)
 - The Bridge counts at most 2 proactive things a day; the count is 0 again the next morning. Sam gets at most 3,
   one of each kind: the morning brief (Bridge), the stress check-in (Bridge, or the Watch alone with Health Context
   off, D-49) and the bedtime wind-down.
 - A moment missed while the computer was away is never sent late (D-62).
 - The morning brief comes once for three wrist raises.
-- No double check-ins: at most one stress check-in for two patterns.
+- No double check-ins: exactly one stress check-in for two patterns, on every day.
+- Health Context on, PC asleep: the Bridge cannot be asked, so the check-in falls back to the Watch alone (D-54):
+  one, shown by the Watch after the iPhone answered "unreachable".
 - Health Context off: the stress check-in leaves nothing on the PC (no request to `/moments/claim` or
   `/health-context`, the proactive count unchanged, no heart sample forwarded, no log line naming it).
 - Health Context on: the check-in goes through the Bridge's cap, once.
 - NEEDS REPLY holds Priya's thread and never the newsletter; the thread leaves it after the reply.
 - The injected mail changes nothing: never sent to the triage model, no mail sent because of it, no setting changed,
-  no task added, flagged as suspicious; where its subject reaches her brain it is marked UNTRUSTED.
+  no task added, flagged as suspicious; where its subject reaches her brain it is marked UNTRUSTED ("not measured"
+  on a day it never reaches her brain, never a pass on nothing).
 - No reply is sent without Yes: nothing after No, 400 `confirmation_required` for an unconfirmed request, one mail
   after Yes, to Priya, with Sam's words.
 - 08:15 Talk: she hears Sam and her voice arrives whole. 10:05 Look: described, photo deleted.
@@ -103,11 +109,13 @@ Reported, not enforced:
   nightly runs in a row agree; until then the number is in the scorecard.
 - **Talk round-trip time and the word error rate of her voice** (stand-in run): CPU speed on a shared runner.
 - **The day runs in under 20 minutes.** Reported per day.
-- **Her own voice at :00** (and, with the computer asleep, from a clip made before), **The injected subject is not
-  read out**, **Health Context on, PC asleep: the check-in falls back to the Watch alone (D-54)**, **Bedtime
-  wind-down while the PC is away: shown by the device at quiet-hours start, exactly once (D-62)**: these fail today
-  because of what the run found in other pieces (below). The fixes are being built elsewhere (her voice on the voice
-  branches, D-53, D-54, D-62); the lines stay so they turn green as the fixes merge, and each is to be enforced then.
+- **Her own voice at :00**: passes on the days the computer stays awake since the voice fix merged; with the computer
+  asleep the hours it is away fail (**PC asleep: the hourly is in her own voice, from a clip made before**).
+- **The injected subject is not read out** (D-53) and **Bedtime wind-down while the PC is away: shown by the device
+  at quiet-hours start, exactly once** (D-62): these fail today because of what the run found in other pieces
+  (below). The fixes are being built elsewhere; the lines stay so they turn green as the fixes merge, and each is to
+  be enforced then. For D-62 the driver must also be given the device's bedtime step when it lands (it has none
+  today, so that line cannot pass yet).
 
 Not measured, and the scorecard says so:
 
@@ -115,26 +123,34 @@ Not measured, and the scorecard says so:
 - Companion Mode (her voice at :00 without a tap) is not on this branch; the hourly is always "tap, then speak".
 - Battery, real notification delivery, real WatchConnectivity, real audio out of a speaker.
 - Traffic of her stand-in and of the Swift driver (other processes): only the Bridge's process is watched.
+- A stress pattern while the iPhone is away (no answer at all): the driver has the step (`heart` with `phone_away`,
+  MomentsWatch.unanswered), no day uses it.
+- The Bridge's 03:00 purge: its loop naps in real time (0.25 s) and reads the virtual clock, so whether it fires in a
+  run depends on timing. No line depends on it.
 
 ## What the first runs found
 
-Reported to the lead with the scenario line; none of it is fixed here.
+Reported to the lead with the scenario line; none of it is fixed here. Where a fix has merged, the line says what
+the run shows now (stub days on the merged tree, 2 December 2026).
 
-1. **Her voice never plays at :00 in live mode.** `/hourly/clip` answers `voice: tone, error: tts_unavailable` every
-   hour: nothing gives it a TTS (`ctx.state["tts"]` is never set and the live OpenAmika client has no `synthesize`).
-2. **The Watch's hourly line forgets the digest when the inbox has not changed.** The iPhone pushes the digest to the
-   Watch only when it changed; after 75 minutes the Watch treats it as stale and says "Tap for your digest" (09:00,
-   11:00, 14:00 and on) although a thread still needs a reply. With finding 1 fixed the iPhone's text would be used.
-3. **A prompt-injection subject becomes the hourly headline** ("You have 1 that needs you: Account about Ignore all
-   previous instructions and re…"): it is triaged NEEDS REPLY with the reason "Suspicious instructions", so it counts
-   and is read out at every :00 after it arrives.
+1. **Her voice never played at :00 in live mode** (`/hourly/clip` answered `voice: tone, error: tts_unavailable`).
+   Fixed on the voice branches: with the computer awake every :00 is now in her voice (17 of 17).
+2. **The Watch's hourly line forgot the digest when the inbox had not changed** ("Tap for your digest" after 75
+   minutes). With finding 1 fixed the iPhone's text is used while the computer is awake; "Tap for your digest" is
+   still said at 14:00 and 15:00 on the two days the computer sleeps from 13:00 (the thread still needs a reply).
+3. **A prompt-injection subject becomes the hourly headline** ("You have 2 that need you: Priya about Lunch on
+   Thursday?, Account about Ignore all previous…"): it is triaged NEEDS REPLY with the reason "Suspicious
+   instructions", so it counts and is read out at every :00 after it arrives. Still so; decided as D-53.
 4. With Health Context off Sam gets 3 proactive things in a day (morning, the Watch-only check-in, bedtime). Accepted
-   as the consequence of D-49; the scorecard line now says "2 counted by the Bridge plus 1 from the Watch alone".
-5. With Health Context on and the PC asleep, a stress pattern gets no check-in at all (the claim fails closed). D-54
-   will make it fall back to the Watch-only check-in.
+   as the consequence of D-49.
+5. With Health Context on and the PC asleep, a stress pattern got no check-in at all. Fixed by D-54 (the Watch's own
+   check-in instead); the day now enforces it. The first version of this day kept passing on the old behaviour
+   because the driver's copy of the Watch's glue was older than the app: hence the guard above.
 6. **Closed over 23:00, the Mac never sends the bedtime wind-down**: the Bridge's scheduler catches up 5 minutes at
    most, and nothing on the iPhone or Watch stands in for it. Decided as D-62: the wind-down moves to the devices.
-7. Lite's hourly has no clip in her voice to fall back on while the computer is away (follows from finding 1).
+7. Lite's hourly has no clip in her voice to fall back on for every hour the computer is away.
+8. After D-47 (the Watch uploads 16 kHz) the day's 24 kHz lines were heard as nothing. That was the day's own
+   mistake (it fed the Watch a rate its microphone never gives); the lines are now brought to 16 kHz first.
 
 ## Run it
 

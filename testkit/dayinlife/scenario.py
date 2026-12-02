@@ -11,14 +11,16 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 from zoneinfo import ZoneInfo
 
+import uuid
+
 import httpx
 
 from .world import (DRIVER_DIR, LINES, TIMEZONE, BridgeHost, DriverError, Devices, Entry, Mail, Timeline, VirtualClock,
-                    driver_binary, photo_jpeg)
+                    as_the_watch_records, driver_binary, photo_jpeg)
 
 DAY = date(2026, 12, 1)
 TZ = ZoneInfo(TIMEZONE)
-OBSERVER = {"X-Day-Observer": "1"}  # the scenario looking at the Bridge; kept out of the list of the day's requests
+OBSERVER = {"X-Day-Observer": "1"}  # the scenario looking at the Bridge: BridgeHost leaves these out of the day's requests
 
 PRIYA = ("t-lunch", "Priya Raman <priya@example.org>", "Lunch on Thursday?",
          "Hi Sam, are you free for lunch on Thursday at noon? Let me know and I will book the table.")
@@ -153,9 +155,14 @@ class Day:
 
     def talk(self, t: datetime, name: str) -> None:
         self.note(t, "world", "sam_says", text=LINES[name])
-        for entry in self.send("talk", t, wav=str(self.lines[name]), text=LINES[name], name=name, session="day"):
-            if entry.kind == "talk" and entry.data.get("audio_file") and self.reply_wer is not None:
-                entry.data["reply_wer"] = self.reply_wer(Path(entry.data["audio_file"]), entry.data["said"])
+        heard = self.workdir / "devices" / f"mic-{name}.wav"
+        heard.write_bytes(as_the_watch_records(self.lines[name].read_bytes()))
+        try:
+            for entry in self.send("talk", t, wav=str(heard), text=LINES[name], name=name, session="day"):
+                if entry.kind == "talk" and entry.data.get("audio_file") and self.reply_wer is not None:
+                    entry.data["reply_wer"] = self.reply_wer(Path(entry.data["audio_file"]), entry.data["said"])
+        finally:
+            heard.unlink()  # the Watch keeps no recording
 
     def schedule(self, t: datetime) -> None:
         self.send("schedule", t, cron="0 16 * * *", prompt=TASK_PROMPT)
@@ -188,6 +195,17 @@ class Day:
                               json={"thread_id": row["id"], "source": row["source"], "text": REPLY_TEXT, "confirmed": False})
         self.note(t, "bridge", "unconfirmed_reply", status=response.status_code, error=response.json().get("error", ""),
                   sent=len(self.mail.google.sent))
+
+    def night_claim(self, t: datetime) -> None:
+        """What a Watch that did not keep quiet hours itself would do: ask the Bridge for a check-in in the night. The
+        day's count is 0 then, so only the Bridge's own quiet-hours gate can refuse it."""
+        if not self.pc_awake:
+            return
+        response = httpx.post(self.bridge.url + "/moments/claim", headers={"X-API-Key": self.bridge.api_key}, timeout=30,
+                              json={"id": str(uuid.uuid4()), "kind": "stress"})
+        body = response.json() if response.status_code == 200 else {}
+        self.note(t, "bridge", "night_claim", status=response.status_code, allowed=bool(body.get("allowed")),
+                  reason=body.get("reason", ""))
 
     def heart(self, t: datetime) -> None:
         before = self.proactive_today() if self.pc_awake else None
@@ -263,6 +281,7 @@ class Day:
             (at(0, "21:30"), lambda t: self.talk(t, "ask_name")),
             (at(0, "23:50"), self.end_of_day),
             (at(1, "02:00"), self.wrist),
+            (at(1, "02:01"), self.night_claim),
             (END, self.finish),
         ]
         for start, end in v.pc_asleep:

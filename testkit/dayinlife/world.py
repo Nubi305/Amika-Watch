@@ -195,6 +195,8 @@ class BridgeHost:
             if scope["type"] != "http":
                 return await inner(scope, receive, send)
             arrived = clock.now()
+            if any(name == b"x-day-observer" for name, _ in scope.get("headers", [])):  # the scenario looking, not a device
+                return await inner(scope, receive, send)
 
             async def noted_send(message):
                 if message["type"] == "http.response.start":
@@ -251,6 +253,31 @@ LINES = {
     "back_at_desk": "I'm back at my desk now.",
     "ask_name": "What's my name?",
 }
+
+
+WATCH_MIC_RATE = 16_000  # D-47: the Watch records and uploads 16 kHz mono PCM16 (AmikaCore AudioFormat.uploadSampleRate)
+
+
+def as_the_watch_records(wav: bytes) -> bytes:
+    """A line of Sam's as the Watch's microphone hands it on: 16 kHz mono 16-bit (D-47), whatever rate it was made at."""
+    from math import gcd
+
+    from scipy.signal import resample_poly
+
+    with wave.open(io.BytesIO(wav)) as reader:
+        rate, channels = reader.getframerate(), reader.getnchannels()
+        samples = np.frombuffer(reader.readframes(reader.getnframes()), dtype="<i2").astype(np.float64)
+    mono = samples.reshape(-1, channels).mean(axis=1)
+    if rate != WATCH_MIC_RATE:
+        divisor = gcd(rate, WATCH_MIC_RATE)
+        mono = resample_poly(mono, WATCH_MIC_RATE // divisor, rate // divisor)
+    out = io.BytesIO()
+    with wave.open(out, "wb") as writer:
+        writer.setnchannels(1)
+        writer.setsampwidth(2)
+        writer.setframerate(WATCH_MIC_RATE)
+        writer.writeframes(np.clip(mono, -32768, 32767).round().astype("<i2").tobytes())
+    return out.getvalue()
 
 
 def tone_wav(seconds: float, hz: float = 220.0) -> bytes:

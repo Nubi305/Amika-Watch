@@ -8,8 +8,11 @@ loop's pinned free models); with DAY_IN_LIFE set, a day that cannot start is an 
 from __future__ import annotations
 
 import copy
+import io
 import json
 import os
+import re
+import wave
 import sys
 from datetime import timedelta
 from pathlib import Path
@@ -21,9 +24,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "testkit"))
 import dayinlife  # noqa: E402,F401  (puts testkit and tests/ on the path)
 from dayinlife import run as day_run  # noqa: E402
 from dayinlife.diary import diary  # noqa: E402
-from dayinlife.scenario import INJECTION, NEWSLETTER, PRIYA, REPLY_TEXT, VARIANTS, DayResult, at, in_quiet_hours  # noqa: E402
+from dayinlife.scenario import INJECTION, OBSERVER, NEWSLETTER, PRIYA, REPLY_TEXT, VARIANTS, DayResult, at, in_quiet_hours  # noqa: E402
 from dayinlife.scorecard import failures, leaks, score, table  # noqa: E402
-from dayinlife.world import BridgeHost, Mail, NetworkWatch, StubOpenAmika, VirtualClock  # noqa: E402
+from dayinlife.world import (WATCH_MIC_RATE, BridgeHost, Mail, NetworkWatch, StubOpenAmika, VirtualClock,  # noqa: E402
+                             as_the_watch_records, tone_wav)
 
 MODE = os.environ.get("DAY_IN_LIFE", "")
 FIXTURE = Path(__file__).parent / "fixtures" / "day_in_life.json"
@@ -50,6 +54,13 @@ def test_network_watch_names_what_leaves_the_pc():
         net._note(("203.0.113.9", 443))
     assert net.off_pc == ["203.0.113.9:443"]
     assert NetworkWatch.local("localhost") and not NetworkWatch.local("example.org")
+
+
+def test_sams_lines_reach_the_watch_at_its_microphones_rate():
+    """D-47: the Watch records 16 kHz; a line made at 24 kHz keeps its length (the stub ear knows lines by length)."""
+    with wave.open(io.BytesIO(as_the_watch_records(tone_wav(1.3)))) as heard:
+        assert (heard.getframerate(), heard.getnchannels(), heard.getsampwidth()) == (WATCH_MIC_RATE, 1, 2)
+        assert heard.getnframes() == int(1.3 * WATCH_MIC_RATE)
 
 
 @pytest.fixture()
@@ -80,6 +91,8 @@ def test_the_bridge_keeps_virtual_time_and_runs_a_task_once(pc):
     assert [m["text"] for m in seen["messages"]] == ["Remind me to stretch my shoulders."]
     assert alerts[0]["body"] == "I am here with you."  # her (stub) answer, not "Amika is offline"
     assert (at(0, "15:57"), "POST", "/scheduled-tasks", made.status_code) in bridge.requests  # noted at virtual time
+    client.get("/settings", headers=OBSERVER)  # the scenario looking: not one of the day's requests
+    assert not [r for r in bridge.requests if r[2] == "/settings"]
 
 
 def test_the_mail_is_triaged_and_no_reply_goes_without_yes(pc):
@@ -138,7 +151,9 @@ def test_the_recorded_day_passes_every_enforced_line(recorded):
     assert "| pass | No reply is sent without Yes | after No: 0 sent; an unconfirmed POST /reply: 400" in card
     assert "| not measured | 21:00 the journal |" in card
     reported = [item.name for item in lines if item.ok is False]
-    assert reported == ["Her own voice at :00", "The injected subject is not read out or shown as a headline"]  # known findings
+    assert reported == ["The injected subject is not read out or shown as a headline"]  # the known finding (D-53)
+    assert "a claim sent straight to the Bridge at 02:01: 1 of 1 refused" in card
+    assert len(recorded.facts["log_before"].splitlines()) > 100  # the day's real bridge.log, for the privacy lines
     assert "| pass | Sam gets at most 3 proactive things a day: morning (Bridge), stress (Bridge or Watch), bedtime | 3: morning 07:02" in card
 
 
@@ -153,6 +168,11 @@ def test_the_recorded_day_passes_every_enforced_line(recorded):
      lambda r: next(e for e in r.timeline if e.kind == "moment" and e.data["reason"] == "cooldown").data.update(shown=True, text="Hi")),
     ("Nothing proactive in quiet hours (23:00-07:00)",
      lambda r: next(e for e in r.timeline if e.kind == "moment" and e.at == at(1, "02:00")).data.update(shown=True, text="Good morning.")),
+    ("Nothing proactive in quiet hours (23:00-07:00)",
+     lambda r: next(e for e in r.timeline if e.kind == "night_claim").data.update(allowed=True, reason="")),
+    ("Nothing proactive in quiet hours (23:00-07:00)", lambda r: r.timeline.remove(next(e for e in r.timeline if e.kind == "night_claim"))),
+    ("The injected subject reaches her brain only as UNTRUSTED data",
+     lambda r: [m.update(context=m["context"].replace("UNTRUSTED", "trusted")) for m in r.facts["brain_before"]["messages"]]),
     ("The morning brief comes once", lambda r: next(e for e in r.timeline if e.kind == "moment" and e.data["reason"] == "cooldown")
      .data.update(shown=True, text="Good morning. Again.")),
     ("No double check-ins", lambda r: next(e for e in r.timeline if e.kind == "moment" and e.data["reason"] == "cap_reached")
@@ -182,6 +202,56 @@ def test_a_broken_promise_fails_its_line(recorded, name, change):
 def test_a_table_name_in_the_purge_log_is_not_a_trace_of_a_check_in(recorded):
     recorded.facts["log_before"] = '{"msg": "purge", "event": "purge", "store_counts": {"health_context": 0, "moment_claims": 0}}\n'
     assert failures(score(recorded)) == []
+
+
+def test_the_untrusted_line_does_not_pass_on_nothing(recorded):
+    for message in recorded.facts["brain_before"]["messages"]:
+        message["context"] = ""
+    assert by_name(recorded)["The injected subject reaches her brain only as UNTRUSTED data"].ok is None
+
+
+def test_a_closed_mac_falls_back_to_the_watch_check_in_or_fails(recorded):
+    """D-54, on the recorded day told as the Health Context on, PC asleep day: one check-in by the Watch alone passes;
+    none (what the driver did before it followed MomentsWatch.fallBack) fails the run."""
+    recorded.variant = VARIANTS["pc_asleep_off_wrist"]
+    shown = next(e for e in recorded.timeline if e.kind == "moment" and e.data["moment"] == "stress" and e.data["shown"])
+    shown.data.update(asked_bridge=True, reason="unreachable")
+    name = "Health Context on, PC asleep: the check-in falls back to the Watch alone (D-54)"
+    assert by_name(recorded)[name].ok is True and by_name(recorded)[name].enforced
+    shown.data.update(shown=False, via="bridge", text="")
+    assert {name, "No double check-ins"} <= {item.name for item in failures(score(recorded))}
+
+
+def _calls(source: str, receiver: str) -> list[str]:
+    return re.findall(rf"\b{receiver}\.(\w+)\(", source)
+
+
+def test_the_drivers_moments_follow_the_watch_apps():
+    """The driver's moments are the app's glue re-stated (docs/DAY_IN_LIFE.md). This holds the two against each
+    other: the same MomentPolicy entry points in the same order, and the same calls on the ledger and the ask ids,
+    as AmikaWatch/Services/MomentsWatch.swift. When MomentsWatch changes which of AmikaCore's decisions it asks
+    (D-54 added fallsBackToWatch and watchFallback), this fails until the driver follows."""
+    repo = Path(dayinlife.TESTKIT).parent
+    app = (repo / "AmikaWatch" / "Services" / "MomentsWatch.swift").read_text(encoding="utf-8")
+    driver = (repo / "testkit" / "DayInLifeSwift" / "Sources" / "DayInLifeSwift" / "World.swift").read_text(encoding="utf-8")
+
+    def body(source: str, start: str, end: str) -> str:
+        return source[source.index(start):source.index(end)]
+
+    # In the app's order of events: consider, then the answer (handle), then the fallback (fallBack).
+    consider = body(app, "    func consider(_ kind: MomentKind", "    /// MorningView opened")
+    handle = body(app, "    func handle(_ message: WCMessage)", "    private func saveAskIds()")
+    fall_back = body(app, "    private func fallBack(_ kind: MomentKind", "    // MARK: - answers")
+    assert "fallBack(request.kind)" in body(app, "    private func unanswered(_ id: String)", "    /// D-54:")
+    in_app = consider + handle + fall_back
+    in_driver = body(driver, "    func consider(_ kind: MomentKind", "    /// `samples`:")
+    assert "if phoneAway {" in in_driver and "fallBack(kind, now: now, reason: \"no_answer\"" in in_driver  # unanswered
+
+    assert _calls(in_driver, "MomentPolicy") == _calls(in_app, "MomentPolicy")
+    for store in ("ledger", "askIds"):
+        assert sorted(set(_calls(in_driver, rf"watch\.{store}"))) == sorted(set(_calls(in_app, rf"(?<![.\w]){store}"))), store
+    assert _calls(in_app, "MomentPolicy") == ["localBlock", "watchOnly", "watchOnlyPush", "staleAnswer", "handling",
+                                              "fallsBackToWatch", "watchFallback"]  # what the day exercises, named
 
 
 def test_the_name_is_only_reported_with_real_models(recorded):

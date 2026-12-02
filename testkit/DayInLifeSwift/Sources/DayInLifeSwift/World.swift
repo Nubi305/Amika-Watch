@@ -441,39 +441,66 @@ import Foundation
 
     // MARK: moments (MomentsWatch.consider, handle; HeartRelay; HealthKitManager's stress check and health_update)
 
-    func consider(_ kind: MomentKind, now: Date, sleepMinutes: Int?) async throws {
+    /// MomentsWatch.consider. Every decision is AmikaCore's MomentPolicy, by the same entry points and in the same
+    /// order as AmikaWatch/Services/MomentsWatch.swift (tests/test_day_in_life.py holds the two lists against each
+    /// other). `phoneAway`: the moment_request gets no answer (MomentsWatch.unanswered after the 30 s wait).
+    func consider(_ kind: MomentKind, now: Date, sleepMinutes: Int?, phoneAway: Bool = false) async throws {
         let conditions = MomentConditions(now: now, calendar: calendar, settings: watch.settings)
         if let block = MomentPolicy.localBlock(kind, conditions, ledger: watch.ledger) {
             emit("watch", "moment", at: now, ["moment": kind.rawValue, "shown": false, "reason": block.rawValue, "via": "watch", "text": "", "asked_bridge": false])
             return
         }
-        if MomentPolicy.watchOnly(kind, watch.settings), let push = MomentPolicy.watchOnlyPush(kind, at: now) {
+        if MomentPolicy.watchOnly(kind, conditions.settings), let push = MomentPolicy.watchOnlyPush(kind, at: now) {
             watch.ledger.record(kind, at: now)
+            watch.askIds.markShownByWatch(kind)
             watch.lastSaid = push.text
             emit("watch", "moment", at: now, ["moment": kind.rawValue, "shown": true, "reason": "", "via": "watch_only", "text": push.text, "asked_bridge": false])
             return
         }
         let id = watch.askIds.id(for: kind, now: now, make: { newId() })
         let ask = MomentAsk(id: id, kind: kind, timestamp: now.timeIntervalSince1970, sleepMinutes: kind == .morning ? sleepMinutes : nil)
+        if phoneAway {  // MomentsWatch.unanswered: no answer at all
+            if !fallBack(kind, now: now, reason: "no_answer", askedBridge: false) {
+                emit("watch", "moment", at: now, ["moment": kind.rawValue, "shown": false, "reason": "no_answer", "via": "watch", "text": "", "asked_bridge": false])
+            }
+            return
+        }
         guard case .momentRequest(let arrived) = try overWC(.momentRequest(ask)) else { throw Failure("moment_request changed over WC") }
         let client = self.client
         let answer = await MomentRelay.answer(arrived, now: now, settings: phone.settings,
                                               claim: { try await client.claimMoment($0) },
                                               morning: { try await client.morningBrief(sleepMinutes: arrived.sleepMinutes) })
         guard case .momentPush(let push) = try overWC(.momentPush(answer)) else { throw Failure("moment_push changed over WC") }
-        guard let what = MomentPolicy.handling(push, askedAt: watch.askIds.asked(push.id)?.at, waiting: true, now: now) else {
-            throw Failure("the Watch did not know its own moment ask")
-        }
+        // MomentsWatch.handle
+        if MomentPolicy.staleAnswer(push, waiting: true, now: now) { throw Failure("an answer made this minute was taken as stale") }
+        guard let what = MomentPolicy.handling(push, askedAt: watch.askIds.asked(push.id)?.at, waiting: true, now: now,
+                                               lastShown: watch.ledger.lastShown(push.kind),
+                                               shownByWatch: watch.askIds.shownByWatch(push.id))
+        else { throw Failure("the Watch did not know its own moment ask") }
         if push.reason != MomentBlock.unreachable.rawValue { watch.askIds.answered(push.id) }
         if what.record { watch.ledger.record(push.kind, at: now) }
         if what.refuse { watch.ledger.refuse(push.kind, at: now) }
+        if MomentPolicy.fallsBackToWatch(push), fallBack(push.kind, now: now, reason: push.reason, askedBridge: true) { return }  // D-54
         if what.present { watch.lastSaid = push.text }
         emit("watch", "moment", at: now, ["moment": kind.rawValue, "shown": what.present, "reason": push.reason, "via": "bridge",
                                          "text": what.present ? push.text : "", "asked_bridge": true])
     }
 
+    /// MomentsWatch.fallBack (D-54): the Bridge was not reached for a stress ask with Health Context on: the Watch's
+    /// own check-in, if MomentPolicy.watchFallback gives one. `reason`: why it fell back. False: nothing was shown.
+    private func fallBack(_ kind: MomentKind, now: Date, reason: String, askedBridge: Bool) -> Bool {
+        let conditions = MomentConditions(now: now, calendar: calendar, settings: watch.settings)
+        guard let push = MomentPolicy.watchFallback(kind, conditions, ledger: watch.ledger) else { return false }
+        watch.ledger.record(kind, at: now)
+        watch.askIds.markShownByWatch(kind)
+        watch.lastSaid = push.text
+        emit("watch", "moment", at: now, ["moment": kind.rawValue, "shown": true, "reason": reason, "via": "watch_only", "text": push.text,
+                                         "asked_bridge": askedBridge])
+        return true
+    }
+
     /// `samples`: (seconds before now, bpm). The Watch's own rule decides whether this is a stress pattern.
-    func heart(now: Date, samples: [(Double, Double)], steps: Double, bpmNow: Int) async throws {
+    func heart(now: Date, samples: [(Double, Double)], steps: Double, bpmNow: Int, phoneAway: Bool = false) async throws {
         let readings = samples.map { HeartSample(at: now.addingTimeInterval(-$0.0), bpm: $0.1) }
         let matches = StressRule.standard.matches(samples: readings, stepsInWindow: steps, workoutActive: false, now: now)
         // health_update -> /health-context only with Health Context on (MomentRelay.healthContext).
@@ -481,14 +508,14 @@ import Foundation
                                   workoutType: nil)
         var forwarded = false
         var stored = false
-        if HealthSamplingPolicy.isEnabled(settings: watch.settings, authorized: true),
+        if !phoneAway, HealthSamplingPolicy.isEnabled(settings: watch.settings, authorized: true),
            case .healthUpdate(let arrived) = try overWC(.healthUpdate(update)),
            let request = MomentRelay.healthContext(arrived, settings: phone.settings) {
             forwarded = true
             stored = ((try? await client.sendHealthContext(request))?.stored) ?? false
         }
         emit("watch", "heart", at: now, ["stress_pattern": matches, "health_forwarded": forwarded, "health_stored": stored])
-        if matches { try await consider(.stress, now: now, sleepMinutes: nil) }
+        if matches { try await consider(.stress, now: now, sleepMinutes: nil, phoneAway: phoneAway) }
     }
 
     // MARK: Delete All (PhoneModel.deleteAllMyData, wipeThisPhone; WatchViewModel .deleteAll, wipeThisWatch)

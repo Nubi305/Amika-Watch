@@ -38,9 +38,13 @@ def _sentence(entry: Any) -> Optional[str]:
         return "The reply is sent." if d["success"] else f"The reply fails: {d['error']}."
     if kind == "unconfirmed_reply":
         return f"(A request to send without the confirmation is refused by the Bridge: {d['status']} {d['error']}.)"
+    if kind == "night_claim":
+        return f"(A check-in asked of the Bridge in the night, past the Watch, is {'let through' if d['allowed'] else 'refused'}: {d['reason'].replace('_', ' ') or d['status']}.)"
     if kind == "moment":
         if d["shown"]:
-            alone = " (the Watch alone; nothing goes to the PC)" if d["via"] == "watch_only" else ""
+            alone = ""
+            if d["via"] == "watch_only":
+                alone = " (the Watch alone; the PC could not be asked)" if d.get("asked_bridge") else " (the Watch alone; nothing goes to the PC)"
             return f"Amika{alone}: \"{d['text']}\""
         return f"No {d['moment']} moment: {d['reason'].replace('_', ' ')}."
     if kind == "heart":

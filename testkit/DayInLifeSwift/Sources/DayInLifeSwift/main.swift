@@ -12,6 +12,13 @@ func pcmOfWAV(_ data: Data) throws -> Data {
     var at = 12
     while at + 8 <= bytes.count {
         let size = Int(bytes[at + 4]) | Int(bytes[at + 5]) << 8 | Int(bytes[at + 6]) << 16 | Int(bytes[at + 7]) << 24
+        if bytes[at..<at + 4].elementsEqual("fmt ".utf8), at + 16 <= bytes.count {
+            let rate = Int(bytes[at + 12]) | Int(bytes[at + 13]) << 8 | Int(bytes[at + 14]) << 16 | Int(bytes[at + 15]) << 24
+            let channels = Int(bytes[at + 10]) | Int(bytes[at + 11]) << 8
+            guard rate == AudioFormat.uploadSampleRate, channels == 1 else {  // D-47: what the Watch records and uploads
+                throw Failure("the Watch records \(AudioFormat.uploadSampleRate) Hz mono; this WAV is \(rate) Hz, \(channels) channels")
+            }
+        }
         if bytes[at..<at + 4].elementsEqual("data".utf8) { return Data(bytes[(at + 8)..<min(at + 8 + size, bytes.count)]) }
         at += 8 + size + size % 2
     }
@@ -70,7 +77,8 @@ nonisolated(unsafe) var world: World?
         try await world.consider(.morning, now: now, sleepMinutes: command["sleep_minutes"] as? Int)
     case "heart":
         let samples = (command["samples"] as? [[Double]] ?? []).compactMap { $0.count == 2 ? ($0[0], $0[1]) : nil }
-        try await world.heart(now: now, samples: samples, steps: command["steps"] as? Double ?? 0, bpmNow: command["bpm"] as? Int ?? 0)
+        try await world.heart(now: now, samples: samples, steps: command["steps"] as? Double ?? 0, bpmNow: command["bpm"] as? Int ?? 0,
+                             phoneAway: command["phone_away"] as? Bool ?? false)
     case "schedule":
         // The iPhone's Scheduled Tasks screen: a reminder the user sets up himself (not proactive).
         let task = try await world.client.createScheduledTask(ScheduledTaskCreate(cron: command["cron"] as? String ?? "",
