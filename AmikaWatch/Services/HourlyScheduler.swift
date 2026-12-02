@@ -175,7 +175,7 @@ final class HourlyScheduler: NSObject {
         // Haptics Only (spec 18.9; docs/VOICE.md): the app plays the pattern itself when the hourly arrives with it open.
         if arrived {
             HourVoice.shared.playHapticsOnly(hour: hour, settings: settings, mute: mute, conditions: conditions,
-                                             needsReply: inputs?().digest?.needsReplyCount ?? 0)
+                                             needsReply: inputs?().digest?.alertingCount ?? 0)  // D-59: known senders only
         }
         guard HourlyRuntime.speaksAt(hour, calendar: .current, settings: settings, mute: arrived ? mute : nil,
                                      conditions: conditions),

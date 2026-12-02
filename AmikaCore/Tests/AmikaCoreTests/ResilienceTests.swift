@@ -68,8 +68,8 @@ struct ResilienceTests {
     @Test func iPhoneLinesAreTheSpecsWords() {
         #expect(PhoneLinkText.bridgeDown(.airplane) == "Airplane Mode - Amika offline")
         #expect(PhoneLinkText.bridgeDown(.noInternet) == "No internet")
-        #expect(PhoneLinkText.bridgeDown(.pcAsleep) == "PC asleep - Wake PC to talk to Amika")
-        #expect(PhoneLinkText.bridgeDown(.offline) == "Bridge offline - Check PC is on")
+        #expect(PhoneLinkText.bridgeDown(.pcAsleep) == "Mac asleep - Wake Mac to talk to Amika")
+        #expect(PhoneLinkText.bridgeDown(.offline) == "Bridge offline - Check Mac is on")
         #expect(PhoneLinkText.lowPower == "Low Power - hourly digest only")
         #expect(PhoneLinkText.storageFull == "Storage full - Delete old chats")
         #expect(PhoneLinkText.storageFullButton == "Delete All")
@@ -201,7 +201,7 @@ struct ResilienceTests {
         i.phone = report(.pcAsleep)
         #expect(WatchLinkText.banner(i) == "Bridge sleeping - last digest 1h ago")  // spec 23.5
         i.lastDigestAge = nil
-        #expect(WatchLinkText.banner(i) == "PC asleep - Wake PC to talk to Amika")  // spec 16.10, when there is no digest to show
+        #expect(WatchLinkText.banner(i) == "Mac asleep - Wake Mac to talk to Amika")  // spec 16.10, when there is no digest to show
         i.lastDigestAge = "1h"
         i.phone = report(.noInternet)
         #expect(WatchLinkText.banner(i) == "No internet - last digest 1h ago")
