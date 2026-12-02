@@ -126,6 +126,7 @@ final class WatchViewModel {
     func stop() {
         if case .listening = talk.state { _ = recorder.stop() }
         player.stop()
+        LipSyncClock.shared.stop()
         if !talkId.isEmpty { connectivity.send(.talkInterrupted(id: talkId, timestamp: now)) { _ in } }
         petPreviousTalk = .none  // Amika Pet: a turn the user stopped ends with no mood
         event(.stop)
@@ -139,6 +140,7 @@ final class WatchViewModel {
         sentChunks = [:]
         replyText = ""
         playback = PlaybackBuffer()
+        LipSyncClock.shared.stop()  // a new turn: the last reply's mouth timing is over
         player.reset()
         do {
             try VoicePlayer.activateSession()

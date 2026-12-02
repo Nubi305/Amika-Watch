@@ -13,7 +13,8 @@ Watch ──talk_request──▶ iPhone ──/audio or /talk──▶ Bridge �
                     LiteAmika (Apple Foundation Models, on device)
                           │ instructions = cached persona summary + lite note + context
                           ▼
-Watch ◀──talk_reply {…, fallback: true, mode: "lite"}── iPhone        Watch speaks it with the system voice
+Watch ◀──talk_reply {…, fallback: true, mode: "lite"}── iPhone        her Kokoro voice if downloaded (below),
+                                                                     else the Watch's system voice
 ```
 
 - **Model:** Apple's Foundation Models framework (`SystemLanguageModel.default`, iOS 26). On device, free, no network,
@@ -156,14 +157,21 @@ FluidAudio runs FluidInference's CoreML conversion, a different repository, so i
 **Crash guard.** FluidAudio's own code warns that on iOS 26.4 and later Kokoro "can intermittently crash synthesis
 in libBNNS" and that no OS version is shown safe for long sessions (our target is iOS 26.5). AmikaCore
 `LiteVoiceGuard` marks each synthesis on disk; if the app starts with the mark still set, Kokoro is switched off and
-the Watch's system voice is used until "Use her voice again" in Settings.
+the Watch's system voice is used until "Use her voice again" in Settings. The mark counts syntheses (a timed-out one
+can still be running when the next starts). Kokoro gets 6 s per answer (AmikaCore `Deadline`); later than that the
+answer goes as text and the Watch speaks it with the system voice.
+
+**Licenses.** FluidAudio: Apache-2.0. Model repos on Hugging Face: `FluidInference/kokoro-82m-coreml` Apache-2.0,
+`FluidInference/silero-vad-coreml` MIT (as their model cards state; read, not legally reviewed).
 
 **Barge-in: Silero VAD on the iPhone mic.** While a lite reply with audio plays on the Watch, the iPhone mic (voice
 processing on) feeds 4096-sample chunks at 16 kHz to FluidAudio's streaming Silero VAD. AmikaCore `BargeInGate`
 ignores the first 0.4 s (the Watch hasn't started) and stops listening 1 s after the audio should have ended; on
 speech start the iPhone sends `talk_interrupted` for that turn and the Watch stops her voice (the text stays). Only
 when the mic is already allowed, and not while the iPhone's own Always Listening holds the mic. Switch: Settings >
-Lite Amika > "Stop her when I talk".
+Lite Amika > "Stop her when I talk". The listen session is released when it ends (voice processing off,
+`setActive(false)`). The iPhone app has no background-audio mode, so barge-in only works while iOS keeps the app
+running (in front, or just after); in the background the mic start fails and she simply plays to the end.
 
 Off: FluidAudio's Parakeet EOU (never called) and Sortformer (Diarizer trait off); the NeMo text normalizer trait is
 off too, so numbers and symbols reach Kokoro's G2P unnormalized.
@@ -173,7 +181,7 @@ off too, so numbers and symbols reach Kokoro's G2P unnormalized.
 | What | Why | Rejected |
 |---|---|---|
 | Persona summary = verbatim excerpts, cut, no LLM summarizing | Spec 18.2: persona lives in OpenAmika, never rewritten; no paid model | Asking an LLM to summarize her (a rewrite); shipping a persona in app code |
-| Lite replies are `fallback: true`, no audio, `mode: "lite"` key | The Watch already speaks fallback text with the system voice; `mode` is additive and absent = full | A new message type; reusing `error` as a marker |
+| Lite replies are `fallback: true`, `mode: "lite"` key; audio only from Kokoro (else none) | Without her voice the Watch speaks fallback text with the system voice; `mode` is additive and absent = full | A new message type; reusing `error` as a marker |
 | `mode` written only when lite | Old Watches and every existing message stay byte-identical | Always writing `mode: "full"` |
 | 401/429 never switch to lite | A config problem must be seen to be fixed | Lite for every failure |
 | Lite only where it can run; otherwise every turn tries the Bridge | Nothing worse than before on iPhones without Apple Intelligence (review B2) | Lite state blind to availability |
@@ -202,15 +210,19 @@ off too, so numbers and symbols reach Kokoro's G2P unnormalized.
 - Foundation Models and on-device Speech while the iPhone app is in the background (how a Watch turn usually
   arrives; Apple documents rate limits there).
 - Real turn latency, and the worst case of a first lite turn after the PC sleeps: 10 s Bridge timeout + up to 10 s
-  on-device speech + generation, against the Watch's 30 s give-up. The margin is thin.
+  SpeechAnalyzer + up to 10 s SFSpeech fallback + generation + up to 6 s Kokoro, against the Watch's 30 s give-up.
+  On paper that worst case is past 30 s: the margin is thin to negative when every step hits its limit.
 - Whether the iOS 26 SDK marks Speech's handlers `@Sendable` (they are written `@Sendable` here either way).
 - A real OpenAmika `/api/build_f/persona/simple` answer (read from source at `eaf2a641`; tested against a fake).
 - SpeechAnalyzer: anything on a device (accuracy, latency, false wakes, whether it needs Speech Recognition
   authorization, background use). Its symbols were checked against Apple's documentation only.
-- Kokoro on a device: time to first audio, synthesis speed, memory, whether the libBNNS crash happens on iOS 26.5,
+- Kokoro on a device: time to first audio (Lab line `kokoro_synthesis_ms` measures it once run; memory has no Lab line
+  yet), synthesis speed, memory, whether the libBNNS crash happens on iOS 26.5,
   and how she sounds. Whether the pinned CoreML bundles pass FluidAudio's OS 27 flexible-shape check (if not, it
   tries to re-download, fails on `models.invalid`, and the system voice is used).
 - Lip-sync on the Watch (how it looks); the mapping from phoneme to openness is a first guess.
+- Whether Kokoro's CoreML models really run on the Neural Engine (FluidAudio asks for it; Core ML may route to GPU or
+  CPU): not measured.
 - Barge-in: whether the iPhone mic hears the Watch's speaker as speech (a false stop), the delay from your first
   word to her stopping, and the VAD's battery cost.
 - The download of 95.9 MB from the Bridge to an iPhone (time; held in memory one file at a time, largest 48.9 MB).

@@ -121,6 +121,9 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     /// wakes while the user never says the wake word, i.e. its false wakes.
     case wakeFalseAnalyzer = "wake_false_analyzer"
     case wakeFalseSFSpeech = "wake_false_sfspeech"
+    /// Lite Amika's Kokoro voice on the iPhone: one answer's synthesis, which is also her time to first audio (the
+    /// whole answer is made before any of it is sent).
+    case kokoroSynthesisMs = "kokoro_synthesis_ms"
 
     public var title: String {
         switch self {
@@ -153,13 +156,15 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .speechGateCpuMs: "Speech gate: CPU ms per chunk"
         case .wakeFalseAnalyzer: "Wake word: false wakes, SpeechAnalyzer"
         case .wakeFalseSFSpeech: "Wake word: false wakes, SFSpeechRecognizer"
+        case .kokoroSynthesisMs: "Lite voice: Kokoro time to first audio"
         }
     }
 
     /// Where the check is run (where its numbers are taken).
     public var device: LabDevice {
         switch self {
-        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .wakeFalseAnalyzer, .wakeFalseSFSpeech: .phone
+        case .digestFetch, .batteryPhone, .batteryPhoneExtra4h, .mcpRead, .wakeFalseAnalyzer, .wakeFalseSFSpeech,
+             .kokoroSynthesisMs: .phone
         default: .watch
         }
     }
@@ -199,6 +204,8 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
             "Ask her \"What's my PC doing?\" (a read-only tool question). Read her answer, then mark it Real if it matches your PC, Invented if not."
         case .snippetsPerHourUngated, .snippetsPerHourGated:
             "Turn on Always Listening on the Watch and leave it in a normal room (fan, music, TV) for an hour or more. Both rates come from the same listening: every snippet the energy VAD cut, and those the speech gate let through. Tap Save."
+        case .kokoroSynthesisMs:
+            "Download her voice (Settings > Lite Amika), turn the PC off, and talk to her from the Watch 5 times. Each lite answer's Kokoro synthesis on the iPhone is timed."
         case .speechGateChunkMs, .speechGateCpuMs:
             "Timed on the Watch while Always Listening runs: each 32 ms chunk the speech gate checks, wall clock and the app's CPU time. Tap Save."
         }

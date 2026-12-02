@@ -137,6 +137,32 @@ struct LiteVoiceTests {
         let r13 = reloaded.begin()
         #expect(r13)
     }
+
+    @Test func overlappingSynthesesKeepTheMarkUntilTheLastEnds() throws {
+        var g = LiteVoiceGuard()
+        let a = g.begin(), b = g.begin()
+        #expect(a && b)
+        g.end()  // the timed-out one finishes first
+        #expect(g.inProgress)
+        g.end()
+        #expect(!g.inProgress)
+        g.end()  // an extra end never goes below zero
+        #expect(g.running == 0)
+        let earlier = Data(#"{"inProgress":true,"crashes":0,"disabled":false}"#.utf8)
+        var old = try JSONDecoder().decode(LiteVoiceGuard.self, from: earlier)
+        old.launched()
+        #expect(old.disabled && old.crashes == 1)
+    }
+
+    @Test func aDeadlineReturnsTheValueOrNilWhenLate() async {
+        let fast = await Deadline.value(within: 2) { 7 }
+        #expect(fast == 7)
+        let slow: Int? = await Deadline.value(within: 0.05) {
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            return 7
+        }
+        #expect(slow == nil)
+    }
 }
 
 @Suite("Lite Amika voice: model files from the Bridge")

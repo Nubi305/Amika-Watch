@@ -35,6 +35,9 @@ final class LiteVoice {
     /// local path -> SHA-256 of the file written there (checked when written).
     @ObservationIgnored private var verified: [String: String]
     @ObservationIgnored private var kokoro: KokoroVoice?
+    /// Amika Lab (kokoro_synthesis_ms): the latest syntheses' times, handed to the Lab as they come.
+    @ObservationIgnored private var synthesisMs: [Double] = []
+    @ObservationIgnored var publishLab: (@MainActor (LabResult) -> Void)?
     @ObservationIgnored private let listener: BargeInListener
 
     let modelsDirectory: URL = {
@@ -148,8 +151,11 @@ final class LiteVoice {
         do {
             let voice = kokoro ?? KokoroVoice(modelsDirectory: modelsDirectory)
             kokoro = voice
+            let started = Date()
             let speech = try await voice.speak(text)
             guard !speech.pcm16.isEmpty else { return nil }
+            synthesisMs = Array((synthesisMs + [Date().timeIntervalSince(started) * 1000]).suffix(20))
+            publishLab?(.timings(.kokoroSynthesisMs, synthesisMs, at: Date().timeIntervalSince1970))
             return (speech.pcm16, LipSync(tokens: speech.tokens, durations: speech.durations, audioSeconds: speech.seconds))
         } catch {
             return nil
@@ -184,6 +190,7 @@ final class BargeInListener {
     private var detectorModel: URL?
     private var stopReply: (@MainActor (String) -> Void)?
     private var timer: Timer?
+    private var consumer: Task<Void, Never>?
 
     func start(id: String, seconds: TimeInterval, model: URL, stop: @escaping @MainActor (String) -> Void) {
         self.stop()
@@ -197,12 +204,17 @@ final class BargeInListener {
             guard let detector else { return }
             stopReply = stop
             gate.replySent(id: id, seconds: seconds, now: Date().timeIntervalSince1970)
-            try mic.start { [weak self] chunk in
-                Task {
-                    guard (try? await detector.process(chunk)) == true else { return }
-                    await self?.speechStarted()
+            // One consumer, in order: Silero's state runs chunk to chunk, and the reset lands before the first one.
+            let (chunks, feed) = AsyncStream.makeStream(of: [Float].self, bufferingPolicy: .bufferingNewest(8))
+            consumer = Task { [weak self] in
+                await detector.reset()
+                for await chunk in chunks {
+                    guard (try? await detector.process(chunk)) == true else { continue }
+                    self?.speechStarted()
+                    return
                 }
             }
+            try mic.start { chunk in feed.yield(chunk) }
             timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
                 Task { @MainActor in
                     guard let self else { return }
@@ -218,9 +230,10 @@ final class BargeInListener {
         timer?.invalidate()
         timer = nil
         mic.stop()
+        consumer?.cancel()
+        consumer = nil
         gate.reset()
         stopReply = nil
-        if let detector { Task { await detector.reset() } }
     }
 
     private func speechStarted() {
@@ -286,7 +299,11 @@ final class VadMic: @unchecked Sendable {
             pending = []
             return e
         }
-        engine?.inputNode.removeTap(onBus: 0)
-        engine?.stop()
+        guard let engine else { return }
+        engine.inputNode.removeTap(onBus: 0)
+        engine.stop()
+        try? engine.inputNode.setVoiceProcessingEnabled(false)
+        // Hand the session back (her Watch reply is over or stopped); others are told so they can resume.
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }

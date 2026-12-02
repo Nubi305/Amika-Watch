@@ -177,33 +177,85 @@ public struct BargeInGate: Sendable, Equatable {
 /// the app starts again with a mark still set, Kokoro is switched off and she speaks with the system voice until the
 /// user turns her voice back on in Settings.
 public struct LiteVoiceGuard: Codable, Sendable, Equatable {
-    public private(set) var inProgress = false
+    /// Syntheses started and not yet ended. A count, not a flag: a reply that timed out can still be in Kokoro when
+    /// the next one starts, and the first to end must not clear the other's mark.
+    public private(set) var running = 0
     public private(set) var crashes = 0
     public private(set) var disabled = false
 
+    public var inProgress: Bool { running > 0 }
+
     public init() {}
+
+    private enum CodingKeys: String, CodingKey { case running, crashes, disabled, inProgress }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        running = try c.decodeIfPresent(Int.self, forKey: .running)
+            ?? ((try c.decodeIfPresent(Bool.self, forKey: .inProgress)) == true ? 1 : 0)  // the earlier flag
+        crashes = try c.decodeIfPresent(Int.self, forKey: .crashes) ?? 0
+        disabled = try c.decodeIfPresent(Bool.self, forKey: .disabled) ?? false
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(running, forKey: .running)
+        try c.encode(crashes, forKey: .crashes)
+        try c.encode(disabled, forKey: .disabled)
+    }
 
     /// At launch: a mark left over means the last synthesis never finished.
     public mutating func launched() {
-        if inProgress {
+        if running > 0 {
             crashes += 1
             disabled = true
-            inProgress = false
+            running = 0
         }
     }
 
     /// Before a synthesis. False: don't use Kokoro.
     public mutating func begin() -> Bool {
         guard !disabled else { return false }
-        inProgress = true
+        running += 1
         return true
     }
 
-    public mutating func end() { inProgress = false }
+    public mutating func end() { running = max(0, running - 1) }
 
     /// Settings > Lite Amika > "Use her voice again".
     public mutating func reenable() {
         disabled = false
-        inProgress = false
+        running = 0
+    }
+}
+
+/// Waits at most `seconds` for `work`. Nil when it is late; the work itself is not cancelled (Kokoro's Core ML call
+/// can't be), it runs on and its result is dropped. Used so a slow synthesis sends her reply as text, not never.
+public enum Deadline {
+    public static func value<T: Sendable>(within seconds: TimeInterval,
+                                          _ work: @escaping @Sendable () async -> T?) async -> T? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
+            let once = ResumeOnce(continuation)
+            Task { once.resume(await work()) }
+            Task {
+                try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
+                once.resume(nil)
+            }
+        }
+    }
+}
+
+private final class ResumeOnce<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T?, Never>?
+
+    init(_ continuation: CheckedContinuation<T?, Never>) { self.continuation = continuation }
+
+    func resume(_ value: T?) {
+        lock.lock()
+        let c = continuation
+        continuation = nil
+        lock.unlock()
+        c?.resume(returning: value)
     }
 }

@@ -57,6 +57,14 @@ async def httpx_fetch(url: str) -> AsyncIterator[bytes]:
                 yield chunk
 
 
+def _sha256_of(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 class ModelFileError(Exception):
     def __init__(self, error: str) -> None:
         super().__init__(error)
@@ -70,6 +78,7 @@ class ModelStore:
         self.by_sha = {e["sha256"]: e for e in manifest}
         self.fetcher = fetcher
         self._locks: dict[str, asyncio.Lock] = {}
+        self._verified: set[str] = set()  # hashed since this Bridge started: a file changed on disk is caught once
 
     def path(self, sha256: str) -> Path:
         return self.root / sha256
@@ -86,7 +95,10 @@ class ModelStore:
         lock = self._locks.setdefault(sha256, asyncio.Lock())
         async with lock:
             if self.ready(sha256):
-                return self.path(sha256)
+                if sha256 in self._verified or await asyncio.to_thread(_sha256_of, self.path(sha256)) == sha256:
+                    self._verified.add(sha256)
+                    return self.path(sha256)
+                self.path(sha256).unlink(missing_ok=True)  # right size, wrong bytes: fetch it again
             self.root.mkdir(parents=True, exist_ok=True)
             tmp = self.root / f".{sha256}.part"
             url = f"{HF_BASE}/{entry['repo']}/resolve/{entry['revision']}/{entry['path']}"
@@ -109,6 +121,7 @@ class ModelStore:
                 tmp.unlink(missing_ok=True)
                 raise ModelFileError("model_file_mismatch")
             os.replace(tmp, self.path(sha256))
+            self._verified.add(sha256)
             return self.path(sha256)
 
     def listing(self) -> dict:
@@ -140,7 +153,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         try:
             path = await store.ensure(sha256)
         except ModelFileError as exc:
-            log_event(ctx.logger, "model file", logging.WARNING, event="model_file", error=exc.error)
+            log_event(ctx.logger, "model file", logging.WARNING, event="model_file", error_kind=exc.error)
             return JSONResponse({"error": exc.error}, status_code=STATUS[exc.error])
         return FileResponse(path, media_type="application/octet-stream")
 

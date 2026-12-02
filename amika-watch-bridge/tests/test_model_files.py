@@ -154,3 +154,31 @@ def test_concurrent_requests_fetch_once(tmp_path: Path):
 def test_unknown_sha_raises(tmp_path: Path):
     with pytest.raises(ModelFileError):
         asyncio.run(ModelStore(tmp_path, [ENTRY], FakeHF()).ensure("f" * 64))
+
+
+def test_a_file_changed_on_disk_is_rehashed_on_first_serve_and_fetched_again(tmp_path: Path):
+    hf = FakeHF()
+    root = tmp_path / "m"
+    root.mkdir()
+    (root / SHA).write_bytes(b"X" * len(BODY))  # right size, wrong bytes (left by an older Bridge, or disk damage)
+    store = ModelStore(root, [ENTRY], hf)
+    path = asyncio.run(store.ensure(SHA))
+    assert path.read_bytes() == BODY and len(hf.urls) == 1
+    asyncio.run(store.ensure(SHA))
+    assert len(hf.urls) == 1  # hashed once per start, then trusted
+
+
+def test_a_good_file_on_disk_is_served_without_a_fetch(tmp_path: Path):
+    hf = FakeHF()
+    root = tmp_path / "m"
+    root.mkdir()
+    (root / SHA).write_bytes(BODY)
+    assert asyncio.run(ModelStore(root, [ENTRY], hf).ensure(SHA)).read_bytes() == BODY
+    assert hf.urls == []
+
+
+def test_a_failed_file_logs_its_error_kind(model_client, tmp_path: Path):
+    client, _ = model_client(FakeHF(fail=True))
+    assert client.get(f"/models/files/{SHA}", headers=H).status_code == 502
+    logged = "".join(p.read_text() for p in (tmp_path / "logs").glob("*") if p.is_file())
+    assert "model_fetch_failed" in logged

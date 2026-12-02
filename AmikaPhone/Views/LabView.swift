@@ -38,6 +38,7 @@ final class PhoneLab {
     init() {
         load()
         WakeComparison.shared.publish = { [weak self] rows in rows.forEach { self?.record($0) } }
+        LiteVoice.shared.publishLab = { [weak self] result in self?.record(result) }
         ticker = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.sampleBattery() }
         }

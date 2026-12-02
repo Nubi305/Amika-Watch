@@ -374,7 +374,8 @@ final class PhoneModel {
     /// the Watch speaks it with the system voice. While it plays, the iPhone mic listens for you (barge-in).
     private func relayLite(_ answer: String, id: String, sessionId: String) async {
         var reply = TalkResponse.lite(answer)
-        let voice = await LiteVoice.shared.speak(answer)
+        // Kokoro gets 6 s; later than that her reply goes as text and the Watch speaks it (docs/LITE.md).
+        let voice = await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(answer) }
         if let voice { reply.audioBase64 = voice.audio.base64EncodedString() }
         relay(reply, id: id, sessionId: sessionId, mode: .lite, mouth: voice?.mouth)
         guard let voice, !PhoneListening.shared.isListening else { return }  // the iPhone mic is already busy
@@ -558,8 +559,8 @@ extension PhoneModel {
                 self?.liteDraft = partial
             }
             liteDraft = ""
-            await relayLite(answer, id: id, sessionId: sessionId)
             liteHistory.append(LiteTurn(sessionId: sessionId, user: text, amika: answer, at: ISO8601.string(Date(), timeZone: .current)))
+            await relayLite(answer, id: id, sessionId: sessionId)
             saveLiteHistory()
         } catch LiteError.refused {
             liteDraft = ""
