@@ -104,16 +104,28 @@ def create_app(
         for enrich in ctx.state.get("talk_context_hooks", ()):  # e.g. bridge/health_context.py: the latest health values
             context = enrich(context)
         context_line = build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")))
+        # Crisis care (D-31, bridge/crisis.py): the guard reads the user's words while OpenAmika answers; it never
+        # changes her reply, and waits at most CRISIS_WAIT_MS for it once the reply is here.
+        crisis = ctx.state.get("crisis_screen")
+        screening = crisis.start(body.text) if crisis is not None else None
         try:
-            # What is left of TALK_TIMEOUT_S since the request arrived (on /audio, speech to text came out of it).
-            answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id),
-                                            request_scope.remaining(settings.talk_timeout_s))
-            ctx.state["avatar"] = (getattr(answer, "avatar_state", "talking"), now())  # GET /avatar-state (bridge/avatar.py)
-            return answer
-        except asyncio.TimeoutError:
-            reply, kind = TalkResponse(text=THINKING_TEXT, avatar_state="thinking", fallback=True, error="openamika_timeout"), "timeout"
-        except OpenAmikaDown:
-            reply, kind = TalkResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down"), "down"
+            try:
+                # What is left of TALK_TIMEOUT_S since the request arrived (on /audio, speech to text came out of it).
+                answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id),
+                                                request_scope.remaining(settings.talk_timeout_s))
+                ctx.state["avatar"] = (getattr(answer, "avatar_state", "talking"), now())  # GET /avatar-state (bridge/avatar.py)
+                if screening is not None:
+                    answer.care = await screening.finish(answer.text)
+                return answer
+            except asyncio.TimeoutError:
+                reply, kind = TalkResponse(text=THINKING_TEXT, avatar_state="thinking", fallback=True, error="openamika_timeout"), "timeout"
+            except OpenAmikaDown:
+                reply, kind = TalkResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down"), "down"
+            if screening is not None:  # her brain is down, but the user's words are still screened
+                reply.care = await screening.finish(None)
+        finally:
+            if screening is not None:
+                screening.cancel()
         ctx.state["avatar"] = (reply.avatar_state, now())
         log_event(logger, "talk fallback", logging.WARNING, event="talk_fallback", session_id=body.session_id, error_kind=kind)
         return JSONResponse({**reply.model_dump(), "fallbackText": reply.text}, status_code=503)

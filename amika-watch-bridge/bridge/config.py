@@ -18,6 +18,8 @@ OPENAMIKA_MODES = ("mock", "live")
 VISION_PROVIDERS = ("mock", "ollama", "openamika")
 # M5 message triage: mock = MockInbox (default); live = Gmail/Outlook through tokens the Bridge holds, encrypted.
 DIGEST_MODES = ("mock", "live")
+# Crisis care (D-31, docs/CRISIS.md): the guard model that screens each turn. Local only (free), like triage.
+CRISIS_GUARDS = ("off", "mock", "ollama", "llamacpp")
 TOKEN_KEY_HELP = ("BRIDGE_TOKEN_KEY encrypts the Gmail/Outlook tokens on this PC. Generate one: "
                   "python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\"")
 
@@ -110,6 +112,12 @@ class Settings:
     bridge_name: str = ""
     pairing_ttl_s: int = 300
     tailscale_url: str | None = None
+    # Crisis care (bridge/crisis.py). "off" here so tests and bare Settings never reach for a model; load_settings
+    # defaults to "ollama" (the user said yes to the card, D-31). A guard that is not installed fails open.
+    crisis_guard: str = "off"
+    crisis_guard_url: str = "http://127.0.0.1:11434"
+    crisis_guard_model: str = "amika-guard"
+    crisis_wait_ms: int = 1500
 
     def __repr__(self) -> str:  # never print the key, even in a traceback
         return f"Settings(host={self.host!r}, port={self.port}, openamika_mode={self.openamika_mode!r}, api_key=<hidden>)"
@@ -204,6 +212,13 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         # The iPhone sends plain HTTP only to LAN addresses (spec 16.13); use `tailscale serve` or `tailscale cert`.
         problems.append(f"TAILSCALE_URL must start with https:// (e.g. https://my-pc.tail1234.ts.net), got {tailscale!r}.")
 
+    crisis_guard = (env.get("CRISIS_GUARD") or "ollama").strip().lower()
+    if crisis_guard not in CRISIS_GUARDS:
+        problems.append(f"CRISIS_GUARD={crisis_guard!r} is not one of: {', '.join(CRISIS_GUARDS)} (local models only).")
+    crisis_wait = _int(env, "CRISIS_WAIT_MS", 1500, problems)
+    if not 0 <= crisis_wait <= 10_000:
+        problems.append(f"CRISIS_WAIT_MS must be 0-10000, got {crisis_wait}.")
+    default_guard_url = "http://127.0.0.1:8090" if crisis_guard == "llamacpp" else (env.get("OLLAMA_BASE_URL") or "http://127.0.0.1:11434")
 
     if problems:
         raise ConfigError(problems)
@@ -240,4 +255,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         bridge_name=(env.get("BRIDGE_NAME") or "").strip()[:64],
         pairing_ttl_s=pairing_ttl,
         tailscale_url=tailscale or None,
+        crisis_guard=crisis_guard,
+        crisis_guard_url=(env.get("CRISIS_GUARD_URL") or default_guard_url).strip().rstrip("/"),
+        crisis_guard_model=(env.get("CRISIS_GUARD_MODEL") or "amika-guard").strip(),
+        crisis_wait_ms=crisis_wait,
     )

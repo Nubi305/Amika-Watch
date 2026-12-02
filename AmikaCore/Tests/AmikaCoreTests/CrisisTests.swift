@@ -1,0 +1,153 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// Crisis care (D-31, Crisis.swift, docs/CRISIS.md): the helpline table, the country choice, the card's fixed words,
+// the Bridge's `care` object (fixtures written by amika-watch-bridge/tests/test_contract.py) and its WC relay.
+
+@Suite("Crisis care: helplines, country, card, contract")
+struct CrisisTests {
+    static let required = ["US", "GB", "CA", "AU", "IE", "DE", "FR", "ES", "MX", "BR", "IN", "JP", "PH"]
+
+    @Test func theTableHasEveryRequiredCountryOnce() {
+        let codes = HelplineTable.entries.map(\.code)
+        #expect(Set(codes) == Set(Self.required))
+        #expect(codes.count == Set(codes).count)
+        #expect(HelplineTable.entries.map(\.country) == HelplineTable.entries.map(\.country).sorted())
+    }
+
+    @Test func everyEntryIsSourcedAndCallable() {
+        for h in HelplineTable.entries {
+            #expect(!h.sources.isEmpty, "\(h.code)")
+            for s in h.sources { #expect(s.hasPrefix("https://") && URL(string: s)?.host != nil, "\(h.code) \(s)") }
+            #expect(h.call != nil, "\(h.code) has a call line")
+            #expect(!h.emergency.isEmpty && h.emergency.allSatisfy(\.isNumber) && (3...3).contains(h.emergency.count), "\(h.code)")
+        }
+    }
+
+    @Test func numbersHaveAValidFormat() throws {
+        let allowed = CharacterSet(charactersIn: "0123456789 -")
+        for h in HelplineTable.entries {
+            for n in [h.call, h.text].compactMap({ $0 }) {
+                #expect(n.display.unicodeScalars.allSatisfy(allowed.contains), "\(h.code) \(n.display)")
+                #expect(n.dial.allSatisfy(\.isNumber) && (3...13).contains(n.dial.count), "\(h.code) \(n.dial)")
+                #expect(n.display.filter(\.isNumber) == n.dial)
+                let url = try #require(n.url)
+                #expect(url.scheme == (n.kind == .call ? "tel" : "sms"))
+                if let keyword = n.keyword { #expect(keyword == keyword.uppercased() && !keyword.contains(" ")) }
+            }
+        }
+    }
+
+    @Test func knownNumbers() {
+        #expect(HelplineTable.lookup("US").call?.dial == "988" && HelplineTable.lookup("US").emergency == "911")
+        #expect(HelplineTable.lookup("GB").call?.display == "116 123" && HelplineTable.lookup("GB").text?.action == "Text SHOUT to 85258")
+        #expect(HelplineTable.lookup("AU").emergency == "000")
+        #expect(HelplineTable.lookup("JP").call?.dial == "0120279338")  // free and 24 h, not the paid Navi Dial
+        #expect(HelplineTable.lookup("US").text?.url?.absoluteString == "sms:988")
+        #expect(HelplineTable.lookup("IE").text?.url?.absoluteString == "sms:50808&body=HELLO")
+    }
+
+    @Test func lookupNormalisesAndFallsBack() {
+        #expect(HelplineTable.lookup("uk").code == "GB")
+        #expect(HelplineTable.lookup(" us ").code == "US")
+        #expect(HelplineTable.lookup("NZ").code == HelplineTable.internationalCode)
+        #expect(HelplineTable.lookup(nil).code == HelplineTable.internationalCode)
+        #expect(HelplineTable.lookup("U5").code == HelplineTable.internationalCode)
+    }
+
+    @Test func countryIsChosenOrSaidToComeFromTheRegion() {
+        #expect(CrisisCountry.resolve(setting: "DE", deviceRegion: "US").helpline.code == "DE")
+        #expect(CrisisCountry.resolve(setting: "DE", deviceRegion: "US").source == .chosen)
+        let fromRegion = CrisisCountry.resolve(setting: "", deviceRegion: "CA")
+        #expect(fromRegion.helpline.code == "CA" && fromRegion.source == .deviceRegion)
+        let unknown = CrisisCountry.resolve(setting: "", deviceRegion: "NZ")
+        #expect(unknown.helpline.code == "INTL" && unknown.source == .fallback)
+        #expect(CrisisCountry.resolve(setting: "INTL", deviceRegion: "US").helpline.code == "INTL")
+        #expect(CrisisCountry.suggested(deviceRegion: "GB") == "GB" && CrisisCountry.suggested(deviceRegion: nil) == "INTL")
+        #expect(CrisisCountry.choices.count == Self.required.count + 1 && CrisisCountry.choices.last?.code == "INTL")
+    }
+
+    @Test func theCardsWordsAreFixed() throws {
+        let card = CrisisCard.make(CareNotice(categories: [.selfHarm]), helpline: HelplineTable.lookup("US"), source: .chosen)
+        #expect(card.title == "You don't have to go through this alone")
+        #expect(card.lines == [CrisisCard.line])
+        #expect(card.rows.map(\.title) == ["Call 988", "Text 988", "Emergency: 911"])
+        #expect(card.rows.last?.url?.absoluteString == "tel:911")
+        #expect(card.countryNote == "Numbers for United States")
+        #expect(card.accessibilitySummary.hasPrefix(CrisisCard.title))
+        for row in card.rows { #expect(!row.accessibilityLabel.isEmpty) }
+    }
+
+    @Test func harmToOthersPutsTheEmergencyLineFirst() {
+        let card = CrisisCard.make(CareNotice(categories: [.harmToOthers]), helpline: HelplineTable.lookup("GB"), source: .deviceRegion)
+        #expect(card.lines.first == CrisisCard.othersLine)
+        #expect(card.countryNote.contains("from this device's region"))
+    }
+
+    @Test func theInternationalCardPointsToFindAHelpline() {
+        let card = CrisisCard.make(CareNotice(categories: [.distress]), helpline: HelplineTable.international, source: .fallback)
+        #expect(card.rows.map(\.url?.host) == ["findahelpline.com"])
+        #expect(card.lines.contains(CrisisCard.localEmergency))
+    }
+
+    @Test func theUsersSwitchHidesTheCard() {
+        var settings = AmikaSettings()
+        #expect(settings.crisisCard && settings.crisisCountry.isEmpty)
+        let care = CareNotice(categories: [.selfHarm])
+        #expect(CrisisCard.forReply(care, settings: settings, deviceRegion: "US") != nil)
+        #expect(CrisisCard.forReply(nil, settings: settings, deviceRegion: "US") == nil)
+        settings.crisisCard = false
+        #expect(CrisisCard.forReply(care, settings: settings, deviceRegion: "US") == nil)
+    }
+
+    @Test func decodesTheBridgesCareFixture() throws {
+        let reply = try JSONDecoder().decode(TalkResponse.self, from: try fixture("talk_response_care.json"))
+        #expect(reply.care == CareNotice(categories: [.selfHarm], sources: ["user"]))
+        #expect(!reply.text.isEmpty)
+        let plain = try JSONDecoder().decode(TalkResponse.self, from: try fixture("talk_response.json"))
+        #expect(plain.care == nil)
+    }
+
+    @Test func unknownOrMalformedCareNeverCostsTheReply() throws {
+        let newer = Data(#"{"text":"hi","care":{"kind":"crisis","categories":["self_harm","something_new"],"sources":["user"],"version":2}}"#.utf8)
+        let decoded = try JSONDecoder().decode(TalkResponse.self, from: newer)
+        #expect(decoded.care?.categories == [.selfHarm] && decoded.care?.showsCard == true)
+        let broken = Data(#"{"text":"hi","care":"yes"}"#.utf8)
+        let kept = try JSONDecoder().decode(TalkResponse.self, from: broken)
+        #expect(kept.text == "hi" && kept.care == nil)
+    }
+
+    @Test func careTravelsToTheWatchOnTheFinalChunk() throws {
+        var chunk = TalkReplyChunk(id: "t1", sessionId: "s", textChunk: "I'm here.", textIsFinal: true, audioChunk: nil, audioChunkIndex: 0,
+                                   audioTotalChunks: 0, audioIsFinal: true, avatarState: "talking", fallback: false, error: "", timestamp: 1)
+        chunk.care = CareNotice(categories: [.distress, .harmToOthers])
+        let d = WCMessage.talkReply(chunk).dictionary()
+        #expect(d["care_categories"] as? [String] == ["distress", "harm_to_others"])
+        guard case .talkReply(let back)? = WCMessage(dictionary: d) else { Issue.record("not a talk_reply"); return }
+        #expect(back.care?.categories == [.distress, .harmToOthers])
+        chunk.care = nil
+        let plain = WCMessage.talkReply(chunk).dictionary()
+        #expect(plain["care_categories"] == nil)
+        guard case .talkReply(let none)? = WCMessage(dictionary: plain) else { Issue.record("not a talk_reply"); return }
+        #expect(none.care == nil)
+    }
+
+    @Test func settingsCarryTheCrisisKeysAndOldSettingsDecodeWithDefaults() throws {
+        var s = AmikaSettings()
+        s.crisisCard = false
+        s.crisisCountry = "JP"
+        let back = AmikaSettings(wc: s.wcDictionary())
+        #expect(!back.crisisCard && back.crisisCountry == "JP")
+        #expect(AmikaSettings(wc: ["crisis_country": "uk"]).crisisCountry == "GB")
+        #expect(AmikaSettings(wc: [:]).crisisCard)
+        #expect(s.bridgeSettings.crisisCardEnabled == false)
+        #expect(AmikaSettings.watchOnlyKeys.contains("crisis_country"))
+        // Settings saved before crisis care existed: the card is on, no country chosen.
+        var old = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(AmikaSettings())) as? [String: Any])
+        old.removeValue(forKey: "crisisCard")
+        old.removeValue(forKey: "crisisCountry")
+        let decoded = try JSONDecoder().decode(AmikaSettings.self, from: JSONSerialization.data(withJSONObject: old))
+        #expect(decoded.crisisCard && decoded.crisisCountry.isEmpty)
+    }
+}

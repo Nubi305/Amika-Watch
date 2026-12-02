@@ -87,8 +87,13 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     @ListeningSetting<ListeningDefaultDevice> public var listeningDevice = ListeningDevice.watch
     /// v1.5 #6/#26: how the Watch Talk control behaves. Hold-to-Talk is the default. Old saved settings decode as it.
     /// Watch-sync keys the Bridge does not store (GET/POST /settings): device-only preferences. v1.5: talk_mode.
-    public static let watchOnlyKeys: Set<String> = ["talk_mode"]
+    public static let watchOnlyKeys: Set<String> = ["talk_mode", "crisis_country"]
     @DefaultTalkMode public var talkMode: TalkMode = .holdToTalk
+    /// Crisis care (D-31, Crisis.swift): the crisis card beside her reply, on by default. Old saved settings decode as on.
+    @ListeningSetting<CrisisCardOnByDefault> public var crisisCard = true
+    /// The country whose helplines the card shows (ISO 3166 code, e.g. "US"). "" = not chosen yet: the card then
+    /// uses the device region and says so (CrisisCountry.resolve), never silently. Stays on the devices.
+    @ListeningSetting<CrisisCountryNotChosen> public var crisisCountry = ""
 
     public init() {}
 
@@ -104,6 +109,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
             "always_listening": alwaysListening, "wake_phrase": wakePhrase, "listening_battery_floor": listeningBatteryFloor,
             "listening_device": listeningDevice.rawValue,
             "talk_mode": talkMode.rawValue,
+            "crisis_card_enabled": crisisCard, "crisis_country": crisisCountry,
         ]
     }
 
@@ -133,6 +139,8 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
         s.listeningBatteryFloor = r.int("listening_battery_floor").map { min(max($0, 0), 100) } ?? s.listeningBatteryFloor
         s.listeningDevice = r.string("listening_device").flatMap(ListeningDevice.init(rawValue:)) ?? s.listeningDevice
         s.talkMode = r.string("talk_mode").flatMap(TalkMode.init(rawValue:)) ?? s.talkMode
+        s.crisisCard = r.bool("crisis_card_enabled") ?? s.crisisCard
+        s.crisisCountry = r.string("crisis_country").map(CrisisCountry.sanitized) ?? s.crisisCountry
         self = s
     }
 }

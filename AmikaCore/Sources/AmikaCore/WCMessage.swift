@@ -145,6 +145,9 @@ public struct TalkReplyChunk: Sendable, Equatable {
     public var timestamp: TimeInterval
     /// Lite Amika (docs/LITE.md): the optional `mode` key, "full" when absent. Written only for lite replies.
     public var mode: ReplyMode = .full
+    /// Crisis care (D-31, Crisis.swift): the optional `care_categories` key, on the chunk with `text_is_final`.
+    /// The Watch shows the crisis card beside the reply when it is there. Older apps ignore the key.
+    public var care: CareNotice? = nil
 
     public init(id: String, sessionId: String, textChunk: String, textIsFinal: Bool, audioChunk: Data?, audioChunkIndex: Int,
                 audioTotalChunks: Int, audioIsFinal: Bool, avatarState: String, fallback: Bool, error: String, timestamp: TimeInterval) {
@@ -331,6 +334,7 @@ extension WCMessage {
                   "timestamp": m.timestamp]
             if let chunk = m.audioChunk { d["audio_chunk"] = chunk }
             if m.mode != .full { d["mode"] = m.mode.rawValue }
+            if let care = m.care { d["care_categories"] = care.wcCategories }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
         case .lookReply(let m):
@@ -404,6 +408,10 @@ extension WCMessage {
                 error: r.string("error") ?? "", timestamp: ts))
             if case .talkReply(var reply) = self, let mode = r.string("mode").flatMap(ReplyMode.init(rawValue:)) {
                 reply.mode = mode
+                self = .talkReply(reply)
+            }
+            if case .talkReply(var reply) = self, let care = CareNotice(wcCategories: d["care_categories"] as? [String]) {
+                reply.care = care
                 self = .talkReply(reply)
             }
         case "look_request":

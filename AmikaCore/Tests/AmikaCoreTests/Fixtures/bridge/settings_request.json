@@ -1,6 +1,7 @@
 {
   "always_listening": true,
   "auto_look_enabled": false,
+  "crisis_card_enabled": true,
   "gmail_enabled": true,
   "haptics_enabled": true,
   "haptics_only": false,

@@ -35,6 +35,16 @@ class TalkRequest(BaseModel):
     context: TalkContext
 
 
+class Care(BaseModel):
+    """Crisis care (D-31, bridge/crisis.py): the app shows the crisis card beside the reply that carries this. The
+    card's words and numbers live on the device (AmikaCore Crisis.swift); the Bridge says only that it is due and why."""
+    kind: Literal["crisis"] = "crisis"
+    categories: List[Literal["self_harm", "distress", "harm_to_others"]]
+    # Which side was flagged: the user's turn, her reply, or the phrase backstop.
+    sources: List[Literal["user", "reply", "phrase"]]
+    version: int = 1
+
+
 class TalkResponse(BaseModel):
     text: str
     audio_base64: Optional[str] = None  # 24kHz mono PCM, base64, chunked by Phone, not Bridge
@@ -45,6 +55,9 @@ class TalkResponse(BaseModel):
     # Spec 4.6 lists `emotion` in the reply: one of OpenAmika's 69 keys (e.g. "casual_happy"), "" when unknown.
     # avatar_state is derived from it for the Watch; the iPhone's Live2D can use the key itself.
     emotion: str = ""
+    # Crisis care (D-31, bridge/crisis.py): present when the app should show the crisis card beside this reply.
+    # {kind: "crisis", categories: [...], sources: [...], version: 1}; null otherwise. Her text is never changed.
+    care: Optional["Care"] = None
 
 
 MAX_AUDIO_B64 = 1_100_000  # 15 s = 720,000 bytes = 960,000 base64 chars; the app gives a clear 413 above 16 s
@@ -224,6 +237,8 @@ class BridgeSettings(BaseModel):
     wake_phrase: str = Field(default="Hey Amika", min_length=3, max_length=40)
     listening_battery_floor: int = Field(default=20, ge=0, le=100)
     listening_device: Literal["watch", "phone", "both"] = "watch"
+    # Crisis care (D-31, docs/CRISIS.md): the crisis card beside her reply, on by default. Off: turns are not screened.
+    crisis_card_enabled: bool = True
 
 
 class SettingsRequest(BaseModel):

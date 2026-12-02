@@ -28,6 +28,7 @@ ALLOWED_FIELDS = frozenset({
     # v1.5 approvals and jobs (ids are random tokens, never content)
     "decision", "action", "approval_id",
 })
+# Crisis care (bridge/crisis.py) logs the guard's health only ("status", "error_kind"): no new field, on purpose.
 
 # A per-process salt: the same IP hashes the same within one run (to spot a brute force), not across runs.
 _IP_SALT = secrets.token_bytes(16)

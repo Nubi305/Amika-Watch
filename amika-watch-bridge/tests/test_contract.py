@@ -60,7 +60,7 @@ REQUESTS = {
         "haptics_enabled": True, "haptics_only": False, "health_context_enabled": True, "voice_speed": "fast",
         "gmail_enabled": True, "outlook_enabled": False, "imessage_enabled": False, "voice_with_voiceover": False,
         "voice_during_workout": False, "always_listening": True, "wake_phrase": "Hey Amika",
-        "listening_battery_floor": 25, "listening_device": "both"}),
+        "listening_battery_floor": 25, "listening_device": "both", "crisis_card_enabled": True}),
     "health_context_request.json": (HealthContextRequest, {"heart_rate": 92, "steps_today": 6500, "workout_active": True,
                                                            "workout_type": "Running"}),
     "feedback_request.json": (FeedbackRequest, {"said": "It is 3pm in Tokyo.", "should_say": "It is 3pm here in Miami.",
@@ -253,3 +253,22 @@ def test_hourly_clip_fixtures(client, auth):
     check("hourly_clip_request.json", HOURLY_CLIP_REQUEST)
     response = client.post("/hourly/clip", json=HOURLY_CLIP_REQUEST, headers=auth).json()
     check("hourly_clip_response.json", normalize("hourly_clip", response))
+
+
+def test_crisis_care_fixture_matches_the_bridge(make_client, settings, auth, monkeypatch):
+    """D-31: a reply with `care` (AmikaCore CrisisTests decodes it). The guard is a fake that flags self-harm."""
+    from dataclasses import replace
+
+    from bridge import crisis
+
+    class FlagSelfHarm:
+        name = "fake"
+
+        async def judge(self, prompt):
+            return 0.99 if crisis.CRITERIA["self_harm"] in prompt else 0.01
+
+    monkeypatch.setattr(crisis, "make_guard", lambda _s: FlagSelfHarm())
+    client = make_client(settings=replace(settings, crisis_guard="ollama"))
+    body = client.post("/talk", json={**REQUESTS["talk_request.json"][1], "text": "I feel like vanishing for good."}, headers=auth).json()
+    assert body["care"] == {"kind": "crisis", "categories": ["self_harm"], "sources": ["user"], "version": 1}
+    check("talk_response_care.json", normalize("talk", body))

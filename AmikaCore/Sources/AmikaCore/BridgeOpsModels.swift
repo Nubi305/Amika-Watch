@@ -29,6 +29,8 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
     public var wakePhrase: String
     public var listeningBatteryFloor: Int
     public var listeningDevice: String
+    /// Crisis care (D-31): the crisis card beside her reply; the Bridge does not screen turns while it is off.
+    public var crisisCardEnabled: Bool
 
     enum CodingKeys: String, CodingKey {
         case quietHoursEnabled = "quiet_hours_enabled", quietStart = "quiet_start", quietEnd = "quiet_end"
@@ -40,6 +42,7 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         case voiceDuringWorkout = "voice_during_workout"
         case alwaysListening = "always_listening", wakePhrase = "wake_phrase"
         case listeningBatteryFloor = "listening_battery_floor", listeningDevice = "listening_device"
+        case crisisCardEnabled = "crisis_card_enabled"
     }
 
     /// Every key is optional on the way in (spec 22.2 forward compatibility): an older Bridge does not send a key a
@@ -71,6 +74,7 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         wakePhrase = try value(.wakePhrase, d.wakePhrase)
         listeningBatteryFloor = try value(.listeningBatteryFloor, d.listeningBatteryFloor)
         listeningDevice = try value(.listeningDevice, d.listeningDevice)
+        crisisCardEnabled = try value(.crisisCardEnabled, d.crisisCardEnabled)
     }
 
     /// The Bridge's copy of `settings`: what the iPhone POSTs (spec 16.8: the iPhone is the source of truth).
@@ -96,6 +100,7 @@ public struct BridgeSettings: Codable, Sendable, Equatable {
         wakePhrase = settings.wakePhrase
         listeningBatteryFloor = settings.listeningBatteryFloor
         listeningDevice = settings.listeningDevice.rawValue
+        crisisCardEnabled = settings.crisisCard
     }
 }
 
@@ -123,6 +128,7 @@ extension AmikaSettings {
         s.wakePhrase = WakePhraseMatcher.sanitizedPhrase(b.wakePhrase)
         s.listeningBatteryFloor = min(max(b.listeningBatteryFloor, 0), 100)
         s.listeningDevice = ListeningDevice(rawValue: b.listeningDevice) ?? s.listeningDevice
+        s.crisisCard = b.crisisCardEnabled
         self = s
     }
 
