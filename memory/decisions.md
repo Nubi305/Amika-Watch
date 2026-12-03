@@ -264,3 +264,9 @@ Why: a simulator has no camera to scan the pairing QR code.
 <!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L623 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-02","evidence":[]} -->
+
+## D-053 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
+Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`), chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb.
+Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the n
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

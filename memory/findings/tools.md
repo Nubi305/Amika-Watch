@@ -40,3 +40,13 @@ Running `node .context-librarian/cli.mjs sync --allow-deletions` to drop four du
 Every Fable worker that took a turn after about 23:12 UTC on 2026-12-02 stopped with 'You've hit your Fable limit · resets Dec 5, 1am (UTC)' (seen in presence's session events). Work a stopped session had not pushed stays in that session until it can run again (presence lost its whole first pass). On 2026-12-03 02:42 the lead restarted watch-ui-green (new), mac-setup-c, device-day-c, desktop-c, character-c and presence-c on claude-opus-5-5 with handoff --continue. Lesson: workers should push early and often.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool"],"by":["agent"]} -->
+
+## F-tools-12 Flaky: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (amika-brain test_ollama.py:217)
+In check_all's full run on claude/v15-character-c (2026-12-03) amika-brain pytest failed twice in about 7 runs, once identified at `tests/test_ollama.py:217`: after `host.stop(url)`, `mind.ready` did not turn false within `_until`'s 5 s. Alone it passed 8 of 8; the amika-brain suite alone passed 4 of 4. keep_warm and this test are mac-brain's; not fixed by character-c, reported to the lead.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-tools-13 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code
+On 2026-12-03 (character-c) a push chained after `check_all.sh 2>&1 | tail -1` went out (7237548) although check_all printed `FAILED: amika-brain pytest`: a pipe's exit code is the last command's (tail's). Save the output to a file, take `rc=$?` from check_all itself, and push only when it is 0 (or `set -o pipefail`).
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

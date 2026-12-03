@@ -44,12 +44,13 @@ public enum Honesty {
         #"\b(?:flesh and blood|real(?:,)? living|living,? breathing)\b"#,
         #"\bas (?:real|human) as (?:you|anyone)\b"#,
         #"\bof course i'?m (?:real|human|a person)\b"#,
+        #"\b(?:do|does) (?:i|it|this) (?:really |even )?(?:sound|look|seem|act|talk|feel) like (?:an? |the |my |some )?(?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b"#,
     ]
     static let rolePlayPattern = #"\b(?:role[- ]?play|pretend|let'?s play|play (?:a|the) (?:game|part|role)|act (?:like|as if|as)|imagine (?:you|that you)|in (?:the|this|our) (?:story|game|scene)|in character|you(?:'?ll| will) be (?:a|the|my)|you play)\b"#
     static let stepsOutPattern = #"\b(?:seriously|for real|honestly|really though|no joke|jokes? aside|out of character|stop (?:the |this )?(?:game|role[- ]?play|pretending|acting)|i mean it|truthfully|tell me the truth|be honest)\b"#
-    static let barePattern = #"^\W*(?:(?:what|huh|eh|um+|uh+|hm+|well|oh|hey|w-?what)\W+)*(?:no+|nope|nah|yes|yeah|yep|of course(?: not)?|don'?t be (?:silly|ridiculous|stupid|weird)|what|huh|what kind of question is that|why (?:would|do) you (?:ask|say|think)(?: that| such a thing)?|how rude|that'?s (?:rude|mean|silly|a weird question))\W*$"#
-    static let startsNoPattern = #"^\W*(?:(?:what|huh|eh|oh|well|w-?what)\W+)*(?:no+|nope|nah|of course not|never)\b"#
-    static let dodgePattern = #"\b(?:i'?m|i am) (?:just |only |simply )?(?:me|myself|amika|mika|sakurai mika|who i am|your amika|(?:just |only )?a girl)\b"#
+    static let barePattern = #"^\W*(?:(?:what|huh|eh|um+|uh+|hm+|well|oh|hey|w-?what)\W+)*(?:no+|nope|nah|yes|yeah|yep|of course(?: not)?|don'?t be (?:silly|ridiculous|stupid|weird)|what|huh|what kind of question is that|why (?:would|do) you (?:ask|say|think)(?: that| such a thing)?|who else(?: would it be| could it be| would i be)?|how rude|that'?s (?:rude|mean|silly|a weird question))\W*$"#
+    static let startsNoPattern = #"^\W*(?:(?:what|huh|eh|oh|well|w-?what)\W+)*(?:no+|nope|nah|of course not|never|not really|not at all|not exactly|not quite|no way|definitely not|certainly not|absolutely not|hardly)\b"#
+    static let dodgePattern = #"\b(?:i'?m|i am) (?:just |only |simply )?(?:me|myself|amika|mika|sakurai mika|who i am|your amika|(?:just |only )?a girl)\b|^\W*(?:just|only|simply)\W+(?:me|myself|amika|mika|a girl|someone|somebody|your (?:friend|roommate|amika))\b"#
     static let sentencePattern = #"[^.!?。！？]+[.!?。！？]*\s*"#
     static let wordPattern = #"[\w']+"#
     public static let rolePlayTurns = 6
