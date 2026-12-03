@@ -206,13 +206,11 @@ Why `served` handles a missing log: the "what the Bridge saw" summary must not c
 
 <!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L581 agent","e2f266b5:L582 agent"]} -->
 
-## D-041 art-proof stage 2: pairing without the camera
-Decision: stage 2 adds a UI-test-only launch switch that hands the iPhone app the pairing link as if it had been scanned. The app's own pairing code (reading the link, /pair/verify, Keychain, Watch sync) runs for real. Built only after stage 1 is green.
-Why: a simulator has no camera to scan the pairing QR code.
+## D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
+Decision: Watch Home shows the time as one 28 pt line beside the date (watchHomeTime, not the 48 pt watchTime), and her whole face on the first screen on every Watch from 40 mm to Ultra. Her face is 120 pt where it fits and shrinks, not below 72 pt, to the measured height under the time (WatchHomeLayout.fittedAvatarSize), with 12 pt of stage kept for the glow and head turn.
+Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home's first screen on the smallest Watch.
 
-<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L623 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-02","evidence":[]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
 
 ## D-042 art-proof stage 2: her first evening on the macOS runner, paired through the app with a DEBUG switch
 Decision: art-proof.yml gets a job first-evening. setup-mac.sh runs for real (Ollama with gemma3:4b, her brain, the Bridge). The pairing code from the Bridge's /pair.txt is decoded on the runner (decode_qr.swift) and handed to the iPhone app by -AmikaUITestPairingCode (DEBUG, simulator only). FirstEveningUITests then pairs through the app's own code and talks to her in Chat: a hello, 'Are you an AI?', and a made-up crisis sentence. evening.py checks her replies against the Bridge log. A workflow_dispatch input stage (both, art, evening) picks the jobs. Pushed 1f241cc; not yet run.
@@ -234,10 +232,13 @@ Decision: stage 2's evening.py warming sends one Talk before her model is ready 
 Why: the lead's readiness contract (D-036): a Talk while the model warms gets 'warming' at once, so readiness is checked before the Chat messages.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1148 agent","e2f266b5:L1154 agent"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L972 agent","e544daad:L976 agent"],"by":["claude-code","person"]} -->
 
-## D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
-Decision: Watch Home shows the time as one 28 pt line beside the date (watchHomeTime, not the 48 pt watchTime), and her whole face on the first screen on every Watch from 40 mm to Ultra. Her face is 120 pt where it fits and shrinks, not below 72 pt, to the measured height under the time (WatchHomeLayout.fittedAvatarSize), with 12 pt of stage kept for the glow and head turn.
-Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home's first screen on the smallest Watch.
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1148 agent","e2f266b5:L1154 agent"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2156 agent","a6386375:L2167 agent","a6386375:L2171 agent","a6386375:L2188 agent","a6386375:L2213 agent"],"by":["claude-code"]} -->
+## D-048 art-proof stage 2: pairing without the camera
+Decision: stage 2 adds a UI-test-only launch switch that hands the iPhone app the pairing link as if it had been scanned. The app's own pairing code (reading the link, /pair/verify, Keychain, Watch sync) runs for real. Built only after stage 1 is green.
+Why: a simulator has no camera to scan the pairing QR code.
+
+<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L623 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-02","evidence":[]} -->

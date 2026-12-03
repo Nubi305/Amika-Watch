@@ -8,29 +8,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-07 Sandbox cannot reach the Ollama registry (finding, tools, 2026-12-03)
 - F-tools-06 the Swift image cannot be pulled in this sandbox (finding, tools, 2026-12-03)
 - F-tools-05 the Bridge's pytest has no -n option (finding, tools, 2026-12-03)
 - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works (finding, tools, 2026-12-03)
 - F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md (finding, tools, 2026-12-03)
-- F-setup-03 Sandbox cannot reach the Ollama registry (finding, tools, 2026-12-03)
-- F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
-- F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, guards, 2026-12-03)
-- F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most (finding, mac, 2026-12-03)
-- F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, apple-platform, 2026-12-03)
-- F-journal-01 Journal grounding still keeps recombined count facts (finding, guards, 2026-12-03)
-- F-installer-01 Bridge needs Python 3.12+, not 3.11 (finding, install, 2026-12-03)
-- F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art (finding, install, 2026-12-03)
-- F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign (finding, apple-platform, 2026-12-03)
-- F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps (finding, proactive, 2026-12-03)
-- F-demo-01 The thread screen's reply path skipped the Demo Mode check (finding, demo, 2026-12-03)
-- F-crisis-01 Crisis backstop and guard gaps (review of 30a2801) (finding, guards, 2026-12-03)
-- F-ci-10 test_no_unpinned_xcodegen_install counts install_xcodegen.sh in ci.yml; the lead's ci.yml now has it 3 times (finding, ci, 2026-12-03)
-- F-ci-09 a failed iPhone build step skips the later Bridge steps; the Watch tests then run with no pack (finding, ci, 2026-12-03)
 - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements (finding, build, 2026-12-03)
+- F-setup-03 Sandbox cannot reach the Ollama registry (finding, setup, 2026-12-03)
 - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
-- F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-03)
-- F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-03)
 - F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, guards, 2026-12-03)
 - F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening (finding, mac, 2026-12-03)
 - F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count (finding, mac, 2026-12-03)
@@ -49,8 +35,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
-- `decisions.md`: 40 decisions
-- `decisions.md`: 34 decisions
+- `decisions.md`: 41 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -87,33 +72,28 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-038 Her mind on the iPhone: Auto, Mac or iPhone, chosen in Settings
   - D-039 art-proof: the Watch half runs first, on its own Bridge
   - D-040 art-proof: each Bridge fully stops before the next; the no-pack phase must see a 404
-  - D-041 art-proof stage 2: pairing without the camera
+  - D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
   - D-042 art-proof stage 2: her first evening on the macOS runner, paired through the app with a DEBUG switch
   - D-043 art-proof stage 2: a warming reply is counted apart from fallbacks
   - D-047 art-proof stage 2: a Talk before her model is ready, then wait for mind_state ready
-- `findings/apple-platform.md`: 2 findings
-  - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
-  - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
-- `findings/art.md`: 2 findings
-  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-  - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
-- `findings/build.md`: 6 findings
-  - D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
+  - D-048 art-proof stage 2: pairing without the camera
 - `findings/a11y.md`: 1 finding
   - F-a11y-01 iPhone audit flags Dynamic Type on Home, Camera and Settings; cause not found
 - `findings/apps.md`: 3 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
-- `findings/build.md`: 5 findings
+- `findings/art.md`: 2 findings
+  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
+  - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
+- `findings/build.md`: 6 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
   - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
   - F-build-03 AmikaCore full swift test on this Linux PC
   - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
-- `findings/ci.md`: 10 findings
-- `findings/ci.md`: 8 findings
+- `findings/ci.md`: 12 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-03 GitHub: a dispatch-only workflow on a branch is not listed and dispatch returns 404 until it has run once
@@ -122,20 +102,17 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
   - F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
-  - F-ci-09 a failed iPhone build step skips the later Bridge steps; the Watch tests then run with no pack
-  - F-ci-10 test_no_unpinned_xcodegen_install counts install_xcodegen.sh in ci.yml; the lead's ci.yml now has it 3 times
-- `findings/demo.md`: 1 finding
-  - F-demo-01 The thread screen's reply path skipped the Demo Mode check
-  - F-ci-08 a swipe up at the end of Watch Home opens Settings
   - F-ci-09 After a [skip ci] push, an empty commit starts no CI: ci.yml's paths-ignore sees no change; dispatch it instead
+  - F-ci-10 test_no_unpinned_xcodegen_install counts install_xcodegen.sh in ci.yml; the lead's ci.yml now has it 3 times
+  - F-ci-11 a swipe up at the end of Watch Home opens Settings
+  - F-ci-12 a failed iPhone build step skips the later Bridge steps; the Watch tests then run with no pack
 - `findings/guards.md`: 3 findings
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-journal-01 Journal grounding still keeps recombined count facts
   - F-mail-01 Instruction regex misses 18 of 25 rewrites
 - `findings/install.md`: 2 findings
-  - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
-  - F-installer-01 Bridge needs Python 3.12+, not 3.11
-- `findings/mac.md`: 4 findings
+  - F-install-02 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
+  - F-install-03 Bridge needs Python 3.12+, not 3.11
 - `findings/mac.md`: 11 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
@@ -152,28 +129,24 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
 - `findings/openamika.md`: 3 findings
-  - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `findings/setup.md`: 5 findings
-  - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
-  - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
-- `findings/proactive.md`: 1 finding
-  - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
-- `findings/tools.md`: 5 findings
+  - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
+- `findings/setup.md`: 3 findings
+  - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
+  - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-03 Sandbox cannot reach the Ollama registry
-- `findings/tools.md`: 7 findings
+- `findings/tools.md`: 8 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md
-- `findings/voice.md`: 7 findings
   - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works
   - F-tools-05 the Bridge's pytest has no -n option
   - F-tools-06 the Swift image cannot be pulled in this sandbox
-- `findings/voice.md`: 8 findings
+  - F-tools-07 Sandbox cannot reach the Ollama registry
+- `findings/voice.md`: 9 findings
   - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-  - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
@@ -181,5 +154,5 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
-- `ARCHIVE.md`: 14 superseded or retired entries
-- `ARCHIVE.md`: 13 superseded or retired entries
+  - F-voice-06 D-47 upload rate travels in audio_format
+- `ARCHIVE.md`: 18 superseded or retired entries
