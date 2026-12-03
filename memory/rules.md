@@ -35,3 +35,8 @@ Standing instructions and preferences from the user. Follow them unless the user
 "Ask me only when a decision is mine to make. Otherwise decide, and tell me what you chose and why."
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## R-007 Use the Opus model
+Use the Opus model
+
+<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L474 person","e2f266b5:L482 person"],"by":["claude-code"]} -->

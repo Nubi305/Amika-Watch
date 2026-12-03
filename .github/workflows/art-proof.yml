@@ -107,6 +107,12 @@ jobs:
           echo "index without a pack: HTTP $CODE (404 expected)"
           [ "$CODE" = 404 ] || { echo "ART-PROOF the no-pack Bridge serves an index"; exit 1; }
           echo nopack > /tmp/amika-art-proof/mode
+          # No first-keyboard tips over the Delete All alert (they appear once per fresh simulator).
+          xcrun simctl boot "$IPHONE" 2>/dev/null || true
+          xcrun simctl bootstatus "$IPHONE" -b > /dev/null
+          for k in DidShowContinuousPathIntroduction DidShowGestureKeyboardIntroduction; do
+            xcrun simctl spawn "$IPHONE" defaults write com.apple.keyboard.preferences "$k" -bool true || true
+          done
           # xcodebuild fails here on purpose: testB must fail. The verdict is art_proof.py's.
           TEST_RUNNER_AMIKA_ART_PROOF=nopack xcodebuild test-without-building -scheme AmikaPhone -destination "id=$IPHONE" \
             -derivedDataPath build/dd-ios -resultBundlePath build/ios-nopack.xcresult \

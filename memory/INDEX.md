@@ -27,14 +27,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Every entry
 
 - `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
-- `rules.md`: 6 rules
+- `rules.md`: 7 rules
   - R-001 Free models only
   - R-002 Claim only what was checked
   - R-003 Every change gets passing tests before push
   - R-004 Branch work; fast-forward main after tests; never force-push
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
-- `decisions.md`: 23 decisions
+  - R-007 Use the Opus model
+- `decisions.md`: 26 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -58,13 +59,17 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-025 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
   - D-026 Our Story grounding v3: a sentence restates count facts in their own order or quotes the user whole
   - D-027 art-proof: a made-up pack proves the path on simulators; the Watch takes it through a DEBUG switch
+  - D-028 art-proof: the Watch half runs first, on its own Bridge
+  - D-029 art-proof: each Bridge fully stops before the next; the no-pack phase must see a 404
+  - D-030 art-proof stage 2: pairing without the camera
 - `findings/art.md`: 1 finding
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/ci.md`: 4 findings
+- `findings/ci.md`: 5 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-03 GitHub: a dispatch-only workflow on a branch is not listed and dispatch returns 404 until it has run once
   - F-logging-01 AmikaCore's noPrintInTheApps test fails on any print call in app sources
+  - F-ci-04 a failed iPhone build step skips the later Bridge steps; the Watch tests then run with no pack
 - `findings/heart.md`: 1 finding
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
 - `findings/install.md`: 2 findings

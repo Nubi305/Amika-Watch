@@ -166,8 +166,11 @@ final class ArtProofUITests: XCTestCase {
         }
         XCTAssertTrue(field.exists, "the alert must ask to type DELETE")
         field.tap()
-        let tip = app.buttons["Continue"]  // a fresh simulator's first keyboard can show a typing tip over it
-        if tip.waitForExistence(timeout: 1) { tip.tap() }
+        // A fresh simulator's first keyboard can show a typing tip; the workflow turns it off (simctl defaults), and
+        // it is tapped here only while it is there and hittable (run 46999081091: XCTest's interruption handling
+        // took it away under the tap).
+        let tip = app.buttons["Continue"]
+        if tip.waitForExistence(timeout: 2), tip.isHittable { tip.tap() }
         field.typeText("DELETE")
         alert.buttons["Delete"].tap()
         // The real Bridge answers the delete (mock brain); its line is shown under the button.

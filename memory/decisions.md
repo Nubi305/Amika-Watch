@@ -133,3 +133,23 @@ Decision: art/proofpack.py draws a made-up amika-alive/1 pack in code (no privat
 Why: WatchConnectivity between paired simulators is not reliable on CI (stated in the workflow header); D-009 keeps her private art out of CI.
 
 <!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L135 agent","e2f266b5:L166 agent","e2f266b5:L246 agent","e2f266b5:L335 tool"],"by":["claude-code"]} -->
+
+## D-028 art-proof: the Watch half runs first, on its own Bridge
+Decision: .github/workflows/art-proof.yml runs the Watch half first, with its own Bridge serving the pack, before the iPhone build.
+Why: run 46992292482 (ab229a1): the iPhone UI tests failed to compile, so the Bridge steps after that build were skipped and the Watch tests ran with no files.
+Why: the Watch tests ran with no art pack because the iPhone build stopped first, so the Bridge steps were skipped. The no-pack test passed and saw the drawn face; the five pack tests failed only because there were no files. Running Watch first with its own Bridge means an iPhone build failure can't hide the Watch result.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent","e2f266b5:L590 agent","e2f266b5:L573 agent"],"by":["claude-code"]} -->
+
+## D-029 art-proof: each Bridge fully stops before the next; the no-pack phase must see a 404
+Decision: each Bridge is killed and its /health checked gone before the next Bridge starts on the same port. The no-pack phase counts as a pass only if the Bridge's index answers 404.
+Why: a Bridge still running from an earlier phase could serve the pack and fake the no-pack phase.
+Why `served` handles a missing log: the "what the Bridge saw" summary must not crash when a phase never ran, so it now reports that phase as not run.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["e2f266b5:L581 agent","e2f266b5:L582 agent"],"by":["claude-code"]} -->
+
+## D-030 art-proof stage 2: pairing without the camera
+Decision: stage 2 adds a UI-test-only launch switch that hands the iPhone app the pairing link as if it had been scanned. The app's own pairing code (reading the link, /pair/verify, Keychain, Watch sync) runs for real. Built only after stage 1 is green.
+Why: a simulator has no camera to scan the pairing QR code.
+
+<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L623 agent"],"by":["claude-code"]} -->

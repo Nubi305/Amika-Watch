@@ -26,7 +26,21 @@ final class ArtProofUITests: XCTestCase {
     private func face(_ app: XCUIApplication) -> XCUIElement {
         let face = app.descendants(matching: .any)["amikaFace"].firstMatch
         XCTAssertTrue(face.waitForExistence(timeout: 30), "no face on the Watch's Home")
+        reveal(face, in: app)
         return face
+    }
+
+    /// Home shows the time first, so on a small Watch the lower part of her face (her mouth) starts below the screen
+    /// (run 46999081091: the mouth layer was never on screen). Short, slow drags scroll it up until the whole face
+    /// is visible. Never a full swipe: at Home's end a swipe up opens Settings (HomeRoutes, spec 19.2).
+    private func reveal(_ face: XCUIElement, in app: XCUIApplication) {
+        let window = app.windows.firstMatch.frame
+        for _ in 0..<4 where face.exists && face.frame.maxY > window.maxY - 2 {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            from.press(forDuration: 0.1, thenDragTo: to)
+        }
+        print("ART-PROOF watch face \(face.frame) in window \(window): whole face on screen \(face.frame.maxY <= window.maxY + 0.5)")
     }
 
     /// Launches with the pack handed over (again: the same version is staged and committed again, which is harmless).
