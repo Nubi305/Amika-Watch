@@ -7,12 +7,14 @@ type: findings
 ## F-tools-01 A foreground sleep chained with a command is blocked
 The harness blocked `sleep 240` chained with a gh api call: "Blocked: sleep 240 followed by". Waits longer than a short sleep have to be started with run_in_background, not chained.
 
-<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-03 known_failure","2026-12-02 known_failure","2026-12-02 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-02 known_failure","2026-12-02 known_failure"],"by":["claude-code","person"]} -->
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-02 known_failure","2026-12-02 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
 `node .context-librarian/cli.mjs save --kind decision` saved amika-brain's decision as D-023 in memory/decisions.md. D-023 already names the setup-mac decision (D-023, on the mac-setup branch). The ids collide on merge and the lead must renumber.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L568 agent","984b05f9:L569 tool","984b05f9:L929 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L568 agent","984b05f9:L569 tool","984b05f9:L929 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-git-01 The session stop hook refuses to end a turn with unpushed commits
 This session's stop hook requires unpushed commits to be pushed before a turn may end, so a push cannot be held to a set time. The agent's planned 20:15 UTC push went at 19:42 UTC instead.
@@ -34,12 +36,7 @@ Running `node .context-librarian/cli.mjs sync --allow-deletions` to drop four du
 
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1430 agent","e2f266b5:L1431 tool","e2f266b5:L1448 tool","e2f266b5:L1465 tool","e2f266b5:L1469 agent","e2f266b5:L1519 agent","e2f266b5:L1520 tool"],"by":["claude-code"]} -->
 
-## F-tools-09 GitHub artifact downloads are refused in this sandbox; job logs are readable
-`gh api repos/nubi305/amika-watch/actions/artifacts/$id/zip` failed with `Forbidden (agent proxy: no rule or network setting allows this host)` for `productionresultssa30.blob.core.windows.net` and `productionresultssa10.blob.core.windows.net`. Job logs work: `gh api repos/nubi305/amika-watch/actions/jobs/$J/logs` returned the full step output of a finished job; the shard logs of runs 46988554721 and 46989686815 (78 shard jobs) were read that way.
+## F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus
+Every Fable worker that took a turn after about 23:12 UTC on 2026-12-02 stopped with 'You've hit your Fable limit · resets Dec 5, 1am (UTC)' (seen in presence's session events). Work a stopped session had not pushed stays in that session until it can run again (presence lost its whole first pass). On 2026-12-03 02:42 the lead restarted watch-ui-green (new), mac-setup-c, device-day-c, desktop-c, character-c and presence-c on claude-opus-5-5 with handoff --continue. Lesson: workers should push early and often.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool"],"by":["claude-code"]} -->
-
-## F-tools-11 Flaky: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (test_ollama.py:217)
-In check_all's full run on claude/v15-character-c (2026-12-03), amika-brain pytest failed twice in about 7 runs, once at test_ollama.py:217: after host.stop(url), mind.ready did not turn false within _until's 5 s. Alone it passed 8 of 8, and the full amika-brain suite passed 4 of 4 by itself. keep_warm and this test are mac-brain's; the character branch did not change keep_warm (warm() now sends the persona's examples after her character). Not fixed here; reported to the lead. Third failure on 2026-12-03 at the gated check on d68ead8's attempt: FAILED: amika-brain pytest, the same test at test_ollama.py:217; the gate stopped the push; a rerun of check_all passed (ALL PASSED, rc=0). Alone it passed 8 of 8 again.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L512 tool","15d24ad3:L516 tool","15d24ad3:L522 agent","15d24ad3:L525 tool","15d24ad3:L529 tool"],"by":["agent","claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool"],"by":["agent"]} -->

@@ -202,10 +202,17 @@ jobs:
       - name: Ollama and gemma3:4b, as setup-mac.sh expects them
         run: |
           brew install ollama > brew.log 2>&1 || { tail -20 brew.log; exit 1; }
-          (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
+          # Ollama listens on 11435; ollama_tap.py listens where everything expects Ollama (11434) and passes each
+          # request through, writing down every model call's options and Ollama's own counts (never the words), so
+          # each Talk's prompt tokens read, read seconds and load seconds are in the log (run 47012074203: 60.8 s to
+          # her first words once she said "ready"; the brain does not log these itself).
+          (OLLAMA_HOST=127.0.0.1:11435 ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS -m 2 http://127.0.0.1:11435/api/version >/dev/null 2>&1 && break; sleep 1; done
+          (nohup python3 .github/scripts/ollama_tap.py serve 11434 http://127.0.0.1:11435 "$RUNNER_TEMP/ollama-calls.jsonl" \
+            > "$RUNNER_TEMP/ollama-tap.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS -m 2 http://127.0.0.1:11434/api/version >/dev/null 2>&1 && break; sleep 1; done
           START=$(date +%s)
-          ollama pull gemma3:4b > pull.log 2>&1 || { tail -5 pull.log; exit 1; }
+          ollama pull gemma3:4b > pull.log 2>&1 || { tail -5 pull.log; tail -20 "$RUNNER_TEMP/ollama-tap.log"; tail -20 "$RUNNER_TEMP/ollama.log"; exit 1; }
           echo "EVENING gemma3:4b downloaded in $(( $(date +%s) - START )) s"
       - name: setup-mac.sh --yes, for real
         run: |
@@ -221,6 +228,10 @@ jobs:
           # "ready" must be answered at once with the waking line; the first Chat message waits for "ready".
           python3 .github/scripts/evening.py warming "http://127.0.0.1:$BRIDGE_PORT" amika-watch-bridge/.env http://127.0.0.1:5202
           python3 .github/scripts/evening.py ready http://127.0.0.1:5202 900
+          # The tier her brain chose on this runner and what it sends Ollama, and her persona read (health's own numbers).
+          (cd amika-brain && .venv/bin/python -c "import json; from amika_brain import config; s = config.load(); print('EVENING brain tier', json.dumps({'tier': s.tier.name, 'route': s.tier.route, 'memory_gb': s.memory_gb, 'chip': s.chip, 'model': s.model, 'num_ctx': s.num_ctx, 'num_thread': s.num_thread, 'keep_alive': s.keep_alive, 'learn': s.learn, 'ear': s.ear, 'voice': s.voice}))") || true
+          echo "EVENING brain health $(curl -fsS -m 5 http://127.0.0.1:5202/api/evo/health || echo unreachable)"
+          sysctl -n hw.memsize vm.swapusage || true
       - name: The Mac's pairing code, read as the iPhone's camera would (Core Image on the runner)
         run: |
           # GET /pair.txt is what `python main.py --pair` prints (this Mac only). The link holds a one-time token
@@ -261,6 +272,10 @@ jobs:
           tail -n 40 "$HOME/Library/Logs/Amika/setup.log" 2>/dev/null || true
           grep -v "aiohttp.access" "$HOME/Library/Logs/Amika/brain.log" 2>/dev/null | tail -n 40 || true
           cat "$RUNNER_TEMP/pair-refresh.log" 2>/dev/null || true
+          python3 .github/scripts/ollama_tap.py report "$RUNNER_TEMP/ollama-calls.jsonl" || true
+          echo "EVENING brain health at the end $(curl -fsS -m 5 http://127.0.0.1:5202/api/evo/health || echo unreachable)"
+          sysctl -n vm.swapusage || true
+          grep -E "loaded|load_tensors|num_ctx|n_ctx|starting llama|offload|error|level=WARN" "$RUNNER_TEMP/ollama.log" | tail -n 40 || true
           grep -hE '"event": "(timing|talk_fallback|pair_issued|paired|pair_refused|auth_failed|ip_blocked)"' "$HOME"/Library/Logs/AmikaBridge/*.log 2>/dev/null | tail -n 30 || true
       - name: Remove the login items
         if: always()

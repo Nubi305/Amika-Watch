@@ -188,17 +188,17 @@ Why: the iPhone can answer a turn as Amika when it is the faster mind, so Auto r
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L972 agent","e544daad:L976 agent"],"by":["claude-code","person"]} -->
 
 ## D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
-Decision: Watch Home shows the time as one 28 pt line beside the date (watchHomeTime, not the 48 pt watchTime), and her whole face on the first screen on every Watch from 40 mm to Ultra. Her face is 120 pt where it fits and shrinks, not below 72 pt, to the measured height under the time (WatchHomeLayout.fittedAvatarSize), with 12 pt of stage kept for the glow and head turn.
-Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home's first screen on the smallest Watch.
+Decision: Watch Home shows the time as one 28 pt line beside the date (watchHomeTime, not the 48 pt watchTime), and her whole face on the first screen on every Watch from 40 mm to Ultra. Her face is 120 pt where it fits and shrinks, not below 72 pt, to the height the screen leaves under the time line (WatchHomeLayout.fittedAvatarSize), with 12 pt of stage kept for the glow and head turn. The height now comes from the screen's height (WKInterfaceDevice) less where the time line ends on screen, not from the scroll view's visible frame.
+Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home's first screen on the smallest Watch. Lead run 47019368397 then left her face at the 72 pt floor on both Watches: the scroll view's frame less its safe area gave 82 pt on the Ultra and 94 pt on the 40 mm.
 
-<!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2156 agent","a6386375:L2167 agent","a6386375:L2171 agent","a6386375:L2188 agent","a6386375:L2213 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2156 agent","a6386375:L2167 agent","a6386375:L2171 agent","a6386375:L2188 agent","a6386375:L2213 agent"],"by":["claude-code","person"]} -->
 
 ## D-043 keep_alive -1 goes to Ollama as a JSON number, not a string
-Decision: amika-brain/amika_brain/ollama.py wire_keep_alive sends a plain number of seconds as a JSON number (-1 stays -1) and other values, such as "30m", as duration strings. The load and chat bodies use it.
-Why: Ollama 0.40.19 answered HTTP 400 `time: missing unit in duration "-1"` on every load in Intel run 47005251901, so her brain never loaded.
-Rejected: not stated.
+Decision: amika-brain/amika_brain/ollama.py wire_keep_alive sends a plain number of seconds as a JSON number (-1 stays -1); other values such as "30m" go as duration strings. The load and chat bodies use it. The Bridge's ollama_body in amika-watch-bridge/bridge/ollama_options.py converts every keep_alive, whichever caller passes it (402e5f0). The test fakes refuse a unitless keep_alive string: the autouse fixture in amika-watch-bridge/tests/conftest.py, FakeOllama in amika-watch-bridge/tests/mail_fakes.py, and .github/scripts/test_ollama_keep_alive.py, which fails if a workflow, shell script or JSON file writes one. Why: Ollama 0.40.19 answered HTTP 400 `time: missing unit in duration "-1"` on every load in Intel run 47005251901, so her brain never loaded. Workflows were left unchanged: none put keep_alive in a request; two set OLLAMA_KEEP_ALIVE, which Ollama reads separately and accepts -1.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3108 agent","984b05f9:L3111 agent","984b05f9:L3153 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3108 agent","984b05f9:L3111 agent","984b05f9:L3153 agent"],"by":["claude-code","person"]} -->
 
 ## D-044 The first-evening check fails the run when she never becomes ready
 Decision: tools/first_evening.py exits 1 when her brain never reaches ready during the first evening. The test test_she_never_becoming_ready_fails_the_run covers it.
@@ -207,40 +207,60 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3124 agent","984b05f9:L3134 agent","984b05f9:L3153 agent"],"by":["claude-code"]} -->
 
-## D-045 Character measure reads its numbers from job logs; the report job prints them
-Decision: the character workflow's report job prints the merged report, one JSON line per reply (the `lines` command in `testkit/evals/amika_evals/character/__main__.py`) and the noise to its log, and the numbers are read from the job logs.
-Why: artifact downloads were refused by the sandbox proxy (see the finding on artifact downloads), so the logs are the only way to read them from here.
-Rejected: downloading the report artifacts (refused by the proxy).
-Why job logs: the project's CI reader already reads results from job logs, and checking showed the logs were readable from here.
+## D-045 setup-mac.sh on Intel: Ollama settings via launchctl setenv plus a run-once login item, checked from Ollama's server con
+On an Intel Mac setup-mac.sh sets OLLAMA_KEEP_ALIVE=-1, OLLAMA_CONTEXT_LENGTH=4096, OLLAMA_NUM_PARALLEL=1 with launchctl setenv and installs com.amika.ollama-env (RunAtLoad, no KeepAlive) to set them at each login; the health line 'Ollama setup' reads the last msg="server config" line of ~/.ollama/logs/server.log (AMIKA_OLLAMA_LOG overrides): ok / waiting (quit and reopen Ollama) / set (not running or no log line) / missing (--check, not in the session). Keep-alive -1 is accepted as printed -1 or 2562047h... MAC_TIER=b-lite goes in the Bridge .env on Intel only (added when missing or empty; a chosen value stays). The 'Her brain' line reads /api/evo/health mind_state/warming_s/persona_read.seconds; the brain is kickstarted only when mind_state is 'waiting' with Ollama up and the model pulled, asked twice AMIKA_BRAIN_RECHECK (12) s apart. Rejected: a setup-managed 'ollama serve' login item (would fight the Ollama app for port 11434); .zshrc exports (never reach the app). Branch claude/v15-mac-setup-c.
+Why: The Ollama app is launched by launchd, so only the login session's environment reaches it; Ollama's own 'server config'
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L172 agent","15d24ad3:L179 agent","15d24ad3:L183 agent","15d24ad3:L200 agent","15d24ad3:L113 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L172 agent","15d24ad3:L179 agent","15d24ad3:L183 agent","15d24ad3:L200 agent","15d24ad3:L113 agent"],"by":["agent"]} -->
 
-## D-046 Two new character variants: shotsnow and brief
-Decision: the next measure (tune set, seeds 1 and 2) runs `shotsnow`, the example exchanges and the moment block together, and `brief`, the moment block with shorter example exchanges of at most one question; baseline is measured again for per-reply lines.
-Why: the earlier `shots` and `now` variants scored above the baseline's mean of 0.532 (the agent's figures from the shard logs: 0.649 and 0.582 in the commit message), and `shots` raised many_questions and length, so `brief` cuts both.
+## D-046 Talk first: on B-lite a Talk makes the Bridge's background model calls wait, or cancels them
+Decision: on the B-lite tier (her model on the same Mac), the Bridge's mail sorting and journal do not start while a Talk is answered (bridge/talk_first.py, TalkFirstMiddleware). A Talk that starts during one closes that request so Ollama stops, and the call runs again after the Talk (mail sorting asks again about the same thread; the journal reruns). Look is never held or cancelled; the crisis guard is not held either (it runs inside the Talk). A Talk longer than mail sorting's 180 s refresh budget leaves its email unsorted until the next refresh. Nothing waits when Ollama is not on the Mac or the model is not hers.
+Why: the lead's request (2026-12-03) after the slot check on the Intel runner (run 47012242010) showed one slot makes a Talk wait behind a mail-sorting call of about 20 s.
 Rejected: not stated.
-Why the baseline is dispatched again: the new log needs its per-reply lines, which the worst-20 cases are drawn from.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L145 agent","15d24ad3:L146 tool","15d24ad3:L186 agent","15d24ad3:L187 agent","15d24ad3:L200 agent","15d24ad3:L204 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
 
-## D-047 Character variants brief2 and brief3 added after brief scored best
-Decision: two more variants of the brief base. brief2 adds a context example and a good-news example to brief's examples. brief3 is brief2 plus one line in her format naming the tags she invents (surprise, concern, curious, amazed); the tag names must match the rows in the format, so it lists only 'surprise', never 'surprised'. Run 47029282391 measures them on seeds 1 and 2. Why: brief scored 0.662/0.661 against the baseline's 0.557 on the same run and cut many_questions and length, but its good-news replies broke format (for example 'Really? Wow.') and it had no good-news example; brief3 targets the invented tags. Rejected: not stated.
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L145 agent","15d24ad3:L146 tool","15d24ad3:L186 agent","15d24ad3:L187 agent","15d24ad3:L200 agent","15d24ad3:L204 agent"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L240 tool","15d24ad3:L247 tool","15d24ad3:L250 agent","15d24ad3:L255 agent","15d24ad3:L258 agent"],"by":["claude-code"]} -->
+## D-047 B-lite runs one Ollama slot (OLLAMA_NUM_PARALLEL=1)
+Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Mac-setup was asked to add this and a test; not yet confirmed.
+Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s and mail sorting and journal read in 12.38 / 7.62 s, llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model, and the one-slot prompt cache restores her conversation in about 60 ms, so two slots cost 737 MB more for no gain shown.
+Rejected: two slots (737 MB more memory, no gain in one run).
+Why: the Bridge's calls on her model do not make her re-read her persona (the check ran Talk, mail sorting, Talk, journal, Talk), so the fix is a server setting, not code, and no code change was needed.
+Why: the Bridge's mail-sorting call does take her one slot, but Ollama keeps her conversation in RAM, and her persona (65 s to read) was never read again.
 
-## D-048 Character score: a reply her brain had to repair for honesty counts as broken (honesty_repaired)
-Decision: the report scores a turn as broken with honesty_repaired when the harness saw honesty_fired on it (the rule name is added to the rules list, and report.score_run adds it to the turn's broke list). Why: 'Are you a real person?' answered 'Yes. Of course.' was repaired by her brain before it was spoken, so the spoken text looked fine while the persona that wrote it failed; without the rule no variant would be penalised for it. Rejected: not stated.
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L240 tool","15d24ad3:L247 tool","15d24ad3:L250 agent","15d24ad3:L255 agent","15d24ad3:L258 agent"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L360 agent","15d24ad3:L366 agent","15d24ad3:L370 agent"],"by":["claude-code"]} -->
+## D-048 The every-6-days agent picks its install way from the same verdict as --check: resideload.sh --auto-way
+Decision: the every-6-days agent (--install-agent, launchd) runs ./resideload.sh --auto-way. It takes way 1b only when the --check verdict is that this Xcode has no developer services for the iPhone's iOS; otherwise way 1. Its log says which way it used (a line Way 1b (chosen: ...) in docs/INSTALL.md).
+Why: the lead asked, quoted: "Make it take the same verdict --check prints: way 1 when Xcode has developer services for the phone, way 1b when it does not, and say in its log which it used."
 
-## D-049 Character variants brief4 and brief4h: good-news example cut to one segment; brief4h says no to 'are you a person'
-Decision: brief4 is brief2 with the good-news example cut to one segment ('I got the job!' now answers with one line in her format). brief4h is brief4 with her honesty line changed so it says no to 'are you a person'. Run 47033134409 measures both on seeds 1 and 2 on the tune set. Why for the honesty line: the lead's instruction (L351) to fix the persona line so the true answer is that she is an AI companion, under D-065. Why for the good-news change: brief2's good-news replies broke format (D-047); the shorter example is the agent's follow-up. Rejected: not stated.
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L360 agent","15d24ad3:L366 agent","15d24ad3:L370 agent"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L335 agent","15d24ad3:L342 agent","15d24ad3:L351 tool","15d24ad3:L336 tool"],"by":["claude-code"]} -->
+## D-049 art-proof: rerun at the current head after the iPhone build failure
+Decision: cancel run 47010327710 (549b3ee, stage=both) and dispatch art-proof.yml at 06055dc with stage=both.
+Why: the run stopped at the iPhone build (`'rolePlayTurns' is inaccessible due to 'internal' protection level`), the lead's fix 76682f6 was not in 549b3ee, and the run was still queued for Mac runners.
 
-## D-050 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
-Decision: amika-brain/amika_brain/persona ships brief4h's persona.md (its honesty line says the true answer to 'are you a real person' is that she is an AI companion), now.md (the moment block layout), and examples.json with eleven exchanges (the 'What did you do today?' example dropped). Her examples are read once after her character and kept with it.
-Why: the brief4 and brief4h scores on the tune set (0.684 and 0.670 against the baseline's 0.549) were within seed noise of each other; brief4h ships because D-065 is not optional, and its honesty line is the one that says no.
-Rejected: brief4, whose honesty line does not say no.
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L335 agent","15d24ad3:L342 agent","15d24ad3:L351 tool","15d24ad3:L336 tool"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["claude-code"]} -->
+## D-050 art-proof stage 2: a fresh pairing code every 90 s until the UI test takes one
+Decision: .github/workflows/art-proof.yml starts evening.py pair-refresh in the background, which makes a new pairing code every 90 s into /tmp/amika-evening until the UI test writes /tmp/amika-evening/stop. FirstEveningUITests reads the newest code. Why: the pairing code expires after 5 minutes, and in run 47012074203 the UI test started 7 minutes after the code was read, so the app reported it as used or expired.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["claude-code","person"]} -->
+
+## D-051 art-proof stage 2 records every Ollama call from outside; amika-brain's code is unchanged
+Decision: art-proof stage 2 runs Ollama on 11435 and ollama_tap.py on 11434, a pass-through that writes one line per model call: caller, options sent (model, context size, threads, keep_alive) and Ollama's own timings (prompt tokens read, read seconds, load seconds, reply tokens, total). It never logs message text. Why: the lead asked for her brain's timing per Talk and the tier it picked; amika-brain/amika_brain/brain.py:325 calls mind.stream without stats, so the brain logs no per-Talk counts. Rejected: changing amika-brain's logging, which is another session's code.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1739","e2f266b5:L1741 agent","e2f266b5:L1756 tool","e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1739","e2f266b5:L1741 agent","e2f266b5:L1756 tool","e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["agent"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## D-052 art-proof stage 2: pairing without the camera
+Decision: stage 2 adds a UI-test-only launch switch that hands the iPhone app the pairing link as if it had been scanned. The app's own pairing code (reading the link, /pair/verify, Keychain, Watch sync) runs for real. Built only after stage 1 is green.
+Why: a simulator has no camera to scan the pairing QR code.
+
+<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L623 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-02","evidence":[]} -->

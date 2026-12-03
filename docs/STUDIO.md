@@ -76,7 +76,7 @@ python3.13 -m venv studio/.venv-motion && studio/.venv-motion/bin/pip install -r
 
 ```
 ./amika-studio voice   --openamika ~/OpenAmika             # her voice as ONNX on the CPU: the Bridge's fallback
-./amika-studio lines                                       # the hourly time lines in her own voice, made ahead of time
+./amika-studio lines                                       # her acknowledgments and hourly time lines, made ahead of time
 ./amika-studio lines --lines my-lines.txt                  # ... plus your own fixed lines, one per row
 ./amika-studio lipsync --source fallback                   # her vowel profile, spoken by that CPU voice
 ./amika-studio motion  --alive ../art/out/alive/layers     # the motion library: NOT on the user's Intel Mac
@@ -159,12 +159,14 @@ then. (The brief's "Lite on the PC" has no Bridge-side reply path to attach it t
 
 On an Intel Mac her CPU voice is too slow to talk with (table at the top), so `amika-studio lines` renders lines
 whose words are known beforehand, once, into `voice/lines/<SHA-256 of the text>.wav` (24 kHz mono) with
-`lines/index.json` (hashes and lengths only, no text). Built in: the hourly time line for every hour in the two
-forms the iPhone uses, "It's 3pm." and "It's 15:00." (48 lines). `--lines FILE` adds your own, one per row (a
+`lines/index.json` (hashes and lengths only, no text). Built in, 52 lines: first her four short acknowledgments
+("Mm.", "Hmm.", "Okay.", "Let me think."), which the presence piece asks for by these exact texts on every turn,
+then the hourly time line for every hour in the two forms the iPhone uses, "It's 3pm." and "It's 15:00.". `--lines FILE` adds your own, one per row (a
 greeting, the wind-down); `--language` says what language the lines are in (default English; her reference clip
 keeps its own language).
 
-The Bridge plays a made line when the hourly clip asks for exactly that text (white space aside): no voice runs,
+The Bridge plays a made line when the hourly clip, or any piece that asks `ctx.state["premade_lines"]` (the
+acknowledgments), asks for exactly that text (white space aside): no voice runs,
 the answer is immediate. Any other text, e.g. "It's 3pm. You have 2 that need you: ...", is spoken as before (her
 voice server, else the live fallback, which on an Intel Mac is Kokoro by D-69). So today the made lines cover the
 hours with nothing to report; greetings and the wind-down are worded on the devices and reach the Bridge only if

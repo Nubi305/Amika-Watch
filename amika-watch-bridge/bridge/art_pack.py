@@ -68,7 +68,7 @@ class PackTarget:
 
 
 def _named_files(manifest: dict) -> list[str] | None:
-    """Every image file the manifest names (base, layer states, sequence frames), first-seen order; None if any name
+    """Every image file the manifest names (base, layer states, sequence frames, groups), first-seen order; None if any name
     is not a plain PNG name."""
     names: list[str] = [manifest.get("base")]
     layers = manifest.get("layers")
@@ -87,6 +87,10 @@ def _named_files(manifest: dict) -> list[str] | None:
         if not isinstance(frames, list):
             return None
         names += [f.get("file") for f in frames if isinstance(f, dict)]
+    groups = manifest.get("groups") or []  # art/MANIFEST.md "Groups": body, head and hair layers (optional)
+    if not isinstance(groups, list):
+        return None
+    names += [g.get("file") for g in groups if isinstance(g, dict)]
     out: list[str] = []
     for name in names:
         if name is None:

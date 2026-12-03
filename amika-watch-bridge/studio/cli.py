@@ -79,9 +79,10 @@ def _parser() -> argparse.ArgumentParser:
 
     voice_args(sub.add_parser("voice", help="her voice as ONNX on the CPU (Genie-TTS), the Bridge's fallback"))
     lipsync_args(sub.add_parser("lipsync", help="the uLipSync vowel profile from her voice"))
-    ln = sub.add_parser("lines", help="fixed lines made ahead of time in her own voice (the hourly time lines; D-69)")
+    ln = sub.add_parser("lines", help="fixed lines made ahead of time in her own voice (acknowledgments, the hourly time lines; D-69)")
     ln.add_argument("--lines", type=Path, help="a text file with more lines, one per row (greetings, the wind-down)")
-    ln.add_argument("--no-hourly", action="store_true", help="skip the built-in hourly time lines")
+    ln.add_argument("--no-built-in", action="store_true",
+                    help="skip the built-in lines (her four acknowledgments and the hourly time lines)")
     ln.add_argument("--language", default="English", choices=lines.LANGUAGES, help="the language of the lines")
     ln.add_argument("--voice-python", help="python of the voice venv; default: studio/.venv-voice when it exists")
     s = sub.add_parser("motion", help="the motion library (Wan 2.2 TI2V-5B) and its manifests")
@@ -127,9 +128,9 @@ def job_voice(args, out: Out, *, worker_cmd: Optional[list[str]] = None, **pf) -
 
 def job_lines(args, out: Out, *, worker_cmd: Optional[list[str]] = None, **hooks) -> dict:
     out.say("== lines ==")
-    texts = ([] if args.no_hourly else lines.hourly_lines()) + (lines.read_lines_file(args.lines) if args.lines else [])
+    texts = ([] if args.no_built_in else lines.built_in_lines()) + (lines.read_lines_file(args.lines) if args.lines else [])
     if not texts:
-        raise StudioError("no lines to make: --no-hourly was given without --lines FILE")
+        raise StudioError("no lines to make: --no-built-in was given without --lines FILE")
     return lines.run(_out_dir(args), out, texts=texts, language=args.language,
                      worker_cmd=worker_cmd or voice.default_worker_cmd(args.voice_python),
                      force_memory=args.force_vram, dry_run=args.dry_run, **hooks)

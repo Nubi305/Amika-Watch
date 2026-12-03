@@ -6,6 +6,14 @@
 name: Studio voice measured on an Intel Mac
 on:
   workflow_dispatch:
+    inputs:
+      beside:
+        description: "Also run the lines job beside this Ollama model (free local model; empty: skip)"
+        default: "gemma3:4b"
+      kokoro:
+        description: "Also time Kokoro ONNX (already measured in run 46971494324)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,7 +25,7 @@ concurrency:
 jobs:
   measure:
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: amika-watch-bridge
@@ -65,7 +73,7 @@ jobs:
         run: |
           .venv/bin/python -m studio.measure_voice genie --folder "$W" --language English \
             --python "$PWD/studio/.venv-voice/bin/python" --out "$W/measure-genie-en.json"
-      - name: Lines made ahead of time (amika-studio lines, D-69), the 48 hourly lines with the stand-in voice
+      - name: Lines made ahead of time (amika-studio lines, D-69), the 52 built-in lines with the stand-in voice
         if: always()
         continue-on-error: true
         run: |
@@ -78,8 +86,35 @@ jobs:
           ls "$W/lines" | wc -l
           cp "$W/lines_report.json" "$W/measure-lines.json"
           python3 -c "import json,sys; r=json.load(open(sys.argv[1])); r.pop('seconds'); print(r)" "$W/measure-lines.json"
+      - name: Ollama with the brain's model loaded (as intel-mac.yml installs it)
+        if: ${{ always() && inputs.beside != '' }}
+        continue-on-error: true
+        env:
+          MODEL: ${{ inputs.beside }}
+        run: |
+          mkdir -p "$HOME/ollama" && cd "$HOME/ollama"
+          if curl -fsSL --retry 3 -o ollama.tgz https://github.com/ollama/ollama/releases/latest/download/ollama-darwin.tgz \
+             && tar -xzf ollama.tgz && [ -x ./ollama ]; then
+            echo "$HOME/ollama" >> "$GITHUB_PATH"; export PATH="$HOME/ollama:$PATH"
+          else
+            brew install ollama
+          fi
+          (OLLAMA_KEEP_ALIVE=30m ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
+          for _ in $(seq 60); do curl -fs http://127.0.0.1:11434/api/version && break; sleep 1; done
+          ollama --version
+          ollama pull "$MODEL" > "$RUNNER_TEMP/pull.log" 2>&1 || { tail -c 400 "$RUNNER_TEMP/pull.log"; exit 1; }
+          ollama list
+      - name: The lines job beside that model (memory guard, peak memory, tokens per second with and without)
+        if: ${{ always() && inputs.beside != '' }}
+        continue-on-error: true
+        env:
+          MODEL: ${{ inputs.beside }}
+        run: |
+          .venv/bin/python -m studio.measure_voice beside --studio-out "$RUNNER_TEMP/studio" --model "$MODEL" \
+            --out "$W/measure-beside.json"
+          ollama ps || true
       - name: Kokoro ONNX venv and model files
-        if: always()
+        if: ${{ always() && inputs.kokoro }}
         run: |
           python -m venv "$W/kokoro-venv"
           "$W/kokoro-venv/bin/pip" install -q kokoro-onnx==0.6.1 onnxruntime==1.22.1 numpy==2.5.5 phonemizer==3.6.0 espeakng-loader==0.2.4
@@ -90,12 +125,12 @@ jobs:
           ls -l kokoro-v1.0.onnx kokoro-v1.0.int8.onnx voices-v1.0.bin
           shasum -a 256 kokoro-v1.0.onnx kokoro-v1.0.int8.onnx voices-v1.0.bin
       - name: Kokoro ONNX speaks English (full precision)
-        if: always()
+        if: ${{ always() && inputs.kokoro }}
         run: |
           "$W/kokoro-venv/bin/python" -m studio.measure_voice kokoro --model "$W/kokoro-v1.0.onnx" \
             --voices "$W/voices-v1.0.bin" --out "$W/measure-kokoro-fp32.json"
       - name: Kokoro ONNX speaks English (int8)
-        if: always()
+        if: ${{ always() && inputs.kokoro }}
         continue-on-error: true
         run: |
           "$W/kokoro-venv/bin/python" -m studio.measure_voice kokoro --model "$W/kokoro-v1.0.int8.onnx" \

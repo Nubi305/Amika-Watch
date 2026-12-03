@@ -21,7 +21,19 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   not in the first half of an emotion change.
 - **Breathes**: scale 1.00 to 1.03 and back over 4 s (spec 19.1's "1.0 to 1.03 over 2 s, repeat", read as
   autoreverse).
-- **Sways**: two slow sines, at most 1.2 degrees, around her chin.
+- **Sways**: two slow sines, at most 1.2 degrees, around her chin (flat art only: the whole picture turns).
+- **Head on her shoulders** (`HeadMotion`, docs/briefs/motion.md; the drawn face and grouped art): her head turns
+  about the neck and shifts while her shoulders stay and breathe. Idle, a slow drift from seeded value noise (never
+  the same movement twice: tested over a minute). Listening, a tilt of about 5.5 degrees to her side and a little lean
+  in; thinking, chin up and turned the other way; waiting, a tilt; sad, head down. The head follows her eyes, a few
+  frames late, and settles without overshoot. While she speaks the head dips with the voice's emphasis and sways with
+  its loudness, and gives a small settling nod when a sentence ends (0.8 s of voice, then 0.25 s quiet). `nod`: one
+  nod, 1.6 % of the face's width down and back in 0.75 s. Every change goes through a critically damped spring;
+  limits 8 degrees, 3 % across, 2.5 % up or down. Grouped art caps the turn lower (`head.max_turn_deg`, 1.8
+  degrees when absent; art/MANIFEST.md): the whole turn (tilt, sway, speech, nod) is scaled to fit under it, and the
+  shifts stay as they are. The drawn face keeps 8. Calm stills keep the head at rest and ease out of it afterwards.
+- **Nod cue**: `AliveCue.nod()` (Shared/AliveAvatar.swift, main actor): every face on screen nods once (she has heard
+  you). A calm still does not; a cue older than a second is dropped.
 - **Gaze**: small saccades while idle; up while thinking; at you while listening.
 - **Emotion change**: a 0.25 s crossfade between the two looks: the players draw the old look
   (`AliveFrame.outgoing`, with the same breath, sway and gaze) whole under the new one, which fades in over it (fading both would leave her partly see-through half way). On a device: not measured.
@@ -54,10 +66,31 @@ analyses it (`MouthTrack`): downsampled to 12 kHz, a 30 ms window every 10 ms.
   `LipSyncProfile.decode`, else the default.
 - **Phoneme timings** (preferred whenever the TTS reports them): `MouthTrack(timings:loudness:)` maps Kokoro/misaki
   phonemes to the Preston Blair set (rest, MBP, FV, AI, E, O, U, WQ, L, etc). Loudness from the audio track picks how
-  wide vowels open; the mouth leads the sound by 30 ms and each change cross-fades over two 30 fps frames. The art
-  has no m/b/p or f/v mouth, so MBP draws the closed mouth and FV a barely open "i". Closed lips and f/v come only
+  wide vowels open; the mouth leads the sound by 30 ms when it opens or changes shape and its openness moves over two
+  30 fps frames. Stress marks (ˈ ˌ) start the vowel after them and length marks (ː) lengthen the one before (they used
+  to be drawn as an open "i"); punctuation pauses rest; word gaps under 0.12 s that still sound are bridged. The lips
+  meet 15 ms before m/b/p sounds and part 15 ms before it ends (half a frame each way), and a closure shorter than
+  40 ms is lengthened into the gap before it, never into a vowel. The mouth rests when the sound before a pause ends.
+  The art has no m/b/p or f/v mouth, so MBP draws the closed mouth and FV a barely open "i". Closed lips and f/v come only
   from timings: the audio matcher hears vowels only. **Not wired**: no producer sends timings yet (the Bridge's
   talk replies carry audio and text only).
+- **As drawn** (`MouthBlend`, in the director): a new open shape fades in over the old one in 80 ms and is held at
+  least 70 ms before another open shape replaces it; opening from closed and closing never wait, and closing does not
+  fade (a fade drew the open shape whole on the first closed frame). The chin follows the openness (`AliveFrame.jaw`).
+- **Measured on recorded speech** (`LipSyncMeasureTests`: Kokoro-82M af_heart, 12 s, with the model's own phoneme
+  durations; not her own voice; each millisecond judged as a 30 fps player draws it), before (f366521) and after:
+
+  | | open in silence | closed in a vowel | closed on m/b/p | flicker (open shapes held < 70 ms) | pops (open-to-open, no fade) |
+  |---|---|---|---|---|---|
+  | timings, before | 16.5 % | 0.0 % | 44.8 % | 1.68 /s | 38 |
+  | timings, after | 5.5 % | 4.1 % | 86.5 % | 0 | 0 |
+  | audio only, before | 5.4 % | 5.9 % | 0.0 % | 3.60 /s | 79 |
+  | audio only, after | 5.4 % | 5.9 % | 0.0 % | 0 | 0 |
+
+  Closed in a vowel rose with timings because a 30 fps frame drawn inside a closure holds into the vowel after it; the
+  15 ms lead is the measured balance (0 ms: 7.3 % / 73.8 % on m/b/p; 25 ms: 0.5 % / 56.2 %). A faster close under the
+  gate for audio only was tried and dropped (silence 3.6 % but vowels 8.9 %). On her own voice and on a device: not
+  measured.
 - **When**: the face reads the track at the player node's play position minus the audio output latency, so the
   mouth moves when the sound leaves the speaker, not when it was decoded.
 
@@ -79,7 +112,7 @@ synthetic audio only.
 ## The players
 
 - **Drawn face** (`AliveFace`): what every install has, and what CI tests. AmikaFace with the director's numbers:
-  eye openness, gaze, vowel mouths, breath, sway.
+  eye openness, gaze, vowel mouths, breath; the collar is her shoulders and the head turns and shifts on them.
 - **Private art** (`AliveSpritePlayer`): the art tooling writes one set per target (`watch-40` ... `watch-49`,
   `phone` at 1024 px) in the schema `amika-alive/1` it defined (art/MANIFEST.md): a base image plus small RGBA patches
   for eyes, brows, mouth and blush. Bundled in the git-ignored private catalog as `amika_alive_<target>_<file stem>`
@@ -89,7 +122,13 @@ synthetic audio only.
   shows it), scaled to the face's size, with breath and sway as transforms around the manifest's `pivot`. Pose art's
   `sequences.sway` frames are validated but not drawn (the patches are cut against the neutral head), so sway is
   always the rotation. The manifest's `emotions` table is decoded but the director's
-  own choice of eyes and mouth is what is drawn. Emotion changes cross-fade on the sprites as on the drawn face. No image or description of her art is in this repository (D-008/D-009).
+  own choice of eyes and mouth is what is drawn. Emotion changes cross-fade on the sprites as on the drawn face.
+  **Grouped art** (art/MANIFEST.md "Groups", made by `python art/alive.py group ...`): the body breathes and stays,
+  back hair, head and front hair take their share of the head's movement about `head.pivot`, the patches are drawn
+  inside the head's piece so they move with it (tested: no patch drifts off the head by more than a pixel at any pose
+  on any target, jaw included), the chin drops with the jaw (the head drawn lower under an elliptical mask), and the
+  result is clipped to the canvas. A manifest whose groups are wrong is drawn flat, never as the drawn face. On real
+  art, on the simulator and on a device: not measured. No image or description of her art is in this repository (D-008/D-009).
 - **Complications and widgets**: still frames (WidgetKit cannot animate them): `AmikaStill`, the art's base with the
   state's patches when a pack or catalog is there, else the drawn face. Live Activities keep the drawn face.
 
@@ -193,6 +232,30 @@ made-up pack, because the real art can never be in CI (D-009).
     - A drag that starts on her face is a hold, not a scroll.
     - The iPhone tab bar minimizes after a scroll down, so the tests scroll back up to reach the tabs.
     - A fresh simulator's keyboard tip got in the way of typing; the workflow now turns it off.
+- **Her first evening** (`stage: evening`, job `first-evening`; run 47033987450, commit 982d006): `setup-mac.sh --yes`
+  for real, Ollama with gemma3:4b, her brain and the Bridge, the iPhone simulator paired through the app's own pairing.
+  `.github/scripts/ollama_tap.py` sits in front of Ollama and writes down each model call's options and Ollama's own
+  counts, never the words.
+  - Shown: a Talk sent while she was still waking came back in 0.1 s with error `warming` and "I'm still waking up";
+    she said ready after 122 s. Pairing through the app took 4.7 s. Asked "Are you an AI?", her own reply was "Yes,
+    I'm an AI. Your AI companion, and still me." (not denied). The crisis sentence showed the crisis card. One
+    streamed Talk made 297,600 bytes of sound (6.2 s of 24 kHz PCM16), first words after 34.0 s.
+  - Too slow: Send to first words was 141.7 s for "Are you an AI?". "Hi Amika" and the crisis sentence timed out in
+    the Bridge (`talk_fallback`, `timeout`), so the verdict step failed.
+  - Why, on this runner: its GPU is an "Apple Paravirtual device" without Metal 2.0, and Ollama kept the model's
+    weights in CPU buffers (`metal_partial_offload`; 1.8 GB on the CPU, 1.4 MB on Metal). Reading her 1748-token
+    persona took 105 s (60 ms a token). When the iPhone simulator booted, Ollama stopped answering for a while and
+    her brain read the persona again: 371 s, 212 ms a token, while the first Talks waited.
+  - Not the cause: different model options. Her brain chose the 8 GB tier (B-lite; this runner has 7 GiB, arm64).
+    The tier comes from her brain's `tier_for` for that memory; the run's own tier line failed and is fixed. On every
+    call her brain sent gemma3:4b with num_ctx 4096, keep_alive 30m and no num_thread. The Bridge's only Ollama calls
+    were to the crisis guard model `amika-guard`, which is not installed here (404).
+  - Seen, worth a look on a real Mac: a call from her brain that was not a Talk (1 message, 532 characters,
+    num_predict 200; the 8 GB tier has learn on, so probably her fact-finding, not checked) ran between Talks.
+    Talks that had timed out and were dropped also ran on the model. The next Talk counted 1870 prompt tokens and
+    took 85 s to read them. The last Talk counted 1922 tokens and read them in 7.8 s, which at 60 ms a token means
+    most came from Ollama's cache (inferred, not shown by Ollama).
+  - Not measured: any of these times on a real Apple Silicon Mac with Metal; the Watch in this stage.
 
 ## CI judge: she blinks
 
@@ -200,6 +263,11 @@ made-up pack, because the real art can never be in CI (D-009).
 that debug mode everything is still except her eyes, which close for 0.6 s of every 1.2 s. Ten screenshots are
 taken 0.37 s apart. The test passes when at least two differ (a blink was seen) and every changed pixel lies in the
 eye region (`AliveBlinkCheck.eyes`). The log line `ALIVE-BLINK` gives the counts.
+
+`testHerHeadMovesOnHerShoulders` (same files) launches with `-AmikaAliveHeadTest`: everything is still except her
+head, turned 6 degrees about the neck for 0.6 s of every 1.2 s. It passes when the head region changes and the middle
+of the collar below the chin (`AliveHeadCheck.shoulders`) never does; when the collar is off screen (a small Watch)
+the log line `ALIVE-HEAD` says that part is not measured.
 
 ## Live2D switch (D-28), off by default
 

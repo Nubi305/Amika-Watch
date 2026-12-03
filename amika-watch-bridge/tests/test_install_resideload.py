@@ -7,6 +7,7 @@ import plistlib
 import shutil
 import subprocess
 import sys
+import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -33,6 +34,8 @@ def mac(tmp_path):
     shutil.copy(ROOT / "project.yml", root / "project.yml")
     (root / "Config").mkdir()
     shutil.copy(ROOT / "Config/Base.xcconfig", root / "Config/Base.xcconfig")
+    (root / "tools").mkdir()
+    shutil.copy(ROOT / "tools/device_ready.py", root / "tools/device_ready.py")
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     log = tmp_path / "calls.log"
@@ -46,8 +49,16 @@ def mac(tmp_path):
 mkdir -p "{app}/Watch/Amika.app"; : > "{app}/embedded.mobileprovision"; : > "{app}/Watch/Amika.app/embedded.mobileprovision"''')
     fake(bin_dir, "xcodegen", f'echo "xcodegen $*" >> "{log}"; mkdir -p "{root}/AmikaWatch.xcodeproj"')
     fake(bin_dir, "xcrun", f'''echo "xcrun $*" >> "{log}"
-if [ "$2" = list ]; then while [ $# -gt 0 ]; do [ "$1" = --json-output ] && cp "{devices}" "$2"; shift; done; fi
-exit 0''')
+what="$2 $3"; status=0
+case "$what" in
+  "list devices") src="{devices}" ;;
+  "list preferredDDI") src="{tmp_path}/preferred.json"; [ -f "{tmp_path}/preferred.txt" ] && cat "{tmp_path}/preferred.txt" ;;
+  "device info") src="{tmp_path}/ddi.json"; [ -f "{tmp_path}/ddi.txt" ] && cat "{tmp_path}/ddi.txt" >&2
+                 [ -f "{tmp_path}/ddi_status" ] && status=$(cat "{tmp_path}/ddi_status") ;;
+  *) src="" ;;
+esac
+if [ -n "$src" ]; then while [ $# -gt 0 ]; do [ "$1" = --json-output ] && {{ [ -f "$src" ] && cp "$src" "$2"; }}; shift; done; fi
+exit "$status"''')
     fake(bin_dir, "security", f'cat "{profile}"')
     fake(bin_dir, "launchctl", f'echo "launchctl $*" >> "{log}"')
     home = tmp_path / "home"
@@ -174,7 +185,7 @@ def test_install_agent_writes_a_private_plist_every_6_days_and_loads_it(mac):
     data = plistlib.loads(path.read_bytes())
     assert data["Label"] == "com.amika.resideload"
     assert data["StartInterval"] == 6 * 24 * 3600 and data["RunAtLoad"] is False
-    assert data["ProgramArguments"] == ["/bin/sh", str(mac["root"] / "resideload.sh")]
+    assert data["ProgramArguments"] == ["/bin/sh", str(mac["root"] / "resideload.sh"), "--auto-way"]
     env = data["EnvironmentVariables"]
     assert env["AMIKA_TEAM_ID"] == TEAM and env["AMIKA_BUNDLE_PREFIX"] == "com.example" and env["AMIKA_DEVICE_ID"] == UDID
     assert data["StandardOutPath"].endswith("Library/Logs/AmikaResideload/resideload.log")
@@ -243,7 +254,7 @@ echo "error: The device's iOS is not supported by this version of Xcode" >&2; ex
     assert result.returncode == 1
     assert "PROBLEM  Xcode did not install Amika for this iPhone" in result.stderr
     assert "iPhone on iOS 27.0" in result.stderr and "not measured" in result.stderr
-    assert "When Xcode refuses your iPhone or Watch" in result.stderr
+    assert "When Xcode refuses your iPhone or Watch" in result.stderr and "./resideload.sh --way-1b" in result.stderr
     assert "Installed." not in result.stdout
 
 
@@ -253,3 +264,209 @@ def test_a_build_that_xcode_refuses_is_never_silent(mac):
     assert result.returncode == 1
     assert "PROBLEM  Xcode did not build Amika for this iPhone" in result.stderr and "Xcode 26.3" in result.stderr
     assert not any(c.startswith("xcrun devicectl device install") for c in calls(mac))
+
+
+# ------------------------------------------------------------------ the cheap checks and way 1b (docs/INSTALL.md)
+WATCH = "00008301-0001WATCH0000001E"
+# What Apple's forums show devicectl and Xcode printing when Xcode has no developer disk image (DDI) for the iOS:
+# threads 812754 (Jan 2026) and 847600 (Sep 2026). The user's own devices: not measured.
+NO_DDI_TEXT = ("Host CoreDevice version: 506.6\nWARNING: No usable DDI found for the iOS platform (The DDI's CoreDevice "
+               "content is too old.). Best (unusable) DDI found is:\n")
+NOT_MOUNTED = ("ERROR: The developer disk image could not be mounted on this device. (com.apple.dt.CoreDeviceError "
+               "error 12040.)\n")
+
+
+def devices_with_versions(mac, phone_os="27.2.1", watch_os="27.1"):
+    iphone = phone()
+    iphone["deviceProperties"]["osVersionNumber"] = phone_os
+    iphone["hardwareProperties"]["marketingName"] = "iPhone 17 Pro Max"
+    found = [iphone]
+    if watch_os:
+        found.append({"identifier": "W", "hardwareProperties": {"platform": "watchOS", "deviceType": "appleWatch",
+                                                                "udid": WATCH, "marketingName": "Apple Watch Series 11"},
+                      "connectionProperties": {"pairingState": "paired"},
+                      "deviceProperties": {"name": "Somebody's Watch", "osVersionNumber": watch_os}})
+    write_devices(mac["devices"], found)
+
+
+def ddi(mac, status=0, text="", preferred_text="", preferred=None):
+    tmp = mac["log"].parent
+    (tmp / "ddi_status").write_text(str(status))
+    (tmp / "ddi.txt").write_text(text)
+    (tmp / "preferred.txt").write_text(preferred_text)
+    if preferred is not None:
+        (tmp / "preferred.json").write_text(json.dumps(preferred))
+
+
+def test_check_says_way_1_should_work_and_reads_the_watch_and_builds_nothing(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=0)
+    result = run(mac, "--check")
+    assert result.returncode == 0, result.stderr
+    assert "iPhone   iPhone 17 Pro Max, iOS 27.2.1" in result.stdout
+    assert "Watch    Apple Watch Series 11, watchOS 27.1" in result.stdout
+    assert "Verdict  way 1 should work" in result.stdout
+    assert "Somebody" not in result.stdout  # a Watch's name is often a person's
+    log = calls(mac)
+    assert any(c.startswith("xcrun devicectl list preferredDDI") for c in log)
+    assert any(c.startswith(f"xcrun devicectl device info ddiServices --device {UDID}") for c in log)
+    assert not any(c.startswith(("xcodebuild build", "xcodegen", "xcrun devicectl device install")) for c in log)
+
+
+def test_no_usable_ddi_says_this_xcode_has_no_developer_services_and_names_way_1b(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=1, text=NOT_MOUNTED, preferred_text=NO_DDI_TEXT)
+    out = run(mac, "--check").stdout
+    assert "Verdict  this Xcode has no developer services for this iOS (Xcode 26.5, iPhone on iOS 27.2.1)." in out
+    assert "./resideload.sh --way-1b" in out and "way 1 should work" not in out
+
+
+def test_the_ddi_json_alone_can_say_it_is_unusable(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=1, preferred={"result": {"platforms": [{"ddiMetadata": {"platform": "iOS", "isUsable": False}}]}})
+    assert "has no developer services for this iOS" in run(mac, "--check").stdout
+
+
+def test_an_unreadable_answer_is_called_not_read_never_a_yes(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=3, text="something else went wrong")
+    out = run(mac, "--check").stdout
+    assert "Verdict  not read whether this Xcode has developer services for this iOS" in out
+    assert "should work" not in out and "no developer services" not in out
+
+
+def test_a_watch_xcode_does_not_see_is_said_with_its_version_not_read(mac):
+    devices_with_versions(mac, watch_os=None)
+    ddi(mac, status=0)
+    assert "Watch    not seen by Xcode: its watchOS version not read" in run(mac, "--check").stdout
+
+
+def test_a_normal_run_prints_the_verdict_before_it_builds(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=1, text=NOT_MOUNTED)
+    result = run(mac)
+    out = result.stdout
+    assert out.index("Verdict  this Xcode has no developer services") < out.index("Building Amika")
+
+
+def test_way_1b_dry_run_builds_for_any_iphone_and_never_uses_xcodes_installer(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=1, text=NOT_MOUNTED)
+    result = run(mac, "--way-1b", "--dry-run")
+    assert result.returncode == 0, result.stderr
+    assert "-destination generic/platform=iOS" in result.stdout and "-allowProvisioningDeviceRegistration" in result.stdout
+    assert "devicectl device install" not in result.stdout
+    assert not any(c.startswith("xcodebuild build") for c in calls(mac))
+
+
+def with_profile_devices(mac, udids):
+    profile = mac["log"].parent / "profile.plist"
+    data = plistlib.loads(profile.read_bytes())
+    data["ProvisionedDevices"] = udids
+    profile.write_bytes(plistlib.dumps(data))
+
+
+def test_way_1b_makes_the_ipa_checks_the_profile_and_installs_with_pymobiledevice3(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=1, text=NOT_MOUNTED)
+    with_profile_devices(mac, [UDID, WATCH])
+    fake(mac["bin"], "pymobiledevice3", f'echo "pymobiledevice3 $*" >> "{mac["log"]}"')
+    result = run(mac, "--way-1b")
+    assert result.returncode == 0, result.stdout + result.stderr
+    ipa = mac["root"] / "build/Amika.ipa"
+    names = zipfile.ZipFile(ipa).namelist()
+    assert "Payload/Amika.app/Watch/Amika.app/embedded.mobileprovision" in names
+    assert "Profile  lists this iPhone" in result.stdout and "Profile  lists this Watch" in result.stdout
+    log = calls(mac)
+    assert f"pymobiledevice3 apps install --udid {UDID} {ipa}" in log
+    build = next(c for c in log if c.startswith("xcodebuild build"))
+    assert "-destination generic/platform=iOS" in build and f"id={UDID}" not in build
+    assert not any(c.startswith("xcrun devicectl device install") for c in log)
+    assert "Watch app expires:" in result.stdout
+
+
+def test_way_1b_says_when_the_profile_lacks_the_watch(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=1, text=NOT_MOUNTED)
+    with_profile_devices(mac, [UDID])
+    fake(mac["bin"], "pymobiledevice3", "exit 0")
+    result = run(mac, "--way-1b")
+    assert "The signing profile does not list this Watch" in result.stderr
+    assert "Profile  lists this iPhone" in result.stdout
+
+
+def test_way_1b_falls_back_to_ideviceinstaller_then_to_apple_configurator(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=1, text=NOT_MOUNTED)
+    with_profile_devices(mac, [UDID, WATCH])
+    fake(mac["bin"], "ideviceinstaller", f'echo "ideviceinstaller $*" >> "{mac["log"]}"')
+    run(mac, "--way-1b")
+    assert any(c.startswith(f"ideviceinstaller -u {UDID} -i ") and c.endswith("Amika.ipa") for c in calls(mac))
+    (mac["bin"] / "ideviceinstaller").unlink()
+    path = os.pathsep.join(p for p in mac["env"]["PATH"].split(os.pathsep)
+                           if not (Path(p) / "pymobiledevice3").exists() and not (Path(p) / "ideviceinstaller").exists())
+    result = run(mac, "--way-1b", PATH=path)
+    assert result.returncode == 0, result.stderr
+    assert "Apple Configurator" in result.stdout and "Amika.ipa is ready" in result.stdout
+
+
+def test_way_1b_failure_is_named_with_the_next_step(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=1, text=NOT_MOUNTED)
+    with_profile_devices(mac, [UDID, WATCH])
+    fake(mac["bin"], "pymobiledevice3", "echo 'ERROR: ApplicationVerificationFailed' >&2; exit 1")
+    result = run(mac, "--way-1b")
+    assert result.returncode == 1
+    assert "Way 1b stopped at: pymobiledevice3 apps install" in result.stderr and "way 3" in result.stderr
+
+
+# ------------------------------------------------------------------ the every-6-days agent picks its way (--auto-way)
+def test_auto_way_takes_way_1_when_the_verdict_says_it_should_work_and_logs_it(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=0)
+    result = run(mac, "--auto-way")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Way      1 (chosen: way 1 should work)" in result.stdout
+    assert any(c.startswith(f"xcrun devicectl device install app --device {UDID}") for c in calls(mac))
+    assert not (mac["root"] / "build/Amika.ipa").exists()
+
+
+def test_auto_way_takes_way_1b_when_this_xcode_has_no_developer_services(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=1, text=NOT_MOUNTED, preferred_text=NO_DDI_TEXT)
+    with_profile_devices(mac, [UDID, WATCH])
+    fake(mac["bin"], "pymobiledevice3", f'echo "pymobiledevice3 $*" >> "{mac["log"]}"')
+    result = run(mac, "--auto-way")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Way      1b (chosen: this Xcode has no developer services for this iOS)" in result.stdout
+    log = calls(mac)
+    assert any(c.startswith(f"pymobiledevice3 apps install --udid {UDID}") for c in log)
+    assert not any(c.startswith("xcrun devicectl device install") for c in log)
+    assert "-destination generic/platform=iOS" in next(c for c in log if c.startswith("xcodebuild build"))
+
+
+def test_auto_way_tries_way_1_when_the_verdict_was_not_read(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=3, text="something else went wrong")
+    result = run(mac, "--auto-way")
+    assert "Way      1 (chosen: the verdict was not read, so way 1 is tried)" in result.stdout
+    assert any(c.startswith("xcrun devicectl device install app") for c in calls(mac))
+
+
+def test_auto_way_1b_without_an_installer_is_a_problem_in_the_log_not_a_silent_success(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=1, text=NOT_MOUNTED)
+    with_profile_devices(mac, [UDID, WATCH])
+    result = run(mac, "--auto-way")
+    assert result.returncode == 1
+    assert "Amika.ipa is ready" in result.stdout and "has no installer to put it on the iPhone" in result.stderr
+
+
+def test_the_way_is_said_on_every_run(mac):
+    assert "Way      1 (the default)" in run(mac, "--dry-run").stdout
+    assert "Way      1b (asked for)" in run(mac, "--way-1b", "--dry-run").stdout
+
+
+def test_help_prints_the_whole_header_and_no_code(mac):
+    out = run(mac, "--help").stdout
+    assert "--auto-way" in out and "Settings and the Bridge key survive" in out and "set -eu" not in out
