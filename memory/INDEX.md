@@ -133,13 +133,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-12 Watch Streaming test measured the text, not the room for her words
   - F-apps-13 Stall sampler's log search matched its own command line (run 47103960044)
   - F-apps-14 Watch Streaming room and scroll measured in run 47103960044 (774a883)
-- `findings/art.md`: 6 findings
+- `findings/art.md`: 5 findings
   - F-art-08 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
 - `findings/build.md`: 17 findings
   - F-build-16 Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
@@ -181,7 +180,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-15 art-proof stage 2: the pairing code expired before the UI test took it
   - F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
   - F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
-  - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
+  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-22 check_all's AmikaCore swift test step can pass a failing run
 - `findings/features.md`: 6 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
@@ -244,4 +243,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 65 superseded or retired entries
+- `ARCHIVE.md`: 66 superseded or retired entries

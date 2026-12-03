@@ -12,6 +12,7 @@ newest: 2026-12-03
 
 ## Where we left off
 - **Last step**: check_all exited 0. Running `swift test` directly for its exit code (F-ci-21). (then ran Bash)
+- **Next action** (the librarian's reading at 2026-12-03 17:21): [in progress] Watch badge work: `check_all.sh` already exited 0 (L882), and the direct `swift test` run (background task bib27o3f8) is still going. Once its `rc=` line shows 0, push branch `claude/v15-mail-truth` with `[skip ci]`, no ci.yml dispatch, and send the lead the head (bf5196d or later) plus the two Swift files changed, `AmikaWatch/ViewModels/WatchViewModel.swift` and `AmikaWatch/Views/WatchViews.swift`. Then wait for the lead to push their Watch fix before merging.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -20,7 +21,6 @@ newest: 2026-12-03
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-080 Lead: decide the merge of claude/v15-watch-ui-green (head 63b9f21). Do not merge on run 47092278555 (eb48a68, Streaming failed on 40 mm and Ultra) or before run 47116539585 passes with every step green (also T-080)
 - [ ] T-086 Lead: run the macOS UI tests on claude/v15-mail-truth after the agent pushes it with [skip ci] (no ci.yml dispatch); the lead's run decides the Watch -AmikaUITestGmailDisconnected test. Waits on the push, which waits on swift test rc=0.
 - [ ] T-077 Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-074 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
@@ -123,6 +123,7 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - Branch claude/v15-mac-setup-c was created at L40 from the current HEAD (2d4e4dff, the origin/claude/epic-brown-wgr4lg tip), not from origin/claude/v15-mac-setup (c55e95f); origin/claude/epic-brown-wgr4lg is at 2d4e4dff.
 
 ## Changed by the checks
+- 2026-12-03: "Lead: decide the merge of claude/v15-watch-ui-green (head 63b9f21). Do not merge on run 47092278555 (eb48a68, Streaming failed on 40 mm and Ultra) or before run 47116539585 passes with every step green (also T-080)" was dropped (self-check, L805, L807: "Lead merged 955b490 ('that's exactly what the lead merged; ignore ad222de, records only')")
 - 2026-12-03: "watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable)." was dropped (self-check, L607: "ScreensUITests PASSED with watch-screens' version.")
 - memory/STATE.md: notes commits 715dbb31, 3ea13e88 and the merge notes pushed on claude/v15-mac-brain (pushed with the merge d896acc5); the Files and Key context sections were re-sorted at 715dbb31.
 - amika-brain/amika_brain/ollama.py: keep_warm no longer clears the nudge at the top of its loop; it is cleared only where read (commit 070d532b, pushed in merge d896acc5 on claude/v15-mac-brain).

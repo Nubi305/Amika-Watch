@@ -38,9 +38,9 @@ Run 46994252834 (2026-12-03): the iPhone build and UI tests took 47 minutes, the
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"missed":["2026-12-02 known_failure"],"by":["agent","person"]} -->
 
 ## F-ci-09 CI does not always start on push: dispatch ci.yml instead
-ci.yml runs on push with paths-ignore (docs, memory, *.md), so some pushes start no run. After a [skip ci] push, an empty commit or notes-only push creates no CI run (4f82c48c, 2026-12-03). A push that touches only AmikaWatchUITests starts a run where apple-watch and apple are skipped (push of f402ce6, run 47023548238); the agent's reading is that the changes filter did not select the Watch UI job. To run CI in either case, dispatch ci.yml by hand: gh api -X POST repos/nubi305/amika-watch/actions/workflows/<ci.yml id>/dispatches -f ref=claude/epic-brown-wgr4lg. Run 47024830115 (860aeb3) ran the apple-watch job that way. A dispatched run also runs the macOS experiments (wc-pair, silero-vad), which do not gate main.
+ci.yml runs on push with paths-ignore (docs, memory, *.md), so some pushes start no run. After a [skip ci] push, an empty commit or notes-only push creates no CI run (4f82c48c, 2026-12-03). A push that touches only AmikaWatchUITests starts a run where apple-watch and apple are skipped (push of f402ce6, run 47023548238); the agent's reading is that the changes filter did not select the Watch UI job. To run CI in either case, dispatch ci.yml by hand: gh api -X POST repos/nubi305/amika-watch/actions/workflows/<ci.yml id>/dispatches -f ref=claude/epic-brown-wgr4lg. Run 47024830115 (860aeb3) ran the apple-watch job that way. A dispatched run also runs the macOS experiments (wc-pair, silero-vad), which do not gate main. On a push, CI's apple, apple-watch, install-macos, install-windows, silero-vad and wc-pair jobs are skipped; push run 47025592574 on 012d736 ran only install-lint, changes, bridge and latency. To run the macOS jobs on a branch: gh api -X POST repos/nubi305/amika-watch/actions/workflows/437830293/dispatches -f ref=claude/v15-presence-c (run 47027933453 started on 2167990).
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["L1"],"by":["agent","person"]} -->
 
 ## F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
 The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml.
@@ -76,14 +76,12 @@ In run 47033987450 (982d006) the evening verdict's brain-tier line failed with "
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
-## F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
-On a push, CI's apple, apple-watch, install-macos, install-windows, silero-vad and wc-pair jobs are skipped; push run 47025592574 on 012d736 ran only install-lint, changes, bridge and latency (all green). To run the macOS jobs on a branch: gh api -X POST repos/nubi305/amika-watch/actions/workflows/437830293/dispatches -f ref=claude/v15-presence-c (run 47027933453 started on 2167990).
-
-<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L685 tool","fc17cccc:L689 agent","fc17cccc:L690 tool"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->
-
 ## F-ci-22 check_all's AmikaCore swift test step can pass a failing run
 The AmikaCore swift test step in check_all.sh (line 34) passes when the last three lines of the swift test output contain 'passed after', so a failing test can still pass the step. A check_all exit 0 is therefore not proof that the Swift tests pass: run swift test directly and read its exit code. Found 2026-12-03 on claude/v15-mail-truth; the lead had flagged the same bug.
 
 <!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L847 tool","c91d15d6:L849 agent","c91d15d6:L884 agent"],"by":["claude-code"]} -->
+
+## F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
+Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handler. In run 47029648006 (0f208ac) the step 'Ollama and gemma3:4b, as setup-mac.sh expects them' failed with `Error: something went wrong` from `ollama pull gemma3:4b`. Worked: HEAD now passes through with no body (commit 982d006); test_head_passes_through_with_no_body in .github/scripts/test_ollama_tap.py fails without the fix and passes with it. A failed pull now prints the tap's and Ollama's logs.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2028 tool","e2f266b5:L2037 tool","e2f266b5:L2041 agent","e2f266b5:L2052 tool","e2f266b5:L2100 agent"],"by":["claude-code"]} -->
