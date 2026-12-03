@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 64 decisions
+- `decisions.md`: 65 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -101,6 +101,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-072 Presence: her acknowledgment clips while the reply is on its way (docs/PRESENCE.md)
   - D-073 Warm-up flake fixed in the tests and the fake, not in OllamaSlow
   - D-074 Her fact-finding (learn call) is asked without her persona again
+  - D-076 Measure exact-as-sent history before changing the brain
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -170,7 +171,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-mac-13 iPhone on iOS 27 from Xcode 26.3: the verdict from resideload.sh --check picks way 1 or way 1b; the Watch app route is n
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-- `findings/mac.md`: 19 findings
+- `findings/mac.md`: 20 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -190,6 +191,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-21 keep_warm lost a Talk's nudge as its wait ran out (fixed in 070d532b)
   - F-mac-22 Learn call before a Talk: persona first overwrites Ollama's slot; the old body keeps the prompt cache
   - F-mac-23 keep_warm lost a Talk's nudge as its wait ran out (fixed in 070d532b)
+  - F-mac-24 every Talk re-reads its history on the Intel runner (145 to 242 tokens)
 - `findings/merge.md`: 5 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns

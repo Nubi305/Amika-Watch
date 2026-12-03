@@ -102,11 +102,10 @@ Symptom: Intel run 47050625025 (on b5abfde) failed amika-brain's tests on macOS 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"]} -->
 
 ## F-mac-22 Learn call before a Talk: persona first overwrites Ollama's slot; the old body keeps the prompt cache
-Run 47055945729 (d896acc, Intel runner, one slot): Ollama's llama-server logs show that after a learn call with the old body, the slot's state was saved to the RAM prompt cache and restored for the next Talk in 5 to 48 ms. With her persona first, the learn call took slot 0 by prompt similarity (LCP f_sim_best above 0.1) and overwrote the conversation, so the next Talk read more of it again. A Talk right after a learn call still cost about 1 to 2 s more than one after a plain Talk; the cause is not found (one run). Not measured on the user's Mac.
+Run 47055945729 (d896acc, Intel runner, one slot): llama-server's logs showed that after a learn call with the old body, the slot's state was saved to the RAM prompt cache and restored for the next Talk in 5 to 48 ms. With her persona first, the learn call took slot 0 by prompt similarity (LCP f_sim_best above 0.1) and overwrote the conversation, so the next Talk read more of it again.
+Run 47062525164 (61db26e, same runner, DEBUG lines): the Talk after a learn call with the old body re-read 212 tokens in 9.91 s after a restore of 127 ms; the Talk after a plain Talk re-read 175 tokens in 10.74 s. So the learn call does not explain the 1 to 2 s gap in slot_check's table. slot_check adds each round's Talks to the history, so the Talk after a learn call had one more exchange (about 37 tokens) to re-read, and the runner's speed varied. Not measured on the user's Mac.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4425 tool","984b05f9:L4430 agent","984b05f9:L4448 tool","984b05f9:L4486 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4425 tool","984b05f9:L4430 agent","984b05f9:L4448 tool","984b05f9:L4486 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4425 tool","984b05f9:L4430 agent","984b05f9:L4448 tool","984b05f9:L4486 agent","984b05f9:L4580 tool","984b05f9:L4605 agent"],"by":["claude-code"]} -->
 
 ## F-mac-23 keep_warm lost a Talk's nudge as its wait ran out (fixed in 070d532b)
 Symptom: Intel run 47050625025 (on b5abfde) failed amika-brain's tests on macOS x86_64 at test_where_a_warm_up_is_slow_a_model_unloaded_after_keep_alive_waits_for_the_next_talk (assert False: after mind.nudge.set(), she never became ready within 5 s). Cause: keep_warm cleared the nudge at the top of each loop pass, so a Talk that set it just after the wait timed out was erased, and she stayed cold until the next Talk. Fix: the nudge is cleared only where it is read (070d532b). The new test makes that moment happen every time: it fails on the old code and passes on the fix; amika-brain 358 passed, 1 skipped. Not reproduced under CPU load here: 0 of 60 runs failed, so this is a real way to get the CI failure but not proven to be its only cause.
@@ -115,3 +114,8 @@ Symptom: Intel run 47050625025 (on b5abfde) failed amika-brain's tests on macOS 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"]} -->
+
+## F-mac-24 every Talk re-reads its history on the Intel runner (145 to 242 tokens)
+Run 47062525164 (61db26e, Intel runner, gemma3:4b, 4 threads, one slot), from llama-server's DEBUG lines: each Talk re-read 145 to 242 tokens since the end of her persona, about 7 to 15 s on that runner. Checkpoints are saved at the end of her persona and of each prompt; restores took 22 to 316 ms. Agent's reading, not measured on the user's Mac: gemma3 uses sliding-window attention, so llama-server resumes only from a checkpoint. The next prompt differs from the last one partway through, because the history keeps only his plain words while the time-and-context block goes in front of the newest message. `_history_for` in amika_brain/brain.py already drops the older half at once when the window overflows. Time per token ran 47 to 97 ms in the same run.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4580 tool","984b05f9:L4586 tool","984b05f9:L4589 tool","984b05f9:L4605 agent"],"by":["claude-code"]} -->
