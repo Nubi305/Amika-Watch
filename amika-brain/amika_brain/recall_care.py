@@ -9,7 +9,9 @@ she was given holds it, her reply is replaced by NOT_HELD unless it already says
 wording: on such a question "I don't have that one" is always true.
 
 "Holds it": a content word of his question, or one that means the same (memory.SYNONYMS and the everyday groups
-below), is in an earlier turn she is given, a line her memory recalled for it, or his context. A wrong "I don't have
+below), is in his words in an earlier turn she is given, a line her memory recalled for it, or his context. Her own
+replies do not count: his memories are in his words, and her "Take an umbrella, there's a storm coming." does not hold
+"that storm we got caught in" (recall-heldout-3). A wrong "I don't have
 that one" when she does have it is a failure too, so this errs towards holding.
 """
 from __future__ import annotations
@@ -66,17 +68,29 @@ _GROUPS = [
     "pet dog cat vet", "teach teacher lesson class tutor coach learn",
     "music band song guitar piano drum play concert gig",
     "money pay paid rent bill cost price owe",
-    "exam test result grade", "wedding marry bride groom",
+    "exam test result grade study revise revision", "wedding marry bride groom",
+    "colleague coworker workmate team staff work", "computer laptop pc desktop", "paint decorate decor wallpaper",
+    "nursery baby crib", "match game final tournament league", "exercise swim run jog cycle gym fitness train",
+    "girlfriend boyfriend partner relationship breakup date dating", "grandparent grandma grandpa nan granny grandad",
+    "drive drove driving road", "promote promotion raise",
     "baby pregnant born", "funeral died death passed",
 ]
 _PHRASES = [(re.compile(r"\bnew year'?s?\b", _I), " newyear "),
-            (re.compile(r"\b(?:back from|got back from|returned from|flew to|flying to|flight to)\b", _I), " trip ")]
+            (re.compile(r"\b(?:back from|got back from|returned from|flew to|flying to|flight to)\b", _I), " trip "),
+            (re.compile(r"\b(?:broke|broken|split|splitting|breaking) up\b", _I), " breakup "),
+            (re.compile(r"\band you said \"[^\"]*\"", _I), " ")]  # a recall line's "...and you said" is hers
+
+
+def _root(word: str) -> str:
+    """memory.stem, and a doubled last letter undone: "travelling" and "travelled" find "travel"."""
+    s = stem(word)
+    return s[:-1] if len(s) >= 5 and s[-1] == s[-2] and s[-1] not in "aeiou" else s
 
 
 def _group_index() -> dict[str, set[str]]:
     index: dict[str, set[str]] = {}
     for line in _GROUPS:
-        group = {stem(w) for w in line.split()}
+        group = {_root(w) for w in line.split()}
         for w in group:
             index.setdefault(w, set()).update(group - {w})
     return index
@@ -94,10 +108,10 @@ def _keys(text: str, widen: bool = False) -> set[str]:
     for w in _WORD.findall(text):
         if w in _STOP or (len(w) < 3 and w not in _MORE):
             continue
-        s = stem(w)
+        s = _root(w)
         keys |= {s, w[:5]}
         if widen:
-            keys |= SYNONYMS.get(s, set()) | _MORE.get(s, set())
+            keys |= SYNONYMS.get(s, set()) | SYNONYMS.get(stem(w), set()) | _MORE.get(s, set())
     return keys - _STOP
 
 

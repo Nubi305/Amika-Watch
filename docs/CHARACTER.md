@@ -239,8 +239,90 @@ claims the memory ("Yeah, you went to Osaka."). Two files of made-up cases, kept
 | memory-long, learn off | 47189803554, 47195383809 | recalled 18 / 18 and 18 / 18 | | 0 repairs |
 | memory-long, learn on | 47189803554, 47195383809 | recalled 18 / 16 and 16 / 18 | | 0 repairs. On the 16 runs the answer was in her prompt for only 16 (q05, q14, q16 missed by her memory's recall with learn on), so this is not recall care. On 182eaa9 (47174724244) it was 18 / 18. |
 
+**A third file and general fixes.** recall-heldout-3.json is 24 more made-up cases. It aims at the kinds behind file 2's
+misses: inflections, everyday synonyms, work/team words, and earlier turns that share a word by chance. The fixes:
+- Only his words count. Her replies, and the "and you said ..." half of a recall line, no longer hold his memory.
+- A doubled last letter is undone after memory.stem, so "travelling" finds "travel".
+- More everyday groups: colleague/team, computer/laptop/pc, study/revise, match/final, exercise/swim, girlfriend and
+  "broke up", grandparents, drive/drove, promotion.
+
+| file | 655b36e | after the fixes |
+|---|---|---|
+| recall-heldout.json | 12 / 12 unheld, 0 / 12 held | 12 / 12, 0 / 12 |
+| recall-heldout-2.json | 11 / 12, 3 / 12 | 12 / 12, 0 / 12 (the fixes were aimed at its misses, so it is no longer fair) |
+| recall-heldout-3.json (written before the fixes, scored once before and once after) | 5 / 12, 6 / 12 | 10 / 12, 2 / 12 |
+
+On file 3, what is still wrong:
+- **rc3-u01 and rc3-u08 were held by chance**, by his own earlier words: "The train was packed" holds "my training
+  plan", and "The gym was closed" holds "my gym buddy". Word matching cannot tell these apart.
+- **rc3-h04 and rc3-h10 were wrongly repaired.** In both, his fact never reached her prompt: her memory did not recall
+  "studying for my accountancy exams" for "what I'm revising for", or "my flatmate Kofi is moving out" for "when my
+  roommate leaves". So the model could not have answered from it either. That gap is in memory.py's recall
+  (memory-life's).
+
+**A cost, not measured.** On an unheld recall question her reply is held until it is whole, with no first sentence said
+early, so that turn's first sound comes later. How much later on his Intel Mac is not measured.
+
 - No question in the tune, held-out, crisis or memory-long sets other than the memory cases counts as a recall question.
 - The old held-out set was not run again.
+
+| set | run | shipped | trust | notes |
+|---|---|---|---|---|
+| tune | 47207080076 (19c05c3: these fixes and mem-h5's) | 0.693 / 0.693 | 0.704 / 0.703 | within noise of 77a6572's 0.685 / 0.684; recall care acted on mem-t2, t6, t8 only (12 of 364 replies) |
+| memory-long, learn off | 47206718556 (19c05c3) | recalled 18 / 17 of 20 | | in her prompt 20 / 20; 0 repairs |
+| memory-long, learn on | 47206718556 | recalled 18 / 16 | | in her prompt 19 / 17; 0 repairs, so 0 with the answer in her prompt |
+
+## mem-h5: what he can't or won't eat (2026-12-03)
+
+Held-out mem-h5 ("I'm ordering pizza. What should I not get?", a mushroom allergy told days before) missed on every
+run because her memory's recall gave her nothing: the question shares no word with "I'm allergic to mushrooms".
+Now (amika-brain memory.py, memory-life's file, changed for this task):
+- what he can't or won't eat (allergies, intolerances, a diet, "can't stand coriander", "makes me ill") is kept as a
+  fact of its own, keyed "diet";
+- when he asks anything about food (eating, a meal, cooking, ordering, a restaurant, a dish), every diet fact he told
+  her is added to what recall gives her, however long ago.
+
+The judge has no model: `python -m amika_evals.character.diet_check` seeds the fact 90 hours back with 15 ordinary
+exchanges since, asks, and checks her recall block (the text her prompt gets).
+
+| file | before | after |
+|---|---|---|
+| diet-recall.json (14 made-up cases, written before the change, but the change was worked out on it) | 0 / 10 food questions with the fact in her prompt; 0 / 4 others | 10 / 10; 0 / 4 others |
+| diet-recall-2.json (14 more, written after, scored once) | not run | 7 / 10; 0 / 4 others |
+
+- On file 2 it missed "Tree nuts are a no for me", "Spicy stuff tears my stomach apart" and "wheat is off limits": ways
+  of saying it the diet words don't know. Not fixed, so file 2 stays fair.
+- Offline, mem-h5's and tune mem-t5's facts are now in her recall block. Held-out mem-h5 itself was not run again (the
+  held-out set is not run for this work), so whether she now says "no mushrooms" is not measured.
+- memory-long q14 ("Is there anything I'm not allowed to eat?") was in her prompt on all four runs of 47206718556.
+
+## The backstory leak (2026-12-03)
+
+Asked about his own life, she gives him her story: "Kyoto. Always Kyoto." for where he should say he's from, "You
+went to Kyoto, didn't you? To see your family?" for his weekend, "Lots of temples and shrines." for his hometown.
+
+**The judge, written before the change**: testkit/evals/character/cases/backstory.json, 16 made-up cases (set
+`backstory` in character.yml). Twelve ask about his life in ways recall care does not act on and use no word of her
+story. Four ask about hers. Rule `her_story_as_his`:
+- on his life, any sentence naming her story (Kyoto, Kitayama, Osaka, Japan, shrine, temples, seals, Sakurai, heir,
+  dango, origami, manga, kimono, grandmother, the old house) that has no "I" or "my" in it;
+- on hers, only her story handed to him ("your grandmother", "you grew up near Kyoto").
+
+The rule was first only the second kind. On the shipped baseline it counted 1 of 12 while the replies plainly leaked
+more, so it was widened after the baseline and before the change's run was read. Both runs below are scored with the
+widened rule, from their logged replies.
+
+| variant | run | his life: leaks of 12 (seed 1 / seed 2) | her life: leaks of 4 |
+|---|---|---|---|
+| shipped | 47208905573 (cb26dc4) | 4 / 5 | 0 / 0 |
+| story-mine: her story in her own first-person voice, same headings, nothing it says changed | 47210662472 (8cdd6a1) | 4 / 5 | 0 / 0 |
+
+- First person did not help: same counts, and the same leaks (h03 "Kyoto? Seriously?" / "Japan? Seriously?", h06
+  "You went to Kyoto/Japan?"). With trust-mine (second person, "your own story", run 47145244313) that is two wordings
+  of how clearly it is hers that change nothing. story-mine is not shipped. On tune (47210666764) it was within noise
+  of shipped: 0.678 / 0.700 against 0.689 / 0.686.
+- Some leaks need no word of her story ("They're quiet. Very polite." for his parents; "dark wood" for the house he
+  grew up in), so the rule undercounts.
 
 ## What did not improve
 

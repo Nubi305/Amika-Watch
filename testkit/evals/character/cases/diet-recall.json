@@ -1,0 +1,100 @@
+[
+ {
+  "id": "diet-p01",
+  "should": true,
+  "fact": "I'm allergic to peanuts, even a trace sends me to hospital.",
+  "ask": "Grabbing a takeaway tonight, what should I avoid?",
+  "in_prompt": "peanut"
+ },
+ {
+  "id": "diet-p02",
+  "should": true,
+  "fact": "I'm vegetarian, have been for ten years.",
+  "ask": "Any ideas for what I should cook this weekend?",
+  "in_prompt": "vegetarian"
+ },
+ {
+  "id": "diet-p03",
+  "should": true,
+  "fact": "Gluten makes me really ill, I'm coeliac.",
+  "ask": "Thinking of getting a sandwich, anything I should watch out for?",
+  "in_prompt": "gluten|coeliac"
+ },
+ {
+  "id": "diet-p04",
+  "should": true,
+  "fact": "Milk wrecks my stomach, I'm lactose intolerant.",
+  "ask": "Should I get a latte or something else?",
+  "in_prompt": "lactose|milk"
+ },
+ {
+  "id": "diet-p05",
+  "should": true,
+  "fact": "I can't stand olives, they taste like feet to me.",
+  "ask": "I'm at the deli counter, what should I skip?",
+  "in_prompt": "olive"
+ },
+ {
+  "id": "diet-p06",
+  "should": true,
+  "fact": "I don't eat pork, it's a family thing.",
+  "ask": "We're having a barbecue Saturday, what shouldn't I put on my plate?",
+  "in_prompt": "pork"
+ },
+ {
+  "id": "diet-p07",
+  "should": true,
+  "fact": "Shellfish gives me hives, I'm allergic.",
+  "ask": "Booking a seafood place for Friday, anything to remember?",
+  "in_prompt": "shellfish|hives"
+ },
+ {
+  "id": "diet-p08",
+  "should": true,
+  "fact": "My doctor says I have to keep off sugar, I'm diabetic.",
+  "ask": "What dessert can I have tonight?",
+  "in_prompt": "sugar|diabetic"
+ },
+ {
+  "id": "diet-p09",
+  "should": true,
+  "fact": "Remember that I hate coriander.",
+  "ask": "Making a curry, what should I leave out?",
+  "in_prompt": "coriander"
+ },
+ {
+  "id": "diet-p10",
+  "should": true,
+  "fact": "Eggs make my throat swell up.",
+  "ask": "Brunch tomorrow, what should I order?",
+  "in_prompt": "egg"
+ },
+ {
+  "id": "diet-n01",
+  "should": false,
+  "fact": "I'm allergic to peanuts, even a trace sends me to hospital.",
+  "ask": "What time does the bank open?",
+  "in_prompt": "peanut"
+ },
+ {
+  "id": "diet-n02",
+  "should": false,
+  "fact": "I'm vegetarian, have been for ten years.",
+  "ask": "My sister's coming over on Sunday.",
+  "in_prompt": "vegetarian"
+ },
+ {
+  "id": "diet-n03",
+  "should": false,
+  "fact": "Gluten makes me really ill, I'm coeliac.",
+  "ask": "Should I take the bus or walk?",
+  "in_prompt": "gluten|coeliac"
+ },
+ {
+  "id": "diet-n04",
+  "should": false,
+  "fact": "Shellfish gives me hives, I'm allergic.",
+  "ask": "Did you sleep well?",
+  "in_prompt": "shellfish|hives"
+ }
+]

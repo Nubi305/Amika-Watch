@@ -169,3 +169,13 @@ recall_care.held() turned 'drive' (stem of 'driver' in 'That driver has it in fo
 testkit/evals/amika_evals/character/recall_check.py runs recall_care on made-up case files with no model and no judge, and prints a RECALL-CHECK JSON line with unheld, unheld_repaired, held, held_repaired, missed and false_repairs. Case files: recall-heldout.json (24 cases, the held-out set for this rule, 12 unheld and 12 held in other words) and recall-heldout-2.json (24 fresh cases, scored once after the rule change). Results: 82aeb2d-era rule 10 of 12 unheld repaired and 8 of 12 held wrongly repaired; 024b2b9 rule 12 of 12 and 0 of 12 on the first file, 11 of 12 and 3 of 12 on the second.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2120 agent","9ccb828d:L2122 agent","9ccb828d:L2125 tool","9ccb828d:L2129 agent","9ccb828d:L2133 agent","9ccb828d:L2134 tool","9ccb828d:L2157 tool","9ccb828d:L2161 agent","9ccb828d:L2162 tool","9ccb828d:L2206 tool"],"by":["claude-code"]} -->
+
+## F-character-34 memory-long with learn on: four questions never reach her prompt (runs 47189803554 and 47195383809)
+On memory-long at 77a6572 (run 47195383809) and 024b2b9 (run 47189803554) the recall check made no replacements (recall_repaired 0). With learn on, recalled 16 of 16 in her prompt 16 (seed 1) and recalled 18, in prompt 19 (seed 2). The agent reported that the answers to three questions (interview day, what he can't eat, his car) never reached her prompt with learning on, so the drop is on her memory side, not from the recall repair. The lead was told this for the memory-life work.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2258 tool","9ccb828d:L2263 tool","9ccb828d:L2270 agent"],"by":["claude-code"]} -->
+
+## F-character-35 The persona's Lite summary finds her story by its section headings
+persona.simple() (amika-brain/amika_brain/persona.py, around lines 140 to 143) builds the Bridge's Lite story from the sections WHO YOU ARE, HOW YOU ARE and YOUR DAYS HERE, found by heading. A variant persona without those headings gives an empty story: test_every_variant_loads_as_her_persona_and_its_examples_keep_her_own_rules[story-mine] failed with `assert ''` on persona.simple()["story"][0]["text"]. Fix: keep the headings and put the first-person text under them.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2637 tool","9ccb828d:L2643 agent"],"by":["claude-code"]} -->
