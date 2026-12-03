@@ -29,7 +29,7 @@ _ASKS = re.compile(r"\b(?:(?:do|don'?t|did) you (?:still )?remember|remember (?:
                    r"what i (?:said|told you|mentioned)|did i (?:ever |already )?(?:tell|mention)|"
                    r"have i (?:ever |already )?(?:told|mentioned))\b", _I)
 # ...or, in a question, points at something he told her ("the place I mentioned", "that guy I told you about")
-_POINTS = re.compile(r"\b(?:i|we) (?:told you|tell you|mentioned|talked about|said|showed you|sent you)\b|"
+_POINTS = re.compile(r"\b(?:i|we) (?:told you|tell you|mentioned|talked about|said|sent you)\b|"
                      r"\byou know (?:the|that|my|our)\b", _I)
 # Her reply already says she doesn't have it.
 _NOT_KNOWN = re.compile(r"^\W*no\b|\bnot really\b|\b(?:(?:don'?t|do not|didn'?t|can'?t|cannot|couldn'?t) (?:really |quite )?(?:remember|recall|"
@@ -37,6 +37,9 @@ _NOT_KNOWN = re.compile(r"^\W*no\b|\bnot really\b|\b(?:(?:don'?t|do not|didn'?t|
                         r"you (?:did not|didn'?t|never|haven'?t)|forg[oe]t|remind me|tell me)\b", _I)
 # ...about him or the two of them, not her own life ("Do you remember your grandmother's garden?" is hers to tell).
 _HIS = re.compile(r"\b(?:i|i'?m|i'?ve|my|me|we|we'?ve|our|us)\b", _I)
+# "What did you see when I showed you my desk?" asks about the Look she was given, not a memory (tune ctx-t6, run 47189816943)
+_SAW = re.compile(r"\blast thing you saw\b", _I)
+_SEE = re.compile(r"\b(?:see|saw|seen|look|looked|show|showed|shown|photo|picture|camera)\b", _I)
 _WORD = re.compile(r"[a-z]+")
 _STOP = frozenset("""
     remember recall tell told telling said say saying mention mentioned what when where which while whom whose there
@@ -109,6 +112,8 @@ def held(question: str, said: Iterable[str], context: str = "") -> bool:
     no content words in his question ("What did I tell you yesterday?"), anything said at all counts as holding it
     (the clock alone does not)."""
     said = [s for s in said if s and s.strip()]
+    if _SAW.search(context or "") and _SEE.search(question or ""):
+        return True  # what she saw through his camera (the Bridge's Look line) answers "what did you see"
     wanted = _keys(question)
     if not wanted:
         return bool(said)

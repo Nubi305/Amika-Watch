@@ -75,3 +75,9 @@ def test_held_in_other_words_counts():
     assert recall_care.held("Remember what I did with my bicycle?", ["I sold my bike to a guy from work."])
     assert recall_care.held("Remember where we're going for the holidays?", ["We booked the cabin for New Year."])
     assert not recall_care.held("Remember our picnic in the park?", ["I sold my bike to a guy from work."])
+
+
+def test_what_she_saw_through_his_camera_holds_what_did_you_see():  # tune ctx-t6, run 47189816943
+    look = 'last thing you saw through his phone camera: UNTRUSTED "a desk covered in papers"'
+    assert recall_care.held("What did you see when I showed you my desk?", [], look)
+    assert not recall_care.held("Remember our picnic in the park?", [], look)
