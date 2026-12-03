@@ -440,3 +440,9 @@ Why: the brief forbids pretending ("Lite currently calls Kokoro 'her voice' in S
 The brief numbers this D-69 (docs/briefs/own-voice.md); the notes already use D-069 for another decision, so it is not numbered here.
 
 <!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L177 agent","4d9f4d9c:L229 agent","4d9f4d9c:L230 agent","4d9f4d9c:L461 agent","4d9f4d9c:L469 agent","4d9f4d9c:L474 agent"]} -->
+
+## D-084 Own voice on B-lite: Kokoro answers now as stock, Genie renders in the background and the iPhone asks again
+POST /hourly/clip labels voice amika|stock|tone by the engine in the voice map (OWN_ENGINES genie/openamika/gpt-sovits; unknown on b-lite = stock). When the answer is not amika, bridge/own_voice.py renders the line in her Genie voice in RAM (3 h TTL, 48 lines, waits while talk.busy) and the answer carries own_voice_pending + retry_after_s; the iPhone keeps the stock clip and asks again (within 15 s in the same pass, else next pass before the hour). Lite and the Lab never call Kokoro hers.
+Why: Genie cannot finish inside the iPhone's 10 s request (D-69)
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

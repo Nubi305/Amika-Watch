@@ -132,3 +132,9 @@ Intel run 47093047196 (attempt 1, on cdf329fe): the gemma3:4b pull from registry
 Run 47033987450 (982d006): the runner's GPU has no Metal. Its logs show "IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver" and torch's "Skipping device Apple Paravirtual device that does not support Metal 2.0". Ollama ran gemma3:4b on the CPU: persona read 105.0 s for 1748 tokens (60.1 ms per token). After the iPhone simulator booted, Ollama stopped answering and her persona read took 370.9 s (212.2 ms per token). A Talk sent during warm-up was answered 'warming' in 0.1 s; she was ready after 122 s. Not measured with Metal; not the user's Mac.
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## F-mac-30 Intel runner: typical hourly lines in Genie (stand-in) and Kokoro, and how far ahead to start
+Run 47114544588 (2aa5618, macos-15-intel, i7-8700B, stand-in GPT-SoVITS model): Genie load 17.0 s, RTF mean 1.26 (0.90-1.53); the two-name hourly line took 20.93 s for 13.72 s of audio; start ahead (1.5x margin) warm 31.4 s, cold 56.9 s. Kokoro ONNX fp32: load 12.8 s, RTF 1.34 (0.98-1.68), lines 3.5-7.9 s; start ahead warm 11.9 s, cold 31.1 s; peak RSS 635 MiB. Kokoro's slowest line (7.93 s) is near the Bridge's 8 s TTS_TIMEOUT_S. amika-studio lines: 52 lines in 336 s (rtf_mean 1.61). Not measured on his Mac.
+Why: own-voice brief asked for Intel render times of a typical hourly line
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
