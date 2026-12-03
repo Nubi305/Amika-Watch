@@ -213,3 +213,11 @@ Why: run 47005188688 failed the 20 s whole-reply wait after 108 s and passed on 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L159 agent","e3d8b360:L164 agent","e3d8b360:L167 tool"],"by":["claude-code"]} -->
+
+## D-046 Watch UI tests: the Digital Crown scrolls first; swipes and drags are the fallback
+Decision: CrownScroll (AmikaWatchUITests/CrownScroll.swift) scrolls Home and Settings with the Digital Crown in small steps, checks after each step, and turns back if it passes the target. ScreensUITests.reach and DesignUITests.scrollUntilHittable try it first, then the old swipes and press-drags.
+Why: lead run 47019368397 failed Tap to Talk on Home (drags landed on the hold area) and missed 'Amika at :00' on the Ultra, where swipes went past the row (see F-apps-01 and F-apps-04).
+Rejected: more swipes or press-then-drag, which failed in runs 47005188688 and 47019368397.
+Why: on the Ultra, the swipes fling Settings past "Amika at :00" to its bottom (Version, Lab), and the lazy List then drops that row. The hierarchy dump showed Settings at that bottom position.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L291 tool","e3d8b360:L345 agent","e3d8b360:L346 tool","e3d8b360:L354 agent","e3d8b360:L364 agent","e3d8b360:L381 agent"],"by":["claude-code"]} -->
