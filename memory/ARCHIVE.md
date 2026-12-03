@@ -269,7 +269,7 @@ AmikaCore test noPrintInTheApps (ResilienceAuditTests.swift:45) failed: the chec
 
 **Retired 2026-12-03:** obsolete: the lead already fixed the test to check per job, as the finding itself records
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1095 tool","e2f266b5:L1098 tool","e2f266b5:L1137 tool","e2f266b5:L1139 agent","e2f266b5:L1143 agent","e2f266b5:L1276 tool","e2f266b5:L1303 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L852 tool","e3d8b360:L854 tool","e3d8b360:L856 agent","e3d8b360:L857 agent","e3d8b360:L1213 tool","e3d8b360:L1221 tool","e3d8b360:L1226 agent","e3d8b360:L1228 tool"],"by":["claude-code"]} -->
 
 ## F-install-02 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
 docs/INSTALL.md's tested path needs a Mac; AltStore/SideStore can't install a Watch app (altstoreio/AltStore#229); WatchBridge on Windows is an untested candidate. A CI-built app can't contain the private art (D-009). The user does have a Mac laptop (F-setup-01, F-mac-01), so this is a fallback; CI counts as the Mac gate (D-010). Routed 2026-12-02: installer session builds an unsigned .ipa in .github/workflows/ipa.yml + Windows-first INSTALL.md; alive session serves the art pack from the Bridge (/art/manifest, /art/file) and the apps download it at runtime.
@@ -369,7 +369,7 @@ Finding: on the Watch, a swipe up while Home is already at its bottom opens Sett
 
 **Retired 2026-12-03:** merged into F-apps-01
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L719 tool","e3d8b360:L723 agent","e3d8b360:L735 agent","e3d8b360:L736 tool","e3d8b360:L753 agent","e3d8b360:L781 agent","e3d8b360:L782 tool","e3d8b360:L847 tool","e3d8b360:L852 tool","e3d8b360:L862 agent"],"by":["claude-code"]} -->
 
 ## F-mac-14 Not confirmed: a non-Talk call from her brain between Talks may evict her persona cache
 Seen in run 47033987450, on the B-lite tier with learn on: a call from her brain that was not a Talk ran between Talks on Ollama's one slot. The next Talk read about 1870 prompt tokens again (85 s) instead of reusing the cached persona. A later Talk with the cache whole read 1922 tokens in 7.8 s. Which call it was is not confirmed. Not measured on a Mac with Metal.
@@ -507,7 +507,7 @@ Why the test no longer flips the forgot flag itself: flipping it from the test's
 
 **Retired 2026-12-03:** Duplicate of D-074 (E72): same learn-call choice, same numbers and reasons; merged into E72.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L159 agent","e3d8b360:L164 agent","e3d8b360:L167 tool"],"by":["claude-code"]} -->
 
 ## F-mac-23 keep_warm lost a Talk's nudge as its wait ran out (fixed in 070d532b)
 Symptom: Intel run 47050625025 (on b5abfde) failed amika-brain's tests on macOS x86_64 at test_where_a_warm_up_is_slow_a_model_unloaded_after_keep_alive_waits_for_the_next_talk (assert False: after mind.nudge.set(), she never became ready within 5 s). Cause: keep_warm cleared the nudge at the top of each loop pass, so a Talk that set it just after the wait timed out was erased, and she stayed cold until the next Talk. Fix: the nudge is cleared only where it is read (070d532b). The new test makes that moment happen every time: it fails on the old code and passes on the fix; amika-brain 358 passed, 1 skipped. Not reproduced under CPU load here: 0 of 60 runs failed, so this is a real way to get the CI failure but not proven to be its only cause.
@@ -563,14 +563,14 @@ Her persona ships tuned on gemma3:4b in `amika-brain/amika_brain/persona`: `exam
 
 **Retired 2026-12-03:** merged into D-064
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L177 agent","4d9f4d9c:L229 agent","4d9f4d9c:L230 agent","4d9f4d9c:L461 agent","4d9f4d9c:L469 agent","4d9f4d9c:L474 agent"],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L1176 agent","e3d8b360:L1179 tool","e3d8b360:L1183 agent","e3d8b360:L1197 tool","e3d8b360:L1200 agent","e3d8b360:L1196 agent"],"by":["person"]} -->
 
 ## F-tools-06 the Swift image cannot be pulled in this sandbox
 `docker pull -q swift:6.2-noble` from Docker Hub failed: "request to https://registry-1.docker.io/v2/library/swift/manifests/6.2-noble: 429 Too Many Requests". The public.ecr.aws mirror's layer download returned "Forbidden (agent proxy: no rule or network setting allows this host)". Swift code therefore runs only in CI (amika-brain.yml honesty-swift job), not in the sandbox.
 
 **Removed 2026-12-03:** deleted from findings/tools.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L1889 tool","984b05f9:L1903 tool","984b05f9:L1906 agent","984b05f9:L1933 tool"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L1889 tool","984b05f9:L1903 tool","984b05f9:L1906 agent","984b05f9:L1933 tool"],"by":["person"]} -->
 
 ## F-build-14 A new RAM store changes the /debug contract fixture
 Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtures fail with: assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". When the change is intended, run from amika-watch-bridge/: UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py (34 passed).
@@ -620,3 +620,24 @@ Why: At 15:35 UTC on 2026-12-03 only 2 macOS jobs ran (both macos-15-intel) whil
 **Retired 2026-12-03:** merged into R-011: same macOS runner jam rule, already stated there with the lead's message
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## F-apps-07 Mac UI tests on macos-15: what broke them and the fixes (runs 46990581324 to 47039783714)
+The macos-15 runner's screen is 1024x768. Causes found and fixed: (1) predicates 'value CONTAINS' over a window time out (a sidebar row's or toggle's value is a number): ask labels of any element and values of staticTexts/textFields/textViews only; (2) the borderless desk NSPanel is not in app.windows: find it by its SwiftUI content id amikaDeskContent; (3) app.buttons[...] can match the Touch Bar: query the window; (4) NSHostingController default sizingOptions made the content ~2,700 pt tall (sidebar at y=-1045): sizingOptions=[] plus contentMinSize (least window 760x520, 65bd2a4); (5) the floating desk panel covered the full window's buttons: it drops to .normal level while the full window is key; (6) NavigationSplitView's AppKit column panes fail the audit with 'Element has no description' and SwiftUI cannot label them: plain sidebar (07e697a); (7) Home's LazyVStack chat rows were reported as children their parent does not list ('Parent/Child mismatch' on every Home audit): plain VStack, at most 200 lines (7ddce97). Runs on claude/v15-desktop-c: 46990581324 (dc969d4) 1 of 18; 47023810620 (d6c9074) 4; 47030663261 (ad297db) 13; 47035176393 (65bd2a4) 14; 47036877480 (07e697a) 14; 47039783714 (7ddce97) 14. Still failing at 47039783714: 'Parent/Child mismatch' on the Home, full-window dark-mode and desk audits (on a frameless element and on title-bar buttons that macOS owns); 'Element has no description' on the desk's hosting view in testAFlaggedReplyShowsTheCrisisCardAndTheMe…
+
+**Removed 2026-12-03:** deleted from findings/apps.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+
+## F-apps-08 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes and drags land on her face
+Swipes and drags from mid-screen on Watch Home land on her face, where hold-to-talk (HoldToTalkArea) takes the touch, so they do not scroll (agent's reading of CI run 47008121945). Lead run 47019368397 still failed ScreensUITests.testWatchScreens with 'Tap to Talk cannot be tapped'; the hold-area audit read 'scrolled after 130 ms: no input'. FirstRunUITests turns the Digital Crown 6 times with `XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)` before its swipes, to find 'Sarah Lee' (f402ce6). DesignUITests used the Crown only from 3c16b02, which adds AmikaWatchUITests/CrownScroll.swift; ScreensUITests.reach and DesignUITests.scrollUntilHittable try it first, then the swipes. Run 47026430634 (5ea388f): DesignUITests and FirstRunUITests passed; ScreensUITests still failed. Not measured on a device.
+
+**Retired 2026-12-03:** merged into F-apps-01
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L291 tool","e3d8b360:L293 agent","e3d8b360:L312 tool","e3d8b360:L346 tool","e3d8b360:L364 agent","e3d8b360:L381 agent","e3d8b360:L438 tool","e3d8b360:L445 agent","e3d8b360:L450 agent","e3d8b360:L518 agent"]} -->
+
+## F-install-and-setup-03 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three
+macos-15-intel, workflow_dispatch on claude/v15-mac-setup-c. launchctl getenv after setup-mac.sh: OLLAMA_KEEP_ALIVE -1, OLLAMA_CONTEXT_LENGTH 4096, OLLAMA_NUM_PARALLEL 1. Ollama started by brew services (launchd) logged server config OLLAMA_CONTEXT_LENGTH:4096 OLLAMA_KEEP_ALIVE:2562047h47m16.854775807s OLLAMA_NUM_PARALLEL:1; setup's 'Ollama setup' line read ok. /api/ps: gemma3:4b expires_at 2319, context_length 4096. setup-mac.sh's health line then said 'warming reading her persona, 93 s so far'; no restart was needed (no 'started again' line). Ready 109 s after setup finished; persona_read seconds 203.9 (load 104.2, read 99.3, 1748 tokens, 56.8 ms/token). Talks with TALK_TIMEOUT_S=20: 17.9 s, 15.6 s, 16.4 s, all HTTP 200, fallback False, sound 3.4/4.5/3.4 s. Not measured: the Ollama Mac app (only brew services), the user's Mac. The Talks sit 2 to 4 s under the 20 s limit on this 4-core runner.
+
+**Retired 2026-12-03:** merged into F-setup-mac-01
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->

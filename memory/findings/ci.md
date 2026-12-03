@@ -45,7 +45,7 @@ ci.yml runs on push with paths-ignore (docs, memory, *.md), so some pushes start
 ## F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
 The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"missed":["2026-12-03 misled"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[],"missed":["2026-12-03 misled"],"by":["claude-code","person"]} -->
 
 ## F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
 In art-proof run 47010327710 (549b3ee) the iPhone build failed at AmikaPhone/Services/PhoneBrain.swift:109 with `'rolePlayTurns' is inaccessible due to 'internal' protection level`, so the first-evening steps after the build were skipped. The lead fixed it in 76682f6: Honesty.rolePlayTurns is public, and .github/scripts/lint_core_access.py flags app code that uses non-public AmikaCore names.
@@ -112,7 +112,7 @@ ci.yml has concurrency: group: ci-${{ github.ref }} with cancel-in-progress: tru
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"missed":["2026-12-03 known_failure","2026-12-03 misled","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L273 tool","e3d8b360:L278 agent","e3d8b360:L280 tool"],"missed":["2026-12-03 known_failure","2026-12-03 misled","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-ci-25 test_intel_mac_workflow forbids some words in intel-mac.yml
 .github/scripts/test_intel_mac_workflow.py asserts that intel-mac.yml contains no `openrouter`, no `API_KEY` and no `secrets.` (R-001). A new probe step with BRIDGE_API_KEY failed it: 'API_KEY' is contained here. Fixed by rewording the step.
