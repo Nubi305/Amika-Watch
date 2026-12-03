@@ -172,3 +172,14 @@ In run 47091853132 the largest-text test reached Pair Bridge, then the 70 % drag
 Run 47091853132 (ca82afa) passed the Mail Accounts audit after the Disconnect buttons in AmikaPhone/Views/SettingsWiringViews.swift changed from system red to the palette's danger colour (D-079). Run 47076194160 had failed that audit with 'Contrast nearly passed' and no element named.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1962 agent","351b4f2f:L2031 agent"],"by":["claude-code"]} -->
+
+## F-ci-36 A stopped iOS test run leaves no result bundle, so no screenshots
+When the iOS step is stopped at its time limit, xcodebuild leaves no result bundle, so the screenshot export has nothing to read. Run 47106182574 printed no screenshots and no Debug or thread evidence after its 75-minute stop.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2135 agent","351b4f2f:L2143 tool","351b4f2f:L2218 tool","351b4f2f:L2252 agent"],"by":["claude-code"]} -->
+
+## F-ci-37 DynamicType test: Pair Bridge search scrolled the wrong way first
+At accessibilityXXXL, the DynamicType test's search for Pair Bridge made 48 downward drags per size that moved nothing, because Settings was already at its bottom (the Lab link); the drags back up then found it. That cost about 96 useless drags and most of the 1243 s the test took in run 47106182574. Fixed in f2c7404: the search scrolls up first.
+Unsure (self-check): The claim says the wasted drags cost most of the 1243 s, but the transcript never measured where the time went: the agent found the log had no per-step timing, so the share of time from the drags is unconfirmed. The transcript: "The log output is buffered, so it has no per-step timing." (L2156).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2153 agent","351b4f2f:L2154 tool","351b4f2f:L2205 agent","351b4f2f:L2218 tool","351b4f2f:L2156 agent"],"by":["claude-code"]} -->

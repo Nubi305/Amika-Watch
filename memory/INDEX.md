@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-19 The gh runs listing key is workflow_runs, not runs (finding, tools, 2026-12-03)
 - F-tools-18 Restoring memory/STATE.md from a pre-merge commit by shell redirect was refused by the auto-mode classifier (finding, tools, 2026-12-03)
 - F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup (finding, tools, 2026-12-03)
 - F-tools-16 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code (finding, tools, 2026-12-03)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements (finding, build, 2026-12-03)
 - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three (finding, mac, 2026-12-03)
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, install-and-setup, 2026-12-03)
-- F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
 
 ## Every entry
 
@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 68 decisions
+- `decisions.md`: 69 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -105,6 +105,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-078 iPhone crisis card rows use the accent wash, not .bordered
   - D-079 Mail Accounts Disconnect buttons use the palette's danger colour, not system red
   - D-080 Demo Mode banner sits above each tab's navigation bar, not inside the stack
+  - D-081 iOS build + UI tests step: 100 min; apple job: 125 min (ci.yml)
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -144,7 +145,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-04 Shipped brief4h persona on the tune set (run 47036837733): 0.680 and 0.680
   - F-character-05 Tests that count messages fail once the persona's examples are prepended
   - F-character-06 Persona cost on a GitHub runner: the shipped persona reads 473 more tokens at start and warms about 7 s slower (run 4704
-- `findings/ci.md`: 31 findings
+- `findings/ci.md`: 33 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: four found by 2026-12-03; three now have a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -176,6 +177,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-33 PhoneWiringUITests stops at its first audit failure, so the element-less evidence after the audit never prints
   - F-ci-34 At accessibilityXXXL, a 70 % scroll drag pushes a reached row out of the lazy list before the tap
   - F-ci-35 Mail Accounts' 'Contrast nearly passed' cleared after the Disconnect buttons changed to the palette's danger co
+  - F-ci-36 A stopped iOS test run leaves no result bundle, so no screenshots
+  - F-ci-37 DynamicType test: Pair Bridge search scrolled the wrong way first (unsure)
 - `findings/features.md`: 6 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -215,7 +218,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
   - F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
-- `findings/tools.md`: 12 findings
+- `findings/tools.md`: 13 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
@@ -228,6 +231,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-16 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code
   - F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup
   - F-tools-18 Restoring memory/STATE.md from a pre-merge commit by shell redirect was refused by the auto-mode classifier
+  - F-tools-19 The gh runs listing key is workflow_runs, not runs
 - `findings/voice.md`: 8 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code

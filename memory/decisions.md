@@ -416,3 +416,10 @@ Why: the lead's cross-session message: a title lying wholly under an opaque bann
 Rejected: keeping the safe-area inset inside each NavigationStack (the old code), which drew over the bar.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2040 agent","351b4f2f:L2044 tool","351b4f2f:L2046 tool","351b4f2f:L2056 agent","351b4f2f:L2064 agent","351b4f2f:L2079 agent"],"by":["claude-code"]} -->
+
+## D-081 iOS build + UI tests step: 100 min; apple job: 125 min (ci.yml)
+Decision: in .github/workflows/ci.yml the iOS build + UI tests step timeout goes from 75 to 100 minutes, and the apple job from 100 to 125 minutes.
+Why: run 47106182574 was stopped at the 75-minute step limit inside PairingUITests testSettingsPairBridgeOpensTheScanner, with about 25 tests not run; the DynamicType test passed for the first time at 1243 s.
+Why: the run stopped at the 75-minute job timeout after 31 tests, during `PairingUITests testSettingsPairBridgeOpensTheScanner`, so the wiring tests after it never ran.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2125 tool","351b4f2f:L2138 agent","351b4f2f:L2143 tool","351b4f2f:L2154 tool","351b4f2f:L2218 tool","351b4f2f:L2221 agent","351b4f2f:L2252 agent","351b4f2f:L2134 agent"],"by":["claude-code"]} -->

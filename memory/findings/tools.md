@@ -68,3 +68,8 @@ On claude/v15-character-c, F-tools-10, F-tools-11 and D-050 were saved before me
 Overwriting memory/STATE.md with this branch's pre-merge copy (a shell redirect from git show) was denied: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." What worked instead: moving the 8 misplaced done task lines from Changed by the checks to Done (recent) with a short script, then committing with [skip ci]. The lead's lines remain under Changed by the checks until the file is fixed by hand.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1232 agent","351b4f2f:L1233 tool","351b4f2f:L1236 agent","351b4f2f:L1239 agent"],"by":["claude-code"]} -->
+
+## F-tools-19 The gh runs listing key is workflow_runs, not runs
+Filtering the gh API runs listing with jq `.runs[]` failed with 'cannot iterate over: null' in a background loop, which was then stopped. The listing's array is under `workflow_runs`; the same listing with `.workflow_runs[]` worked.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2230 tool","351b4f2f:L2237 tool","351b4f2f:L2240 tool","351b4f2f:L2241 agent"],"by":["claude-code"]} -->
