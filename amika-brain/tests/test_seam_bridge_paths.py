@@ -112,5 +112,9 @@ def test_the_iphones_copy_of_the_honesty_rule_is_held_to_the_same_answers():
         assert honesty.asks(one["text"], one["earlier"]) is one["asks"], one
     for one in v["replies"]:
         fixed, fired = honesty.repair([Segment(one["reply"], "casual_neutral")] if one["reply"] else [])
+        assert honesty.repair_text(one["reply"]) == (one["said"], one["fired"])
         assert honesty.honest(one["reply"]) is one["honest"], one
         assert (fired, " ".join(s.text for s in fixed)) == (one["fired"], one["said"]), one
+    for one in v["answered"]:  # the line for his question, as the iPhone's copy picks it (Honesty.line(for:))
+        assert honesty.line_for(one["question"]) == one["line"], one
+        assert honesty.repair_text(one["reply"], one["question"]) == (one["said"], one["fired"]), one

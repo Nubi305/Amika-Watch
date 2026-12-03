@@ -131,13 +131,13 @@ struct AmikaButton: View {
                 label.amikaFont(amikaOnWatch ? AmikaType.watchDigestName : AmikaType.phoneHeadline)
                     .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: AmikaSpacing.minTap - 12)
             }
-            .buttonStyle(.glass)
+            .amikaGlassButton()
         case .destructive:
             Button(role: .destructive, action: action) {
                 label.amikaFont(amikaOnWatch ? AmikaType.watchDigestName : AmikaType.phoneHeadline)
                     .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: AmikaSpacing.minTap - 12)
             }
-            .buttonStyle(.glass)
+            .amikaGlassButton()
         }
     }
 }
@@ -298,7 +298,7 @@ struct Banner: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
                 if let actionTitle, let action, !amikaOnWatch {
-                    Button(actionTitle, action: action).buttonStyle(.glass)
+                    Button(actionTitle, action: action).amikaGlassButton()
                 }
             }
             // On the Watch the action goes under the text, full width, so it keeps a 44 pt target.
@@ -472,5 +472,18 @@ struct AmikaSectionHeader: View {
         .amikaFont(amikaOnWatch ? AmikaType.watchCaption : AmikaType.phoneCaption)
         .foregroundStyle(Color(palette.textSecondary))
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+// MARK: Glass buttons
+
+extension View {
+    /// Liquid Glass button style. The Mac app also runs on macOS Sequoia (D-61), which has no glass: bordered there.
+    @ViewBuilder func amikaGlassButton() -> some View {
+        #if os(macOS)
+        if #available(macOS 26.0, *) { buttonStyle(.glass) } else { buttonStyle(.bordered) }
+        #else
+        buttonStyle(.glass)
+        #endif
     }
 }

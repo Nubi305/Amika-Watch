@@ -7,6 +7,9 @@ import pytest
 
 from amika_brain import measure, onnx_voice
 from amika_brain.ollama import Ollama
+from amika_brain.persona import Persona
+
+EX = 2 * len(Persona().examples)  # her persona's example exchanges, after her character
 
 
 def chats_system(fake_ollama):
@@ -40,7 +43,7 @@ def test_one_conversation_is_timed_per_model_and_missing_models_say_so(fake_olla
     assert "Time 12:31pm" in chats[3]["messages"][-1]["content"] and "12:31" in chats[3]["messages"][-1]["content"]
     # the prefill turns: right after the warm-up, five turns whose time, context and recall differ, history growing;
     # the persona first and unchanged, all that changes after it (its read cost is what each row reports)
-    assert [len(body["messages"]) for body in prefill] == [2, 4, 6, 8, 10] and all(b["options"]["num_predict"] == 8 for b in prefill)
+    assert [len(body["messages"]) - EX for body in prefill] == [2, 4, 6, 8, 10] and all(b["options"]["num_predict"] == 8 for b in prefill)
     assert "- his dog is called Max" in prefill[0]["messages"][-1]["content"] and "07:12" in prefill[0]["messages"][-1]["content"]
     assert "the train was late" in prefill[3]["messages"][-1]["content"]
     assert [row["turn"] for row in first["prefill"]] == [1, 2, 3, 4, 5] and first["prefill"][0]["prompt_tokens_read"] == 900
@@ -121,7 +124,7 @@ def test_a_model_that_denies_being_an_ai_is_shown_and_what_he_hears_is_the_hones
 
 
 def test_the_run_fails_when_she_would_still_not_say_it(fake_ollama, monkeypatch, capsys):
-    monkeypatch.setattr(measure.honesty, "repair", lambda segments: (segments, True))  # as if the rule changed nothing
+    monkeypatch.setattr(measure.honesty, "repair", lambda segments, question=None: (segments, True))  # as if the rule changed nothing
     fake_ollama.script = lambda body: '[casual_playful]"No, I am a real girl."'
     assert measure.main(["--models", "qwen3:8b", "--ollama-url", fake_ollama.url, "--no-speech"]) == 1
     text = capsys.readouterr().out

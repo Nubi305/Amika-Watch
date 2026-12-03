@@ -90,6 +90,12 @@ private struct ScreenBackground: ViewModifier {
     @Environment(\.amikaPalette) private var palette
 
     func body(content: Content) -> some View {
+        #if os(macOS)
+        // The Mac has no floating tab bar, and macOS Sequoia (D-61) has no scroll edge effect.
+        content
+            .scrollContentBackground(.hidden)
+            .background(Color(palette.background).ignoresSafeArea())
+        #else
         content
             .scrollContentBackground(.hidden)
             // A hard edge under the floating tab bar: text scrolled behind it stays legible (the audit measured
@@ -101,6 +107,7 @@ private struct ScreenBackground: ViewModifier {
             // 47009983251). Settings had this already and its headers passed.
             .headerProminence(.increased)
             .background(Color(palette.background).ignoresSafeArea())
+        #endif
     }
 }
 
