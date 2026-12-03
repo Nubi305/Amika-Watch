@@ -235,12 +235,13 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L159 agent","e3d8b360:L164 agent","e3d8b360:L167 tool"]} -->
 
 ## D-049 Watch UI tests: the Digital Crown scrolls first; swipes and drags are the fallback
-Decision: CrownScroll (AmikaWatchUITests/CrownScroll.swift) scrolls Home and Settings with the Digital Crown in small steps, checks after each step, and turns back if it passes the target. ScreensUITests.reach and DesignUITests.scrollUntilHittable try it first, then the old swipes and press-drags.
+Decision: CrownScroll (AmikaWatchUITests/CrownScroll.swift) scrolls Home and Settings with the Digital Crown in small steps, checks after each step, and turns back if it passes the target. ScreensUITests.reach and DesignUITests.scrollUntilHittable try it first, then short drags near the leading edge, toward the end of the list and back, checking for the row after each one.
 Why: lead run 47019368397 failed Tap to Talk on Home (drags landed on the hold area) and missed 'Amika at :00' on the Ultra, where swipes went past the row (see F-apps-01 and F-apps-04).
 Rejected: more swipes or press-then-drag, which failed in runs 47005188688 and 47019368397.
 Why: on the Ultra, the swipes fling Settings past "Amika at :00" to its bottom (Version, Lab), and the lazy List then drops that row. The hierarchy dump showed Settings at that bottom position.
+Corrected 2026-12-03 by the self-check (L710); it said: "Decision: CrownScroll (AmikaWatchUITests/CrownScroll.swift) scrolls Home and Settings with the Digital Crown in small steps, checks after each step, and turns back if it passes the target. ScreensUITests.reach and DesignUITests.scrollUntil…"
 
-<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L291 tool","e3d8b360:L345 agent","e3d8b360:L346 tool","e3d8b360:L354 agent","e3d8b360:L364 agent","e3d8b360:L381 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L291 tool","e3d8b360:L345 agent","e3d8b360:L346 tool","e3d8b360:L354 agent","e3d8b360:L364 agent","e3d8b360:L381 agent","e3d8b360:L710 agent"],"by":["claude-code"]} -->
 
 ## D-050 Watch UI merge: ScreensUITests uses the lead's version with CrownScroll for every scroll
 Decision: the merge 48b6ec4 of claude/v15-watch-ui-green takes the lead's ScreensUITests.swift (watch-screens f3a3dc94). Its reach() calls the shared CrownScroll helper, so Screens, Design and First Run scroll with one Digital Crown mechanism. A negative delta scrolls up, so Dana Lee's row still scrolls back up.

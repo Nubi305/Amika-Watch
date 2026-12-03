@@ -78,7 +78,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-048 Streaming UI test waits up to 60 s for the whole reply, with a fresh match each time
   - D-049 Watch UI tests: the Digital Crown scrolls first; swipes and drags are the fallback
   - D-050 Watch UI merge: ScreensUITests uses the lead's version with CrownScroll for every scroll
-- `findings/apps.md`: 8 findings
+- `findings/apps.md`: 9 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -87,6 +87,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-08 a swipe up at the end of Watch Home opens Settings
   - F-apps-03 Streaming UI test: the whole-reply wait can exceed 20 s on the simulator
   - F-apps-05 watchOS Lists build rows lazily; a row far below the first screen may be missing from the UI test tree
+  - F-apps-06 Watch Settings: a missing row's identifier read throws before any fallback runs
 - `findings/art.md`: 2 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
