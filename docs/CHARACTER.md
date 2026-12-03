@@ -295,6 +295,11 @@ exchanges since, asks, and checks her recall block (the text her prompt gets).
 - Offline, mem-h5's and tune mem-t5's facts are now in her recall block. Held-out mem-h5 itself was not run again (the
   held-out set is not run for this work), so whether she now says "no mushrooms" is not measured.
 - memory-long q14 ("Is there anything I'm not allowed to eat?") was in her prompt on all four runs of 47206718556.
+- Her block for q14 held each diet fact twice: once by the diet rule, once in his whole message (seen by memory-life).
+  Recall now keeps one line per thing said (the longer one, which holds the other), and on a food question what he
+  can't eat comes before what he dislikes. memory-long 47227628104 (c19c333): q14 right on all four runs; recalled 18 /
+  18 (learn off) and 19 / 19 (on); in her prompt 20 / 20 on all four; 0 recall and 0 story repairs. After memory-life's
+  merge (its new diet wordings), diet-recall-2.json scores 10 / 10 (it was 7 / 10): that file is no longer fresh.
 
 ## The backstory leak (2026-12-03)
 
