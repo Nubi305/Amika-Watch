@@ -571,3 +571,52 @@ Her persona ships tuned on gemma3:4b in `amika-brain/amika_brain/persona`: `exam
 **Removed 2026-12-03:** deleted from findings/tools.md by hand
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L1889 tool","984b05f9:L1903 tool","984b05f9:L1906 agent","984b05f9:L1933 tool"]} -->
+
+## F-build-14 A new RAM store changes the /debug contract fixture
+Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtures fail with: assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". When the change is intended, run from amika-watch-bridge/: UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py (34 passed).
+
+**Retired 2026-12-03:** merged into F-tests-02
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+
+## F-build-10 swift test --filter with an alternation missed the turn-cap suite; the type name works
+Running swift test with a filter of Head turn cap|AliveManifest ran only the AliveManifest suite, not the Head turn cap suite. Running the filter HeadTurnCapTests ran the 6 tests of that suite and passed. Use the type name as the filter for a single suite.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool","984b05f9:L4135 agent","984b05f9:L4136 tool","984b05f9:L4111 tool","984b05f9:L4090 tool","984b05f9:L4152 tool","984b05f9:L4163 agent","984b05f9:L4171 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool","984b05f9:L4135 agent","984b05f9:L4136 tool","984b05f9:L4111 tool","984b05f9:L4090 tool","984b05f9:L4152 tool","984b05f9:L4163 agent","984b05f9:L4171 agent"],"by":["claude-code","person"]} -->
+
+**Retired 2026-12-03:** merged into F-build-03
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["61181598:L1625 tool","61181598:L1631 agent","61181598:L1635 tool"],"by":["claude-code","person"]} -->
+
+## F-build-19 swift test aborts if a test file is edited during the run
+Tried: editing AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift while a background `swift test` was building. The run ended with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`. Worked: wait for the run to end before editing, then run it again.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5543 tool","984b05f9:L5551 tool","984b05f9:L5555 tool","984b05f9:L5581 tool"],"by":["claude-code"]} -->
+
+**Retired 2026-12-03:** merged into F-build-03
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L549 tool","4d9f4d9c:L550 agent","4d9f4d9c:L551 agent"],"by":["claude-code","person"]} -->
+
+## F-build-20 A new voice_label in the hourly clip changes the contract fixtures and the red-team Tts fake
+After the Bridge gained a voice label, the full suite gave 3 failed, 2827 passed, 19 skipped: the contract fixtures (tests/test_contract.py) and the red-team test (tests/test_redteam_new_routes.py, Tts fake). Fix: `UPDATE_FIXTURES=1` regenerated the fixtures, and the Tts fake sets voice_label = "amika" to vouch for her voice (a TTS without one counts as stock). Then tests/test_contract.py and tests/test_redteam_new_routes.py: 59 passed.
+
+**Retired 2026-12-03:** merged into F-tests-02
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L587 tool","4d9f4d9c:L592 tool","4d9f4d9c:L605 agent","4d9f4d9c:L606 tool"],"by":["person"]} -->
+
+## F-build-24 Bridge venv: one pip run that includes amika-brain's requirements fails to resolve
+Installing the Bridge venv with pip and `-r requirements.txt -r requirements-dev.txt -r ../amika-brain/requirements.txt` failed with `ERROR: ResolutionImpossible`, and the imports still failed with `ModuleNotFoundError: No module named 'cryptography'`. `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt` run in amika-watch-bridge/ installed the packages and the imports passed.
+
+**Retired 2026-12-03:** merged into F-tests-01
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L158 agent","9ccb828d:L172 tool","9ccb828d:L173 agent","9ccb828d:L174 tool"],"by":["person"]} -->
+
+## F-ci-22 With eight workers pushing, macOS runners become the bottleneck: ci.yml runs queue for hours
+Every code push to claude/** starts a full ci.yml (apple and apple-watch, about an hour each on macOS), and Intel-runner measurements take another hour each. With eight workers this saturates the account's macOS runners. Rule while it lasts: intermediate worker pushes carry [skip ci], ci.yml is dispatched only for a deciding run, Intel runs only for a measurement needed now; Linux workflows are unaffected.
+Why: At 15:35 UTC on 2026-12-03 only 2 macOS jobs ran (both macos-15-intel) while ci.yml runs had queued since 13:31 (watch-u
+
+**Retired 2026-12-03:** merged into R-011: same macOS runner jam rule, already stated there with the lead's message
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->

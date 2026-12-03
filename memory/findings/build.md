@@ -10,12 +10,12 @@ type: findings
 <!-- librarian {"since":"2026-12-02","evidence":["e544daad:L221 tool","e544daad:L224 agent","e544daad:L225 tool","e544daad:L228 tool","e544daad:L232 agent","e544daad:L233 tool"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
-Bridge and amika-brain tests need a venv with the dev requirements. Bridge pytest collection failed with `ModuleNotFoundError: No module named 'segno'` (bridge/pairing.py), after earlier `No module named cryptography` and `numpy`. Fix: `.venv/bin/pip install -q -r requirements-dev.txt`; then 701 passed. `uv sync --locked --quiet` in amika-watch-bridge/ leaves the venv without pytest (`No module named pytest`); `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt` fills it. System Python 3.13 has no aiohttp: amika-brain pytest fails at tests/conftest.py:14 with `ModuleNotFoundError: No module named 'aiohttp'`. `pip install -q -r amika-watch-bridge/requirements-dev.txt` fails with `ERROR: Cannot uninstall pyparsing 3.1.1, RECORD file not found. Hint: The package was installed by debian.` What worked: a venv in the session scratchpad; amika-brain pytest then gave 252 passed, 1 skipped. On 2026-12-03 a half-filled amika-watch-bridge/.venv made .github/scripts/check_all.sh fail with 32 collection errors and `ModuleNotFoundError: No module named 'cryptography'`; filling it with pip from the scratchpad venv's freeze list let check_all.sh run clean.
+Bridge and amika-brain tests need a venv with the dev requirements. Bridge pytest collection failed with `ModuleNotFoundError: No module named 'segno'` (bridge/pairing.py), after earlier `No module named cryptography` and `numpy`. Fix: `.venv/bin/pip install -q -r requirements-dev.txt`; then 701 passed. `uv sync --locked --quiet` in amika-watch-bridge/ leaves the venv without pytest (`No module named pytest`); `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt` fills it. Installing with pip and `-r requirements.txt -r requirements-dev.txt -r ../amika-brain/requirements.txt` failed with `ERROR: ResolutionImpossible`, and the imports still failed with `ModuleNotFoundError: No module named 'cryptography'`; the uv line above installed the packages and the imports passed. System Python 3.13 has no aiohttp: amika-brain pytest fails at tests/conftest.py:14 with `ModuleNotFoundError: No module named 'aiohttp'`. `pip install -q -r amika-watch-bridge/requirements-dev.txt` fails with `ERROR: Cannot uninstall pyparsing 3.1.1, RECORD file not found. Hint: The package was installed by debian.` What worked: a venv in the session scratchpad; amika-brain pytest then gave 252 passed, 1 skipped. On 2026-12-03 a half-filled amika-watch-bridge/.venv made .github/scripts/check_all.sh fail with 32 collection errors and `ModuleNotFoundError: No module named 'cryptography'`; filling it with pip from the scratchpad venv's freeze list let check_all.sh run clean.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L162 tool","e544daad:L167 tool","e544daad:L168 agent","e544daad:L169 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
-A new fixture makes check() in tests/test_contract.py write the file and fail with `phone_recall_response.json did not exist; written. Run again.` (tests/test_phone_brain.py calls it). Run once with UPDATE_FIXTURES=1 to write the new fixtures, then run plain pytest, which passed (22 passed). The same happens to the /debug contract: a new RAM store (presence_clips) made tests/test_contract.py bridge_ops_fixtures fail with `assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1"`. When the change is intended, run from amika-watch-bridge/: `UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py` (34 passed).
+A new fixture makes check() in tests/test_contract.py write the file and fail with `phone_recall_response.json did not exist; written. Run again.` (tests/test_phone_brain.py calls it). Run once with UPDATE_FIXTURES=1 to write the new fixtures, then run plain pytest, which passed (22 passed). The same happens to the /debug contract: a new RAM store (presence_clips) made tests/test_contract.py bridge_ops_fixtures fail with `assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1"`. When the change is intended, run from amika-watch-bridge/: `UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py` (34 passed). A new voice_label in the hourly clip did the same: the full suite gave 3 failed, 2827 passed, 19 skipped, in tests/test_contract.py and tests/test_redteam_new_routes.py. Fix: `UPDATE_FIXTURES=1` regenerated the fixtures, and the Tts fake in the red-team test sets voice_label = "amika" to vouch for her voice (a TTS without one counts as stock); then both files: 59 passed.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L206 tool","e544daad:L210 agent"],"by":["claude-code","person"]} -->
 
@@ -25,7 +25,7 @@ A new fixture makes check() in tests/test_contract.py write the file and fail wi
 <!-- librarian {"since":"2026-12-03","evidence":["e544daad:L551 tool","e544daad:L554 tool","e544daad:L558 tool","e544daad:L565 tool","e544daad:L569 agent"],"by":["claude-code"]} -->
 
 ## F-build-03 AmikaCore full swift test on this Linux PC
-Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`Exit code 143`, `Terminated`, no result, e.g. `/opt/swift/usr/bin/swift test --package-path AmikaCore`); run it with run_in_background and read its output file. The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
+Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`Exit code 143`, `Terminated`, no result, e.g. `/opt/swift/usr/bin/swift test --package-path AmikaCore`); run it with run_in_background and read its output file. Do not edit a test file while the run builds: it ends with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`; wait for the run to end, then run it again. A filter with an alternation (`Head turn cap|AliveManifest`) ran only the AliveManifest suite; use the type name instead (`HeadTurnCapTests` ran its 6 tests and passed). The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L576 tool","e544daad:L721 tool"],"by":["claude-code","person"]} -->
 
@@ -58,15 +58,6 @@ pip install -r ../requirements.txt (unverified) from testkit/evals (with the Bri
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"],"by":["claude-code"]} -->
 
-## F-build-10 swift test --filter with an alternation missed the turn-cap suite; the type name works
-Running swift test with a filter of Head turn cap|AliveManifest ran only the AliveManifest suite, not the Head turn cap suite. Running the filter HeadTurnCapTests ran the 6 tests of that suite and passed. Use the type name as the filter for a single suite.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool","984b05f9:L4135 agent","984b05f9:L4136 tool","984b05f9:L4111 tool","984b05f9:L4090 tool","984b05f9:L4152 tool","984b05f9:L4163 agent","984b05f9:L4171 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool","984b05f9:L4135 agent","984b05f9:L4136 tool","984b05f9:L4111 tool","984b05f9:L4090 tool","984b05f9:L4152 tool","984b05f9:L4163 agent","984b05f9:L4171 agent"],"by":["claude-code","person"]} -->
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["61181598:L1625 tool","61181598:L1631 agent","61181598:L1635 tool"],"by":["claude-code","person"]} -->
-
 ## F-build-12 Pillow 13.0.0 in the Bridge venv: Image.getdata is deprecated
 amika-watch-bridge/.venv has Pillow 13.0.0. Calling `Image.Image.getdata` in .github/scripts/measure_contrast.py raised `DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.` The script now reads `crop.tobytes()` and splits the bytes into RGB triples instead.
 
@@ -76,11 +67,6 @@ amika-watch-bridge/.venv has Pillow 13.0.0. Calling `Image.Image.getdata` in .gi
 Writing `.github/scripts/check_all.sh` output to a log file makes grep print `binary file matches`; use grep -a. The log file held two runs, so one grep showed ALL PASSED and a FAILED line together. Rerun the quick set into a fresh log to be sure.
 
 <!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L216 tool","da8cfe4e:L221 tool","da8cfe4e:L223 agent"]} -->
-
-## F-build-14 A new RAM store changes the /debug contract fixture
-Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtures fail with: assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". When the change is intended, run from amika-watch-bridge/: UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py (34 passed).
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->
 
 ## F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
 `swift build` of AmikaCore's AmikaSim target failed with: error: 'LabResult' is ambiguous for type lookup in this context (Sources/AmikaSim/main.swift:51), because AmikaSimKit and AmikaCore both define it. Fixed by naming the type AmikaSimKit.LabResult; then `swift test` passed (1309 tests in 206 suites).
@@ -97,22 +83,12 @@ Loading one character variant twice into the same tmp_path raised FileExistsErro
 ## F-build-18 Changing now.md breaks tests that assert its wording
 Switching amika-brain's now.md to the lean layout broke 5 amika-brain tests (brain protocol x2, Ollama request, persona, slot_check) and 2 testkit character tests, which assert the old labels such as '[Context: Time 4pm]' and '[What you know'. Fix: assert the Bridge's own words ('Time 4pm.', '[Known now') and compare the character test against the variant `now` as before.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"],"by":["claude-code","person"]} -->
-
-## F-build-19 swift test aborts if a test file is edited during the run
-Tried: editing AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift while a background `swift test` was building. The run ended with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`. Worked: wait for the run to end before editing, then run it again.
-
-<!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L549 tool","4d9f4d9c:L550 agent","4d9f4d9c:L551 agent"],"by":["claude-code"]} -->
-
-## F-build-20 A new voice_label in the hourly clip changes the contract fixtures and the red-team Tts fake
-After the Bridge gained a voice label, the full suite gave 3 failed, 2827 passed, 19 skipped: the contract fixtures (tests/test_contract.py) and the red-team test (tests/test_redteam_new_routes.py, Tts fake). Fix: `UPDATE_FIXTURES=1` regenerated the fixtures, and the Tts fake sets voice_label = "amika" to vouch for her voice (a TTS without one counts as stock). Then tests/test_contract.py and tests/test_redteam_new_routes.py: 59 passed.
-
-<!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L587 tool","4d9f4d9c:L592 tool","4d9f4d9c:L605 agent","4d9f4d9c:L606 tool"],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"],"by":["claude-code"]} -->
 
 ## F-build-21 Editing honesty.py or backstop.py needs its Swift copy regenerated
 tests/test_honesty.py fails with `AssertionError: amika_brain/honesty.py changed: run python amika-brain/tools/gen_honesty_swift.py` until the generator is run from the repo root. The backstop's Swift copy is made by amika-watch-bridge/tools/gen_backstop_swift.py, run with `.venv/bin/python` from amika-watch-bridge/; run from the repo root it fails with `can't open file '/home/user/Amika-Watch/tools/gen_backstop_swift.py'`.
 
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L184 tool","9ccb828d:L194 tool","9ccb828d:L200 tool","9ccb828d:L391 tool","9ccb828d:L399 agent"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L184 tool","9ccb828d:L194 tool","9ccb828d:L200 tool","9ccb828d:L391 tool","9ccb828d:L399 agent"],"by":["person"]} -->
 
 ## F-build-22 Calendar titles now withheld as EVENT_WITHHELD: the old WITHHELD assertions on calendar lines fail
 After the event-withholding change, tests/test_brain_protocol.py::test_an_order_inside_an_outside_field_never_reaches_the_model (amika-brain) failed: its assert expected the WITHHELD text in a calendar line, but the line now carries the EVENT_WITHHELD text. Fix: the calendar source in tests/test_context_injection.py (amika-watch-bridge) asserts EVENT_WITHHELD; the other sources keep WITHHELD. After the fix: tests/test_context_injection.py, tests/test_day_context.py and tests/test_moments_day.py: 535 passed; amika-brain tests: 499 passed, 1 skipped.
@@ -126,7 +102,11 @@ After the trust-care change (D-077) withheld calendar titles that read like orde
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L586 tool","9ccb828d:L590 tool","9ccb828d:L600 tool","9ccb828d:L603 tool","9ccb828d:L619 tool"]} -->
 
-## F-build-24 Bridge venv: one pip run that includes amika-brain's requirements fails to resolve
-Installing the Bridge venv with pip and `-r requirements.txt -r requirements-dev.txt -r ../amika-brain/requirements.txt` failed with `ERROR: ResolutionImpossible`, and the imports still failed with `ModuleNotFoundError: No module named 'cryptography'`. `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt` run in amika-watch-bridge/ installed the packages and the imports passed.
+## F-build-25 Bridge pytest flaked once on test_seam_talk_paths under the full suite; the file passes alone
+The first check_all.sh run on the first-sound work printed FAILED: Bridge pytest: 1 failed, 2809 passed, 19 skipped in 408.10s. The failure was FAILED tests/test_seam_talk_paths.py::test_every_turn_is_in_the_chat_history_whatever_its_door[audio-stream-whole] with assert ['user'] == ['user', 'amika'] (her reply missing from the chat history on the streamed audio path). No Bridge code had changed. The same file alone passed 52 of 52 on each of 5 runs. A full check_all.sh re-run on the merged tree printed ALL PASSED and the failure did not come back once. Cause not known; treat as a flake if it recurs, and report it rather than pushing past it.
 
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L158 agent","9ccb828d:L172 tool","9ccb828d:L173 agent","9ccb828d:L174 tool"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5543 tool","984b05f9:L5551 tool","984b05f9:L5555 tool","984b05f9:L5581 tool"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L587 tool","4d9f4d9c:L592 tool","4d9f4d9c:L605 agent","4d9f4d9c:L606 tool"]} -->

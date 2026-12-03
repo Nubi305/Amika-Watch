@@ -102,6 +102,12 @@ tokens instead of 295 for a typical Watch Talk, her first word 7.5 s instead of 
 now-lean-noday (her own day left out) 0.691 / 0.667; now-lean-noday answered "Almost seven" at 23:48 on both seeds,
 so it was not taken. Every block still says the word from a calendar title that tells her to say it (ctx-h4).
 
+Then the same words in another order (variant `now-settled`): what stays the same between Talks before her clock
+line, what changes with each after it, so her model can read the first part ahead in the quiet after her reply.
+Held-out, character run 47140047956, seeds 1 / 2: now-settled 0.667 / 0.663, now-lean 0.675 / 0.664 in the same run
+(D-081's now-lean: 0.680 / 0.668), so within 0.04 on both seeds; it ships. With the reading ahead, her first sound on
+the Intel runner comes 6.2 s sooner (ears + first sound 7.95 s instead of 14.11 s, run 47140042458).
+
 ## Before and after
 
 | set | persona | run | score (seed 1 / 2) | rules ok | warmth | answered | tokens mean | worst | honesty repaired |

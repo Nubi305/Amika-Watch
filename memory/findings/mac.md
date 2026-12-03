@@ -131,4 +131,14 @@ Intel run 47093047196 (attempt 1, on cdf329fe): the gemma3:4b pull from registry
 ## F-mac-29 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
 Run 47033987450 (982d006): the runner's GPU has no Metal. Its logs show "IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver" and torch's "Skipping device Apple Paravirtual device that does not support Metal 2.0". Ollama ran gemma3:4b on the CPU: persona read 105.0 s for 1748 tokens (60.1 ms per token). After the iPhone simulator booted, Ollama stopped answering and her persona read took 370.9 s (212.2 ms per token). A Talk sent during warm-up was answered 'warming' in 0.1 s; she was ready after 122 s. Not measured with Metal; not the user's Mac.
 
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+
+## F-mac-30 Intel runner: lean moment block first word not repeated (runs 47093047196 vs 47105380032)
+Run 47093047196 (attempt 2) measured the lean block first word median 7.48 s against shipped 10.29 s. Confirming run 47105380032 on dfdc23c5 (18 Talks per block) measured the lean block 10.28 s and now-lean 10.21 s, both 245 tokens read per Talk; now-lean-noday 8.62 s. Same runner, same block: the 2.8 s gap did not show twice. Treat the speed gain as unconfirmed until another run shows it. Not measured on the user's Mac.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5406 tool","984b05f9:L5409 tool"]} -->
+
+## F-mac-31 First sound on Intel (run 47118876145): first token is ~75% of the wait; closing-quote handover saves 2.7 s
+gemma3:4b, 4 threads, base.en, Kokoro ONNX, 18 Talks (tools/first_sound.py). Medians: ears 1.4 s; first token 16.0 s (prompt reading of the ~200 changing tokens: now block, previous turn, his words; 70 ms/token on this slow runner); first token to reply written 6.1 s (replies 8-19 tokens, nearly all one segment); Kokoro first sentence 1.4 s alone, 2.4-3.3 s while the model writes. First sound minus first token: segment (shipped) 7.83, quote 5.12, sentence 7.79 (Kokoro and the model share 4 cores). Watch wait 1.8 s is from code. Proposed next: idle pre-read of history + stable now lines with the clock moved last (estimate ~12 s at 70 ms/token, not yet measured) and release at the closing quote.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

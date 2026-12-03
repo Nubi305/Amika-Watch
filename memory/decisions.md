@@ -530,3 +530,30 @@ Workers finish with check_all green and push with [skip ci]; they don't dispatch
 Why: Arm64 macos-15 jobs queued 2.5 h or more on 2026-12-03 (F-ci-22) while each worker's dispatch adds a full apple + apple-
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## D-102 Her first sound is measured per Talk by amika-brain/tools/first_sound.py on the Intel runner
+Decision: amika-brain/tools/first_sound.py times one spoken Talk through her ears (base.en), her model and Kokoro: ears, first word, when her first sentence goes to her voice, Kokoro's time per sentence, first sound, and when the reply is fully written. It tries three release points for that first sentence in turn: segment (as shipped), quote (the first segment's closing quote) and sentence (the first end mark). Kokoro starts in a thread while the model keeps writing. It runs 3 rounds of 6 Talks in .github/workflows/intel-mac.yml, replacing the moment-block check there. Why: the lead's task was to measure her first sound, not only her first word, on the Intel runner. The Watch's silence wait and the hops between devices are not measured by this tool.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5498 agent","984b05f9:L5513 tool","984b05f9:L5519 agent"]} -->
+
+## D-099 Her first sound: first segment at its closing quote, and her model reads ahead of his words (measurement pending)
+Decision: (1) SegmentStream in amika_brain/persona.py releases a quoted sentence at its closing quote, so her voice can start before the next tag. (2) now.md puts the context that rarely changes (device, city, quiet hours, calendar, weather, home) before her clock line (testkit variant now-settled); the clock, the per-Talk parts, any crisis or medical note and unknown parts go after it. (3) After her reply, once her voice and ears have been quiet for 1 s, the model reads the conversation and the block up to the clock line (OllamaMind.preread, brain._preread_later). It stops when a Talk or her own note starts, on a memory wipe, or when his clip reaches her ears; it yields while her voice speaks; it can be switched off.
+Why: Intel run 47118876145: first token median 16.0 s, about 75% of the wait was the model reading the Talk's new block before its first word; the closing-quote handover saved 2.7 s. The lead approved the plan with three constraints (pre-read yields the CPU; a Talk during it is not slower; held-out within 0.04 of D-081). Measurement pending: runs 47140042458 and 47140047956.
+Rejected: sending segments 2..N as they complete; not done, because nearly every reply has one segment (run 47118876145).
+Why the context is split only outside quotes: trust-care's withheld-title text contains "; " inside its quotes, so splitting on every "; " would break it.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5745 tool","984b05f9:L5747 agent","984b05f9:L6035 agent","984b05f9:L6043 agent","984b05f9:L6048 agent"]} -->
+
+## D-100 Ship the now-settled order and the idle reading ahead (lead's plan a/b/c)
+343c0f03 stays as shipped: now.md in the now-settled order (settled parts before the clock, the clock, fresh parts incl. CRISIS_NOTE and the withheld title after), the first segment released at its closing quote, and the brain reading ahead in the quiet after her reply. Rejected for now: making the stop abort llama-server's prompt reading (it is not lost work, and the median Talk during it is not slower); segments 2..N released early (protocol change, small gain).
+Why: Measured: first sound 6.2 s sooner on Intel, a Talk during the reading ahead not slower (median), held-out within 0.04 o
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## D-101 The reading ahead reads the context line after context_guard, never a raw title that gives orders
+Decision: brain.py passes `context_guard.guard(context).strip()` to _preread_later, so the read ahead reads the same guarded line the Talk sends.
+Why: the new test test_reading_ahead_reads_the_guarded_line_never_a_title_that_gives_orders failed without the guard ("1 failed, 44 deselected in 0.63s") and passes with it (merge a658cf78).
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L6205 agent","984b05f9:L6213 agent","984b05f9:L6217 agent","984b05f9:L6218 tool"],"by":["claude-code"]} -->
