@@ -71,8 +71,11 @@ In art-proof run 46992292482 (ab229a1) the iPhone build step failed, so the Brid
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
 
 ## F-ci-13 test_no_unpinned_xcodegen_install counts install_xcodegen.sh in ci.yml; the lead's ci.yml now has it 3 times
-`tests/test_ci_tooling.py::test_no_unpinned_xcodegen_install` asserts CI.count(".github/scripts/install_xcodegen.sh") == 2 (the apple job and the wc-pair job). ci.yml at 191720c has three copies (apple and apple-watch split), so the test fails with `assert 3...` on claude/epic-brown-wgr4lg too. The count or the test is the lead's to fix.
+`tests/test_ci_tooling.py::test_no_unpinned_xcodegen_install` counted install_xcodegen.sh in ci.yml against a fixed 2; ci.yml at 191720c has three copies (apple and apple-watch split), so it failed with `assert 3...`. The lead has since fixed the test to check per job, and the Bridge suite passes.
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1095 tool","e2f266b5:L1098 tool","e2f266b5:L1137 tool","e2f266b5:L1139 agent","e2f266b5:L1143 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1095 tool","e2f266b5:L1098 tool","e2f266b5:L1137 tool","e2f266b5:L1139 agent","e2f266b5:L1143 agent","e2f266b5:L1276 tool","e2f266b5:L1303 tool"],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1095 tool","e2f266b5:L1098 tool","e2f266b5:L1137 tool","e2f266b5:L1139 agent","e2f266b5:L1143 agent"]} -->
+## F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
+In art-proof run 47010327710 (549b3ee) the iPhone build failed at AmikaPhone/Services/PhoneBrain.swift:109 with `'rolePlayTurns' is inaccessible due to 'internal' protection level`, so the first-evening steps after the build were skipped. The lead fixed it in 76682f6: Honesty.rolePlayTurns is public, and .github/scripts/lint_core_access.py flags app code that uses non-public AmikaCore names.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1370 tool","e2f266b5:L1377 tool","e2f266b5:L1382 tool"],"by":["claude-code"]} -->
