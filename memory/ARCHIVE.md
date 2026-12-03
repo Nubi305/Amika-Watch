@@ -207,3 +207,11 @@ On the macos-15 runner, UI text queries that matched every element's value (`val
 **Retired 2026-12-03:** Duplicate of F-apps-03 (E53), which now carries the text-query fix, the window-size fix and the run history.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["da8cfe4e:L292 tool","da8cfe4e:L297 tool","da8cfe4e:L330 tool","da8cfe4e:L335 tool","da8cfe4e:L342 tool"],"by":["claude-code"]} -->
+
+## D-048 Mac accessibility audits: two logged skips, contrast measured from pixels
+MacAuditRules (AmikaMacUITests/MacAuditRules.swift) handles every Mac audit issue. (a) 'Parent/Child mismatch' is ignored, logged as AUDIT-IGNORED, only on an element with no frame or one inside the window's title bar (top 32 pt, macOS's own window buttons); anywhere else it fails. (b) 'Contrast failed' is never skipped on the palette list's word: the test measures the element's own screenshot with AmikaCore ContrastMeter (WCAG; background = most common colour, each text line's colour = its farthest 5 % of ink pixels, worst line counts) and ignores it only at 4.5:1 or better, with the ratio in the AUDIT-IGNORED line; under 4.5 it fails with the measure. Measured from run 47039783714's 700-px JPEG of the 1024-pt screen (.github/scripts/measure_contrast.py, same method): hotkey line 8.87:1, 'You: Good morning, Amika.' 6.89:1, 'You: care card test' 6.67:1, medical note 4.08:1, so the medical note is in primary text on the Mac (MedicalNoteView.ink). (c) The desk window's hosting view is labelled 'Amika on the desk'. Rejected: ignoring contrast because the colours are pairs from the palette's tested list.
+Why: Lead's decision after Mac app run 47039783714, where 4 Mac UI tests failed only on Apple's audit
+
+**Superseded 2026-12-03:** Lead added the menu bar skip (option 1) after run 47049006218; the rest of D-048 stands; replaced by D-049
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->

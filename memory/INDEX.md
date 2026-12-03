@@ -75,7 +75,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-045 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-046 The full Mac window sizes only its minimum, not its content's ideal height
   - D-047 Mac app: a plain sidebar in her colours, not NavigationSplitView
-  - D-048 Mac accessibility audits: two logged skips, contrast measured from pixels
+  - D-049 Mac accessibility audits: three logged skips, contrast measured from pixels
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -150,4 +150,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
-- `ARCHIVE.md`: 24 superseded or retired entries
+- `ARCHIVE.md`: 25 superseded or retired entries
