@@ -194,6 +194,9 @@ def test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain(host):
     """The install order: her brain first, then Ollama, then the pull. Nothing is there at start; she keeps trying."""
     port = free_port()
     mind = OllamaMind(Ollama(f"http://127.0.0.1:{port}"), "gemma3:4b", Persona(user_name="Sam", city="Larkhaven"))
+    # A short check: a request caught by host.stop can be left unanswered until the check gives up (finding F-tools-12);
+    # with the 5 s default that equalled _until's 5 s, so "not ready" came just after the test stopped looking
+    mind.ollama.check_s = 0.5
     said: list[str] = []
     stop = threading.Event()
     thread = threading.Thread(target=mind.keep_warm, args=(stop,), kwargs={"retry_s": 0.05, "watch_s": 0.05, "log": said.append}, daemon=True)
@@ -210,9 +213,8 @@ def test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain(host):
         assert any(line.startswith("persona read:") for line in said)
         assert len([line for line in said if "not loaded yet" in line]) == 2  # each reason said once, not every retry
         # Ollama restarts under her (the model is gone long before keep_alive): warmed again, once
-        fake_ollama.forgot = True
+        fake_ollama.forgot = True  # until her brain loads it again (the fake clears it then: no race with this thread)
         assert _until(lambda: len(fake_ollama.warms) == 2)
-        fake_ollama.forgot = False
         assert _until(lambda: mind.ready) and any("a restart" in line for line in said)
         time.sleep(0.3)
         assert len(fake_ollama.warms) == 2                 # and then left alone
@@ -324,9 +326,8 @@ def test_with_keep_alive_minus_one_every_call_keeps_her_model_and_a_lost_model_i
         mind.reply([], "Hi", "", threading.Event())
         assert [b["keep_alive"] for b in fake_ollama.loads + fake_ollama.warms + fake_ollama.chats] == [-1, -1, -1]  # a JSON number: Ollama refuses the string "-1"
         mind.last_used = time.monotonic() - 6 * 3600  # six quiet hours, and Ollama restarted
-        fake_ollama.forgot = True
+        fake_ollama.forgot = True  # until her brain loads it again (the fake clears it then: no race with this thread)
         assert _until(lambda: len(fake_ollama.warms) == 2)
-        fake_ollama.forgot = False
         assert _until(lambda: mind.ready) and any("a restart" in line for line in said)
         assert not any("unloaded the model after keep_alive" in line for line in said)
     finally:

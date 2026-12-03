@@ -122,6 +122,7 @@ class FakeOllama:
             return web.json_response({"error": f'time: missing unit in duration "{keep}"'}, status=400)
         if not body.get("messages"):
             self.loads.append(body)
+            self.forgot = False  # loaded again: in memory (GET /api/ps) from now on, as in Ollama
             return web.json_response({"model": body.get("model"), "done": True, "done_reason": "load"})
         if (body.get("options") or {}).get("num_predict") == 1 and self.status == 200 and body.get("model") in self.models:
             self.warms.append(body)
