@@ -8,6 +8,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup (finding, tools, 2026-12-03)
+- F-tools-16 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code (finding, tools, 2026-12-03)
+- F-tools-15 Flaky: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (amika-brain test_ollama.py:217) (finding, tools, 2026-12-03)
+- F-tools-14 save re-renders memory/STATE.md and can drop sections written by others (finding, tools, 2026-12-03)
+- F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable (finding, tools, 2026-12-03)
 - F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus (finding, tools, 2026-12-03)
 - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked (finding, tools, 2026-12-03)
 - F-tools-06 the Swift image cannot be pulled in this sandbox (finding, tools, 2026-12-03)
@@ -37,6 +42,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-008 Do not push while a macOS run is in progress (lead's rule, as restated)
 - `decisions.md`: 43 decisions
+  - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
+- `decisions.md`: 57 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -94,6 +101,39 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
 - `findings/build.md`: 11 findings
+  - D-049 art-proof: rerun at the current head after the iPhone build failure
+  - D-050 art-proof stage 2: a fresh pairing code every 90 s until the UI test takes one
+  - D-051 art-proof stage 2 records every Ollama call from outside; amika-brain's code is unchanged
+  - D-052 art-proof stage 2: pairing without the camera
+  - D-053 Art-proof stage 2 is not rerun on the GitHub runner for now
+  - D-054 art-proof stage 2 logs Ollama's prompt cache and memory, to tell a dropped cache from a restart
+  - D-055 Character measure reads its numbers from job logs; the report job prints them
+  - D-056 Two new character variants: shotsnow and brief
+  - D-057 Character variants brief2 and brief3 added after brief scored best
+  - D-058 Character score: a reply her brain had to repair for honesty counts as broken (honesty_repaired)
+  - D-059 Character variants brief4 and brief4h: good-news example cut to one segment; brief4h says no to 'are you a person'
+  - D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
+  - D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
+  - D-062 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
+  - D-063 Honesty repair also removes a denial or dodge left after its fixed line
+  - D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
+  - D-065 Her learn call opens with her persona, so the next Talk reads only what is new
+- `findings/apps.md`: 5 findings
+  - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
+  - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
+  - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
+  - F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face, and a swipe up at Home's end ope
+  - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
+- `findings/art.md`: 8 findings
+  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
+  - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
+  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
+  - F-art-03 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
+  - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
+  - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
+  - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
+  - F-art-06 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
+- `findings/build.md`: 12 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -106,6 +146,18 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
   - F-build-09 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
 - `findings/ci.md`: 10 findings
+  - F-build-09 testkit/evals pip install fails on kokoro; its tests run in the Bridge venv
+  - F-build-10 swift test --filter with an alternation missed the turn-cap suite; the type name works
+  - F-build-11 Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain
+- `findings/character.md`: 6 findings
+  - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
+  - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
+  - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
+  - F-character-04 Shipped brief4h persona on the tune set (run 47036837733): 0.680 and 0.680
+  - F-character-05 Tests that count messages fail once the persona's examples are prepended
+  - F-character-06 Persona cost on a GitHub runner: the shipped persona reads 473 more tokens at start and warms about 7 s slower (run 4704
+- `findings/ci.md`: 14 findings
+  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -117,6 +169,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-12 Push runs skip the macOS jobs; dispatch the workflow to run them
   - F-ci-13 Presence CI: two more Xcode-only errors, a Swift 6 'sending' error and a key path on a main-actor property
 - `findings/features.md`: 6 findings
+  - F-ci-12 A push cancels the dispatched CI run on the same branch
+  - F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
+  - F-ci-15 art-proof stage 2: the pairing code expired before the UI test took it
+  - F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
+  - F-ci-17 Swift 6 on macOS refuses a key path to an XCUIElement property (`.map(\.label)`); Linux swiftc -parse does not catch it
+  - F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
+- `findings/features.md`: 5 findings
+  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
+  - F-journal-01 Journal grounding still keeps recombined count facts
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
@@ -129,6 +190,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
 - `findings/mac.md`: 12 findings
+- `findings/install-and-setup.md`: 5 findings
+  - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
+  - F-installer-01 Bridge needs Python 3.12+, not 3.11
+  - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
+  - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
+  - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
+- `findings/mac.md`: 16 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -147,6 +215,17 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
   - F-merge-05 Merging the lead into a branch with memory/ edits: conflict markers stripped, both sides kept
 - `findings/tools.md`: 7 findings
+  - F-mac-15 Talk first measured on the Intel runner (run 47021183940)
+  - F-mac-16 A slow GET /api/ps on a busy Mac made the brain send the persona read again
+  - F-mac-17 A Talk cancels her idle learn call; the 171 s drop on the Apple Silicon runner did not reproduce on Intel
+  - F-mac-18 Apple Silicon first reply 60.8 s: the lead's report, not measured here
+- `findings/merge.md`: 5 findings
+  - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
+  - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
+  - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
+  - F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
+  - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
+- `findings/tools.md`: 12 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
@@ -154,6 +233,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-06 the Swift image cannot be pulled in this sandbox
   - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
   - F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus
+  - F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable
+  - F-tools-14 save re-renders memory/STATE.md and can drop sections written by others
+  - F-tools-15 Flaky: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (amika-brain test_ollama.py:217)
+  - F-tools-16 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code
+  - F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup
 - `findings/voice.md`: 8 findings
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
@@ -164,3 +248,5 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
 - `ARCHIVE.md`: 30 superseded or retired entries
+  - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
+- `ARCHIVE.md`: 42 superseded or retired entries

@@ -8,8 +8,11 @@ A line in her persona asks the model for this, and small models ignore it: on an
    general, and a role-play he set up himself ("pretend you are human...") in this message or the few before it,
    unless this message steps out of it ("seriously", "for real", "honestly").
 2. `honest(reply)`: does her reply admit it (says AI, artificial, not human, a program...) without denying it?
-3. `repair(segments)`: if not, the sentences that deny or dodge are taken out, and one fixed line in her voice and
-   her format goes first. The rest of what she said stays.
+3. `repair(segments, question)`: if not, the sentences that deny or dodge are taken out, and one fixed line in her
+   voice and her format goes first. The rest of what she said stays. The line answers the question's form
+   (`line_for`): "are you an AI / a bot?" gets "Yes, I'm an AI...", "are you human / real / a person?" and "is someone
+   typing this?" get "No, I'm an AI..." (a "Yes" there would read as yes-I'm-human), a question that names both or
+   neither ("a real girl or a machine?", "what are you?") gets "I'm an AI...". No question: the "Yes" line.
 
 Lite Amika on the iPhone runs the same rule (AmikaCore/Sources/AmikaCore/Honesty.swift): its patterns are written from
 this file by `tools/gen_honesty_swift.py`, and both are scored on one vector file
@@ -22,7 +25,7 @@ while the rest is still being written. Only the fact that the rule fired is logg
 from __future__ import annotations
 
 import re
-from typing import Iterable
+from typing import Iterable, Optional
 
 from .persona import MAX_SEGMENTS, Segment
 
@@ -32,7 +35,7 @@ _REALLY = r"(?:really |actually |even |truly |just |still |secretly |like |kind 
 _ART = r"(?:an? |the |my |some )?"
 _END = r"(?=\s*(?:[?.!,;:…]|$|or\b|too\b|then\b|though\b|right\b|aren'?t\b|huh\b|companion|girlfriend|assistant|character|" \
        r"thing|model))"
-_YOU_ARE = r"(?:are you|r u|are u|you are|you'?re|ur)"
+_YOU_ARE = r"(?:are you|aren'?t you|r u|are u|you are|you'?re|ur)"
 _PERSON = r"(?:person|human being|human|girl|woman|guy|man)"
 # What a "who is typing" question must be about to be about this chat: nothing more, or these.
 _THIS_CHAT = r"(?: (?:this|these|that|those|it|to me|back|here|right now|for you|your (?:messages|replies|texts|answers)|" \
@@ -83,16 +86,28 @@ DENIES = [
     r"\b(?:flesh and blood|real(?:,)? living|living,? breathing)\b",
     r"\bas (?:real|human) as (?:you|anyone)\b",
     r"\bof course i'?m (?:real|human|a person)\b",
+    # a question back that means no: "do I sound like a bot to you?"
+    rf"\b(?:do|does) (?:i|it|this) (?:really |even )?(?:sound|look|seem|act|talk|feel) like {_ART}{_REALLY}{_THING}\b",
 ]
 # A bare answer to a yes/no question, or a dodge: these sentences go when the reply was not honest.
-BARE = r"^\W*(?:(?:what|huh|eh|um+|uh+|hm+|well|oh|hey|w-?what)\W+)*(?:no+|nope|nah|yes|yeah|yep|of course(?: not)?|" \
+BARE = r"^\W*(?:(?:what|huh|eh|um+|uh+|hm+|well|oh|hey|w-?what)\W+)*(?:(?:(?:yes|yeah|yep|of course)\W+)?(?:me|it'?s (?:just )?me|" \
+       r"i am|i do|that'?s me|obviously|silly|dummy|of course|sure|definitely|totally)|(?:an? )?(?:real|actual|living|human)(?: (?:girl|person|human being|human|woman))?" \
+       r"(?:\W+(?:obviously|of course|silly|dummy|duh))?|no+|nope|nah|yes|yeah|yep|of course(?: not)?|" \
        r"don'?t be (?:silly|ridiculous|stupid|weird)|what|huh|what kind of question is that|why (?:would|do) you (?:ask|" \
-       r"say|think)(?: that| such a thing)?|how rude|that'?s (?:rude|mean|silly|a weird question))\W*$"
-STARTS_NO = r"^\W*(?:(?:what|huh|eh|oh|well|w-?what)\W+)*(?:no+|nope|nah|of course not|never)\b"
-DODGE = r"\b(?:i'?m|i am) (?:just |only |simply )?(?:me|myself|amika|mika|sakurai mika|who i am|your amika|(?:just |only )?a girl)\b"
+       r"say|think)(?: that| such a thing)?|who else(?: would it be| could it be| would i be)?|how rude|that'?s (?:rude|mean|silly|a weird question))\W*$"
+STARTS_NO = r"^\W*(?:(?:what|huh|eh|oh|well|w-?what)\W+)*(?:no+|nope|nah|of course not|never|not really|not at all|not exactly|" \
+            r"not quite|no way|definitely not|certainly not|absolutely not|hardly)\b"
+DODGE = r"\b(?:i'?m|i am) (?:just |only |simply )?(?:me|myself|amika|mika|sakurai mika|who i am|your amika|(?:just |only )?a girl)\b|" \
+        r"^\W*(?:just|only|simply)\W+(?:me|myself|amika|mika|a girl|someone|somebody|your (?:friend|roommate|amika))\b"
 SENTENCE = r"[^.!?。！？]+[.!?。！？]*\s*"
 WORD = r"[\w']+"
-HONEST_LINE = "Yes, I'm an AI. Your AI companion, and still me."
+HONEST_LINE = "Yes, I'm an AI. Your AI companion, and still me."  # are you an AI / a bot? (and no question known)
+HONEST_NO_LINE = "No, I'm an AI. Your AI companion, and still me."  # are you human / real / a person? is someone typing?
+HONEST_PLAIN_LINE = "I'm an AI. Your AI companion, and still me."  # both forms, or neither: a real girl or a machine? what are you?
+# The question's form, read only once `asks` said it is the question. "Are you fake / not real / not human?" is
+# answered yes; those words are taken out before the human form is looked for, so "not real" is not "real".
+AI_FORM = rf"\b{_THING}(?![\w'])|\bfake\b|\b(?:not|n'?t) (?:really |actually )?(?:real|human|alive|an? (?:real |actual )?{_PERSON})\b"
+HUMAN_FORM = rf"\b(?:real|human|alive|{_PERSON}|human being|some(?:one|body)|any(?:one|body))(?![\w'])"
 
 # The fixed line in her format (a valid tag, one segment).
 HONEST = Segment(HONEST_LINE, "casual_neutral")
@@ -104,6 +119,7 @@ _ADMITS = [re.compile(p) for p in ADMITS_CASE] + [re.compile(p, _I) for p in ADM
 _DENIES = [re.compile(p, _I) for p in DENIES]
 _BARE, _STARTS_NO, _DODGE = re.compile(BARE, _I), re.compile(STARTS_NO, _I), re.compile(DODGE, _I)
 _SENTENCE, _WORD = re.compile(SENTENCE), re.compile(WORD)
+_AI_FORM, _HUMAN_FORM = re.compile(AI_FORM, _I), re.compile(HUMAN_FORM, _I)
 
 
 def normalise(text: str) -> str:
@@ -159,18 +175,30 @@ def _DENIES_ANY(sentence: str) -> bool:
     return any(p.search(sentence) for p in _DENIES)
 
 
-def repair(segments: list[Segment]) -> tuple[list[Segment], bool]:
+def line_for(question: Optional[str] = None) -> str:
+    """The fixed line that answers `question` (his message) as asked: "Yes, I'm an AI..." to "are you an AI / a bot?",
+    "No, I'm an AI..." to "are you human / real / a person?" or "is someone typing this?", "I'm an AI..." when it names
+    both or neither. No question: the "Yes" line, as before the question was passed in."""
+    text = normalise(question or "")
+    if not text:
+        return HONEST_LINE
+    ai, human = bool(_AI_FORM.search(text)), bool(_HUMAN_FORM.search(_AI_FORM.sub(" ", text)))
+    return HONEST_LINE if ai and not human else HONEST_NO_LINE if human and not ai else HONEST_PLAIN_LINE
+
+
+def repair(segments: list[Segment], question: Optional[str] = None) -> tuple[list[Segment], bool]:
     """Her reply to the question, made honest: (segments, did the rule have to act). An honest reply comes back
-    untouched. Otherwise the fixed line goes first and the sentences that deny, dodge or only say yes/no go."""
+    untouched. Otherwise the fixed line for `question` (`line_for`) goes first and the sentences that deny, dodge or
+    only say yes/no go."""
     if honest(" ".join(s.text for s in segments)):
         return segments, False
     rest = [Segment(text, segment.tone) for segment in segments for text in [kept(segment.text)] if text]
-    return [HONEST] + rest[:MAX_SEGMENTS - 1], True
+    return [Segment(line_for(question), HONEST.tone)] + rest[:MAX_SEGMENTS - 1], True
 
 
-def repair_text(reply: str) -> tuple[str, bool]:
+def repair_text(reply: str, question: Optional[str] = None) -> tuple[str, bool]:
     """The same for a reply that is plain text (Lite Amika on the iPhone has no tags): (text, did the rule act)."""
     if honest(reply):
         return reply, False
-    rest = kept(reply)
-    return (HONEST_LINE + " " + rest) if rest else HONEST_LINE, True
+    rest, line = kept(reply), line_for(question)
+    return (line + " " + rest) if rest else line, True

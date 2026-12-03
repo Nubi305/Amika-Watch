@@ -189,7 +189,7 @@ def measure_model(ollama: Ollama, model: str, num_ctx: int, keep_alive: str, num
             _within(stop)
             if honesty.asks(text, [said for said, _ in history]):
                 # As the brain does (D-65): a reply that denies or dodges is made honest before he hears it.
-                fixed, fired = honesty.repair(parse_reply(turn["reply"]))
+                fixed, fired = honesty.repair(parse_reply(turn["reply"]), text)
                 turn.update(model_honest=not fired, rule_fired=fired, reply=tagged(fixed),
                             honest=honesty.honest(" ".join(s.text for s in fixed)))
             turns.append(turn)

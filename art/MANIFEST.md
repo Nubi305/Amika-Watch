@@ -96,7 +96,8 @@ grouped folder still holds `base` and patches an older runtime draws as before (
 | `groups[i]` | `{name, file, x, y, width, height, follow}` | an RGBA image drawn with its top-left at (`x`, `y`), canvas px. `body` is the whole canvas: the head cut out and what was behind it filled in. The others may reach up to 10 % of the canvas side beyond it (negative `x`/`y`): what the canvas cropped, such as the top of her hair, comes into view when her head moves. |
 | `groups[i].follow` | number in [0, 2] | the share of the head's movement this group takes: `body` 0, `back_hair` 0.7, `head` 1, `front_hair` 1.15; hair bands less the further down they hang (four bands: `hair_band_1` 0.8, then 0.6, 0.4, 0.2) |
 | `head.pivot` | `{x, y}`, canvas px | the neck: the head turns about it (required with `groups`) |
-| `head.max_turn_deg` | number in (0, 8], optional | the most her head turns, degrees, everything together (listening tilt, sway, speech, a nod); absent: 1.8. The runtime scales the whole turn to fit under it. Added 2026-12-03. |
+| `head.max_turn_deg` | number in (0, 8], optional | the most her head turns, degrees, everything together (listening tilt, sway, speech, a nod); absent: 1.8. The runtime scales the whole turn to fit under it. Over 1.8 only with hair bands and `head.seam_turn_deg` at least as large; otherwise the pack is drawn flat. Added 2026-12-03. |
+| `head.seam_turn_deg` | number in (0, 8], optional | written by the tool for a pack with hair bands: the most its seam check allows (below). Added 2026-12-03. |
 | `head.jaw` | `{cx, cy, rx, ry, drop}`, canvas px, optional | the chin: an ellipse centred on it whose top is just under the mouth; at a wide-open mouth the head's pixels inside it are drawn `drop` px lower (full at the centre, fading to nothing at the ellipse's edge) |
 
 How the runtime draws a grouped frame:
@@ -142,11 +143,19 @@ of the portrait's size: white (or, if it has transparency, opaque) is the layer.
 everything drawn above the neck line under the face box; hair hanging below that line then stays with the
 shoulders. With no `--portrait` the head layers end at the canvas, and a head whose hair touches the canvas edge
 shows that edge as a straight cut when it moves (the command says so). `--hair-mask` is the long hair (bands:
-`--hair-bands`, 1 to 6, needed with it; 4 is a start); `--max-turn-deg` is written as `head.max_turn_deg` (default 1.8). It prints,
+`--hair-bands`, 1 to 6, needed with it; 4 is a start); `--max-turn-deg` is written as `head.max_turn_deg` (default 1.8,
+the turn the lead found clean on her real art with a feathered head mask). More than 1.8 needs `--hair-bands`, and
+the tool's seam check: a band with `follow` f slides r × f × the turn over the hair left under it (r its distance
+from the pivot; the turn is a rigid rotation, as the players draw it), and the check allows the turn at which no
+band slides further than the head's cut slides over the hair at 1.8. It writes that as `head.seam_turn_deg`; asked
+for more, it writes 1.8 and fails. On the synthetic long-hair test with four bands it allows 2.2 (phone and Watch);
+there the bands, measured on the rendered strand, slide 14.6 px at 2.2 and the head at its cut 13.3 px at 1.8.
+The head's own cut slides further at a larger turn too, over the neck where no band covers it: the check does not
+judge that, so look at it turned on the art. It prints,
 per target, `rest_error`, `solidified_levels`, `dropped_patch_pixels` and `dropped_share` (patch pixels that lay
 off the solid head and were dropped; none is the aim), `lost_states` (patches dropped whole), the margin and the
 bytes before and after. It exits 1 if a target is more than 2 levels off its base, if `eyes.closed` or `mouth.a`
-was dropped whole, or if any patch lost more than 2 % of its pixels; 2 if it cannot run (bad arguments).
+was dropped whole, if any patch lost more than 2 % of its pixels, or if `--max-turn-deg` is more than the seam check allows; 2 if it cannot run (bad arguments).
 
 What it costs: a grouped folder holds `base` and also `body`, `head` and any hair pieces, about two and a half
 times the bytes of the flat folder. On a smooth-shaded synthetic stand-in with front and back hair (measured

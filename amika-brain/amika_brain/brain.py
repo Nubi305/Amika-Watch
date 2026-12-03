@@ -274,7 +274,7 @@ class AmikaBrain(Brain):
             if turn.stop.is_set():
                 return  # dropped by a newer message: no `end` (PROTOCOL 1.3)
             if asked:
-                said, fired = honesty.repair(said)
+                said, fired = honesty.repair(said, turn.text)  # the line answers his question as he asked it
                 if fired:
                     self.honesty_fired += 1
                     log.info("honesty rule fired: her reply to 'are you an AI' was replaced by the fixed line")

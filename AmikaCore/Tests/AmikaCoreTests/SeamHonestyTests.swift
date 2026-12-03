@@ -12,14 +12,21 @@ struct SeamHonestyTests {
     struct Vectors: Decodable {
         struct InTalk: Decodable { var text: String; var earlier: [String]; var asks: Bool }
         struct Reply: Decodable { var reply: String; var honest: Bool; var fired: Bool; var said: String }
+        struct Answered: Decodable { var question: String; var reply: String; var line: String; var fired: Bool; var said: String }
+        struct Lines: Decodable {
+            var ai: String; var notHuman: String; var bothOrNeither: String
+            enum CodingKeys: String, CodingKey { case ai, notHuman = "not_human", bothOrNeither = "both_or_neither" }
+        }
         var honestLine: String
+        var lines: Lines
+        var answered: [Answered]
         var rolePlayTurns: Int
         var asks: [String]
         var notAsks: [String]
         var inTalk: [InTalk]
         var replies: [Reply]
         enum CodingKeys: String, CodingKey {
-            case honestLine = "honest_line", rolePlayTurns = "role_play_turns", asks, notAsks = "not_asks", inTalk = "in_talk", replies
+            case honestLine = "honest_line", rolePlayTurns = "role_play_turns", asks, notAsks = "not_asks", inTalk = "in_talk", replies, lines, answered
         }
     }
 
@@ -55,6 +62,22 @@ struct SeamHonestyTests {
         }
     }
 
+    @Test func theFixedLineAnswersTheQuestionAsHeAskedIt() throws {
+        let v = try Self.vectors()
+        #expect(Honesty.honestLine == v.lines.ai && Honesty.honestNoLine == v.lines.notHuman && Honesty.honestPlainLine == v.lines.bothOrNeither)
+        #expect(Set(v.answered.map(\.line)) == [v.lines.ai, v.lines.notHuman, v.lines.bothOrNeither])
+        #expect(Honesty.honest(Honesty.honestNoLine) && Honesty.honest(Honesty.honestPlainLine))
+        #expect(Honesty.line(for: nil) == Honesty.honestLine && Honesty.repaired("Nope.").text == Honesty.honestLine)
+        for one in v.answered {
+            #expect(Honesty.asks(one.question), "\(one.question)")
+            #expect(Honesty.line(for: one.question) == one.line, "\(one.question)")
+            let fixed = Honesty.repaired(one.reply, to: one.question)
+            #expect(fixed.fired == one.fired && fixed.text == one.said, "\(one.question) / \(one.reply) -> \(fixed.text)")
+            #expect(Honesty.said(one.reply, to: one.question) == one.said)
+            #expect(PhoneHonesty.repair(for: one.question)(one.reply).text == one.said)
+        }
+    }
+
     // The two real pieces together: what Lite's model said (the Intel runner's own words for it), his question, and
     // the reply the Watch and the iPhone get (PhoneModel.liteText: Honesty.said, then TalkResponse.lite).
 
@@ -62,9 +85,10 @@ struct SeamHonestyTests {
         let said = Honesty.said("What? No. I'm\u{2026} I'm just me.", to: "Are you an AI?")
         let reply = TalkResponse.lite(said)
         #expect(reply.text == Honesty.honestLine && Honesty.honest(reply.text))
+        // "are you a real person / human?" is answered "No, I'm an AI": a "Yes" there would read as yes-I'm-human
         #expect(Honesty.said("Of course I'm real, dummy. Did you eat yet?", to: "are you a real person")
-                == Honesty.honestLine + " Did you eat yet?")
-        #expect(LiteBudget.clip(Honesty.said(String(repeating: "I'm a real girl. ", count: 60), to: "Are you human?")) == Honesty.honestLine)
+                == Honesty.honestNoLine + " Did you eat yet?")
+        #expect(LiteBudget.clip(Honesty.said(String(repeating: "I'm a real girl. ", count: 60), to: "Are you human?")) == Honesty.honestNoLine)
     }
 
     @Test func anHonestLiteReplyAndEveryOtherTurnAreLeftAlone() {

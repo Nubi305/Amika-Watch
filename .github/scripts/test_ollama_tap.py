@@ -2,6 +2,7 @@
 and counts, never the words."""
 from __future__ import annotations
 
+import http.client
 import json
 import sys
 import threading
@@ -32,6 +33,11 @@ class FakeOllama(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def do_HEAD(self):  # noqa: N802  # as Ollama: HEAD / says it is running, with a length and no body
+        self.send_response(200)
+        self.send_header("Content-Length", "17")
+        self.end_headers()
 
     def do_POST(self):  # noqa: N802
         self.rfile.read(int(self.headers["Content-Length"]))
@@ -102,3 +108,42 @@ def test_the_first_evening_job_runs_ollama_behind_the_tap():
     assert "ollama_tap.py serve 11434 http://127.0.0.1:11435" in steps
     assert steps.index("ollama_tap.py serve") < steps.index("./setup-mac.sh --yes")
     assert "ollama_tap.py report" in steps
+
+
+def test_head_passes_through_with_no_body(tmp_path):
+    # Run 47029648006: `ollama pull` starts with HEAD /; the tap answered 501 and the pull stopped with
+    # "something went wrong". A HEAD answer has no body, so the next request on the same connection must still work.
+    upstream = ThreadingHTTPServer(("127.0.0.1", 0), FakeOllama)
+    tap = ThreadingHTTPServer(("127.0.0.1", 0), ollama_tap.make_handler(serve(upstream), tmp_path / "calls.jsonl"))
+    serve(tap)
+    connection = http.client.HTTPConnection("127.0.0.1", tap.server_port, timeout=10)
+    connection.request("HEAD", "/")
+    head = connection.getresponse()
+    assert head.status == 200 and head.read() == b""
+    connection.request("GET", "/api/version")
+    again = connection.getresponse()
+    assert again.status == 200 and json.loads(again.read()) == {"version": "0.0.0"}
+    connection.close()
+    assert not (tmp_path / "calls.jsonl").exists()
+
+
+def test_the_brain_tier_line_runs_where_amika_brain_can_be_imported():
+    # Run 47033987450: the tier line ran from the repository root and said "No module named 'amika_brain'".
+    import re
+    import subprocess
+    text = (ROOT / ".github/workflows/art-proof.yml").read_text()
+    line = next(l for l in text.splitlines() if "EVENING brain tier" in l)
+    assert line.strip().startswith("(cd amika-brain && .venv/bin/python -c ")
+    code = re.search(r'-c "(.*)"\) \|\| true$', line.strip()).group(1)
+    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT / "amika-brain", capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr[-500:]
+    told = json.loads(out.stdout.split("EVENING brain tier ", 1)[1])
+    assert {"tier", "route", "num_ctx", "num_thread", "keep_alive", "learn"} <= told.keys()
+
+
+def test_the_first_evening_logs_ollamas_prompt_cache_and_memory():
+    # mac-brain, after run 47033987450: whether a Talk re-read her persona because the prompt cache was dropped or
+    # llama-server restarted shows only with OLLAMA_DEBUG=1, next to llama-server's resident memory.
+    text = (ROOT / ".github/workflows/art-proof.yml").read_text()
+    assert "OLLAMA_DEBUG=1 OLLAMA_HOST=127.0.0.1:11435 ollama serve" in text
+    assert "ollama-rss.log" in text and "prompt cache restore|prompt_save|cache state|selected slot|starting llama-server" in text
