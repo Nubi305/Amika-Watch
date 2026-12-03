@@ -64,7 +64,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-030 Non-Apple-Silicon Macs get gemma3:4b with a 4096 window and no idle fact-finding
   - D-031 amika-brain tests run in their own Ubuntu workflow; the Intel job is a separate macOS workflow
   - D-032 Delete All also clears her name and city
-  - D-033 D-65: she never denies being an AI when sincerely asked, enforced by a rule
+  - D-033 she never denies being an AI when sincerely asked, enforced by a rule
   - D-034 Warm her at start and again after Ollama restarts
   - D-035 Intel Mac: base.en ears; live replies in Kokoro first; own_voice_live off
   - D-036 amika-brain answers Talks at once while her model warms; readiness is mind_state
@@ -90,7 +90,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-059 Character variants brief4 and brief4h: good-news example cut to one segment; brief4h says no to 'are you a person'
   - D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
   - D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
-  - D-063 Honesty repair also removes a denial or dodge left after its fixed line
   - D-067 The full Mac window sizes only its minimum, not its content's ideal height
   - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-068 Mac app: a plain sidebar in her colours, not NavigationSplitView
@@ -112,6 +111,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-085 Her life memory: his own words, people, dated events, corrections that replace; words-only recall by default
   - D-086 Her persona with no name reads 'The person you talk to calls you Amika.'; a name he states fills it
   - D-087 Invented memory is counted by the judge and by a rule
+  - D-088 A new job makes the work people he named before 'old'
 - `findings/apps.md`: 7 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -125,7 +125,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 19 findings
+- `findings/build.md`: 18 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -139,7 +139,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-10 swift test --filter with an alternation missed the turn-cap suite; the type name works
   - F-build-12 Pillow 13.0.0 in the Bridge venv: Image.getdata is deprecated
   - F-build-13 A check log from check_all.sh reads as binary; grep needs -a, and one log file can hold two runs
-  - F-build-14 A new RAM store changes the /debug contract fixture
   - F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
   - F-build-17 Loading one variant twice into the same tmp_path fails
   - F-build-18 Changing now.md breaks tests that assert its wording
@@ -160,7 +159,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-12 Her life memory on the Intel runner: recall time and embedding cost (run 47117477592)
   - F-character-13 The judge flags right answers as invented; a rule check finds the unknown names
   - F-character-14 memory-long on the learn fix (run 47136231725, on 2a72be3)
-- `findings/ci.md`: 17 findings
+- `findings/ci.md`: 15 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -175,9 +174,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-15 art-proof stage 2: the pairing code expired before the UI test took it
   - F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
   - F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
-  - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
   - F-ci-21 check_all.sh's old Swift step could pass a failing swift test
-  - F-ci-22 A push cancels a CI run already in progress on the same branch (again)
 - `findings/features.md`: 8 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -193,7 +190,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-- `findings/mac.md`: 23 findings
+- `findings/mac.md`: 22 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -216,7 +213,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-26 Dropping unchanged now-block sections does not fit plain history
   - F-mac-27 keep_alive as a string in tools/slot_check.py broke the moment-block step
   - F-mac-28 Intel runner: the gemma3:4b pull can be cut off, so the run measures nothing
-  - F-mac-29 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
 - `findings/merge.md`: 5 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
@@ -243,4 +239,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 62 superseded or retired entries
+- `ARCHIVE.md`: 67 superseded or retired entries

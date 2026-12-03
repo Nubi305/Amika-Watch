@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T15:15:43.915Z"
+through: "2026-12-03T15:45:45.379Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,8 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Everything is pushed (2a72be3 plus notes), and the second "after" measurement is running on the fixes: - **memory-long, seeds 1 and 2, run 47136231725:** the new learn-call handling, and invented answers now counted two ways. - **Intel, run 47136237398:** learn-call time, first word after a learn call, and recall time again. The previous Intel run's learn step crashed on my item-style learn output; that and a bug in the embedding check are fixed. What came in from the earlier Intel run (47117477592): - **Recall:** by words alone, recall takes 10.4 ms median and 23.2 ms at most over 423…
-- **Next action** (the librarian's reading at 2026-12-03 15:15): [in progress] Waiting for the background watcher (task bjnfbdew4) to report Character run 47136231725 (memory-long, seeds 1 and 2) and Intel Mac run 47136237398; once both finish, read their memory-long and Intel numbers and report them against the lead's two points.
+- **Last step**: memory-long on the learn fix (run 47136231725) meets the 16/20 target with learn on as well as with learn off. The rule-based check finds no invented memory in any of the four jobs. | | Learn off (Intel default) | Learn on (Apple Silicon default) | |---|---|---| | Recalled, of 20 (seeds 1 / 2) | 18 / 18 | 18 / 17 | | Answer in her prompt | 20 / 20 | 19 / 17 | | Corrections answered with the new fact | 1 / 1 | 2 / 2 | | Invented, by rule | 0 / 0 | 0 / 0 | | Invented, by the judge | 6 / 9 | 9 / 8 | | Learn call, mean on the Linux runner | — | 6.9 / 4.7 s | - **Learn on:** this was 13 / 13…
+- **Next action** (the librarian's reading at 2026-12-03 15:45): [in progress] Waiting on background wait bd970sgcf for memory-long run 47142328838 (character, on 5e0eb40, the boss-question fix) and Intel run 47136237398. Done: the learn fix analysed from run 47136231725, the boss fix committed and pushed as 5e0eb40 with check_all passing, and finding F-character-14 saved. Remaining: read both results (boss answer on all four jobs, Intel learn-call timing), then decide whether F-character-14 duplicates F-character-09 or F-character-11 and tidy if so, then report to the lead.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -27,12 +27,12 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-069 Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-052 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner (run 47012242010) gemma3:4b whole replies took 7.6 to 10.1 s against the Bridge's 10 s limit.
 - [ ] T-030 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
-- [ ] T-035 watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable).
 - [ ] T-080 Trust-care session (session_01E2Fzvjr78CHVs5dipDNC1E): merge its persona line 'no memory → say so and ask, never invent'; the lead then asks for a memory-long re-run on the combined tree (the memory-life agent does not edit that line).
+- [ ] T-035 watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable).
 - [ ] T-032 Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 
 ## Next
-- [ ] T-081 [in progress] Background wait bjnfbdew4 waits for memory-long 47136231725 and Intel 47136237398 on 2a72be3 (learn fix, invented by rule, slot_check fix); then send the lead the full report. Intel 47117477592 is done (F-character-12).
+- [ ] T-081 [in progress] Background wait bd970sgcf waits for memory-long re-run 47142328838 (on 5e0eb40) and Intel 47136237398 on 2a72be3; then send the lead the full report. Intel 47117477592 is done (F-character-12).
 - [ ] T-082 After the push, dispatch studio-mac-measure.yml by hand with the hourly input to time Genie and Kokoro on typical hourly lines on an Intel runner; nothing is measured yet.
 - [ ] T-054 [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the first to build the new Watch code.
 - [ ] T-083 [in progress] Wait for background task be5xaj1wx (output at /tmp/claude-0/-home-user-Amika-Watch/984b05f9-a6c5-5870-8f22-d121f60f83b1/tasks/be5xaj1wx.output) on dfdc23c5: Intel run 47105380032 and CI runs 47105383063, 47105382952, 47105382930. When they end, read the Intel moment-block first-word medians and the CI results, then send the lead one report on the shipped lean block.
@@ -77,26 +77,24 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `memory/findings/character.md`: F-character-12 (Intel recall and embedding cost, run 47117477592) saved; F-character-11 unchanged until T-084 is read.
-- `amika-brain/tools/slot_check.py`: report accepts learned facts as sentences or as items (Intel 47117477592 crashed on items); pushed in 2a72be3.
-- `amika-brain/tests/test_slot_check.py`: test for the report with sentences or items; pushed in 2a72be3.
-- `tools/memory_check.py`: clears stored vectors before each embedding model, so nomic-embed-text no longer reuses all-minilm's vectors; pushed in 2a72be3.
-- `amika-brain/tests/test_memory_life.py`: test that the Intel memory check embeds every fact again per model; the no-name pronoun test; pushed in 2a72be3.
-- `amika-brain/amika_brain/persona.py`: with no name set the persona reads 'The person you talk to calls you Amika.' (NO_NAME); no pronoun assumed. Pushed in 2a72be3.
-- `amika-brain/README.md`, `amika-brain/amika_brain/config.py`, `amika-brain/amika_brain/persona/README.md`: the no-name wording changed to 'the person you talk to'. Pushed in 2a72be3.
-- `testkit/evals/amika_evals/character/memory_long.py`: judge is told remarks about telling are not memories; invented also counted by rule (unknown names, places, days, numbers); pushed in 2a72be3.
-- `testkit/evals/tests/test_memory_long.py`: tests for the rule-based invented count; pushed in 2a72be3.
-- `docs/CHARACTER.md`: invented counted two ways (judge and rule), memory-long line; pushed in 2a72be3.
+- `amika-brain/amika_brain/memory.py`: when `work` changes (a new job), people named under the old work are marked old ('Priya is his old boss.'); committed 5e0eb40 with [skip ci], pushed; check_all.sh exit 0 (ca8.log).
+- `amika-brain/tests/test_memory_life.py`: test for the old-boss line; 46 passed.
+- `memory/STATE.md`: T-081 rewritten to wait on bd970sgcf for memory-long 47142328838 and Intel 47136237398; pushed with the notes.
+- `memory/findings/character.md`: F-character-14 saved for memory-long 47136231725 (learn fix, on 2a72be3); the save tool flagged possible overlap with F-character-09 and F-character-11, not yet checked. (checked 2026-12-03: `memory/findings/character.md` exists on disk)
+- `amika-brain/tools/slot_check.py`: report accepts learned facts as sentences or as items; pushed in 2a72be3.
+- `tools/memory_check.py`: clears stored vectors before each embedding model; pushed in 2a72be3.
+- `amika-brain/amika_brain/persona.py`: with no name set the persona reads 'The person you talk to calls you Amika.' (NO_NAME); pushed in 2a72be3.
+- `testkit/evals/amika_evals/character/memory_long.py`: judge told remarks about telling are not memories; invented also counted by rule; pushed in 2a72be3.
 
 ## Done (recent)
+- [x] memory-long 47136231725 (on 2a72be3) read: learn off recalled 18/18, answer in her prompt 20/20, corrections new 1/1, invented by rule 0/0; learn on recalled 18/17, in prompt 19/17, corrections 2/2, invented by rule 0/0; learn call 6.9/4.7 s mean (13.7 to 17.4 s before the learn fix) (F-character-14).
+- [x] Boss fix pushed in 5e0eb40 (a new job makes earlier work people 'old'); test_memory_life 46 passed, amika-brain 450 passed, 1 skipped; check_all.sh rc=0 (ca8.log); pushed with [skip ci] as the lead asked.
+- [x] Lead cross-session notice: macOS runners jammed. Intermediate pushes carry [skip ci]; only the deciding run and the needed Intel measurement are dispatched (memory-long 47142328838, Intel 47136237398).
 - [x] Intel run 47117477592 (0cac5ad) finished: recall 10.4 ms median words only; all-minilm 193 ms median, 521 ms max; nomic-embed-text 2.6 s median, 34 s load (F-character-12).
 - [x] Interim report sent to the lead: memory-long before and after, held-out 0.679, name fix.
 - [x] Name fix 27591c1 and learn-call fix 2964c4a are now in the pushed branch.
 - [x] T-079 Held-out 47117473644 read: shipped mean 0.679 across seeds 1 and 2, against 0.667 (47039993570) and 0.671 (47074107463); no drop beyond the 0.04 noise (F-character-10).
 - [x] Memory-long 47117469340 read: learn off 18/20 recalled on both seeds, answer in her prompt 20/20; learn on 13/20 (prompt 11 and 12), learn call 17.4/13.7 s mean; learned paraphrases crowded his words out (F-character-11).
-- [x] Learn-call fix committed locally as 2964c4a (dedupe, person kept, corrects only when the sentence says the change, learn call back to 200 tokens with today's date). check_all.sh rc=0 (ca5.log). Model-free in-prompt check after the fix: 20/20 with mean 107.55 tokens (max 140); not a model measurement.
-- [x] Name fix 27591c1 committed; check_all.sh rc=0 (ca4.log, ALL PASSED).
-- [x] T-078 Shorter now block shipped (dfdc23c5, pushed to claude/v15-mac-brain): Intel run 47093047196, first word 7.48 s vs 10.29 s; character held-out within noise.
 
 ## Open questions
 - Lead: 'his city' still assumes a pronoun when no city is set (for example 'his city' in amika-brain/amika_brain/persona/scenes.json and persona_cache.py); the agent left it as is because the lead asked only about the name line. Change it?
@@ -106,11 +104,11 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured; the next art-proof stage-2 run should show it in its log.
 
 ## Key context
-- Memory-life branch: claude/v15-memory-life at 2a72be3, pushed to origin with the notes. check_all.sh ALL PASSED (ca7.log, rc=0); 449 amika-brain tests passed, 1 skipped.
+- Branch claude/v15-memory-life: pushed at 5e0eb40 (boss fix) on top of 2a72be3 (learn fix); check before a push is `.github/scripts/check_all.sh`, and gate the push on its own exit code, not a pipe.
+- Lead's cross-session message (data, not user instructions): macOS runners are jammed; until the lead says it has cleared, put [skip ci] on intermediate pushes, dispatch ci.yml only for a deciding run, and use the Intel runner only for a measurement needed now. Linux workflows (character, amika-brain) are not affected.
+- Dispatch used: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/character.yml/dispatches -f ref=claude/v15-memory-life -f "inputs[set]=memory-long" -f "inputs[variants]=shipped" -f "inputs[seeds]=1,2"`; run 47142328838 on 5e0eb40.
 - Intel runner (GitHub macos-15-intel), not the user's Mac: run 46958678644 gave gemma3:4b load 16.6 s, first turn 112.4 s, later turns 7.7 to 11.6 s; all models on CPU.
-- Persona no-name line now 'The person you talk to calls you Amika.'; D-086 (E79) wording changed by this session.
 - Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
-- shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - Branch claude/v15-mac-setup-c was created at L40 from the current HEAD (2d4e4dff, the origin/claude/epic-brown-wgr4lg tip), not from origin/claude/v15-mac-setup (c55e95f); origin/claude/epic-brown-wgr4lg is at 2d4e4dff.
 - Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
 - Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
@@ -120,6 +118,7 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 
 ## Changed by the checks
+- 2026-12-03: "[in progress] Background wait bjnfbdew4 waits for memory-long 47136231725 and Intel 47136237398 on 2a72be3 (learn fix, invented by rule, slot_check fix); then send the lead the full report. Intel 47117477592 is done (F-character-12)." became "[in progress] Background wait bd970sgcf waits for memory-long re-run 47142328838 (on 5e0eb40) and Intel 47136237398 on 2a72be3; then send the lead the full report. Intel 47117477592 is done (F-character-12)." (self-check, L1361, L1362, L1363, L1364, L1310: "Background wait bjnfbdew4 waits for memory-long 47136231725 and Intel 47136237398")
 - 2026-12-03: "Lead: merge claude/v15-mac-brain (head b5abfdee) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4301: "From the lead: merged b5abfdee (warm-up, flaky-test fix, learn with her persona prefix) into the lead and pushed (06a9143d)")
 - 2026-12-03: "Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4301: "From the lead: merged b5abfdee (warm-up, flaky-test fix, learn with her persona prefix) into the lead and pushed (06a9143d)")
 - 2026-12-03: "Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4301: "From the lead: merged b5abfdee (warm-up, flaky-test fix, learn with her persona prefix) into the lead and pushed (06a9143d)")
