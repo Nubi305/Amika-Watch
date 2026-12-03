@@ -66,11 +66,31 @@ struct BrainChoiceRuleTests {
         #expect(BrainSpeed.median([1, 2, 3, 10]) == 2.5 && BrainSpeed.median([]) == nil)
     }
 
-    @Test func aProbeCountsAsAMacMeasurement() {
+    @Test func aProbeCountsAsAMacMeasurementScaledToATurn() {
+        // A probe alone (no turn measured yet) counts too, as a turn would take: probeScale times its time.
+        var probes = BrainSpeed()
+        for _ in 0..<3 { probes.record(.mac, firstWordMs: 500, at: 1_000, probe: true) }
+        #expect(BrainChoice.decide(setting: .auto, need: nil, iPhoneAvailable: true, macAway: false, speed: probes, now: 1_100)
+                == BrainChoice(brain: .mac, reason: .macFast(500 * BrainSpeed.probeScale)))
+        #expect(BrainSpeed.turnEquivalentMs(.init(firstWordMs: 1_000, at: 0)) == 1_000)
+        #expect(BrainSpeed.turnEquivalentMs(.init(firstWordMs: 1_000, at: 0, probe: true)) == 1_000 * BrainSpeed.probeScale)
+        // A Mac that really got fast comes back: its probes fall well under the limit.
+        var faster = speed(mac: [8_000, 8_000, 8_000])
+        for _ in 0..<3 { faster.record(.mac, firstWordMs: 300, at: 3_000, probe: true) }
+        #expect(BrainChoice.decide(setting: .auto, need: nil, iPhoneAvailable: true, macAway: false, speed: faster, now: 3_100).brain == .mac)
+    }
+
+    @Test func autoDoesNotFlapWhenProbesFollowSlowTurns() {
+        // intel-waits: 3 Mac turns at 8000 ms put the turn on the iPhone; 3 probes at 1200 ms (the same slow Mac, timed
+        // without network, context or voice) must not bring it back. Before, a probe counted as a turn: it flapped.
         var s = speed(mac: [8_000, 8_000, 8_000])
-        for _ in 0..<3 { s.record(.mac, firstWordMs: 1_200, at: 3_000, probe: true) }
-        let choice = BrainChoice.decide(setting: .auto, need: nil, iPhoneAvailable: true, macAway: false, speed: s, now: 3_100)
-        #expect(choice == BrainChoice(brain: .mac, reason: .macFast(1_200)))
+        #expect(BrainChoice.decide(setting: .auto, need: nil, iPhoneAvailable: true, macAway: false, speed: s, now: 3_000).brain == .iPhone)
+        for n in 0..<3 {
+            s.record(.mac, firstWordMs: 1_200, at: 3_000 + Double(n), probe: true)
+            let choice = BrainChoice.decide(setting: .auto, need: nil, iPhoneAvailable: true, macAway: false, speed: s, now: 3_100)
+            #expect(choice.brain == .iPhone, "after probe \(n + 1)")
+        }
+        #expect(BrainSpeed.probeScale * 1_200 > BrainChoice.slowMs)
     }
 
     @Test func theLineSaysWhy() {

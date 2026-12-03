@@ -93,24 +93,34 @@ public final class BridgeClient: Sendable {
         return try Self.decode(HealthResponse.self, response.body)
     }
 
+    /// The longest the Bridge waits for her whole reply (TALK_TIMEOUT_S): 30 s, what setup-mac.sh sets on an Intel Mac
+    /// (D-73; replies took 15.6-17.9 s on GitHub's Intel runner, run 47023882878). Not measured on the user's Mac.
+    public static let longestBridgeTalkTimeout: TimeInterval = 30
+    /// Every wait for her turn, from this one place (intel-waits): the Bridge's longest TALK_TIMEOUT_S plus 5 s, so
+    /// the Bridge's own 503 fallback ("can't talk right now") always arrives before the app gives up.
+    public static let turnTimeout: TimeInterval = longestBridgeTalkTimeout + 5
+
+    /// Her turn's wait: never shorter than `turnTimeout`, whatever timeout this client was made with.
+    var turnWait: TimeInterval { max(timeout, Self.turnTimeout) }
+
     /// Her reply. A 503 still carries a reply (`fallback == true`, "Amika is sleeping…"), so it is returned, not thrown:
     /// the Watch must say something (spec 4.6, "Never silent-fail").
     public func talk(_ request: TalkRequest) async throws -> TalkResponse {
-        let response = try await send("POST", "talk", body: try Self.encode(request))
+        let response = try await send("POST", "talk", body: try Self.encode(request), timeout: turnWait)
         try Self.check(response, allow: [200, 503])
         return try Self.decode(TalkResponse.self, response.body)
     }
 
     /// The Watch's spoken turn: speech to text, then her reply. A 503 still carries her fallback line.
     public func audio(_ request: AudioRequest) async throws -> AudioResponse {
-        let response = try await send("POST", "audio", body: try Self.encode(request))
+        let response = try await send("POST", "audio", body: try Self.encode(request), timeout: turnWait)
         try Self.check(response, allow: [200, 503])
         return try Self.decode(AudioResponse.self, response.body)
     }
 
     /// `audio(_:)` plus the Bridge's stage timings from its `Server-Timing` header (empty when it sent none). For Amika Lab.
     public func audioTimed(_ request: AudioRequest) async throws -> (AudioResponse, [String: Double]) {
-        let response = try await send("POST", "audio", body: try Self.encode(request))
+        let response = try await send("POST", "audio", body: try Self.encode(request), timeout: turnWait)
         try Self.check(response, allow: [200, 503])
         return (try Self.decode(AudioResponse.self, response.body), ServerTiming.parse(response.header("Server-Timing")))
     }
@@ -729,7 +739,8 @@ extension BridgeClient {
                             if ended { break }
                         }
                     } else {
-                        let response = try await send("POST", path, body: payload, timeout: Self.streamIdleTimeout)
+                        // Not streamed: the whole turn comes in one body, so it gets the whole turn's wait.
+                        let response = try await send("POST", path, body: payload, timeout: turnWait)
                         try Self.check(response, allow: [200])
                         deliver(parser.feed(response.body))
                     }

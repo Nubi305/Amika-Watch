@@ -339,10 +339,10 @@ final class MacModel {
         }
         phase = .thinking
         do {
-            let answer = try await client.audio(AudioRequest(sessionId: sessionId, pcm: take.pcm, context: context()))
-            heard = answer.transcript
-            if !answer.transcript.isEmpty { append(answer.transcript, fromAmika: false) }
-            await say(answer.reply)
+            // Streamed (intel-waits): her voice starts with her first sentence, and a slow Intel brain keeps the stream open.
+            if let reply = try await streamTurn(client.audioStream(AudioRequest(sessionId: sessionId, pcm: take.pcm, context: context()))) {
+                await say(reply)
+            }
         } catch {
             fail(error)
         }
@@ -359,7 +359,9 @@ final class MacModel {
         append(text, fromAmika: false)
         phase = .thinking
         do {
-            await say(try await client.talk(TalkRequest(sessionId: sessionId, text: text, context: context())))
+            if let reply = try await streamTurn(client.talkStream(TalkRequest(sessionId: sessionId, text: text, context: context()))) {
+                await say(reply)
+            }
         } catch {
             fail(error)
             // The Bridge never screened these words: the phrase backstop reads them here (D-68).
@@ -388,6 +390,33 @@ final class MacModel {
     private func context() -> TalkContext {
         MacTalk.context(now: Date(), timeZone: .current, digestSummary: digest?.summary,
                         quietHours: shared.quietHours.contains(Date(), calendar: .current))
+    }
+
+    /// Her turn as it comes (MacStreamTurn): his words, then her voice sentence by sentence. Her whole line comes back
+    /// for `say`; nil when he talked over her or stopped her (leaving the loop closes the stream: the Bridge's Stop).
+    /// A stream that breaks before her reply ends throws, as a failed /talk did.
+    private func streamTurn(_ events: AsyncThrowingStream<StreamEvent, Error>) async throws -> TalkResponse? {
+        var turn = MacStreamTurn()
+        for try await event in events {
+            switch turn.step(event) {
+            case .heard(let text):
+                heard = text
+                if !text.isEmpty { append(text, fromAmika: false) }
+            case .words(let text):
+                lastLine = text
+            case .play(let pcm):
+                guard phase == .thinking || phase == .talking else { return nil }
+                phase = .talking
+                await player.play(pcm: pcm) { [weak self] level in self?.mouth = level }
+                mouth = 0
+                guard phase == .talking else { return nil }
+            case .finish(let reply):
+                return reply
+            case .nothing:
+                break
+            }
+        }
+        throw BridgeError.unreachable("the stream ended before her reply did")
     }
 
     private func say(_ reply: TalkResponse) async {

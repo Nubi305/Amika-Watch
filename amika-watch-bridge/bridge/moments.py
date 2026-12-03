@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+from contextlib import asynccontextmanager, suppress
 from datetime import datetime, time as dtime, timedelta
 from typing import Literal, Optional
 from zoneinfo import ZoneInfo
@@ -35,7 +36,7 @@ from zoneinfo import ZoneInfo
 from fastapi import FastAPI, Query
 from pydantic import BaseModel, Field, field_validator
 
-from .features import AppContext
+from .features import AppContext, add_lifespan
 from .logging_setup import log_event
 from .openamika import MEDICAL_NOTE
 from .sanitize import UNTRUSTED_RULE, clean_untrusted, untrusted
@@ -60,6 +61,14 @@ MORNING_NOTE = ("It is morning and he just raised his wrist for the first time t
 BRIEF_NOTE = ("He opened his brief on his Apple Watch. Give him a short brief from the context, in two or three "
               "sentences, fitting the time of day.")
 MORNING_WINDOW = timedelta(hours=4)
+# Her morning greeting is rendered ahead (intel-waits): a 07:00 claim can't wait for her (the slot is spent), and on
+# an Intel Mac her reply takes 7-18 s (runs 47023882878, D-81). So in the AHEAD_LEAD before quiet hours end she
+# writes it with all the time she needs (AHEAD_TIMEOUT_S), text only and silent, and the claim plays those words.
+AHEAD_LEAD = timedelta(minutes=20)
+AHEAD_TIMEOUT_S = 120.0
+AHEAD_TICK_S = 60.0
+AHEAD_NOTE = ("He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and "
+              "give him a short morning brief from the context, in two or three sentences. Do not say the clock time.")
 
 
 class MomentClaim(BaseModel):
@@ -81,6 +90,7 @@ class MomentClaimResponse(BaseModel):
     allowed: bool
     reason: str  # "" when allowed; else off | not_now | cap_reached | no_scheduler
     text: str
+    status: str = ""  # a morning claim: "voiced" (her words, rendered ahead) or "template"; "" for the others
 
 
 class MorningBrief(BaseModel):
@@ -339,7 +349,7 @@ def context_line(local: datetime, sleep: int | None, needs: int, first: str | No
 
 
 async def _in_her_voice(ctx: AppContext, local: datetime, sleep, needs, first, approval,
-                        note: str = "", day_parts: list[str] | tuple = ()) -> str | None:
+                        note: str = "", day_parts: list[str] | tuple = (), timeout_s: float = INJECT_TIMEOUT_S) -> str | None:
     """Her words through OpenAmika's `inject` (a note that makes her speak first) when the live client has it.
     `inject(text, context_line)` -> str (openamika_live.py), or an object with `.text`. None when absent, down or
     slow: the template is used."""
@@ -348,13 +358,83 @@ async def _in_her_voice(ctx: AppContext, local: datetime, sleep, needs, first, a
         return None
     try:
         reply = await asyncio.wait_for(inject(note or MORNING_NOTE, context_line(local, sleep, needs, first, approval, day_parts)),
-                                       INJECT_TIMEOUT_S)
+                                       timeout_s)
     except Exception:  # noqa: BLE001
         log_event(ctx.logger, "morning brief: inject failed", event="moment", mode="morning", error_kind="inject_failed")
         return None
     raw = reply if isinstance(reply, str) else getattr(reply, "text", "")
     text = clean_untrusted(raw or "", 600)
     return text or None
+
+
+# --- her greeting, rendered ahead ---
+
+def morning_start(ctx: AppContext, now: datetime) -> datetime:
+    """The start (UTC) of the morning window `now` is in, or of the next one: quiet hours' end (05:00 with them off)."""
+    on, _, end = _quiet(ctx)
+    start_clock = end if on else dtime(5, 0)
+    zone = user_zone(ctx)
+    now = now.astimezone(UTC)
+    today = now.astimezone(zone).date()
+    starts = sorted(_local(today + timedelta(days=d), start_clock, zone) for d in (-1, 0, 1))
+    return next(start for start in starts if now < start + MORNING_WINDOW)
+
+
+def ahead_due(ctx: AppContext, now: datetime) -> datetime | None:
+    """The morning to render her greeting for, when `now` is in the AHEAD_LEAD before it starts (or inside its window,
+    for a Bridge started late) and nothing is held for it yet. None otherwise."""
+    if not enabled(ctx, "morning") or getattr(ctx.openamika, "mode", "mock") != "live":
+        return None
+    memory: ClaimMemory | None = ctx.state.get("moment_claims")
+    start = morning_start(ctx, now)
+    if memory is None or (memory.ahead is not None and memory.ahead[0] == start):
+        return None
+    return start if start - AHEAD_LEAD <= now.astimezone(UTC) < start + MORNING_WINDOW else None
+
+
+async def render_ahead(ctx: AppContext, now: datetime) -> bool:
+    """Her greeting for the coming morning, written now with all the time she needs, text only (no sound on the PC).
+    Held in RAM with the claims (Delete All clears it). False when not due, not live, or she did not answer."""
+    start = ahead_due(ctx, now)
+    if start is None:
+        return False
+    local = start.astimezone(user_zone(ctx))
+    sleep = None  # last night's sleep is the Watch's, sent with the claim; it is not known yet
+    digest, day = await asyncio.gather(_digest(ctx, log=False), _day(ctx, now, refresh=True))
+    needs = digest.needs_reply_count if digest is not None else 0
+    first = None
+    if digest is not None:
+        item = next((i for i in digest.items if i.urgency == "NEEDS_REPLY"), None)
+        if item is not None:
+            first = clean_untrusted(spoken_name(item, whole_name=True), 120)
+    text = await _in_her_voice(ctx, local, sleep, needs, first, _first_approval(ctx), AHEAD_NOTE, day["parts"],
+                               timeout_s=AHEAD_TIMEOUT_S)
+    log_event(ctx.logger, "morning greeting rendered ahead", event="moment_ahead", status="voiced" if text else "template")
+    if not text:
+        return False
+    ctx.state["moment_claims"].ahead = (start, text)
+    return True
+
+
+async def morning_claim_text(ctx: AppContext, now: datetime, sleep_minutes: int | None) -> tuple[str, str]:
+    """A morning claim's words and status: her greeting rendered ahead for this morning ("voiced"), else the template
+    with the cached digest ("template"). Nothing here waits on her brain."""
+    memory: ClaimMemory | None = ctx.state.get("moment_claims")
+    held = memory.ahead if memory is not None else None
+    if held is not None and held[0] <= now.astimezone(UTC) < held[0] + MORNING_WINDOW:
+        return held[1], "voiced"
+    return (await morning_brief(ctx, now, sleep_minutes, voice=False)).text, "template"
+
+
+async def ahead_loop(ctx: AppContext, sleep=asyncio.sleep) -> None:
+    """Every AHEAD_TICK_S: render her greeting when it is due. Never raises (a failed try is tried on the next tick).
+    The first look is one tick after start-up, so a Bridge that runs for seconds (a test) never asks her brain."""
+    while True:
+        await sleep(AHEAD_TICK_S)
+        try:
+            await render_ahead(ctx, ctx.now())
+        except Exception:  # noqa: BLE001
+            log_event(ctx.logger, "morning greeting rendered ahead", event="moment_ahead", status="failed")
 
 
 # --- claims and the bedtime task ---
@@ -365,6 +445,8 @@ class ClaimMemory:
     def __init__(self) -> None:
         self.answers: dict[str, tuple[datetime, MomentClaimResponse]] = {}
         self.inflight: dict[str, asyncio.Future] = {}  # recorded before any await: one id is never counted twice
+        # Her greeting rendered ahead: (the morning window's start, UTC; her words). One morning at a time.
+        self.ahead: tuple[datetime, str] | None = None
 
     def get(self, claim_id: str) -> MomentClaimResponse | None:
         hit = self.answers.get(claim_id)
@@ -383,6 +465,7 @@ class ClaimMemory:
         n = len(self.answers)
         self.answers.clear()
         self.inflight.clear()
+        self.ahead = None  # it names who wrote to him
         return n
 
 
@@ -398,8 +481,8 @@ async def claim(ctx: AppContext, body: MomentClaim, now: datetime) -> MomentClai
             # A resend (the Watch lost the answer, maybe an hour ago): the stored text says the time of the first
             # claim ("It's 7:05am"). The brief again for now, as a first claim builds it (cached digest, no log
             # line); the slot is not claimed again and the memory keeps the first claim (heart review r5, NB3).
-            fresh = (await morning_brief(ctx, now, body.sleep_minutes, voice=False)).text
-            return known.model_copy(update={"text": fresh})
+            text, status = await morning_claim_text(ctx, now, body.sleep_minutes)
+            return known.model_copy(update={"text": text, "status": status})
         return known
     pending = memory.inflight.get(body.id)
     if pending is not None:  # the same id, still being decided: share its answer
@@ -424,8 +507,8 @@ async def claim(ctx: AppContext, body: MomentClaim, now: datetime) -> MomentClai
 
 async def _decide(ctx: AppContext, body: MomentClaim, now: datetime) -> MomentClaimResponse:
 
-    def answer(allowed: bool, reason: str, text: str = "") -> MomentClaimResponse:
-        return MomentClaimResponse(id=body.id, kind=body.kind, allowed=allowed, reason=reason, text=text)
+    def answer(allowed: bool, reason: str, text: str = "", status: str = "") -> MomentClaimResponse:
+        return MomentClaimResponse(id=body.id, kind=body.kind, allowed=allowed, reason=reason, text=text, status=status)
 
     if not enabled(ctx, body.kind):
         result = answer(False, "off")
@@ -435,8 +518,8 @@ async def _decide(ctx: AppContext, body: MomentClaim, now: datetime) -> MomentCl
         result = answer(False, "no_scheduler")
     elif not ok:
         result = answer(False, "cap_reached")  # the cap, quiet hours or Focus: the scheduler does not say which
-    elif body.kind == "morning":  # the template at once (digest only, <= DIGEST_TIMEOUT_S): the slot is spent
-        result = answer(True, "", (await morning_brief(ctx, now, body.sleep_minutes, voice=False)).text)
+    elif body.kind == "morning":  # at once: her words rendered ahead, else the template (the slot is spent)
+        result = answer(True, "", *(await morning_claim_text(ctx, now, body.sleep_minutes)))
     else:
         result = answer(True, "", STRESS_TEXT)
     return result
@@ -478,6 +561,18 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     ctx.storage.register(StoreSpec("moment_claims", "", purge=lambda conn, now: memory.purge(now) and 0,
                                    wipe=lambda conn: memory.wipe() and 0, count=lambda conn: 0))
     ctx.state.setdefault("after_features", []).append(lambda: register_with_scheduler(ctx))
+
+    @asynccontextmanager
+    async def ahead_job(_app: FastAPI):
+        task = asyncio.create_task(ahead_loop(ctx, sleep=ctx.state.get("moments_ahead_sleep", asyncio.sleep)))
+        try:
+            yield
+        finally:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
+    add_lifespan(app, ahead_job)
 
     @app.post("/moments/claim", response_model=MomentClaimResponse, dependencies=ctx.authed)
     async def post_claim(body: MomentClaim):

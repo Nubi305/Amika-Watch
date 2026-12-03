@@ -95,8 +95,12 @@ A reply is sent only from the "Yes, send" button of the confirmation that names 
 
 ## Crisis care (D-31, D-68)
 
-The Mac talks through whole replies (`POST /talk` for typed words, `POST /audio` for spoken ones), not the stream.
-The Bridge's verdict is the reply's `care`: it goes on her chat line, and the full window shows the crisis card
+The Mac streams its turns (intel-waits): `POST /talk/stream` for typed words, `POST /audio/stream` for spoken ones,
+as the iPhone does (AmikaCore `MacStreamTurn`). Her voice plays sentence by sentence as it comes, so on a slow Intel
+brain her first words come with her first sentence, not after her whole reply, and no request has to outlast it
+(the Bridge sends a keep-alive every 5 s; `BridgeClient.streamIdleTimeout`). Talking over her or Stop leaves the
+stream, which the Bridge takes as a Stop. The Bridge's verdict is the `care` of her finished line (`done`, or the
+fallback line of an `error`): it goes on her chat line, and the full window shows the crisis card
 (`CrisisCard.forReply`, numbers as buttons) and the medical note under that line, as on the iPhone. When a typed turn
 fails before the Bridge answers, the phrase backstop reads the typed words on the Mac and the card sits under the
 error line. With the card switched off in the shared settings, no card shows and the words are not read. The card is
@@ -167,7 +171,6 @@ removes the pack from the Mac.
 - The hourly clip is not analysed for lip-sync: her mouth flaps gently for it.
 - **Our Story, calendar, weather:** the lead's Bridge has no routes for them; the window says so.
 - **Jobs, ideas, scheduled tasks, Look:** not in this piece.
-- Streaming replies (the streaming piece): the Mac waits for the whole answer.
 
 ## Not measured
 
