@@ -212,3 +212,11 @@ Decision: .github/workflows/testflight.yml is the paid-account route (way 3). Wi
 Why: the device-day brief asked for way 3 as an option only; a paid Apple Developer account ($99/year) is the user's decision.
 
 <!-- librarian {"since":"2026-12-03","evidence":["bc738fe8:L28 tool","bc738fe8:L136 agent","bc738fe8:L139 agent","bc738fe8:L147 agent"],"by":["claude-code"]} -->
+
+## D-046 resideload.sh way 1b for an iPhone that Xcode 26.3 cannot install onto (iOS 27)
+Decision: when `xcrun devicectl list preferredDDI` says this Xcode has no developer services for the iPhone's iOS, resideload.sh --way-1b builds and signs Amika on this Mac, zips Amika.ipa, and installs it without Xcode's installer (Finder or Apple Configurator, or pymobiledevice3). The Watch app then goes on from the iPhone's Available Apps.
+Why: Apple DTS (forums thread 836048) suggested building with Xcode and installing the .ipa, after the research found no developer services for iOS 27 in Xcode 26.3 ("No usable DDI found for the iOS platform").
+Rejected: not stated.
+Why: `devicectl list preferredDDI` is the trigger check because it prints "No usable DDI found for the iOS platform" or "No DDI was found for the iOS platform" when Xcode lacks developer services for the iPhone's iOS (Apple forums 812754, Jan 2026; 847600, Sep 2026).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["bc738fe8:L198 agent","bc738fe8:L199 agent","bc738fe8:L229 agent","bc738fe8:L370 agent"],"by":["claude-code"]} -->

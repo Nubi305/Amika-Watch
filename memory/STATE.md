@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T02:45:36.346Z"
+through: "2026-12-03T02:55:10.854Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,8 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Still waiting on the background test run and the research agent; I'll continue when they report.
-- **Next action** (the librarian's reading at 2026-12-03 02:45): [in progress] Device-day continuation on claude/v15-device-day-c: done so far are the merge of claude/v15-device-day and claude/epic-brown-wgr4lg, the new .github/workflows/testflight.yml with its test (6 passing), and a draft tools/device_ready.py. Still to do: the background check_all run (log in the scratchpad) and the iOS 27 research agent, then resideload.sh and its tests, the --check lines in setup-mac.sh, docs/INSTALL.md and docs/BUILD_ON_MAC.md, one ipa.yml run on the branch, and shellcheck. The agent is waiting on the Monitor and the research agent before it continues.
+- **Last step**: Waiting for the full checks to finish before pushing.
+- **Next action** (the librarian's reading at 2026-12-03 02:55): [in progress] Full checks (`.github/scripts/check_all.sh`, log at check2.log) are running on the committed Install-on-iOS-27 work; the agent is waiting on the Monitor for "ALL PASSED" or "FAILED". Done: the resideload.sh, setup-mac.sh, device_ready.py, INSTALL.md and test changes, committed. Next: push the branch once checks pass, then start the `ipa.yml` workflow (id 438497007) on that branch.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -29,10 +29,10 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-035 watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable).
 
 ## Next
-- [ ] T-043 [in progress] On claude/v15-device-day-c: check_all.sh is running into the scratchpad log /tmp/claude-0/-home-user-Amika-Watch/bc738fe8-f203-5917-8e21-12a199451178/scratchpad/check1.log (background task bykoijtu1; Monitor brd13uhox waits for ALL PASSED or FAILED). When it passes, commit and push .github/workflows/testflight.yml, .github/scripts/test_testflight_workflow.py and tools/device_ready.py; then wire tools/device_ready.py into resideload.sh and setup-mac.sh --check, with tests (R-003).
-- [ ] T-044 When research agent ac1149508f69e19b7 reports (wait for its notification; do not read its output file through the shell), write the iOS 27 install-route facts into docs/INSTALL.md's device section with source and date, the ordered try-list with each failure's exact message, and 'not measured' wherever unchecked.
-- [ ] T-034 Before that report: read every removed line of `git diff origin/claude/epic-brown-wgr4lg` over the app and bridge dirs (F-voice-02). The merge diff at L877 listed removed lines such as `from . import honesty`; none were read yet.
+- [ ] T-043 [in progress] On claude/v15-device-day-c: testflight.yml and its test are committed locally (95edbe8). tools/device_ready.py is wired into resideload.sh and setup-mac.sh --check, with tests, and committed in the 'Install on iOS 27' commit. Full check run bfvb5con3 (scratchpad check2.log) is running; when it passes, push the branch (R-003) and then run ipa.yml.
 - [ ] T-045 Run ipa.yml once on claude/v15-device-day-c (default Xcode 26.3): does the archive succeed, and what does the .ipa hold per check_ipa.py. Report the run id and result.
+- [ ] T-034 Before that report: read every removed line of `git diff origin/claude/epic-brown-wgr4lg` over the app and bridge dirs (F-voice-02). The merge diff at L877 listed removed lines such as `from . import honesty`; none were read yet.
+- [ ] T-038 T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
 - [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
@@ -40,7 +40,6 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-027 [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
 - [ ] T-040 Still open, not started in these sessions: T-023 (review and merge desktop, ci-guards, art-proof, seams, character, presence, motion), T-024 (private art, one preview to the user), T-001 to T-013 (see the notes for each).
 - [ ] T-037 [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
-- [ ] T-038 T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
 - [ ] T-033 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 
 ## Still open, off the lists
@@ -59,47 +58,50 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `tools/device_ready.py`: new, untested and not yet wired. Reads `xcrun devicectl` output and prints one verdict on whether this Mac's Xcode has developer services for the iPhone's iOS; meant for resideload.sh and setup-mac.sh --check (L168). (checked 2026-12-03: `tools/device_ready.py` exists on disk)
-- `.github/workflows/testflight.yml`: new, way 3 (paid Apple Developer account, TestFlight) as an option only. Without its secrets the first Linux job says so and stops; the macOS job never starts (L136).
-- `.github/scripts/test_testflight_workflow.py`: new, 6 tests; test_one_missing_secret_is_enough_to_stop was fixed by removing the output file before the run, then 6 passed (L139, L147, L148).
-- `resideload.sh`: not changed yet; it needs the device_ready verdict and PROBLEM lines (L73, L83).
-- `setup-mac.sh`: not changed yet; the brief allows only --check lines to be added (L81).
-- `docs/INSTALL.md`: not changed yet; device section needs the try-order with exact messages and the iOS 27 sources (L79, L89).
-- Branch claude/v15-device-day-c: merge 024a82b on dd8db6e, merging origin/claude/v15-device-day (e194dda, ipa.yml archives with a named Xcode 26.3) and origin/claude/epic-brown-wgr4lg. memory/rules.md conflict taken from the lead (L57-L68). Not pushed; the three new files above are uncommitted.
-- `amika-watch-bridge/.venv`: filled with `.venv/bin/pip install -q -r requirements.txt -r requirements-dev.txt` so check_all.sh can run (L112).
-- claude/v15-mac-brain: commit 8b26da9 (keep_alive as JSON number), merge 3ababe6 with origin/claude/epic-brown-wgr4lg; pushed.
-- amika-brain/ollama.py (unverified), amika-brain/tests/conftest.py (unverified), amika-brain/tests/test_first_evening.py (unverified), amika-brain/tools/first_evening.py (unverified), amika-brain/tests/test_main.py (unverified): keep_alive and first-evening fixes (8b26da9, L3111-L3142).
-- `.github/workflows/ci.yml`: log greps keep WATCH-HIERARCHY, WATCH-SCROLL and WATCH-FACE lines (other session, 7897cfec).
+- `docs/INSTALL.md`: the section "When Xcode refuses your iPhone or Watch" rewritten as the ordered list of ways to try, with each failure's exact message and the iOS 27 facts from the research (sources and dates given; unchecked items marked not measured) (L341-L344).
+- `resideload.sh`: adds --check (cheap checks only: iPhone and Watch versions and the verdict from tools/device_ready.py) and --way-1b (sign on this Mac, zip Amika.ipa, install it without Xcode's installer); a PROBLEM block whenever Xcode refuses a build or install (L229-L368). Not shellcheck-ed here.
+- `setup-mac.sh`: --check prints the Xcode line, one line per iPhone and Watch, and an Install way line; device_ready.py runs with python -I (L295-L325).
+- `tools/device_ready.py`: verdict helper (works, no-services or unknown) reading `xcrun devicectl` output; its DDI strings come from Apple's forums (threads 812754 and 847600); committed in the install commit with tests (L199-L214, L370).
+- `amika-watch-bridge/tests/test_install_resideload.py`: 31 tests for resideload.sh (L256-L267, L362-L368); 47 passed together with test_device_ready.py.
+- `amika-watch-bridge/tests/test_device_ready.py`: 16 tests for the verdict helper, all pass (L327-L332).
+- `amika-watch-bridge/tests/test_setup_mac_sh.py`: install-way test added; its phone UDID set to a unique value so the Watch line does not collide (L324-L325).
+- `.github/workflows/testflight.yml` and `.github/scripts/test_testflight_workflow.py`: way 3 (paid Apple Developer account, TestFlight) as an option only; inert without its secrets. Committed locally as 95edbe8 (L184), not pushed.
+- `amika-watch-bridge/.venv`: filled by pip so check_all.sh can run (L112).
+- Branch claude/v15-device-day-c: merge 024a82b on dd8db6e (origin/claude/v15-device-day e194dda and origin/claude/epic-brown-wgr4lg); two commits on top (95edbe8 and the install-on-iOS-27 commit). Not pushed.
+- `/tmp/claude-0/-home-user-Amika-Watch/bc738fe8-f203-5917-8e21-12a199451178/scratchpad/patch_install.py`: written (L342)
+- `/tmp/claude-0/-home-user-Amika-Watch/bc738fe8-f203-5917-8e21-12a199451178/scratchpad/patch_setup.py`: written (L293)
+- `/tmp/claude-0/-home-user-Amika-Watch/bc738fe8-f203-5917-8e21-12a199451178/scratchpad/patch_resideload.py`: written (L229)
 
 ## Done (recent)
+- [x] T-044 Wrote the iOS 27 install routes into docs/INSTALL.md from research agent ac1149508f69e19b7 (L196-L198, L341-L344): sources and dates given; the unchecked parts are marked not measured.
+- [x] Committed 95edbe8 (TestFlight workflow and its test, 6 passing) on claude/v15-device-day-c (L184-L185).
+- [x] Committed the install-on-iOS-27 work (device_ready verdict, resideload --check and --way-1b, setup-mac --check Install way line, docs/INSTALL.md) and started check_all.sh on it (L370-L371).
+- [x] Merged origin/claude/v15-device-day and origin/claude/epic-brown-wgr4lg into claude/v15-device-day-c (merge 024a82b); memory/rules.md conflict taken from the lead (L37-L84).
 - [x] Merged origin/claude/v15-device-day and origin/claude/epic-brown-wgr4lg into claude/v15-device-day-c (merge 024a82b); read resideload.sh, ipa.yml, the setup-mac.sh --check section, docs/INSTALL.md device sections and the two install test files (L37-L84).
 - [x] Ran the Bridge venv setup for check_all.sh (L112) and wrote the three new device-day files (L136, L139, L168).
 - [x] T-041 Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain (3ababe6); Bridge 2732 passed, amika-brain 348 passed; pushed; Intel run 47012242010 queued on 3ababe6 (L3156, L3160, L3163).
 - [x] keep_alive fix: Ollama 0.40.19 refused the string "-1" with HTTP 400; fixed in 8b26da9 (L3102, L3108, L3153).
-- [x] T-036 Home face fix pushed as 7897cfec; lead merged it as 53eb4f0d; CI run 47007130930 passed (other session).
-- [x] Test results at 8b26da9: Bridge pytest 2732 passed, 19 skipped (314 s); amika-brain 348 passed, 1 skipped (L3160).
-- [x] test_main keep_alive check moved to wire_keep_alive, so it passes on Linux runners that report the Intel tier (L3142).
-- [x] first_evening now fails when she never becomes ready; the earlier run 47005251901 passed with her stuck in waiting (L3102, L3134).
 
 ## Open questions
 - Should Amika, asked sincerely whether she is an AI, admit it? D-065 now has her never deny it (built and pushed); the user confirms or changes that.
 - User: take a paid Apple Developer account for TestFlight (way 3, $99/year) or not? testflight.yml does nothing until its secrets exist.
 
 ## Key context
-- Branch claude/v15-device-day-c is not pushed. Checks: `.github/scripts/check_all.sh` (about 10 minutes; 'quick' skips the Bridge pytest and AmikaCore swift test). Bridge tests: `.venv/bin/python -m pytest tests/ -q -p no:cacheprovider` from amika-watch-bridge/.
-- Commands: `python -m amika_brain` (start), `python -m amika_brain --check`, `python -m amika_brain.measure --models gemma3:4b`. Tests: `cd .. && amika-watch-bridge/.venv/bin/python -m pytest amika-brain/tests -q -p no:cacheprovider`.
+- Checks: `.github/scripts/check_all.sh` (about 10 minutes; 'quick' skips the Bridge pytest and AmikaCore swift test). Bridge tests from amika-watch-bridge/: `.venv/bin/python -m pytest tests/ -q -p no:cacheprovider`; the system python3 has no fastapi, so use the venv. The 80% coverage gate is in .github/workflows/ci.yml:72.
+- amika-brain tests: `cd .. && amika-watch-bridge/.venv/bin/python -m pytest amika-brain/tests -q -p no:cacheprovider`. Commands: `python -m amika_brain` (start), `python -m amika_brain --check`, `python -m amika_brain.measure --models gemma3:4b`.
+- Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). The iPhone and Watch app code cannot be compiled here; macOS CI is the compile check.
+- shellcheck is not installed on this PC. Two attempts to install it (pip install -q shellcheck-py into the Bridge venv, and into a scratchpad venv) were denied by the Claude Code auto mode classifier (L238, L242); the agent did not retry.
 - Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - Bridge turn limit is 10 s; TALK_TIMEOUT_S=20 is recommended for Intel (not applied).
 - Intel runner (GitHub macos-15-intel), not the user's Mac: Intel Core i7-8700B 3.2 GHz, 4 logical CPUs, 14 GB, macOS 15.7.9, Python 3.12.10, Ollama 0.40.19 official build, all models on CPU. The user's Mac is a 6-core i7 with 16 GB.
-- Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
-- Background outputs: /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/bn4pcc3gp.output (swift + pytest), b50wr9r6d (CI 47008121945 watcher), bg9a7smck (phone-brain CI).
 - Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
 - Bridge tests: the system python3 has no fastapi (`ModuleNotFoundError: No module named 'fastapi'`); use the venv: `.venv/bin/python -m pytest tests/ -q -p no:cacheprovider` from amika-watch-bridge/. The 80% coverage gate is in .github/workflows/ci.yml:72.
 - Bridge tests from amika-watch-bridge/: `python -m pytest tests/ -q -p no:cacheprovider --cov=bridge --cov=main --cov-fail-under=80` (80% gate; 95.64% before the merge). Bandit: `bandit -q -r bridge main.py -b bandit-baseline.json`.
 - Superseded run 46974643213 was cancelled by the 3e51690 dispatch. CI 46986692996 and amika-brain 46987813464 are the current green runs.
 
 ## Changed by the checks
+- 2026-12-03: "[in progress] On claude/v15-device-day-c: check_all.sh is running into the scratchpad log /tmp/claude-0/-home-user-Amika-Watch/bc738fe8-f203-5917-8e21-12a199451178/scratchpad/check1.log (background task bykoijtu1; Monitor brd13uhox waits f…" became "[in progress] On claude/v15-device-day-c: testflight.yml and its test are committed locally (95edbe8). tools/device_ready.py is wired into resideload.sh and setup-mac.sh --check, with tests, and committed in the 'Install on iOS 27' commit.…" (self-check, L184, L187, L219, L293, L327, L370: "When it passes, commit and push .github/workflows/testflight.yml, .github/scripts/test_testflight_workflow.py and tools/device_ready.py; then wire tools/device…")
 - 2026-12-03: "Lead: merge claude/v15-mac-brain (head e22191b) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L3163, L3164: "3ababe6 Merge branch 'claude/epic-brown-wgr4lg' of https://github.com/Nubi305/Amika-Watch into claude/v15-mac-brain")
 - 2026-12-03: "Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (incl…" became "Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (incl…" (self-check, L3163, L3164: "3ababe6 Merge branch 'claude/epic-brown-wgr4lg' of https://github.com/Nubi305/Amika-Watch into claude/v15-mac-brain")
 - 2026-12-03: "Branches: claude/v15-design pushed at 7897cfec; local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v…" became "Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (incl…" (self-check, L2308, L2322: "it's on the notes commit af0b2bb0, which has the same code")

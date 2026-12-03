@@ -33,3 +33,13 @@ From the sandbox, api.github.com returned 403 (release lookup), and a raw.github
 Running `node .context-librarian/cli.mjs sync --allow-deletions` to drop four duplicated STATE.md task lines (T-042..T-045) also removed decisions D-039..D-043 from memory/decisions.md, which other sessions had written (design's D-041 among them). The agent restored memory/decisions.md from the previous commit (41 entries). Flagged with `cli.mjs flag`. Check the held deletions before using sync --allow-deletions.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1430 agent","e2f266b5:L1431 tool","e2f266b5:L1448 tool","e2f266b5:L1465 tool","e2f266b5:L1469 agent","e2f266b5:L1519 agent","e2f266b5:L1520 tool"],"by":["claude-code"]} -->
+
+## F-tools-10 Research sandbox blocks some hosts for the iOS 27 install research
+The research subagent could not read borel.one, indiespark.org, faq.altstore.io, help.apple.com, testflight.apple.com or doronz88.github.io from this session; the gh API had no access to the pymobiledevice3 repo. Facts from those sites are search snippets only.
+
+<!-- librarian {"since":"2026-12-03","evidence":["bc738fe8:L196 subagent"],"by":["claude-code"]} -->
+
+## F-tools-11 shellcheck is not installed on this Linux PC; installing it was denied twice
+`shellcheck` is not on this PC (`shellcheck: command not found`). Installing it with pip (`pip download -q shellcheck-py`, and `pip install -q shellcheck-py` into a venv) was refused by the Claude Code auto mode classifier twice ("Permission for this action was denied"). Use CI (.github/workflows/ci.yml lines 327-331 run shellcheck on install.sh, uninstall.sh and resideload.sh) as the shellcheck check unless the user allows the install.
+
+<!-- librarian {"since":"2026-12-03","evidence":["bc738fe8:L234 tool","bc738fe8:L237 agent","bc738fe8:L238 tool","bc738fe8:L241 agent","bc738fe8:L242 tool","bc738fe8:L244 agent","bc738fe8:L248 tool"],"by":["claude-code"]} -->

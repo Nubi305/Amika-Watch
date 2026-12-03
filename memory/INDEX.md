@@ -8,6 +8,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-11 shellcheck is not installed on this Linux PC; installing it was denied twice (finding, tools, 2026-12-03)
+- F-tools-10 Research sandbox blocks some hosts for the iOS 27 install research (finding, tools, 2026-12-03)
 - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked (finding, tools, 2026-12-03)
 - F-tools-06 the Swift image cannot be pulled in this sandbox (finding, tools, 2026-12-03)
 - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works (finding, tools, 2026-12-03)
@@ -19,10 +21,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-03)
 - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-03)
 - F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, guards, 2026-12-03)
+- F-mac-12 iPhone on iOS 27 from Xcode 26.3: resideload.sh --check says way 1 or 1b; way 1b builds here and installs the .ipa witho (finding, mac, 2026-12-03)
 - F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1" (finding, mac, 2026-12-03)
-- F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening (finding, mac, 2026-12-03)
-- F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count (finding, mac, 2026-12-03)
-- F-mac-08 Ollama reloads a loaded model when a request's runner options differ (finding, mac, 2026-12-03)
 
 ## Every entry
 
@@ -35,7 +35,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
-- `decisions.md`: 37 decisions
+- `decisions.md`: 38 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -73,6 +73,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-043 keep_alive -1 goes to Ollama as a JSON number, not a string
   - D-044 The first-evening check fails the run when she never becomes ready
   - D-045 Way 3 (TestFlight) is written as an option only and does nothing without its secrets
+  - D-046 resideload.sh way 1b for an iPhone that Xcode 26.3 cannot install onto (iOS 27)
 - `findings/apps.md`: 5 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -113,7 +114,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
 - `findings/mac.md`: 12 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
-  - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
   - F-mac-07 Intel run 46977029603 gave no numbers; its Measure step ran past the job's limit
@@ -124,19 +124,22 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count
   - F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening
   - F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1"
+  - F-mac-12 iPhone on iOS 27 from Xcode 26.3: resideload.sh --check says way 1 or 1b; way 1b builds here and installs the .ipa witho
 - `findings/merge.md`: 3 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
 - `findings/openamika.md`: 1 finding
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `findings/tools.md`: 6 findings
+- `findings/tools.md`: 8 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works
   - F-tools-06 the Swift image cannot be pulled in this sandbox
   - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
+  - F-tools-10 Research sandbox blocks some hosts for the iOS 27 install research
+  - F-tools-11 shellcheck is not installed on this Linux PC; installing it was denied twice
 - `findings/voice.md`: 7 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
@@ -145,4 +148,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
-- `ARCHIVE.md`: 24 superseded or retired entries
+- `ARCHIVE.md`: 25 superseded or retired entries

@@ -202,3 +202,11 @@ Running sleep 240; tail ... (unverified) in one foreground Bash call was blocked
 **Retired 2026-12-03:** merged into F-tools-01
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["bc738fe8:L154 tool"],"by":["claude-code"]} -->
+
+## F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
+Finding: Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app (topic: mac)
+The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)); it has Apple's on-device model (D-70 in docs/DECISIONS.md). His Mac runs Xcode 26.3 at most (F-mac-01). Research on 2026-12-03 (subagent, search snippets and pages read where marked): Xcode 26.3 is the last Xcode on Sequoia, with the iOS 26.2 SDK and no iOS 27 SDK (developer.apple.com/support/xcode). Apple DTS says Xcode 26 running apps on OS 27 is unsupported: install may work and runtime breaks (forums thread 836048). `xcrun devicectl list preferredDDI` prints 'No usable DDI found for the iOS platform' or 'No DDI was found for the iOS platform' when Xcode has no developer services for that iOS; failure codes CoreDeviceError 12040, 12001, 12007 (forums threads 812754 and 847600). Sideloadly strips Watch apps on a free Apple ID (HermesEnabler README); AltStore does not sign them. Whether Xcode 26.3 can install onto iOS 27: not measured. A paid Apple Developer account with TestFlight does not depend on the Mac (the user's decision). The Watch's OS version was not restated by the user.
+
+**Superseded 2026-12-03:** device-day-c researched and built the install ways (2026-12-03); replaced by F-mac-12
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["bc738fe8:L196 subagent","bc738fe8:L198 agent"],"by":["claude-code","agent"]} -->
