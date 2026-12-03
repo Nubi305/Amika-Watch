@@ -251,7 +251,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-20 The judge flags right answers as invented; a rule check finds the unknown names
   - F-character-21 memory-long on the learn fix (run 47136231725, on 2a72be3)
   - F-character-22 memory-long on 5e0eb40 (run 47142328838); Intel 47136237398 lost its runner
-- `findings/ci.md`: 43 findings
   - F-character-33 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0); measured with the cris
   - F-character-23 the character harness drops now.md from a variant that brings none; earlier trust runs used the old mome
   - F-character-24 trust-care runs on 5505606: held-out 47138835127 and crisis 47138815707
@@ -264,7 +263,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-31 recall_care held() counts a stem match through the synonym table, so 'driver' holds 'car'
   - F-character-32 Recall check harness: offline, no model, made-up case files
 - `findings/ci.md`: 44 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
