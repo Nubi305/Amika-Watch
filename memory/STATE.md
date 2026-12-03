@@ -1,11 +1,12 @@
 ---
 title: State
 type: state
+through: "2026-12-03T17:06:23.317Z"
 newest: 2026-12-03
 ---
 # State
 
-> About 7,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 6,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
@@ -75,20 +76,6 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-007 After the usage reset (Dec 5 01:00 UTC): re-review story (3144dae) and lite (3133679) whose reviewers died; alive pushes 96c9aa5+26e582f; perf (skip clock + D-47), voice (3 blocking), context, alive-art, watch-interaction, crisis, studio, bridge-ops, ci-guards report; heart B5 follow-up; talkloop name-memory failure on the lead
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
-## Tasks (the agent's own list)
-_Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
-- [in progress] #5 Get macOS CI green (xcodebuild iOS + watchOS + UI tests)
-- [in progress] #9 Alive Amika: blink/breath/sway preview from the locked look, then the full living set
-- [in progress] #10 Integrate session branches (review each, merge, CI green, ff main)
-- [in progress] #13 Mac install path: build/install with Xcode on the user's Mac; OpenAmika on Mac
-- [in progress] #15 Merge open branches as reviews pass (desktop, ci-guards, design, alive-art-b); fast-forward main on green
-- [in progress] #16 New wave: art-proof, seams, character, presence, motion (review and merge each)
-- [in progress] #17 Her real art: rebuild the private pack with the fixed exporter and show one preview
-- [done] #12 M7 handoff docs: README, PRIVACY, CHANGELOG, KNOWN_ISSUES
-- [done] #14 Start the app-screen pieces after design/pairing/redteam/perf merge
-- [done] #11 Launch dependent sessions after merges: streaming, alerts, installer, moments, red team
-- … 7 done earlier
-
 ## Files
 - `memory/.records.jsonl`: modified by the notes save; committed locally in 23857c63 (`Notes [skip ci]`), not pushed until Intel run 47140042458 ends.
 - `amika-brain/amika_brain/brain.py`: reading-ahead scheduling (`_preread_later`, `_stop_preread`); stops when a Talk or her own note starts, on a memory wipe, or when his clip reaches her ears; yields while her voice speaks. Pushed at 343c0f03. Crisis hold from claude/v15-trust-care joins its early-surface condition at merge.
@@ -107,6 +94,15 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - `docs/CRISIS.md`: run 47130666201 result, and why amika-brain/amika_brain/crisis_care.py exists.
 
 ## Done (recent)
+- [x] Wrist part 2 done: watch-face card on the iPhone onboarding's last step, UI test testTheWatchFaceStepAsksWithWhyAndPassesTheAudit; merged the lead b49bd71 first; pushed 05c3750 [skip ci]; check_all rc=0 (Bridge 3452 passed, 19 skipped), swift test rc=0 (1425). iPhone build and UI test not measured: the lead's next macOS run decides.
+- [x] T-090 Lead's safety blocker on reminders fixed and pushed as db9f9f8 on claude/v15-wrist [skip ci] (L1483). check_all rc=0: Bridge 2844 passed, 19 skipped; AmikaCore ALL PASSED. Lead sent the head and the changes. Nothing run on a device; ci.yml not dispatched (also D-098)
+- [x] T-088 Pushed claude/v15-wrist to origin at 764354e ([skip ci], notes only) on top of 98db866 (the lead's two review fixes) at L1348; the lead was sent the head and the changed app and Swift files at L1351. Pushed while run 47125971976 was still queued, as D-098 allowed (also R-003, R-010)
+- [x] T-086 check_all.sh on the cap and ETag fixes: ALL PASSED, EXIT=0 (Bridge 2839 passed, 19 skipped); swift test rc=0 (1396 tests). Reported at L1233.
+- [x] T-082 Full check_all.sh on claude/v15-wrist: Bridge 2838 passed, 19 skipped; ALL PASSED, EXIT=0 (L1042) (also R-003, R-010)
+- [x] T-081 Stub day in 4 variants passed, EXIT=0; the 16:00 reminder rings once on the Watch and the 21:00 summary comes once (L1021).
+- [x] Wrist parts 1, 3, 4 and 5 are done on claude/v15-wrist; part 2's core is done; its iPhone view and onboarding wait on phone-ui-green (L1351).
+- [x] Apple job of run 47125971976 finished as failure: 20 failed tests against lead baseline 47031428070 (19). Two new, both 'Contrast failed' audits; reported at L1294; not rerun.
+- [x] T-083 claude/v15-wrist pushed as a new branch at L1053 (the merge with the lead's f10791c, with parts 1-5). Interim report sent to the lead at L1118 (also R-003, R-010)
 - [x] Answered: Lead: after T-085's numbers, does the reading-ahead ship? It depends on the Talk-mid-read-ahead timing and the held-out being within 0.04 of D-081. Measured: it ships (D-087 mac-brain, reported to the lead). The reading-ahead question is answered: the now-settled order and idle reading ahead were measured (Intel run 47140042458, character run 47140047956, held-out 0.667/0.663 within 0.04 of D-081) and shipped as D-087 in memory/decisions.md, committed in 1a33dca8. (L6175)
 - [x] Filled the measured numbers into amika-brain/amika_brain/persona/README.md and docs/CHARACTER.md (1a33dca8, local).
 - [x] Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain as a658cf78 (local); the reading ahead now reads the guarded context line.

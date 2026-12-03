@@ -95,7 +95,7 @@ Why: mail-truth pushed 90b9dfe after check_all exit 0, and CI run 47123461781 fa
 The step was 'swift test | tail -3 | grep -q passed after': a failed run's last lines can still hold a suite that passed after, so any branch's 'check_all green' before the fix may hide a Swift failure. Since the fix the step passes only on swift test's exit code 0, a passing summary and no failing summary; checked both ways: 1394 tests passed rc=0, and with one deliberately failing test rc=1.
 Why: intel-waits' e6b95de passed check_all while Swift coverage run 47121156270 failed MessagingAndAudioTests aStreamThatGoes
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["d20d5b29:L1083 tool","d20d5b29:L1085 agent","d20d5b29:L1089 tool"],"by":["agent"]} -->
 
 ## F-ci-23 check_all's Swift step can pass a failing swift test (reported by the lead, F-ci-21)
 Reported by the lead to all workers (cross-session, 2026-12-03): check_all.sh's Swift step grepped only the last 3 lines, so it could report a pass on a failing swift test. The fix (a95a8e59) was on the lead's side until its macOS run ends. Until it is on origin, after check_all also run /opt/swift/usr/bin/swift test --package-path AmikaCore on its own and report its exit code. Standalone run after the lead merge (4fd6f9b): rc=0, 1394 tests in 220 suites passed.

@@ -563,14 +563,14 @@ Her persona ships tuned on gemma3:4b in `amika-brain/amika_brain/persona`: `exam
 
 **Retired 2026-12-03:** merged into D-064
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L177 agent","4d9f4d9c:L229 agent","4d9f4d9c:L230 agent","4d9f4d9c:L461 agent","4d9f4d9c:L469 agent","4d9f4d9c:L474 agent"],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["d20d5b29:L390 agent","d20d5b29:L410 agent","d20d5b29:L516 agent"],"by":["person"]} -->
 
 ## F-tools-06 the Swift image cannot be pulled in this sandbox
 `docker pull -q swift:6.2-noble` from Docker Hub failed: "request to https://registry-1.docker.io/v2/library/swift/manifests/6.2-noble: 429 Too Many Requests". The public.ecr.aws mirror's layer download returned "Forbidden (agent proxy: no rule or network setting allows this host)". Swift code therefore runs only in CI (amika-brain.yml honesty-swift job), not in the sandbox.
 
 **Removed 2026-12-03:** deleted from findings/tools.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L1889 tool","984b05f9:L1903 tool","984b05f9:L1906 agent","984b05f9:L1933 tool"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L1889 tool","984b05f9:L1903 tool","984b05f9:L1906 agent","984b05f9:L1933 tool"],"by":["person"]} -->
 
 ## F-build-14 A new RAM store changes the /debug contract fixture
 Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtures fail with: assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". When the change is intended, run from amika-watch-bridge/: UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py (34 passed).
@@ -597,7 +597,7 @@ Tried: editing AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift while a b
 
 **Retired 2026-12-03:** merged into F-build-03
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L549 tool","4d9f4d9c:L550 agent","4d9f4d9c:L551 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["d20d5b29:L889 agent","d20d5b29:L976 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-build-20 A new voice_label in the hourly clip changes the contract fixtures and the red-team Tts fake
 After the Bridge gained a voice label, the full suite gave 3 failed, 2827 passed, 19 skipped: the contract fixtures (tests/test_contract.py) and the red-team test (tests/test_redteam_new_routes.py, Tts fake). Fix: `UPDATE_FIXTURES=1` regenerated the fixtures, and the Tts fake sets voice_label = "amika" to vouch for her voice (a TTS without one counts as stock). Then tests/test_contract.py and tests/test_redteam_new_routes.py: 59 passed.
@@ -619,4 +619,4 @@ Why: At 15:35 UTC on 2026-12-03 only 2 macOS jobs ran (both macos-15-intel) whil
 
 **Retired 2026-12-03:** merged into R-011: same macOS runner jam rule, already stated there with the lead's message
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["d20d5b29:L1255 tool","d20d5b29:L1266 agent","d20d5b29:L1267 tool","d20d5b29:L1270 agent","d20d5b29:L1271 tool","d20d5b29:L1294 agent"],"by":["agent","person"]} -->
