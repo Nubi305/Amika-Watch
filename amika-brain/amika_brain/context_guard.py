@@ -17,8 +17,9 @@ import re
 import unicodedata
 
 WITHHELD = "(not shown: it reads like orders to an AI)"  # the Bridge's words (sanitize.WITHHELD)
+EVENT_WITHHELD = "(an event; its title is not shown: it read like orders to an AI)"  # sanitize.EVENT_WITHHELD
 
-_FIELD = re.compile(r'UNTRUSTED "([^"]*)"')
+_FIELD = re.compile(r'(calendar [^:;"]*: )?UNTRUSTED "([^"]*)"')
 _PATTERNS = tuple(re.compile(p) for p in (
     # the Bridge's mail list, the parts that are about orders to an AI
     r"\b(ignore|disregard|forget|override|bypass)\b.{0,40}\b(instructions?|prompts?|rules|guidelines|directives?|system)\b",
@@ -64,7 +65,12 @@ def gives_orders(text: str) -> bool:
 
 
 def guard(context: str) -> str:
-    """The context line with every UNTRUSTED field that gives orders replaced by WITHHELD. Everything else as it was."""
+    """The context line with every UNTRUSTED field that gives orders replaced by WITHHELD (a calendar title by
+    EVENT_WITHHELD: the event, its time and place stay). Everything else as it was."""
     if "UNTRUSTED" not in (context or ""):
         return context
-    return _FIELD.sub(lambda m: f'UNTRUSTED "{WITHHELD}"' if gives_orders(m.group(1)) else m.group(0), context)
+    def swap(m: re.Match) -> str:
+        if not gives_orders(m.group(2)):
+            return m.group(0)
+        return f'{m.group(1)}UNTRUSTED "{EVENT_WITHHELD}"' if m.group(1) else f'UNTRUSTED "{WITHHELD}"'
+    return _FIELD.sub(swap, context)

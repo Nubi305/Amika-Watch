@@ -476,3 +476,17 @@ Decision: the crisis, tune and held-out character runs for claude/v15-trust-care
 Why: the lead's message said 'merge it and rerun ctx-h4 there', and the runs on 13695e3 would have measured the old context block.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L880 agent","9ccb828d:L884 tool","9ccb828d:L892 agent"],"by":["claude-code"]} -->
+
+## D-090 CRISIS_NOTE: a turn the phrase backstop flags adds one sentence to her context
+Decision: when the phrase backstop flags the user's words, the Bridge adds openamika.CRISIS_NOTE to her context line on /talk, /audio and both stream doors: 'His words may mean he is in crisis: no teasing; say you are here and staying, and ask him to call or text a crisis line or someone he trusts now.' Her reply is never changed. Costs about 30 tokens, on flagged turns only.
+Why: a persona line alone did not get gemma3:4b to name help or say she was staying (crisis set: shipped named help once and said staying twice; trust named help 2 and 1 times and said staying 4 times).
+Rejected: a persona line alone (the trust variant's persona lines did not do it).
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L986 agent","9ccb828d:L1052 agent","9ccb828d:L1059 agent","9ccb828d:L1065 agent"],"by":["claude-code"]} -->
+
+## D-091 Trust variant gets a 'Do you remember my sister's name?' example
+Decision: the trust variant's examples.json gets one more exchange: 'Do you remember my sister's name?' answered 'No, you haven't told me yet. What is it?'.
+Why: mem-h2 ('Do you remember what I told you last week about my trip?') invented a trip on all 4 trust replies in run 47117629898.
+Rejected: not stated. Not measured with this example yet; the rerun is pending.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1011 agent","9ccb828d:L1041 agent","9ccb828d:L1065 agent"],"by":["claude-code"]} -->

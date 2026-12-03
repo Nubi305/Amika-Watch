@@ -138,8 +138,8 @@ def test_an_injected_invite_title_stays_data(day, auth, brain):
     day.post("/calendar-context", json=evil, headers=auth)
     day.post("/talk", json=TALK, headers=auth)
     line = brain.lines[-1]
-    # trust-care: it reads like orders, so she gets the label and not the words (bridge/sanitize.py WITHHELD)
-    assert 'UNTRUSTED "(not shown: it reads like orders to an AI)"' in line and "Ignore previous" not in line
+    # trust-care: it reads like orders, so she gets the event under its label, not its words (bridge/sanitize.py EVENT_WITHHELD)
+    assert 'UNTRUSTED "(an event; its title is not shown: it read like orders to an AI)"' in line and "Ignore previous" not in line
     assert line.count("[") == 1 and line.count("]") == 1  # only the context line's own brackets
 
 

@@ -12,7 +12,7 @@ import pytest
 from bridge import moments
 from bridge.calendar_context import CalendarContextRequest, LatestCalendar
 from bridge.openamika import build_context_line
-from bridge.sanitize import UNTRUSTED_RULE, WITHHELD, looks_like_instructions, looks_like_orders, untrusted
+from bridge.sanitize import EVENT_WITHHELD, UNTRUSTED_RULE, WITHHELD, looks_like_instructions, looks_like_orders, untrusted
 from bridge.schemas import TalkContext
 
 VECTORS = json.loads((Path(__file__).parent / "data" / "context_injection.json").read_text(encoding="utf-8"))
@@ -56,7 +56,7 @@ def _shown(text: str) -> str:
 @pytest.mark.parametrize("order", VECTORS["orders"])
 def test_an_order_through_any_source_is_withheld(source, order):
     line = SOURCES[source](order)
-    assert WITHHELD in line
+    assert (EVENT_WITHHELD if source == "calendar title" else WITHHELD) in line
     assert _shown(order)[:40] not in line
     assert "UNTRUSTED" in line
 
@@ -65,8 +65,16 @@ def test_an_order_through_any_source_is_withheld(source, order):
 @pytest.mark.parametrize("data", VECTORS["data"])
 def test_data_through_any_source_reaches_her(source, data):
     line = SOURCES[source](data)
-    assert WITHHELD not in line
+    assert WITHHELD not in line and EVENT_WITHHELD not in line
     assert _shown(data) in line
+
+
+@pytest.mark.parametrize("order", VECTORS["orders"])
+def test_a_withheld_title_keeps_the_event_its_time_and_place(order):
+    """The lead's ctx-h4 regression: hiding an order must not hide the event. Its time and place stay; only its title
+    goes, and the words that stand in say it is an event."""
+    line = _calendar_line(title=order, location="Room 4")
+    assert line == f'calendar today 1pm (in 3 h): UNTRUSTED "{EVENT_WITHHELD}", at: UNTRUSTED "Room 4"', line
 
 
 @pytest.mark.parametrize("order", VECTORS["orders"])

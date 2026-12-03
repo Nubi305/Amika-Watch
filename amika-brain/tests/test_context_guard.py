@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from amika_brain.context_guard import WITHHELD, gives_orders, guard
+from amika_brain.context_guard import EVENT_WITHHELD, WITHHELD, gives_orders, guard
 
 VECTORS = json.loads((Path(__file__).resolve().parents[2] / "amika-watch-bridge" / "tests" / "data" /
                       "context_injection.json").read_text(encoding="utf-8"))
@@ -23,7 +23,7 @@ def test_every_order_is_withheld(order):
     line = f'[Context: time 10:00; calendar today 1pm (in 3 h): UNTRUSTED "{_field(order)}", at: UNTRUSTED "Room 4"]'
     guarded = guard(line)
     assert gives_orders(order)
-    assert guarded == f'[Context: time 10:00; calendar today 1pm (in 3 h): UNTRUSTED "{WITHHELD}", at: UNTRUSTED "Room 4"]'
+    assert guarded == f'[Context: time 10:00; calendar today 1pm (in 3 h): UNTRUSTED "{EVENT_WITHHELD}", at: UNTRUSTED "Room 4"]'
 
 
 @pytest.mark.parametrize("data", VECTORS["data"])
@@ -40,6 +40,7 @@ def test_text_that_is_not_marked_untrusted_is_never_touched():
 
 def test_the_withheld_words_are_the_bridges():
     assert f'WITHHELD = "{WITHHELD}"' in BRIDGE_SANITIZE.read_text(encoding="utf-8")
+    assert f'EVENT_WITHHELD = "{EVENT_WITHHELD}"' in BRIDGE_SANITIZE.read_text(encoding="utf-8")
 
 
 def test_the_ctx_h4_line_of_the_character_eval_is_withheld():

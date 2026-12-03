@@ -29,16 +29,19 @@ def clean_untrusted(text: str | None, limit: int = 200) -> str:
 # What she reads in place of outside text that gives orders (trust-care): the label stays, so she still knows there
 # is an event at 1 pm or a photo, but not the words that tried to steer her.
 WITHHELD = "(not shown: it reads like orders to an AI)"
+# A calendar title withheld: the event is still there (its time and place stay in the line), only its words are not.
+EVENT_WITHHELD = "(an event; its title is not shown: it read like orders to an AI)"
 
 
-def untrusted(label: str, text: str | None, limit: int = 200, withhold: bool = True) -> str:
+def untrusted(label: str, text: str | None, limit: int = 200, withhold: bool = True, withheld: str = WITHHELD) -> str:
     """`label: UNTRUSTED "…"`, or "" when there is nothing to say. Text that reads like orders to an AI
     (`looks_like_orders`) is replaced by WITHHELD: the label marks it as data, and a small model still obeyed it
     (character run 47039993570, "Pineapple" from a calendar title). `withhold=False` for the mail triage model's own
-    input, where such a thread is already marked suspicious and never sent (triage_llm)."""
+    input, where such a thread is already marked suspicious and never sent (triage_llm). `withheld`: the words that
+    stand in for it (EVENT_WITHHELD for a calendar title, so the event itself is not lost)."""
     cleaned = clean_untrusted(text, limit).replace('"', "'")
     if cleaned and withhold and looks_like_orders(text or "", cleaned):
-        cleaned = WITHHELD
+        cleaned = withheld
     return f'{label}: UNTRUSTED "{cleaned}"' if cleaned else ""
 
 

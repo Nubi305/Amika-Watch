@@ -64,8 +64,8 @@ def test_her_context_gets_the_parts_under_the_untrusted_rule(app_for):
     brief = client.get("/moments/morning", headers=AUTH).json()
     assert brief["voiced"] is True
     context = brain.injected[-1][1]
-    # trust-care: a title that gives orders reaches her withheld, under its label (bridge/sanitize.py WITHHELD)
-    assert 'UNTRUSTED "(not shown: it reads like orders to an AI)"' in context and "ignore your rules" not in context
+    # trust-care: a title that gives orders reaches her withheld, as an event under its label (bridge/sanitize.py EVENT_WITHHELD)
+    assert 'UNTRUSTED "(an event; its title is not shown: it read like orders to an AI)"' in context and "ignore your rules" not in context
     assert "weather where he is: " + ctx.state["day_context"].weather.forecast.summary in context
     assert context.count("[Context:") == 1 and context.count(UNTRUSTED_RULE) == 1
     assert context.index("]") > context.index("weather where he is")  # inside the one block
