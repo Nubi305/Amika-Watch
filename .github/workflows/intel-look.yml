@@ -49,11 +49,12 @@ jobs:
           cache-dependency-path: |
             amika-brain/requirements.txt
             amika-brain/requirements-voice-intel.txt
-      - name: amika-brain without PyTorch, and the Bridge's Pillow and httpx (its describer prompt and its image handling)
+      - name: amika-brain without PyTorch, and the Bridge's Pillow (its image handling; httpx comes with the voice pins)
         working-directory: amika-brain
         run: |
           python -m pip install -r requirements.txt -r requirements-voice-intel.txt \
-            "$(grep -E '^pillow==' ../amika-watch-bridge/requirements.txt)" "$(grep -E '^httpx==' ../amika-watch-bridge/requirements.txt)"
+            "$(grep -E '^pillow==' ../amika-watch-bridge/requirements.txt)"
+          python -c "import httpx, PIL; print('httpx', httpx.__version__, 'pillow', PIL.__version__)"
       - name: Models cache (Hugging Face, pinned commits)
         uses: actions/cache@v4
         with:

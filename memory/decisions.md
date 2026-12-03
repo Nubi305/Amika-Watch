@@ -445,3 +445,19 @@ Decision: amika-brain/tools/eyes_check.py times moondream, granite3.2-vision:2b,
 Why: a cross-session message asked for this table. The eyes_check docstring records gemma3:4b taking 41-72 s to read any image on an Intel CPU (docs/PERF.md).
 
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L813 tool","5104b33b:L850 agent"],"by":["claude-code"]} -->
+
+## D-086 Bridge LOOK_EYES setting: her (default) or describer, for Intel Macs
+Decision: the Bridge gets a `LOOK_EYES` setting. `her` (default): her brain sees the photo when her model can. `describer`: the Bridge's describer looks at the photo even when her model could see it. Values other than her or describer fail validation (bridge/config.py).
+Why: the agent's reasoning, not the user's: the Intel Look numbers from run 47113700359 (describer first sound 46 to 72 s, her turn 65 to 79 s) show a slow Look on the CPU, so a small vision model may read the photo sooner. Which model is chosen waits on the eyes table (D-085). Not measured on the user's Mac.
+Rejected: not stated.
+Why: the Bridge setting doesn't depend on which model wins, so it was built while the eyes run (47132470036) was still going. The eyes table didn't exist yet, and the setting sends Intel Looks through the small eyes model first.
+Unsure (self-check): The claim states as settled fact that the setting sends Intel Looks through a small eyes model, but the transcript shows the eyes model is not chosen yet, the setting is opt-in (default her), and setup-mac.sh has not been set to use it. The transcript: "and the setting sends Intel Looks through the small eyes model first." (L1015, L938).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L938 agent","5104b33b:L943 agent","5104b33b:L946 agent","5104b33b:L949 tool","5104b33b:L952 agent","5104b33b:L953 tool","5104b33b:L1015 agent"],"by":["claude-code"]} -->
+
+## D-087 Her first sound on a Look uses her existing clips, Hmm. or Okay.
+Decision: when the iPhone has the photo, the device that will say her answer plays one of her existing clips, 'Hmm.' or 'Okay.', under the usual presence rules (switch, Voice, haptics only, quiet hours, no repeats). It plays only for the Watch's Look button, not for a spoken 'Amika, look'.
+Why: 'Let me see.' is not one of her existing clips, so the agent used the existing ones (agent's statement at L1015).
+Rejected: not stated. Whether it lands within 2 s is not measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L975 agent","5104b33b:L981 agent","5104b33b:L1015 agent"],"by":["claude-code"]} -->
