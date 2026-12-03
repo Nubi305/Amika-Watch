@@ -10,6 +10,8 @@
 #                                  disk image needed), else say how with Apple Configurator. docs/INSTALL.md, way 1b.
 #   ./resideload.sh --auto-way     way 1 or 1b by the --check verdict (1b only when this Xcode has no developer
 #                                  services for the iPhone's iOS); the every-6-days agent runs it this way.
+#   ./resideload.sh --register-watch   once: builds the Watch app for the Watch itself, so Xcode registers the Watch
+#                                  with your free team and the signing profile lists it (docs/INSTALL.md, "The Watch").
 #   AMIKA_TEAM_ID=... AMIKA_BUNDLE_PREFIX=... ./resideload.sh --install-agent
 #                                  run it by itself every 6 days (a launchd agent; your values go in its plist in
 #                                  ~/Library/LaunchAgents, never in git). ./resideload.sh --remove-agent stops that.
@@ -21,21 +23,23 @@
 #                        which must not be the placeholder com.yourname). Keep it the same every week: a new prefix
 #                        makes a new app, and the old one's settings stay behind.
 #   AMIKA_DEVICE_ID      optional: which iPhone, when more than one is connected (xcrun devicectl list devices).
+#   AMIKA_WATCH_ID       optional: the Watch's UDID, when Xcode does not list the Watch (Devices and Simulators).
 # It builds AmikaPhone (the Watch app is inside it), installs it with devicectl, and prints the new expiry date.
 # Settings and the Bridge key survive a re-sideload (same bundle ID: UserDefaults and Keychain stay).
 set -eu
 
 ROOT=$(cd "$(dirname "$0")" && pwd)
-DRY=0 AGENT="" CHECK=0 WAY=1 WAY_WHY="the default"
+DRY=0 AGENT="" CHECK=0 REGISTER=0 WAY=1 WAY_WHY="the default"
 for arg in "$@"; do
     case "$arg" in
         --dry-run|-n) DRY=1 ;;
         --check) CHECK=1 ;;
+        --register-watch) REGISTER=1 ;;
         --way-1b) WAY=1b WAY_WHY="asked for" ;;
         --auto-way) WAY=auto ;;
         --install-agent) AGENT=install ;;
         --remove-agent) AGENT=remove ;;
-        -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,/^# Settings and the Bridge key/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $arg (see ./resideload.sh --help)" >&2; exit 1 ;;
     esac
 done
@@ -214,7 +218,7 @@ if [ -n "$DEVICE" ] && [ "$OS" = Darwin ] && command -v xcrun >/dev/null 2>&1 &&
     done <<READY
 $ready
 READY
-    [ -n "$WATCH_UDID" ] || say "Watch    not seen by Xcode: its watchOS version not read (it shows up with the iPhone once paired and unlocked)"
+    [ -n "$WATCH_UDID" ] || [ -n "${AMIKA_WATCH_ID:-}" ] || say "Watch    not seen by Xcode: its watchOS version not read (it shows up with the iPhone once paired and unlocked)"
     case "$VERDICT" in
         works) say "Verdict  $VERDICT_LINE." ;;
         no-services)
@@ -226,8 +230,36 @@ READY
         *) say "Verdict  ${VERDICT_LINE:-devicectl said nothing readable: not known whether way 1 works; try it}." ;;
     esac
 fi
+WATCH_UDID=${AMIKA_WATCH_ID:-$WATCH_UDID}
 if [ "$CHECK" = 1 ]; then
     [ "$PROBLEMS" -eq 0 ] || exit 1
+    exit 0
+fi
+
+# ------------------------------------------------------------------ once: register the Watch with the free team
+if [ "$REGISTER" = 1 ]; then
+    if [ -z "$WATCH_UDID" ] && [ "$OS" = Darwin ]; then
+        problem "The Watch is not seen by Xcode: wear it, unlock it, keep it near the iPhone, open Xcode > Window > Devices and Simulators until it stops preparing, then run this again. Or name it: AMIKA_WATCH_ID=<the Watch's Identifier there> ./resideload.sh --register-watch"
+    fi
+    if [ "$PROBLEMS" -gt 0 ] && [ "$DRY" = 0 ]; then exit 1; fi
+    cd "$ROOT"
+    if command -v xcodegen >/dev/null 2>&1 || [ ! -d "$ROOT/AmikaWatch.xcodeproj" ]; then
+        run xcodegen generate --spec "$ROOT/project.yml"
+    fi
+    # A build with the Watch itself as the run destination is what makes Xcode register a device with the team.
+    if ! run xcodebuild build -project "$ROOT/AmikaWatch.xcodeproj" -scheme AmikaWatch -configuration Debug \
+            -destination "id=${WATCH_UDID:-<Watch udid>}" -derivedDataPath "$DERIVED" \
+            -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
+            DEVELOPMENT_TEAM="${TEAM:-<AMIKA_TEAM_ID>}" AMIKA_BUNDLE_PREFIX="${PREFIX:-<AMIKA_BUNDLE_PREFIX>}" CODE_SIGN_STYLE=Automatic; then
+        {
+            printf 'PROBLEM  Xcode did not build for the Watch, so it may not have registered it. Its own lines are above.\n'
+            printf '         Turn on Developer Mode on the Watch (docs/INSTALL.md, "The Watch"), keep it unlocked, and run this again.\n'
+            printf '         Still refused (this Xcode may not serve its watchOS: not measured): register it in Xcode by hand, docs/INSTALL.md.\n'
+        } >&2
+        exit 1
+    fi
+    say "ok       the Watch build ran with -allowProvisioningDeviceRegistration. Now run ./resideload.sh (or --way-1b):"
+    say "         its line \"Profile  lists this Watch\" confirms the Watch is in the signing profile."
     exit 0
 fi
 if [ "$WAY" = auto ]; then
@@ -272,11 +304,32 @@ if command -v xcodegen >/dev/null 2>&1 || [ ! -d "$ROOT/AmikaWatch.xcodeproj" ];
     run xcodegen generate --spec "$ROOT/project.yml"
 fi
 APP="$DERIVED/Build/Products/Debug-iphoneos/Amika.app"
+check_profiles() {
+    # The profile must list the iPhone (or it will not install) and the Watch (or the Watch app will not run there).
+    # A missing device is a PROBLEM (the run ends with exit 1), but the iPhone app is still installed.
+    watch_app=""
+    for candidate in "$APP"/Watch/*.app; do [ -d "$candidate" ] && watch_app=$candidate; done
+    for who in iPhone Watch; do
+        if [ "$who" = iPhone ]; then prof="$APP/embedded.mobileprovision" udid=$DEVICE
+        else prof="$watch_app/embedded.mobileprovision" udid=$WATCH_UDID; fi
+        if [ -z "$udid" ] || [ ! -f "$prof" ]; then say "Profile  whether it lists this $who: not read"; continue; fi
+        if security cms -D -i "$prof" 2>/dev/null | python3 -c '
+import plistlib, sys
+sys.exit(0 if sys.argv[1] in plistlib.loads(sys.stdin.buffer.read()).get("ProvisionedDevices", []) else 1)' "$udid"; then
+            say "Profile  lists this $who"
+        elif [ "$who" = Watch ]; then
+            problem "The signing profile does not list this Watch, so the Watch app will not run there. Once: ./resideload.sh --register-watch (the Watch unlocked, Developer Mode on; docs/INSTALL.md, \"The Watch\"), then run this again."
+        else
+            problem "The signing profile does not list this iPhone, so Amika will not install there. Open Xcode > Window > Devices and Simulators with the iPhone connected and unlocked, wait until it stops preparing, then run this again."
+        fi
+    done
+}
 if [ "$WAY" = 1 ]; then
     run xcodebuild build -project "$ROOT/AmikaWatch.xcodeproj" -scheme AmikaPhone -configuration Debug \
         -destination "id=$DEVICE" -derivedDataPath "$DERIVED" \
         -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
         DEVELOPMENT_TEAM="$TEAM" AMIKA_BUNDLE_PREFIX="$PREFIX" CODE_SIGN_STYLE=Automatic || refused build
+    [ "$DRY" = 1 ] || check_profiles
     run xcrun devicectl device install app --device "$DEVICE" "$APP" || refused install
 else
     # Way 1b: no run destination (Xcode need not know this iOS), signed with the same free team: the profile lists the
@@ -299,21 +352,7 @@ else
                 && (cd "$DERIVED/ipa" && zip -qry "$IPA" Payload); }; then
             refused_1b "making Amika.ipa"
         fi
-        # The profile must list the iPhone (or it will not install) and the Watch (or the Watch app will not run).
-        watch_app=""
-        for candidate in "$APP"/Watch/*.app; do [ -d "$candidate" ] && watch_app=$candidate; done
-        for who in iPhone Watch; do
-            if [ "$who" = iPhone ]; then prof="$APP/embedded.mobileprovision" udid=$DEVICE
-            else prof="$watch_app/embedded.mobileprovision" udid=$WATCH_UDID; fi
-            if [ -z "$udid" ] || [ ! -f "$prof" ]; then say "Profile  whether it lists this $who: not read"; continue; fi
-            if security cms -D -i "$prof" 2>/dev/null | python3 -c '
-import plistlib, sys
-sys.exit(0 if sys.argv[1] in plistlib.loads(sys.stdin.buffer.read()).get("ProvisionedDevices", []) else 1)' "$udid"; then
-                say "Profile  lists this $who"
-            else
-                problem "The signing profile does not list this $who, so Amika will not install or run there. Open Xcode > Window > Devices and Simulators with the iPhone connected and unlocked (its Watch nearby, unlocked), wait until it stops preparing, then run ./resideload.sh --way-1b again."
-            fi
-        done
+        check_profiles
     fi
     # pymobiledevice3: the command on PATH, else where `pip install --user` puts it (not on PATH), else the module.
     pmd=""
@@ -335,7 +374,7 @@ sys.exit(0 if sys.argv[1] in plistlib.loads(sys.stdin.buffer.read()).get("Provis
         say "or Apple Configurator (free, Mac App Store): select the iPhone > Add > Apps > Choose from my Mac > that file."
         say "Then the Watch app: on the iPhone, the Watch app > Available Apps > Amika > Install."
         [ "$WAY_WHY" = "asked for" ] || { problem "Way 1b made Amika.ipa but has no installer to put it on the iPhone (see above)."; exit 1; }
-        exit 0
+        [ "$PROBLEMS" -eq 0 ] || exit 1; exit 0
     fi
 fi
 
@@ -369,4 +408,9 @@ say "Run ./resideload.sh again before then (a day early is safest). Your setting
 say "The Watch app installs from the iPhone: if it does not appear, open the Watch app on the iPhone > Available Apps > Amika > Install."
 if [ ! -f "$AGENT_PLIST" ]; then
     say "To do this by itself every 6 days: ./resideload.sh --install-agent (with the same AMIKA_TEAM_ID and AMIKA_BUNDLE_PREFIX)."
+fi
+if [ "$PROBLEMS" -gt 0 ]; then
+    say ""
+    say "Installed, but with $PROBLEMS problem(s) above (PROBLEM lines): fix them and run this again."
+    exit 1
 fi

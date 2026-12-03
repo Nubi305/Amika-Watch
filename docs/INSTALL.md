@@ -261,7 +261,7 @@ by itself (below). docs/BUILD_ON_MAC.md has the developer's version of this sect
    (10 letters and digits; not your email).
 3. **Prepare the iPhone:** connect it to the Mac with its cable, unlock it, tap **Trust**. On the iPhone: Settings >
    Privacy & Security > **Developer Mode** > on, and restart it when asked. The Watch must already be paired with
-   this iPhone.
+   this iPhone. Then the Watch, once: "The Watch: Developer Mode and registering it" below.
 4. **Install XcodeGen** (it makes the Xcode project from this folder), the pinned release the project's own CI uses.
    In Terminal, in the `Amika-Watch` folder:
 
@@ -292,6 +292,35 @@ by itself (below). docs/BUILD_ON_MAC.md has the developer's version of this sect
    reachable then: same Wi-Fi, unlocked, and "Connect via network" ticked for it in Xcode > Window > Devices and
    Simulators. Your settings and the pairing survive each re-install. Stop it: `./resideload.sh --remove-agent`.
    More in "Re-signing every 7 days" below.
+
+### The Watch: Developer Mode and registering it (once)
+
+A development-signed Watch app runs only on a Watch that your free team has registered and whose signing profile
+lists it. Building the iPhone app does not register the Watch, so do this once, after step 3 and before step 5 (Apple's
+"Enabling Developer Mode on a device" page; on watchOS 27 with Xcode 26.3: **not measured**):
+
+1. The Watch paired with this iPhone, on your wrist, unlocked; the iPhone connected by cable and unlocked. Open
+   Xcode > Window > **Devices and Simulators**. The Watch shows up under the iPhone; wait until it stops "preparing"
+   (it can take minutes the first time).
+2. **Developer Mode on the Watch:** on the Watch, Settings > Privacy & Security > **Developer Mode** > on. The switch
+   appears only after Xcode has seen the Watch (step 1). The Watch restarts; unlock it and tap **Turn On** when it
+   asks.
+3. **Register the Watch** with your team:
+
+   ```bash
+   AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.amika4821 ./resideload.sh --register-watch
+   ```
+
+   It builds the Watch app with the Watch itself as the destination and `-allowProvisioningDeviceRegistration`,
+   which is how Xcode adds a device to a free team. It installs nothing.
+4. Then step 5 (or way 1b). Its line `Profile  lists this Watch` confirms it. Every run of `./resideload.sh`, way 1 or
+   1b, checks this; when the profile lacks the Watch it still installs the iPhone app, prints `PROBLEM  The signing
+   profile does not list this Watch` and ends with exit 1.
+
+| It says | Then |
+|---|---|
+| `PROBLEM  The Watch is not seen by Xcode` | Step 1 again. Still not: copy the Watch's **Identifier** from Devices and Simulators and run `AMIKA_WATCH_ID=<it> ./resideload.sh --register-watch` (with your team and prefix). |
+| `PROBLEM  Xcode did not build for the Watch` | Developer Mode (step 2), the Watch unlocked. If Xcode's lines say the watchOS is not supported, this Xcode cannot serve that watchOS: Xcode may still have registered the Watch, so run `./resideload.sh --way-1b` and read its `Profile` line; not listed: way 3. |
 
 ### When Xcode refuses your iPhone or Watch
 
@@ -375,7 +404,8 @@ These talk to the iPhone's installer service, not to the developer disk image. W
 
 | Failure | What it means, next step |
 |---|---|
-| `PROBLEM  The signing profile does not list this iPhone` (or `this Watch`) | Your free team has not registered that device. Open Xcode > Window > Devices and Simulators with the iPhone connected and unlocked (the Watch unlocked, nearby) until it stops preparing, then `--way-1b` again. Still missing: Xcode 26.3 cannot register it; way 3. |
+| `PROBLEM  The signing profile does not list this Watch` | `./resideload.sh --register-watch` once ("The Watch" above), then again. |
+| `PROBLEM  The signing profile does not list this iPhone` | Your free team has not registered that device. Open Xcode > Window > Devices and Simulators with the iPhone connected and unlocked (the Watch unlocked, nearby) until it stops preparing, then `--way-1b` again. Still missing: Xcode 26.3 cannot register it; way 3. |
 | `PROBLEM  Way 1b stopped at: the build` | Xcode's lines are above it: usually signing (`No Account for Team`: step 2; `maximum number of apps`: a free team has 3 apps per device and 10 app IDs per 7 days, Apple's membership page). |
 | `PROBLEM  Way 1b stopped at: pymobiledevice3 apps install` (or `ideviceinstaller`) with `ApplicationVerificationFailed` | The iPhone refused the signature: the profile does not list it, or Developer Mode is off (Settings > Privacy & Security > Developer Mode). |
 | `PROBLEM  Way 1b made Amika.ipa but has no installer to put it on the iPhone` (the every-6-days agent's log) | The agent chose way 1b and found neither pymobiledevice3 nor ideviceinstaller: `python3 -m pip install --user pymobiledevice3` once. Until then, install `build/Amika.ipa` with Apple Configurator by hand. |

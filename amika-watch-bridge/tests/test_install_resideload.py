@@ -42,7 +42,8 @@ def mac(tmp_path):
     devices = tmp_path / "devices.json"
     write_devices(devices, [phone()])
     profile = tmp_path / "profile.plist"
-    profile.write_bytes(plistlib.dumps({"ExpirationDate": datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=7)}))
+    profile.write_bytes(plistlib.dumps({"ExpirationDate": datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=7),
+                                        "ProvisionedDevices": [UDID, "SECOND"]}))  # a development profile lists its devices
     app = root / "build/resideload/Build/Products/Debug-iphoneos/Amika.app"
     fake(bin_dir, "xcodebuild", f'''echo "xcodebuild $*" >> "{log}"
 [ "$1" = -version ] && {{ echo "Xcode 26.5"; exit 0; }}
@@ -424,6 +425,7 @@ def test_way_1b_failure_is_named_with_the_next_step(mac):
 def test_auto_way_takes_way_1_when_the_verdict_says_it_should_work_and_logs_it(mac):
     devices_with_versions(mac)
     ddi(mac, status=0)
+    with_profile_devices(mac, [UDID, WATCH])
     result = run(mac, "--auto-way")
     assert result.returncode == 0, result.stdout + result.stderr
     assert "Way      1 (chosen: way 1 should work)" in result.stdout
@@ -540,3 +542,61 @@ def test_check_names_the_ddis_update_step_before_way_1b(mac):
     assert out.index("xcrun devicectl manage ddis update") < out.index("./resideload.sh --way-1b")
     ddi(mac, status=0)
     assert "ddis update" not in run(mac, "--check").stdout  # way 1 should work: no extra step
+
+
+# ------------------------------------------------------------------ install week: the Watch
+def test_way_1_with_a_profile_lacking_the_watch_exits_1_and_says_so(mac):
+    # (d) way 1 now checks the Watch too; the iPhone app is still installed, the run ends with exit 1.
+    devices_with_versions(mac)
+    ddi(mac, status=0)
+    with_profile_devices(mac, [UDID])
+    result = run(mac)
+    assert result.returncode == 1
+    assert "The signing profile does not list this Watch" in result.stderr and "--register-watch" in result.stderr
+    assert "Profile  lists this iPhone" in result.stdout
+    assert any(c.startswith(f"xcrun devicectl device install app --device {UDID}") for c in calls(mac))
+    assert "with 1 problem(s) above" in result.stdout
+
+
+def test_way_1_with_both_in_the_profile_says_so_and_exits_0(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=0)
+    with_profile_devices(mac, [UDID, WATCH])
+    result = run(mac)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Profile  lists this iPhone" in result.stdout and "Profile  lists this Watch" in result.stdout
+
+
+def test_register_watch_runs_the_exact_registration_build(mac):
+    # (e) the one-time step: build the Watch scheme with the Watch as destination and device registration on.
+    devices_with_versions(mac)
+    ddi(mac, status=0)
+    result = run(mac, "--register-watch")
+    assert result.returncode == 0, result.stdout + result.stderr
+    derived = mac["root"] / "build/resideload"
+    project = mac["root"] / "AmikaWatch.xcodeproj"
+    assert (f"xcodebuild build -project {project} -scheme AmikaWatch -configuration Debug -destination id={WATCH} "
+            f"-derivedDataPath {derived} -allowProvisioningUpdates -allowProvisioningDeviceRegistration "
+            f"DEVELOPMENT_TEAM={TEAM} AMIKA_BUNDLE_PREFIX=com.example CODE_SIGN_STYLE=Automatic") in calls(mac)
+    assert not any(c.startswith(("xcrun devicectl device install", "pymobiledevice3")) for c in calls(mac))
+    assert "Profile  lists this Watch" in result.stdout  # it says what confirms it
+
+
+def test_register_watch_without_a_watch_says_how_and_builds_nothing(mac):
+    devices_with_versions(mac, watch_os=None)
+    ddi(mac, status=0)
+    result = run(mac, "--register-watch")
+    assert result.returncode == 1 and "The Watch is not seen by Xcode" in result.stderr and "AMIKA_WATCH_ID" in result.stderr
+    assert not any(c.startswith("xcodebuild build") for c in calls(mac))
+    named = run(mac, "--register-watch", AMIKA_WATCH_ID="NAMED-WATCH")
+    assert named.returncode == 0, named.stderr
+    assert any("-scheme AmikaWatch" in c and "-destination id=NAMED-WATCH" in c for c in calls(mac))
+
+
+def test_register_watch_refused_names_developer_mode(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=0)
+    fake(mac["bin"], "xcodebuild", '[ "$1" = -version ] && { echo "Xcode 26.3"; exit 0; }; exit 70')
+    result = run(mac, "--register-watch")
+    assert result.returncode == 1
+    assert "did not build for the Watch" in result.stderr and "Developer Mode on the Watch" in result.stderr
