@@ -127,3 +127,8 @@ Intel run 47083959856 (bb7ab01d): the moment-block step printed 'not measured: m
 Intel run 47093047196 (attempt 1, on cdf329fe): the gemma3:4b pull from registry.ollama.ai was cut off at 851 MB with `read: connection reset by peer`. The runner then reported gemma3:4b as not pulled, and every measure step said not measured. Fix: re-run the failed job of the same run (attempt 2 measured fine). Not a code fault.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5313 tool","984b05f9:L5317 tool"],"by":["claude-code"]} -->
+
+## F-mac-29 Intel runner: lean moment block first word not repeated (runs 47093047196 vs 47105380032)
+Run 47093047196 (attempt 2) measured the lean block first word median 7.48 s against shipped 10.29 s. Confirming run 47105380032 on dfdc23c5 (18 Talks per block) measured the lean block 10.28 s and now-lean 10.21 s, both 245 tokens read per Talk; now-lean-noday 8.62 s. Same runner, same block: the 2.8 s gap did not show twice. Treat the speed gain as unconfirmed until another run shows it. Not measured on the user's Mac.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5406 tool","984b05f9:L5409 tool"],"by":["claude-code"]} -->
