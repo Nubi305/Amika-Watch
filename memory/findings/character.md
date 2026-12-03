@@ -174,3 +174,8 @@ testkit/evals/amika_evals/character/recall_check.py runs recall_care on made-up 
 Runs 47205346592 and 47205359274 (on b5a3566, seeds 1 and 2, learn on): all four learn-on jobs 18/20 and on the 7-facts-on-day-1 output; the 8-facts output of 47195383809/47189803554 did not recur. Same Ollama 0.40.19, model ids and nproc 4 on passing and failing jobs; CPU not logged then (character.yml now prints it). Offline replay (store rules + the run's recorded learned sentences, no model) reproduces a run's recall exactly (217 facts, 19/20 in her prompt). q05, q14, q16's answers tie on score with, or rank below, other facts (q16: Volvo ties with four 'drive up to Spokane' facts; q14: shellfish below three 'eat' facts), so they depend on budget room. One added learned sentence 'He will drive to Spokane on Saturday 2026-11-14.' drops the Volvo: the date's digits made it pass the 70% repeat check, as did 'He will have a dentist appointment on 2026-11-20.' (due, in every block). Fix 855159c: digits ignored in the repeat check; a learned fact on the same day as one of his own sharing a word is a repeat. Replay after: four runs unchanged, all six perturbations keep 19/20. Not measured yet on the model.
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-character-35 Character runners: two CPU types in memory-long jobs
+The memory-long job's CPU print (character.yml, 71f7a4c) showed two CPU models on the Intel runners: Intel(R) Xeon(R) 6975P-C and INTEL(R) XEON(R) PLATINUM 8573C. Which type the 16/20 learn-on runs had is not checked yet.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1998 tool"],"by":["claude-code"]} -->

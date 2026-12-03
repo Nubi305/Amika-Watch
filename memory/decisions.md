@@ -879,3 +879,10 @@ Why the cause is trusted: an offline replay rebuilt from a run's recorded facts,
 Why the failure is narrowed to this pattern: plausible extra "eat" and "job" sentences did not drop q14 or q05 in the replay.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L1857 agent","c016366e:L1858 tool","c016366e:L1878 tool","c016366e:L1922 agent","c016366e:L1954 agent","c016366e:L1856 agent"],"by":["claude-code"]} -->
+
+## D-153 Recall: a learned fact that says his own words in other words takes no room
+Decision: the recall repeat check counts an everyday synonym of one of his words as his own, and ignores "name" and "know" (the words the learn call wraps his facts in, such as "His mother's name is Linda." and "He knows ..."). A learned fact whose words are all covered by his own words takes no room. This extends D-152 (which only covered a learned fact that adds the day).
+Why: memory-long run 47211874158 (on 855159c): q03 "When was Mum's operation?" left her prompt on both learn-on seeds, and seed 2 answered "November 16th". The learned repeats counted "mother", "name" and "know" as new words, so they took the 140-token block.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1992 tool","c016366e:L1998 tool","c016366e:L2003 tool","c016366e:L2019 tool","c016366e:L2043 agent"],"by":["claude-code"]} -->

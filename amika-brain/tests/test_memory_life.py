@@ -218,6 +218,17 @@ def test_a_learned_fact_in_other_words_for_the_same_thing_takes_no_room(life):
     assert not any(line.startswith(("His mother's name", "He knows")) for line in lines)
 
 
+def test_at_equal_fit_his_own_words_come_before_what_was_learned_from_them(life):
+    """memory-long, learn on, AMD runner: "What day did I have that job interview?" fit his interview line and newer
+    learned "job" facts equally; the newer learned ones took the room of the day."""
+    tell(life, "2026-10-21", "My job interview at Cedar Labs is on Friday.")
+    tell(life, "2026-11-05", "I quit Harbor Books today.")
+    life.learn_inferred(["He hopes the job interview leads somewhere new."])
+    life.test_clock.set("2026-11-15")
+    facts = life.recall("When was my job interview?", budget_tokens=25).facts
+    assert len(facts) == 1 and "Friday" in facts[0]  # both fit equally; only room for one: his own words
+
+
 # ------------------------------------------------------------------------------------------------ budget and ranking
 def test_her_memory_block_keeps_to_its_budget_and_core_facts_come_first(life):
     tell(life, "2026-10-19", "My name is Sam.")

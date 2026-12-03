@@ -745,7 +745,9 @@ class MemoryStore:
         reach = sum(math.log(1 + total / df[s]) * weight for s, weight in query.items() if s in df)
         threshold = min(math.log(1 + total / max(2.0, total / 8)), 0.5 * reach) if reach else math.log(1 + total / max(2.0, total / 8))
         due = [f for f in rest if f.event_on and -EVENT_DAYS_BEFORE <= (today - date.fromisoformat(f.event_on)).days <= EVENT_DAYS_AFTER]
-        fitting = sorted((f for f in rest if scores.get(f.key, 0) >= threshold), key=lambda f: (-round(scores[f.key], 1), -f.at))
+        # Equal fit: his own words before what the learn call drew from them, then the newest
+        fitting = sorted((f for f in rest if scores.get(f.key, 0) >= threshold),
+                         key=lambda f: (-round(scores[f.key], 1), f.kind == "learned", -f.at))
         picked: list[Fact] = []
         used = 0
         lines: dict[str, str] = {}

@@ -13,3 +13,8 @@ Run 47195383809 (77a6572): job 144571936620 (seed 1, learn on) recalled 16/20 wi
 A test in testkit/evals/tests/test_memory_long.py expected the 'NOT IN HER PROMPT' line with learn off and failed: with learn off all 20 answers were in her prompt, so that line never prints. The test now checks the KEPT line for the Volvo fact and that 'NOT IN HER PROMPT' is absent.
 
 <!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1549 tool","c016366e:L1560 tool","c016366e:L1565 agent","c016366e:L1566 agent"],"by":["claude-code"]} -->
+
+## F-memory-eval-04 A recall test at budget 70 cannot hold the Thursday line
+A test of recall for q03 ("When was Mum's operation?") at budget_tokens=70 kept the Thursday line out even with the fix, because that line is 23 tokens with its date and the 70-token budget was too small. budget_tokens=95 is needed for the test to fail without the fix and pass with it.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2033 tool","c016366e:L2038 tool"],"by":["claude-code"]} -->
