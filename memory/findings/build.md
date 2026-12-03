@@ -33,6 +33,7 @@ Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in
 amika-watch-bridge/tests has no tests/__init__.py (`ls tests/__init__.py` reported no such file), and the other Bridge tests use the top-level from mail_fakes import ... (unverified). The autouse fixture added in amika-watch-bridge/tests/conftest.py first imported tests.mail_fakes; it was changed to the top-level import (402e5f0).
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3326 tool","984b05f9:L3328 agent"],"by":["claude-code"]} -->
+
 ## F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
 `python -m pytest tests -q -p no:cacheprovider -n auto` and python -m pytest ... --lf (unverified) both fail with `python -m pytest: error: unrecognized arguments: -n` / `--lf`. Rerun a single failing test by its path instead. A full Bridge run takes about 251 s (2718 passed, 1 failed, 19 skipped at L1095).
 
