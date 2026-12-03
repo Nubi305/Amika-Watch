@@ -19,35 +19,76 @@ final class CrisisUITests: XCTestCase {
         shot.name = "phone-chat-crisis-card"
         shot.lifetime = .keepAlways
         add(shot)
-        // The card is judged here, by the shared rules (AuditRules.swift: only D-46 and D-25 are skipped, and logged;
-        // CI run 46941263767 failed on D-46 alone). The rest of the Chat screen belongs to the design audit
-        // (DesignUITests), so its issues are printed but not counted.
+        // Her reply and the card are judged here (auditReplyAndCard): only D-46 is skipped, and logged (CI run
+        // 46941263767 failed on D-46 alone). The rest of the Chat screen belongs to the design audit (DesignUITests),
+        // so its issues are printed but not counted.
         // Settled first, as every other audit: auditing as soon as the card appeared measured her reply and the
         // card's title mid-transition, "Contrast failed" (CI run 47009983251).
         AuditRules.settle(app)
-        // Chat opens at its end, so the card's top (and her reply above it) sat under the navigation bar and the
-        // Demo Mode banner, where the audit measured them against the bars ("Contrast failed", CI run 47040633621).
-        // The card is pulled down until its top is clear of the bars, with a slow drag from the left margin (no fling,
-        // and not on a Call button).
+        let counted = auditReplyAndCard(app, card: card, prefix: "AUDIT-CRISIS")
+        for issue in counted { XCTFail("crisis reply or card: \(issue)") }
+    }
+
+    /// Seeded check (D-76): with -AmikaUITestLowContrastProbe the card shows one line in a colour that fails contrast
+    /// on purpose (debug builds only). The same judging as above must count it, so the card's own failures still fail.
+    func testALowContrastLineInTheCardIsCounted() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaSeedCrisis", "-AmikaUITestLowContrastProbe"]
+        app.launch()
+        app.tabBars.buttons["Chat"].tap()
+        let card = app.descendants(matching: .any)["crisisCard"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "the crisis card must show beside her reply")
+        XCTAssertTrue(app.staticTexts["crisisContrastProbe"].waitForExistence(timeout: 5), "the probe line must show")
+        AuditRules.settle(app)
+        let counted = auditReplyAndCard(app, card: card, prefix: "AUDIT-CRISIS-PROBE")
+        XCTAssertTrue(counted.contains { $0.contains("crisisContrastProbe") },
+                      "the probe's failed contrast was not counted: \(counted)")
+    }
+
+    /// Her reply is the most important text in the app, so it is judged with the card, every issue on either counted
+    /// (the lead's decision, 2026-12-03). Chat opens at its end, which put her reply and the card's top under the
+    /// navigation bar and the Demo Mode banner, where the audit measured them against the bars ("Contrast failed",
+    /// CI run 47040633621). So the conversation is first pulled down, with a slow drag from the left margin (no fling,
+    /// not on a Call button), until her reply is clear of the bars. Returns the counted issues (also printed).
+    private func auditReplyAndCard(_ app: XCUIApplication, card: XCUIElement, prefix: String) -> [String] {
+        let reply = app.staticTexts["I'm glad you told me. I'm here with you."].firstMatch
         let banner = app.descendants(matching: .any)["demoModeBanner"].firstMatch
         let nav = app.navigationBars.firstMatch
         let topEdge = max(nav.exists ? nav.frame.maxY : 0, banner.exists ? banner.frame.maxY : 0)
-        for _ in 0..<3 where card.frame.minY < topEdge + 8 {
-            let gap = topEdge + 12 - card.frame.minY
+        for _ in 0..<4 where reply.frame.minY < topEdge + 8 {
+            let gap = topEdge + 12 - reply.frame.minY
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: 10, dy: topEdge + 40))
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: gap)))
             Thread.sleep(forTimeInterval: 0.8)
         }
-        print("AUDIT-CRISIS-FRAMES top=\(topEdge) card=\(card.frame)")
         AuditRules.settle(app)
+        let replyFrame = reply.frame.insetBy(dx: -2, dy: -2)
         let cardFrame = card.frame.insetBy(dx: -1, dy: -1)
+        print("\(prefix)-FRAMES top=\(topEdge) reply=\(reply.frame) card=\(card.frame) clear=\(reply.frame.minY >= topEdge)")
+        let counted = Counted()
         let tabBar = AuditRules.tabBarFrame(app)
-        try app.performAccessibilityAudit { issue in
-            // Only what lies wholly in the card is judged here: her reply above it is Chat's, judged by DesignUITests.
-            let inCard = issue.element.map { cardFrame.contains($0.frame) } ?? true
-            let ignored = AuditRules.handle(issue, prefix: inCard ? "AUDIT-CRISIS" : "AUDIT-CRISIS (outside the card)", screen: "phone chat", tabBar: tabBar)
-            return ignored || !inCard
+        do {
+            try app.performAccessibilityAudit { issue in
+                let frame = issue.element?.frame
+                let judged = frame.map { replyFrame.intersects($0) || cardFrame.intersects($0) } ?? true
+                guard judged else {
+                    // Chat's other content belongs to the design audit (DesignUITests): printed, not counted.
+                    _ = AuditRules.handle(issue, prefix: "\(prefix) (not her reply or the card)", screen: "phone chat", tabBar: tabBar)
+                    return true
+                }
+                // Only D-46 (partially unsupported Dynamic Type) is skipped here; contrast counts wherever it sits.
+                if AuditRules.handle(issue, prefix: prefix, screen: "phone chat", tabBar: .zero) { return true }
+                counted.items.append("\(issue.compactDescription) label='\(issue.element?.label ?? "")' id='\(issue.element?.identifier ?? "")'")
+                return true
+            }
+        } catch {
+            counted.items.append("audit could not run: \(error)")
         }
+        return counted.items
+    }
+
+    private final class Counted: @unchecked Sendable {  // only touched on the test's thread
+        var items: [String] = []
     }
 
     func testSettingsHasTheCrisisSupportRows() {
