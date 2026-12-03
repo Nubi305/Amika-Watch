@@ -75,6 +75,7 @@ class FakeOllama:
     def __init__(self) -> None:
         self.models = ["qwen3:8b"]
         self.thinking: set[str] = set()
+        self.vision: set[str] = set()  # models that take images (Ollama's capability "vision")
         self.chats: list[dict] = []
         self.loads: list[dict] = []
         self.forgot = False  # as after a restart: nothing is loaded any more
@@ -94,6 +95,8 @@ class FakeOllama:
         self.app.router.add_get("/api/ps", self.ps)
         self.app.router.add_post("/api/show", self.show)
         self.app.router.add_post("/api/chat", self.chat)
+        self.app.router.add_post("/api/generate", self.generate)
+        self.generates: list[dict] = []
 
     async def version(self, _request: web.Request) -> web.Response:
         return web.json_response({"version": "0.99.0-fake"})
@@ -112,7 +115,8 @@ class FakeOllama:
         model = (await request.json()).get("model")
         if model not in self.models:
             return web.json_response({"error": f"model '{model}' not found"}, status=404)
-        return web.json_response({"capabilities": ["completion"] + (["thinking"] if model in self.thinking else [])})
+        return web.json_response({"capabilities": ["completion"] + (["thinking"] if model in self.thinking else [])
+                                  + (["vision"] if model in self.vision else [])})
 
     async def chat(self, request: web.Request) -> web.StreamResponse:
         body = await request.json()
@@ -155,6 +159,15 @@ class FakeOllama:
             self.aborted += 1  # the brain hung up: a newer message, or a wipe
             raise
         return response
+
+    async def generate(self, request: web.Request) -> web.Response:
+        """/api/generate as the Bridge's describer calls it (tools/look_check.py streams it)."""
+        body = await request.json()
+        self.generates.append(body)
+        lines = [{"response": "A red circle", "done": False}, {"response": " and a blue square.", "done": False},
+                 {"response": "", "done": True, "prompt_eval_count": 300, "prompt_eval_duration": 2_000_000_000,
+                  "load_duration": 1_000_000, "eval_count": 9}]
+        return web.Response(body=b"".join(json.dumps(line).encode() + b"\n" for line in lines), content_type="application/x-ndjson")
 
     def system_of(self, index: int = -1) -> str:
         return self.chats[index]["messages"][0]["content"]
@@ -234,10 +247,15 @@ class Client:
     def names(self) -> list[str]:
         return [name for name, _ in self.events]
 
-    def say(self, text: str, turn_id: str, context: str = "", wait: bool = True, keep: bool = True) -> list[tuple[str, dict]]:
-        """One whole turn as the Bridge runs it: message, wait for `end`, then protect and speech_done."""
+    def say(self, text: str, turn_id: str, context: str = "", wait: bool = True, keep: bool = True,
+            image: Optional[str] = None) -> list[tuple[str, dict]]:
+        """One whole turn as the Bridge runs it: message, wait for `end`, then protect and speech_done. `image`: a
+        Look's photo (base64 JPEG)."""
         self.events.clear(); self.times.clear(); self.ended.clear()
-        self.sio.emit("message", {"text": text, "turn_id": turn_id, "context": context, "channel": "voice", "voice": True})
+        message = {"text": text, "turn_id": turn_id, "context": context, "channel": "voice", "voice": True}
+        if image is not None:
+            message["image"] = image
+        self.sio.emit("message", message)
         if wait:
             assert self.ended.wait(10), f"no end: {self.names()}"
             if keep:

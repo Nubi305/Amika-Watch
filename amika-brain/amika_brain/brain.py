@@ -215,6 +215,9 @@ class AmikaBrain(Brain):
                 "mind_state": state, "mind_ready": state == "ready"}
         if state == "warming":
             body["warming_s"] = self.mind.warming_s()
+        sees = getattr(self.mind, "sees", None)
+        if sees is not None:
+            body["sees"] = bool(sees)  # her model takes a Look's photo itself (else the Bridge's describer looks)
         read = getattr(self.mind, "persona_read", None)
         if read:
             body["persona_read"] = read  # the last warm-up: seconds, tokens, ms per token (no text)
@@ -271,6 +274,18 @@ class AmikaBrain(Brain):
                                      **({"warming_s": self.mind.warming_s()} if state == "warming" else {})})
                 await emit("end")
                 return
+            images = None
+            if turn.image:
+                # A Look: the photo goes to her model with this one message. A mind that cannot see says so, and the
+                # Bridge has its describer look instead (docs/LOOK.md); the turn is not hers to remember.
+                can_see = getattr(self.mind, "can_see", None)
+                if can_see is None or not await asyncio.to_thread(can_see):
+                    if turn in self.history:
+                        self.history.remove(turn)
+                    await emit("error", {"message": "cannot see"})
+                    await emit("end")
+                    return
+                images = [turn.image]
             recall = await asyncio.to_thread(self.store.recall, turn.text, self.max_turns)
             full_context = "\n\n".join(part for part in (context.strip(), recall.block()) if part)
             text = (NOTE_LEAD + turn.text) if proactive else turn.text
@@ -282,7 +297,7 @@ class AmikaBrain(Brain):
             if getattr(self.mind, "exact_history", False) and hasattr(self.mind, "user_content"):
                 sent = self.mind.user_content(text, full_context)
                 turn.sent = sent  # type: ignore[attr-defined]  # in memory only: never written to the store
-            async for fresh, more in self._segments(self._history_for(turn), text, full_context, turn.stop, sent):
+            async for fresh, more in self._segments(self._history_for(turn), text, full_context, turn.stop, sent, images):
                 said += fresh
                 if said and (more or len(said) > 1) and not surfaced and not proactive and not asked:
                     await surface("say+think")  # her first sentence, while the rest is still being written
@@ -317,6 +332,7 @@ class AmikaBrain(Brain):
             await emit("error", {"message": f"model failed: {type(exc).__name__}"})
             await emit("end")
         finally:
+            turn.image = None  # the photo is gone with the reply (spec 13.6)
             self.tasks.pop(turn.turn_id, None)
 
     @staticmethod
@@ -325,11 +341,12 @@ class AmikaBrain(Brain):
                 "raw": tagged(segments)}
 
     async def _segments(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,
-                        sent: Optional[str] = None):
+                        sent: Optional[str] = None, images: Optional[list[str]] = None):
         """Her reply as (segments, more is coming), each list as soon as it is complete. A mind that can `stream` is
         read as it writes; any other mind (the stand-in's, a test's) gives its whole reply at once."""
+        extra = {**({"sent": sent} if sent else {}), **({"images": images} if images else {})}
         if not hasattr(self.mind, "stream"):
-            reply = await asyncio.to_thread(self.mind.reply, history, text, context, stop, **({"sent": sent} if sent else {}))
+            reply = await asyncio.to_thread(self.mind.reply, history, text, context, stop, **extra)
             yield ([] if stop.is_set() else parse_reply(reply)), False
             return
         loop = asyncio.get_running_loop()
@@ -338,7 +355,7 @@ class AmikaBrain(Brain):
         def read() -> None:
             reader = SegmentStream()
             try:
-                for delta in self.mind.stream(history, text, context, stop, **({"sent": sent} if sent else {})):
+                for delta in self.mind.stream(history, text, context, stop, **extra):
                     fresh = reader.feed(delta)
                     if fresh:
                         loop.call_soon_threadsafe(queue.put_nowait, (fresh, True))
