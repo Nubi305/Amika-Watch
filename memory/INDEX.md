@@ -37,8 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 137 decisions
-- `decisions.md`: 138 decisions
+- `decisions.md`: 140 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -173,12 +172,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-149 test trust-recall, the moved examples plus one made-up 'remember when we...' exchange she answers with 'I don't h
   - D-150 Recall care ignores the Bridge's context words when it checks his memory
   - D-151 Recall care: any reply to an unheld recall question that does not say she doesn't have it is replaced; held matches by s
-  - D-152 Recall: a learned fact that only adds the day to his own words takes no room
-  - D-153 Recall: a learned fact that says his own words in other words takes no room
-  - D-154 Recall: at equal fit his own words come before what was learned from them
   - D-152 Recall questions ignore 'showed you' (what she saw through his camera is not a memory)
   - D-153 Backstory leak: a judge set of 16 made-up cases and the her_story_as_his rule
   - D-154 Test variant story-mine: her story in her own first-person voice
+  - D-155 Recall: a learned fact that only adds the day to his own words takes no room
+  - D-156 Recall: a learned fact that says his own words in other words takes no room
+  - D-157 Recall: at equal fit his own words come before what was learned from them
 - `findings/apps.md`: 20 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -233,7 +232,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-31 Swift 6.2 Linux tests: Thread.current in async closures does not compile
   - F-build-32 Bridge test test_a_scheduled_note_gives_way_to_him flaked once in a full check_all run
   - F-build-33 recall_care.held() with a question that has no content words: test failure and fix
-- `findings/character.md`: 35 findings
+- `findings/character.md`: 37 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -267,14 +266,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-30 memory-long on 492fa80 (run 47174724244): recall check never fired
   - F-character-31 recall_care held() counts a stem match through the synonym table, so 'driver' holds 'car'
   - F-character-32 Recall check harness: offline, no model, made-up case files
-  - F-character-34 memory-long learn on 16/20: dated learned repeats passed the repeat check and crowded the recall budget
-  - F-character-35 Character runners: two CPU types in memory-long jobs
-- `findings/ci.md`: 43 findings
-  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-character-34 memory-long with learn on: four questions never reach her prompt (runs 47189803554 and 47195383809)
   - F-character-35 The persona's Lite summary finds her story by its section headings
+  - F-character-36 memory-long learn on 16/20: dated learned repeats passed the repeat check and crowded the recall budget
+  - F-character-37 Character runners: two CPU types in memory-long jobs
 - `findings/ci.md`: 45 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
+  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -317,12 +314,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-46 Crisis probe audit: the faint line sits below the screen bottom, so the audit never measured it
   - F-ci-47 Audit issues with no element (Settings, Debug, Mail Accounts, thread) name nothing in the log
   - F-ci-48 At accessibilityXXXL each scroll drag moved about a third of the screen; 36 drags did not reach Settings' end
-- `findings/features.md`: 9 findings
   - F-ci-49 Lead run 47190752670 (8cc58d15): apple-watch green; apple 17 failed / 40 passed, two new
   - F-ci-50 Cancelling a character run that is in progress leaves no result
-- `findings/features.md`: 8 findings
-  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
-  - F-journal-01 Journal grounding still keeps recombined count facts
+- `findings/features.md`: 9 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check

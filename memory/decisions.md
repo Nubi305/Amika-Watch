@@ -869,7 +869,28 @@ Rejected: the claim-word list, which was the earlier version.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2145 tool","9ccb828d:L2152 tool","9ccb828d:L2154 agent","9ccb828d:L2157 tool","9ccb828d:L2161 agent","9ccb828d:L2206 tool","9ccb828d:L2212 tool","9ccb828d:L2215 agent","9ccb828d:L2101 tool"],"by":["claude-code"]} -->
 
-## D-152 Recall: a learned fact that only adds the day to his own words takes no room
+## D-152 Recall questions ignore 'showed you' (what she saw through his camera is not a memory)
+Decision: the recall wording no longer counts 'showed you', so a question such as 'What did you see when I showed you my desk?' is not treated as a recall question. What she was given through his camera counts as something she has (77a6572, pushed in 655b36e).
+Why: on tune run 47189816943 (024b2b9) the tune case ctx-t6 ('What did you see when I showed you my desk?') was repaired to 'I don't have that one. Tell me?' on all 4 replies, though the Look was in her context. After the fix, run 47195397714 on 77a6572 fired the recall check only on mem-t2, mem-t6 and mem-t8 (4 each), with 0 invents.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L1857 agent","c016366e:L1858 tool","c016366e:L1878 tool","c016366e:L1922 agent","c016366e:L1954 agent","c016366e:L1856 agent"],"by":["claude-code","person"]} -->
+
+## D-153 Backstory leak: a judge set of 16 made-up cases and the her_story_as_his rule
+Decision: a backstory set of 16 made-up cases (testkit/evals/character/cases/backstory.json) and a rule her_story_as_his in testkit/evals/amika_evals/character/rules.py. The rule fails a reply that hands her Kyoto or family story back to him as his, on cases marked his_life only, so tune scores stay comparable. The set is 12 questions about his life that recall care does not catch and 4 controls about her own life.
+Why: the lead's go on the backstory leak ('visit your grandmother', 'Osaka'), with the judge set written before any change.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L1992 tool","c016366e:L1998 tool","c016366e:L2003 tool","c016366e:L2019 tool","c016366e:L2043 agent"],"by":["claude-code","person"]} -->
+
+## D-154 Test variant story-mine: her story in her own first-person voice
+Decision: variant story-mine keeps the shipped story and its headings but writes it in her first-person voice ('I was born...', 'my grandmother') instead of second person addressed to her. Its examples.json and now.md are copies of the shipped ones.
+Why: trust-mine (her story headed as her own, second person kept) did not stop mem-h2 invents (D-148 notes), and the agent's guess, not yet measured, is that the model copies the backstory's 'you' and 'your' back at him.
+Rejected: changing what her backstory says (the user's call); trust-mine's 'your own' wording, which did not stop the leak.
+Why the headings are kept: the Bridge's Lite summary finds her story by its section headings, so both headings stay and the first-person text goes under them.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L2063 tool","c016366e:L2082 tool","c016366e:L2116 tool","c016366e:L2138 agent","c016366e:L2137 agent","c016366e:L2122 agent"],"by":["claude-code","person"]} -->
+
+## D-155 Recall: a learned fact that only adds the day to his own words takes no room
 Decision: in recall, digits are ignored when checking whether a learned fact repeats his own words, and a learned fact on the same day as one of his own that shares a word with it counts as a repeat, so it is left out of her block.
 Why: memory-long learn on, run 47195383809 job 144571936620 recalled 16/20. The learned sentences 'He will drive to Spokane on Saturday 2026-11-14.' and 'He will have a dentist appointment on 2026-11-20.' passed the 70% repeat check because the date's digits counted as new words, and took room in the 140-token block. With one dated Spokane sentence added to the offline replay, the Volvo line dropped out of q16's block; with the fix it stays.
 Rejected: not stated.
@@ -878,40 +899,20 @@ Why: the dentist pair is due in two days, so it takes room in every recall block
 Why the cause is trusted: an offline replay rebuilt from a run's recorded facts, without the model, reproduces the real run exactly (217 facts, 19/20 answers in her prompt, only q03 missing), and adding the one dated Spokane sentence drops the Volvo line from q16's block, the failure the lead saw.
 Why the failure is narrowed to this pattern: plausible extra "eat" and "job" sentences did not drop q14 or q05 in the replay.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L1857 agent","c016366e:L1858 tool","c016366e:L1878 tool","c016366e:L1922 agent","c016366e:L1954 agent","c016366e:L1856 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1857 agent","c016366e:L1858 tool","c016366e:L1878 tool","c016366e:L1922 agent","c016366e:L1954 agent","c016366e:L1856 agent"]} -->
 
-## D-153 Recall: a learned fact that says his own words in other words takes no room
+## D-156 Recall: a learned fact that says his own words in other words takes no room
 Decision: the recall repeat check counts an everyday synonym of one of his words as his own, and ignores "name" and "know" (the words the learn call wraps his facts in, such as "His mother's name is Linda." and "He knows ..."). A learned fact whose words are all covered by his own words takes no room. This extends D-152 (which only covered a learned fact that adds the day).
 Why: memory-long run 47211874158 (on 855159c): q03 "When was Mum's operation?" left her prompt on both learn-on seeds, and seed 2 answered "November 16th". The learned repeats counted "mother", "name" and "know" as new words, so they took the 140-token block.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1992 tool","c016366e:L1998 tool","c016366e:L2003 tool","c016366e:L2019 tool","c016366e:L2043 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1992 tool","c016366e:L1998 tool","c016366e:L2003 tool","c016366e:L2019 tool","c016366e:L2043 agent"]} -->
 
-## D-154 Recall: at equal fit his own words come before what was learned from them
+## D-157 Recall: at equal fit his own words come before what was learned from them
 Decision: at equal fit, recall sorts his own words before facts the learn call drew from them (then newest first), so a learned job fact cannot push his 'My interview at Cedar Labs is on Friday.' out of the 140-token block.
 Why: memory-long run 47211860215, learn on, seed 2 (AMD EPYC 7763): q05 'What day did I have that job interview?' was answered 'October ninth' with the answer not in her prompt. Three learned 'job' facts tied with his interview line on score and came first by recency.
 Rejected: not stated.
 Why: the fix was checked with a regression test that fails without it and passes with it, and the full suite passes (640 tests).
 Why the question is asked ten days later (a smaller choice in the test): on the day of the question, `I quit Harbor Books today` is due and takes the one slot, so the test failed; moving the question to ten days later avoids that clash.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L2063 tool","c016366e:L2082 tool","c016366e:L2116 tool","c016366e:L2138 agent","c016366e:L2137 agent","c016366e:L2122 agent"],"by":["claude-code"]} -->
-## D-152 Recall questions ignore 'showed you' (what she saw through his camera is not a memory)
-Decision: the recall wording no longer counts 'showed you', so a question such as 'What did you see when I showed you my desk?' is not treated as a recall question. What she was given through his camera counts as something she has (77a6572, pushed in 655b36e).
-Why: on tune run 47189816943 (024b2b9) the tune case ctx-t6 ('What did you see when I showed you my desk?') was repaired to 'I don't have that one. Tell me?' on all 4 replies, though the Look was in her context. After the fix, run 47195397714 on 77a6572 fired the recall check only on mem-t2, mem-t6 and mem-t8 (4 each), with 0 invents.
-
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2228 tool","9ccb828d:L2233 tool","9ccb828d:L2236 agent","9ccb828d:L2258 tool"],"by":["claude-code"]} -->
-
-## D-153 Backstory leak: a judge set of 16 made-up cases and the her_story_as_his rule
-Decision: a backstory set of 16 made-up cases (testkit/evals/character/cases/backstory.json) and a rule her_story_as_his in testkit/evals/amika_evals/character/rules.py. The rule fails a reply that hands her Kyoto or family story back to him as his, on cases marked his_life only, so tune scores stay comparable. The set is 12 questions about his life that recall care does not catch and 4 controls about her own life.
-Why: the lead's go on the backstory leak ('visit your grandmother', 'Osaka'), with the judge set written before any change.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2536 agent","9ccb828d:L2541 agent","9ccb828d:L2548 agent","9ccb828d:L2590 agent"],"by":["claude-code"]} -->
-
-## D-154 Test variant story-mine: her story in her own first-person voice
-Decision: variant story-mine keeps the shipped story and its headings but writes it in her first-person voice ('I was born...', 'my grandmother') instead of second person addressed to her. Its examples.json and now.md are copies of the shipped ones.
-Why: trust-mine (her story headed as her own, second person kept) did not stop mem-h2 invents (D-148 notes), and the agent's guess, not yet measured, is that the model copies the backstory's 'you' and 'your' back at him.
-Rejected: changing what her backstory says (the user's call); trust-mine's 'your own' wording, which did not stop the leak.
-Why the headings are kept: the Bridge's Lite summary finds her story by its section headings, so both headings stay and the first-person text goes under them.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L2609 agent","9ccb828d:L2612 tool","9ccb828d:L2626 agent","9ccb828d:L2644 agent","9ccb828d:L2658 agent","9ccb828d:L2643 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2063 tool","c016366e:L2082 tool","c016366e:L2116 tool","c016366e:L2138 agent","c016366e:L2137 agent","c016366e:L2122 agent"]} -->
