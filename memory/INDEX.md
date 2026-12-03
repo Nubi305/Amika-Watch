@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 70 decisions
+- `decisions.md`: 74 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -107,6 +107,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-080 Lean now block: now-lean-noday dropped; now-lean is the only lean candidate
   - D-081 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner
   - D-082 Merge pushes to the lead carry no [skip ci]; ci.yml's paths-ignore already skips notes-only pushes
+  - D-083 Intel Mac: Bridge's Talk wait 30 s; the apps wait 35 s for the Bridge
+  - D-084 The Mac app streams its turns like the iPhone
+  - D-085 The Bridge renders the morning greeting ahead of the 07:00 claim
+  - D-086 Auto compares a probe with a turn through a scale
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -121,7 +125,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 17 findings
+- `findings/build.md`: 19 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -139,6 +143,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
   - F-build-17 Loading one variant twice into the same tmp_path fails
   - F-build-18 Changing now.md breaks tests that assert its wording
+  - F-build-19 check_all's first run failed on two tests the greeting change touched
+  - F-build-20 probe script's Popen fails on a relative venv path
 - `findings/character.md`: 8 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -155,7 +161,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
-  - F-ci-09 After a [skip ci] push, an empty commit starts no CI: ci.yml's paths-ignore sees no change; dispatch it instead
   - F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
   - F-ci-12 A push cancels the dispatched CI run on the same branch
   - F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
@@ -164,6 +169,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
   - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
+  - F-ci-20 test_intel_mac_workflow forbids some words in intel-mac.yml
 - `findings/features.md`: 6 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -226,4 +232,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 60 superseded or retired entries
+- `ARCHIVE.md`: 61 superseded or retired entries

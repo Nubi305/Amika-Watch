@@ -96,3 +96,13 @@ Loading one character variant twice into the same tmp_path raised FileExistsErro
 Switching amika-brain's now.md to the lean layout broke 5 amika-brain tests (brain protocol x2, Ollama request, persona, slot_check) and 2 testkit character tests, which assert the old labels such as '[Context: Time 4pm]' and '[What you know'. Fix: assert the Bridge's own words ('Time 4pm.', '[Known now') and compare the character test against the variant `now` as before.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"],"by":["claude-code"]} -->
+
+## F-build-19 check_all's first run failed on two tests the greeting change touched
+The first check_all run failed in amika-brain tests/test_phone_turns_bridge.py::test_delete_all_from_the_app_deletes_filed_turns_in_her_brain (assert 2 == 1) and in the Bridge's tests/test_contract.py::test_moment_fixtures_match_the_bridge (moment_claim_response.json differed by "status": "template"). Cause: the greeting loop read the shared test hook scheduler_sleep. Fixed by renaming the key to moments_ahead_sleep, a tick wait in the brain test, and UPDATE_FIXTURES=1. check_all then printed ALL PASSED.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L380 tool","a80d0bf1:L385 agent","a80d0bf1:L398 agent","a80d0bf1:L399 tool","a80d0bf1:L404 agent","a80d0bf1:L405 agent","a80d0bf1:L412 tool"],"by":["claude-code"]} -->
+
+## F-build-20 probe script's Popen fails on a relative venv path
+testkit/probe_vs_talk.py --start-bridge amika-watch-bridge/.venv/bin/python failed with FileNotFoundError: [Errno 2] No such file or directory: 'amika-watch-bridge/.venv/bin/python'. Fixed by passing os.path.abspath for a path with a separator.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L327 tool","a80d0bf1:L331 agent"],"by":["claude-code"]} -->
