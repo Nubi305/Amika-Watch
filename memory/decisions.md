@@ -936,3 +936,19 @@ Why: the agent's own tests in tests/test_memory_diet.py check that non-food disl
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2355 tool","c016366e:L2359 agent","c016366e:L2318 agent"],"by":["claude-code"]} -->
+
+## D-160 Pair Bridge instructions are verbatim text, not a link; the Pair test checks Amika is in front
+Decision: the Mac instructions on the Pair Bridge screen (AmikaPhone/Views/PairingView.swift, lines 92-94) are a verbatim Text, not a localised string key, so the address is not a link. AmikaPhoneUITests/PairingUITests.swift no longer taps the screen centre; it checks Amika is in front before the audit.
+Why: the audit found Safari in front in CI run 47208824525; the tap on the address link had opened Safari at localhost, which has no Bridge.
+Rejected: not stated.
+Why: the Pair Bridge screenshot showed Safari open at localhost when the audit ran, which explains the "Invalid target app" error.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L3048 agent","351b4f2f:L3043 agent","351b4f2f:L3052 agent","351b4f2f:L3084 agent"],"by":["claude-code"]} -->
+
+## D-161 Thread suggested-reply chip: outlined borderless button, not .glass
+Decision: the suggested-reply chip in AmikaPhone/Views/DigestWiringViews.swift (lines 111-125) is a plain button with its own outline in the tint, buttonStyle(.borderless).
+Why: 'Text clipped' still showed on the chip with .glass in CI runs 47172303568 and 47208824525 after the label was made to wrap; the screenshot showed the row cut off around the chip.
+Rejected: keeping .glass with a wrapping label (the previous fix, not enough).
+Not measured: no CI run yet on this change.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L3059 tool","351b4f2f:L3058 agent","351b4f2f:L3084 agent"],"by":["claude-code"]} -->

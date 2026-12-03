@@ -229,6 +229,10 @@ final class PhoneWiringUITests: XCTestCase {
         openSettings(app, link: "debugInfoLink")
         XCTAssertTrue(labelled(app, "Bridge version").waitForExistence(timeout: 10))
         XCTAssertTrue(labelled(app, "Watch link").exists)
+        // Debug Info hides the tab bar (SettingsWiringViews.swift), so no row can straddle it at audit time.
+        let bar = app.tabBars.firstMatch
+        let hidden = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: bar)
+        XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 5), .completed, "Debug Info must hide the tab bar")
         try audit(app, "debug")
         let clock = labelled(app, "Mac clock")
         reach(app, clock, swipes: 6)
