@@ -37,13 +37,6 @@ A push paths filter would also filter main, so a Linux gate job decides: main an
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
 
-## D-027 setup-mac.sh on an Intel Mac: gemma3:4b on the processor, Xcode 26.3 check, device versions
-On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU only there; speed not measured; mac-brain may measure a better pick). Its health check now has an Xcode line (macOS below 15.6: update first; Xcode 26.3 from Apple's developer downloads on Sequoia, the App Store only on Tahoe 26.2+) and one line per iPhone/Watch that Xcode sees, by model and OS version, never by name. A device newer than Xcode is 'check ... not measured'. If her brain's speech packages do not install (Intel: PyTorch), the brain is installed for typed chat and the script says so. resideload.sh prints the Xcode and iOS versions and a PROBLEM block when Xcode refuses a build or install. CI job setup-mac-intel runs the real script on macos-15-intel. Rejected: failing the whole setup when Xcode is missing (the Mac side works without it).
-
-**Removed 2026-12-02:** deleted from decisions.md by hand
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L148 agent","e544daad:L149 tool","e544daad:L151 tool","e544daad:L191 agent","e544daad:L193 agent"],"by":["claude-code"]} -->
-
 ## F-mac-02 The user's iPhone and Watch are on 26.1
 User, 2026-12-02: iPhone on iOS 26.1, Watch on watchOS 26.1. Xcode 26.3 (the newest the user's Mac runs, D-61) ships the 26.2 SDKs and the apps require 26.0, so the versions allow an install; not measured on the devices. A later OS update on either device (26.4+, 27) may break installing from Xcode 26.3: not measured; the user was advised to keep automatic updates off until the apps are installed.
 
@@ -182,7 +175,7 @@ docs/INSTALL.md's tested path needs a Mac; AltStore/SideStore can't install a Wa
 
 **Retired 2026-12-03:** merged into F-install-01
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[]} -->
 
 ## F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1"
 Tried: her brain sent keep_alive "-1" as a JSON string. Ollama 0.40.19 answered HTTP 400 with `time: missing unit in duration "-1"` on every load (Intel run 47005251901). Her brain stayed in 'waiting' and the slot check could not start. Worked instead: wire_keep_alive in amika-brain/amika_brain/ollama.py sends a plain number of seconds as a JSON number (-1 as -1). The test fakes now refuse a unitless keep_alive string the same way: the autouse fixture in amika-watch-bridge/tests/conftest.py, FakeOllama in amika-watch-bridge/tests/mail_fakes.py, and the check in .github/scripts/test_ollama_keep_alive.py that fails if a workflow, shell script or JSON file writes one (402e5f0). Not measured on a Mac.
@@ -198,19 +191,6 @@ bridge/sanitize.py looks_like_instructions (regex) missed 18 of 25 rewrites of a
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[]} -->
 
-## F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
-The phrase backstop misses curly apostrophes and many explicit statements; a slow reply judgement switched guard screening off for 30 s; Lite replies (Mac asleep) had no screening; the medical-note change dropped the spec's 'not a medical professional' instruction to her. Pinned guard 8B Q4_K_M is 5.1 GB; its memory and speed on the user's Mac are not measured. Source: docs/reviews/v15-crisis.md. Answer: D-60.
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
-
-**Retired 2026-12-03:** merged into F-features-02
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
-
 ## F-mail-01 Instruction regex misses 18 of 25 rewrites
 bridge/sanitize.py looks_like_instructions (regex) missed 18 of 25 rewrites of an injection mail (Cyrillic letter, leet, accents, spaced letters, French, Spanish, plain rephrasings). With an obedient model a one-Cyrillic-letter subject became NEEDS_REPLY high, was spoken in her summary, and 'YES' was offered as the reply; nothing was sent. Source: docs/reviews/v15-bridge-ops.md B2. Answer: D-59 (fold text before matching; unknown senders' subjects never read aloud, no suggested reply).
 
@@ -222,13 +202,6 @@ bridge/sanitize.py looks_like_instructions (regex) missed 18 of 25 rewrites of a
 **Retired 2026-12-03:** merged into F-features-03
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
-
-## F-install-and-setup-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
-docs/INSTALL.md's tested path needs a Mac; AltStore/SideStore can't install a Watch app (altstoreio/AltStore#229); WatchBridge on Windows is an untested candidate. A CI-built app can't contain the private art (D-009). The user has a Mac laptop (F-setup-01, F-mac-01), so this is a fallback; CI counts as the Mac gate (D-010). Routed 2026-12-02: installer session builds an unsigned .ipa in .github/workflows/ipa.yml + Windows-first INSTALL.md; alive session serves the art pack from the Bridge (/art/manifest, /art/file) and the apps download it at runtime.
-
-**Retired 2026-12-03:** merged into F-install-01
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[]} -->
 
 ## F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
 Read from source at OpenAmika commit eaf2a641 (not run: needs Windows + NVIDIA). Ports are localhost-only with no auth; API_SERVER_KEY in the spec belongs to Hermes Agent, a helper OpenAmika calls. OpenAmika is single-user (one brain, one memory). Talk = Socket.IO to the brain on :5202, event message {text, turn_id, context, channel, voice}, then protect and speech_done (only speech_done archives the turn into memory). STT = POST :53000/api/v1/asr. TTS /api/tts_say is origin-guarded. Vision has no single-photo endpoint (stream via /ws/camera, read :8014/api/latest; default prompt is Chinese). Details: docs/OPENAMIKA_API.md.
@@ -236,18 +209,6 @@ Read from source at OpenAmika commit eaf2a641 (not run: needs Windows + NVIDIA).
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
 
 **Retired 2026-12-03:** merged into F-openamika-02
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
-
-## F-mail-01 Instruction regex misses 18 of 25 rewrites
-bridge/sanitize.py looks_like_instructions (regex) missed 18 of 25 rewrites of an injection mail (Cyrillic letter, leet, accents, spaced letters, French, Spanish, plain rephrasings). With an obedient model a one-Cyrillic-letter subject became NEEDS_REPLY high, was spoken in her summary, and 'YES' was offered as the reply; nothing was sent. Source: docs/reviews/v15-bridge-ops.md B2. Answer: D-59 (fold text before matching; unknown senders' subjects never read aloud, no suggested reply).
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
-
-**Retired 2026-12-03:** merged into F-features-03
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
 
@@ -264,13 +225,6 @@ Finding: git merge --no-edit FETCH_HEAD (unverified) of the lead (15685acc) into
 **Removed 2026-12-03:** deleted from findings/merge.md by hand
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2079 agent","a6386375:L2080 tool"],"by":["claude-code"]} -->
-
-## F-build-07 uv sync leaves the Bridge venv without pytest; uv pip install fills it
-Tried: `uv sync --locked --quiet` in amika-watch-bridge/ then `.venv/bin/python -m pytest`, which failed with `No module named pytest`. Worked: `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt`, after which tests/test_setup_mac_sh.py ran. The same venv had earlier failed with `ModuleNotFoundError: No module named 'cryptography'` (see F-tests-01).
-
-**Retired 2026-12-03:** merged into F-tests-01
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e4cc6b9c:L156 agent","e4cc6b9c:L159 tool","e4cc6b9c:L164 agent"],"by":["claude-code","person"]} -->
 
 ## F-mac-08 Ollama reloads a loaded model when a request's runner options differ
 Read from Ollama's source (server/sched.go, reloadReason, from a clone in the scratchpad; not run on a Mac): a request that differs from the loaded runner's options (returned as 'runner options changed') makes Ollama reload the model. num_thread and num_ctx are part of those options, so every call to her model must send the same values as her brain does. The Bridge's B-lite calls now do. Measured on the Intel runner (run 47012242010, num_thread 4 on both sides): Ollama never reloaded her model during the slot check (Talks, mail sorting, journal). Not measured on a Mac.

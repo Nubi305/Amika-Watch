@@ -211,29 +211,18 @@ Why: The user: 'she stays in the same position'; head movement needs a separate 
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L148 agent","e544daad:L149 tool","e544daad:L151 tool","e544daad:L191 agent","e544daad:L193 agent"],"by":["agent"]} -->
 
-## D-045 Grouped art caps the head turn at head.max_turn_deg (1.8 default); only the turn is scaled
-head.max_turn_deg in (0, 8], absent = 1.8, written by art/alive.py group (--max-turn-deg). HeadMotion.turnLimit scales the whole turn (listening tilt, sway, speech, nod) by limit/8 and clamps it, so it keeps its character; the shifts (x 3%, y 2.5%, nod dip) are not scaled, or the nod would be under a pixel on a Watch. The drawn face keeps 8. AliveSpritePlayer sets the limit from AliveManifest.headTurnLimit. Rejected: scaling the shifts too. Also: long hair below the head cut goes into hair_band_1..6 groups (follow 0.8/0.6/0.4/0.2 for four), cut from --hair-mask; base is kept because an app from before groups requires it (it would show the drawn face).
-Why: The lead: cap the head's turn at 1.8 degrees on all targets, as a manifest value; long hair showed a smear when the head
-
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
-
-## D-046 Presence: her acknowledgment clips while the reply is on its way (docs/PRESENCE.md)
-Decision: when his message ends, the device that will speak her reply plays one short acknowledgment in her voice ("Mm.", "Hmm.", "Okay.", "Let me think.", or a breath) and her face nods. AmikaCore Presence.choose decides; a clip is never an answer. No clip on a crisis, in quiet hours, Haptics Only, on the other device, on a stop, on a Look, on the first turn with a Bridge, when Always Listening is on the other device, or when she has been fast. The Bridge serves the clips (GET /presence/clips, GET /presence/clip/{id}); source order is the PRESENCE_DIR file, then premade_lines, then TTS. The Settings switch (presence_enabled) is on by default.
-Why: on an Intel Mac her first words take about 8 s (runner numbers, not the user's Mac); eight silent seconds do not feel like someone is there.
-
-<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L198 agent","fc17cccc:L260 agent","fc17cccc:L269 agent","fc17cccc:L468 agent","fc17cccc:L541 agent"],"by":["claude-code"]} -->
 ## D-045 setup-mac.sh on Intel: Ollama settings via launchctl setenv plus a run-once login item, checked from Ollama's server con
 On an Intel Mac setup-mac.sh sets OLLAMA_KEEP_ALIVE=-1, OLLAMA_CONTEXT_LENGTH=4096, OLLAMA_NUM_PARALLEL=1 with launchctl setenv and installs com.amika.ollama-env (RunAtLoad, no KeepAlive) to set them at each login; the health line 'Ollama setup' reads the last msg="server config" line of ~/.ollama/logs/server.log (AMIKA_OLLAMA_LOG overrides): ok / waiting (quit and reopen Ollama) / set (not running or no log line) / missing (--check, not in the session). Keep-alive -1 is accepted as printed -1 or 2562047h... MAC_TIER=b-lite goes in the Bridge .env on Intel only (added when missing or empty; a chosen value stays). The 'Her brain' line reads /api/evo/health mind_state/warming_s/persona_read.seconds; the brain is kickstarted only when mind_state is 'waiting' with Ollama up and the model pulled, asked twice AMIKA_BRAIN_RECHECK (12) s apart. Rejected: a setup-managed 'ollama serve' login item (would fight the Ollama app for port 11434); .zshrc exports (never reach the app). Branch claude/v15-mac-setup-c.
 Why: The Ollama app is launched by launchd, so only the login session's environment reaches it; Ollama's own 'server config'
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
 
 ## D-046 Talk first: on B-lite a Talk makes the Bridge's background model calls wait, or cancels them
 Decision: on the B-lite tier (her model on the same Mac), the Bridge's mail sorting and journal do not start while a Talk is answered (bridge/talk_first.py, TalkFirstMiddleware). A Talk that starts during one closes that request so Ollama stops, and the call runs again after the Talk (mail sorting asks again about the same thread; the journal reruns). Look is never held or cancelled; the crisis guard is not held either (it runs inside the Talk). A Talk longer than mail sorting's 180 s refresh budget leaves its email unsorted until the next refresh. Nothing waits when Ollama is not on the Mac or the model is not hers.
 Why: the lead's request (2026-12-03) after the slot check on the Intel runner (run 47012242010) showed one slot makes a Talk wait behind a mail-sorting call of about 20 s.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3464 tool","984b05f9:L3501 agent","984b05f9:L3529 agent","984b05f9:L3639 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["fc17cccc:L198 agent","fc17cccc:L260 agent","fc17cccc:L269 agent","fc17cccc:L468 agent","fc17cccc:L541 agent"],"by":["claude-code","person"]} -->
 
 ## D-047 B-lite runs one Ollama slot (OLLAMA_NUM_PARALLEL=1)
 Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Mac-setup was asked to add this and a test; not yet confirmed.
@@ -249,3 +238,15 @@ Decision: the every-6-days agent (--install-agent, launchd) runs ./resideload.sh
 Why: the lead asked, quoted: "Make it take the same verdict --check prints: way 1 when Xcode has developer services for the phone, way 1b when it does not, and say in its log which it used."
 
 <!-- librarian {"since":"2026-12-03","evidence":["bc738fe8:L504 tool","bc738fe8:L519 agent","bc738fe8:L543 agent","bc738fe8:L553 agent","bc738fe8:L558 agent"],"by":["claude-code"]} -->
+
+## D-049 Grouped art caps the head turn at head.max_turn_deg (1.8 default); only the turn is scaled
+head.max_turn_deg in (0, 8], absent = 1.8, written by art/alive.py group (--max-turn-deg). HeadMotion.turnLimit scales the whole turn (listening tilt, sway, speech, nod) by limit/8 and clamps it, so it keeps its character; the shifts (x 3%, y 2.5%, nod dip) are not scaled, or the nod would be under a pixel on a Watch. The drawn face keeps 8. AliveSpritePlayer sets the limit from AliveManifest.headTurnLimit. Rejected: scaling the shifts too. Also: long hair below the head cut goes into hair_band_1..6 groups (follow 0.8/0.6/0.4/0.2 for four), cut from --hair-mask; base is kept because an app from before groups requires it (it would show the drawn face).
+Why: The lead: cap the head's turn at 1.8 degrees on all targets, as a manifest value; long hair showed a smear when the head
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## D-050 Presence: her acknowledgment clips while the reply is on its way (docs/PRESENCE.md)
+Decision: when his message ends, the device that will speak her reply plays one short acknowledgment in her voice ("Mm.", "Hmm.", "Okay.", "Let me think.", or a breath) and her face nods. AmikaCore Presence.choose decides; a clip is never an answer. No clip on a crisis, in quiet hours, Haptics Only, on the other device, on a stop, on a Look, on the first turn with a Bridge, when Always Listening is on the other device, or when she has been fast. The Bridge serves the clips (GET /presence/clips, GET /presence/clip/{id}); source order is the PRESENCE_DIR file, then premade_lines, then TTS. The Settings switch (presence_enabled) is on by default.
+Why: on an Intel Mac her first words take about 8 s (runner numbers, not the user's Mac); eight silent seconds do not feel like someone is there.
+
+<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L198 agent","fc17cccc:L260 agent","fc17cccc:L269 agent","fc17cccc:L468 agent","fc17cccc:L541 agent"]} -->

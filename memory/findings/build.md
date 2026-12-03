@@ -41,21 +41,22 @@ amika-watch-bridge/tests has no tests/__init__.py (`ls tests/__init__.py` report
 
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1084 tool","e2f266b5:L1092 tool","e2f266b5:L1095 tool"],"by":["claude-code"]} -->
 
-## F-build-06 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
-`swift build` of AmikaCore's AmikaSim target failed with: error: 'LabResult' is ambiguous for type lookup in this context (Sources/AmikaSim/main.swift:51), because AmikaSimKit and AmikaCore both define it. Fixed by naming the type AmikaSimKit.LabResult; then `swift test` passed (1309 tests in 206 suites).
+## F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
+Tried: `shellcheck setup-mac.sh` on this Linux PC failed with `shellcheck: command not found`. Worked: `uv tool install shellcheck-py` installed shellcheck-py 0.11.0.1 with the binary at /root/.local/bin/shellcheck; then `shellcheck setup-mac.sh` ran clean.
 
-<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L596 tool","fc17cccc:L601 agent","fc17cccc:L605 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["fc17cccc:L596 tool","fc17cccc:L601 agent","fc17cccc:L605 tool"],"by":["claude-code","person"]} -->
 
 ## F-build-07 A new RAM store changes the /debug contract fixture
 Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtures fail with: assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". When the change is intended, run from amika-watch-bridge/: UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py (34 passed).
 
 <!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L559 agent","fc17cccc:L563 tool","fc17cccc:L569 agent"],"by":["claude-code"]} -->
-## F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
-Tried: `shellcheck setup-mac.sh` on this Linux PC failed with `shellcheck: command not found`. Worked: `uv tool install shellcheck-py` installed shellcheck-py 0.11.0.1 with the binary at /root/.local/bin/shellcheck; then `shellcheck setup-mac.sh` ran clean.
-
-<!-- librarian {"since":"2026-12-03","evidence":["e4cc6b9c:L128 tool","e4cc6b9c:L133 agent","e4cc6b9c:L134 tool","e4cc6b9c:L136 tool"],"by":["claude-code"]} -->
 
 ## F-build-08 The Ollama-post guard test missed a post() nested inside another function
 tests/test_ollama_options.py test_no_module_posts_to_ollama_without_the_helper checked each function on its own, so a nested post() that sent a body built in its enclosing function was not seen. After the Talk-first gate was added the guard failed with `AssertionError: posts to Ollama without ollama_body: ['journal.py:364']`. Fixed by walking _outermost_functions(tree), so the nested post is checked with its enclosing body. Checked: a journal post sending a raw body fails the test again.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3520 tool","984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool"]} -->
+
+## F-build-09 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
+`swift build` of AmikaCore's AmikaSim target failed with: error: 'LabResult' is ambiguous for type lookup in this context (Sources/AmikaSim/main.swift:51), because AmikaSimKit and AmikaCore both define it. Fixed by naming the type AmikaSimKit.LabResult; then `swift test` passed (1309 tests in 206 suites).
+
+<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L596 tool","fc17cccc:L601 agent","fc17cccc:L605 tool"]} -->
