@@ -753,12 +753,14 @@ class MemoryStore:
             return f"{text} [{when_label(date.fromisoformat(f.event_on), today)}]" if f.event_on else text
 
         # What the learn call drew from his words mostly repeats them: a learned fact that says little more than one of
-        # his own (a rule fact or his words) that fits too is left out, so it doesn't take their place in the budget
-        own = [stems(g.text) for g in [*fitting, *due] if g.kind != "learned"]
+        # his own (a rule fact or his words) that fits too is left out, so it doesn't take their place in the budget.
+        # The day it writes out ("on 2026-11-14") is no news: his own fact for that day, sharing a word, covers it.
+        own = [(stems(g.text) - _SAID_WORDS, g.event_on) for g in [*fitting, *due] if g.kind != "learned"]
 
         def repeats(f: Fact) -> bool:
-            mine = stems(f.text) - _SAID_WORDS
-            return bool(mine) and any(len(mine & g) >= 0.7 * len(mine) for g in own)
+            mine = {s for s in stems(f.text) - _SAID_WORDS if not any(c.isdigit() for c in s)}
+            return bool(mine) and any(len(mine & g) >= 0.7 * len(mine) or (f.event_on and f.event_on == on and mine & g)
+                                      for g, on in own)
 
         def take(f: Fact) -> bool:
             nonlocal used

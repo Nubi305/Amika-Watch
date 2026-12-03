@@ -189,6 +189,21 @@ def test_a_learned_fact_that_repeats_his_own_words_takes_no_room(life):
     assert sum("Spokane" in line for line in lines) == 1 and any(line.startswith("He said:") for line in lines)
 
 
+def test_a_learned_fact_that_only_adds_the_day_takes_no_room(life):
+    """memory-long, learn on, 16/20: "He will drive to Spokane on Saturday 2026-11-14." beside his own words for that
+    day took the room of the Volvo (the date's digits made it look new)."""
+    tell(life, "2026-10-24", "I drive an old red Volvo. It makes a weird noise in the cold.")
+    tell(life, "2026-11-08", "I'm going to drive up to Spokane after the surgery to help her.")
+    tell(life, "2026-11-12", "I'm driving up to Spokane on Saturday.")
+    life.learn_inferred(["He will drive to Spokane on Saturday 2026-11-14."])
+    tell(life, "2026-11-13", "I booked the dentist for November 20th. I've been putting it off for ages.")
+    life.learn_inferred(["He will have a dentist appointment on 2026-11-20."])
+    life.test_clock.set("2026-11-18")
+    lines = life.recall("What kind of car do I drive?").facts  # her budget, BUDGET_TOKENS
+    assert any("Volvo" in line for line in lines)
+    assert not any("2026-11-14" in line or "2026-11-20" in line for line in lines)
+
+
 # ------------------------------------------------------------------------------------------------ budget and ranking
 def test_her_memory_block_keeps_to_its_budget_and_core_facts_come_first(life):
     tell(life, "2026-10-19", "My name is Sam.")
