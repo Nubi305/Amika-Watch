@@ -29,7 +29,9 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   frames late, and settles without overshoot. While she speaks the head dips with the voice's emphasis and sways with
   its loudness, and gives a small settling nod when a sentence ends (0.8 s of voice, then 0.25 s quiet). `nod`: one
   nod, 1.6 % of the face's width down and back in 0.75 s. Every change goes through a critically damped spring;
-  limits 8 degrees, 3 % across, 2.5 % up or down. Calm stills keep the head at rest and ease out of it afterwards.
+  limits 8 degrees, 3 % across, 2.5 % up or down. Grouped art caps the turn lower (`head.max_turn_deg`, 1.8
+  degrees when absent; art/MANIFEST.md): the whole turn (tilt, sway, speech, nod) is scaled to fit under it, and the
+  shifts stay as they are. The drawn face keeps 8. Calm stills keep the head at rest and ease out of it afterwards.
 - **Nod cue**: `AliveCue.nod()` (Shared/AliveAvatar.swift, main actor): every face on screen nods once (she has heard
   you). A calm still does not; a cue older than a second is dropped.
 - **Gaze**: small saccades while idle; up while thinking; at you while listening.

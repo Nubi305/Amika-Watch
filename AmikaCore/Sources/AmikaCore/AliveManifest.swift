@@ -83,6 +83,13 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         /// The neck, canvas pixels: the head turns about it.
         public var pivot: Point
         public var jaw: Jaw?
+        /// The most her head turns, degrees, everything together (listening tilt, sway, speech, a nod). Absent: 1.8.
+        public var maxTurnDeg: Double?
+
+        enum CodingKeys: String, CodingKey {
+            case pivot, jaw
+            case maxTurnDeg = "max_turn_deg"
+        }
     }
 
     /// The layer states one emotion asks for (eyes, mouth, brows, blush); the director may override.
@@ -229,7 +236,11 @@ public struct AliveManifest: Codable, Sendable, Equatable {
 
     // MARK: groups: her head moves on her shoulders
 
-    public static let groupOrder = ["body", "back_hair", "head", "front_hair"]
+    /// Bottom to top. Long hair below the head cut comes in bands (hair_band_1 nearest the head), the lowest first.
+    public static let groupOrder = ["body"] + (1...6).reversed().map { "hair_band_\($0)" } + ["back_hair", "head", "front_hair"]
+    /// head.max_turn_deg when a grouped manifest leaves it out, and the most one may ask for (the drawn face's limit).
+    public static let defaultMaxTurn = 1.8
+    public static let maxTurnLimit = HeadMotion.rollLimit
     /// Head and hair pieces may reach this share of the canvas side beyond it.
     public static let groupMargin = 0.10
 
@@ -257,7 +268,17 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         if let jaw = head.jaw {
             guard jaw.rx > 0, jaw.ry > 0, jaw.drop >= 0, jaw.drop <= canvas.height * 0.1 else { return "head.jaw" }
         }
+        if let turn = head.maxTurnDeg {
+            guard turn > 0, turn <= Self.maxTurnLimit else { return "head.max_turn_deg" }
+        }
         return nil
+    }
+
+    /// How far the director may turn her head for this art, degrees: the manifest's head.max_turn_deg for grouped
+    /// art (1.8 when absent); flat art does not turn her head, and keeps the director's own limit.
+    public var headTurnLimit: Double {
+        guard drawnGroups != nil else { return HeadMotion.rollLimit }
+        return head?.maxTurnDeg ?? Self.defaultMaxTurn
     }
 
     /// The pieces to draw, bottom to top; nil = draw flat (`base` plus patches).

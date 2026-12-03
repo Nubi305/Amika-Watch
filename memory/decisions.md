@@ -133,3 +133,9 @@ art/MANIFEST.md "Groups" (branch claude/v15-motion): optional `groups` list (bod
 Why: The user: 'she stays in the same position'; head movement needs a separate head layer, and old runtimes must still play
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## D-028 Grouped art caps the head turn at head.max_turn_deg (1.8 default); only the turn is scaled
+head.max_turn_deg in (0, 8], absent = 1.8, written by art/alive.py group (--max-turn-deg). HeadMotion.turnLimit scales the whole turn (listening tilt, sway, speech, nod) by limit/8 and clamps it, so it keeps its character; the shifts (x 3%, y 2.5%, nod dip) are not scaled, or the nod would be under a pixel on a Watch. The drawn face keeps 8. AliveSpritePlayer sets the limit from AliveManifest.headTurnLimit. Rejected: scaling the shifts too. Also: long hair below the head cut goes into hair_band_1..6 groups (follow 0.8/0.6/0.4/0.2 for four), cut from --hair-mask; base is kept because an app from before groups requires it (it would show the drawn face).
+Why: The lead: cap the head's turn at 1.8 degrees on all targets, as a manifest value; long hair showed a smear when the head
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

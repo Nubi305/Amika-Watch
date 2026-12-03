@@ -92,10 +92,11 @@ grouped folder still holds `base` and patches an older runtime draws as before (
 
 | Field | Type | Meaning |
 |---|---|---|
-| `groups` | list, bottom to top | the picture in pieces: `body`, then optional `back_hair`, `head`, optional `front_hair` (this order, each at most once; `body` and `head` required) |
+| `groups` | list, bottom to top | the picture in pieces: `body`, then optional long-hair bands `hair_band_6` ... `hair_band_1`, optional `back_hair`, `head`, optional `front_hair` (this order, each at most once; `body` and `head` required) |
 | `groups[i]` | `{name, file, x, y, width, height, follow}` | an RGBA image drawn with its top-left at (`x`, `y`), canvas px. `body` is the whole canvas: the head cut out and what was behind it filled in. The others may reach up to 10 % of the canvas side beyond it (negative `x`/`y`): what the canvas cropped, such as the top of her hair, comes into view when her head moves. |
-| `groups[i].follow` | number in [0, 2] | the share of the head's movement this group takes: `body` 0, `back_hair` 0.7, `head` 1, `front_hair` 1.15 |
+| `groups[i].follow` | number in [0, 2] | the share of the head's movement this group takes: `body` 0, `back_hair` 0.7, `head` 1, `front_hair` 1.15; hair bands less the further down they hang (four bands: `hair_band_1` 0.8, then 0.6, 0.4, 0.2) |
 | `head.pivot` | `{x, y}`, canvas px | the neck: the head turns about it (required with `groups`) |
+| `head.max_turn_deg` | number in (0, 8], optional | the most her head turns, degrees, everything together (listening tilt, sway, speech, a nod); absent: 1.8. The runtime scales the whole turn to fit under it. Added 2026-12-03. |
 | `head.jaw` | `{cx, cy, rx, ry, drop}`, canvas px, optional | the chin: an ellipse centred on it whose top is just under the mouth; at a wide-open mouth the head's pixels inside it are drawn `drop` px lower (full at the centre, fading to nothing at the ellipse's edge) |
 
 How the runtime draws a grouped frame:
@@ -110,14 +111,24 @@ How the runtime draws a grouped frame:
 3. The result is clipped to the canvas.
 
 Drawn in place with no movement, the groups give `base` back to within 2 levels of 255 (the tool measures it:
-`rest_error`). `base` plus patches stays a valid still.
+`rest_error`). `base` plus patches stays a valid still. Alpha at or above 250 inside the picture counts as solid
+(a real soft matte tops out at 254, never 255): the tool makes it 255 before cutting, says by how much
+(`solidified_levels`, at most 5), and measures `rest_error` against the base so made solid.
+
+Long hair that hangs across the head cut (over the shoulders) would show a step there when her head moves. With
+a hair mask the tool cuts what of it hangs below the cut into bands, each 0.12 face heights tall and feathered
+into the next over half of that, that follow the head less the further down they hang; hair further down stays
+with the body. On the synthetic long-hair test (phone, 1024 px, the head turned 5 degrees) the largest jump in
+the hair's movement over 8 rows was 39 px at the cut without bands and 6.4 px with four (`art/test_groups.py`,
+measured on rendered frames; not measured on real art).
 
 Making them (CPU only, numpy and Pillow): `art/alive.py export(..., groups=GroupMasks(...))`, or on a set that is
 already exported:
 
 ```
 python art/alive.py group <set folder>... --face x,y,w,h --portrait <portrait RGBA>
-       [--head-mask <image>] [--front-hair-mask <image>] [--back-hair-mask <image>] [--pivot x,y] [--quantize-watch]
+       [--head-mask <image>] [--front-hair-mask <image>] [--back-hair-mask <image>]
+       [--hair-mask <image>] [--hair-bands N] [--max-turn-deg D] [--pivot x,y] [--quantize-watch]
 ```
 
 `<set folder>` holds `<target>/manifest.json` (what `layers.py` or `pose.py` wrote); it is changed in place.
@@ -125,13 +136,23 @@ python art/alive.py group <set folder>... --face x,y,w,h --portrait <portrait RG
 of the portrait's size: white (or, if it has transparency, opaque) is the layer. With no `--head-mask` the head is
 everything drawn above the neck line under the face box; hair hanging below that line then stays with the
 shoulders. With no `--portrait` the head layers end at the canvas, and a head whose hair touches the canvas edge
-shows that edge as a straight cut when it moves (the command says so). It prints, per target, `rest_error`,
-`dropped_patch_pixels` (patch pixels that lay off the head and were dropped; none is the aim), the margin and the
-bytes before and after, and exits 1 if a target is more than 2 levels off its base.
+shows that edge as a straight cut when it moves (the command says so). `--hair-mask` is the long hair (bands:
+`--hair-bands`, 0 to 6, default 4); `--max-turn-deg` is written as `head.max_turn_deg` (default 1.8). It prints,
+per target, `rest_error`, `solidified_levels`, `dropped_patch_pixels` and `dropped_share` (patch pixels that lay
+off the solid head and were dropped; none is the aim), `lost_states` (patches dropped whole), the margin and the
+bytes before and after. It exits 1 if a target is more than 2 levels off its base, if `eyes.closed` or `mouth.a`
+was dropped whole, or if any patch lost more than 2 % of its pixels; 2 if it cannot run (bad arguments).
 
-What it costs: a grouped folder holds `base` and also `body` and `head`, about twice the bytes of the flat
-folder (on the synthetic test set: 86 KB to 186 KB at `watch-40`; not measured on real art). `bytes_total`
-counts them all and `validate` still checks it against `budget_bytes`.
+What it costs: a grouped folder holds `base` and also `body`, `head` and any hair pieces, about two and a half
+times the bytes of the flat folder. On a smooth-shaded synthetic stand-in with front and back hair (measured
+2026-12-03): 208 KB (`watch-40`) to 337 KB (`watch-46`) against 83 to 138 KB flat, so every Watch target is over
+its 200 KB budget; `base` is 75 to 126 KB of that. `bytes_total` counts them all and `validate` still checks it
+against `budget_bytes`. `--quantize-watch` brings the same targets to 29 to 40 KB, but it bands: on a cheek
+gradient it leaves 4 colours where there were 325, in steps of about 7 luma levels (of 255) with flat runs up to
+the cheek's width, and is up to 10 levels off (29 anywhere on the face). Not measured on real art.
+
+`base` stays: an app from before groups requires it (`AliveManifest.validate`: "missing base"), so a pack
+without it fails to decode there and she falls back to the bundled art or the drawn face.
 
 ```json
 {
@@ -150,7 +171,8 @@ counts them all and `validate` still checks it against `budget_bytes`.
   ],
   "head": {
     "pivot": {"x": 130.0, "y": 162.7},
-    "jaw": {"cx": 130.0, "cy": 154.1, "rx": 36.6, "ry": 31.9, "drop": 2.7}
+    "jaw": {"cx": 130.0, "cy": 154.1, "rx": 36.6, "ry": 31.9, "drop": 2.7},
+    "max_turn_deg": 1.8
   },
   "layers": {
     "eyes": {"default": "open", "states": {

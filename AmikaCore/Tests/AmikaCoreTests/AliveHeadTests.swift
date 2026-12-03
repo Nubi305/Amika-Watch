@@ -216,3 +216,99 @@ struct AliveGroupedPoseTests {
         #expect(hypot(moved.x - crown.x, moved.y - crown.y) > 10)
     }
 }
+
+// The lead's finding on real art: her head turned up to 8 degrees, too far for grouped art with long hair. The art
+// sets the cap (head.max_turn_deg, 1.8 when absent) and the director never passes it, whatever she is doing.
+@Suite("Head turn cap")
+struct HeadTurnCapTests {
+    @Test func theDirectorNeverTurnsHerHeadPastTheArtsCap() {
+        for limit in [1.8, 1.2, 4.0] {
+            var widest = 0.0
+            for seed in [1, 2, 3, 4] as [UInt64] {
+                var director = AliveDirector(seed: seed, start: 0)
+                director.headTurnLimit = limit
+                var t = 0.0
+                // Every state, with a loud choppy voice, and a nod every 2 s on top: the worst case for the turn.
+                for state in PetState.allCases {
+                    for k in 0..<(20 * 30) {
+                        if k % 60 == 0 { director.nod(at: t) }
+                        let speech = MouthShape(mouth: .a, open: sin(t * 9) > 0 ? 1 : 0)
+                        let f = director.frame(at: t, state: state, speech: speech, conditions: AliveConditions())
+                        #expect(abs(f.headRoll) <= limit + 1e-9, "\(state) at \(t): \(f.headRoll) > \(limit)")
+                        widest = max(widest, abs(f.headRoll))
+                        t += 1.0 / 30
+                    }
+                }
+            }
+            // and she still turns her head: most of the way to the cap
+            #expect(widest > 0.6 * limit, "widest turn \(widest) under a cap of \(limit)")
+        }
+    }
+
+    @Test func theCapScalesTheWholeTurnAndKeepsItsShape() {
+        var free = AliveDirector(seed: 9, start: 0)
+        var capped = AliveDirector(seed: 9, start: 0)
+        capped.headTurnLimit = 1.8
+        let a = AliveHeadTests.run(&free, from: 0, seconds: 20, state: .listening)
+        let b = AliveHeadTests.run(&capped, from: 0, seconds: 20, state: .listening)
+        for (f, g) in zip(a, b) {
+            #expect(abs(g.headRoll - f.headRoll * 1.8 / HeadMotion.rollLimit) < 1e-9)
+            #expect(f.headX == g.headX && f.headY == g.headY)   // only the turn is capped
+        }
+    }
+
+    @Test func theDrawnFaceKeepsItsOwnLimitAndABadCapIsClamped() {
+        var director = AliveDirector(seed: 1, start: 0)
+        #expect(director.headTurnLimit == HeadMotion.rollLimit)
+        director.headTurnLimit = 30
+        #expect(director.headTurnLimit == HeadMotion.rollLimit)
+        director.headTurnLimit = .nan
+        #expect(director.headTurnLimit == HeadMotion.rollLimit)
+        director.headTurnLimit = -1
+        #expect(director.headTurnLimit == 0)
+    }
+
+    @Test func theManifestSaysHowFarHerHeadTurns() throws {
+        var json = try GroupedFixture.json()
+        #expect(try GroupedFixture.decode(json).headTurnLimit == 1.8)          // absent: 1.8
+        var head = try #require(json["head"] as? [String: Any])
+        head["max_turn_deg"] = 1.2
+        json["head"] = head
+        let set = try GroupedFixture.decode(json)
+        #expect(set.groupProblem == nil && set.head?.maxTurnDeg == 1.2 && set.headTurnLimit == 1.2)
+        for bad in [0.0, -1, 9] {
+            head["max_turn_deg"] = bad
+            json["head"] = head
+            let wrong = try GroupedFixture.decode(json)
+            #expect(wrong.groupProblem == "head.max_turn_deg")
+            #expect(wrong.headTurnLimit == HeadMotion.rollLimit)   // drawn flat: the head does not move at all
+        }
+        json.removeValue(forKey: "groups")
+        json.removeValue(forKey: "head")
+        #expect(try GroupedFixture.decode(json).headTurnLimit == HeadMotion.rollLimit)
+    }
+
+    @Test func longHairBandsAreGroupsInTheirOrder() throws {
+        var json = try GroupedFixture.json()
+        var groups = try #require(json["groups"] as? [[String: Any]])
+        let body = groups[0]
+        func band(_ i: Int, _ follow: Double) -> [String: Any] {
+            var g = body
+            g["name"] = "hair_band_\(i)"
+            g["file"] = "hair_band_\(i).png"
+            g["follow"] = follow
+            return g
+        }
+        groups.insert(contentsOf: [band(2, 0.4), band(1, 0.8)], at: 1)
+        json["groups"] = groups
+        let banded = try GroupedFixture.decode(json)
+        #expect(banded.groupProblem == nil)
+        #expect(banded.drawnGroups?.map(\.name).prefix(3) == ["body", "hair_band_2", "hair_band_1"])
+        groups.swapAt(1, 2)
+        json["groups"] = groups
+        #expect(try GroupedFixture.decode(json).groupProblem == "group order: hair_band_2")
+        groups[1]["name"] = "hair_band_7"
+        json["groups"] = groups
+        #expect(try GroupedFixture.decode(json).groupProblem == "group order: hair_band_7")
+    }
+}

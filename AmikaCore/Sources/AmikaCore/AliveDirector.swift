@@ -246,6 +246,12 @@ public struct AliveDirector: Sendable, Equatable {
     private var head: HeadMotion
     private var mouthBlend = MouthBlend()
 
+    /// The most her head turns, degrees: the art's (AliveManifest.headTurnLimit); the drawn face keeps HeadMotion's.
+    public var headTurnLimit: Double {
+        get { head.turnLimit }
+        set { head.turnLimit = newValue }
+    }
+
     public init(seed: UInt64 = UInt64.random(in: 0...UInt64.max), start: TimeInterval) {
         blinks = BlinkSchedule(seed: seed, start: start)
         gaze = GazeSchedule(seed: seed, start: start)
@@ -497,6 +503,11 @@ public struct HeadMotion: Sendable, Equatable {
     private var fastVoice = 0.0
     private var voiced: TimeInterval = 0
     private var quiet: TimeInterval = 0
+    /// The most her head turns, degrees (the art's head.max_turn_deg): the whole turn (listening tilt, sway, speech
+    /// and nod together) is scaled by turnLimit / rollLimit, so it keeps its character and never passes this.
+    public var turnLimit: Double = HeadMotion.rollLimit {
+        didSet { turnLimit = min(Self.rollLimit, max(0, turnLimit.isFinite ? turnLimit : Self.rollLimit)) }
+    }
 
     public init(seed: UInt64) {
         self.seed = seed
@@ -611,7 +622,7 @@ public struct HeadMotion: Sendable, Equatable {
         }
         let dip = Self.nodDepth * nodDepth * Self.nodShape((t - nodAt) / Self.nodTime)
         func clamp(_ v: Double, _ limit: Double) -> Double { min(limit, max(-limit, v)) }
-        return (clamp(roll.value + 0.8 * dip * side, Self.rollLimit), clamp(x.value, Self.xLimit),
-                clamp(y.value + dip, Self.yLimit))
+        let turn = clamp((roll.value + 0.8 * dip * side) * turnLimit / Self.rollLimit, turnLimit)
+        return (turn, clamp(x.value, Self.xLimit), clamp(y.value + dip, Self.yLimit))
     }
 }

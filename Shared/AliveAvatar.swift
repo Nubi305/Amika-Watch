@@ -101,7 +101,9 @@ final class AliveDirectorBox {
     /// The last AliveCue.nod this face has acted on (a new face does not nod for an old cue).
     private var nodSeen = AliveCue.nodSerial
 
-    func frame(at date: Date, state: PetState, conditions: AliveConditions) -> AliveFrame {
+    /// `turnLimit`: how far the art lets her head turn (AliveManifest.headTurnLimit); nil keeps the director's own.
+    func frame(at date: Date, state: PetState, conditions: AliveConditions, turnLimit: Double? = nil) -> AliveFrame {
+        if let turnLimit, director.headTurnLimit != turnLimit { director.headTurnLimit = turnLimit }
         if nodSeen != AliveCue.nodSerial {
             nodSeen = AliveCue.nodSerial
             if date.timeIntervalSince(AliveCue.nodDate) < 1 {
@@ -188,7 +190,8 @@ struct AliveSpritePlayer: View {
         let conditions = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
         let interval = AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.speaking, conditions: conditions)
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
-            let alive = box.frame(at: context.date, state: state, conditions: conditions)
+            let alive = box.frame(at: context.date, state: state, conditions: conditions,
+                                  turnLimit: art.manifest.headTurnLimit)
             // Base, then the patches (eyes, brows, mouth, blush); breath and sway around the manifest's pivot.
             ZStack(alignment: .topLeading) {
                 if let old = alive.outgoing {

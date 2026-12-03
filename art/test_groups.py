@@ -21,6 +21,11 @@ from test_alive import HAIR, SKIN, _alive_set, _good_manifest, cartoon  # noqa: 
 TARGETS = {"watch-40": 240, "watch-49": 304, "phone": 1024}
 
 
+def _solid(img):
+    """The picture as the groups are cut from it: near-solid alpha inside it made solid (alive.solidify)."""
+    return alive.solidify(img)[0]
+
+
 def _head_mask(size=600):
     """The cartoon's head as a drawn mask: its hair and face ellipses."""
     s = size / 400
@@ -136,7 +141,9 @@ def test_groups_compose_back_to_the_portrait_at_rest(sets, kind, target):
     root, _, _ = sets
     base = alive.load_rgba(root / "flat" / target / "base.png")
     rest = alive.render_groups(root / kind / target)
-    assert alive.visible_difference(rest, base) <= alive.GROUP_REST_LEVELS
+    assert alive.visible_difference(rest, _solid(base)) <= alive.GROUP_REST_LEVELS
+    # against the base as it was: only near-solid alpha differs, by at most what solidify raised it
+    assert alive.visible_difference(rest, base) <= alive.GROUP_REST_LEVELS + 255 - alive.SOLID_ALPHA
 
 
 @pytest.mark.parametrize("target", TARGETS)
@@ -146,7 +153,7 @@ def test_every_state_drawn_over_the_head_matches_the_flat_set(sets, kind, target
     for selection in ({"eyes": "closed"}, {"eyes": "half"}, {"mouth": "a"}, {"eyes": "closed", "mouth": "a"}):
         flat = alive.render_state(root / "flat" / target, selection)
         grouped = alive.render_groups(root / kind / target, selection)
-        assert alive.visible_difference(grouped, flat) <= alive.GROUP_REST_LEVELS, selection
+        assert alive.visible_difference(grouped, _solid(flat)) <= alive.GROUP_REST_LEVELS, selection
         # and the old way of drawing the same folder (base + patches) still gives the frame: an old runtime plays it
         assert alive.visible_difference(alive.render_state(root / kind / target, selection), flat) <= 3, selection
 
@@ -270,14 +277,14 @@ def test_group_command_upgrades_an_exported_set_in_place(tmp_path, capsys):
         assert report[t]["rest_error"] <= alive.GROUP_REST_LEVELS and report[t]["dropped_patch_pixels"] == {}
         assert report[t]["margin"] == alive.group_margin(m["canvas"]["width"])
         assert report[t]["bytes_total"] == m["bytes_total"] > report[t]["bytes_before"]
-        assert alive.visible_difference(alive.render_groups(folder, {"eyes": "closed"}), flat[t]) <= 2
+        assert alive.visible_difference(alive.render_groups(folder, {"eyes": "closed"}), _solid(flat[t])) <= 2
     # run again on the grouped set: the same result (it is not cut twice)
     assert alive.main(["group", str(tmp_path / "set"), "--face", face, "--portrait", str(tmp_path / "portrait.png"),
                        "--head-mask", str(tmp_path / "head.png")]) == 0
     again = json.loads(capsys.readouterr().out)[str(tmp_path / "set")]
     assert again["watch-40"]["rest_error"] <= alive.GROUP_REST_LEVELS
     assert alive.visible_difference(alive.render_groups(tmp_path / "set" / "watch-40", {"eyes": "closed"}),
-                                    flat["watch-40"]) <= 2
+                                    _solid(flat["watch-40"])) <= 2
 
 
 def test_group_command_with_nothing_but_the_set_cuts_from_the_face_box(tmp_path, capsys):
@@ -289,7 +296,8 @@ def test_group_command_with_nothing_but_the_set_cuts_from_the_face_box(tmp_path,
     assert r["rest_error"] <= alive.GROUP_REST_LEVELS and r["margin"] == 0 and r["groups"] == ["body", "head"]
     # the cartoon's hair is cropped by the canvas: the command says what that costs
     assert r["head_pixels_cut_at_the_canvas_edge"] > 0 and "straight cut" in out.err
-    assert alive.visible_difference(alive.render_groups(tmp_path / "set" / "watch-40"), base) <= alive.GROUP_REST_LEVELS
+    assert alive.visible_difference(alive.render_groups(tmp_path / "set" / "watch-40"),
+                                    _solid(base)) <= alive.GROUP_REST_LEVELS
 
 
 def test_group_command_refuses_what_it_cannot_place(tmp_path, capsys):
@@ -347,6 +355,12 @@ def _grouped_manifest():
     (lambda m: m["head"].update(pivot={"x": 500, "y": 10}), "head.pivot"),
     (lambda m: m["head"]["jaw"].update(rx=0), "head.jaw"),
     (lambda m: m["head"]["jaw"].update(drop=60), "head.jaw"),
+    (lambda m: m["head"].update(max_turn_deg=0), "max_turn_deg"),
+    (lambda m: m["head"].update(max_turn_deg=9), "max_turn_deg"),
+    (lambda m: m["head"].update(max_turn_deg="2"), "max_turn_deg"),
+    (lambda m: m["groups"].insert(1, {**m["groups"][1], "name": "hair_band_7"}), "unknown group"),
+    (lambda m: m.update(groups=m["groups"][:1] + [{**m["groups"][1], "name": n} for n in ("hair_band_1", "hair_band_2")]
+                        + m["groups"][1:]), "order"),
     (lambda m: m.update(groups={"body": {}}), "must be a list"),
 ])
 def test_validate_manifest_catches_bad_groups(change, msg):
@@ -372,3 +386,217 @@ def test_every_manifest_md_example_is_valid():
         m = json.loads(block)
         assert alive.validate_manifest(m) == [], m.get("groups")
     assert any("groups" in json.loads(b) for b in blocks)
+
+
+
+# ---------------------------------------------------------------- a real matte, a feathered mask, the turn cap
+
+def _soft_matte_set():
+    """The synthetic set as a real matte gives it: alpha tops out at 254, nowhere 255."""
+    a = _alive_set()
+    cap = lambda img: np.dstack([img[:, :, :3], np.minimum(img[:, :, 3], 254)]).astype(np.uint8)  # noqa: E731
+    a.base = cap(a.base)
+    for states in a.states.values():
+        for p in states.values():
+            if p is not None:
+                p.rgba[:, :, 3] = np.minimum(p.rgba[:, :, 3], 254)
+    return a
+
+
+def test_a_soft_matte_that_tops_out_at_254_keeps_every_patch(tmp_path, capsys):
+    """The lead's finding on real art: with alpha never 255 every patch was dropped and the tool still exited 0."""
+    a = _soft_matte_set()
+    assert a.base[:, :, 3].max() == 254
+    alive.export(a, tmp_path / "set", {"watch-40": 240, "phone": 1024})
+    face = _write_inputs(tmp_path, a)
+    assert alive.main(["group", str(tmp_path / "set"), "--face", face, "--portrait", str(tmp_path / "portrait.png"),
+                       "--head-mask", str(tmp_path / "head.png")]) == 0
+    report = json.loads(capsys.readouterr().out)[str(tmp_path / "set")]
+    for t in ("watch-40", "phone"):
+        r = report[t]
+        m = json.loads((tmp_path / "set" / t / "manifest.json").read_text())
+        assert r["lost_states"] == [] and r["failed"] == [], r
+        assert all(v <= alive.DROP_LIMIT for v in r["dropped_share"].values()), r["dropped_share"]
+        assert m["layers"]["eyes"]["states"]["closed"]["file"] and m["layers"]["mouth"]["states"]["a"]["file"]
+        assert 1 <= r["solidified_levels"] <= 255 - alive.SOLID_ALPHA and r["rest_error"] <= alive.GROUP_REST_LEVELS
+        flat = alive.load_rgba(tmp_path / "set" / t / "base.png")
+        assert alive.visible_difference(alive.render_groups(tmp_path / "set" / t), _solid(flat)) <= alive.GROUP_REST_LEVELS
+
+
+def test_the_tool_fails_when_a_required_state_or_much_of_a_patch_is_dropped(tmp_path, capsys):
+    a = _alive_set()
+    alive.export(a, tmp_path / "set", {"watch-40": 240})
+    face = _write_inputs(tmp_path, a)
+    # a head mask that stops above the mouth: the mouth moves with the body, so its patch cannot move with the head
+    _, _, regions = cartoon(size=600)
+    yy = np.mgrid[0:600, 0:600][0]
+    cut = _head_mask() * (yy < regions.mouth.cy - 1.2 * regions.mouth.ry)
+    Image.fromarray((np.dstack([cut] * 3) * 255).astype(np.uint8), "RGB").save(tmp_path / "short.png")
+    assert alive.main(["group", str(tmp_path / "set"), "--face", face, "--portrait", str(tmp_path / "portrait.png"),
+                       "--head-mask", str(tmp_path / "short.png")]) == 1
+    out = capsys.readouterr()
+    r = json.loads(out.out)[str(tmp_path / "set")]["watch-40"]
+    assert any(f.startswith("mouth.a") for f in r["failed"]) and r["dropped_share"]["mouth.a"] > alive.DROP_LIMIT
+    assert "FAIL" in out.err and "mouth.a" in out.err
+    # a head mask that holds only the hair: no patch lies on it, and a required state is lost whole
+    hair_only = _head_mask() * (yy < regions.eye_left.cy - 3 * regions.eye_left.ry)
+    Image.fromarray((np.dstack([hair_only] * 3) * 255).astype(np.uint8), "RGB").save(tmp_path / "hair.png")
+    alive.export(a, tmp_path / "set2", {"watch-40": 240})
+    assert alive.main(["group", str(tmp_path / "set2"), "--face", face, "--portrait", str(tmp_path / "portrait.png"),
+                       "--head-mask", str(tmp_path / "hair.png")]) == 1
+    r = json.loads(capsys.readouterr().out)[str(tmp_path / "set2")]["watch-40"]
+    assert {"eyes.closed", "mouth.a"} <= set(r["lost_states"])
+    assert any("eyes.closed was dropped whole" in f for f in r["failed"])
+
+
+def test_under_a_feathered_head_edge_the_body_keeps_its_own_pixels():
+    """Only the head's solid part is filled in under it: where the mask is feathered the body keeps the picture."""
+    img, face, _ = cartoon(size=400)
+    yy = np.mgrid[0:400, 0:400][0].astype(np.float64)
+    neck = face.y2 - 10
+    feather = np.clip((neck + 8 - yy) / 16, 0, 1)                    # 1 above the neck, 0 sixteen px lower
+    mask = _head_mask(400) * feather
+    g = alive.cut_groups(img, face, GroupMasks(mask))
+    body = g.layers["body"].rgba
+    head = alive._canvas(g.layers["head"], img.shape[:2])
+    soft = (mask > 0.02) & (mask < 0.98) & (img[:, :, 3] == 255)
+    assert soft.sum() > 500
+    assert np.array_equal(body[soft], img[soft])                    # the body keeps the picture under the feather
+    filled = np.any(body != img, axis=2) & (img[:, :, 3] > 0)
+    assert (head[:, :, 3][filled] == 255).all()                      # and is filled in only under the solid head
+    assert g.rest_error <= alive.GROUP_REST_LEVELS
+
+
+def test_max_turn_is_written_and_can_be_set(tmp_path, capsys):
+    a = _alive_set()
+    alive.export(a, tmp_path / "set", {"watch-40": 240}, groups=GroupMasks(_head_mask()))
+    m = json.loads((tmp_path / "set" / "watch-40" / "manifest.json").read_text())
+    assert m["head"]["max_turn_deg"] == alive.MAX_TURN_DEG == 1.8
+    assert alive.main(["group", str(tmp_path / "set"), "--max-turn-deg", "9"]) == 2
+    assert "--max-turn-deg" in capsys.readouterr().err
+    assert alive.main(["group", str(tmp_path / "set"), "--max-turn-deg", "1.2"]) == 0
+    m = json.loads((tmp_path / "set" / "watch-40" / "manifest.json").read_text())
+    assert m["head"]["max_turn_deg"] == 1.2
+
+
+# ---------------------------------------------------------------- long hair across the cut
+
+def _strands(size=600):
+    """Two strands of long hair hanging from the sides of the head to the shoulders, as a mask."""
+    s = size / 400
+    yy, xx = np.mgrid[0:size, 0:size]
+    return (((np.abs(xx - 97.5 * s) < 15.5 * s) | (np.abs(xx - 302.5 * s) < 15.5 * s))
+            & (yy > 140 * s) & (yy < 392 * s)).astype(np.float64)
+
+
+def _long_hair_set():
+    """The synthetic set with textured long hair crossing the head cut (and the shoulders)."""
+    a = _alive_set()
+    strands = _strands()[..., None]
+    rng = np.random.default_rng(7)
+    tex = np.array(Image.fromarray(rng.integers(0, 256, (600, 600), dtype=np.uint8)).resize((600, 600)))
+    tex = alive.box_blur(tex.astype(np.float64), 2)
+    colour = np.clip(np.array(HAIR)[None, None, :] + (tex[..., None] - 128) * 1.2, 0, 255)
+
+    def paint(img):
+        out = img.copy()
+        out[:, :, :3] = np.rint(img[:, :, :3] * (1 - strands) + colour * strands).astype(np.uint8)
+        out[:, :, 3] = np.maximum(img[:, :, 3], (strands[:, :, 0] * 255).astype(np.uint8))
+        return out
+
+    a.base = paint(a.base)
+    for states in a.states.values():
+        for p in states.values():
+            if p is not None:      # the patches are the face's; the strands lie outside them
+                assert not (alive._canvas(p, (600, 600))[:, :, 3] > 0)[_strands() > 0].any()
+    return a
+
+
+def block_motion(rest, moved, x0, x1, y0, y1, half=8, reach=(24, 48)):
+    """Each row's movement (dx, dy) between two renders: for rows y0..y1, a window
+    2*half+1 rows high over columns x0..x1 of `rest`, found in `moved` by least
+    squares within +-reach px, sub-pixel by a parabola through the best fit."""
+    grey = lambda im: (im[:, :, :3].astype(np.float64) @ (0.3, 0.59, 0.11)) * im[:, :, 3] / 255  # noqa: E731
+    r, m = grey(rest), grey(moved)
+    rx, ry = reach
+    cost = np.full((y1 - y0, 2 * ry + 1, 2 * rx + 1), np.inf)
+    ref = r[y0 - half:y1 + half, x0:x1]
+    pad = half + max(rx, ry)
+    m = np.pad(m, pad)
+    for j, dx in enumerate(range(-rx, rx + 1)):
+        for i, dy in enumerate(range(-ry, ry + 1)):
+            shifted = m[pad + y0 - half + dy:pad + y1 + half + dy, pad + x0 + dx:pad + x1 + dx]
+            c = np.concatenate([[0], np.cumsum(((shifted - ref) ** 2).sum(axis=1))])
+            cost[:, i, j] = c[2 * half + 1:] - c[:-(2 * half + 1)]
+
+    def fit(lo, mid, hi):
+        den = lo - 2 * mid + hi
+        return 0.0 if not np.isfinite(den) or abs(den) < 1e-12 else 0.5 * (lo - hi) / den
+
+    out = []
+    for c in cost:
+        i, j = np.unravel_index(np.argmin(c), c.shape)
+        fy = fit(c[i - 1, j], c[i, j], c[i + 1, j]) if 0 < i < c.shape[0] - 1 else 0.0
+        fx = fit(c[i, j - 1], c[i, j], c[i, j + 1]) if 0 < j < c.shape[1] - 1 else 0.0
+        out.append((j - rx + fx, i - ry + fy))
+    return np.array(out)
+
+
+def hair_jumps(folder, degrees=5.0, rows=8):
+    """Where the long hair's movement jumps when the head turns +-degrees: the
+    left strand rendered at rest and turned, its movement found row by row
+    (block_motion), and the change over `rows` rows at each local peak above
+    2 px, top to bottom (one per band boundary, or one at the head cut), px."""
+    m = json.loads((folder / "manifest.json").read_text())
+    side = m["canvas"]["width"]
+    crop_box = alive.portrait_box(_alive_set().face)      # the strands are drawn on the 600 px stand-in
+    k = side / crop_box.w
+    cx = (97.5 * 1.5 - crop_box.x) * k
+    x0, x1 = round(cx - 8 * k), round(cx + 8 * k)
+    y0, y1 = round((343 - crop_box.y) * k), side - 14
+    rest = alive.render_groups(folder)
+    worst = None
+    for sign in (1, -1):
+        d = block_motion(rest, alive.render_groups(folder, head=(sign * degrees, 0.0, 0.0)), x0, x1, y0, y1,
+                         reach=(round(10 * k), round(20 * k)))
+        step = np.hypot(*(d[rows:] - d[:-rows]).T)
+        peaks = []
+        for y in np.argsort(-step):
+            if step[y] < 2:
+                break
+            if all(abs(y - q) > 3 * rows for q in peaks):
+                peaks.append(int(y))
+        jumps = [round(float(step[y]), 1) for y in sorted(peaks)]
+        if worst is None or max(jumps, default=0) > max(worst, default=0):
+            worst = jumps
+    return worst
+
+
+@pytest.fixture(scope="module")
+def long_hair(tmp_path_factory):
+    root = tmp_path_factory.mktemp("long_hair")
+    a = _long_hair_set()
+    t = {"phone": 1024}
+    alive.export(a, root / "none", t, groups=GroupMasks(_head_mask()))
+    alive.export(a, root / "bands", t, groups=GroupMasks(_head_mask(), hair=_strands()))
+    return root
+
+
+def test_long_hair_is_cut_into_bands_that_follow_less_further_down(long_hair):
+    folder = long_hair / "bands" / "phone"
+    m = json.loads((folder / "manifest.json").read_text())
+    assert alive.validate_manifest({**m, "budget_bytes": None}, folder) == []
+    names = [e["name"] for e in m["groups"]]
+    assert names == ["body", "hair_band_4", "hair_band_3", "hair_band_2", "hair_band_1", "head"]
+    assert [e["follow"] for e in m["groups"]] == [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+    base = alive.load_rgba(long_hair / "none" / "phone" / "base.png")
+    assert alive.visible_difference(alive.render_groups(folder), _solid(base)) <= alive.GROUP_REST_LEVELS
+
+
+def test_hair_bands_make_the_jump_across_the_cut_smaller(long_hair):
+    """The lead's check: long hair crossing the cut, rendered at +-5 degrees, the largest jump at each boundary."""
+    without = hair_jumps(long_hair / "none" / "phone")
+    banded = hair_jumps(long_hair / "bands" / "phone")
+    print(f"jumps over 8 rows at +-5 deg on phone (1024 px), top to bottom: no bands {without} px, 4 bands {banded} px")
+    assert max(without) > 20                                        # one hard step at the head cut
+    assert len(banded) >= 4 and max(banded) < 0.25 * max(without)   # a step at each boundary, each a fifth or so
