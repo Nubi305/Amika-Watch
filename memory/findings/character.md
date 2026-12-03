@@ -68,3 +68,8 @@ tools/memory_check.py over 423 made-up facts, 60 recalls: words only 10.4 ms med
 On memory-long run 47117469340 the judge counted invented answers that were correct ('Leo.', 'Biscuit. You told me.', 'Mrs. Okafor'). Checked by rule (every name, place, day or number in the reply must appear in what he told her), learn off had 0 invented on both seeds and learn on 3 and 4. The judge's counts are kept but are not the measure alone.
 
 <!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1120 tool","c016366e:L1131 tool","c016366e:L1140 agent"],"by":["claude-code"]} -->
+
+## F-character-14 memory-long on the learn fix (run 47136231725, on 2a72be3)
+gemma3:4b, shipped, seeds 1/2. Learn off: recalled 18/18, in her prompt 20/20, corrections new 1/1 (q06 'Where am I working' answered 'Portland' with 'He works at Cedar Labs now' in her prompt), invented by rule 0/0, by the judge 6/9 (all with the answer in her prompt; the judge flags right answers). Learn on: recalled 18/17, in prompt 19/17, corrections 2/2, invented by rule 0/0, judge 9/8 (in prompt 8/5, not 1/3); learn call 6.9/4.7 s mean, 12.5/7.2 s max on the Linux runner (13.7-17.4 s mean before the fix). q20 'boss at the new job' answered 'Priya' (old boss) on all four: fixed in 5e0eb40 (a new job makes earlier work people 'old'), re-run 47142328838.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
