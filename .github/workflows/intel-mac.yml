@@ -110,7 +110,8 @@ jobs:
           done
           ollama list
           "$RUNNER_TEMP/crisis-venv/bin/python" tools/crisis_guard_check.py --her gemma3:4b --guards "$guards" --turns 30 \
-            --wait-ms 1500 --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/crisis-guard.json" || echo "not measured: crisis_guard_check.py failed"
+            --wait-ms 1500 --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/crisis-guard.json" 2>&1 | tee "$RUNNER_TEMP/crisis-guard.log" \
+            || echo "not measured: crisis_guard_check.py failed"
           cat "$RUNNER_TEMP/crisis-guard.json" 2>/dev/null || true
           ollama ps || true
           ps -axo rss,command | grep -i -E "[o]llama runner|[l]lama-server" | awk '{printf "%.0f MB  %s %s\n", $1/1024, $2, $3}'
@@ -118,6 +119,15 @@ jobs:
           for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null || break; sleep 1; done
           (OLLAMA_KEEP_ALIVE=30m ollama serve >> "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null && break; sleep 1; done
+      - name: Keep the crisis guard numbers (an artifact, so they outlive a cancelled run)
+        if: always() && inputs.crisis
+        uses: actions/upload-artifact@v4
+        with:
+          name: crisis-guard
+          path: |
+            ${{ runner.temp }}/crisis-guard.json
+            ${{ runner.temp }}/crisis-guard.log
+          if-no-files-found: warn
       - name: What python -m amika_brain --check says here
         working-directory: amika-brain
         run: python -m amika_brain --check || true
