@@ -194,12 +194,7 @@ Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home'
 <!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2156 agent","a6386375:L2167 agent","a6386375:L2171 agent","a6386375:L2188 agent","a6386375:L2213 agent"],"by":["claude-code"]} -->
 
 ## D-043 keep_alive -1 goes to Ollama as a JSON number, not a string
-Decision: amika-brain/amika_brain/ollama.py wire_keep_alive sends a plain number of seconds as a JSON number (-1 stays -1) and other values, such as "30m", as duration strings. The load and chat bodies use it.
-Why: Ollama 0.40.19 answered HTTP 400 `time: missing unit in duration "-1"` on every load in Intel run 47005251901, so her brain never loaded and stayed 'waiting' (the slot check could not start). Not measured on a Mac.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3108 agent","984b05f9:L3111 agent","984b05f9:L3153 agent"],"by":["claude-code"]} -->
-Decision: amika-brain/amika_brain/ollama.py wire_keep_alive sends a plain number of seconds as a JSON number (-1 stays -1); other values such as "30m" go as duration strings. The load and chat bodies use it. The Bridge's ollama_body in amika-watch-bridge/bridge/ollama_options.py converts every keep_alive, whichever caller passes it (402e5f0). The test fakes refuse a unitless keep_alive string: the autouse fixture in amika-watch-bridge/tests/conftest.py, FakeOllama in amika-watch-bridge/tests/mail_fakes.py, and .github/scripts/test_ollama_keep_alive.py, which fails if a workflow, shell script or JSON file writes one. Why: Ollama 0.40.19 answered HTTP 400 `time: missing unit in duration "-1"` on every load in Intel run 47005251901, so her brain never loaded. Workflows were left unchanged: none put keep_alive in a request; two set OLLAMA_KEEP_ALIVE, which Ollama reads separately and accepts -1.
+Decision: amika-brain/amika_brain/ollama.py wire_keep_alive sends a plain number of seconds as a JSON number (-1 stays -1); other values such as "30m" go as duration strings. The load and chat bodies use it. The Bridge's ollama_body in amika-watch-bridge/bridge/ollama_options.py converts every keep_alive, whichever caller passes it (402e5f0). The test fakes refuse a unitless keep_alive string: the autouse fixture in amika-watch-bridge/tests/conftest.py, FakeOllama in amika-watch-bridge/tests/mail_fakes.py, and .github/scripts/test_ollama_keep_alive.py, which fails if a workflow, shell script or JSON file writes one. Workflows were left unchanged: none put keep_alive in a request; two set OLLAMA_KEEP_ALIVE, which Ollama reads separately and accepts -1. Why: Ollama 0.40.19 answered HTTP 400 `time: missing unit in duration "-1"` on every load in Intel run 47005251901, so her brain never loaded and stayed 'waiting'. Not measured on a Mac.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3108 agent","984b05f9:L3111 agent","984b05f9:L3153 agent"],"by":["claude-code","person"]} -->
 
@@ -210,32 +205,18 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3124 agent","984b05f9:L3134 agent","984b05f9:L3153 agent"],"by":["claude-code"]} -->
 
-## D-045 Streaming UI test waits up to 60 s for the whole reply, with a fresh match each time
-Decision: StreamingUITests waits up to 60 s for the whole reply, asking for a fresh match on each check, and ends as soon as the end shows. On failure it attaches watch-stream-whole and names the text shown instead.
-Why: run 47005188688 failed the 20 s whole-reply wait after 108 s and passed on the next run; the test code's comment records this.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L159 agent","e3d8b360:L164 agent","e3d8b360:L167 tool"],"by":["claude-code"]} -->
-
-## D-046 Watch UI tests: the Digital Crown scrolls first; swipes and drags are the fallback
-Decision: CrownScroll (AmikaWatchUITests/CrownScroll.swift) scrolls Home and Settings with the Digital Crown in small steps, checks after each step, and turns back if it passes the target. ScreensUITests.reach and DesignUITests.scrollUntilHittable try it first, then the old swipes and press-drags.
-Why: lead run 47019368397 failed Tap to Talk on Home (drags landed on the hold area) and missed 'Amika at :00' on the Ultra, where swipes went past the row (see F-apps-01 and F-apps-04).
-Rejected: more swipes or press-then-drag, which failed in runs 47005188688 and 47019368397.
-Why: on the Ultra, the swipes fling Settings past "Amika at :00" to its bottom (Version, Lab), and the lazy List then drops that row. The hierarchy dump showed Settings at that bottom position.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L291 tool","e3d8b360:L345 agent","e3d8b360:L346 tool","e3d8b360:L354 agent","e3d8b360:L364 agent","e3d8b360:L381 agent"],"by":["claude-code"]} -->
 ## D-045 setup-mac.sh on Intel: Ollama settings via launchctl setenv plus a run-once login item, checked from Ollama's server con
 On an Intel Mac setup-mac.sh sets OLLAMA_KEEP_ALIVE=-1, OLLAMA_CONTEXT_LENGTH=4096, OLLAMA_NUM_PARALLEL=1 with launchctl setenv and installs com.amika.ollama-env (RunAtLoad, no KeepAlive) to set them at each login; the health line 'Ollama setup' reads the last msg="server config" line of ~/.ollama/logs/server.log (AMIKA_OLLAMA_LOG overrides): ok / waiting (quit and reopen Ollama) / set (not running or no log line) / missing (--check, not in the session). Keep-alive -1 is accepted as printed -1 or 2562047h... MAC_TIER=b-lite goes in the Bridge .env on Intel only (added when missing or empty; a chosen value stays). The 'Her brain' line reads /api/evo/health mind_state/warming_s/persona_read.seconds; the brain is kickstarted only when mind_state is 'waiting' with Ollama up and the model pulled, asked twice AMIKA_BRAIN_RECHECK (12) s apart. Rejected: a setup-managed 'ollama serve' login item (would fight the Ollama app for port 11434); .zshrc exports (never reach the app). Branch claude/v15-mac-setup-c.
 Why: The Ollama app is launched by launchd, so only the login session's environment reaches it; Ollama's own 'server config'
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L159 agent","e3d8b360:L164 agent","e3d8b360:L167 tool"],"by":["agent"]} -->
 
 ## D-046 Talk first: on B-lite a Talk makes the Bridge's background model calls wait, or cancels them
 Decision: on the B-lite tier (her model on the same Mac), the Bridge's mail sorting and journal do not start while a Talk is answered (bridge/talk_first.py, TalkFirstMiddleware). A Talk that starts during one closes that request so Ollama stops, and the call runs again after the Talk (mail sorting asks again about the same thread; the journal reruns). Look is never held or cancelled; the crisis guard is not held either (it runs inside the Talk). A Talk longer than mail sorting's 180 s refresh budget leaves its email unsorted until the next refresh. Nothing waits when Ollama is not on the Mac or the model is not hers.
 Why: the lead's request (2026-12-03) after the slot check on the Intel runner (run 47012242010) showed one slot makes a Talk wait behind a mail-sorting call of about 20 s.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3464 tool","984b05f9:L3501 agent","984b05f9:L3529 agent","984b05f9:L3639 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L291 tool","e3d8b360:L345 agent","e3d8b360:L346 tool","e3d8b360:L354 agent","e3d8b360:L364 agent","e3d8b360:L381 agent"],"by":["claude-code","person"]} -->
 
 ## D-047 B-lite runs one Ollama slot (OLLAMA_NUM_PARALLEL=1)
 Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Mac-setup was asked to add this and a test; not yet confirmed.
@@ -245,3 +226,18 @@ Why: the Bridge's calls on her model do not make her re-read her persona (the ch
 Why: the Bridge's mail-sorting call does take her one slot, but Ollama keeps her conversation in RAM, and her persona (65 s to read) was never read again.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"]} -->
+
+## D-048 Streaming UI test waits up to 60 s for the whole reply, with a fresh match each time
+Decision: StreamingUITests waits up to 60 s for the whole reply, asking for a fresh match on each check, and ends as soon as the end shows. On failure it attaches watch-stream-whole and names the text shown instead.
+Why: run 47005188688 failed the 20 s whole-reply wait after 108 s and passed on the next run; the test code's comment records this.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L159 agent","e3d8b360:L164 agent","e3d8b360:L167 tool"]} -->
+
+## D-049 Watch UI tests: the Digital Crown scrolls first; swipes and drags are the fallback
+Decision: CrownScroll (AmikaWatchUITests/CrownScroll.swift) scrolls Home and Settings with the Digital Crown in small steps, checks after each step, and turns back if it passes the target. ScreensUITests.reach and DesignUITests.scrollUntilHittable try it first, then the old swipes and press-drags.
+Why: lead run 47019368397 failed Tap to Talk on Home (drags landed on the hold area) and missed 'Amika at :00' on the Ultra, where swipes went past the row (see F-apps-01 and F-apps-04).
+Rejected: more swipes or press-then-drag, which failed in runs 47005188688 and 47019368397.
+Why: on the Ultra, the swipes fling Settings past "Amika at :00" to its bottom (Version, Lab), and the lazy List then drops that row. The hierarchy dump showed Settings at that bottom position.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L291 tool","e3d8b360:L345 agent","e3d8b360:L346 tool","e3d8b360:L354 agent","e3d8b360:L364 agent","e3d8b360:L381 agent"]} -->
