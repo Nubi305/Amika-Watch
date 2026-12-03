@@ -66,21 +66,54 @@ continues whatever was left. What it does, in order:
    usual 10 seconds would cut her off, since a reply took about 8 seconds on GitHub's Intel test Mac). To measure
    your own Mac: `cd amika-brain && .venv/bin/python -m amika_brain.measure`, then set the number to suit.
 
+   **Ollama's settings on an Intel Mac** (decisions D-71 and D-72 in `docs/DECISIONS.md`). Her model stays loaded,
+   with her context window, in one slot, so the Bridge's own calls never unload it or make her read her persona again
+   (about 100 s on GitHub's 4-core Intel test Mac):
+
+   | Setting | Value | Where it is set on macOS |
+   |---|---|---|
+   | `OLLAMA_KEEP_ALIVE` | `-1` (as long as Ollama runs) | your login session, with `launchctl setenv`; again at each login by the login item `com.amika.ollama-env` |
+   | `OLLAMA_CONTEXT_LENGTH` | `4096` (her brain's window on Intel) | the same |
+   | `OLLAMA_NUM_PARALLEL` | `1` (one slot; a second cost 737 MB for no measured gain) | the same |
+   | `MAC_TIER` | `b-lite` | the Bridge's `amika-watch-bridge/.env` (written when the line is missing or empty; a value you chose stays) |
+
+   The Ollama app is started by macOS (launchd), and launchd hands it the settings of your login session; a Terminal
+   setting (`export ...` in `.zshrc`) never reaches the app. Ollama reads them **when it starts**, so if Ollama was
+   already running, quit it (the llama in the menu bar > Quit Ollama) and open it again; the `Ollama setup` line
+   says when that is needed. If you run `ollama serve` yourself in a Terminal, put the three in front of it:
+   `OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 ollama serve`.
+
+   Check them yourself:
+
+   ```bash
+   launchctl getenv OLLAMA_NUM_PARALLEL          # what the login session holds (prints 1)
+   grep 'server config' ~/.ollama/logs/server.log | tail -n 1 | grep -oE 'OLLAMA_(KEEP_ALIVE|CONTEXT_LENGTH|NUM_PARALLEL):[^ ]*'
+   grep MAC_TIER amika-watch-bridge/.env
+   ```
+
+   The second line shows what the running Ollama started with: `OLLAMA_CONTEXT_LENGTH:4096`, `OLLAMA_NUM_PARALLEL:1`,
+   and a keep-alive of `-1` printed as `OLLAMA_KEEP_ALIVE:2562047h47m16.854775807s` (Go's longest duration). On the
+   Mac app, whether the login item sets them at login before Ollama opens is **not measured**;
+   `./setup-mac.sh --check` tells you if Ollama started without them.
+   `./setup-mac.sh --uninstall` removes the login item and the values it set.
+
    B-hybrid keeps her exact voice, her emotion tags and her character in a shorter form, free and fully on your
    Mac. Option A adds OpenAmika's full memory and character, needs a 27B model (tens of GB of memory and disk), and
    its authors call macOS untested; it may answer slowly on a laptop (**not measured**).
 2. **Lists every folder it touches** (this folder, `~/Library/LaunchAgents`, `~/Library/Application Support/Amika`
    and `AmikaBrain`, `~/Library/Logs`, uv's Python cache, Ollama's model folder, `~/.cache/huggingface` for her
-   brain's speech models). Nothing else, no system setting, no firewall rule.
+   brain's speech models); on an Intel Mac also your login session's settings for Ollama (below). Nothing else, no
+   system setting, no firewall rule.
 3. **Installs the Bridge** (`amika-watch-bridge/install.sh`): it downloads its own Python, makes your secret key,
    and sets the Bridge to start whenever you log in.
 4. **Checks for Ollama**, the free program that runs the language model on your Mac. The script never installs an
    app. If Ollama is missing it tells you how: open <https://ollama.com/download/mac>, click Download, open the
    downloaded file, drag **Ollama** into **Applications**, open it once (a small llama appears in the menu bar), then
    run `./setup-mac.sh` again.
-   If Ollama (or the model) arrived only after her brain was already installed, the script starts her brain again
-   once (`Her brain loads the language model`), so the model is in memory before your first words to her and not
-   loaded during them. It reads Ollama's own list of loaded models to decide; `--check` never restarts anything.
+   Her brain loads the model and reads her persona by herself as soon as Ollama and the model are there (she looks
+   every few seconds), so installing Ollama after her is fine. Only if she still says `waiting` with Ollama and the
+   model both there (asked twice, 12 s apart) does the script start her again (`Her brain loads the language model`);
+   `--check` never restarts anything.
 5. **Downloads the language model** for your Mac with `ollama pull` (it asks first; several GB). Only free models
    that run on your Mac: nothing is sent to a cloud and there is no key to buy.
 6. **Installs her voice** (not on B-lite) with OpenAmika's own installer, `scripts/setup_tts.py`, from OpenAmika's
@@ -98,10 +131,16 @@ continues whatever was left. What it does, in order:
    ```
    Bridge        ok        answers on this Mac, port 8000
    Ollama model  ok        qwen3:8b
-   Her brain     ok        answers on port 5202 (model qwen3:8b)
+   Her brain     ok        ready (read her persona in N s; model qwen3:8b)
    Her voice     ok        Amika's own voice answers on port 8002
    Pairing QR    ok        below; scan it with the Amika app on the iPhone (Settings > Pair Bridge)
    ```
+
+   `Her brain` is what she says herself (`/api/evo/health` on port 5202): `ok  ready (read her persona in N s)`,
+   `warming  reading her persona, N s so far` while she loads the model and reads her character (about two minutes
+   on an Intel Mac; a Talk meanwhile is told she is waking up), or `waiting` while Ollama or the model is missing.
+   On an Intel Mac an `Ollama setup` line follows the model's: `ok` when Ollama's log says it started with its
+   settings, `waiting` when it must be quit and opened again, `set` when it is not running or its log does not say.
 
    A line that is not `ok` says what is missing, and "Next step" says the one thing to do about it. See this list
    again at any time, changing nothing: `./setup-mac.sh --check`.
