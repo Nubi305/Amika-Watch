@@ -174,3 +174,18 @@ On memory-long at 77a6572 (run 47195383809) and 024b2b9 (run 47189803554) the re
 persona.simple() (amika-brain/amika_brain/persona.py, around lines 140 to 143) builds the Bridge's Lite story from the sections WHO YOU ARE, HOW YOU ARE and YOUR DAYS HERE, found by heading. A variant persona without those headings gives an empty story: test_every_variant_loads_as_her_persona_and_its_examples_keep_her_own_rules[story-mine] failed with `assert ''` on persona.simple()["story"][0]["text"]. Fix: keep the headings and put the first-person text under them.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2637 tool","9ccb828d:L2643 agent"],"by":["claude-code"]} -->
+
+## F-character-35 Recall care on recall-heldout-3 (6002422): before and after the two fixes
+recall-heldout-3.json (24 made-up cases, committed before the fixes, 6002422), scored once before and once after. Unheld repaired: 5/12 to 10/12. Held wrongly repaired: 6/12 to 2/12. Bars were at least 11/12 unheld and at most 1/12 held, so both are missed by one. Two unheld questions counted as held because his own earlier words shared a word by chance ('The train was packed' held 'my training plan'). Two held questions were wrongly repaired because the fact never reached her prompt, which is a memory-recall gap, not a recall-care gap. recall-heldout-2 after the fixes: unheld 12/12, held 0/12, but it is no longer a fair test because the fixes were aimed at its misses.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2764 agent"],"by":["claude-code"]} -->
+
+## F-character-36 Tune and memory-long on 19c05c3 (runs 47207080076 and 47206718556)
+Tune set, gemma3:4b, seeds 1 and 2, on 19c05c3 (run 47207080076): shipped ALL 0.693 and 0.693 (rules ok 0.868 and 0.857); trust 0.704 and 0.703. Before the diet fix on 77a6572 shipped was 0.685 and 0.684. Within the 0.04 noise. Memory-long on 19c05c3 (run 47206718556), shipped: learn off seed 1 recalled 18 of 20, in prompt 20, judge-invented 7; learn off seed 2 recalled 17, in prompt 20, invented 7; learn on seed 1 recalled 18, in prompt 19, invented 8; learn on seed 2 recalled 16, in prompt 17, invented 9. recall_repaired was 0 on all four runs, so no repair fired with the answer in her prompt.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2673 tool","9ccb828d:L2675 tool","9ccb828d:L2679 tool","9ccb828d:L2728 tool","9ccb828d:L2732 agent"],"by":["claude-code"]} -->
+
+## F-character-37 Backstory leak: a her-story rewrite did not change the leak count
+Backstory judge set (16 made-up cases, 12 about his life, 4 controls about her life), gemma3:4b. Shipped leaks on 4/12 and 5/12 of his-life questions. The story-mine variant (her story in her own first-person voice, same facts) leaks on 4/12 and 5/12 too. Two wordings of how clearly the story is hers change nothing. The rule undercounts: 'They're quiet. Very polite.' for his parents names nothing from her story, and 'dark wood' for the house he grew up in is also a leak. A brain-side repair is the next lever, not measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2719 tool","9ccb828d:L2724 agent","9ccb828d:L2764 agent"],"by":["claude-code"]} -->
