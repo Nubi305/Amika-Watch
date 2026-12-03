@@ -37,8 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 141 decisions
-- `decisions.md`: 143 decisions
+- `decisions.md`: 147 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -176,17 +175,17 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-152 Recall questions ignore 'showed you' (what she saw through his camera is not a memory)
   - D-153 Backstory leak: a judge set of 16 made-up cases and the her_story_as_his rule
   - D-154 Test variant story-mine: her story in her own first-person voice
-  - D-155 Food limits kept as their own fact (mem-h5)
-  - D-156 Backstory judge: her_story_as_his widened after the first shipped run
-  - D-157 story-mine is not shipped
-  - D-158 Backstory leak: a brain-side story care, measured on a new judge set before any ship
-- `findings/apps.md`: 18 findings
   - D-155 Recall: a learned fact that only adds the day to his own words takes no room
   - D-156 Recall: a learned fact that says his own words in other words takes no room
   - D-157 Recall: at equal fit his own words come before what was learned from them
   - D-158 Recall: everyday synonym groups and food-question words added so his words in other forms reach her prompt
   - D-159 Can't-eat phrasings count as a diet fact only beside a food or drink word
-- `findings/apps.md`: 20 findings
+  - D-160 Food limits kept as their own fact (mem-h5)
+  - D-161 Backstory judge: her_story_as_his widened after the first shipped run
+  - D-162 story-mine is not shipped
+  - D-163 Backstory leak: a brain-side story care, measured on a new judge set before any ship
+  - D-164 Recall: one line per thing said; on a food question allergies and can't-eat come before dislikes
+- `findings/apps.md`: 18 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -238,7 +237,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-30 amika-brain CI needs Pillow for tools/look_check.py's test
   - F-build-31 Swift 6.2 Linux tests: Thread.current in async closures does not compile
   - F-build-33 recall_care.held() with a question that has no content words: test failure and fix
-- `findings/character.md`: 38 findings
+- `findings/character.md`: 43 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -273,13 +272,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-33 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0); measured with the cris
   - F-character-34 memory-long with learn on: four questions never reach her prompt (runs 47189803554 and 47195383809)
   - F-character-35 The persona's Lite summary finds her story by its section headings
-  - F-character-36 Tune and memory-long on 19c05c3 (runs 47207080076 and 47206718556)
-  - F-character-37 Backstory leak: a her-story rewrite did not change the leak count
-  - F-character-38 Recall care on recall-heldout-3 (6002422): before and after the two fixes
-  - F-character-39 Judge-set lines must not repeat across sets
   - F-character-36 memory-long learn on 16/20: dated learned repeats passed the repeat check and crowded the recall budget
   - F-character-37 Character runners: two CPU types in memory-long jobs
   - F-character-38 memory-long learn on meets the bar on c57646b: 19/19 and 19/18, 20/20 in her prompt on every job, both learn outputs
+  - F-character-39 Judge-set lines must not repeat across sets
+  - F-character-40 Tune and memory-long on 19c05c3 (runs 47207080076 and 47206718556)
+  - F-character-41 Backstory leak: a her-story rewrite did not change the leak count
+  - F-character-42 Recall care on recall-heldout-3 (6002422): before and after the two fixes
+  - F-character-43 Story care on backstory-2 (6332f62): his-life leaks 0 of 12, wrong repairs 0, tune within noise
+  - F-character-44 Recall repeated each diet fact: the whole message and the diet sentence both went in
 - `findings/ci.md`: 45 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
@@ -414,5 +415,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 77 superseded or retired entries
-- `ARCHIVE.md`: 70 superseded or retired entries
+- `ARCHIVE.md`: 78 superseded or retired entries
