@@ -229,6 +229,20 @@ def test_at_equal_fit_his_own_words_come_before_what_was_learned_from_them(life)
     assert len(facts) == 1 and "Friday" in facts[0]  # both fit equally; only room for one: his own words
 
 
+@pytest.mark.parametrize("said, ask, want", [
+    ("I'm studying for my accountancy exams every evening.", "Do you remember what I'm revising for?", "accountancy"),
+    ("My flatmate Kofi cooks on Sundays.", "What's my roommate called?", "Kofi"),
+    ("My granddad Bill grows leeks.", "What does my grandfather grow?", "leeks"),
+    ("My stepdad runs a garage.", "What does my stepfather do?", "garage"),
+    ("I'm learning Greek on the bus.", "Which language am I studying?", "Greek"),
+])
+def test_he_asks_in_other_words_for_the_same_thing(life, said, ask, want):
+    tell(life, "2026-10-20", said)
+    for index in range(12):
+        tell(life, "2026-10-21", f"Ordinary thing number {index}.")
+    assert want in life.recall(ask).block()
+
+
 # ------------------------------------------------------------------------------------------------ budget and ranking
 def test_her_memory_block_keeps_to_its_budget_and_core_facts_come_first(life):
     tell(life, "2026-10-19", "My name is Sam.")

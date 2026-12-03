@@ -136,11 +136,16 @@ _SYNONYMS = [
     "film movie", "music band song", "garden vegetable tomato", "holiday vacation trip", "school college university",
     "worry worried nervous anxious scared afraid terrified", "happy glad excited", "sad down upset",
     "birthday party", "interview job", "night evening",
+    "exam test finals boards revise revising revision cram", "study learn revise revising course class lesson",
+    "flatmate roommate housemate", "housemate live", "grandfather grandpa granddad grandad gramps",
+    "grandmother grandma gran granny nan nana", "stepdad stepfather", "stepmum stepmom stepmother",
+    "save money", "language spanish french portuguese german italian japanese chinese mandarin arabic korean",
 ]
 _RELATIONS = ("sister", "brother", "mum", "mom", "mother", "dad", "father", "wife", "husband", "girlfriend", "boyfriend",
               "partner", "son", "daughter", "friend", "best friend", "boss", "manager", "team lead", "neighbour", "neighbor",
               "colleague", "cousin", "aunt", "uncle", "grandma", "grandmother", "grandpa", "grandfather", "nephew", "niece",
-              "flatmate", "roommate", "doctor", "therapist", "coach", "teacher", "landlord", "ex")
+              "flatmate", "roommate", "housemate", "stepdad", "stepfather", "stepmum", "stepmom", "stepmother",
+              "granddad", "grandad", "gran", "nan", "doctor", "therapist", "coach", "teacher", "landlord", "ex")
 _RELATION = "|".join(sorted((re.escape(r) for r in _RELATIONS), key=len, reverse=True))
 _NAME_WORD = r"(?:(?:Mrs|Mr|Ms|Dr|Miss)\.?\s+)?[A-Z][a-z'\-]+"
 _NOT_A_NAME = frozenset("I I'm I've Im The A An He She It We They This That There My Your Our Their Monday Tuesday Wednesday "
@@ -326,13 +331,21 @@ _DIET = re.compile(r"\b(?:allerg\w*|intoleran\w*|vegetarian|vegan|pescatarian|co
                    r"(?:can'?t|cannot|don'?t|do not|never|won'?t) (?:eat|have|digest|touch)|keep off|stay off|cut (?:down on|out)|"
                    r"makes? (?:me|my) (?:\w+ ){0,2}(?:ill|sick|swell\w*|itch\w*|throw up|bloat\w*)|"
                    r"gives? me (?:hives|a rash|migraines?|heartburn|a stomach ?ache)|wrecks? my stomach)\b", re.I)
-_DISLIKE = re.compile(r"\b(?:can'?t stand|hate|don'?t like|can'?t bear|detest|loathe)\b", re.I)
+# Other ways he says it ("Dairy wrecks me", "Eggs are off the menu for me"): only beside a food or drink
+_DISLIKE = re.compile(r"\b(?:can'?t stand|hate|don'?t like|can'?t bear|detest|loathe|"
+                      r"(?:wrecks?|destroys?|kills?|tears?|upsets?|wipes? out) (?:me|my (?:stomach|gut|insides))|"
+                      r"(?:and me|and i) (?:don'?t|do not) get (?:along|on)|(?:doesn'?t|don'?t|does not|do not) agree with me|"
+                      r"(?:sends?|puts?|landed|lands?) me in (?:the )?(?:hospital|a&e|er)|sends? me to (?:the )?(?:hospital|a&e|er)|"
+                      r"i (?:swell|break out|come out in)|"
+                      r"off (?:the menu|limits) for me|(?:is|are|'s|'re) off[ -]limits|(?:is|are|'s|'re) a (?:hard |big )?no(?: for me)?|"
+                      r"not something i (?:eat|drink|touch)|i (?:avoid|steer clear of|stay away from))\b", re.I)
 _FOOD = re.compile(rf"\b(?:{_FOODS}|tastes?|tasting)\b", re.I)
 _FOOD_ASK = re.compile(r"\b(?:eat|eating|ate|food|meal|dinner|lunch|breakfast|brunch|supper|dessert|pudding|snack|"
                        r"cook|cooking|bake|baking|recipe|takeaway|takeout|delivery|restaurant|caf[eé]|deli|menu|pizza|"
                        r"curry|sandwich|burger|barbecue|bbq|grill|salad|soup|pasta|sushi|tacos?|plate|latte|coffee|tea|"
-                       r"cake|chocolate|sweets|ice cream|bakery|grocer\w*|supermarket|seafood|steak|hungry|starving|"
-                       r"picnic|buffet|order(?:ing)? (?:food|in|out)|drinks?)\b", re.I)
+                       r"\w*cakes?|chocolate|sweets|ice cream|bakery|grocer\w*|supermarket|seafood|steak\w*|hungry|starving|"
+                       r"picnic|buffet|order(?:ing)? (?:food|in|out)|drinks?|platter|snacks?|satay|sausages?|kebabs?|"
+                       r"noodles?|ramen|dumplings?|dish(?:es)?|starters?|dessert|canap\w*|brownies?|biscuits?|cookies?)\b", re.I)
 
 
 def is_diet(text: str) -> bool:
