@@ -161,13 +161,6 @@ Taking the lead's memory/ files in the merge of 5b9e5fa removed six Done lines f
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L937 tool","e544daad:L941 agent","e544daad:L945 tool","e544daad:L949 tool"],"by":["claude-code","person"]} -->
 
-## F-tools-05 the Bridge's pytest has no -n option
-Running the Bridge suite with `-n` fails with: python -m pytest: error: unrecognized arguments: -n. Run it without -n: `python -m pytest tests -q -p no:cacheprovider` in amika-watch-bridge/, about 4 minutes.
-
-**Removed 2026-12-03:** deleted from findings/tools.md by hand
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2683 tool","984b05f9:L2685 agent","984b05f9:L2688 tool"],"by":["claude-code","person"]} -->
-
 ## F-features-02 Crisis backstop and guard gaps (review of 30a2801)
 The phrase backstop misses curly apostrophes and many explicit statements; a slow reply judgement switched guard screening off for 30 s; Lite replies (Mac asleep) had no screening; the medical-note change dropped the spec's 'not a medical professional' instruction to her. Pinned guard 8B Q4_K_M is 5.1 GB; its memory and speed on the user's Mac are not measured. Source: docs/reviews/v15-crisis.md. Answer: D-60.
 
@@ -183,14 +176,6 @@ docs/INSTALL.md's tested path needs a Mac; AltStore/SideStore can't install a Wa
 **Retired 2026-12-03:** merged into F-install-01
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[]} -->
-
-## F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1"
-Tried: her brain sent keep_alive "-1" as a JSON string. Ollama 0.40.19 answered HTTP 400 with `time: missing unit in duration "-1"` on every load (Intel run 47005251901). Her brain stayed in 'waiting' and the slot check could not start. Worked instead: wire_keep_alive in amika-brain/amika_brain/ollama.py sends a plain number of seconds as a JSON number (-1 as -1). Not measured on a Mac.
-
-**Retired 2026-12-03:** merged into D-043
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3093 agent","984b05f9:L3105 agent","984b05f9:L3111 agent","984b05f9:L3115 tool"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["person"]} -->
 
 ## F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1"
 Tried: her brain sent keep_alive "-1" as a JSON string. Ollama 0.40.19 answered HTTP 400 with `time: missing unit in duration "-1"` on every load (Intel run 47005251901). Her brain stayed in 'waiting' and the slot check could not start. Worked instead: wire_keep_alive in amika-brain/amika_brain/ollama.py sends a plain number of seconds as a JSON number (-1 as -1). The test fakes now refuse a unitless keep_alive string the same way: the autouse fixture in amika-watch-bridge/tests/conftest.py, FakeOllama in amika-watch-bridge/tests/mail_fakes.py, and the check in .github/scripts/test_ollama_keep_alive.py that fails if a workflow, shell script or JSON file writes one (402e5f0). Not measured on a Mac.
