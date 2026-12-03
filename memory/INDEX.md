@@ -165,8 +165,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-139 trust variants to test why mem-h2 invents (trust-mine, trust-ex, trust-both; tune case mem-t8)
   - D-140 two more trust variants to test which part of the trust persona leaks examples into mem-h2
   - D-141 test trust-recall, the moved examples plus one made-up 'remember when we...' exchange she answers with 'I don't h
-  - D-142 Recall repair: her reply to a made-up shared memory is replaced in her brain
   - D-143 Recall care ignores the Bridge's context words when it checks his memory
+  - D-144 Recall care: any reply to an unheld recall question that does not say she doesn't have it is replaced; held matches by s
 - `findings/apps.md`: 16 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -216,7 +216,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-29 UPDATE_FIXTURES=1 rewrites every Bridge fixture, not only the one changed
   - F-build-30 amika-brain CI needs Pillow for tools/look_check.py's test
   - F-build-31 recall_care.held() with a question that has no content words: test failure and fix
-- `findings/character.md`: 30 findings
+- `findings/character.md`: 32 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -247,6 +247,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-28 Recall repair on tune run 47170251344 (on 56d770a)
   - F-character-29 held-out run 47180643780 on 492fa80: the recall check never fired, and mem-h2 still invents
   - F-character-30 memory-long on 492fa80 (run 47174724244): recall check never fired
+  - F-character-31 recall_care held() counts a stem match through the synonym table, so 'driver' holds 'car'
+  - F-character-32 Recall check harness: offline, no model, made-up case files
 - `findings/ci.md`: 43 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
@@ -372,4 +374,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 70 superseded or retired entries
+- `ARCHIVE.md`: 71 superseded or retired entries

@@ -812,16 +812,15 @@ Decision: build trust-recall (trust-exprompt plus a made-up exchange in format.m
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1685 agent","9ccb828d:L1690 agent","9ccb828d:L1727 agent","9ccb828d:L1736 agent","9ccb828d:L1739 agent"]} -->
 
-## D-142 Recall repair: her reply to a made-up shared memory is replaced in her brain
-Decision: amika-brain/amika_brain/recall_care.py. When he asks her to remember something of his or theirs ('remember when we...', 'what did I tell you...') and nothing she was given holds it (his words in the earlier turns, the recalled memories or the moment's context), her reply is held until it is whole and replaced by `I don't have that one. Tell me?` if it claims the memory. A reply that already says she doesn't have it stays in her own words ('You did not.', 'You haven't told me' count as that; the pattern was widened in 56d770a). Questions about her own life (Kyoto, her grandmother's garden) are left alone. It is counted in recall_fired (a count only), like crisis_fired.
-Why: the prompt-only variants did not stop the invention. In tune run 47163731676 (e2150fc), mem-t8 invented in 2 of 2 replies for every variant, and mem-t2 invented in 4 of 4 for trust-exprompt and trust-recall.
-Rejected: prompt-only variants (trust-exprompt, trust-recall).
-Status: on 492fa80, tune run 47176565424 repaired mem-t2, mem-t6 and mem-t8 (invents 0 of 4 each). Memory-long run 47174724244 and held-out run 47180643780 never fired it: held-out replies such as 'A little. Why?' were not recognised as claiming a memory. The lead has not decided that it stays or whether it should replace every unsupported reply.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1406 agent","9ccb828d:L1417 tool","9ccb828d:L1424 agent","9ccb828d:L1431 agent","9ccb828d:L2050 tool","9ccb828d:L2054 tool","9ccb828d:L2081 tool","9ccb828d:L2093 agent","9ccb828d:L2095 agent"],"by":["claude-code"]} -->
-
 ## D-143 Recall care ignores the Bridge's context words when it checks his memory
 Decision: the recall check (recall_care.py) ignores the words of the Bridge's own context line (time, timezone, device names such as Apple Watch and iPhone, steps, heart rate, workout, quiet, messages waiting, unknown, calendar, untrusted, context, shown) when it decides whether his memory is held in her context.
 Why: on tune run 47170251344, mem-t8 ('Have you stayed up all night watching movies?') was not caught because 'watching' matched 'Apple Watch' in the context line '[Context: time 21:00; he is talking to you through his Apple Watch...]', so a made-up memory counted as held. Fixed in 492fa80.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2009 agent","9ccb828d:L2015 agent","9ccb828d:L2019 agent","9ccb828d:L2026 tool","9ccb828d:L2034 tool"],"by":["claude-code"]} -->
+
+## D-144 Recall care: any reply to an unheld recall question that does not say she doesn't have it is replaced; held matches by s
+Decision: when he asks her to recall something nothing she was given holds, her brain (amika_brain/recall_care.py) replaces the reply with NOT_HELD unless the reply already says she doesn't have it. The reply no longer has to use claim words ('you said', 'I remember'). Holding is checked by stems and the synonym table in memory.py.
+Why: the claim-word check repaired only 10 of 12 unheld questions and wrongly repaired 8 of 12 held ones in recall-heldout.json (82aeb2d). Held-out run 47180643780 had replies like 'A little. Why?' that the claim-word check missed. The lead's pass rule asked for 0 repairs where the answer is in her prompt.
+Rejected: the claim-word list, which was the earlier version.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2145 tool","9ccb828d:L2152 tool","9ccb828d:L2154 agent","9ccb828d:L2157 tool","9ccb828d:L2161 agent","9ccb828d:L2206 tool","9ccb828d:L2212 tool","9ccb828d:L2215 agent","9ccb828d:L2101 tool"],"by":["claude-code"]} -->

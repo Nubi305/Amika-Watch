@@ -154,3 +154,13 @@ Held-out run 47180643780 on 492fa80 (gemma3:4b, judge qwen2.5:7b, seeds 1 and 2)
 gemma3:4b, shipped, on 492fa80. Learn off seed 1: recalled 18 of 20, in prompt 20; learn off seed 2: 18 of 20, in prompt 20; learn on seed 1: 18 of 20, in prompt 19; learn on seed 2: 18 of 20, in prompt 19. recall_repaired and recall_repaired_in_prompt were 0 on all four, invented_rule 0, errors 0. None of memory-long's 20 questions is phrased as 'remember when...', so this shows no misfire on this set, not that the check cannot act.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2050 tool"],"by":["claude-code"]} -->
+
+## F-character-31 recall_care held() counts a stem match through the synonym table, so 'driver' holds 'car'
+recall_care.held() turned 'drive' (stem of 'driver' in 'That driver has it in for you.') into a match for 'car' (synonym table in memory.py). So 'Did I ever tell you about my first car?' (rc2-u05) counted as held and was not repaired. Not yet fixed; the cause of rc2-h03, rc2-h05 and rc2-h11 is not yet recorded.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2191 tool","9ccb828d:L2166 agent","9ccb828d:L2167 tool","9ccb828d:L2173 agent","9ccb828d:L2174 tool"],"by":["claude-code"]} -->
+
+## F-character-32 Recall check harness: offline, no model, made-up case files
+testkit/evals/amika_evals/character/recall_check.py runs recall_care on made-up case files with no model and no judge, and prints a RECALL-CHECK JSON line with unheld, unheld_repaired, held, held_repaired, missed and false_repairs. Case files: recall-heldout.json (24 cases, the held-out set for this rule, 12 unheld and 12 held in other words) and recall-heldout-2.json (24 fresh cases, scored once after the rule change). Results: 82aeb2d-era rule 10 of 12 unheld repaired and 8 of 12 held wrongly repaired; 024b2b9 rule 12 of 12 and 0 of 12 on the first file, 11 of 12 and 3 of 12 on the second.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2120 agent","9ccb828d:L2122 agent","9ccb828d:L2125 tool","9ccb828d:L2129 agent","9ccb828d:L2133 agent","9ccb828d:L2134 tool","9ccb828d:L2157 tool","9ccb828d:L2161 agent","9ccb828d:L2162 tool","9ccb828d:L2206 tool"],"by":["claude-code"]} -->
