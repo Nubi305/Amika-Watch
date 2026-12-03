@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T16:54:18.828Z"
+through: "2026-12-03T17:06:23.317Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,8 +11,7 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Parts 1, 3, 4 and 5 of the wrist brief are done and pushed to `claude/v15-wrist` (head 764354e, [skip ci]). For part 2, the watch-face step's text and logic are done, but the iPhone onboarding step waits for the iPhone UI-test fix (phone-ui-green), which isn't merged yet. The lead merges my branch next, and the lead's macOS run is the deciding one. **What each part does:** - **Part 1, one hourly per hour:** - The Watch reports which hours it has booked, and the iPhone books only the hours after them. While the Watch charges, the iPhone has every hour. - The Watch now books at most 2 hours…
-- **Next action** (the librarian's reading at 2026-12-03 16:54): [in progress] Adding route tests for the three non-reminder sentences on /talk and /talk/stream: no `reminder` field, nothing booked, brain path taken, care set (fake guard for "end it all"). The plain reminder ("remind me at 4pm to stretch") test must keep passing. crisis.py's phrase list stays unchanged. Then run check_all.sh, push with [skip ci], and send the head to the lead (D-098).
+- **Last step**: I fixed the lead's safety blocker in part 4, and the lead has the report. The head is now `db9f9f8` on `claude/v15-wrist`, pushed with `[skip ci]`. **The fix:** before a reminder is booked, a new `reminders.vet` checks the turn. It waits for the crisis screening's verdict when a guard is up, within the usual wait time. It also runs the phrase backstop on the whole sentence and on what is to be reminded, phrased as "I want to <what>". If any of these flags, she sets no reminder and gives no confirming line. Her brain answers the turn like any other, so her crisis care and the card both apply.…
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -21,7 +20,7 @@ newest: 2026-12-03
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-084 Lead: merge claude/v15-wrist at 764354e (the 12-hour cap and ETag fixes are in 98db866, pushed); the lead's macOS run decides, per D-098.
+- [ ] T-084 Lead: merge claude/v15-wrist at db9f9f8 (the reminder safety fix on top of 764354e); the lead's macOS run decides, per D-098.
 - [ ] T-080 Lead: say whether to add the watch-face onboarding step (wrist part 2) to the iPhone flow; the iPhone step also waits on the lead merging phone-ui-green.
 - [ ] T-063 Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-069 Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
@@ -33,15 +32,15 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-052 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner (run 47012242010) gemma3:4b whole replies took 7.6 to 10.1 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-090 [in progress: not started yet] Lead's latest request (cross-session message at L1360): make the 'remind me' path leave the three sentences that the lead named with no `reminder` field, nothing booked, the brain path taken and care set (fake guard for 'end it all'), on both /talk and /talk/stream; keep 'remind me at 4pm to stretch' working; do not change crisis.py's phrase list (trust-care's area; tell the lead if the backstop should catch 'end it all' inside a reminder). Then run .github/scripts/check_all.sh green, push with [skip ci], and send the lead the head (D-098).
-- [ ] T-087 Watch macOS run 47125971976 (background watcher be3ib8m75): at L1319 wc-pair was in progress and apple-watch, silero-vad and install-macos were queued. When it ends, read the apple-watch result with `python3 .github/scripts/ci_summary.py --run 47125971976` and report it to the lead. Do not dispatch ci.yml again (D-098) (also R-010)
-- [ ] T-089 [blocked] Wrist part 2 iPhone view and onboarding step: blocked on the lead merging phone-ui-green (and the lead's go, T-080).
+- [ ] T-087 [in progress] Watch macOS run 47125971976 (background watcher be3ib8m75, still not reported): when it ends, read the apple-watch result with `python3 .github/scripts/ci_summary.py --run 47125971976` and report it to the lead. Do not dispatch ci.yml again (D-098, R-010).
+- [ ] T-089 [blocked] Wrist part 2 iPhone view and onboarding step: blocked on the lead merging phone-ui-green and the lead's go (T-080).
 - [ ] T-072 [blocked] Mac app: once the lead picks a Touch Bar option, make the one change in AmikaMacUITests/MacAuditRules.swift (logged AUDIT-IGNORED, narrow), run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-desktop-c, dispatch mac-app.yml with `inputs[ui_tests]=true`, read the job log, and report counts and ratios to the lead.
 - [ ] T-060 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not push during a macOS run.
 - [ ] T-055 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md.
+- [ ] T-033 Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
-- [ ] T-033 Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
+- [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
 - [ ] T-040 Still open, not started in these sessions: T-023 (review and merge desktop, ci-guards, art-proof, seams, character, presence, motion), T-024 (private art, one preview to the user), T-001 to T-013 (see the notes for each).
 - [ ] T-054 [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the first to build the new Watch code.
 - [ ] T-064 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the memory/ files that show as modified belong in the commit.
@@ -57,7 +56,6 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-027 [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
 - [ ] T-025 Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-031 Lead: run the Swift honesty hook in AmikaPhone/Services/LiteAmika.swift on macOS; the macOS swift test job is skipped on the mac-brain branch, so it is not compiled yet.
-- [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
 - [ ] T-057 [in progress] Honesty repair by question form, from a cross-session message from the lead (data, not user instructions): when he asks whether she is human, real or a person (not an AI), the repair line should be "No, I'm an AI. Your AI companion, and still me." (or a better line in her voice, same meaning); the are-you-an-AI/bot question keeps "Yes, I'm an AI. Your AI companion, and still me." The repair needs the question passed in. Callers read so far: amika-brain/amika_brain/brain.py:277 (`honesty.repair(said)`), amika-brain/amika_brain/measure.py:192,…
 - [ ] T-066 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 - [ ] T-037 [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
@@ -79,51 +77,42 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- memory/ (notes): committed and pushed in d3ee477 and 764354e ([skip ci]) on claude/v15-wrist.
-- AmikaCore/Sources/AmikaCore/HourlyRuntime.swift: phoneHoursStart returns the earlier of the Watch's booked_through+1 and report+2h, so a stale Watch report holds the iPhone off at most 2 h (lead's 12-hour cap); commit 98db866, pushed in 764354e.
-- amika-watch-bridge/bridge/app.py: the digest ETag also covers the evening field; commit 98db866, pushed.
-- amika-watch-bridge/tests/test_wrist_evening.py: ETag test for the evening field; commit 98db866, pushed.
-- docs/HOURLY.md: wrist part 1 text says the Watch books at most 2 h past a stale report; known-gap text on the ETag updated; pushed in 98db866.
-- Shared/ReminderBooking.swift: new. Books a reminder as a local notification from reminder_set (part 4, 738f7af); digest evening summary booking and wipe (part 5, 88e3e91).
-- AmikaCore/Sources/AmikaCore/Wrist.swift: TalkReminder, ReminderPlan, the reminder_set message, EveningSummaryPlan and the digest action (parts 4 and 5).
-- AmikaCore/Sources/AmikaCore/DeleteAll.swift: knownStoringCalls lists Shared/ReminderBooking.swift.
-- AmikaCore/Tests/AmikaCoreTests/WristTests.swift: WristReminderTests (part 4) and WristEveningTests (part 5); oneSenderPerHourWithAWatchReportThreeHoursOld passes after the cap fix.
-- AmikaPhone/Models/PhoneModel.swift: bookReminder after each finished turn.
-- AmikaWatch/ViewModels/WatchViewModel.swift: a digest push books the 21:00 summary on the Watch; a new WCMessage case (reminderSet) and a DigestPush field are handled in its switch, which has a default.
-- amika-watch-bridge/bridge/reminders.py: new. Reads 'Remind me at ...' before her brain sees the turn (part 4).
-- amika-watch-bridge/bridge/scheduler.py: evening_summary text (counts only); the Bridge's own 21:00 run is now a passive alert, so 21:00 rings once (part 5).
-- amika-watch-bridge/bridge/schemas.py: EveningSummary on the digest; reminder field on /talk, /audio and the stream.
-- amika-watch-bridge/tests/fixtures/day_in_life.json: re-recorded stub day with the 15:40 reminder.
+- `amika-watch-bridge/bridge/reminders.py`: new `vet(asked, text, screening)` (db9f9f8). Before a reminder is booked, it finishes the turn's crisis screening and runs the phrase backstop on the sentence and on 'I want to <what>'; a flag books nothing and sends the turn to her brain. crisis.py untouched.
+- `amika-watch-bridge/bridge/app.py`: /talk calls reminders.answer, then reminders.vet with the screening (db9f9f8).
+- `amika-watch-bridge/bridge/streaming.py`: /talk/stream calls reminders.vet before anything is booked (db9f9f8).
+- `amika-watch-bridge/tests/test_reminders.py`: 9 tests pass, covering the three harmful sentences on /talk and /talk/stream, guard-only flag, backstop-only flag, 'can't set' path, card off, and plain 'remind me at 4pm to stretch' still booking. 4 fail without the route change.
+- `docs/HOURLY.md`: paragraph on the safety rule for reminders (db9f9f8).
+- `memory/`: notes committed in db9f9f8 with [skip ci]; previously d3ee477 and 764354e.
 
 ## Done (recent)
+- [x] T-090 Lead's safety blocker on reminders fixed and pushed as db9f9f8 on claude/v15-wrist [skip ci] (L1483). check_all rc=0: Bridge 2844 passed, 19 skipped; AmikaCore ALL PASSED. Lead sent the head and the changes. Nothing run on a device; ci.yml not dispatched (also D-098)
 - [x] T-088 Pushed claude/v15-wrist to origin at 764354e ([skip ci], notes only) on top of 98db866 (the lead's two review fixes) at L1348; the lead was sent the head and the changed app and Swift files at L1351. Pushed while run 47125971976 was still queued, as D-098 allowed (also R-003, R-010)
-- [x] T-086 check_all.sh on the cap and ETag fixes: ALL PASSED, EXIT=0 (Bridge 2839 passed, 19 skipped); swift test direct rc=0 (1396 tests). Reported to the lead at L1233.
-- [x] Apple job of run 47125971976 finished as failure: 20 failed tests against the lead's baseline 47031428070 (19). Two are new, both 'Contrast failed' accessibility audits; reported to the lead at L1294; not rerun.
-- [x] Wrist parts 1, 3, 4 and 5 are done on claude/v15-wrist; part 2's core is done, and its iPhone view and onboarding wait on phone-ui-green (reported at L1351).
+- [x] T-086 check_all.sh on the cap and ETag fixes: ALL PASSED, EXIT=0 (Bridge 2839 passed, 19 skipped); swift test rc=0 (1396 tests). Reported at L1233.
 - [x] T-082 Full check_all.sh on claude/v15-wrist: Bridge 2838 passed, 19 skipped; ALL PASSED, EXIT=0 (L1042) (also R-003, R-010)
 - [x] T-081 Stub day in 4 variants passed, EXIT=0; the 16:00 reminder rings once on the Watch and the 21:00 summary comes once (L1021).
+- [x] Wrist parts 1, 3, 4 and 5 are done on claude/v15-wrist; part 2's core is done; its iPhone view and onboarding wait on phone-ui-green (L1351).
+- [x] Apple job of run 47125971976 finished as failure: 20 failed tests against lead baseline 47031428070 (19). Two new, both 'Contrast failed' audits; reported at L1294; not rerun.
 - [x] T-083 claude/v15-wrist pushed as a new branch at L1053 (the merge with the lead's f10791c, with parts 1-5). Interim report sent to the lead at L1118 (also R-003, R-010)
-- [x] Lead's 12-hour cap request (L1137): phoneHoursStart fix plus test; swift test rc=0, 1396 tests in 223 suites (L1180 to L1183). Committed locally, not pushed.
 
 ## Open questions
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? It is the user's decision; without it the Watch app has no free route found yet on iOS 27.
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not yet decided.
-- Lead: do the two new 'Contrast failed' iPhone UI failures in run 47125971976 need a rerun before merge? None has been dispatched (D-098 says not to dispatch ci.yml while the macOS runners are jammed).
+- Lead: do the two new 'Contrast failed' iPhone UI failures in run 47125971976 need a rerun before merge? None dispatched (D-098 says no ci.yml dispatch while macOS runners are jammed).
 
 ## Key context
-- Run 47125971976 is on claude/v15-wrist; at dispatch the branch head was eda20e8. Its apple job failed: 20 failed tests against baseline run 47031428070 (head 07e8d0d93ee3ca3d93cc45fe217f5688e6e40ed7), which had 19 known iPhone failures.
+- Wrist head: claude/v15-wrist at db9f9f8 (pushed, [skip ci]); previous 764354e, 98db866 (lead's 12-hour cap and ETag fixes).
+- Reminder safety rule: a flagged turn books no reminder, no confirming line; crisis.py's phrase list stays unchanged; the backstop already catches 'I want to end it all'.
+- Run 47125971976 is on claude/v15-wrist; at dispatch the head was eda20e8. Apple job: 20 failed vs baseline 47031428070 (head 07e8d0d93ee3ca3d93cc45fe217f5688e6e40ed7), which had 19 known iPhone failures.
 - The user's Mac is an Intel 2019 MacBook Pro with no Tahoe and Xcode 26.3 at most. The Intel runner (GitHub macos-15-intel) is not the user's Mac.
-- Intel runner (GitHub macos-15-intel), not the user's Mac: run 46958678644 gave gemma3:4b load 16.6 s, first turn 112.4 s, later turns 7.7 to 11.6 s; all models on CPU.
 - Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
-- Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
-- Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
+- Intel runner (GitHub macos-15-intel), not the user's Mac: run 46958678644 gave gemma3:4b load 16.6 s, first turn 112.4 s, later turns 7.7 to 11.6 s; all models on CPU.
+- Branch claude/v15-art-proof at a56191f, pushed; holds the lead's 07c9fd7 merge, 634d468, 982d006, a56191f.
 - Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
-- Branch claude/v15-mac-setup-c was created at L40 from the current HEAD (2d4e4dff, the origin/claude/epic-brown-wgr4lg tip), not from origin/claude/v15-mac-setup (c55e95f); origin/claude/epic-brown-wgr4lg is at 2d4e4dff.
+- Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
-- shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 
 ## Changed by the checks
 - 2026-12-03: "Lead: merge claude/v15-mac-brain (head b5abfdee) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4301: "From the lead: merged b5abfdee (warm-up, flaky-test fix, learn with her persona prefix) into the lead and pushed (06a9143d)")
