@@ -11,7 +11,7 @@ from typing import Protocol, Sequence
 
 from . import medical, timing
 from .audio import tone_pcm16
-from .sanitize import UNTRUSTED_RULE, clean_untrusted, untrusted
+from .sanitize import UNTRUSTED_RULE, clean_untrusted, looks_like_orders, untrusted
 from .schemas import TalkContext, TalkResponse
 
 FALLBACK_TEXT = "Amika is sleeping, Bridge is up but brain is down"  # spec 8.3
@@ -60,7 +60,7 @@ def build_context_line(ctx: TalkContext, include_health: bool, extra: Sequence[s
     context, she is told she is not a medical professional."""
     parts = [f"time {clean_untrusted(ctx.time, 64)}", f"timezone {clean_untrusted(ctx.timezone, 64)}",
              f"he is talking to you through his {'Apple Watch' if ctx.device == 'watch' else 'iPhone'}"]
-    if ctx.location_city:
+    if ctx.location_city and not looks_like_orders(ctx.location_city):  # a place name never gives orders
         parts.append(f"city {clean_untrusted(ctx.location_city, 80)}")
     if ctx.quiet_hours:
         parts.append("it is his quiet hours")
@@ -71,7 +71,7 @@ def build_context_line(ctx: TalkContext, include_health: bool, extra: Sequence[s
         if ctx.steps_today is not None:
             health.append(f"steps today {ctx.steps_today}")
         if ctx.workout_active:
-            kind = clean_untrusted(ctx.workout_type, 40) or "unknown type"
+            kind = ("" if looks_like_orders(ctx.workout_type) else clean_untrusted(ctx.workout_type, 40)) or "unknown type"
             health.append(f"in a workout ({kind})")
     parts.extend(health)
     # Feature parts (bridge/day_context.py: next events, weather, home), already cleaned; untrusted ones are labelled.

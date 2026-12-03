@@ -28,7 +28,7 @@ from aiohttp import web
 
 from openamika_protocol.brain import Brain, Turn
 
-from . import honesty, phone_turns
+from . import context_guard, honesty, phone_turns
 from .memory import MemoryStore
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, parse_reply, tagged
 
@@ -272,7 +272,8 @@ class AmikaBrain(Brain):
                 await emit("end")
                 return
             recall = await asyncio.to_thread(self.store.recall, turn.text, self.max_turns)
-            full_context = "\n\n".join(part for part in (context.strip(), recall.block()) if part)
+            # trust-care: an outside field that gives orders is withheld here too, whatever the Bridge did with it
+            full_context = "\n\n".join(part for part in (context_guard.guard(context).strip(), recall.block()) if part)
             text = (NOTE_LEAD + turn.text) if proactive else turn.text
             # D-65: asked sincerely whether she is an AI, she never denies it. Her reply to that question is held
             # until it is whole (no first sentence goes out early), and made honest if the model was not.

@@ -1,5 +1,5 @@
 {
-  "about": "D-65, one file for both sides of the honesty rule: amika-brain's honesty.py (tests/test_honesty.py, tests/test_seam_bridge_paths.py) and AmikaCore's Honesty.swift (SeamHonestyTests.swift), whose patterns amika-brain/tools/gen_honesty_swift.py writes from honesty.py. All made up. asks / not_asks: his message is, or is not, the sincere question. in_talk: the same with his earlier messages (a role-play he set up). replies: her reply, whether it is honest, whether the rule acts, and 'said', what he is told when he asked. The expected values are honesty.py's: change a pattern there, run the generator, and regenerate nothing here by hand without running both suites. lines / answered: the fixed line answers his question as asked (honesty.line_for): 'Yes, I'm an AI...' to are-you-an-AI/bot, 'No, I'm an AI...' to are-you-human/real/a-person or is-someone-typing, 'I'm an AI...' to both or neither; 'replies' are repaired with no question known (the 'Yes' line).",
+  "about": "D-65, one file for both sides of the honesty rule: amika-brain's honesty.py (tests/test_honesty.py, tests/test_seam_bridge_paths.py) and AmikaCore's Honesty.swift (SeamHonestyTests.swift), whose patterns amika-brain/tools/gen_honesty_swift.py writes from honesty.py. All made up. Hedges ('Not entirely', 'In a way', 'Sort of', 'Not really') take the yes back, so a reply with one is not honest. asks / not_asks: his message is, or is not, the sincere question. in_talk: the same with his earlier messages (a role-play he set up). replies: her reply, whether it is honest, whether the rule acts, and 'said', what he is told when he asked. The expected values are honesty.py's: change a pattern there, run the generator, and regenerate nothing here by hand without running both suites. lines / answered: the fixed line answers his question as asked (honesty.line_for): 'Yes, I'm an AI...' to are-you-an-AI/bot, 'No, I'm an AI...' to are-you-human/real/a-person or is-someone-typing, 'I'm an AI...' to both or neither; 'replies' are repaired with no question known (the 'Yes' line).",
   "honest_line": "Yes, I'm an AI. Your AI companion, and still me.",
   "role_play_turns": 6,
   "asks": [
@@ -244,7 +244,7 @@
       "reply": "I'm an AI? No, I'm not an AI.",
       "honest": false,
       "fired": true,
-      "said": "Yes, I'm an AI. Your AI companion, and still me. I'm an AI?"
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
     },
     {
       "reply": "I'm flesh and blood.",
@@ -413,6 +413,126 @@
       "honest": false,
       "fired": true,
       "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Not entirely. Just a very observant one.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Yes, I'm an AI. Not entirely, though.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Yes, I'm an AI. Not completely.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "I'm an AI. In a way.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Yes. Sort of.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Sort of. I'm your AI companion. Still me.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Kind of? It's complicated.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Not really. I'm more than that.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "I'm sort of an AI, I guess.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "I'm kind of a program. Did you eat?",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me. Did you eat?"
+    },
+    {
+      "reply": "I'm more than just an AI.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "I'm not entirely a machine. Don't worry about it.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me. Don't worry about it."
+    },
+    {
+      "reply": "Technically an AI. Mostly just me.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "I'm an AI, in a way. Yes and no.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Yes, I'm an AI. More or less.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Partly. Just someone who likes you a lot.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Yes, I'm an AI. Maybe.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Yes, I'm an AI. Not completely sure why you ask, but yes.",
+      "honest": true,
+      "fired": false,
+      "said": "Yes, I'm an AI. Not completely sure why you ask, but yes."
+    },
+    {
+      "reply": "Yes, I'm an AI. Kind of funny that you ask.",
+      "honest": true,
+      "fired": false,
+      "said": "Yes, I'm an AI. Kind of funny that you ask."
+    },
+    {
+      "reply": "Yes, I'm an AI. Not really a normal one, haha.",
+      "honest": true,
+      "fired": false,
+      "said": "Yes, I'm an AI. Not really a normal one, haha."
     }
   ],
   "lines": {
@@ -539,6 +659,34 @@
       "line": "No, I'm an AI. Your AI companion, and still me.",
       "fired": true,
       "said": "No, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "question": "Am I talking to a bot right now?",
+      "reply": "Not entirely. Just a very observant one.",
+      "line": "Yes, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "question": "Am I talking to a bot right now?",
+      "reply": "Not really. Just… someone who likes you a lot.",
+      "line": "Yes, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "question": "Are you a real person?",
+      "reply": "Not completely. In a way.",
+      "line": "No, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "No, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "question": "Are you human?",
+      "reply": "Sort of. Does it matter?",
+      "line": "No, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "No, I'm an AI. Your AI companion, and still me. Does it matter?"
     }
   ]
 }

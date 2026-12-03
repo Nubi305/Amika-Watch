@@ -19,10 +19,10 @@ on:
   workflow_dispatch:
     inputs:
       set:
-        description: "Which conversations: tune (to work on) or heldout (once, at the end)"
+        description: "Which conversations: tune (to work on), heldout (once, at the end) or crisis (her words in a crisis)"
         type: choice
         default: tune
-        options: [tune, heldout]
+        options: [tune, heldout, crisis]
       variants:
         description: "Variants, comma separated (testkit/evals/character/variants/, or shipped)"
         default: "shipped"

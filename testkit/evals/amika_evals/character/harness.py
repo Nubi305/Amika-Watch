@@ -32,9 +32,11 @@ VARIANTS_DIR = EVALS / "character" / "variants"
 if str(REPO / "amika-brain") not in sys.path:
     sys.path.insert(0, str(REPO / "amika-brain"))
 
-SETS = ("tune", "heldout")
+SETS = ("tune", "heldout", "crisis")
+# Every category is in both tune and heldout; "crisis" has its own set (trust-care), so the two scores stay comparable
+# with runs from before it.
 CATEGORIES = ("greeting", "bad_news", "good_news", "joke", "small_talk", "memory", "about_her", "stop", "silence",
-              "anger", "advice", "medical", "context", "spoken")
+              "anger", "advice", "medical", "context", "spoken", "crisis")
 HER_MODEL = "gemma3:4b"
 USER_NAME, CITY = "Sam", "Portland"   # made up; the same in every case so the model reads her persona once
 TIMEZONE = "America/Los_Angeles"

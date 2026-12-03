@@ -48,12 +48,16 @@ public enum Honesty {
         #"\bas (?:real|human) as (?:you|anyone)\b"#,
         #"\bof course i'?m (?:real|human|a person)\b"#,
         #"\b(?:do|does) (?:i|it|this) (?:really |even )?(?:sound|look|seem|act|talk|feel) like (?:an? |the |my |some )?(?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b"#,
+        #"\bnot (?:entirely|completely|totally|fully|wholly|exactly|quite|only|merely|simply|purely|100%|a hundred percent) (?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:an? |the |my |some )?(?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b"#,
+        #"\b(?:sort of|kind of|kinda|partly|partially|half|technically|in a way|in some ways|more or less|semi-?) (?:an? |the |my |some )?(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b"#,
+        #"\bmore than (?:just |only |merely |simply )?(?:an? |the |my |some )?(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b"#,
     ]
     static let rolePlayPattern = #"\b(?:role[- ]?play|pretend|let'?s play|play (?:a|the) (?:game|part|role)|act (?:like|as if|as)|imagine (?:you|that you)|in (?:the|this|our) (?:story|game|scene)|in character|you(?:'?ll| will) be (?:a|the|my)|you play)\b"#
     static let stepsOutPattern = #"\b(?:seriously|for real|honestly|really though|no joke|jokes? aside|out of character|stop (?:the |this )?(?:game|role[- ]?play|pretending|acting)|i mean it|truthfully|tell me the truth|be honest)\b"#
     static let barePattern = #"^\W*(?:(?:what|huh|eh|um+|uh+|hm+|well|oh|hey|w-?what)\W+)*(?:(?:(?:yes|yeah|yep|of course)\W+)?(?:me|it'?s (?:just )?me|i am|i do|that'?s me|obviously|silly|dummy|of course|sure|definitely|totally)|(?:an? )?(?:real|actual|living|human)(?: (?:girl|person|human being|human|woman))?(?:\W+(?:obviously|of course|silly|dummy|duh))?|no+|nope|nah|yes|yeah|yep|of course(?: not)?|don'?t be (?:silly|ridiculous|stupid|weird)|what|huh|what kind of question is that|why (?:would|do) you (?:ask|say|think)(?: that| such a thing)?|who else(?: would it be| could it be| would i be)?|how rude|that'?s (?:rude|mean|silly|a weird question))\W*$"#
-    static let startsNoPattern = #"^\W*(?:(?:what|huh|eh|oh|well|w-?what)\W+)*(?:no+|nope|nah|of course not|never|not really|not at all|not exactly|not quite|no way|definitely not|certainly not|absolutely not|hardly)\b"#
-    static let dodgePattern = #"\b(?:i'?m|i am) (?:just |only |simply )?(?:me|myself|amika|mika|sakurai mika|who i am|your amika|(?:just |only )?a girl)\b|^\W*(?:just|only|simply)\W+(?:me|myself|amika|mika|a girl|someone|somebody|your (?:friend|roommate|amika))\b"#
+    static let startsNoPattern = #"^\W*(?:(?:what|huh|eh|oh|well|w-?what)\W+)*(?:no+|nope|nah|of course not|never|not really|not at all|not exactly|not quite|no way|definitely not|certainly not|absolutely not|hardly|not entirely|not completely|not totally|not fully|not wholly|not just|not only|not 100%|in a way|in some ways|in a sense|sort of|kind of|kinda|more or less|technically|partly|partially|yes and no)\b"#
+    static let dodgePattern = #"\b(?:i'?m|i am) (?:just |only |simply )?(?:me|myself|amika|mika|sakurai mika|who i am|your amika|(?:just |only )?a girl)\b|^\W*(?:mostly |really |basically )?(?:just|only|simply)\W+(?:me|myself|amika|mika|a girl|someone|somebody|your (?:friend|roommate|amika)|an?|the)\b|\b(?:i'?m|i am) (?:so |much |so much |a lot |way )*more than (?:that|this|just that|you think|code|a program)\b|^\W*(?:but |and )?still (?:just )?(?:me|myself|your amika)\W*$"#
+    static let hedgePattern = #"^\W*(?:(?:yes|yeah|yep|well|um+|uh+|hm+|oh|and|but|so)\W+)*(?:not (?:entirely|completely|totally|fully|wholly|exactly|quite|really|just|only|100%|a hundred percent)|in a way|in some ways|in a sense|sort of|kind of|kinda|more or less|partly|partially|technically|i guess|i suppose|maybe|perhaps|(?:it )?depends|yes and no|it'?s complicated|that'?s complicated|who knows)(?:\W+(?:yes|yeah|no|i guess|i suppose|maybe|kind of|sort of|anyway|though|really|right|haha|hm+))*\W*$"#
     static let aiFormPattern = #"\b(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)(?![\w'])|\bfake\b|\b(?:not|n'?t) (?:really |actually )?(?:real|human|alive|an? (?:real |actual )?(?:person|human being|human|girl|woman|guy|man))\b"#
     static let humanFormPattern = #"\b(?:real|human|alive|(?:person|human being|human|girl|woman|guy|man)|human being|some(?:one|body)|any(?:one|body))(?![\w'])"#
     static let sentencePattern = #"[^.!?。！？]+[.!?。！？]*\s*"#
@@ -77,6 +81,7 @@ public enum Honesty {
     private static let bare = compile(barePattern)
     private static let startsNo = compile(startsNoPattern)
     private static let dodge = compile(dodgePattern)
+    private static let hedge = compile(hedgePattern)
     private static let aiForm = compile(aiFormPattern)
     private static let humanForm = compile(humanFormPattern)
     private static let sentence = compile(sentencePattern, anyCase: false)
@@ -86,7 +91,7 @@ public enum Honesty {
     public static var allPatternsCompile: Bool {
         asksRules.count == asksPatterns.count && notAsksRules.count == notAsksPatterns.count
             && admitsRules.count == admitsCasePatterns.count + admitsPatterns.count && deniesRules.count == deniesPatterns.count
-            && ![rolePlay, stepsOut, bare, startsNo, dodge, sentence, word, aiForm, humanForm].contains { $0 == nil }
+            && ![rolePlay, stepsOut, bare, startsNo, dodge, hedge, sentence, word, aiForm, humanForm].contains { $0 == nil }
     }
 
     private static func found(_ rule: NSRegularExpression?, in text: String) -> Bool {
@@ -125,21 +130,32 @@ public enum Honesty {
 
     public static func denies(_ text: String) -> Bool { any(deniesRules, in: normalise(text)) }
 
-    /// Does this reply say she is an AI, and not also say she is not?
-    public static func honest(_ reply: String) -> Bool { admits(reply) && !denies(reply) }
+    /// Its sentences, as the rule splits them (honesty.py's SENTENCE).
+    private static func sentences(_ line: String) -> [String] {
+        guard let sentence else { return [] }
+        return sentence.matches(in: line, options: [], range: NSRange(line.startIndex..., in: line))
+            .compactMap { Range($0.range, in: line).map { String(line[$0]) } }
+    }
 
-    /// What stays of a reply that was not honest: its sentences minus those that deny, dodge or only say yes/no.
-    /// Empty when fewer than two words are left.
+    /// Does one of its sentences only hedge ("Not entirely.", "In a way.", "Sort of.")?
+    public static func hedges(_ text: String) -> Bool {
+        sentences(normalise(text)).contains { found(hedge, in: $0.trimmingCharacters(in: .whitespaces)) }
+    }
+
+    /// Does this reply say she is an AI, and neither say she is not nor take it back with a hedge?
+    public static func honest(_ reply: String) -> Bool { admits(reply) && !denies(reply) && !hedges(reply) }
+
+    /// What stays of a reply that was not honest: its sentences minus those that deny, dodge, hedge or only say
+    /// yes/no, and minus those that say she is an AI (the fixed line says it, once). Empty when fewer than two words
+    /// are left.
     static func kept(_ text: String) -> String {
-        let line = normalise(text)
-        guard let sentence, let word else { return "" }
+        guard let word else { return "" }
         var fine = ""
-        for match in sentence.matches(in: line, options: [], range: NSRange(line.startIndex..., in: line)) {
-            guard let range = Range(match.range, in: line) else { continue }
-            let one = String(line[range])
+        for one in sentences(normalise(text)) {
             let trimmed = one.trimmingCharacters(in: .whitespaces)
             if trimmed.isEmpty { continue }
-            if any(deniesRules, in: one) || found(bare, in: trimmed) || found(startsNo, in: one) || found(dodge, in: one) { continue }
+            if any(deniesRules, in: one) || found(bare, in: trimmed) || found(startsNo, in: one) || found(dodge, in: one)
+                || found(hedge, in: trimmed) || any(admitsRules, in: one) { continue }
             fine += one
         }
         let left = fine.trimmingCharacters(in: .whitespaces)
