@@ -38,3 +38,8 @@ Running `node .context-librarian/cli.mjs sync --allow-deletions` to drop four du
 `gh api repos/nubi305/amika-watch/actions/artifacts/$id/zip` failed with `Forbidden (agent proxy: no rule or network setting allows this host)` for `productionresultssa30.blob.core.windows.net` and `productionresultssa10.blob.core.windows.net`. Job logs work: `gh api repos/nubi305/amika-watch/actions/jobs/$J/logs` returned the full step output of a finished job; the shard logs of runs 46988554721 and 46989686815 (78 shard jobs) were read that way.
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool"],"by":["claude-code"]} -->
+
+## F-tools-10 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code
+On 2026-12-03 (character-c) 'check_all.sh | tail -1 && git push' pushed 7237548 although check_all printed FAILED: amika-brain pytest: the pipe's exit code is tail's. amika-brain pytest then passed 5 times in a row (352) and the failing test was not identified (a flaky test somewhere in amika-brain/tests). Run check_all.sh with its output saved to a log, check its own exit code, then push; or set -o pipefail.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L370 agent","15d24ad3:L371 tool","15d24ad3:L378 tool","15d24ad3:L382 tool"],"missed":["2026-12-03 known_failure"],"by":["agent","claude-code"]} -->

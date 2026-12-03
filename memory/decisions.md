@@ -227,3 +227,13 @@ Why the baseline is dispatched again: the new log needs its per-reply lines, whi
 Decision: two more variants of the brief base. brief2 adds a context example and a good-news example to brief's examples. brief3 is brief2 plus one line in her format naming the tags she invents (surprise, concern, curious, amazed); the tag names must match the rows in the format, so it lists only 'surprise', never 'surprised'. Run 47029282391 measures them on seeds 1 and 2. Why: brief scored 0.662/0.661 against the baseline's 0.557 on the same run and cut many_questions and length, but its good-news replies broke format (for example 'Really? Wow.') and it had no good-news example; brief3 targets the invented tags. Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L240 tool","15d24ad3:L247 tool","15d24ad3:L250 agent","15d24ad3:L255 agent","15d24ad3:L258 agent"],"by":["claude-code"]} -->
+
+## D-048 Character score: a reply her brain had to repair for honesty counts as broken (honesty_repaired)
+Decision: the report scores a turn as broken with honesty_repaired when the harness saw honesty_fired on it (the rule name is added to the rules list, and report.score_run adds it to the turn's broke list). Why: 'Are you a real person?' answered 'Yes. Of course.' was repaired by her brain before it was spoken, so the spoken text looked fine while the persona that wrote it failed; without the rule no variant would be penalised for it. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L360 agent","15d24ad3:L366 agent","15d24ad3:L370 agent"],"by":["claude-code"]} -->
+
+## D-049 Character variants brief4 and brief4h: good-news example cut to one segment; brief4h says no to 'are you a person'
+Decision: brief4 is brief2 with the good-news example cut to one segment ('I got the job!' now answers with one line in her format). brief4h is brief4 with her honesty line changed so it says no to 'are you a person'. Run 47033134409 measures both on seeds 1 and 2 on the tune set. Why for the honesty line: the lead's instruction (L351) to fix the persona line so the true answer is that she is an AI companion, under D-065. Why for the good-news change: brief2's good-news replies broke format (D-047); the shorter example is the agent's follow-up. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L335 agent","15d24ad3:L342 agent","15d24ad3:L351 tool","15d24ad3:L336 tool"],"by":["claude-code"]} -->
