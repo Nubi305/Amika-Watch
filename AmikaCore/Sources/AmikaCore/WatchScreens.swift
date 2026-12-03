@@ -606,6 +606,30 @@ public enum WatchHomeLayout {
     public static let avatarSize: Double = 120
     /// The stage's glow needs a little room around her.
     public static let stageHeight: Double = 132
+    /// Room the stage keeps around her face: the glow, and the motion piece's head turn (about 2 degrees about a
+    /// neck pivot, which moves the top of a 120 pt head about 4 pt; `headTurnShift`).
+    public static let stagePadding: Double = stageHeight - avatarSize
+    /// The smallest she gets to keep her whole face on Home's first screen (large Dynamic Type on a 40 mm Watch).
+    public static let smallestAvatar: Double = 72
+
+    /// Her face's size so the whole face, eyes to chin, is on Home's first screen on every Watch (the lead's finding
+    /// from art-proof's run 46999081091: on the 40 mm Watch her mouth was below the fold). `visibleHeight` is the
+    /// scroll view's height inside its safe area, `aboveStage` the time line and spacing above her, `belowFace` the
+    /// hold hint under her. Spec 4.1's 120 pt is the most; she shrinks only when the screen needs it. Before the
+    /// first measurement (`visibleHeight` 0) she is drawn at 120.
+    public static func fittedAvatarSize(visibleHeight: Double, aboveStage: Double, belowFace: Double) -> Double {
+        guard visibleHeight > 0 else { return avatarSize }
+        let room = visibleHeight - aboveStage - stagePadding - belowFace
+        return min(avatarSize, max(smallestAvatar, room.rounded(.down)))
+    }
+
+    /// The stage around a face of `avatar` points.
+    public static func stageHeight(avatar: Double) -> Double { avatar + stagePadding }
+
+    /// How far the top of her head moves sideways when it turns `degrees` about a pivot at her chin.
+    public static func headTurnShift(avatar: Double, degrees: Double = 2) -> Double {
+        avatar * sin(degrees * .pi / 180)
+    }
     /// Spec 4.1: "Last Amika text (2 lines max, truncated)".
     public static let lastTextLines = 2
     /// The gap between the bottom buttons.
