@@ -25,10 +25,26 @@ final class CrisisUITests: XCTestCase {
         // Settled first, as every other audit: auditing as soon as the card appeared measured her reply and the
         // card's title mid-transition, "Contrast failed" (CI run 47009983251).
         AuditRules.settle(app)
-        let cardFrame = card.frame
+        // Chat opens at its end, so the card's top (and her reply above it) sat under the navigation bar and the
+        // Demo Mode banner, where the audit measured them against the bars ("Contrast failed", CI run 47040633621).
+        // The card is pulled down until its top is clear of the bars, with a slow drag from the left margin (no fling,
+        // and not on a Call button).
+        let banner = app.descendants(matching: .any)["demoModeBanner"].firstMatch
+        let nav = app.navigationBars.firstMatch
+        let topEdge = max(nav.exists ? nav.frame.maxY : 0, banner.exists ? banner.frame.maxY : 0)
+        for _ in 0..<3 where card.frame.minY < topEdge + 8 {
+            let gap = topEdge + 12 - card.frame.minY
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: 10, dy: topEdge + 40))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: gap)))
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+        print("AUDIT-CRISIS-FRAMES top=\(topEdge) card=\(card.frame)")
+        AuditRules.settle(app)
+        let cardFrame = card.frame.insetBy(dx: -1, dy: -1)
         let tabBar = AuditRules.tabBarFrame(app)
         try app.performAccessibilityAudit { issue in
-            let inCard = issue.element.map { cardFrame.intersects($0.frame) } ?? true
+            // Only what lies wholly in the card is judged here: her reply above it is Chat's, judged by DesignUITests.
+            let inCard = issue.element.map { cardFrame.contains($0.frame) } ?? true
             let ignored = AuditRules.handle(issue, prefix: inCard ? "AUDIT-CRISIS" : "AUDIT-CRISIS (outside the card)", screen: "phone chat", tabBar: tabBar)
             return ignored || !inCard
         }

@@ -122,6 +122,7 @@ struct ChatView: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing: AmikaSpacing.s) {
+                    if !model.chat.isEmpty { ChatSearchField(text: $wiring.chatSearch) }
                     if model.chat.isEmpty {
                         EmptyState(symbol: AmikaSymbol.chat, title: HomeText.chatEmpty, message: HomeText.chatEmptyMessage)
                         if model.isDemoMode { DemoChatTry(model: model) }  // Demo Mode's mock reply (spec 16.2)
@@ -154,7 +155,6 @@ struct ChatView: View {
                 .padding(.vertical, AmikaSpacing.s)
             }
             .defaultScrollAnchor(model.chat.isEmpty ? .center : .bottom)
-            .searchable(text: $wiring.chatSearch, prompt: "Search conversation")
             .refreshable { await model.wiring.loadChatHistory(userAsked: true) }
             .task { await model.wiring.loadChatHistory() }
             // v1.5 streaming: status bar, queue, type or Talk. A safe-area bar (iOS 26), not a plain inset: the scroll
@@ -165,6 +165,32 @@ struct ChatView: View {
             .demoModeBanner(model.isDemoMode)
             .navigationTitle("Chat")
         }
+    }
+}
+
+/// Chat's search: a text field at the top of the conversation that grows with Dynamic Type, not the system search
+/// bar (as the Digest, D-25): in dark mode Apple's audit measured the system field's placeholder as "Contrast nearly
+/// passed" (CI run 47040633621). Palette text and placeholder on the palette surface, both in the contrast proof.
+struct ChatSearchField: View {
+    @Binding var text: String
+    @Environment(\.amikaPalette) var palette
+
+    var body: some View {
+        let colors = palette.colors
+        HStack(alignment: .firstTextBaseline, spacing: AmikaSpacing.xs) {
+            Image(systemName: "magnifyingglass").foregroundStyle(colors.textSecondary).accessibilityHidden(true)
+            TextField("Search conversation", text: $text,
+                      prompt: Text("Search conversation").foregroundStyle(colors.textSecondary), axis: .vertical)
+                .lineLimit(1...3).textInputAutocapitalization(.never).autocorrectionDisabled()
+                .foregroundStyle(colors.text)
+                .accessibilityLabel("Search conversation")
+                .accessibilityIdentifier("chatSearchField")
+        }
+        .amikaFont(AmikaType.phoneBody)
+        .padding(.horizontal, AmikaSpacing.m)
+        .padding(.vertical, AmikaSpacing.s)
+        .frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap, alignment: .leading)
+        .background(colors.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -275,9 +301,12 @@ struct PhoneDigestRow: View {
             Text(item.snippet).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 .fixedSize(horizontal: false, vertical: true)
-            ViewThatFits {
-                HStack(spacing: AmikaSpacing.s) { StatusChip(item.urgency); ItemBadges(item: item) }
+            // Stacked at the accessibility sizes, side by side otherwise. Not ViewThatFits: inside the List row Apple's
+            // audit flagged the chip's "NEEDS REPLY" as "Text clipped" there (CI run 47040633621, Digest and Demo Mode).
+            if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: AmikaSpacing.xs) { StatusChip(item.urgency); ItemBadges(item: item) }
+            } else {
+                HStack(spacing: AmikaSpacing.s) { StatusChip(item.urgency); ItemBadges(item: item) }
             }
             .padding(.top, AmikaSpacing.xxs)
         }

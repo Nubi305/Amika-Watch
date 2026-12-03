@@ -49,8 +49,11 @@ final class DeleteAllUITests: XCTestCase {
         }
         XCTAssertTrue(field.exists, "the alert must ask to type DELETE")
         field.tap()
-        let tip = app.buttons["Continue"]  // a fresh simulator's first keyboard can show a typing tip over it
-        if tip.waitForExistence(timeout: 1) { tip.tap() }
+        // A fresh simulator's first keyboard can show a typing tip over it. Not tapped directly: XCTest's own
+        // interruption handling dismissed the tip first and then failed the tap, "no longer valid after interruption
+        // handling" (CI run 47040633621). Tapping the field again lets that handling dismiss it, on a target that stays.
+        let tip = app.buttons["Continue"]
+        if tip.waitForExistence(timeout: 1) { field.tap() }
         field.typeText(word)
         alert.buttons["Delete"].tap()
     }

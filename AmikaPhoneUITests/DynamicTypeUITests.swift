@@ -80,6 +80,7 @@ final class DynamicTypeUITests: XCTestCase {
             let element = key.query(app)
             let reached = scrollIntoReach(app, element)
             XCTAssertTrue(reached, "\(key.screen): key text not reachable at \(sizeName)")
+            if !reached { describeUnreached(app, screen: key.screen, size: sizeName) }
             result[key.screen] = reached ? element.frame.height : 0
             if contentSize != nil, reached { auditClipped(app, screen: key.screen, at: "key text") }
         }
@@ -125,6 +126,19 @@ final class DynamicTypeUITests: XCTestCase {
         }
         tapTab(app, "Settings")
         tapTab(app, "Settings")  // tapping the selected tab pops any pushed screen back to the list
+    }
+
+    /// What was on screen when a key text could not be reached (CI run 47040633621: Settings, Lab and Pair at
+    /// accessibilityXXXL, with no clue in the log): a screenshot CI prints, and the bars and first texts.
+    private func describeUnreached(_ app: XCUIApplication, screen: String, size: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "dt-unreached-\(screen)-\(size)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let navs = app.navigationBars.allElementsBoundByIndex.map { $0.identifier }
+        let sheets = app.sheets.count + app.alerts.count
+        let texts = app.staticTexts.allElementsBoundByIndex.prefix(12).map { "'\($0.label.prefix(40))'@\(Int($0.frame.minY))" }
+        print("AUDIT-DT-UNREACHED [\(screen)] (\(size)) running=\(app.state == .runningForeground) navs=\(navs) tabBar=\(app.tabBars.firstMatch.exists) sheetsOrAlerts=\(sheets) texts=\(texts)")
     }
 
     private final class Collected: @unchecked Sendable {  // only touched on the test's thread

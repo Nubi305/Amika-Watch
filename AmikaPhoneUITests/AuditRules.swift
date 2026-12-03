@@ -40,14 +40,16 @@ enum AuditRules {
             return true
         }
         // D-25: a row scrolled under the floating tab bar is measured against the bar's glass, not its own
-        // background; it reads normally once scrolled into view. Only when the element's centre is under the bar,
-        // not a row that merely touches it.
+        // background; it reads normally once scrolled into view.
         // D-74: the same for an element whose centre is below the bar's top edge but past the screen's bottom (the
         // bar reaches the screen's edge): it is off screen, and the audit has no pixels of it to measure (Home's
         // "Our Story" at y 873 to 931 on an 874 pt screen, CI run 47009983251).
-        if issue.auditType == .contrast, !tabBar.isEmpty, !frame.isEmpty, frame.midY >= tabBar.minY,
+        // D-75: and for an element partly under the bar (its bottom edge past the bar's top): the audit samples the
+        // covered part against the bar's glass (Home's "Our Story" at y 757 to 815 with the bar from y 791, CI run
+        // 47040633621). The part above the bar, and the whole element once scrolled, are on the palette.
+        if issue.auditType == .contrast, !tabBar.isEmpty, !frame.isEmpty, frame.maxY > tabBar.minY + 1,
            frame.midX >= tabBar.minX, frame.midX <= tabBar.maxX {
-            print("AUDIT-IGNORED (under the tab bar or below the screen, D-25, D-74) \(prefix) " + line)
+            print("AUDIT-IGNORED (under the tab bar or below the screen, D-25, D-74, D-75) \(prefix) " + line)
             return true
         }
         print("\(prefix) " + line)

@@ -228,9 +228,12 @@ struct FeedbackScreen: View {
                 TextField("What she should have said (optional)", text: $shouldSay, axis: .vertical)
                     .lineLimit(2...6)
                     .accessibilityIdentifier("feedbackShouldSay")
-                Button("Send Feedback") { send() }
+                // The pink primary button, not a plain Form button: disabled (nothing typed yet), the system button's
+                // grey text failed Apple's contrast audit (CI run 47040633621); this one keeps onAccent text.
+                AmikaButton("Send Feedback") { send() }
                     .disabled(sending || FeedbackForm.request(said: said, shouldSay: shouldSay) == nil)
                     .accessibilityIdentifier("sendFeedbackButton")
+                    .listRowBackground(Color.clear)
                 if !status.isEmpty {
                     Text(status).font(.footnote).foregroundStyle(.amikaText).accessibilityIdentifier("feedbackStatus")
                 }

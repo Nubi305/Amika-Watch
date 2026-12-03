@@ -85,7 +85,8 @@ final class PhoneWiringUITests: XCTestCase {
         XCTAssertTrue(labelled(second, "Good morning Amika").waitForExistence(timeout: 10), "Chat was empty after a relaunch")
         XCTAssertTrue(labelled(second, "Two people are waiting on you").exists)
 
-        let search = second.searchFields.firstMatch
+        // An in-list text field, not the system search bar (ChatSearchField, as the Digest's, D-25).
+        let search = element(second, "chatSearchField")
         XCTAssertTrue(search.waitForExistence(timeout: 5), "no search field in Chat")
         search.tap()
         search.typeText("zebra")

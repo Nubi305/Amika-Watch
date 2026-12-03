@@ -112,11 +112,12 @@ struct AmikaButton: View {
         self.action = action
     }
 
+    /// An HStack, not a Label: in a List row (the thread's Send) Apple's audit flagged the Label's text as
+    /// "Text clipped" (CI run 47040633621), as it did the Digest chips and Lab's buttons (CI run 47009983251).
     @ViewBuilder private var label: some View {
-        if let systemImage {
-            Label(title, systemImage: systemImage)
-        } else {
-            Text(title)
+        HStack(spacing: AmikaSpacing.xs) {
+            if let systemImage { Image(systemName: systemImage).accessibilityHidden(true) }
+            Text(title).fixedSize(horizontal: false, vertical: true)
         }
     }
 
