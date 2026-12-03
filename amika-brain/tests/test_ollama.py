@@ -468,20 +468,18 @@ def test_her_personas_examples_and_sampling_go_into_her_replies_only(fake_ollama
     assert facts["options"]["temperature"] == 0.0 and facts["options"]["num_predict"] == 200 and "top_p" not in facts["options"]
 
 
-def test_the_learn_call_knows_today_and_asks_for_events_people_and_corrections(fake_ollama):
+def test_the_learn_call_knows_today_and_asks_for_short_sentences(fake_ollama):
     from datetime import datetime
 
-    fake_ollama.facts = lambda body: [{"text": "His interview is on Friday.", "date": "2026-10-23", "person": None,
-                                       "relation": None, "corrects": False}, {"text": 5}, "He has a dog called Max."]
+    fake_ollama.facts = lambda body: ["His interview is on 2026-10-23.", {"text": "an item"}, 5, "He has a dog called Max."]
     mind = mind_for(fake_ollama)
     mind.clock = lambda: datetime(2026, 10, 21, 19, 30)
     found = mind.facts("My interview is on Friday.", "You'll be fine.", threading.Event())
-    assert found == [{"text": "His interview is on Friday.", "date": "2026-10-23", "person": None, "relation": None,
-                      "corrects": False}, "He has a dog called Max."]
+    assert found == ["His interview is on 2026-10-23.", "He has a dog called Max."]
     body = fake_ollama.chats[-1]
     prompt = body["messages"][0]["content"]
-    assert prompt.startswith("Today is Wednesday 2026-10-21.") and '"corrects"' in prompt and '"relation"' in prompt
-    assert body["options"]["num_predict"] == 320 and [m["role"] for m in body["messages"]] == ["user"]  # D-074
+    assert prompt.startswith("Today is Wednesday 2026-10-21.") and "YYYY-MM-DD" in prompt and '"corrects"' not in prompt
+    assert body["options"]["num_predict"] == 200 and [m["role"] for m in body["messages"]] == ["user"]  # D-074
 
 
 def test_embeddings_come_from_this_macs_ollama(monkeypatch):

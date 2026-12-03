@@ -159,15 +159,34 @@ def test_history_of_his_life_is_not_a_correction(life):
 
 
 def test_what_the_mind_learned_can_be_an_event_a_person_or_a_correction(life):
-    tell(life, "2026-10-20", "I play five-a-side football on Tuesdays.")
+    tell(life, "2026-10-20", "I play five-a-side football on Tuesdays. My sister Nora is a nurse.")
     life.test_clock.set("2026-11-02")
     assert life.learn_inferred([{"text": "His friend Jake is getting married.", "date": "2026-12-05", "person": "Jake",
                                  "relation": "friend", "corrects": False},
-                                {"text": "He plays football on Thursdays now.", "date": None, "corrects": True},
-                                {"text": "x"}, 7, {"text": 3}, "He has a cat called Pixel."]) == 4
+                                {"text": "He plays football on Thursdays now instead.", "date": None, "corrects": True},
+                                {"text": "x"}, 7, {"text": 3}, "He has a cat called Pixel.",
+                                "His half marathon is on 2026-11-22.",
+                                {"text": "Nora works with him.", "person": "Nora", "relation": "coworker"}]) == 6
     facts = {f.text: f for f in life.facts()}
     assert facts["His friend Jake is getting married."].event_on == "2026-12-05" and life.people()["jake"] == "friend"
-    assert "He has a cat called Pixel." in facts and not any("Tuesdays" in t for t in facts)
+    assert facts["His half marathon is on 2026-11-22."].event_on == "2026-11-22"  # the day written in the sentence
+    assert life.people()["nora"] == "sister"  # who someone is in his own words stays
+    assert "He has a cat called Pixel." in facts and not any("Tuesdays" in t for t in facts)  # "instead": a correction
+
+
+def test_the_minds_corrects_flag_alone_retires_nothing(life):
+    tell(life, "2026-10-20", "I got allergic to shrimp as a kid.")
+    life.test_clock.set("2026-11-02")
+    life.learn_inferred([{"text": "He is allergic to shrimp.", "corrects": True}])
+    assert any("shrimp as a kid" in f.text for f in life.facts()) and not life.history()
+
+
+def test_a_learned_fact_that_repeats_his_own_words_takes_no_room(life):
+    tell(life, "2026-10-20", "My mum Linda lives in Spokane. She's a retired teacher.")
+    life.learn_inferred(["He says his mum Linda lives in Spokane.", "His mum Linda is a retired teacher in Spokane."])
+    life.learn_inferred(["He drives an old red Volvo."])
+    lines = life.recall("Where does my mother live?").facts
+    assert sum("Spokane" in line for line in lines) == 1 and any(line.startswith("He said:") for line in lines)
 
 
 # ------------------------------------------------------------------------------------------------ budget and ranking

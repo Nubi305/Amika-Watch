@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 COLUMNS = {"event_on": "TEXT", "person": "TEXT", "vec": "BLOB"}  # added to facts by `_open` (older files lack them)
 MAX_FACT_CHARS = 240
+_SAID_WORDS = frozenset({"he", "his", "him", "say", "said", "tell", "told"})
 CORE_KEYS = ("name", "home", "birthday", "work")
 BUDGET_TOKENS = 140  # her memory block's share of each Talk's prompt (the block before this change was 85 to 160)
 EVENT_DAYS_BEFORE, EVENT_DAYS_AFTER = 2, 3  # an event comes to mind from 2 days before its day to 3 days after
@@ -643,6 +644,8 @@ class MemoryStore:
             if len(text) < 8 or len(words(text)) < 2:
                 continue
             day = None
+            if not isinstance(item.get("date"), str) and (iso := re.search(r"\b(20\d\d-\d\d-\d\d)\b", text)):
+                item = {**item, "date": iso.group(1)}  # the learn call writes a plan's day in its sentence
             if isinstance(item.get("date"), str):
                 try:
                     day = date.fromisoformat(item["date"][:10]).isoformat()
@@ -650,12 +653,13 @@ class MemoryStore:
                     day = None
             name, relation = item.get("person"), item.get("relation")
             if isinstance(name, str) and isinstance(relation, str) and re.fullmatch(_NAME_WORD + r"(?:\s[A-Z][a-z'\-]+)?", name.strip()) \
-                    and 0 < len(relation) <= 40 and name.split()[-1] not in _NOT_A_NAME:
+                    and 0 < len(relation) <= 40 and name.split()[-1] not in _NOT_A_NAME \
+                    and name.strip().lower() not in self.people():  # who someone is in his own words stays
                 count += self.learn(f"person:{name.strip().lower()}", "person", _person_line(name.strip(), one_line(relation, 40).lower()),
                                     at=at, person=name.strip())
             key = _key_for(text, "learned")
             if item.get("corrects") is True:
-                self._corrects(text + " changed", at, {key})
+                self._corrects(text, at, {key})  # only when the sentence itself says what changed
             count += self.learn(key, "learned", text, at=at, event_on=day)
         return count
 
@@ -737,9 +741,17 @@ class MemoryStore:
             text = f"He said: \"{f.text}\"" if f.key.startswith("life:") else f.text
             return f"{text} [{when_label(date.fromisoformat(f.event_on), today)}]" if f.event_on else text
 
+        # What the learn call drew from his words mostly repeats them: a learned fact that says little more than one of
+        # his own (a rule fact or his words) that fits too is left out, so it doesn't take their place in the budget
+        own = [stems(g.text) for g in [*fitting, *due] if g.kind != "learned"]
+
+        def repeats(f: Fact) -> bool:
+            mine = stems(f.text) - _SAID_WORDS
+            return bool(mine) and any(len(mine & g) >= 0.7 * len(mine) for g in own)
+
         def take(f: Fact) -> bool:
             nonlocal used
-            if f in picked or len(picked) >= max_facts + len(core):
+            if f in picked or len(picked) >= max_facts + len(core) or (f.kind == "learned" and repeats(f)):
                 return False
             text = line(f)
             cost = tokens(text) + 1

@@ -24,7 +24,7 @@ from .persona import NOTE_LEAD, Persona, parse_reply, tagged
 DEFAULT_URL = "http://127.0.0.1:11434"
 KEEP_ALIVE = "30m"
 ANSWER_TOKENS = 220       # one to three short spoken segments
-LEARN_TOKENS = 320        # the learn call: up to five items of what she remembers (memory.py)
+LEARN_TOKENS = 200        # the learn call: up to five short sentences about him (memory.py)
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
 
 
@@ -394,21 +394,19 @@ class OllamaMind:
         raw = "".join(self.stream(history, text, context, stop, sent=sent))
         return "" if stop.is_set() else tagged(parse_reply(raw))
 
-    def facts(self, user_text: str, reply_text: str, stop: threading.Event) -> list:
-        """What a close friend would remember of his life from one exchange (may be nothing): items {text, date,
-        person, relation, corrects} for memory.py `learn_inferred` (a plain sentence is taken too). JSON mode,
-        temperature 0, without her persona (D-074). Today's date is given, so "on Friday" becomes a day."""
+    def facts(self, user_text: str, reply_text: str, stop: threading.Event) -> list[str]:
+        """Durable facts about him in one exchange, as short sentences (may be none), for memory.py `learn_inferred`.
+        JSON mode, temperature 0, without her persona (D-074). Today's date is given so that a plan's day is written
+        as a date. The prompt is the short one: asking for items with a date, person and correction each took twice
+        as long on the Linux runner (17.4 s against 7.9 s a call, run 47117469340) and crowded his own words out of her
+        prompt; people, days and corrections come from his own words by rule (memory.py)."""
         today = self.clock()
-        prompt = (f"Today is {today.strftime('%A')} {today.date().isoformat()}. From this exchange, list what a close "
-                  "friend would still remember about the man's life next month: his name, the people and pets in his life "
-                  "and who they are to him, his work, where he lives, lasting likes and dislikes, plans and events with "
-                  "their day, and how he felt about something that matters to him. Not small talk, nothing about the "
-                  "woman. Each item: {\"text\": one short sentence starting with \"He\" or \"His\", \"date\": the day it "
-                  "is about as YYYY-MM-DD (work it out from today) or null, \"person\": the name of someone in his life it "
-                  "is about or null, \"relation\": who that person is to him or null, \"corrects\": true when he says "
-                  "something he told before has changed (a new job, a new day, he moved), else false}. If there is "
-                  "nothing, give an empty list.\n"
-                  "Answer with JSON only: {\"facts\": [...]}\n\n"
+        prompt = (f"Today is {today.strftime('%A')} {today.date().isoformat()}. From this exchange, list facts about the "
+                  "man that will still be true next month and that a close friend would remember (his name, people and "
+                  "pets in his life, his work, where he lives, lasting likes and dislikes, plans with a date). Not his "
+                  "mood today, not small talk, nothing about the woman. Write each as one short sentence starting with "
+                  "\"He\" or \"His\"; write a plan's day as YYYY-MM-DD. If there is nothing, give an empty list.\n"
+                  "Answer with JSON only: {\"facts\": [\"...\"]}\n\n"
                   f"He said: {json.dumps(user_text[:1200])}\nShe said: {json.dumps(reply_text[:600])}")
         messages = [{"role": "user", "content": prompt}]
         if self.learn_with_persona:  # measured only (tools/slot_check.py): her character and examples first
@@ -420,7 +418,7 @@ class OllamaMind:
             return []
         if not isinstance(found, list):
             return []
-        return [f for f in found if isinstance(f, str) or (isinstance(f, dict) and isinstance(f.get("text"), str))][:5]
+        return [f for f in found if isinstance(f, str)][:5]
 
     def note(self, note: str) -> str:
         return NOTE_LEAD + note
