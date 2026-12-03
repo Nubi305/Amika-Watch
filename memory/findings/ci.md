@@ -50,3 +50,18 @@ ci.yml runs on push with paths-ignore (docs, memory, *.md). GitHub compares the 
 The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml.
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## F-ci-12 Apple's accessibility audit checks decorative text too
+performAccessibilityAudit tests every text element for contrast and Dynamic Type, decorative ones included. The sleeping "z" letters drawn as Text in Shared/AmikaFace.swift failed contrast and text size in CI run 47009983251. Fix: .accessibilityHidden(true) on the decoration. Not measured on a device.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L139 tool","351b4f2f:L149 agent"],"by":["claude-code"]} -->
+
+## F-ci-13 On iOS 26 a confirmationDialog from a Send button hides its Cancel button
+In CI run 47009983251 the reply confirmation (confirmationDialog in AmikaPhone/Views/DigestWiringViews.swift) showed as a popover from the Send button with no visible Cancel. Changed to .alert, which keeps Cancel visible (spec 18.3).
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L212 agent","351b4f2f:L224 agent"],"by":["claude-code"]} -->
+
+## F-ci-14 UI tests: a chat seeded by one test is saved and shows in later tests
+-AmikaSeedCrisis saved its seeded chat to UserDefaults, so later tests (DynamicTypeUITests) found the crisis chat instead of the empty-state text "Say Hi to Amika to start". Fix: PhoneWiring does not persist under -AmikaSeedCrisis, and DynamicTypeUITests launches with -AmikaUITestResetCaches.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L199 agent","351b4f2f:L317 agent","351b4f2f:L362 agent"],"by":["claude-code"]} -->

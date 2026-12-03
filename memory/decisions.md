@@ -206,3 +206,9 @@ Why: run 47005251901 passed its first-evening step while her brain stayed "waiti
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3124 agent","984b05f9:L3134 agent","984b05f9:L3153 agent"],"by":["claude-code"]} -->
+
+## D-045 Contrast issues on elements below the tab bar's top edge are logged, not failed (D-25 widened, D-73)
+Decision: AmikaPhoneUITests/AuditRules.swift also logs (AUDIT-IGNORED) a contrast issue on an element whose centre is at or below the floating tab bar's top edge, within the bar's width, when that element is past the screen's bottom. Every other issue still fails.
+Why: the audit reported Home's "Our Story" at y 873 to 931 on an 874 pt screen, so it is off screen (CI run 47009983251). The number D-73 was written into docs/DECISIONS.md and may collide; the lead renumbers.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L367 agent","351b4f2f:L376 agent"],"by":["claude-code"]} -->

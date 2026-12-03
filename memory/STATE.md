@@ -1,6 +1,7 @@
 ---
 title: State
 type: state
+through: "2026-12-03T02:41:15.532Z"
 newest: 2026-12-03
 ---
 # State
@@ -10,8 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: All green. Pushing, then dispatching the slot run again on the fixed head: (then ran Bash)
-- **Next action** (the librarian's reading at 2026-12-03 01:31): [in progress] Watching the Intel Mac workflow run 47012242010, dispatched on the fixed head 3ababe6 to re-run the D-72 slot check. The keep_alive fix (8b26da9) and the lead merge are done and pushed, and the local suites pass (Bridge 2732, amika-brain 348). Next: poll the run until it completes, then read its slot-check log and numbers, and report them with the note that the run used the thread setting it was dispatched with.
+- **Last step**: Run 47021615176 is still queued for a macOS runner, so nothing is measured yet. A background watcher will pick up the results when the apple job finishes. **What I changed, by failure group (commit 522110e on `claude/v15-phone-ui-green`):** - **Contrast "nearly passed" on headers and footers:** `.foregroundStyle(.primary)` is hierarchical. Inside a Form footer it turns into the footer's own grey. I replaced it in 26 places with a new `.amikaText` style that uses the palette's text colour. Section headers now use `.headerProminence(.increased)` everywhere; Settings already did this and its…
+- **Next action** (the librarian's reading at 2026-12-03 02:41): [in progress] Waiting for CI run 47021615176 (dispatched on claude/v15-phone-ui-green at 522110e) to finish; it is still pending and queued for a macOS runner. The background watcher (bnfvtkl9p) polls the apple job and then writes the summary to /tmp/claude-0/-home-user-Amika-Watch/351b4f2f-640e-51d2-bd6a-f864ef84ac7d/scratchpad/run1.txt. Once it finishes, read that summary and check which of the 19 iPhone UI failures from run 47009983251 are fixed; the two contrast issues with no element attached (Settings dark mode, Pair Bridge and Mail Accounts) remain open. Then iterate on any new failure…
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -20,24 +21,27 @@ newest: 2026-12-03
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
+- [ ] T-042 Lead: renumber D-73 in docs/DECISIONS.md if it collides, and tell the owners of the app files changed outside AmikaPhoneUITests in 522110e (Shared/AmikaFace.swift, Shared/AmikaDesign.swift, Shared/AmikaComponents.swift, AmikaPhone/Models/PhoneWiring.swift, AmikaPhone/Services/PhoneResilience.swift); claude/v15-phone-ui-green waits on the apple job passing and the lead's merge.
 - [ ] T-025 Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-030 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
-- [ ] T-031 Lead: run the Swift honesty hook in AmikaPhone/Services/LiteAmika.swift on macOS; the macOS swift test job is skipped on the mac-brain branch, so it is not compiled yet.
 - [ ] T-032 Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 - [ ] T-035 watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable).
 
 ## Next
 - [ ] T-027 [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
-- [ ] T-033 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
-- [ ] T-034 Before that report: read every removed line of `git diff origin/claude/epic-brown-wgr4lg` over the app and bridge dirs (F-voice-02). The merge diff at L877 listed removed lines such as `from . import honesty`; none were read yet.
-- [ ] T-037 [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
+- [ ] T-043 [in progress] Read the apple job of ci.yml run 47021615176 on claude/v15-phone-ui-green (head 522110e, dispatched, pending on a macOS runner). A background watcher (bnfvtkl9p) writes its ci_summary to /tmp/claude-0/-home-user-Amika-Watch/351b4f2f-640e-51d2-bd6a-f864ef84ac7d/scratchpad/run1.txt. Report the run id and counts to the lead. Done when apple has no UI test failure, or each remaining failure is named with its cause.
+- [ ] T-044 Find the cause of the two contrast issues with no element named (Settings in dark mode; Pair Bridge and Mail Accounts). The 522110e fixes for them are guesses, not confirmed.
+- [ ] T-033 Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 - [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 - [ ] T-023 [as of 2026-12-02] Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
-- [ ] T-038 T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
+- [ ] T-034 Before that report: read every removed line of `git diff origin/claude/epic-brown-wgr4lg` over the app and bridge dirs (F-voice-02). The merge diff at L877 listed removed lines such as `from . import honesty`; none were read yet.
 - [ ] T-040 Still open, not started in these sessions: T-023 (review and merge desktop, ci-guards, art-proof, seams, character, presence, motion), T-024 (private art, one preview to the user), T-001 to T-013 (see the notes for each).
+- [ ] T-037 [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
+- [ ] T-038 T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
+- [ ] T-045 Still open, not started: T-001 to T-013, T-021, T-022, T-023, T-024, T-027 (Intel run 46977029603, Measure step; predates e22191b), T-040. See the older notes for each.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -55,40 +59,44 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `amika-brain/amika_brain/ollama.py`: wire_keep_alive sends keep_alive as a JSON number (-1 stays -1) and other values as duration strings; typing import now includes Any (8b26da9, L3111, L3115).
-- `tests/conftest.py` (amika-brain): the fake Ollama rejects a string keep_alive as Ollama 0.40.19 does and expects a JSON number (L3119).
-- `tests/test_first_evening.py` (amika-brain): new test that the run fails when she never becomes ready (L3134).
-- `tools/first_evening.py` (amika-brain): exits 1 when she never becomes ready, not only when a Talk waits behind the warm-up (L3124).
-- `tests/test_main.py` (amika-brain): the keep_alive check compares with wire_keep_alive(THIS_TIER.keep_alive) (L3142).
-- claude/v15-mac-brain: commit 8b26da9 (keep_alive fix), then merge 3ababe6 with origin/claude/epic-brown-wgr4lg (lead 01a6795); pushed, and intel-mac.yml run 47012242010 queued on 3ababe6 (L3153, L3160, L3164).
-- `.github/workflows/amika-brain.yml`: Ubuntu job for amika-brain tests and honesty-swift; last green run 46987813464 on 991b55b.
-- `.github/workflows/ci.yml`: log greps keep WATCH-HIERARCHY, WATCH-SCROLL and WATCH-FACE lines (other session, pushed in 7897cfec).
+- `docs/DECISIONS.md`: D-73 appended (L376): contrast issues on elements below the tab bar's top edge are logged, not failed. The number may collide; lead to renumber.
+- `AmikaPhoneUITests/AuditRules.swift`: D-73 rule added; contrast issues centred below the tab bar's top edge log as AUDIT-IGNORED (L367).
+- `Shared/AmikaFace.swift`: the sleeping "z" letters are hidden from accessibility (L149), because Apple's audit measured them as text.
+- `Shared/AmikaDesign.swift`: new `.amikaText` ShapeStyle replaces `.primary` in 26 places; scroll edges hard at top and bottom (L296, L413).
+- `Shared/AmikaComponents.swift`: StatusChip (NEEDS REPLY pill) is an HStack, not a Label, so the audit does not flag its text as clipped (L307).
+- `AmikaPhone/Views/DigestWiringViews.swift`: the reply confirmation is an alert, not a confirmationDialog, because iOS 26 hid its Cancel button (L224).
+- `AmikaPhone/Views/LabView.swift`: Lab's two report buttons are HStacks, not Labels (L311).
+- `AmikaPhone/Views/PhoneViews.swift`: chat composer is a safeAreaBar (L407); Bridge placeholders use the palette's secondary text (L393); theme picker and sections as the audit needs.
+- `AmikaPhone/Models/PhoneWiring.swift`: -AmikaSeedCrisis chat is not saved, so later tests keep the empty-state text (L317). (checked 2026-12-03: `AmikaPhone/Models/PhoneWiring.swift` exists on disk)
+- `AmikaPhone/Services/PhoneResilience.swift`: -AmikaUITestWatchLinkFailed keeps its seeded status (L348).
+- `AmikaPhoneUITests/DesignUITests.swift`, `DynamicTypeUITests.swift`, `DeleteAllUITests.swift`, `OnboardingUITests.swift`, `CrisisUITests.swift`: longer scrolls and waits for alert text and settle before audit (L330, L355, L362, L376).
+- `AmikaPhone/Views/SettingsWiringViews.swift`, `PairingView.swift`, `CameraWiringViews.swift`, `ResilienceViews.swift`: `.foregroundStyle(.primary)` changed to `.amikaText` (L296).
+- Branch claude/v15-phone-ui-green: pushed 522110e, fixing the 19 iPhone UI failures of run 47009983251 (L437).
 
 ## Done (recent)
-- [x] T-041 Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain (merge commit 3ababe6), ran the Bridge suite (2732 passed) and the amika-brain suite (348 passed), then pushed claude/v15-mac-brain; the Intel dispatch on 3ababe6 was queued after that. (L3156, L3160, L3163)
-- [x] keep_alive fix: Ollama 0.40.19 refused the string "-1" with HTTP 400 on every load; fixed in 8b26da9 (L3102, L3108, L3153).
+- [x] (part 1) Pushed 522110e on claude/v15-phone-ui-green for the 19 failures of run 47009983251: contrast, Text clipped, Dynamic Type, reply alert, longer waits. `.github/scripts/check_all.sh` exited 0 (Bridge 2734 passed, 19 skipped; AmikaCore ALL PASSED). Dispatched ci.yml run 47021615176; lead messaged with the app-file list (L446).
+- [x] T-041 Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain (merge commit 3ababe6); Bridge suite 2732 passed, amika-brain 348 passed; pushed.
+- [x] keep_alive fix: Ollama 0.40.19 refused the string "-1" with HTTP 400; fixed in 8b26da9 (JSON number), pushed.
+- [x] T-036 Home face fix pushed as 7897cfec; lead merged it as 53eb4f0d; regular CI run 47007130930 on 7897cfec passed.
+- [x] Read lead run 47005188688 (191720c): the bridge failure is fixed; apple-watch DesignUITests.testEveryWatchScreen misses the 'Amika at :00' row on the 40 mm.
 - [x] Test results at 8b26da9: Bridge pytest 2732 passed, 19 skipped (314 s); amika-brain 348 passed, 1 skipped (L3160).
 - [x] test_main keep_alive check moved to wire_keep_alive, so it passes on Linux runners that report the Intel tier (L3142).
 - [x] first_evening now fails when she never becomes ready; the earlier run 47005251901 passed with her stuck in waiting (L3102, L3134).
-- [x] T-036 Home face fix pushed as 7897cfec; lead merged it as 53eb4f0d; regular CI run 47007130930 on 7897cfec passed (other session).
-- [x] Bridge pytest (bw0wjvdxw): 2718 passed, 19 skipped, 1 failed (test_no_unpinned_xcodegen_install, assert 3 == 2). Fixed in 7897cfec; test_ci_tooling then 3 passed.
-- [x] Swift tests after the first lead merge: 1243 tests in 193 suites passed.
-- [x] Read lead run 47005188688 (191720c): the bridge failure is the one fixed; apple-watch DesignUITests.testEveryWatchScreen missing the 'Amika at :00' row on the 40 mm.
 
 ## Open questions
 - Should Amika, asked sincerely whether she is an AI, admit it? D-065 now has her never deny it (built and pushed); the user confirms or changes that.
 - Lead: does an Intel Mac get TALK_TIMEOUT_S=20 (T-030)? Passed to the lead, not decided here.
 
 ## Key context
-- Bridge turn limit is 10 s; TALK_TIMEOUT_S=20 is recommended for Intel (not applied).
+- Branch claude/v15-phone-ui-green at 522110e. Reference failing run: 47009983251 (apple 35 passed, 19 failed; apple-watch 20 passed). Read it with `python3 .github/scripts/ci_summary.py --run 47009983251`.
+- Bridge tests: the system python3 has no fastapi (`ModuleNotFoundError: No module named 'fastapi'`); use the venv: `.venv/bin/python -m pytest tests/ -q -p no:cacheprovider` from amika-watch-bridge/. The 80% coverage gate is in .github/workflows/ci.yml:72.
+- Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - The user's Mac: 15-inch 2019 MacBook Pro, Intel 6-core i7, 16 GB, macOS Sequoia 15.4, Xcode 26.3 at most. The user's iPhone 17 Pro Max runs iOS 27.2.1 (24B156).
 - Intel runner (GitHub macos-15-intel), not the user's Mac: Intel Core i7-8700B 3.2 GHz, 4 logical CPUs, 14 GB, macOS 15.7.9, Python 3.12.10, Ollama 0.40.19 official build, all models on CPU. The user's Mac is a 6-core i7 with 16 GB.
-- Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
-- CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
-- Background outputs: /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/bn4pcc3gp.output (swift + pytest), b50wr9r6d (CI 47008121945 watcher), bg9a7smck (phone-brain CI).
-- Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
-- Bridge tests: the system python3 has no fastapi (`ModuleNotFoundError: No module named 'fastapi'`); use the venv: `.venv/bin/python -m pytest tests/ -q -p no:cacheprovider` from amika-watch-bridge/. The 80% coverage gate is in .github/workflows/ci.yml:72.
 - Commands: `python -m amika_brain` (start), `python -m amika_brain --check`, `python -m amika_brain.measure --models gemma3:4b`. Tests: `cd .. && amika-watch-bridge/.venv/bin/python -m pytest amika-brain/tests -q -p no:cacheprovider`.
+- Bridge turn limit is 10 s; TALK_TIMEOUT_S=20 is recommended for Intel (not applied).
+- CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
+- Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
 - Bridge tests from amika-watch-bridge/: `python -m pytest tests/ -q -p no:cacheprovider --cov=bridge --cov=main --cov-fail-under=80` (80% gate; 95.64% before the merge). Bandit: `bandit -q -r bridge main.py -b bandit-baseline.json`.
 - Superseded run 46974643213 was cancelled by the 3e51690 dispatch. CI 46986692996 and amika-brain 46987813464 are the current green runs.
 - Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
