@@ -8,6 +8,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead (finding, lipsync, 2026-12-03)
+- D-027 Grouped art: body/head/hair groups added to amika-alive/1, base kept (decision, 2026-12-03)
 - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not (finding, voice, 2026-12-02)
 - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code (finding, voice, 2026-12-02)
 - F-voice-01 Stale Watch report moved Talk replies to the iPhone (finding, voice, 2026-12-02)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-02 The user's iPhone and Watch are on 26.1 (finding, mac, 2026-12-02)
 - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most (finding, mac, 2026-12-02)
 - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
-- F-journal-01 Journal grounding still keeps recombined count facts (finding, journal, 2026-12-02)
-- F-installer-01 Bridge needs Python 3.12+, not 3.11 (finding, installer, 2026-12-02)
 
 ## Every entry
 
@@ -34,7 +34,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-004 Branch work; fast-forward main after tests; never force-push
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
-- `decisions.md`: 22 decisions
+- `decisions.md`: 23 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -57,6 +57,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-024 setup-mac.sh on an Intel Mac: gemma3:4b on the processor, Xcode 26.3 check, device versions
   - D-025 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
   - D-026 Our Story grounding v3: a sentence restates count facts in their own order or quotes the user whole
+  - D-027 Grouped art: body/head/hair groups added to amika-alive/1, base kept
 - `findings/art.md`: 1 finding
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
 - `findings/audio.md`: 1 finding
@@ -75,6 +76,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
 - `findings/journal.md`: 1 finding
   - F-journal-01 Journal grounding still keeps recombined count facts
+- `findings/lipsync.md`: 1 finding
+  - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
 - `findings/listening.md`: 1 finding
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
 - `findings/mac.md`: 2 findings
