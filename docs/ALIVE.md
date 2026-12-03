@@ -179,6 +179,20 @@ made-up pack, because the real art can never be in CI (D-009).
   is not reliable on CI); lip-sync from her real voice (the talking state's own flap is what moves the mouth here);
   the real art; a real device.
 - The UI tests skip themselves everywhere else (`ArtProofCheck.mode`), so `ci.yml` is unchanged.
+- **What it showed** (run 47012074203, commit 06055dc, the first all-green run):
+  - iPhone: 5 of 5 tests passed. Home showed the pack from the real Bridge and Settings said "From your Mac". She
+    blinked (open and closed eye layers both seen). While talking her mouth was open in 15 of 24 looks. Delete All
+    brought the drawn face back.
+  - The check can fail: in the no-pack phase the pack test failed with "Home does not show the pack's art", and
+    the Bridge answered the index 404 each time.
+  - Watch (41 mm): 6 of 6 tests passed. 77 files were fetched and every SHA-256 matched. The pack was drawn and
+    survived a relaunch. She blinked, her mouth was open in 18 of 24 looks while talking, and a delete brought the
+    drawn face back. Her whole face is on the first screen (72 pt, bottom at about 167 of 197 pt).
+  - Earlier runs found test-side problems only, no app bug:
+    - On the small Watch her mouth was below the screen before design's face-fit (D-041).
+    - A drag that starts on her face is a hold, not a scroll.
+    - The iPhone tab bar minimizes after a scroll down, so the tests scroll back up to reach the tabs.
+    - A fresh simulator's keyboard tip got in the way of typing; the workflow now turns it off.
 
 ## CI judge: she blinks
 
