@@ -1,0 +1,20 @@
+{
+  "mode": "none",
+  "muted_senders": [],
+  "sources": [
+    {
+      "account_email": null,
+      "error": "",
+      "last_sync": null,
+      "source": "gmail",
+      "status": "not_connected"
+    },
+    {
+      "account_email": null,
+      "error": "",
+      "last_sync": null,
+      "source": "outlook",
+      "status": "not_connected"
+    }
+  ]
+}

@@ -23,8 +23,10 @@ FREE_TRIAGE_PROVIDERS = ("ollama",)
 OPENAMIKA_MODES = ("mock", "live")
 # The user asked to try both real vision routes (docs/DECISIONS.md D-06); both are free and local.
 VISION_PROVIDERS = ("mock", "ollama", "openamika")
-# M5 message triage: mock = MockInbox (default); live = Gmail/Outlook through tokens the Bridge holds, encrypted.
-DIGEST_MODES = ("mock", "live")
+# M5 message triage. none (default) = no mail connected: the digest says to connect mail and the hourly is time-only;
+# live = Gmail/Outlook through tokens the Bridge holds, encrypted (setup-mac.sh sets it once an account is connected);
+# mock = MockInbox's made-up threads, for development and tests only (mail-truth: never by default).
+DIGEST_MODES = ("none", "mock", "live")
 # Crisis care (D-31, docs/CRISIS.md): the guard model that screens each turn. Local only (free), like triage.
 CRISIS_GUARDS = ("off", "mock", "ollama", "llamacpp")
 TOKEN_KEY_HELP = ("BRIDGE_TOKEN_KEY encrypts the Gmail/Outlook tokens on this Mac. Generate one: "
@@ -111,7 +113,7 @@ class Settings:
     talk_timeout_s: float = 10.0
     max_photo_bytes: int = 1_000_000
     # M5 message triage (bridge/messages.py). Secrets below are never printed (see __repr__).
-    digest_mode: str = "mock"
+    digest_mode: str = "none"
     bridge_token_key: str = ""
     gmail_client_id: str = ""
     gmail_client_secret: str = ""
@@ -270,7 +272,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     if watchdog_stall != 0 and not 10 <= watchdog_stall <= 3600:
         problems.append("WATCHDOG_STALL_S must be 0 (off) or 10 to 3600 seconds.")
 
-    digest_mode = (env.get("DIGEST_MODE") or "mock").strip().lower()
+    digest_mode = (env.get("DIGEST_MODE") or "none").strip().lower()
     token_key = (env.get("BRIDGE_TOKEN_KEY") or "").strip()
     if digest_mode not in DIGEST_MODES:
         problems.append(f"DIGEST_MODE={digest_mode!r} is not one of: {', '.join(DIGEST_MODES)}.")

@@ -909,6 +909,45 @@ if [ "$CHECK" = 0 ] && [ ! -f "$SUPPORT_DIR/bridge-live" ] \
     fi
 fi
 
+# ------------------------------------------------------------------ 7c. her mail (Gmail, Outlook)
+# Made-up mail is never read to you (mail-truth): with no account connected the Bridge says to connect mail and the
+# hourly says the time only (DIGEST_MODE=none). Once `python -m bridge.connect` has connected an account, the Bridge
+# reads it (DIGEST_MODE=live). "mock" (the old .env.example's line) and "none" are switched; any other value is yours.
+mail_step() {
+    bpy="$BRIDGE_DIR/.venv/bin/python"
+    [ -x "$bpy" ] && [ -f "$BRIDGE_DIR/.env" ] || return 0
+    step "Your mail"
+    mail=$(cd "$BRIDGE_DIR" && "$bpy" -m bridge.connect status 2>/dev/null || true)
+    accounts=$(printf '%s\n' "$mail" | sed -nE 's/^(gmail|outlook): connected.*/\1/p' | tr '\n' ' ' | sed 's/ $//')
+    mode=$(env_get "$BRIDGE_DIR/.env" DIGEST_MODE || true)
+    mail_changed=0
+    if [ -n "$accounts" ]; then
+        if ! grep -Eq '^[[:space:]]*DIGEST_MODE[[:space:]]*=' "$BRIDGE_DIR/.env"; then
+            printf 'DIGEST_MODE=live\n' >> "$BRIDGE_DIR/.env"; mail_changed=1
+        else
+            case "$mode" in ""|none|mock) env_swap "$BRIDGE_DIR/.env" DIGEST_MODE "$mode" live && mail_changed=1 ;; esac
+        fi
+        mode=$(env_get "$BRIDGE_DIR/.env" DIGEST_MODE || true)
+        if [ "$mode" = live ]; then
+            say "ok       mail connected: $accounts. The Bridge reads it on this Mac (DIGEST_MODE=live)"
+        else
+            say "note     mail connected: $accounts, but the Bridge's .env says DIGEST_MODE=$mode, which you chose: it is kept."
+            say "         To hear your mail, set  DIGEST_MODE=live  in amika-watch-bridge/.env."
+        fi
+    else
+        env_swap "$BRIDGE_DIR/.env" DIGEST_MODE mock none && mail_changed=1   # never made-up mail outside tests
+        say "none     no mail account is connected, so the hourly says the time only. To hear Gmail or Outlook, follow"
+        say "         'Connect your mail' in amika-watch-bridge/README.md, then run ./setup-mac.sh again."
+    fi
+    if [ "$mail_changed" = 1 ]; then   # the Bridge reads its .env when it starts
+        launchctl kickstart -k "gui/$(id -u)/$L_BRIDGE" >/dev/null 2>&1 || true
+        waited=0
+        while [ "$waited" -lt "${AMIKA_SETUP_WAIT:-40}" ] && ! http_ok "http://127.0.0.1:$BRIDGE_PORT/health"; do sleep 2; waited=$((waited + 2)); done
+    fi
+    return 0
+}
+if [ "$CHECK" = 0 ]; then mail_step; fi
+
 # ------------------------------------------------------------------ 8. what works
 step "What works now"
 NEXT=""

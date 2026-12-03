@@ -115,7 +115,7 @@ public struct MailSourceStatus: Codable, Sendable, Equatable {
 }
 
 public struct MailSourcesResponse: Codable, Sendable, Equatable {
-    /// "mock" or "live" (the Bridge's DIGEST_MODE).
+    /// "none" (no mail connected, the default), "mock" (made-up threads) or "live": the Bridge's DIGEST_MODE.
     public var mode: String
     public var sources: [MailSourceStatus]
     public var mutedSenders: [String]
@@ -137,13 +137,31 @@ public enum MailBadge {
     }
 }
 
-extension DigestResponse {
+extension MailBadge {
     /// Badges for the sources that need the user's eye, Gmail first.
-    public var badges: [String] {
+    public static func badges(_ sourceStatus: [String: String]) -> [String] {
         MessageSource.allCases.compactMap { source in
-            sourceStatus[source.rawValue].flatMap { MailBadge.text(source: source, status: $0) }
+            sourceStatus[source.rawValue].flatMap { text(source: source, status: $0) }
         }
     }
+
+    /// mail-truth: the Bridge says no account is connected (every source "not_connected"). The hourly then says the
+    /// time only. An empty status (an older Bridge, or mock mode) is not "no mail": it keeps the digest line.
+    public static func noMailConnected(_ sourceStatus: [String: String]) -> Bool {
+        !sourceStatus.isEmpty && sourceStatus.values.allSatisfy { $0 == "not_connected" }
+    }
+}
+
+extension DigestResponse {
+    /// Badges for the sources that need the user's eye, Gmail first.
+    public var badges: [String] { MailBadge.badges(sourceStatus) }
+    public var noMailConnected: Bool { MailBadge.noMailConnected(sourceStatus) }
+}
+
+extension DigestPush {
+    /// The Watch's "Gmail disconnected - Reconnect" badges (spec 16.6), from the digest the iPhone passed on.
+    public var badges: [String] { MailBadge.badges(sourceStatus) }
+    public var noMailConnected: Bool { MailBadge.noMailConnected(sourceStatus) }
 }
 
 /// A small badge on a digest row: a word plus an SF Symbol, never the symbol alone (spec 16.9).

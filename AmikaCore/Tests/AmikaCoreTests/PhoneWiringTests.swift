@@ -143,7 +143,7 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
         let expired = MailAccountRow.rows(try sources("disconnected", "throttled"))
         #expect(expired[0].needsReconnect && expired[0].canDisconnect && expired[0].detail == "Gmail disconnected - Reconnect")
         #expect(expired[1].detail == "Outlook busy - retrying")
-        #expect(MailAccountRow.rows(try sources("not_connected", "not_connected", mode: "mock"))[0].detail.contains("mock mode"))
+        #expect(MailAccountRow.rows(try sources("not_connected", "not_connected", mode: "mock"))[0].detail == MailAccountRow.sample)
         #expect(MailAccountRow.rows(nil).allSatisfy { !$0.canDisconnect && $0.detail.hasPrefix("Status unknown") })
     }
 

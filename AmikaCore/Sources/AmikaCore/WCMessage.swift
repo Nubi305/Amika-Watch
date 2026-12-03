@@ -252,13 +252,18 @@ public struct DigestPush: Sendable, Equatable {
     public var moreCount: Int
     /// D-59: see `DigestResponse.alertCount`. nil from an older iPhone app or Bridge.
     public var alertCount: Int?
+    /// mail-truth: the Bridge's per-source status ("connected", "disconnected", "not_connected", ...), so an expired
+    /// Gmail token shows "Gmail disconnected" on the Watch rather than "All caught up". Empty from an older iPhone.
+    public var sourceStatus: [String: String]
 
     /// What the alert haptic counts: `alertCount`, or `needsReplyCount` when none was sent.
     public var alertingCount: Int { alertCount ?? needsReplyCount }
 
     public init(id: String, digestId: String, timestamp: TimeInterval, needsReplyCount: Int, waitingCount: Int,
-                items: [DigestItem], summary: String, moreCount: Int, alertCount: Int? = nil) {
+                items: [DigestItem], summary: String, moreCount: Int, alertCount: Int? = nil,
+                sourceStatus: [String: String] = [:]) {
         self.alertCount = alertCount
+        self.sourceStatus = sourceStatus
         self.id = id
         self.digestId = digestId
         self.timestamp = timestamp
@@ -278,7 +283,8 @@ public struct DigestPush: Sendable, Equatable {
         }
         self.init(id: id, digestId: digest.digestId, timestamp: timestamp, needsReplyCount: digest.needsReplyCount,
                   waitingCount: digest.waitingCount, items: items, summary: digest.summary,
-                  moreCount: digest.moreCount + max(0, digest.items.count - 10), alertCount: digest.alertCount)
+                  moreCount: digest.moreCount + max(0, digest.items.count - 10), alertCount: digest.alertCount,
+                  sourceStatus: digest.sourceStatus)
     }
 
     /// Spec 16.6: "Do NOT include full body on Watch, only snippet 120 chars." The Bridge sends up to 200 (25.4).
@@ -414,6 +420,7 @@ extension WCMessage {
                   "waiting_count": m.waitingCount, "items": m.items.map(\.wcDictionary), "summary": m.summary,
                   "more_count": m.moreCount]
             if let alerts = m.alertCount { d["alert_count"] = alerts }
+            if !m.sourceStatus.isEmpty { d["source_status"] = m.sourceStatus }
         case .settings(let m):
             d += m.settings.wcDictionary()
             d += ["id": m.id, "timestamp": m.timestamp, "bridge_url": m.bridgeURL, "bridge_connected": m.bridgeConnected]
@@ -529,7 +536,8 @@ extension WCMessage {
             self = .digestPush(DigestPush(id: id, digestId: digestId, timestamp: ts, needsReplyCount: r.int("needs_reply_count") ?? 0,
                                           waitingCount: r.int("waiting_count") ?? 0, items: items.compactMap(DigestItem.init(wc:)),
                                           summary: r.string("summary") ?? "", moreCount: r.int("more_count") ?? 0,
-                                          alertCount: r.int("alert_count")))
+                                          alertCount: r.int("alert_count"),
+                                          sourceStatus: d["source_status"] as? [String: String] ?? [:]))
         case "settings":
             self = .settings(SettingsSync(id: id, timestamp: ts, settings: AmikaSettings(wc: d),
                                           bridgeURL: r.string("bridge_url") ?? "", bridgeConnected: r.bool("bridge_connected") ?? false))

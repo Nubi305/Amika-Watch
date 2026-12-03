@@ -1,6 +1,8 @@
 """Message triage feature (M5): the digest feed behind /hourly-digest and /reply, plus mute / snooze / done.
 
-DIGEST_MODE=mock (default) serves MockInbox. DIGEST_MODE=live reads Gmail and Outlook with the tokens the Bridge
+DIGEST_MODE=none (default) has no mail: the digest says to connect mail, both sources read "not_connected" (so the
+apps make the hourly time-only), and nothing made up is ever shown or spoken. DIGEST_MODE=mock serves MockInbox for
+development and tests, every line of it labelled sample (SAMPLE). DIGEST_MODE=live reads Gmail and Outlook with the tokens the Bridge
 holds (bridge/tokens.py), sorts them with rules then the local model (bridge/triage_llm.py), and caches the result
 in RAM for 15 minutes (spec 16.11). A refresh runs in the background: a digest request waits for it at most
 DIGEST_WAIT_S (under the iPhone's 10 s timeout) and otherwise gets the last digest.
@@ -53,7 +55,8 @@ MARK_MAX_AGE = timedelta(hours=48)  # a done/replied mark is moot once its threa
 UNMUTE_MAX_AGE = timedelta(days=7)
 REPLY_RETRY_WINDOW = timedelta(minutes=10)  # the same text to the same thread within this is a retry, not a new reply
 SYNCING = "Checking your messages. Ask me again in a minute."
-NOTHING_CONNECTED = "No mail account is connected to the Bridge yet."
+NOTHING_CONNECTED = "No mail is connected yet. Connect Gmail or Outlook on the Mac."
+SAMPLE = "Sample mail, not yours."  # DIGEST_MODE=mock: what starts its spoken line, so made-up mail is never taken as real
 SOURCES = ("gmail", "outlook")
 LABELS = {"gmail": "Gmail", "outlook": "Outlook"}
 ReplyOutcome = tuple[int, str]  # (HTTP status, error code or "")
@@ -204,8 +207,43 @@ def live_summary(items: list[DigestItem], status: dict[str, str]) -> str | None:
 
 # ---- feeds ----
 
+class NoMailFeed:
+    """DIGEST_MODE=none: no account connected. No items, the connect line, both sources "not_connected"."""
+
+    mode = "none"
+
+    def __init__(self, now: Callable[[], datetime], storage: Storage):
+        self.now, self.storage = now, storage
+
+    async def digest(self, device: str, force_refresh: bool = False) -> DigestResponse:
+        return self.cached(device)
+
+    def cached(self, device: str) -> DigestResponse:
+        return build_digest([], self.now(), device, self.health_status(), NOTHING_CONNECTED)
+
+    async def reply(self, thread_id: str, source: str, text: str) -> ReplyOutcome:
+        return 404, "unknown_thread"
+
+    def health_status(self) -> dict[str, str]:
+        return {s: "not_connected" for s in SOURCES}
+
+    def statuses(self) -> list[MailSourceStatus]:
+        return [MailSourceStatus(source=s, status="not_connected") for s in SOURCES]
+
+    async def disconnect(self, source: str) -> bool:
+        return delete_token_row(self.storage, source)  # a token saved while DIGEST_MODE was another mode
+
+    def purge_memory(self, now: datetime) -> int:
+        return 0
+
+    def clear_memory(self) -> int:
+        return 0
+
+
 class MockFeed:
-    """DIGEST_MODE=mock: the made-up threads of MockInbox, with the user's marks applied."""
+    """DIGEST_MODE=mock (development and tests): the made-up threads of MockInbox, with the user's marks applied. Its
+    spoken line starts with SAMPLE and its sources read "mock" (the iPhone shows "Sample"), so it is never taken for
+    real mail."""
 
     mode = "mock"
 
@@ -218,7 +256,8 @@ class MockFeed:
     def cached(self, device: str) -> DigestResponse:
         """What digest() gives, without any refresh (heart's morning claim: no mail fetch or triage on its time)."""
         now = self.now()
-        return build_digest(apply_marks(self.inbox.items(), self.marks.marks(), self.marks.muted(), now), now, device)
+        items = apply_marks(self.inbox.items(), self.marks.marks(), self.marks.muted(), now)
+        return build_digest(items, now, device, summary=f"{SAMPLE} {summary_line(order_items(items))}")
 
     async def reply(self, thread_id: str, source: str, text: str) -> ReplyOutcome:
         return (200, "") if self.inbox.reply(thread_id) else (404, "unknown_thread")
@@ -539,7 +578,7 @@ class LiveFeed:
         return count
 
 
-Feed = MockFeed | LiveFeed
+Feed = NoMailFeed | MockFeed | LiveFeed
 
 
 def _outcome(task: asyncio.Task) -> ReplyOutcome | None:
@@ -596,8 +635,10 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             feed: Feed = build_live_feed(ctx)
         except (TokenKeyError, ModelNotLocal) as error:
             raise RuntimeError(f"DIGEST_MODE=live cannot start: {error}") from None
-    else:
+    elif ctx.settings.digest_mode == "mock":
         feed = MockFeed(ctx.state["inbox"], marks, ctx.now, ctx.storage)
+    else:  # "none", the default: no made-up mail outside development and tests
+        feed = NoMailFeed(ctx.now, ctx.storage)
     ctx.state["digest_feed"] = feed
     # RAM caches (snippets, classifications) join the daily purge and Delete All like a table would.
     ctx.storage.register(StoreSpec("mail_cache", "", purge=lambda conn, now: _feed(ctx).purge_memory(now),
