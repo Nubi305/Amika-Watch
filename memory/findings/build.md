@@ -28,3 +28,8 @@ A new fixture makes check() in tests/test_contract.py write the file and fail wi
 Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e544daad:L576 tool","e544daad:L721 tool"],"by":["claude-code"]} -->
+
+## F-build-04 Bridge tests import mail_fakes as a top-level module
+amika-watch-bridge/tests has no tests/__init__.py (`ls tests/__init__.py` reported no such file), and the other Bridge tests use the top-level from mail_fakes import ... (unverified). The autouse fixture added in amika-watch-bridge/tests/conftest.py first imported tests.mail_fakes; it was changed to the top-level import (402e5f0).
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3326 tool","984b05f9:L3328 agent"],"by":["claude-code"]} -->
