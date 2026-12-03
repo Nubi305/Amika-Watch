@@ -65,6 +65,13 @@ final class PairingUITests: XCTestCase {
         // issue fails, including ones on the navigation bar (lead, merging pairing with design).
         AuditRules.settle(app)
         let tabBar = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame : .zero
+        // Full resolution (ci.yml prints "fullres-" shots unscaled): the audit reported "Text clipped" on
+        // "No camera on this device" at the default size (CI run 47076194160) while the accessibilityXXXL check
+        // found nothing clipped on this screen; the lead decides it by whether the whole sentence is visible here.
+        let full = XCTAttachment(screenshot: app.screenshot())
+        full.name = "fullres-audit-pair-bridge"
+        full.lifetime = .keepAlways
+        add(full)
         try app.performAccessibilityAudit { issue in
             AuditRules.handle(issue, prefix: "AUDIT", screen: "Pair Bridge", tabBar: tabBar)
         }
