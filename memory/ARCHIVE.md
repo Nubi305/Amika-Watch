@@ -476,3 +476,26 @@ Run 46990581324 (dc969d4, macos-15, Xcode 26.3, macOS 15.8.2, 1024x768 screen): 
 **Superseded 2026-12-03:** Intel run 47055945729 measured persona-first as slower: llama-server reused the slot in place and wrote over the convers; replaced by D-074
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["da8cfe4e:L53 tool","da8cfe4e:L63 tool","da8cfe4e:L145 agent","da8cfe4e:L163 agent","da8cfe4e:L176 tool"],"by":["claude-code","agent"]} -->
+
+## D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
+Decision: amika-brain/amika_brain/persona ships brief4h's persona.md (its honesty line says the true answer to 'are you a real person' is that she is an AI companion), now.md (the moment block layout), and examples.json with eleven exchanges (the 'What did you do today?' example dropped). Her examples are read once after her character and kept with it.
+Why: the brief4 and brief4h scores on the tune set (0.684 and 0.670 against the baseline's 0.549) were within seed noise of each other; brief4h ships because D-065 is not optional, and its honesty line is the one that says no.
+Rejected: brief4, whose honesty line does not say no.
+
+**Retired 2026-12-03:** merged into D-064
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["person"]} -->
+
+## F-build-14 A new RAM store changes the /debug contract fixture
+Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtures fail with: assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". When the change is intended, run from amika-watch-bridge/: UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py (34 passed).
+
+**Retired 2026-12-03:** merged into F-tests-02
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+
+## F-mac-13 iPhone on iOS 27 from Xcode 26.3: the verdict from resideload.sh --check picks way 1 or way 1b; the Watch app route is n
+The user's iPhone 17 Pro Max runs iOS 27.2.1; the Intel Mac's newest Xcode is 26.3. ipa.yml run 47024591756 on eb4ebec archived with Xcode 26.3 (17C529): ARCHIVE SUCCEEDED, unsigned Amika-unsigned.ipa, 37 files, check_ipa ok. Routes: ./resideload.sh --check (read-only verdict); way 1 (Xcode's own install) when Xcode has developer services for the iOS; way 1b (--way-1b) builds and signs on the Mac, makes build/Amika.ipa, installs with pymobiledevice3 or ideviceinstaller, or Apple Configurator; way 3 is TestFlight (paid $99/yr, inert without secrets). Sideloadly strips Watch apps on a free Apple ID; AltStore cannot install them. Not measured on the user's devices: whether a watchOS 27 Watch registers to a free team, and whether the Watch app installs by itself after way 1b.
+
+**Retired 2026-12-03:** merged into F-install-and-setup-02
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["bc738fe8:L430 agent","bc738fe8:L431 tool","bc738fe8:L477 agent"],"by":["claude-code","person"]} -->

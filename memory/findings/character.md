@@ -33,3 +33,8 @@ Adding eleven example exchanges after her character to the messages made seven a
 Run 47046196478 (gemma3:4b on the GitHub runner, 3 cold starts per persona; Ollama's own counts; CPU seconds, relative only, not the user's Mac). Baseline (0 examples): 1,746 tokens read at start, warm-up 27.2 to 27.3 s (load 2.4 to 2.6 s, read 24.5 to 24.8 s), turn reads 1,894 tokens in 2.93 to 3.0 s. Shipped (11 examples + honesty line): 2,219 tokens at start, warm-up 33.9 to 34.3 s (read 31.4 to 32.0 s), turn reads 2,394 tokens in 3.32 to 3.35 s. Per turn about 175 new tokens against about 148. Not measured on the user's Mac.
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L785 agent","15d24ad3:L786 tool","15d24ad3:L790 agent"],"by":["claude-code"]} -->
+
+## F-character-07 Memory-long baseline before the memory rewrite (run 47113453975, learn off): 8-9 of 20 recalled, 4-5 right
+Run 47113453975 on ecbc891 (before the memory rewrite; gemma3:4b, shipped persona, learn off, as on the Intel Mac). Seed 1: recalled 8, right 5, invented 14 (answer in her prompt for 3: q07, q09, q20; not in prompt for 11), answer in prompt 8 of 20. Seed 2: recalled 9, right 4, invented 15 (in prompt 5, not in prompt 10). Both corrections came back with the old fact only. The judge (qwen2.5:7b) also marks some correct recalls as invented (seed 2: q10, q15), so 'right' is a lower bound. Learn-on jobs not yet read.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L476 tool","c016366e:L526 tool","c016366e:L529 agent","c016366e:L480 agent"],"by":["claude-code"]} -->
