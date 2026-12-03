@@ -13,16 +13,16 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most (finding, mac, 2026-12-03)
 - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art (finding, install, 2026-12-03)
 - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps (finding, proactive, 2026-12-03)
+- F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line (finding, ci, 2026-12-03)
+- F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files (finding, ci, 2026-12-03)
 - F-build-03 AmikaCore full swift test on this Linux PC (finding, build, 2026-12-03)
 - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name (finding, build, 2026-12-03)
-- F-audio-01 D-47 upload rate travels in audio_format (finding, audio, 2026-12-03)
+- F-audio-01 D-47 upload rate travels in audio_format (finding, voice, 2026-12-03)
+- D-037 The iPhone answers as her mind on its own on-device model (PhoneBrain.swift), a second documented on-device model file (decision, 2026-12-03)
 - D-036 amika-brain answers Talks at once while her model warms; readiness is mind_state (decision, 2026-12-03)
 - D-029 Intel Mac: amika-brain runs without PyTorch, Kokoro through ONNX Runtime (decision, 2026-12-03)
 - D-028 amika-brain is route B as a program in amika-brain/ (claude/v15-mac-brain) (decision, 2026-12-03)
 - D-008 Amika art: generated with free local open models, one image first; vector Amika stays for complications (decision, 2026-12-03)
-- F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en (finding, voice, 2026-12-02)
-- F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24 (finding, voice, 2026-12-02)
-- F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not (finding, voice, 2026-12-02)
 
 ## Every entry
 
@@ -35,7 +35,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
-- `decisions.md`: 31 decisions
+- `decisions.md`: 32 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -63,27 +63,28 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-030 Non-Apple-Silicon Macs get gemma3:4b with a 4096 window and no idle fact-finding
   - D-031 amika-brain tests run in their own Ubuntu workflow; the Intel job is a separate macOS workflow
   - D-032 Delete All also clears her name and city
-  - D-033 D-65: she never denies being an AI when sincerely asked, enforced by a rule (unsure)
+  - D-033 D-65: she never denies being an AI when sincerely asked, enforced by a rule
   - D-034 Warm her at start and again after Ollama restarts
   - D-035 Intel Mac: base.en ears; live replies in Kokoro first; own_voice_live off
   - D-036 amika-brain answers Talks at once while her model warms; readiness is mind_state
+  - D-037 The iPhone answers as her mind on its own on-device model (PhoneBrain.swift), a second documented on-device model file
 - `findings/apple-platform.md`: 2 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
 - `findings/art.md`: 1 finding
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/audio.md`: 1 finding
-  - F-audio-01 D-47 upload rate travels in audio_format
-- `findings/build.md`: 6 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
+- `findings/build.md`: 5 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv; system Python fails
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
   - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
   - F-build-03 AmikaCore full swift test on this Linux PC
-- `findings/ci.md`: 2 findings
+- `findings/ci.md`: 5 findings
+  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
+  - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
+  - F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line
 - `findings/install.md`: 2 findings
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
@@ -110,7 +111,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
-- `findings/voice.md`: 6 findings
+- `findings/voice.md`: 7 findings
+  - F-audio-01 D-47 upload rate travels in audio_format
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
