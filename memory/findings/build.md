@@ -106,3 +106,8 @@ The first check_all run failed in amika-brain tests/test_phone_turns_bridge.py::
 testkit/probe_vs_talk.py --start-bridge amika-watch-bridge/.venv/bin/python failed with FileNotFoundError: [Errno 2] No such file or directory: 'amika-watch-bridge/.venv/bin/python'. Fixed by passing os.path.abspath for a path with a separator.
 
 <!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L327 tool","a80d0bf1:L331 agent"],"by":["claude-code"]} -->
+
+## F-build-21 Give-up tests must follow TalkMachine.giveUpAfter, not a fixed number
+Tried: MessagingAndAudioTests aStreamThatGoesQuietStillGivesUp ticked at 34.9 s and 35 s, which fit the old 30 s give-up. It failed in run 47121156270 on e6b95de once giveUpAfter was 40 s: the Watch was still thinking at 35 s. Worked (f8136d8): tick at 5 + TalkMachine.giveUpAfter - 0.1 expecting thinking, then at 5 + TalkMachine.giveUpAfter expecting failed(tooSlow). All 1392 AmikaCore tests pass locally after the fix. Other fixed ticks are at MessagingAndAudioTests.swift lines 735 and 827 and PresentationAndTalkTests.swift line 119.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L583 tool","a80d0bf1:L587 tool","a80d0bf1:L592 tool"],"by":["claude-code"]} -->
