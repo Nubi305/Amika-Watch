@@ -718,6 +718,11 @@ extension BridgeClient {
         return try Self.decode(TalkStopResponse.self, response.body)
     }
 
+    /// The same streamed events for another route (`lookStream`, LookTurn.swift).
+    func streamedEvents(_ path: String, body: @escaping @Sendable () throws -> Data) -> AsyncThrowingStream<StreamEvent, Error> {
+        events(path, body: body)
+    }
+
     private func events(_ path: String, body: @escaping @Sendable () throws -> Data) -> AsyncThrowingStream<StreamEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {

@@ -91,6 +91,16 @@ jobs:
           # those rows last; each model's run is stopped after 900 s and reported as not finished
           python -m amika_brain.measure --models "$MODELS" --threads "${{ inputs.threads || '6,4' }}" --budget 900 \
             --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/numbers.json"
+      - name: Look (describer and her turn, three drawn images at 1024/768/512 px; docs/LOOK.md)
+        if: always()
+        timeout-minutes: 30
+        working-directory: amika-brain
+        run: |
+          python -m pip install "$(grep -E '^pillow==' ../amika-watch-bridge/requirements.txt)" \
+            "$(grep -E '^httpx==' ../amika-watch-bridge/requirements.txt)" > /dev/null
+          model=$(echo "$MODELS" | cut -d, -f1)
+          python tools/look_check.py --model "$model" --voice --budget 1200 --summary "$GITHUB_STEP_SUMMARY" \
+            --json "$RUNNER_TEMP/look.json" || echo "not measured: the Look check failed"
       - name: The first evening (her brain first, Ollama after it, Talks while she warms) and READY
         if: always()
         working-directory: amika-brain

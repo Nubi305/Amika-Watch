@@ -895,7 +895,7 @@ def test_the_example_values_the_script_swaps_are_the_ones_in_the_bridges_env_exa
     example = (REPO / "amika-watch-bridge/.env.example").read_text()
     script = SCRIPT.read_text()
     for name, key in (("BRIDGE_EXAMPLE_TRIAGE_MODEL", "OLLAMA_MODEL"), ("BRIDGE_EXAMPLE_VISION_MODEL", "VISION_MODEL"),
-                      ("BRIDGE_EXAMPLE_TALK_TIMEOUT", "TALK_TIMEOUT_S")):
+                      ("BRIDGE_EXAMPLE_TALK_TIMEOUT", "TALK_TIMEOUT_S"), ("BRIDGE_EXAMPLE_VISION_TIMEOUT", "VISION_TIMEOUT_S")):
         value = re.search(rf'^{name}="([^"]+)"', script, re.M).group(1)
         assert f"\n{key}={value}\n" in example, (name, value)
     assert "\nOPENAMIKA_MODE=mock\n" in example and "\nVISION_PROVIDER=mock\n" in example
@@ -1009,6 +1009,28 @@ def test_the_talk_wait_is_added_when_unset_kept_when_chosen_and_untouched_on_app
         installer.write_text(plain.replace("TALK_TIMEOUT_S=10", chosen))
         run(mac, "--yes", **env)
         assert chosen in env_file.read_text() and "TALK_TIMEOUT_S=30" not in env_file.read_text()
+
+
+def test_an_intel_mac_gives_a_look_longer_once_and_apple_silicon_keeps_the_bridges_ten(mac):
+    """docs/LOOK.md: VISION_TIMEOUT_S on Intel, set once (added when missing, swapped from the example's 10), kept
+    when chosen; untouched on Apple silicon."""
+    add_brain(mac)
+    env_file = mac["repo"] / "amika-watch-bridge/.env"
+    intel = re.search(r'^VISION_TIMEOUT_INTEL="(\d+)"', SCRIPT.read_text(), re.M).group(1)
+    result = run(mac, "--yes", **INTEL)
+    assert env_file.read_text().count(f"VISION_TIMEOUT_S={intel}") == 1 and int(intel) > 10
+    assert f"VISION_TIMEOUT_S={intel}" in result.stdout and "tools/look_check.py" in result.stdout
+    env_file.write_text(env_file.read_text().replace(f"VISION_TIMEOUT_S={intel}", "VISION_TIMEOUT_S=10"))
+    run(mac, "--yes", **INTEL)  # once only: a value set back by hand stays
+    assert "VISION_TIMEOUT_S=10" in env_file.read_text() and f"VISION_TIMEOUT_S={intel}" not in env_file.read_text()
+    installer = mac["repo"] / "amika-watch-bridge/install.sh"
+    plain = installer.read_text()
+    for chosen, env in (("VISION_TIMEOUT_S=90", INTEL), ("VISION_TIMEOUT_S=10", {})):
+        env_file.unlink()
+        (mac["home"] / "Library/Application Support/Amika/bridge-live").unlink()
+        installer.write_text(plain.replace("TALK_TIMEOUT_S=10\\n", f"TALK_TIMEOUT_S=10\\n{chosen}\\n"))
+        run(mac, "--yes", **env)
+        assert chosen in env_file.read_text() and f"VISION_TIMEOUT_S={intel}" not in env_file.read_text()
 
 
 # ------------------------------------------------------------------ her look (the private art pack)

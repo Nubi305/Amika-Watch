@@ -652,3 +652,41 @@ Why: the lead's message: 'Fix the ETag to include the evening field too.'
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1137 tool","d20d5b29:L1190 agent","d20d5b29:L1191 tool"],"by":["claude-code"]} -->
+
+## D-117 Look turns honour the crisis-card switch
+Decision: both Look turns (the Watch's Look and the iPhone's Look as her turn) pass crisisCard: settings.crisisCard to the streaming relay. StreamCareTests expects 6 occurrences of that argument in PhoneModel.swift.
+Why: dropping the argument would ignore the user's crisis-card setting on a Look.
+Rejected: dropping the argument.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+
+## D-118 Look on Intel: small free vision models are timed as her eyes
+Decision: amika-brain/tools/eyes_check.py times moondream, granite3.2-vision:2b, qwen2.5vl:3b and SmolVLM (if served) on the Intel runner, reporting disk, RAM, whether the sign is read, and her first sentence after the eyes. The table comes first; the build waits on it. gemma3:4b stays for Apple silicon or as a setting; the 120 s / 135 s timeouts stay as the safety net.
+Why: a cross-session message asked for this table. The eyes_check docstring records gemma3:4b taking 41-72 s to read any image on an Intel CPU (docs/PERF.md).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+
+## D-119 Bridge LOOK_EYES setting: her (default) or describer, for Intel Macs
+Decision: the Bridge gets a `LOOK_EYES` setting. `her` (default): her brain sees the photo when her model can. `describer`: the Bridge's describer looks at the photo even when her model could see it. Values other than her or describer fail validation (bridge/config.py).
+Why: the agent's reasoning, not the user's: the Intel Look numbers from run 47113700359 (describer first sound 46 to 72 s, her turn 65 to 79 s) show a slow Look on the CPU, so a small vision model may read the photo sooner. Which model is chosen waits on the eyes table (D-118). Not measured on the user's Mac.
+Rejected: not stated.
+Why: the Bridge setting doesn't depend on which model wins, so it was built while the eyes run (47132470036) was still going. The eyes table didn't exist yet, and the setting sends Intel Looks through the small eyes model first.
+Unsure (self-check): The claim states as settled fact that the setting sends Intel Looks through a small eyes model, but the transcript shows the eyes model is not chosen yet, the setting is opt-in (default her), and setup-mac.sh has not been set to use it. The transcript: "and the setting sends Intel Looks through the small eyes model first." (L1015, L938).
+Unsure (self-check): The note says the LOOK_EYES setting sends Intel Looks through a small eyes model, but L1191 shows the model is still to be chosen once the eyes run finishes, and the note itself says the model choice waits on the eyes table (D-118). The transcript: "set the fastest model that reads t…
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L485 agent","9ccb828d:L488 agent","9ccb828d:L489 agent"],"by":["claude-code"]} -->
+
+## D-120 Her first sound on a Look: 'Let me see.' for Looks only
+Decision: 'Let me see.' (presence clip `see`) is her first sound on a Look once the iPhone has the photo, under the usual presence rules. 'Hmm.' plays until the Bridge has made the clip. Its label is stock until her own voice makes it. It is never offered on a Talk turn, spoken or typed (AmikaCore Presence.candidates).
+Why: the lead, in the cross-session message (L1075): 'Yes, add "Let me see." as a presence line for Look only ... with "Hmm." as the fallback until it is rendered.'
+Rejected: 'Hmm.' or 'Okay.' as the only first sound on a Look (the earlier choice).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L711 agent","9ccb828d:L725 agent","9ccb828d:L706 tool"],"by":["claude-code"]} -->
+
+## D-121 Intel look step installs only the Bridge's Pillow
+Decision: the amika-brain step of `.github/workflows/intel-look.yml` installs the Intel voice pins and the Bridge's Pillow only. The Bridge's httpx is dropped, and the step checks `import httpx, PIL`.
+Why: the eyes run's install failed with `ERROR: Cannot install httpx==0.28.1 and httpx==0.29.0 because these package versions have conflicting dependencies.`
+Rejected: keeping the Bridge's httpx==0.28.1 pin beside the Intel voice pin httpx==0.29.0.
+Result: pushed in d5bf8f6 (commit b049042); Intel eyes run 47139750928 is queued; not yet measured.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L880 agent","9ccb828d:L884 tool","9ccb828d:L892 agent"],"by":["claude-code","person"]} -->

@@ -98,7 +98,8 @@ def test_order_is_file_then_made_line_then_tts(make_client, pdir):
     assert clips["hmm"]["source"] == "premade" and clips["hmm"]["voice"] == "own"
     assert clips["mm"]["source"] == "tts" and clips["mm"]["voice"] == "stock"
     assert clips["think"]["source"] == "tts" and clips["think"]["text"] == "Let me think."
-    assert sorted(tts.texts) == ["Let me think.", "Mm."]
+    assert clips["see"]["source"] == "tts" and clips["see"]["voice"] == "stock"  # stock until her voice makes it
+    assert sorted(tts.texts) == ["Let me see.", "Let me think.", "Mm."]
 
 
 def test_no_synthetic_breath_only_a_recorded_one(make_client, pdir):
@@ -148,7 +149,7 @@ def test_unknown_ids_are_404_and_never_paths(make_client, pdir):
 def test_delete_all_forgets_rendered_clips(make_client, pdir):
     with make_client() as c:
         c.app.state.ctx.state["tts"] = FakeTTS()
-        assert len(listing(c)["clips"]) == 4
+        assert len(listing(c)["clips"]) == 5  # every clip with words (the breath is a file only)
         assert c.app.state.ctx.state["presence_cache"]
         r = c.request("DELETE", "/data", headers=AUTH, json={"confirm": "DELETE"})
         assert r.status_code == 200

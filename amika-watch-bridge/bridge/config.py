@@ -109,6 +109,13 @@ class Settings:
     log_dir: Path = field(default_factory=default_log_dir)
     db_path: Path | None = None  # None: in memory (tests). load_settings defaults it to bridge.db next to the code.
     talk_timeout_s: float = 10.0
+    # VISION_TIMEOUT_S: seconds a Look may take on the Bridge, to her first sentence (or the describer's words). The
+    # Watch waits longer than this (AmikaCore LookTiming). setup-mac.sh sets it higher on an Intel Mac (docs/LOOK.md).
+    vision_timeout_s: float = 10.0
+    # LOOK_EYES: who looks at a Look's photo (docs/LOOK.md). "her": her brain sees it when her model can (gemma3:4b
+    # and others); "describer": VISION_MODEL looks and her brain is told what it saw, as words. A setting only: on the
+    # Intel runner no small free model that read the sign was sooner than gemma3:4b (docs/PERF.md).
+    look_eyes: str = "her"
     max_photo_bytes: int = 1_000_000
     # M5 message triage (bridge/messages.py). Secrets below are never printed (see __repr__).
     digest_mode: str = "mock"
@@ -266,6 +273,12 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         problems.append(f"TIMEZONE={tz!r} is not a known IANA time zone (e.g. America/New_York).")
 
     timeout = _int(env, "TALK_TIMEOUT_S", 10, problems)
+    vision_timeout = _int(env, "VISION_TIMEOUT_S", 10, problems)
+    if not 1 <= vision_timeout <= 300:
+        problems.append(f"VISION_TIMEOUT_S must be 1 to 300 seconds, got {vision_timeout}.")
+    look_eyes = (env.get("LOOK_EYES") or "her").strip().lower()
+    if look_eyes not in ("her", "describer"):
+        problems.append(f"LOOK_EYES={look_eyes!r} is not one of: her, describer.")
     watchdog_stall = _int(env, "WATCHDOG_STALL_S", 60, problems)
     if watchdog_stall != 0 and not 10 <= watchdog_stall <= 3600:
         problems.append("WATCHDOG_STALL_S must be 0 (off) or 10 to 3600 seconds.")
@@ -371,6 +384,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         log_dir=log_dir,
         db_path=Path(env["BRIDGE_DB_PATH"]) if env.get("BRIDGE_DB_PATH") else Path(__file__).resolve().parent.parent / "bridge.db",
         talk_timeout_s=float(timeout),
+        vision_timeout_s=float(vision_timeout),
+        look_eyes=look_eyes,
         digest_mode=digest_mode,
         bridge_token_key=token_key,
         gmail_client_id=gmail_id,

@@ -142,3 +142,8 @@ Run 47093047196 (attempt 2) measured the lean block first word median 7.48 s aga
 gemma3:4b, 4 threads, base.en, Kokoro ONNX, 18 Talks (tools/first_sound.py). Medians: ears 1.4 s; first token 16.0 s (prompt reading of the ~200 changing tokens: now block, previous turn, his words; 70 ms/token on this slow runner); first token to reply written 6.1 s (replies 8-19 tokens, nearly all one segment); Kokoro first sentence 1.4 s alone, 2.4-3.3 s while the model writes. First sound minus first token: segment (shipped) 7.83, quote 5.12, sentence 7.79 (Kokoro and the model share 4 cores). Watch wait 1.8 s is from code. Proposed next: idle pre-read of history + stable now lines with the clock moved last (estimate ~12 s at 70 ms/token, not yet measured) and release at the closing quote.
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-mac-32 Look on the Intel runner: first sound by route and image size (run 47113700359)
+Look on the GitHub macos-15-intel runner (gemma3:4b on CPU, three made-up images: shapes, desk objects, a sign; JPEG 70%) at 1024, 768 and 512 px long edge. Describer (Look today; its first sound equals its whole time): 46 to 72 s. Her turn: 65 to 79 s. No clear change with image size. Not measured on the user's Mac.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5233 agent"],"by":["claude-code","person"]} -->

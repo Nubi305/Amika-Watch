@@ -1,6 +1,7 @@
 """Her brain's Socket.IO protocol (OpenAmika brain/PROTOCOL.md, as tests/fakes/brain.py in the Bridge reads it):
 
-- `message` {text, turn_id, context, channel, voice}: a new message drops every turn not yet protected (and stops its
+- `message` {text, turn_id, context, channel, voice, image?}: (`image`, amika-brain only: a Look's photo as base64
+  JPEG for this one reply; a brain whose model cannot see answers `error` "cannot see", then `end`) a new message drops every turn not yet protected (and stops its
   generation, with no `end`), then `begin` {turn_id, proactive: false}, `surface_done` {turn_id, mode: "say", reply,
   tone, raw}, `end` {turn_id}. An empty text is an `error` ("text 必填"). A model failure: `error`, then `end`.
 - `inject` {text, turn_id?, context?} (webui.py ws_inject; the Bridge's scheduled tasks and daily summary): a note
@@ -44,6 +45,9 @@ class Turn:
     speech_done: bool = False
     archived: bool = False
     stop: threading.Event = field(default_factory=threading.Event)
+    # A Look (amika-brain only): the photo as base64 JPEG, for this one reply. Dropped when the turn ends; never in
+    # her history, her memory or a log. OpenAmika's own protocol has no such field.
+    image: Optional[str] = field(default=None, repr=False)
 
 
 class Brain:
@@ -74,6 +78,9 @@ class Brain:
             self.seen.append({"text": text, "context": str(data.get("context") or "")})
             self._drop_unprotected()
             turn = Turn(turn_id, text)
+            image = data.get("image")
+            if isinstance(image, str) and image:
+                turn.image = image
             self.history.append(turn)
             self.tasks[turn_id] = asyncio.get_running_loop().create_task(self._run(sid, turn, str(data.get("context") or "")))
 

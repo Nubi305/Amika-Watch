@@ -58,6 +58,11 @@ struct PresenceRuleTests {
         let longQ = "Do you think I should take the train or drive up for the trip next month with the kids and the dog?"
         #expect(Presence.choose(.typed(longQ), moment()) == .play(.think))
         #expect(!Presence.candidates(for: .typed("Can you set an alarm?")).contains(.okay))  // "Okay." could sound like yes
+        // "Let me see." is a Look's only (LookPresence): never a Talk turn's, spoken or typed
+        for heard in [PresenceHeard.spoken(seconds: 1), .spoken(seconds: 9), .typed("Hi"), .typed("What's the weather?"),
+                      .typed("Tell me all about the long day you had at the studio with everyone and the new camera")] {
+            #expect(!Presence.candidates(for: heard).contains(.see))
+        }
     }
 
     @Test func neverTheSameTwiceRunning() {
@@ -249,8 +254,8 @@ struct PresenceClipTests {
     }
 
     @Test func clipsAreFixedFilesWithFixedWords() {
-        #expect(PresenceClipID.allCases.map(\.fileName) == ["mm.wav", "hmm.wav", "okay.wav", "think.wav", "breath.wav"])
-        #expect(PresenceClipID.allCases.compactMap(\.text) == ["Mm.", "Hmm.", "Okay.", "Let me think."])
+        #expect(PresenceClipID.allCases.map(\.fileName) == ["mm.wav", "hmm.wav", "okay.wav", "think.wav", "see.wav", "breath.wav"])
+        #expect(PresenceClipID.allCases.compactMap(\.text) == ["Mm.", "Hmm.", "Okay.", "Let me think.", "Let me see."])
         #expect(PresenceClipID.breath.text == nil)
         #expect(Presence.fadeOut < 0.15 && Presence.startWithin <= 0.5)
     }

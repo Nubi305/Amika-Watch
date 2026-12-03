@@ -60,7 +60,7 @@ def create_app(
     describer = describer or make_describer(settings.vision_provider, ollama_base_url=settings.ollama_base_url,
                                             vision_model=settings.vision_model, openamika_base_url=settings.openamika_base_url,
                                             openamika_vision_url=settings.openamika_vision_url,
-                                            calls=OllamaCalls.from_settings(settings))
+                                            calls=OllamaCalls.from_settings(settings), timeout=settings.vision_timeout_s)
     guard = AuthGuard(settings.api_key, logger, clock, next_key=settings.api_key_next)
     storage = storage or Storage(settings.db_path)
     inbox = MockInbox(now=now())
@@ -261,7 +261,7 @@ def create_app(
                         # Spec 16.5: say it is too dark rather than let a model guess.
                         description, error = TOO_DARK, "too_dark"
                     else:
-                        description, error = await asyncio.wait_for(describer.describe(upright), 10), ""
+                        description, error = await asyncio.wait_for(describer.describe(upright), settings.vision_timeout_s), ""
                 except Exception:
                     description, error = COULD_NOT_SEE, "vision_failed"
                 finally:

@@ -62,3 +62,10 @@ Tried: saving the lead's Talk-timers decision with --replaces D-041. D-041 in th
 A container restart during the wait for macOS run 47125971976 stopped the background CI watcher (bcg5y3l6n). The local commits were still there after the restart. The watcher was re-armed as background task be3ib8m75 with an until-loop on the run's status, sleep 120 between checks.
 
 <!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1318 agent","d20d5b29:L1321 agent","d20d5b29:L1329 agent"],"by":["claude-code"]} -->
+
+## F-tools-20 check_all.sh can run on one commit in a git worktree while the working tree has other edits
+Run check_all on a commit while the working tree has other uncommitted edits: `git worktree add -q --detach $W HEAD` in the scratchpad, symlink the Bridge venv into the worktree as `amika-watch-bridge/.venv`, then run `.github/scripts/check_all.sh` in the background, writing its output to a log file. Read the log's rc line for the result.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L243 agent","5104b33b:L244 agent","5104b33b:L250 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L612 tool","15d24ad3:L616 agent","15d24ad3:L617 tool","15d24ad3:L620 agent","15d24ad3:L628 agent","15d24ad3:L633 tool"],"missed":["2026-12-03 known_failure"],"by":["person"]} -->
