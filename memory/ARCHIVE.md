@@ -154,7 +154,7 @@ Not measured on the user's 6 physical cores.
 
 **Removed 2026-12-03:** deleted from decisions.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2947 agent","984b05f9:L2962 tool","984b05f9:L2974 agent","984b05f9:L2979 agent","984b05f9:L3006 agent","984b05f9:L3010 tool","984b05f9:L3013 agent","984b05f9:L3031 agent","984b05f9:L3042 agent","984b05f9:L3062 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2947 agent","984b05f9:L2962 tool","984b05f9:L2974 agent","984b05f9:L2979 agent","984b05f9:L3006 agent","984b05f9:L3010 tool","984b05f9:L3013 agent","984b05f9:L3031 agent","984b05f9:L3042 agent","984b05f9:L3062 agent"],"by":["claude-code","person"]} -->
 
 ## F-ci-10 test_no_unpinned_xcodegen_install expects 2 xcodegen installs; ci.yml has 3 since 191720c
 tests/test_ci_tooling.py asserts `.github/scripts/install_xcodegen.sh` appears 2 times in .github/workflows/ci.yml ("the apple job and the wc-pair job"). Since 191720c the lead's ci.yml has 3 uses (the apps split into two macOS jobs). The test fails with `assert 3 == 2` on the lead's own tip too, so it is not from the mac-brain branch. The lead is asked to update the count or the workflow.
@@ -213,7 +213,7 @@ Tried: her brain sent keep_alive "-1" as a JSON string. Ollama 0.40.19 answered 
 
 **Retired 2026-12-03:** merged into D-043
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3093 agent","984b05f9:L3105 agent","984b05f9:L3111 agent","984b05f9:L3115 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3093 agent","984b05f9:L3105 agent","984b05f9:L3111 agent","984b05f9:L3115 tool"],"by":["claude-code","person"]} -->
 
 ## F-features-04 Instruction regex misses 18 of 25 rewrites
 bridge/sanitize.py looks_like_instructions (regex) missed 18 of 25 rewrites of an injection mail (Cyrillic letter, leet, accents, spaced letters, French, Spanish, plain rephrasings). With an obedient model a one-Cyrillic-letter subject became NEEDS_REPLY high, was spoken in her summary, and 'YES' was offered as the reply; nothing was sent. Source: docs/reviews/v15-bridge-ops.md B2. Answer: D-59 (fold text before matching; unknown senders' subjects never read aloud, no suggested reply).
@@ -263,13 +263,6 @@ AmikaCore test noPrintInTheApps (ResilienceAuditTests.swift:45) failed: the chec
 **Removed 2026-12-03:** deleted from findings/ci.md by hand
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L297 agent","e2f266b5:L298 tool","e2f266b5:L333 agent","e2f266b5:L346 agent"],"by":["claude-code"]} -->
-
-## F-ci-13 test_no_unpinned_xcodegen_install counts install_xcodegen.sh in ci.yml; the lead's ci.yml now has it 3 times
-`tests/test_ci_tooling.py::test_no_unpinned_xcodegen_install` counted install_xcodegen.sh in ci.yml against a fixed 2; ci.yml at 191720c has three copies (apple and apple-watch split), so it failed with `assert 3...`. The lead has since fixed the test to check per job, and the Bridge suite passes.
-
-**Retired 2026-12-03:** obsolete: the lead already fixed the test to check per job, as the finding itself records
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1095 tool","e2f266b5:L1098 tool","e2f266b5:L1137 tool","e2f266b5:L1139 agent","e2f266b5:L1143 agent","e2f266b5:L1276 tool","e2f266b5:L1303 tool"],"by":["claude-code"]} -->
 
 ## F-install-02 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
 docs/INSTALL.md's tested path needs a Mac; AltStore/SideStore can't install a Watch app (altstoreio/AltStore#229); WatchBridge on Windows is an untested candidate. A CI-built app can't contain the private art (D-009). The user does have a Mac laptop (F-setup-01, F-mac-01), so this is a fallback; CI counts as the Mac gate (D-010). Routed 2026-12-02: installer session builds an unsigned .ipa in .github/workflows/ipa.yml + Windows-first INSTALL.md; alive session serves the art pack from the Bridge (/art/manifest, /art/file) and the apps download it at runtime.
@@ -360,16 +353,7 @@ Tried: `uv sync --locked --quiet` in amika-watch-bridge/ then `.venv/bin/python 
 
 **Retired 2026-12-03:** merged into F-tests-01
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e4cc6b9c:L156 agent","e4cc6b9c:L159 tool","e4cc6b9c:L164 agent"],"by":["claude-code","person"]} -->
-
-## F-apps-03 a swipe up at the end of Watch Home opens Settings
-Finding: on the Watch, a swipe up while Home is already at its bottom opens Settings (HomeRoutes; WatchSwipe.homeRoute .up with atBottom). A UI test that swipes past Home's end can therefore land in Settings and fail to find the Settings row. Seen by reading the code during the run 46986745974 analysis; not reproduced on a device or in CI.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2036 agent","a6386375:L2037 agent"],"by":["claude-code","person"]} -->
-
-**Retired 2026-12-03:** merged into F-apps-01
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e4cc6b9c:L156 agent","e4cc6b9c:L159 tool","e4cc6b9c:L164 agent"],"by":["claude-code"]} -->
 
 ## F-mac-14 Not confirmed: a non-Talk call from her brain between Talks may evict her persona cache
 Seen in run 47033987450, on the B-lite tier with learn on: a call from her brain that was not a Talk ran between Talks on Ollama's one slot. The next Talk read about 1870 prompt tokens again (85 s) instead of reusing the cached persona. A later Talk with the cache whole read 1922 tokens in 7.8 s. Which call it was is not confirmed. Not measured on a Mac with Metal.
@@ -426,13 +410,6 @@ In lead run 47019368397, the Design test's hierarchy dump on the Ultra showed Se
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L345 agent","e3d8b360:L350 agent","e3d8b360:L354 agent","e3d8b360:L356 tool"],"by":["claude-code"]} -->
 
-## F-build-07 uv sync leaves the Bridge venv without pytest; uv pip install fills it
-Tried: `uv sync --locked --quiet` in amika-watch-bridge/ then `.venv/bin/python -m pytest`, which failed with `No module named pytest`. Worked: `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt`, after which tests/test_setup_mac_sh.py ran. The same venv had earlier failed with `ModuleNotFoundError: No module named 'cryptography'` (see F-tests-01).
-
-**Retired 2026-12-03:** merged into F-tests-01
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e4cc6b9c:L156 agent","e4cc6b9c:L159 tool","e4cc6b9c:L164 agent"],"by":["claude-code"]} -->
-
 ## F-ci-12 A push that touches only AmikaWatchUITests starts a run where apple-watch is skipped; dispatch ci.yml to run it
 The push of f402ce6 started run 47023548238: changes, latency, bridge and install-lint succeeded, while apple-watch and apple were skipped. The agent's reading: the changes filter did not select the Watch UI job. To get the Watch UI tests on a branch, dispatch ci.yml by hand (workflow_dispatch). Run 47024830115 on 860aeb3 ran the apple-watch job that way.
 
@@ -455,6 +432,7 @@ Run 46977029603 (3e51690, dispatched by hand) was cancelled. Job 143807308108 ra
 **Retired 2026-12-03:** merged into F-tools-04
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L1889 tool","984b05f9:L1903 tool","984b05f9:L1906 agent","984b05f9:L1933 tool"]} -->
+
 ## F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
 `node .context-librarian/cli.mjs save --kind decision` saved amika-brain's decision as D-023 in memory/decisions.md. D-023 already names the setup-mac decision (D-023, on the mac-setup branch). The ids collide on merge and the lead must renumber.
 
@@ -479,3 +457,51 @@ Rejected: not stated.
 **Superseded 2026-12-03:** Intel run 47055945729 measured persona-first as slower: llama-server reused the slot in place and wrote over the convers; replaced by D-074
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["claude-code","agent"]} -->
+
+## D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
+Decision: amika-brain/amika_brain/persona ships brief4h's persona.md (its honesty line says the true answer to 'are you a real person' is that she is an AI companion), now.md (the moment block layout), and examples.json with eleven exchanges (the 'What did you do today?' example dropped). Her examples are read once after her character and kept with it.
+Why: the brief4 and brief4h scores on the tune set (0.684 and 0.670 against the baseline's 0.549) were within seed noise of each other; brief4h ships because D-065 is not optional, and its honesty line is the one that says no.
+Rejected: brief4, whose honesty line does not say no.
+
+**Retired 2026-12-03:** merged into D-064
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["person"]} -->
+
+## F-apps-08 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes and drags land on her face
+Swipes and drags from mid-screen on Watch Home land on her face, where hold-to-talk (HoldToTalkArea) takes the touch, so they do not scroll (agent's reading of CI run 47008121945). Lead run 47019368397 still failed ScreensUITests.testWatchScreens with 'Tap to Talk cannot be tapped'; the hold-area audit read 'scrolled after 130 ms: no input'. FirstRunUITests turns the Digital Crown 6 times with `XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)` before its swipes, to find 'Sarah Lee' (f402ce6). DesignUITests used the Crown only from 3c16b02, which adds AmikaWatchUITests/CrownScroll.swift; ScreensUITests.reach and DesignUITests.scrollUntilHittable try it first, then the swipes. Run 47026430634 (5ea388f): DesignUITests and FirstRunUITests passed; ScreensUITests still failed. Not measured on a device.
+
+**Retired 2026-12-03:** merged into F-apps-01
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L291 tool","e3d8b360:L293 agent","e3d8b360:L312 tool","e3d8b360:L346 tool","e3d8b360:L364 agent","e3d8b360:L381 agent","e3d8b360:L438 tool","e3d8b360:L445 agent","e3d8b360:L450 agent","e3d8b360:L518 agent"]} -->
+
+## F-art-06 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
+On real art (long hair over bare shoulders), 4 hair bands with a fill under them showed a jagged dark line along the shoulder at +-1.8 and +-3 degrees: the fill does not redraw the shoulder's outline. A head mask fading out over about 110 px above its cut, without bands, looked cleaner, and the lead uses that. Now the body keeps the picture under the bands (where solid), so a band moves over a copy of itself; on the stand-in the band drifts off its copy by up to 11.6 px at 1.8 degrees (34 px at 5), phone 1024 px, and no outline shows. Bands are off by default (--hair-bands N is needed with --hair-mask) and the tool says to check them on the art.
+Why: The lead's run on the real art with 49da45b
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+**Retired 2026-12-03:** merged into F-art-03
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","claude-code"]} -->
+
+## F-art-07 A real soft matte tops out at alpha 254: solid means >= 250
+art/alive.py counted only alpha 255 as solid, so on a real matte (max 254) no patch lay on the solid head and every one was dropped silently. Now: solidify() makes alpha >= 250 inside the picture 255 before cutting (reported as solidified_levels, at most 5; rest_error is measured against the base so made solid); recut_patch reports dropped_share and lost_states; the group command exits 1 when eyes.closed or mouth.a is dropped whole or any patch loses more than 2% (DROP_LIMIT). Tested on stand-in art capped at 254 (art/test_groups.py).
+Why: The lead's run on the private pack: every patch was dropped and art/alive.py group still exited 0
+
+**Retired 2026-12-03:** merged into F-art-05
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+
+## F-install-and-setup-03 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three
+macos-15-intel, workflow_dispatch on claude/v15-mac-setup-c. launchctl getenv after setup-mac.sh: OLLAMA_KEEP_ALIVE -1, OLLAMA_CONTEXT_LENGTH 4096, OLLAMA_NUM_PARALLEL 1. Ollama started by brew services (launchd) logged server config OLLAMA_CONTEXT_LENGTH:4096 OLLAMA_KEEP_ALIVE:2562047h47m16.854775807s OLLAMA_NUM_PARALLEL:1; setup's 'Ollama setup' line read ok. /api/ps: gemma3:4b expires_at 2319, context_length 4096. setup-mac.sh's health line then said 'warming reading her persona, 93 s so far'; no restart was needed (no 'started again' line). Ready 109 s after setup finished; persona_read seconds 203.9 (load 104.2, read 99.3, 1748 tokens, 56.8 ms/token). Talks with TALK_TIMEOUT_S=20: 17.9 s, 15.6 s, 16.4 s, all HTTP 200, fallback False, sound 3.4/4.5/3.4 s. Not measured: the Ollama Mac app (only brew services), the user's Mac. The Talks sit 2 to 4 s under the 20 s limit on this 4-core runner.
+
+**Retired 2026-12-03:** merged into F-setup-mac-01
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+
+## F-mac-20 Mac UI tests on macos-15: the first run 46990581324 failed 17 of 18; the borderless desk panel is not in app.windows
+Run 46990581324 (dc969d4, macos-15, Xcode 26.3, macOS 15.8.2, 1024x768 screen): 1 passed, 17 failed. Errors included `Failed to get matching snapshots: Timed out while evaluating UI query.` and `Element has no description`. The borderless panel was not listed among the windows, so app.windows["amikaDesk"] found nothing; the fix finds the desk by its content identifier. The full window grew past the top of the screen and the desk window covered Delete All. Not measured on a device.
+
+**Retired 2026-12-03:** merged into F-apps-07
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["da8cfe4e:L53 tool","da8cfe4e:L63 tool","da8cfe4e:L145 agent","da8cfe4e:L163 agent","da8cfe4e:L176 tool"]} -->

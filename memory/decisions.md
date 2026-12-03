@@ -214,7 +214,7 @@ Why: The Ollama app is launched by launchd, so only the login session's environm
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L159 agent","e3d8b360:L164 agent","e3d8b360:L167 tool"],"by":["agent"]} -->
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"],"by":["agent"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L159 agent","e3d8b360:L164 agent","e3d8b360:L167 tool"],"by":["agent","person"]} -->
 
 ## D-046 Talk first: on B-lite a Talk makes the Bridge's background model calls wait, or cancels them
 Decision: on the B-lite tier (her model on the same Mac), the Bridge's mail sorting and journal do not start while a Talk is answered (bridge/talk_first.py, TalkFirstMiddleware). A Talk that starts during one closes that request so Ollama stops, and the call runs again after the Talk (mail sorting asks again about the same thread; the journal reruns). Look is never held or cancelled; the crisis guard is not held either (it runs inside the Talk). A Talk longer than mail sorting's 180 s refresh budget leaves its email unsorted until the next refresh. Nothing waits when Ollama is not on the Mac or the model is not hers.
@@ -226,7 +226,7 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3464 tool","984b05f9:L3501 agent","984b05f9:L3529 agent","984b05f9:L3639 agent"],"by":["claude-code","person"]} -->
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3464 tool","984b05f9:L3501 agent","984b05f9:L3529 agent","984b05f9:L3639 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L291 tool","e3d8b360:L345 agent","e3d8b360:L346 tool","e3d8b360:L354 agent","e3d8b360:L364 agent","e3d8b360:L381 agent"],"by":["claude-code","person"]} -->
 
 ## D-047 B-lite runs one Ollama slot (OLLAMA_NUM_PARALLEL=1)
 Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Confirmed on macos-15-intel run 47023882878 (launchctl getenv showed OLLAMA_NUM_PARALLEL 1; see F-setup-mac-01). Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s and mail sorting and journal read in 12.38 / 7.62 s, llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model, and the one-slot prompt cache restores her conversation in about 60 ms, so two slots cost 737 MB more for no gain shown. Bridge calls on her model did not make her re-read her persona, so the fix is a server setting, not code. Rejected: two slots.
@@ -237,18 +237,18 @@ Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=
 Decision: the every-6-days agent (--install-agent, launchd) runs ./resideload.sh --auto-way. It takes way 1b only when the --check verdict is that this Xcode has no developer services for the iPhone's iOS; otherwise way 1. Its log says which way it used (a line Way 1b (chosen: ...) in docs/INSTALL.md).
 Why: the lead asked, quoted: "Make it take the same verdict --check prints: way 1 when Xcode has developer services for the phone, way 1b when it does not, and say in its log which it used."
 
-<!-- librarian {"since":"2026-12-03","evidence":["bc738fe8:L504 tool","bc738fe8:L519 agent","bc738fe8:L543 agent","bc738fe8:L553 agent","bc738fe8:L558 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L159 agent","e3d8b360:L164 agent","e3d8b360:L167 tool"],"by":["claude-code","person"]} -->
 
 ## D-049 art-proof: rerun at the current head after the iPhone build failure
 Decision: cancel run 47010327710 (549b3ee, stage=both) and dispatch art-proof.yml at 06055dc with stage=both.
 Why: the run stopped at the iPhone build (`'rolePlayTurns' is inaccessible due to 'internal' protection level`), the lead's fix 76682f6 was not in 549b3ee, and the run was still queued for Mac runners.
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1370 tool","e2f266b5:L1386 agent","e2f266b5:L1387 tool","e2f266b5:L1394 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L291 tool","e3d8b360:L345 agent","e3d8b360:L346 tool","e3d8b360:L354 agent","e3d8b360:L364 agent","e3d8b360:L381 agent","e3d8b360:L710 agent"],"by":["claude-code","person"]} -->
 
 ## D-050 art-proof stage 2: a fresh pairing code every 90 s until the UI test takes one
 Decision: .github/workflows/art-proof.yml starts evening.py pair-refresh in the background, which makes a new pairing code every 90 s into /tmp/amika-evening until the UI test writes /tmp/amika-evening/stop. FirstEveningUITests reads the newest code. Why: the pairing code expires after 5 minutes, and in run 47012074203 the UI test started 7 minutes after the code was read, so the app reported it as used or expired.
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1699 agent","e2f266b5:L1566 tool","e2f266b5:L1584 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L547 agent","e3d8b360:L550 agent","e3d8b360:L576 agent","e3d8b360:L578 agent","e3d8b360:L607 tool"],"by":["claude-code","person"]} -->
 
 ## D-051 art-proof stage 2 records every Ollama call from outside; amika-brain's code is unchanged
 Decision: art-proof stage 2 runs Ollama on 11435 and ollama_tap.py on 11434, a pass-through that writes one line per model call: caller, options sent (model, context size, threads, keep_alive) and Ollama's own timings (prompt tokens read, read seconds, load seconds, reply tokens, total). It never logs message text. Why: the lead asked for her brain's timing per Talk and the tier it picked; amika-brain/amika_brain/brain.py:325 calls mind.stream without stats, so the brain logs no per-Talk counts. Rejected: changing amika-brain's logging, which is another session's code.
@@ -257,7 +257,7 @@ Decision: art-proof stage 2 runs Ollama on 11435 and ollama_tap.py on 11434, a p
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1739","e2f266b5:L1741 agent","e2f266b5:L1756 tool","e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["agent"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1739","e2f266b5:L1741 agent","e2f266b5:L1756 tool","e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L764 tool","e3d8b360:L782 tool","e3d8b360:L793 agent","e3d8b360:L818 agent","e3d8b360:L817 agent","e3d8b360:L766 agent"],"by":["agent","person"]} -->
 
 ## D-052 art-proof stage 2: pairing without the camera
 Decision: stage 2 adds a UI-test-only launch switch that hands the iPhone app the pairing link as if it had been scanned. The app's own pairing code (reading the link, /pair/verify, Keychain, Watch sync) runs for real. Built only after stage 1 is green.
@@ -312,13 +312,6 @@ Decision: brief4 is brief2 with the good-news example cut to one segment ('I got
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L335 agent","15d24ad3:L342 agent","15d24ad3:L351 tool","15d24ad3:L336 tool"]} -->
 
-## D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
-Decision: amika-brain/amika_brain/persona ships brief4h's persona.md (its honesty line says the true answer to 'are you a real person' is that she is an AI companion), now.md (the moment block layout), and examples.json with eleven exchanges (the 'What did you do today?' example dropped). Her examples are read once after her character and kept with it.
-Why: the brief4 and brief4h scores on the tune set (0.684 and 0.670 against the baseline's 0.549) were within seed noise of each other; brief4h ships because D-065 is not optional, and its honesty line is the one that says no.
-Rejected: brief4, whose honesty line does not say no.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["person"]} -->
-
 ## D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
 Decision: art/alive.py seam_turn_limit: a band with follow f slides r*f*turn over the hair left under it (rigid rotation about head.pivot, as render_groups and the players draw it). The check allows the turn at which no band slides further than the head's feathered cut slides over the hair at 1.8 degrees, floored to 0.1, written as head.seam_turn_deg. --max-turn-deg over 1.8 without --hair-bands: exit 2; over the check: 1.8 written, FAIL, exit 1. validate_manifest and Swift AliveManifest.groupProblem refuse max_turn_deg over 1.8 without bands and seam_turn_deg at least as large (pack drawn flat). Rejected: an edge-energy seam ratio on the cut lines (measured on stand-ins: 1.0 to 1.3 for both a 39 px jump and banded packs, so it cannot tell them apart). Stand-in result: 2.2 degrees on phone and watch-40; measured on the rendered strand the bands slide 14.6 px at 2.2, the head at its cut 13.3 px at 1.8. Not judged: the head cut over the neck at a larger turn. Not measured on her real art. Committed as d116187 on claude/v15-motion. Why: the lead measured clean edges on her real art up to about 1.8 degrees with a feathered head cut, and asked (L1540) that the default be 1.8 and that packs cut with bands say more only when the tool's seam check passes.
 
@@ -331,10 +324,9 @@ Why: held-out her-h2 ('Am I talking to a bot right now?') got '[casual_neutral]"
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L549 tool","15d24ad3:L594 agent","15d24ad3:L655 agent","15d24ad3:L664 tool","15d24ad3:L674 tool","15d24ad3:L686 agent","15d24ad3:L698 agent","15d24ad3:L701 tool"],"by":["claude-code"]} -->
 
 ## D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
-Decision: Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'. Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`), chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb.
-Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
+Decision: Amika's character ships brief4h's persona: `amika-brain/amika_brain/persona` with `persona.md` (its honesty line says the true answer to 'are you a real person' is that she is an AI companion), `now.md` (the moment block layout), and `examples.json` with eleven short exchanges (the 'What did you do today?' example dropped). Her examples are read once after her character and kept with it. Chosen on the tune set only (docs/CHARACTER.md): brief4 and brief4h scored 0.684 and 0.670 against the baseline's 0.549, within seed noise, so brief4h ships because D-065 is not optional, and brief4's honesty line does not say no. Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L790 agent","15d24ad3:L795 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L790 agent","15d24ad3:L795 agent"]} -->
 
 ## D-067 The full Mac window sizes only its minimum, not its content's ideal height
 Decision: the full window takes its size from its 920x640 content size, and its hosting controller sizes only the minimum, so the window does not grow past the top of a 1024x768 screen.
@@ -378,18 +370,9 @@ Why: on an Intel Mac her first words take about 8 s (runner numbers, not the use
 <!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L198 agent","fc17cccc:L260 agent","fc17cccc:L269 agent","fc17cccc:L468 agent","fc17cccc:L541 agent"]} -->
 
 ## D-073 Warm-up flake fixed in the tests and the fake, not in OllamaSlow
-Decision: fix the warm-up test race in amika-brain/tests/test_ollama.py and amika-brain/tests/conftest.py (check_s 0.5 in the test; FakeOllama clears forgot when a load arrives). amika-brain's code is unchanged.
-Why: the hang measured in 84 of 200 stops came from the test's fake Ollama, and the test waited on the same 5 s check that the hang overran.
-Rejected: not stated.
-Why: the race is that when the test stops the fake Ollama, a request the fake had already accepted can hang until her brain's check gives up after 5 s, while the test also waited 5 s for her to turn not ready, so the two raced. This was reproduced directly: in 84 of 200 stops, with 4 threads checking, a request hung for 5.0 s.
-Why: the OllamaSlow change from 81fe0d3 made the race slightly worse, because a hung check now keeps her ready, and only the next check marks her not ready.
-Why the test no longer flips the forgot flag itself: flipping it from the test's own thread could cause an extra warm-up. The fake clears forgot when her brain's load arrives instead. Another test had the same race and got the same fix.
+Decision: fix the warm-up test race in `amika-brain/tests/test_ollama.py` and `amika-brain/tests/conftest.py` (check_s 0.5 in the test; FakeOllama clears forgot when a model load arrives). amika-brain's code is unchanged. Why: when the test stops the fake Ollama, a request it had already accepted could hang until her brain's 5 s check gave up (84 of 200 stops hung for 5.0 s with 4 threads checking), while the test also waited 5 s for 'not ready', so the two raced. The OllamaSlow change from 81fe0d3 made this slightly worse, because a hung check kept her ready. The test no longer flips the forgot flag itself, since that could cause an extra warm-up.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4210 agent","984b05f9:L4217 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->
-
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->
 
 ## D-074 Her fact-finding (learn call) is asked without her persona again
 Decision: OllamaMind.learn_with_persona defaults to False (amika-brain/amika_brain/ollama.py, 9be062d8, merged into the lead). Without her persona, llama-server saves the Talk's slot to its RAM prompt cache and restores it in 5 to 48 ms for the next Talk. tools/slot_check.py still measures both bodies. Rejected: persona-first (D-065). Not explained: a Talk right after a learn call still costs about 1 to 2 s more than one after a plain Talk (one run). Measured on GitHub's Intel runner, not the user's Mac.
@@ -397,33 +380,39 @@ Why: Intel run 47055945729: persona-first made her first word after a learn call
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"]} -->
 
-## D-048 Streaming UI test waits up to 60 s for the whole reply, with a fresh match each time
+## D-075 Streaming UI test waits up to 60 s for the whole reply, with a fresh match each time
 Decision: StreamingUITests waits up to 60 s for the whole reply, asking for a fresh match on each check, and ends as soon as the end shows. On failure it attaches watch-stream-whole and names the text shown instead.
 Why: run 47005188688 failed the 20 s whole-reply wait after 108 s and passed on the next run; the test code's comment records this.
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L159 agent","e3d8b360:L164 agent","e3d8b360:L167 tool"]} -->
 
-## D-049 Watch UI tests: the Digital Crown scrolls first; swipes and drags are the fallback
+## D-076 Watch UI tests: the Digital Crown scrolls first; swipes and drags are the fallback
 Decision: CrownScroll (AmikaWatchUITests/CrownScroll.swift) scrolls Home and Settings with the Digital Crown in small steps, checks after each step, and turns back if it passes the target. ScreensUITests.reach and DesignUITests.scrollUntilHittable try it first, then short drags near the leading edge, toward the end of the list and back, checking for the row after each one.
 Why: lead run 47019368397 failed Tap to Talk on Home (drags landed on the hold area) and missed 'Amika at :00' on the Ultra, where swipes went past the row (see F-apps-01 and F-apps-04).
 Rejected: more swipes or press-then-drag, which failed in runs 47005188688 and 47019368397.
 Why: on the Ultra, the swipes fling Settings past "Amika at :00" to its bottom (Version, Lab), and the lazy List then drops that row. The hierarchy dump showed Settings at that bottom position.
 Corrected 2026-12-03 by the self-check (L710); it said: "Decision: CrownScroll (AmikaWatchUITests/CrownScroll.swift) scrolls Home and Settings with the Digital Crown in small steps, checks after each step, and turns back if it passes the target. ScreensUITests.reach and DesignUITests.scrollUntil…"
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L291 tool","e3d8b360:L345 agent","e3d8b360:L346 tool","e3d8b360:L354 agent","e3d8b360:L364 agent","e3d8b360:L381 agent","e3d8b360:L710 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L291 tool","e3d8b360:L345 agent","e3d8b360:L346 tool","e3d8b360:L354 agent","e3d8b360:L364 agent","e3d8b360:L381 agent","e3d8b360:L710 agent"]} -->
 
-## D-050 Watch UI merge: ScreensUITests uses the lead's version with CrownScroll for every scroll
+## D-077 Watch UI merge: ScreensUITests uses the lead's version with CrownScroll for every scroll
 Decision: the merge 48b6ec4 of claude/v15-watch-ui-green takes the lead's ScreensUITests.swift (watch-screens f3a3dc94). Its reach() calls the shared CrownScroll helper, so Screens, Design and First Run scroll with one Digital Crown mechanism. A negative delta scrolls up, so Dana Lee's row still scrolls back up.
 Why: the lead's run 47031428070 (07e8d0d9, without this branch) passed ScreensUITests with watch-screens' version, and the two versions conflicted in the same three spots, so one mechanism was kept.
 Why: watch-screens had already fixed the same three spots in the Screens test on the lead's branch, so their version was taken rather than redoing the fix; the merged reach(), Sam Ortiz's row and the "About > Version" row then all use the shared CrownScroll helper, which takes small Digital Crown steps with a check after each step.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L547 agent","e3d8b360:L550 agent","e3d8b360:L576 agent","e3d8b360:L578 agent","e3d8b360:L607 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L547 agent","e3d8b360:L550 agent","e3d8b360:L576 agent","e3d8b360:L578 agent","e3d8b360:L607 tool"]} -->
 
-## D-051 Streaming hang: a main-thread watchdog for UI-test builds instead of a longer timeout
+## D-078 Streaming hang: a main-thread watchdog for UI-test builds instead of a longer timeout
 Decision: when the Streaming UI test hung a second time, the agent added MainStallWatch (AmikaWatch/Interaction/MainStallWatch.swift, commit 6d4d166): UI-test builds only (DEBUG and the `-AmikaStallWatch` launch argument). It logs a WATCH-STALL line when the main thread has not answered for over 1 s, with the face state, talk state case, stream state and animation intervals. Rejected: raising the test's timeout. Why: the lead said, 'If it comes back: don't just raise the timeout. Add a main-thread watchdog for UI-test builds only,' so the loop can be found without a profiler.
 Why: the job log only captures the test runner's output, so the agent first checked how text the app prints would reach the CI log before writing the watchdog.
 Rejected: merging with the hang written up as seen once, because the hang came back on the rerun, so the lead's fallback plan (merge as seen once if it did not recur) did not apply.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L764 tool","e3d8b360:L782 tool","e3d8b360:L793 agent","e3d8b360:L818 agent","e3d8b360:L817 agent","e3d8b360:L766 agent"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## D-079 Streaming Talk: no programmatic scroll in StreamingTextView
+Decision: StreamingTextView (AmikaWatch/Interaction/StreamingText.swift) no longer calls proxy.scrollTo on text change. It uses .defaultScrollAnchor(.bottom), as Talk's transcript does, and the blinking cursor is drawn clear when off instead of removed, so a blink does not re-wrap the text. Commit c6fcbe2 on claude/v15-watch-ui-green. Why: the WATCH-STALL lines from run 47061241966 showed main frozen for good within 250 ms of the second streamed chunk, the first text change on screen, when onChange called proxy.scrollTo (see F-apps-07). Rejected: raising the Streaming test's timeout (D-051). Not measured as fixed yet: run 47069135932 on c6fcbe2 is the first test.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L882 tool","e3d8b360:L902 agent","e3d8b360:L910 agent","e3d8b360:L913 agent"],"by":["claude-code"]} -->

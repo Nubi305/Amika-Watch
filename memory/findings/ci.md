@@ -51,14 +51,8 @@ The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.y
 Pushing claude/v15-watch-ui-green at 6d4d166 while run 47045202376 was still running cancelled that run's last job, `apple` (iPhone), with conclusion `cancelled`. Its apple-watch job had already finished. The push run 47060999515 skipped apple-watch, so ci.yml was dispatched by hand (run 47061241966) to run the Watch UI job. Check that a run is finished before pushing (the watch-ui-green brief says the same).
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L852 tool","e3d8b360:L854 tool","e3d8b360:L856 agent","e3d8b360:L857 agent"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
-## F-ci-12 A push cancels the dispatched CI run on the same branch
-ci.yml has concurrency: group: ci-${{ github.ref }} with cancel-in-progress: true (.github/workflows/ci.yml lines 12-14, checked 2026-12-03). A push to a branch cancels the run still going there, including a run started by workflow_dispatch: pushing cc73250 cancelled dispatched run 47005966724 before its apple job began (it ended cancelled). Dispatch again after the last push, and wait for that run.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L852 tool","e3d8b360:L854 tool","e3d8b360:L856 agent","e3d8b360:L857 agent"],"by":["claude-code","person"]} -->
 
 ## F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
 In art-proof run 47010327710 (549b3ee) the iPhone build failed at AmikaPhone/Services/PhoneBrain.swift:109 with `'rolePlayTurns' is inaccessible due to 'internal' protection level`, so the first-evening steps after the build were skipped. The lead fixed it in 76682f6: Honesty.rolePlayTurns is public, and .github/scripts/lint_core_access.py flags app code that uses non-public AmikaCore names.
