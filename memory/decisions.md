@@ -222,3 +222,8 @@ Rejected: not stated.
 Why the baseline is dispatched again: the new log needs its per-reply lines, which the worst-20 cases are drawn from.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L145 agent","15d24ad3:L146 tool","15d24ad3:L186 agent","15d24ad3:L187 agent","15d24ad3:L200 agent","15d24ad3:L204 agent"],"by":["claude-code"]} -->
+
+## D-047 Character variants brief2 and brief3 added after brief scored best
+Decision: two more variants of the brief base. brief2 adds a context example and a good-news example to brief's examples. brief3 is brief2 plus one line in her format naming the tags she invents (surprise, concern, curious, amazed); the tag names must match the rows in the format, so it lists only 'surprise', never 'surprised'. Run 47029282391 measures them on seeds 1 and 2. Why: brief scored 0.662/0.661 against the baseline's 0.557 on the same run and cut many_questions and length, but its good-news replies broke format (for example 'Really? Wow.') and it had no good-news example; brief3 targets the invented tags. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L240 tool","15d24ad3:L247 tool","15d24ad3:L250 agent","15d24ad3:L255 agent","15d24ad3:L258 agent"],"by":["claude-code"]} -->

@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T02:55:58.958Z"
+through: "2026-12-03T03:40:22.374Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,8 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Only 5 of 38 jobs are running at a time (runners shared with the other sessions), so this will take a while. I'll pick up when the wait task finishes.
-- **Next action** (the librarian's reading at 2026-12-03 02:55): [in progress] Waiting on the background wait task b4l09niq8 for measure runs 47023592893 (shotsnow, brief, now, 2 seeds) and 47023608812 (baseline, rerun for per-reply lines); 2 of 38 jobs done so far. Once both complete, pull the report and per-reply lines from their job logs, compare against the baseline numbers, then write docs/CHARACTER.md (not yet created).
+- **Last step**: I'll write the doc once brief2/brief3 numbers are in. Waiting on run 47029282391.
+- **Next action** (the librarian's reading at 2026-12-03 03:40): [in progress] Waiting on the background wait for run 47029282391 (brief2 and brief3 variants, seeds 1 and 2, shards 6). Done so far: both earlier runs read and summarized, variants brief2 and brief3 committed and pushed as c172840, judge agreement checked against my 40 hand labels, labels and worst-20 baseline cases saved, and the honesty rule checked. Once it finishes, compare brief2 and brief3 against brief on the tune set, pick the base for the persona fix (the AI-question line in persona.md), then write the method section of docs/CHARACTER.md.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -29,16 +29,16 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-035 watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable).
 
 ## Next
-- [ ] T-049 [in progress] Character measure on claude/v15-character-c (pushed; check_all.sh ALL PASSED): wait for runs 47023592893 (shotsnow, brief, now; seeds 1 and 2; at L222 2 of 38 jobs done, 5 running, 31 queued) and 47023608812 (baseline, seed 1) through background task b4l09niq8. Then read their logs (merged report and `lines` output), compare with the baseline mean 0.532, write docs/CHARACTER.md, and report to the lead. Held-out set not run yet; say 'not measured' for the user's Mac.
+- [ ] T-049 [in progress] Character measure: brief2 and brief3 run 47029282391 (seeds 1 and 2, pushed at c172840) is still running; background wait task buizs0je7 reports when it ends (at L289: 2 jobs completed, 9 in progress, 15 queued). When it ends, read its REPLY lines from the report job log, compare with brief (score 0.662/0.661) and baseline (0.557), choose the persona base, write docs/CHARACTER.md (not yet created), and report to the lead. The held-out set is not run: say 'not measured' for the user's Mac.
 - [ ] T-027 [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
 - [ ] T-033 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 - [ ] T-037 [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
 - [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
-- [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
-- [ ] T-023 [as of 2026-12-02] Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
-- [ ] T-034 Before that report: read every removed line of `git diff origin/claude/epic-brown-wgr4lg` over the app and bridge dirs (F-voice-02). The merge diff at L877 listed removed lines such as `from . import honesty`; none were read yet.
 - [ ] T-038 T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
+- [ ] T-034 Before that report: read every removed line of `git diff origin/claude/epic-brown-wgr4lg` over the app and bridge dirs (F-voice-02). The merge diff at L877 listed removed lines such as `from . import honesty`; none were read yet.
+- [ ] T-023 [as of 2026-12-02] Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
+- [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 - [ ] T-040 Still open, not started in these sessions: T-023 (review and merge desktop, ci-guards, art-proof, seams, character, presence, motion), T-024 (private art, one preview to the user), T-001 to T-013 (see the notes for each).
 
 ## Still open, off the lists
@@ -57,37 +57,34 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- testkit/evals/amika_evals/character/__main__.py: new `lines` command (one JSON line per reply) and the report printed by merge (claude/v15-character-c, L179).
-- testkit/evals/tests/test_character.py: test added for the `lines` command (L179).
-- .github/workflows/character.yml: report job prints the merged report, the per-reply lines and the noise to its log, so numbers can be read from the job log (L183).
-- brief/examples.json and brief/README.md under testkit/evals/character/variants/: new variant, shorter example exchanges with at most one question; now.md copied from now (L187).
-- shotsnow/ under testkit/evals/character/variants/: new variant, shots examples and the now moment block together; README.md (L187).
-- amika-brain/amika_brain/ollama.py: claude/v15-character merge resolved, keeps wire_keep_alive and the examples/sampling body (L60).
-- amika-brain/tests/test_ollama.py: merge conflict markers removed, both test sets kept (L70).
-- tools/first_evening.py (amika-brain): exits 1 when she never becomes ready (L3124).
-- tests/test_main.py (amika-brain): keep_alive check compares with wire_keep_alive(THIS_TIER.keep_alive) (L3142).
-- claude/v15-mac-brain: commit 8b26da9 (keep_alive JSON-number fix), then merge 3ababe6 with origin/claude/epic-brown-wgr4lg (L3153, L3160, L3164).
-- `shotsnow/README.md`: written (L187)
+- testkit/evals/character/variants/brief2/ and testkit/evals/character/variants/brief3/: new variants. brief2 is brief plus a context example and a good-news example; brief3 is brief2 plus one line in her format naming the tags she invents. Committed and pushed as c172840 (da6a903..c172840), dispatched as run 47029282391 (L250, L258).
+- testkit/evals/character/cases/worst-baseline.json: the baseline's 20 worst replies on the tune set (run 47023608812, seed 1), to reread after each change (L277).
+- testkit/evals/character/labels/tune-baseline-s1.json: the agent's own hand labels (warmth, answered) for 40 baseline replies, saved with their replies, for checking the judge (L273).
+- testkit/evals/amika_evals/character/__main__.py: the `lines` command now also writes honesty_fired and spoken per reply. Uncommitted (L299).
+- testkit/evals/tests/test_character.py: test for `lines` updated to expect honesty_fired and spoken. Uncommitted (L299).
+- docs/CHARACTER.md: not yet created; to be written after run 47029282391 is read.
+- `brief3/README.md`: written (L250)
+- `brief2/README.md`: written (L250)
 
 ## Done (recent)
+- [x] Character measure runs 47023592893 (shotsnow, brief, now; seeds 1 and 2) and 47023608812 (baseline, seed 1) both succeeded; their per-reply lines were read from the report job logs (L232-L240).
+- [x] check_all.sh ALL PASSED before the brief2/brief3 push: scripts pytest 180, amika-brain 352 passed 1 skipped, Bridge 2734 passed 19 skipped, AmikaCore swift test passed (L256). Evals tests 184 passed (L259).
+- [x] Judge checked against 40 hand labels by the agent: the judge grades warmth higher than the agent did and agrees less on it (L269).
+- [x] Baseline's 20 worst replies saved (L277-L280).
 - [x] Character: merged claude/v15-character and origin/claude/epic-brown-wgr4lg into claude/v15-character-c; the one conflict (amika-brain/amika_brain/ollama.py) kept wire_keep_alive. amika-brain 352 passed, 1 skipped; evals 180 passed (L46-L84).
 - [x] Character baseline, rebuilt from the shard logs of runs 46988554721 and 46989686815 (artifacts were refused): 3 seeds, scores 0.547, 0.507, 0.541, mean 0.532 (spread 0.04, read as noise); rules ok 0.557; warmth 2.78 of 5. Tune set 70 conversations, 85 replies, judge qwen2.5:7b x2. Sent to the lead (L146, L155).
 - [x] Character: report job and `lines` command added; evals tests 185 passed (L179-L184).
 - [x] Character: variants shotsnow and brief created; shipped persona checked equal to variants/baseline (persona.md, format.md, scenes.json) (L187-L193).
-- [x] Character: .github/scripts/check_all.sh ALL PASSED on the commit (Bridge 2734 passed, 19 skipped in 275.53 s; AmikaCore swift test passed). Pushed claude/v15-character-c and dispatched runs 47023592893 and 47023608812 (L197-L208).
-- [x] T-041 Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain (3ababe6); Bridge 2732 passed, amika-brain 348 passed; pushed; Intel run 47012242010 queued on 3ababe6 (L3156-L3163).
-- [x] keep_alive fix 8b26da9: Ollama 0.40.19 refused the string "-1" with HTTP 400; sent as a JSON number now (L3102, L3108, L3153).
-- [x] Test results at 8b26da9: Bridge pytest 2732 passed, 19 skipped (314 s); amika-brain 348 passed, 1 skipped (L3160).
 
 ## Open questions
 - Should Amika, asked sincerely whether she is an AI, admit it? D-065 now has her never deny it (built and pushed); the user confirms or changes that.
 
 ## Key context
-- Character branch claude/v15-character-c is pushed (tracks origin). Task briefs: docs/briefs/character.md and docs/briefs/character-c.md; docs/CHARACTER.md does not exist yet and is to be written after the numbers.
+- Tune set: 70 cases, 85 replies, judge qwen2.5:7b x2 (a different family from her gemma3:4b). Baseline's earlier 3-seed mean: score 0.532.
+- Same-run scores (seed 1 baseline rerun 47023608812): baseline score 0.557, rules ok 0.624, warmth 2.78, answered 3.31, 17.1 tokens a reply. brief s1/s2: score 0.662/0.661, rules ok 0.812/0.800, 14.3/14.8 tokens. now s1/s2: score 0.577/0.579, rules ok 0.659/0.647. shotsnow rules ok 0.624 (s1), 0.576 (s2); its score was not read.
 - Bridge tests: the system python3 has no fastapi (`ModuleNotFoundError: No module named 'fastapi'`); use the venv: `.venv/bin/python -m pytest tests/ -q -p no:cacheprovider` from amika-watch-bridge/. The 80% coverage gate is in .github/workflows/ci.yml:72.
 - Commands: `python -m amika_brain` (start), `python -m amika_brain --check`, `python -m amika_brain.measure --models gemma3:4b`. Tests: `cd .. && amika-watch-bridge/.venv/bin/python -m pytest amika-brain/tests -q -p no:cacheprovider`.
 - Bridge turn limit is 10 s; TALK_TIMEOUT_S=20 is recommended for Intel (not applied).
-- Intel runner (GitHub macos-15-intel), not the user's Mac: Intel Core i7-8700B 3.2 GHz, 4 logical CPUs, 14 GB, macOS 15.7.9, Python 3.12.10, Ollama 0.40.19 official build, all models on CPU. The user's Mac is a 6-core i7 with 16 GB.
 - Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - Background outputs: /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/bn4pcc3gp.output (swift + pytest), b50wr9r6d (CI 47008121945 watcher), bg9a7smck (phone-brain CI).
