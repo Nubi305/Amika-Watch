@@ -176,6 +176,14 @@ jobs:
           xcrun simctl bootstatus "$WATCH" -b
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY" | head -600
+      - name: Watch main-thread stalls (WATCH-STALL)
+        if: always()
+        timeout-minutes: 5
+        run: |
+          # The app's UI-test watchdog (AmikaWatch/Interaction/MainStallWatch.swift, -AmikaStallWatch) logs to the
+          # unified log, which the xcodebuild output does not carry.
+          xcrun simctl spawn "$WATCH" log show --last 90m --style compact --info \
+            --predicate 'eventMessage CONTAINS "WATCH-STALL"' 2>&1 | tail -200 || true
       - name: watchOS design screenshots on Ultra
         if: always()
         timeout-minutes: 15

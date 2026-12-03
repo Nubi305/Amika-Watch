@@ -7,7 +7,9 @@ import XCTest
 final class StreamingUITests: XCTestCase {
     func testAStreamedReplyShowsAsItArrives() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITest", "-AmikaSeedStream"]
+        // -AmikaStallWatch: the app's main-thread watchdog (MainStallWatch). Runs 47045202376 attempts 1 and 2 failed at the
+        // whole-reply wait with "process main thread busy for 30.0s"; its WATCH-STALL lines say what was running.
+        app.launchArguments = ["-AmikaUITest", "-AmikaSeedStream", "-AmikaStallWatch"]
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
         let open = app.buttons["Talk, double-tap to talk to Amika"].firstMatch

@@ -1,18 +1,18 @@
 ---
 title: State
 type: state
-through: "2026-12-03T05:48:14.669Z"
+through: "2026-12-03T06:25:48.371Z"
 newest: 2026-12-03
 ---
 # State
 
-> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 5,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The Watch UI tests are not green yet. In the last finished CI run (47035232161), the `apple-watch` job had 23 tests passing and 1 failing. I've pushed a fix and started a new run, 47045202376, which is still going. - **Passed (measured):** FirstRun, Streaming, Screens (40 mm), and Design on the 40 mm Watch. - **Failed:** the Design test on the Ultra (`DesignUITests.testEveryWatchScreen`). Scrolling with the Digital Crown did not reach Settings > "Amika at :00". My own log line then read that row's name while the row didn't exist, and the error stopped the test before the swipe fallback ran…
-- **Next action** (the librarian's reading at 2026-12-03 05:48): [in progress] Waiting on CI run 47045202376 (commit adf9e4e) for its apple-watch job to complete, running in background as btsk55xa4. Done so far: the DesignUITests.swift scroll fix is committed and pushed, check_all passed, and the lead got the run-47035232161 report. Remaining: read the apple-watch summary, send the lead the pass and fail counts, and if Design still fails on the Ultra, use the new WATCH-SCROLL and hierarchy log lines to find the cause before changing anything else.
+- **Last step**: Not green yet. On adf9e4e, the `apple-watch` job had 22 tests passing and 1 failing (run 47045202376). I'm rerunning its failed jobs on the same commit, with no push, to see whether the failure comes back. - **Design on the Ultra (the previous failure):** passed this time. The Crown reached Settings > "Amika at :00" directly, so the new fallback drags never ran. Why the Crown missed on the earlier run (47035232161) is not measured, so it could miss again. - **Streaming on the 40 mm Watch (new failure):** the app's main thread was busy for 30 s while the reply was arriving…
+- **Next action** (the librarian's reading at 2026-12-03 06:25): [in progress] Waiting on background job b0r8h80qi, which waits for run 47045202376 to finish, reruns its failed jobs on adf9e4e, and then summarizes the apple-watch job. Done so far: the first CI summary, the Streaming and Design log checks, and the lead message with the counts. Next: read the rerun's apple-watch counts from the background output and send them to the lead.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -28,12 +28,12 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-032 Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 
 ## Next
-- [ ] T-055 [in progress] Read the apple-watch job of run 47045202376 (dispatched on adf9e4e, claude/v15-watch-ui-green). Its output is in background task btsk55xa4 at /tmp/claude-0/-home-user-Amika-Watch/e3d8b360-8c3a-5dcf-a9c9-e390f04ba21c/tasks/btsk55xa4.output. Send the lead its pass and fail counts. If DesignUITests fails on the Ultra, read the WATCH-SCROLL and WATCH-HIERARCHY lines first; fix only the test files it needs, run .github/scripts/check_all.sh, then push.
-- [ ] T-033 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
-- [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
+- [ ] T-055 [in progress] background task b0r8h80qi (started at L751) waits for run 47045202376 (adf9e4e) to complete, then tries `gh api -X POST repos/nubi305/amika-watch/actions/runs/47045202376/rerun-failed-jobs` on the same commit, then prints the apple-watch summary to /tmp/claude-0/-home-user-Amika-Watch/e3d8b360-8c3a-5dcf-a9c9-e390f04ba21c/tasks/b0r8h80qi.output. The first rerun attempt at L748 was refused with HTTP 403 because the run was still going. When the output shows the rerun's counts, send the lead them (promised at L753 and L755). If StreamingUITests hangs again, report it as the…
 - [ ] T-052 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the memory/ files that show as modified belong in the commit.
 - [ ] T-053 Push claude/v15-mac-setup-c, then dispatch the setup-mac-intel workflow on that branch and report the three Talks after ready with their times (the 'one Talk through the Bridge' step), labelled as the Intel runner, not the user's Mac.
 - [ ] T-027 [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
+- [ ] T-033 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
+- [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 - [ ] T-037 [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
 - [ ] T-040 Still open, not started in these sessions: T-023 (review and merge desktop, ci-guards, art-proof, seams, character, presence, motion), T-024 (private art, one preview to the user), T-001 to T-013 (see the notes for each).
@@ -58,7 +58,7 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `AmikaWatchUITests/DesignUITests.swift`: commit adf9e4e (pushed to claude/v15-watch-ui-green). The Settings scroll helper scrollUntilHittable(_:_:in:drags:) now takes the row's name from the caller, so a missed row no longer throws before the fallback. On a Crown miss it lists the Settings rows on screen and prints the hierarchy. The fallback is short leading-edge drags toward the list's end and…
+- `AmikaWatchUITests/DesignUITests.swift`: commit adf9e4e (pushed to claude/v15-watch-ui-green). The Settings scroll helper scrollUntilHittable(_:_:in:drags:) takes the row's name from the caller, so a missed row no longer throws before the fallback. On a Crown miss it lists the Settings rows on screen and prints the hierarchy. Run 47045202376 passed Design on the 40 mm and the Ultra, with no…
 - `AmikaWatchUITests/ScreensUITests.swift`: taken from the lead's watch-screens version (f3a3dc94) in merge 48b6ec4. Its reach() calls CrownScroll; Sam Ortiz's row and About > Version are reached with the Crown; Settings is checked by its first row 'Hourly Time Voice'.
 - `AmikaWatchUITests/CrownScroll.swift`, `AmikaWatchUITests/FirstRunUITests.swift`, `AmikaWatchUITests/StreamingUITests.swift`: from earlier commits (3c16b02, f402ce6); the lead reports they merge clean with the lead's branch.
 - `memory/STATE.md`: notes commits 48b6ec4 (merge), a9c3f0e, 2f327dc, 69d5b9f on claude/v15-watch-ui-green.
@@ -66,14 +66,14 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - `amika-brain/amika_brain/ollama.py`: wire_keep_alive sends keep_alive as a JSON number (8b26da9, pushed to claude/v15-mac-brain).
 
 ## Done (recent)
-- [x] Read run 47035232161 (a9c3f0e) apple-watch job: 23 passed, 1 failed. The failure was DesignUITests.testEveryWatchScreen on the Ultra; the Crown did not reach 'Amika at :00'.
+- [x] Run 47045202376 (adf9e4e) apple-watch: DesignUITests.testEveryWatchScreen passed on the 40 mm and the Ultra (Ultra 142.9 s), with no WATCH-SCROLL line, so the Crown reached 'Amika at :00' directly (L716, L719, L723).
+- [x] Read run 47035232161 (a9c3f0e) apple-watch job: 23 passed, 1 failed (DesignUITests.testEveryWatchScreen on the Ultra; the Crown did not reach 'Amika at :00').
 - [x] Fixed the DesignUITests scroll helper and pushed adf9e4e to claude/v15-watch-ui-green. check_all.sh ALL PASSED before the push (Bridge 2790 passed, 19 skipped; AmikaCore ALL PASSED).
-- [x] Dispatched run 47045202376 on adf9e4e; told the lead the run 47035232161 result and the fix (send_message delivered).
 - [x] Merged origin/claude/epic-brown-wgr4lg (lead, 742c81d) into claude/v15-watch-ui-green as 48b6ec4; ScreensUITests conflict resolved with the lead's version plus CrownScroll.
 - [x] Run 47026430634 (5ea388f): 21 passed, 1 failed (ScreensUITests); the Screens failures were fixed in 2c70acb and merged in 48b6ec4.
+- [x] Dispatched run 47045202376 on adf9e4e; told the lead the run 47035232161 result and the fix (send_message delivered).
 - [x] Cancelled queued run 47033730425 (on 2c70acb, pre-merge) before it ran.
 - [x] Lead run 47031428070 (07e8d0d9, without our branch): apple-watch 21 passed, 2 failed (FirstRunUITests.swift:77, DesignUITests.swift:119). Its ScreensUITests passed with watch-screens' version.
-- [x] T-049 done: local check suite on 3c16b02 ALL PASSED (Bridge pytest 2734 passed, 19 skipped; AmikaCore swift test ALL PASSED).
 
 ## Open questions
 - Should Amika, asked sincerely whether she is an AI, admit it? D-033 (D-65) has her never deny it (built and pushed); the user confirms or changes that.
@@ -81,14 +81,14 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 
 ## Key context
 - Watch UI brief (docs/briefs/watch-ui-green.md, branch claude/v15-watch-ui-green): dispatch ci.yml by hand, one run at a time; no push while a run is going (a push cancels it); run .github/scripts/check_all.sh before each push. Dispatch: gh api -X POST repos/nubi305/amika-watch/actions/workflows/<ci.yml id>/dispatches -f ref=claude/v15-watch-ui-green (unverified) (F-ci-09).
-- Run 47035232161 (a9c3f0e): apple-watch 23 passed, 1 failed (Design on Ultra). Ultra face measured 'face 72 visible 82 time 32 hint 19' (floor 72 pt, not measured fixed).
-- Lead run 47031428070 (07e8d0d9, without our branch): apple-watch 21 passed, 2 failed (FirstRunUITests.swift:77, DesignUITests.swift:119).
+- Dispatch: gh api -X POST repos/nubi305/amika-watch/actions/workflows/<ci.yml id>/dispatches -f ref=claude/v15-watch-ui-green (unverified) (F-ci-09). rerun-failed-jobs while a run is still going returns 403 `This workflow is already running` (F-ci-04).
+- Run 47045202376 (adf9e4e): apple-watch 22 passed, 1 failed: StreamingUITests.testAStreamedReplyShowsAsItArrives failed on the 40 mm after 56.183 s (StreamingUITests.swift:33, see E56). Run 47035232161 (a9c3f0e): 23 passed, 1 failed (Design on Ultra). Lead run 47031428070 (07e8d0d9, without our branch): apple-watch 21 passed, 2 failed (FirstRunUITests.swift:77, DesignUITests.swift:119).
 - Bridge tests from amika-watch-bridge/: `python -m pytest tests/ -q -p no:cacheprovider --cov=bridge --cov=main --cov-fail-under=80` (80% gate; 95.64% before the merge). Bandit: `bandit -q -r bridge main.py -b bandit-baseline.json`.
 - Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
-- Branches: claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6; claude/v15-design at af0b2bb0; claude/v15-mac-setup-c (T-052/T-053); lead branch claude/epic-brown-wgr4lg at 742c81d (also T-036)
+- Branches: claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6; claude/v15-design at af0b2bb0; claude/v15-mac-setup-c (T-052/T-053); lead branch claude/epic-brown-wgr4lg at 742c81d (also T-036).
 - Intel runner results are on the GitHub runner, not the user's Mac; label them so.
-- Background outputs: bdx94jmot.output (mac-setup-c check, under /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/), bn4pcc3gp.output (design swift and pytest, under /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/), bg9a7smck (phone-brain CI), btsk55xa4 (run 47045202376 apple-watch).
-- Still open in older notes, not on this list: T-023 review and merge desktop, ci-guards, art-proof, seams, character, presence, motion; T-024 private art, one preview to the user; T-001 to T-013; T-034 read every removed line of `git diff origin/claude/epic-brown-wgr4lg` over the app and bridge dirs (F-voice-02).
+- Background outputs: bdx94jmot.output (mac-setup-c check, /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/), bn4pcc3gp.output (design swift and pytest, /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/), bg9a7smck (phone-brain CI), b0r8h80qi (run 47045202376 wait, rerun and apple-watch summary, under…
+- Still open, not in next: T-001 M1 Bridge push and main fast-forward; T-002 M2 Swift app code; T-004 user runs docs/BUILD_ON_MAC.md; T-005 M2b Look with iPhone locked; T-006 M3 complication and hourly notifications; T-008 streaming (docs/briefs/streaming.md); T-010 docs/SPEC_STATUS.md audit; T-011 avatar; T-012 round 3 reviews; T-007 after the usage reset (Dec 5 01:00 UTC); T-013 phone-wiring,…
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - Superseded run 46974643213 was cancelled by the 3e51690 dispatch. CI 46986692996 and amika-brain 46987813464 are the current green runs.
 - Branch claude/v15-mac-setup-c was created at L40 from the current HEAD (2d4e4dff, the origin/claude/epic-brown-wgr4lg tip), not from origin/claude/v15-mac-setup (c55e95f); origin/claude/epic-brown-wgr4lg is at 2d4e4dff.
