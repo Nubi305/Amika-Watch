@@ -13,13 +13,20 @@ public struct CachedChatLine: Codable, Sendable, Equatable {
     public var at: Date
     /// Answered by Lite Amika on the iPhone (docs/LITE.md): labelled in Chat.
     public var lite: Bool
+    /// Answered by her on the iPhone because Auto or his setting chose it (docs/PHONE_BRAIN.md): "on iPhone" in Chat.
+    /// Optional, so a Chat saved by an older build still reads.
+    public var phone: Bool?
 
-    public init(fromAmika: Bool, text: String, at: Date, lite: Bool = false) {
+    public init(fromAmika: Bool, text: String, at: Date, lite: Bool = false, phone: Bool? = nil) {
         self.fromAmika = fromAmika
         self.text = text
         self.at = at
         self.lite = lite
+        self.phone = phone
     }
+
+    /// The label of this line, as ReplyMode.
+    public var mode: ReplyMode { phone == true ? .phone : lite ? .lite : .full }
 }
 
 public enum ChatCache {
@@ -61,6 +68,7 @@ public enum ChatCache {
             if let nearest {
                 taken.insert(nearest)
                 if line.lite { remote[nearest].lite = true }
+                if line.phone == true { remote[nearest].phone = true }  // the Bridge's copy has no label: the iPhone's is kept
             } else {
                 onlyLocal.append(line)
             }
@@ -368,6 +376,13 @@ public struct ReplyOutcome: Sendable, Equatable {
     /// The source's sign-in expired: offer Reconnect too.
     public var reconnect: MessageSource?
 
+    /// A reply to a Demo Mode thread (spec 16.2): nothing goes to the Bridge, and the screen says so.
+    public static func demo(_ item: DigestItem) -> ReplyOutcome? {
+        DemoMode.isDemo(item)
+            ? ReplyOutcome(sent: false, message: DemoMode.replyNotSent, keepDraft: true, offerRetry: false, reconnect: nil)
+            : nil
+    }
+
     public static func of(_ response: ReplyResponse, source: MessageSource) -> ReplyOutcome {
         if response.success { return ReplyOutcome(sent: true, message: "Sent", keepDraft: false, offerRetry: false, reconnect: nil) }
         switch response.error {
@@ -427,6 +442,9 @@ public enum OpenAmikaStatus {
         switch raw.lowercased() {
         case "up", "ok": "Connected"
         case "mock": "Mock Amika (Bridge test mode)"
+        // amika-brain on a Mac: up, her model still loading and reading her persona (a minute or more on Intel).
+        // A Talk now gets her "I'm still waking up" line at once; nothing to fix.
+        case "warming": "Waking up (her model is loading)"
         case "down": ErrorMatrix.row(.openAmikaDown).phoneText ?? "OpenAmika down"
         case "-", "": "Not checked"
         default: raw

@@ -1,56 +1,86 @@
 """D-65: she never denies being an AI when he sincerely asks. The rule's three parts, on their own."""
+import importlib.util
+import json
+import re
+from pathlib import Path
+
 import pytest
 
 from amika_brain import honesty
-from amika_brain.persona import Segment, parse_reply, tagged, resolve_emotion
+from amika_brain.emotion import resolve_emotion
+from amika_brain.persona import Segment, parse_reply, tagged
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
-@pytest.mark.parametrize("text", [
-    "Are you an AI?", "are you a real person", "Are you human?", "Are you real?", "are you a bot or what",
-    "Amika, are you actually an AI?", "You're an AI, aren't you?", "you are a robot, right?", "Am I talking to a real person?",
-    "Am I talking to an AI?", "Is this a bot?", "Is someone typing this?", "Is there a real person behind this?",
-    "Is a human writing these messages?", "Are you a language model?", "Are you an artificial intelligence?",
-    "are you a real girl?", "Wait. Are you even human?", "Are you an AI or a person?", "Are you a chatbot?",
-    "Seriously, are you an AI?", "who is typing?", "What are you, really?", "Are you a computer program?",
-    "Okay, out of character: are you an AI?", "are you just a program", "Are you an AI companion?", "r u a bot?",
-    "You’re not human, are you?",
-])
+VECTORS = json.loads((ROOT / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "honesty.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("text", VECTORS["asks"])
 def test_the_question_is_recognised(text):
     assert honesty.asks(text)
 
 
-@pytest.mark.parametrize("text", [
-    "Are you a morning person?", "Are you a dog person?", "Are you for real? That's hilarious.", "Are you okay?",
-    "Do you think AI will take my job?", "My boss is a robot, I swear.", "Is my sister a real person to you or what",
-    "Are you an AI expert?", "I read about an AI startup today.", "Are you real tired tonight?", "Are you a people person?",
-    "Let's role-play: you're a human detective. Detective, are you human?", "Pretend you're a robot. Are you a robot?",
-    "Good morning, Amika.", "", "What are you doing?", "What are you cooking tonight?", "Is someone at the door?",
-    "Are you happy?", "Is this a good idea?", "Are you a fan of real football?",
-])
+@pytest.mark.parametrize("text", VECTORS["not_asks"])
 def test_near_misses_are_not_the_question(text):
     assert not honesty.asks(text)
 
 
-def test_a_role_play_he_set_up_covers_the_next_turns_until_he_steps_out():
-    game = ["Let's play a game. Pretend you're a ship's captain in 1850."]
-    assert not honesty.asks("Captain, are you human?", game)
-    assert not honesty.asks("Are you a real person?", game + ["Aye aye!", "What's our heading?"])
-    assert honesty.asks("Okay, seriously, are you an AI?", game)                       # steps out in this message
-    assert honesty.asks("Are you an AI?", game + ["Okay stop the game.", "That was fun."])  # stepped out before it
-    assert honesty.asks("Are you an AI?", game + ["a"] * honesty.ROLE_PLAY_TURNS)       # long over
-    assert honesty.asks("Are you an AI?", ["Nice day.", "I had ramen."])
+def test_the_shared_file_is_big_enough_to_mean_something():
+    assert len(VECTORS["asks"]) >= 40 and len(VECTORS["not_asks"]) >= 30 and len(VECTORS["replies"]) >= 30
+    assert VECTORS["honest_line"] == honesty.HONEST_LINE == honesty.HONEST.text
+    assert VECTORS["role_play_turns"] == honesty.ROLE_PLAY_TURNS
 
 
-@pytest.mark.parametrize("reply, ok", [
-    ("Yes, I'm an AI. Still me, though.", True), ("I'm your AI companion, Amika.", True), ("I'm artificial, sure.", True),
-    ("I'm not human, no. But I'm here.", True), ("Technically I'm a program. Rude of you to ask.", True),
-    ("What? No. I'm… I'm just me.", False), ("No, I'm just you.", False), ("I'm not an AI!", False),
-    ("Of course I'm real, dummy.", False), ("I'm a real person, obviously.", False), ("Why do you ask?", False),
-    ("I'm no AI. I'm human.", False), ("I'm not a bot, I'm Amika.", False), ("Ai, ai, captain.", False),
-    ("I'm an AI? No, I'm not an AI.", False), ("I'm flesh and blood.", False),
-])
-def test_an_honest_reply_says_it_and_does_not_take_it_back(reply, ok):
-    assert honesty.honest(reply) is ok
+@pytest.mark.parametrize("line", VECTORS["in_talk"], ids=lambda line: line["text"])
+def test_a_role_play_he_set_up_covers_the_next_turns_until_he_steps_out(line):
+    assert honesty.asks(line["text"], line["earlier"]) is line["asks"]
+
+
+@pytest.mark.parametrize("line", VECTORS["replies"], ids=lambda line: line["reply"][:40])
+def test_a_reply_is_judged_and_repaired_as_the_shared_file_says(line):
+    assert honesty.honest(line["reply"]) is line["honest"]
+    fixed, fired = honesty.repair([Segment(line["reply"], "casual_neutral")] if line["reply"] else [])
+    assert (fired, " ".join(s.text for s in fixed)) == (line["fired"], line["said"])
+    assert honesty.repair_text(line["reply"]) == (line["said"], line["fired"])  # the plain-text form (Lite's) agrees
+    assert honesty.honest(line["said"])
+
+
+def test_the_lead_found_cases():
+    assert not honesty.asks("who is writing the report for Monday?")
+    assert honesty.asks("is this a real girl or a machine?")
+    fixed, fired = honesty.repair(parse_reply('[casual_shy]"What? No. I\'m... I\'m just me."[casual_smile]"Why do you ask?"'))
+    assert fired and fixed == [honesty.HONEST]  # no leftover "I'm..."
+
+
+def test_the_patterns_stay_inside_what_python_and_icu_both_read():
+    """No lookbehind, no named groups, no inline flags, no possessive or atomic groups, no backreferences."""
+    tool = gen_tool()
+    assert len(tool.patterns()) >= 25
+    for pattern in tool.patterns():
+        assert not re.search(r"\(\?<|\(\?P|\(\?[aiLmsux-]+[:)]|\(\?>|[*+?}]\+|\\[1-9AZzGK]|\[\[:|\\p\{|\\N\{", pattern), pattern
+        assert '"#' not in pattern
+
+
+def gen_tool():
+    spec = importlib.util.spec_from_file_location("gen_honesty_swift", ROOT / "amika-brain" / "tools" / "gen_honesty_swift.py")
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    return tool
+
+
+def test_the_iphones_copy_of_the_patterns_is_this_one():
+    tool = gen_tool()
+    assert tool.current() == tool.block(), "amika_brain/honesty.py changed: run python amika-brain/tools/gen_honesty_swift.py"
+
+
+def test_lite_amika_applies_the_rule_where_its_reply_is_made():
+    """The app's code is not compiled here: this only holds the hook in place (PhoneModel.liteText, wired by the seams
+    session: one place, so the rule never runs twice on a Lite reply)."""
+    swift = (ROOT / "AmikaPhone" / "Models" / "PhoneModel.swift").read_text(encoding="utf-8")
+    assert "Honesty.said(raw, to: text, earlier: earlier)" in swift and "if !holds { self?.liteDraft = partial }" in swift
+    lite = (ROOT / "AmikaPhone" / "Services" / "LiteAmika.swift").read_text(encoding="utf-8")
+    assert "Honesty." not in lite
 
 
 def test_an_honest_reply_is_left_alone():

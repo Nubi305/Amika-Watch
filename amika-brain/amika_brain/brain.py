@@ -28,7 +28,7 @@ from aiohttp import web
 
 from openamika_protocol.brain import Brain, Turn
 
-from . import honesty
+from . import honesty, phone_turns
 from .memory import MemoryStore
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, parse_reply, tagged
 
@@ -79,6 +79,7 @@ class AmikaBrain(Brain):
         self._learn_stop = threading.Event()
         self.app.middlewares.append(guard)
         self.app.router.add_get("/api/build_f/persona/simple", self._persona_simple)
+        phone_turns.register(self)  # recall and filing for turns the iPhone answers (phone_turns.py)
         self._restore()
 
         @self.sio.on("standin_reset")
@@ -193,8 +194,19 @@ class AmikaBrain(Brain):
         return any(not task.done() for task in self.tasks.values())
 
     async def _health(self, _request: web.Request) -> web.Response:
-        return web.json_response({"app": "amika-brain", "component": "brain", "status": "ok",
-                                  "mind": getattr(self.mind, "name", type(self.mind).__name__)})
+        state = getattr(self.mind, "state", "ready")
+        body = {"app": "amika-brain", "component": "brain", "status": "ok",
+                "mind": getattr(self.mind, "name", type(self.mind).__name__),
+                # "ready": a Talk is answered by the model now. "warming": the model is loading and reading her persona
+                # (`warming_s` so far); a Talk is answered at once with the error "warming". "waiting": Ollama does not
+                # answer or the model is not pulled; a Talk is answered at once with "not ready".
+                "mind_state": state, "mind_ready": state == "ready"}
+        if state == "warming":
+            body["warming_s"] = self.mind.warming_s()
+        read = getattr(self.mind, "persona_read", None)
+        if read:
+            body["persona_read"] = read  # the last warm-up: seconds, tokens, ms per token (no text)
+        return web.json_response(body)
 
     async def _seen(self, request: web.Request) -> web.Response:
         if not self.testing:
@@ -237,6 +249,17 @@ class AmikaBrain(Brain):
 
         try:
             await emit("begin", {"proactive": proactive})
+            state = getattr(self.mind, "state", "ready")
+            if state != "ready":
+                # Not sent to the model: it would wait behind the warm-up (a minute or more on a CPU), and every Talk
+                # after it too. The Bridge says she is waking up ("warming") or that her brain is down ("not ready").
+                self.mind.nudge.set()
+                if turn in self.history:
+                    self.history.remove(turn)
+                await emit("error", {"message": "warming" if state == "warming" else "not ready",
+                                     **({"warming_s": self.mind.warming_s()} if state == "warming" else {})})
+                await emit("end")
+                return
             recall = await asyncio.to_thread(self.store.recall, turn.text, self.max_turns)
             full_context = "\n\n".join(part for part in (context.strip(), recall.block()) if part)
             text = (NOTE_LEAD + turn.text) if proactive else turn.text

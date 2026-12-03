@@ -169,6 +169,19 @@ def test_a_send_with_an_error_handler_passes(repo, call):
     assert g.wc_send_has_error_handler(repo) == []
 
 
+@pytest.mark.parametrize("call", ["connectivity.send(.talkStart(id: i, sessionId: s, timestamp: 0)) { _ in }",
+                                  "connectivity.send(m, onError: { _ in })"])
+def test_an_empty_on_error_to_the_watch_send_fails(repo, call):
+    plant(repo, "AmikaWatch/Send.swift", f"func f() {{\n    {call}\n}}")
+    assert any("Send.swift" in p and "empty onError" in p for p in g.wc_send_has_error_handler(repo))
+
+
+def test_a_logged_on_error_to_the_watch_send_passes(repo):
+    plant(repo, "AmikaWatch/Send.swift", 'func f() {\n    connectivity.send(m, onError: AmikaLog.sendFailed("x"))\n'
+          '    connectivity.send(m) { [weak self] e in self?.retry(e) }\n}')
+    assert g.wc_send_has_error_handler(repo) == []
+
+
 def test_a_digest_sent_by_send_message_fails(repo):
     plant(repo, "AmikaPhone/Extra.swift", "func f() { session.sendMessage(WCMessage.digestPush(p).dictionary(), "
           "replyHandler: nil) { e in log(e) } }")
@@ -240,3 +253,11 @@ def test_an_llm_session_outside_lite_fails(repo):
 def test_the_lite_prompt_is_the_documented_exception(repo):
     plant(repo, "AmikaPhone/Services/LiteAmika.swift", 'let extra = "You are Amika."')
     assert g.non_goals(repo) == []
+
+
+def test_the_iphone_mind_is_the_other_documented_exception(repo):
+    # D-70, docs/PHONE_BRAIN.md: the iPhone's own mind, in its one file; anywhere else in the app it is still refused.
+    plant(repo, "AmikaPhone/Services/PhoneBrain.swift", "let s = LanguageModelSession(instructions: x)")
+    assert g.non_goals(repo) == []
+    plant(repo, "AmikaPhone/Services/OtherBrain.swift", "let s = LanguageModelSession(instructions: x)")
+    assert any("OtherBrain.swift" in p and "outside Lite" in p for p in g.non_goals(repo))

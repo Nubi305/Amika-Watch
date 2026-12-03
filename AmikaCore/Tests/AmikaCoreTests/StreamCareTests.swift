@@ -148,7 +148,8 @@ struct StreamCareTests {
         #expect(finish.contains("ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care)"))
         // Both streamed turns (the Watch's and the iPhone's own) hand over the typed words and the switch.
         #expect(model.components(separatedBy: "userText: text").count >= 3)
-        #expect(model.components(separatedBy: "crisisCard: settings.crisisCard").count == 3)
+        // ... and so does the turn the iPhone's own mind answers (docs/PHONE_BRAIN.md): three in all.
+        #expect(model.components(separatedBy: "crisisCard: settings.crisisCard").count == 4)
         // The iPhone's own turn: an error line is screened too.
         let turn = try DayContextWipeTests.body(of: "phoneTurn", in: model).joined(separator: "\n")
         #expect(turn.components(separatedBy: "errorLine(").count == 3 && turn.contains("bridgeCare = relay.care?.notice"))

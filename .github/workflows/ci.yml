@@ -74,6 +74,7 @@ jobs:
       - run: python3 .github/scripts/lint_plists.py
       - run: python3 .github/scripts/lint_isolation.py  # framework callbacks from @MainActor code are @Sendable (docs/ISOLATION.md)
       - run: python3 .github/scripts/lint_unwrapped_self.py  # `self?.` after `guard let self`: a compile error app code only meets on macOS
+      - run: python3 .github/scripts/lint_core_access.py  # app code uses only public AmikaCore names (else Xcode: 'inaccessible due to internal')
       - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
         run: |
           cd amika-watch-bridge && bandit -q -r bridge main.py -b bandit-baseline.json
@@ -81,14 +82,18 @@ jobs:
       - name: "Art tests (no models: torch, diffusers and THA3 are stubbed or faked)"
         run: pip install pillow==13.0.0 numpy==2.5.5 pytest==9.1.1 && python -m pytest art -q
 
+  # The apps on GitHub's Macs, as two jobs side by side (iPhone, Watch): with every UI test of v1.5 one job ran past
+  # 60 minutes (run 46994252834: the iPhone step alone took 47) and a job cut off by its limit keeps no log at all.
+  # Each long step has its own limit below the job's, so it fails with its log and the export step still runs.
   apple:
     needs: changes
     # macOS runners are the bottleneck: on a push only the lead and main use them (any branch: run it by hand).
     if: needs.changes.outputs.apple == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg' || github.event_name != 'push')
     # D-61: macos-15 carries Xcode 26.3 (iOS/watchOS 26.2 SDKs), the newest Xcode the user's Mac (macOS Sequoia, no
     # Tahoe) can run, so CI builds with the user's toolchain. These runners also start much sooner than macos-26.
+    # This job: AmikaCore on macOS and the iPhone app with its UI tests (it builds the Watch app too: it is embedded).
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -100,32 +105,80 @@ jobs:
           xcodebuild -showsdks | grep -E "iphonesimulator|watchsimulator"
           .github/scripts/install_xcodegen.sh
       - name: AmikaCore swift test
+        timeout-minutes: 15
         run: cd AmikaCore && swift test
       - name: Generate project
         run: xcodegen
       - name: Pick simulators
-        run: |
-          echo "IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone)" >> $GITHUB_ENV
-          # The smallest current Watch for the main run (spec 19.5: 40 mm-class), an Ultra for the design screenshots.
-          echo "WATCH=$(python3 .github/scripts/pick_simulator.py watchOS '40mm|41mm|42mm|Watch')" >> $GITHUB_ENV
-          echo "WATCH_ULTRA=$(python3 .github/scripts/pick_simulator.py watchOS Ultra || true)" >> $GITHUB_ENV
+        run: echo "IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone)" >> $GITHUB_ENV
       - name: iOS build + UI tests
+        timeout-minutes: 75
         run: |
           set -o pipefail
           mkdir -p build
           xcodebuild test -scheme AmikaPhone -destination "id=$IPHONE" -resultBundlePath build/ios.xcresult \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE" | head -600
-      - name: watchOS build + UI tests
+      - name: Export screenshots
         if: always()
+        run: |
+          for r in ios; do
+            [ -d build/$r.xcresult ] && xcrun xcresulttool export attachments --path build/$r.xcresult --output-path build/screens-$r || true
+          done
+          python3 .github/scripts/name_screens.py build/screens-* || true
+          ls -R build/screens-* 2>/dev/null | head -120 || true
+          # Artifacts live on a blob host this project's sessions cannot reach, so the screenshots go into the log:
+          # downscaled JPEGs, base64, between markers (decode with .github/scripts/screens_from_log.py).
+          for f in $(find build/screens-* -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" 2>/dev/null | head -90); do
+            sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
+            echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
+            base64 -i /tmp/shot.jpg | fold -w 1000
+            echo "SCREENSHOT-END"
+          done
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apple-results
+          path: |
+            build/*.log
+            build/screens-*
+          retention-days: 7
+
+  apple-watch:
+    needs: changes
+    if: needs.changes.outputs.apple == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg' || github.event_name != 'push')
+    # The Watch app and its UI tests, beside the iPhone job (same toolchain, D-61).
+    runs-on: macos-15
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -E "iphonesimulator|watchsimulator"
+          .github/scripts/install_xcodegen.sh
+      - name: Generate project
+        run: xcodegen
+      - name: Pick simulators
+        run: |
+          # The smallest current Watch for the main run (spec 19.5: 40 mm-class), an Ultra for the design screenshots.
+          echo "WATCH=$(python3 .github/scripts/pick_simulator.py watchOS '40mm|41mm|42mm|Watch')" >> $GITHUB_ENV
+          echo "WATCH_ULTRA=$(python3 .github/scripts/pick_simulator.py watchOS Ultra || true)" >> $GITHUB_ENV
+      - name: watchOS build + UI tests
+        timeout-minutes: 55
         run: |
           set -o pipefail
           mkdir -p build
           # Boot first: the first launch on a cold watchOS simulator times out ("Failed to get launch progress").
           xcrun simctl bootstatus "$WATCH" -b
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE" | head -400
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE|WATCH-FACE" | head -400
       - name: watchOS design screenshots on Ultra
         if: always()
+        timeout-minutes: 15
         run: |
           set -o pipefail
           mkdir -p build
@@ -133,9 +186,10 @@ jobs:
           xcrun simctl bootstatus "$WATCH_ULTRA" -b
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH_ULTRA" -only-testing:AmikaWatchUITests/DesignUITests \
             -resultBundlePath build/watch-ultra.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-ultra.log \
-            | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT" | head -300
+            | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|WATCH-FACE" | head -300
       - name: watchOS pet screenshots (smallest + Ultra)
         if: always()
+        timeout-minutes: 15
         run: |
           set -o pipefail
           mkdir -p build
@@ -148,7 +202,7 @@ jobs:
       - name: Export screenshots
         if: always()
         run: |
-          for r in ios watch watch-ultra; do
+          for r in watch watch-ultra; do
             [ -d build/$r.xcresult ] && xcrun xcresulttool export attachments --path build/$r.xcresult --output-path build/screens-$r || true
           done
           for r in build/watch-pet-*.xcresult; do
@@ -168,7 +222,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: apple-results
+          name: apple-watch-results
           path: |
             build/*.log
             build/screens-*

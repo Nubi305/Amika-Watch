@@ -71,6 +71,7 @@ FEATURES: list[str] = [
 # Lite Amika (docs/LITE.md): the short persona summary the iPhone caches for its on-device fallback.
 FEATURES.append("bridge.persona_cache")
 FEATURES.append("bridge.lite_history")  # POST /chat/history: lite turns join M4's history (docs/LITE.md)
+FEATURES.append("bridge.phone_brain")  # POST /brain/recall, /brain/turns, /brain/screen (docs/PHONE_BRAIN.md)
 # bridge-ops (docs/briefs/bridge-ops.md): OpenAmika crash watch, version pin, GET /export
 FEATURES.extend(["bridge.openamika_watch", "bridge.version_check", "bridge.export"])
 FEATURES.append("bridge.crisis")  # D-31 crisis care: the guard beside each turn, `care` on /talk and /audio (docs/CRISIS.md)

@@ -23,7 +23,8 @@ from .storage import Storage
 from .logging_setup import hash_ip, log_event, setup_logging
 from .openamika_watch import probe_status
 from .reply_rules import with_english_note
-from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, OpenAmikaClient, OpenAmikaDown, build_context_line, make_openamika
+from .openamika import (DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, WAKING_TEXT, OpenAmikaClient, OpenAmikaDown, OpenAmikaWarming,
+                        build_context_line, make_openamika)
 from .schemas import (AudioRequest, AudioResponse, DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
                       TalkRequest, TalkResponse, MAX_UPLOAD_S)
 from .triage import MockInbox, build_digest
@@ -145,6 +146,8 @@ def create_app(
                 return answer
             except asyncio.TimeoutError:
                 reply, kind = TalkResponse(text=THINKING_TEXT, avatar_state="thinking", fallback=True, error="openamika_timeout"), "timeout"
+            except OpenAmikaWarming:  # her brain is up, her model still warming: said at once, not after TALK_TIMEOUT_S
+                reply, kind = TalkResponse(text=WAKING_TEXT, avatar_state="thinking", fallback=True, error="warming"), "warming"
             except OpenAmikaDown:
                 reply, kind = TalkResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down"), "down"
             if screening is not None:  # her brain is down, but the user's words are still screened
