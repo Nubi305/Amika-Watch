@@ -206,7 +206,12 @@ jobs:
           # request through, writing down every model call's options and Ollama's own counts (never the words), so
           # each Talk's prompt tokens read, read seconds and load seconds are in the log (run 47012074203: 60.8 s to
           # her first words once she said "ready"; the brain does not log these itself).
-          (OLLAMA_HOST=127.0.0.1:11435 ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
+          # OLLAMA_DEBUG=1: llama-server logs its prompt cache (restore, save, selected slot), so a Talk that reads her
+          # persona again shows whether the cache was dropped or llama-server restarted (mac-brain, run 47033987450).
+          (OLLAMA_DEBUG=1 OLLAMA_HOST=127.0.0.1:11435 ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
+          # Ollama's and llama-server's resident memory every 15 s, to line up with those cache lines
+          (nohup bash -c 'while :; do echo "$(date -u +%H:%M:%S) $(ps -axo rss=,comm= | grep -Ei "ollama|llama" | awk '"'"'{printf "%s=%dMB ", $2, $1/1024}'"'"')"; sleep 15; done' \
+            > "$RUNNER_TEMP/ollama-rss.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS -m 2 http://127.0.0.1:11435/api/version >/dev/null 2>&1 && break; sleep 1; done
           (nohup python3 .github/scripts/ollama_tap.py serve 11434 http://127.0.0.1:11435 "$RUNNER_TEMP/ollama-calls.jsonl" \
             > "$RUNNER_TEMP/ollama-tap.log" 2>&1 &)
@@ -276,6 +281,9 @@ jobs:
           echo "EVENING brain health at the end $(curl -fsS -m 5 http://127.0.0.1:5202/api/evo/health || echo unreachable)"
           sysctl -n vm.swapusage || true
           grep -E "loaded|load_tensors|num_ctx|n_ctx|starting llama|offload|error|level=WARN" "$RUNNER_TEMP/ollama.log" | tail -n 40 || true
+          echo "OLLAMA prompt cache lines (restore, save, slot, llama-server start):"
+          grep -Ei "prompt cache restore|prompt_save|cache state|selected slot|starting llama-server|starting runner" "$RUNNER_TEMP/ollama.log" | cut -c1-240 | tail -n 80 || true
+          echo "OLLAMA resident memory every 15 s:"; cat "$RUNNER_TEMP/ollama-rss.log" 2>/dev/null | tail -n 120 || true
           grep -hE '"event": "(timing|talk_fallback|pair_issued|paired|pair_refused|auth_failed|ip_blocked)"' "$HOME"/Library/Logs/AmikaBridge/*.log 2>/dev/null | tail -n 30 || true
       - name: Remove the login items
         if: always()

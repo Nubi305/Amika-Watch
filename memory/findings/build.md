@@ -55,3 +55,9 @@ tests/test_ollama_options.py test_no_module_posts_to_ollama_without_the_helper c
 test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (amika-brain/tests/test_ollama.py) failed on other branches (the lead's F-tools-12: failed 3 times on 2026-12-03, including the gated check at test_ollama.py:217). Here, 2026-12-03: the full amika-brain suite ran 30 times on origin/claude/epic-brown-wgr4lg and 30 times on claude/v15-mac-brain (3bf868a): 0 failed in either (353 passed, 1 skipped each). The test alone ran 40 times with six CPU-busy loops on the 4-core PC: 0 failed. Suspected cause, not reproduced: the test sets fake_ollama.forgot to True then to False, and keep_warm's 0.05 s watch can see the gap and warm a third time. Not changed.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3961 agent","984b05f9:L3979 tool","984b05f9:L3973 agent","984b05f9:L3981 agent","984b05f9:L3994 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3520 tool","984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool"]} -->
+
+## F-build-09 testkit/evals pip install fails on kokoro; its tests run in the Bridge venv
+pip install -r ../requirements.txt (unverified) from testkit/evals (with the Bridge venv) failed: `ERROR: No matching distribution found for kokoro==0.9.4`. The evals tests still ran in that venv: 180 passed, and 185 passed once the workflow test was added.
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"]} -->

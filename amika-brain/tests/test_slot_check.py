@@ -60,6 +60,9 @@ def test_her_talk_after_a_learn_call_is_timed_with_the_old_and_the_new_body(fake
     data = json.loads(out.read_text())["talk_after_learn"]
     assert [r["after"] for r in data["rows"]] == ["a Talk", "learn, old body", "learn, persona first"] * 3
     learns = [c for c in fake_ollama.chats if c.get("format") == "json"]
-    assert [m["role"] for m in learns[0]["messages"]] == ["user"] and [m["role"] for m in learns[1]["messages"]] == ["system", "user"]
+    assert [m["role"] for m in learns[0]["messages"]] == ["user"] 
+    talks = [c for c in fake_ollama.chats if c.get("format") != "json" and (c.get("options") or {}).get("num_predict") != 1]
+    stable = learns[1]["messages"][:-1]  # her character and the persona's examples, as at the start of every Talk
+    assert stable[0]["role"] == "system" and learns[1]["messages"][-1]["role"] == "user" and talks[-1]["messages"][:len(stable)] == stable
     assert data["facts"]["persona first"] == [["He has a dog called Max."]] * 3
     assert "| 1 | learn, persona first |" in summary.read_text()

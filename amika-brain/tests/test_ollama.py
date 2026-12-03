@@ -12,6 +12,14 @@ from amika_brain.hardware import TIERS, tier_for
 from amika_brain.ollama import MindError, Ollama, OllamaMind, loopback_url
 from amika_brain.persona import Persona
 
+
+EX = 2 * len(Persona().examples)  # her persona's example exchanges come right after her character, before the conversation
+
+
+def conversation(messages: list[dict]) -> list[dict]:
+    """The messages without her persona's example exchanges: her character, then the conversation."""
+    return messages[:1] + messages[1 + EX:]
+
 NOW = datetime(2026, 11, 30, 15, 0)
 
 
@@ -53,11 +61,11 @@ def test_the_request_is_native_chat_with_context_window_and_keep_alive(fake_olla
     assert body["model"] == "qwen3:8b" and body["stream"] is True and body["keep_alive"] == "30m"
     assert body["options"]["num_ctx"] == 8192 and body["options"]["num_predict"] == 220
     assert "think" not in body and "format" not in body  # this model cannot think: the switch is not sent
-    roles = [m["role"] for m in body["messages"]]
-    assert roles == ["system", "user", "assistant", "user"]
-    system, last = body["messages"][0]["content"], body["messages"][3]["content"]
+    messages = conversation(body["messages"])
+    assert [m["role"] for m in messages] == ["system", "user", "assistant", "user"]
+    system, last = messages[0]["content"], messages[3]["content"]
     assert "Sakurai Mika" in system and '[register_emotion]"one or two short spoken sentences"' in system
-    assert body["messages"][2]["content"] == '[casual_smile]"Sam. Got it."'
+    assert messages[2]["content"] == '[casual_smile]"Sam. Got it."'
     assert last.endswith("\n\nWhat's my name?") and "[Context: Time 3pm]" in last and "It is Monday, 15:00." in last
 
 
@@ -73,7 +81,7 @@ def test_what_never_changes_comes_first_so_a_cpu_reads_it_once(fake_ollama):
     assert first[0] == second[0] and first[0]["role"] == "system"
     for volatile in ("15:00", "Monday", "Time 3pm", "His name is Sam"):
         assert volatile not in first[0]["content"]
-    assert second[1] == {"role": "user", "content": "Hi"}  # his earlier words as he said them, without that moment's context
+    assert conversation(second)[1] == {"role": "user", "content": "Hi"}  # his earlier words as he said them, without that moment's context
     assert "Time 11pm" in second[-1]["content"] and "23:30" in second[-1]["content"] and "Time 3pm" not in str(second)
 
 
@@ -141,11 +149,12 @@ def test_facts_are_asked_in_json_mode(fake_ollama):
     facts = mind_for(fake_ollama).facts("Max and I visited my sister Ana in Tampa.", "Did Max behave?", threading.Event())
     assert facts == ["He has a dog called Max.", "His sister Ana lives in Tampa."]
     body = fake_ollama.chats[-1]
-    assert body["format"] == "json" and body["options"]["temperature"] == 0.0 and len(body["messages"]) == 2
+    stable = mind_for(fake_ollama)._stable()
+    assert body["format"] == "json" and body["options"]["temperature"] == 0.0 and len(body["messages"]) == len(stable) + 1
     # her persona comes first only so Ollama's slot keeps it (D-72); the extraction itself is its own user message,
     # in JSON mode at temperature 0, not a turn in her voice
-    assert body["messages"][0]["role"] == "system" and body["messages"][1]["role"] == "user"
-    assert "Sakurai" not in body["messages"][1]["content"] and "Answer with JSON only" in body["messages"][1]["content"]
+    assert body["messages"][:-1] == stable and body["messages"][-1]["role"] == "user"
+    assert "Sakurai" not in body["messages"][-1]["content"] and "Answer with JSON only" in body["messages"][-1]["content"]
     fake_ollama.facts = lambda body: "not a list"
     assert mind_for(fake_ollama).facts("x", "y", threading.Event()) == []
 
@@ -389,9 +398,34 @@ def test_her_idle_fact_finding_starts_with_her_persona_as_every_talk_does(fake_o
     "".join(mind.stream([], "My dog is called Max.", "[Context: at home]", stop))
     mind.facts("My dog is called Max.", '[casual_happy]"Max! Cute."', stop)
     talk, learn = fake_ollama.chats[-2], fake_ollama.chats[-1]
-    assert learn.get("format") == "json" and learn["messages"][0] == talk["messages"][0]
-    assert learn["messages"][0]["role"] == "system" and len(learn["messages"]) == 2
+    stable = mind._stable()
+    assert len(stable) > 1  # her character and the persona's example exchanges
+    assert learn.get("format") == "json" and learn["messages"][:len(stable)] == talk["messages"][:len(stable)] == stable
+    assert len(learn["messages"]) == len(stable) + 1 and learn["messages"][-1]["role"] == "user"
     assert {k: learn["options"][k] for k in ("num_ctx",)} == {k: talk["options"][k] for k in ("num_ctx",)}
     mind.learn_with_persona = False  # the measuring tool's "before"
     mind.facts("My dog is called Max.", '[casual_happy]"Max! Cute."', stop)
     assert [m["role"] for m in fake_ollama.chats[-1]["messages"]] == ["user"]
+
+
+def test_her_personas_examples_and_sampling_go_into_her_replies_only(fake_ollama, tmp_path):
+    import shutil
+
+    from amika_brain.persona import PERSONA_DIR, Persona
+
+    folder = tmp_path / "persona"
+    shutil.copytree(PERSONA_DIR, folder)
+    (folder / "examples.json").write_text('[["I\'m home.", "[casual_happy]\\"Welcome back.\\""]]', encoding="utf-8")
+    (folder / "sampling.json").write_text('{"temperature": 0.6, "top_p": 0.9, "num_predict": 120}', encoding="utf-8")
+    mind = mind_for(fake_ollama)
+    mind.persona = Persona(folder)
+    mind.reply([("Hi.", '[casual_smile]"Hi."')], "How are you?", "", threading.Event())
+    body = fake_ollama.chats[-1]
+    assert [m["role"] for m in body["messages"]] == ["system", "user", "assistant", "user", "assistant", "user"]
+    assert body["messages"][1]["content"] == "I'm home." and body["messages"][3]["content"] == "Hi."  # examples, then history
+    assert (body["options"]["temperature"], body["options"]["top_p"], body["options"]["num_predict"]) == (0.6, 0.9, 120)
+    warm = mind.body(mind._stable() + [{"role": "user", "content": "..."}], num_predict=1)  # what warm() sends
+    assert warm["options"]["num_predict"] == 1 and "top_p" not in warm["options"]
+    assert [m["content"] for m in warm["messages"][:3]] == [m["content"] for m in body["messages"][:3]]  # the same beginning: read once
+    facts = mind.body([{"role": "user", "content": "x"}], num_predict=200, json_format=True)  # what facts() sends
+    assert facts["options"]["temperature"] == 0.0 and facts["options"]["num_predict"] == 200 and "top_p" not in facts["options"]
