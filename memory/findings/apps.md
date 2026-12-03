@@ -22,9 +22,14 @@ Finding: Apple's docs JSON gives XCUIApplication performAccessibilityAudit as wa
 ## F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face
 The agent's reading of CI run 47008121945: a swipe from mid-screen on Home lands on her face, where hold-to-talk (HoldToTalkArea) takes the touch, so the swipe never scrolls. FirstRunUITests and DesignUITests now scroll Home with `XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)` first, with swipes only as a fallback. Not measured on a device.
 
-<!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2498 agent","a6386375:L2499 tool","a6386375:L2511 tool","a6386375:L2514 agent","a6386375:L2537 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L1107 tool","3fb22bc2:L1111 agent","3fb22bc2:L1114 agent","3fb22bc2:L1115 tool"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
 Run 47008121945 (af0b2bb0), DesignUITests.testEveryWatchScreen passed. WATCH-FACE on 40 mm: screen (0, 0, 162, 197), face (10, 88.5, 142, 84), inside. On Ultra: screen (0, 0, 211, 257), face (10, 87.5, 191, 84), inside. The agent's commit says her face hit a 72 pt floor on both sizes before the sizing change. The lead's art-proof (run 47004745570, 13a7205) measured on 41 mm her face maxY about 225 pt in a 197 pt window.
 
-<!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2483 agent","a6386375:L2471 tool","a6386375:L2524 agent","a6386375:L2438 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L1036 agent"],"by":["claude-code","person"]} -->
+
+## F-apps-03 Watch screens run 47014616003: what passed and what still failed
+Run 47014616003 (5499696, macOS dispatch): in ScreensUITests the Talk screen with the mic denied shows 'Mic not allowed - type instead' with Type instead, and the typed screen, Replay, Digest, the thread's failed-then-Retry and Settings About steps all pass. The 'Listening...' label on talkStateLabel is no longer flagged. Still failing: 'Tap to Talk cannot be tapped' (ScreensUITests.swift:29) after 16 finger-drag scrolls. A finger drag that started on her face gave no input (134 ms; the 150 ms press delay had 16 ms to spare in the simulator). Fix in 890701b: scroll with XCUIDevice.shared.rotateDigitalCrown, keep one measured drag from her face, and scroll to lazy rows before checking them. Not yet run on macOS after the fix.
+
+<!-- librarian {"since":"2026-12-03","evidence":["3fb22bc2:L1187 tool","3fb22bc2:L1193 tool","3fb22bc2:L1196 tool","3fb22bc2:L1224 agent","3fb22bc2:L1228 agent","3fb22bc2:L1249 agent"],"by":["claude-code"]} -->
