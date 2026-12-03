@@ -110,7 +110,7 @@ Per the lead's CI rule (2026-12-02, macOS runners are the bottleneck): ipa.yml t
 ## D-023 setup-mac.sh: one command sets up Amika on the Mac (B-hybrid default, A only on request)
 setup-mac.sh (repo root, branch claude/v15-mac-setup, 2026-12-02) picks by chip/memory/macOS: Option A real OpenAmika only with --tier a on Apple Silicon 32 GB+ (macOS 14+); B-hybrid at 16 GB+ (her own voice via OpenAmika's setup_tts.py at eaf2a641, the user types yes to the license, never --accept-voice-license); B-lite under 16 GB, on macOS 13 or on Intel. Models follow amika-brain's hardware.py: <12 GB gemma3:4b, <20 GB qwen3:8b, else gemma3:12b; A gemma3:27b. Login items com.amika.bridge/.brain/.voice/.openamika/.awake; keep-awake is opt-in caffeinate -s (no pmset, no sudo). It never installs Ollama (prints the download steps). Bridge .env goes mock->live once. Tests: amika-watch-bridge/tests/test_setup_mac_sh.py (fakes on Linux). Rejected: making A the default at 32 GB (untested on macOS by its authors), pmset (needs sudo, changes system settings), installing Ollama with brew. Not measured: any run on a real Mac.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 ## D-024 setup-mac.sh on an Intel Mac: gemma3:4b on the processor, Xcode 26.3 check, device versions
 On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU only there; speed not measured; mac-brain may measure a better pick). Its health check now has an Xcode line (macOS below 15.6: update first; Xcode 26.3 from Apple's developer downloads on Sequoia, the App Store only on Tahoe 26.2+) and one line per iPhone/Watch that Xcode sees, by model and OS version, never by name. A device newer than Xcode is 'check ... not measured'. If her brain's speech packages do not install (Intel: PyTorch), the brain is installed for typed chat and the script says so. resideload.sh prints the Xcode and iOS versions and a PROBLEM block when Xcode refuses a build or install. CI job setup-mac-intel runs the real script on macos-15-intel. Rejected: failing the whole setup when Xcode is missing (the Mac side works without it).
@@ -165,9 +165,9 @@ Why: on the Intel runner (run 46958678644) the first gemma3:4b turn took 112.4 s
 
 ## D-035 Intel Mac: base.en ears; live replies in Kokoro first; own_voice_live off
 Decision: the Intel tier uses base.en for the ears (small.en elsewhere). With voice auto on an Intel Mac, Kokoro comes before her own Genie voice for live replies (D-69), and the new setting own_voice_live (AMIKA_BRAIN_OWN_VOICE_LIVE) is off on Intel and on for Apple Silicon.
-Why: base.en took 0.77 s on the test clip against 2.46 s for small.en, both word for word (L1385). Genie on the CPU ran slower than real time in the earlier Intel measurement (F-voice-03, F-voice-03).
+Why: base.en took 0.77 s on the test clip against 2.46 s for small.en, both word for word (L1385). Genie on the CPU ran slower than real time in the earlier Intel measurement (F-voice-03).
 
-<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L1323 agent","984b05f9:L1332 agent","984b05f9:L1385 agent","984b05f9:L1609 agent","984b05f9:L1614 agent","984b05f9:L1633 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L1323 agent","984b05f9:L1332 agent","984b05f9:L1385 agent","984b05f9:L1609 agent","984b05f9:L1614 agent","984b05f9:L1633 agent"],"by":["claude-code","person"]} -->
 
 ## D-036 amika-brain answers Talks at once while her model warms; readiness is mind_state
 While keep_warm runs and her model is not ready, amika-brain never sends a Talk to the model: it emits error 'warming' (with warming_s) or 'not ready' (Ollama absent / model not pulled), then end, at once, and nudges the warm-up. GET http://127.0.0.1:5202/api/evo/health gives mind_state (waiting|warming|ready), warming_s and persona_read. Readiness is mind_state, not the model being listed in Ollama's /api/ps. The Bridge maps 'warming' to OpenAmikaWarming: fixed line "I'm still waking up. Give me a minute." (fallback, error 'warming', 503 with body), /health openamika 'warming' (not down: no Lite, no crash-watch restart). Apps relay it as her reply (BridgeOutcome .answered). Where a warm-up takes over 8 s, a model Ollama unloaded after keep_alive marks her not ready and the next Talk starts the warm-up. Rejected: Bridge waiting up to TALK_TIMEOUT_S on the first turn (each queued Talk would still wait behind the read).
@@ -183,7 +183,6 @@ Why: not stated beyond the commit message 'the iPhone answers as her mind'. The 
 
 ## D-038 Her mind on the iPhone: Auto, Mac or iPhone, chosen in Settings
 Decision: Settings > Her mind offers Auto, Mac and iPhone. A turn that needs the Mac (a Look, mail, approvals, her tools) always goes to the Mac. On Auto the iPhone answers when the Mac is away, or when the Mac's recent replies took more than 3 seconds to start; with fewer than 3 timed Mac turns, the Mac answers. The Bridge times the Mac in the background at most every 30 minutes, skipping while a Talk runs or she is answering. If the iPhone fails before she has said anything, the same turn goes to the Mac.
-Why: not stated.
 Why: the iPhone can answer a turn as Amika when it is the faster mind, so Auto routes turns to whichever mind is faster.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2387 tool","984b05f9:L2389 agent","984b05f9:L2393 tool","984b05f9:L2477 agent","984b05f9:L2481 agent","984b05f9:L2508 tool","984b05f9:L2558 agent"],"by":["claude-code","person"]} -->

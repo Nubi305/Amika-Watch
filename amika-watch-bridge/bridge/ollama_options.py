@@ -14,7 +14,7 @@ tests/test_ollama_options.py fails when a module posts to /api/chat or /api/gene
 from __future__ import annotations
 
 import platform
-import subprocess
+import subprocess  # nosec B404: one fixed command, below (docs/SECURITY.md)
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -29,7 +29,9 @@ def physical_cores() -> Optional[int]:
     distinct (package, core) pairs in /proc/cpuinfo on Linux; None when it cannot be read."""
     try:
         if platform.system() == "Darwin":
-            out = subprocess.run(["/usr/sbin/sysctl", "-n", "hw.physicalcpu"], capture_output=True, text=True, timeout=5)
+            # Absolute path, fixed arguments, no shell, nothing from a request: B603 triaged in docs/SECURITY.md.
+            out = subprocess.run(["/usr/sbin/sysctl", "-n", "hw.physicalcpu"],  # nosec B603
+                                 capture_output=True, text=True, timeout=5)
             n = int(out.stdout.strip())
             return n if n > 0 else None
         pairs, package = set(), "0"
