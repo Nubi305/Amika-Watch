@@ -50,3 +50,8 @@ In art-proof run 46992292482 (ab229a1) the iPhone build step failed, so the Brid
 <!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## F-ci-10 test_no_unpinned_xcodegen_install counts install_xcodegen.sh in ci.yml; the lead's ci.yml now has it 3 times
+`tests/test_ci_tooling.py::test_no_unpinned_xcodegen_install` asserts CI.count(".github/scripts/install_xcodegen.sh") == 2 (the apple job and the wc-pair job). ci.yml at 191720c has three copies (apple and apple-watch split), so the test fails with `assert 3...` on claude/epic-brown-wgr4lg too. The count or the test is the lead's to fix.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1095 tool","e2f266b5:L1098 tool","e2f266b5:L1137 tool","e2f266b5:L1139 agent","e2f266b5:L1143 agent"],"by":["claude-code"]} -->

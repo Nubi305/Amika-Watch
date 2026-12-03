@@ -189,17 +189,15 @@ Why: not stated beyond the commit message 'the iPhone answers as her mind'. The 
 
 ## D-038 Her mind on the iPhone: Auto, Mac or iPhone, chosen in Settings
 Decision: Settings > Her mind offers Auto, Mac and iPhone. A turn that needs the Mac (a Look, mail, approvals, her tools) always goes to the Mac. On Auto the iPhone answers when the Mac is away, or when the Mac's recent replies took more than 3 seconds to start; with fewer than 3 timed Mac turns, the Mac answers. The Bridge times the Mac in the background at most every 30 minutes, skipping while a Talk runs or she is answering. If the iPhone fails before she has said anything, the same turn goes to the Mac.
-Why: not stated.
 Why: the iPhone can answer a turn as Amika when it is the faster mind, so Auto routes turns to whichever mind is faster.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L972 agent","e544daad:L976 agent"],"by":["claude-code"]} -->
 
 ## D-039 art-proof: the Watch half runs first, on its own Bridge
 Decision: .github/workflows/art-proof.yml runs the Watch half first, with its own Bridge serving the pack, before the iPhone build.
-Why: run 46992292482 (ab229a1): the iPhone UI tests failed to compile, so the Bridge steps after that build were skipped and the Watch tests ran with no files.
-Why: the Watch tests ran with no art pack because the iPhone build stopped first, so the Bridge steps were skipped. The no-pack test passed and saw the drawn face; the five pack tests failed only because there were no files. Running Watch first with its own Bridge means an iPhone build failure can't hide the Watch result.
+Why: in run 46992292482 (ab229a1) the iPhone UI tests failed to compile, so the Bridge steps after that build were skipped and the Watch tests ran with no pack files. The no-pack test passed; the five pack tests failed only for lack of files. Running Watch first with its own Bridge means an iPhone build failure can't hide the Watch result.
 
-<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent","e2f266b5:L590 agent","e2f266b5:L573 agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent","e2f266b5:L590 agent","e2f266b5:L573 agent"]} -->
 
 ## D-040 art-proof: each Bridge fully stops before the next; the no-pack phase must see a 404
 Decision: each Bridge is killed and its /health checked gone before the next Bridge starts on the same port. The no-pack phase counts as a pass only if the Bridge's index answers 404.
@@ -231,24 +229,8 @@ Why: the warming reply is expected and gets checked on its own by the judge, so 
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1022 tool","e2f266b5:L1025 agent","e2f266b5:L1026 agent"],"by":["claude-code"]} -->
 
-## D-044 art-proof: the Watch half runs first, on its own Bridge
-Decision: .github/workflows/art-proof.yml runs the Watch half first, with its own Bridge serving the pack, before the iPhone build.
-Why: run 46992292482 (ab229a1): the iPhone UI tests failed to compile, so the Bridge steps after that build were skipped and the Watch tests ran with no files.
-Why: the Watch tests ran with no art pack because the iPhone build stopped first, so the Bridge steps were skipped. The no-pack test passed and saw the drawn face; the five pack tests failed only because there were no files. Running Watch first with its own Bridge means an iPhone build failure can't hide the Watch result.
+## D-047 art-proof stage 2: a Talk before her model is ready, then wait for mind_state ready
+Decision: stage 2's evening.py warming sends one Talk before her model is ready and expects the reply "I'm still waking up" with error 'warming' within 3 s (if she is already ready it reports 'not measured'); evening.py ready waits for GET http://127.0.0.1:5202/api/evo/health mind_state 'ready' before the first Chat message.
+Why: the lead's readiness contract (D-036): a Talk while the model warms gets 'warming' at once, so readiness is checked before the Chat messages.
 
-<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent","e2f266b5:L590 agent","e2f266b5:L573 agent"]} -->
-
-## D-045 art-proof: each Bridge fully stops before the next; the no-pack phase must see a 404
-Decision: each Bridge is killed and its /health checked gone before the next Bridge starts on the same port. The no-pack phase counts as a pass only if the Bridge's index answers 404.
-Why: a Bridge still running from an earlier phase could serve the pack and fake the no-pack phase.
-Why `served` handles a missing log: the "what the Bridge saw" summary must not crash when a phase never ran, so it now reports that phase as not run.
-
-<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L581 agent","e2f266b5:L582 agent"]} -->
-
-## D-046 art-proof stage 2: pairing without the camera
-Decision: stage 2 adds a UI-test-only launch switch that hands the iPhone app the pairing link as if it had been scanned. The app's own pairing code (reading the link, /pair/verify, Keychain, Watch sync) runs for real. Built only after stage 1 is green.
-Why: a simulator has no camera to scan the pairing QR code.
-
-<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L623 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-02","evidence":[]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1148 agent","e2f266b5:L1154 agent"],"by":["claude-code"]} -->

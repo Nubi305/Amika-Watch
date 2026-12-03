@@ -9,7 +9,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md (finding, tools, 2026-12-03)
-- F-setup-03 Sandbox cannot reach the Ollama registry (finding, setup, 2026-12-03)
+- F-setup-03 Sandbox cannot reach the Ollama registry (finding, tools, 2026-12-03)
 - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
 - F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, guards, 2026-12-03)
 - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most (finding, mac, 2026-12-03)
@@ -21,13 +21,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps (finding, proactive, 2026-12-03)
 - F-demo-01 The thread screen's reply path skipped the Demo Mode check (finding, demo, 2026-12-03)
 - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801) (finding, guards, 2026-12-03)
+- F-ci-10 test_no_unpinned_xcodegen_install counts install_xcodegen.sh in ci.yml; the lead's ci.yml now has it 3 times (finding, ci, 2026-12-03)
 - F-ci-09 a failed iPhone build step skips the later Bridge steps; the Watch tests then run with no pack (finding, ci, 2026-12-03)
-- F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line (finding, ci, 2026-12-03)
 
 ## Every entry
 
 - `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
-- `rules.md`: 8 rules
+- `rules.md`: 7 rules
   - R-001 Free models only (model choice overridden by opus)
   - R-002 Claim only what was checked
   - R-003 Every change gets passing tests before push
@@ -35,8 +35,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
-  - R-009 Use the Opus model
-- `decisions.md`: 42 decisions
+- `decisions.md`: 40 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -76,23 +75,21 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-041 art-proof stage 2: pairing without the camera
   - D-042 art-proof stage 2: her first evening on the macOS runner, paired through the app with a DEBUG switch
   - D-043 art-proof stage 2: a warming reply is counted apart from fallbacks
-  - D-044 art-proof: the Watch half runs first, on its own Bridge
-  - D-045 art-proof: each Bridge fully stops before the next; the no-pack phase must see a 404
-  - D-046 art-proof stage 2: pairing without the camera
+  - D-047 art-proof stage 2: a Talk before her model is ready, then wait for mind_state ready
 - `findings/apple-platform.md`: 2 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
-- `findings/art.md`: 1 finding
+- `findings/art.md`: 2 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/art-proof.md`: 1 finding
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
-- `findings/build.md`: 5 findings
+- `findings/build.md`: 6 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv; system Python fails
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
   - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
   - F-build-03 AmikaCore full swift test on this Linux PC
-- `findings/ci.md`: 9 findings
+  - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
+- `findings/ci.md`: 10 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-03 GitHub: a dispatch-only workflow on a branch is not listed and dispatch returns 404 until it has run once
@@ -102,6 +99,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
   - F-ci-09 a failed iPhone build step skips the later Bridge steps; the Watch tests then run with no pack
+  - F-ci-10 test_no_unpinned_xcodegen_install counts install_xcodegen.sh in ci.yml; the lead's ci.yml now has it 3 times
 - `findings/demo.md`: 1 finding
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
 - `findings/guards.md`: 3 findings
@@ -125,9 +123,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
 - `findings/proactive.md`: 1 finding
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
-- `findings/setup.md`: 1 finding
+- `findings/tools.md`: 5 findings
   - F-setup-03 Sandbox cannot reach the Ollama registry
-- `findings/tools.md`: 4 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
@@ -140,4 +137,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
-- `ARCHIVE.md`: 10 superseded or retired entries
+- `ARCHIVE.md`: 14 superseded or retired entries

@@ -80,3 +80,38 @@ Merging origin/claude/epic-brown-wgr4lg (d150f01) into claude/v15-art-proof conf
 **Removed 2026-12-03:** deleted from findings/merge.md by hand
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L976 tool","e2f266b5:L984 agent","e2f266b5:L988 tool","e2f266b5:L991 agent"],"by":["claude-code"]} -->
+
+## R-009 Use the Opus model
+Use the Opus model
+
+**Retired 2026-12-03:** merged into R-007
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L474 person","e2f266b5:L482 person"]} -->
+
+## D-044 art-proof: the Watch half runs first, on its own Bridge
+Decision: .github/workflows/art-proof.yml runs the Watch half first, with its own Bridge serving the pack, before the iPhone build.
+Why: run 46992292482 (ab229a1): the iPhone UI tests failed to compile, so the Bridge steps after that build were skipped and the Watch tests ran with no files.
+Why: the Watch tests ran with no art pack because the iPhone build stopped first, so the Bridge steps were skipped. The no-pack test passed and saw the drawn face; the five pack tests failed only because there were no files. Running Watch first with its own Bridge means an iPhone build failure can't hide the Watch result.
+
+**Retired 2026-12-03:** merged into D-039
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent","e2f266b5:L590 agent","e2f266b5:L573 agent"]} -->
+
+## D-045 art-proof: each Bridge fully stops before the next; the no-pack phase must see a 404
+Decision: each Bridge is killed and its /health checked gone before the next Bridge starts on the same port. The no-pack phase counts as a pass only if the Bridge's index answers 404.
+Why: a Bridge still running from an earlier phase could serve the pack and fake the no-pack phase.
+Why `served` handles a missing log: the "what the Bridge saw" summary must not crash when a phase never ran, so it now reports that phase as not run.
+
+**Retired 2026-12-03:** merged into D-040
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L581 agent","e2f266b5:L582 agent"]} -->
+
+## D-046 art-proof stage 2: pairing without the camera
+Decision: stage 2 adds a UI-test-only launch switch that hands the iPhone app the pairing link as if it had been scanned. The app's own pairing code (reading the link, /pair/verify, Keychain, Watch sync) runs for real. Built only after stage 1 is green.
+Why: a simulator has no camera to scan the pairing QR code.
+
+<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L623 agent"],"by":["claude-code"]} -->
+
+**Retired 2026-12-03:** merged into D-041
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[]} -->
