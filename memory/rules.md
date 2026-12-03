@@ -9,7 +9,7 @@ Standing instructions and preferences from the user. Follow them unless the user
 ## R-001 Free models only
 "No paid models, only free models."
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent","claude-code","person"]} -->
 
 ## R-002 Claim only what was checked
 "Don't claim anything you haven't checked. Say 'not measured' where you haven't measured."
