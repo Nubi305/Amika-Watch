@@ -281,3 +281,27 @@ def test_state_reads_warming_with_seconds_while_the_persona_is_read(fake_ollama)
         stop.set()
         thread.join(5)
     assert mind.state == "ready" and not mind.watched
+
+
+def test_with_keep_alive_minus_one_every_call_keeps_her_model_and_a_lost_model_is_warmed_again(fake_ollama):
+    """D-71 (Intel, B-lite): keep_alive -1 in the load, the warm-up and every chat, so Ollama never unloads her model on
+    its own; a model gone even after hours of quiet is then an Ollama restart, warmed again (the waking line stays)."""
+    mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona(), keep_alive="-1")
+    said: list[str] = []
+    stop = threading.Event()
+    thread = threading.Thread(target=mind.keep_warm, args=(stop,), kwargs={"retry_s": 0.05, "watch_s": 0.05, "log": said.append,
+                                                                          "slow_s": -1}, daemon=True)
+    thread.start()
+    try:
+        assert _until(lambda: mind.ready)
+        mind.reply([], "Hi", "", threading.Event())
+        assert [b["keep_alive"] for b in fake_ollama.loads + fake_ollama.warms + fake_ollama.chats] == ["-1", "-1", "-1"]
+        mind.last_used = time.monotonic() - 6 * 3600  # six quiet hours, and Ollama restarted
+        fake_ollama.forgot = True
+        assert _until(lambda: len(fake_ollama.warms) == 2)
+        fake_ollama.forgot = False
+        assert _until(lambda: mind.ready) and any("a restart" in line for line in said)
+        assert not any("unloaded the model after keep_alive" in line for line in said)
+    finally:
+        stop.set()
+        thread.join(5)

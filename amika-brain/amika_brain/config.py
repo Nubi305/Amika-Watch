@@ -5,7 +5,7 @@ command line. The mac-setup installer writes config.json (or the launchd plist's
 |--------------------|---------------------------|----------------------------|
 | model              | AMIKA_BRAIN_MODEL         | picked from the Mac's memory (hardware.py) |
 | num_ctx            | AMIKA_BRAIN_NUM_CTX       | the tier's (4096 or 8192)  |
-| keep_alive         | AMIKA_BRAIN_KEEP_ALIVE    | 30m                        |
+| keep_alive         | AMIKA_BRAIN_KEEP_ALIVE    | the tier's: 30m; -1 on Intel (D-71) |
 | ollama_url         | AMIKA_BRAIN_OLLAMA_URL    | http://127.0.0.1:11434 (this Mac only) |
 | voice              | AMIKA_BRAIN_VOICE         | auto: openamika when :8002 answers at start, else kokoro; or none |
 | voice_url          | AMIKA_BRAIN_VOICE_URL     | http://127.0.0.1:8002      |
@@ -120,7 +120,7 @@ def load(env: Mapping[str, str] = os.environ, overrides: Optional[Mapping[str, A
         num_ctx = tier.num_ctx
         problems.append("num_ctx is not a number; using the default")
     settings = Settings(home=home, tier=tier, memory_gb=gb, chip=machine, model=str(pick("model", tier.model)), num_ctx=num_ctx,
-                        keep_alive=str(pick("keep_alive", "30m")), ollama_url=str(pick("ollama_url", "http://127.0.0.1:11434")),
+                        keep_alive=str(pick("keep_alive", tier.keep_alive)), ollama_url=str(pick("ollama_url", "http://127.0.0.1:11434")),
                         voice=str(pick("voice", "auto")).lower(), voice_url=str(pick("voice_url", "http://127.0.0.1:8002")),
                         voice_character=str(pick("voice_character", "MekaHime_Amika")),
                         openamika_dir=str(pick("openamika_dir", "")), ear=str(pick("ear", tier.ear)).lower(),

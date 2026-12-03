@@ -56,7 +56,7 @@ Ship **B-hybrid** as the default Mac route; document **A** (real OpenAmika) as t
 `amika-brain/` is route B as a program (`amika-brain/README.md` has the setup): `python -m amika_brain` serves
 OpenAmika's brain (:5202), speech gateway (:53000) and, for B-lite, voice (:8002) protocols on 127.0.0.1, so the
 Bridge's `OPENAMIKA_MODE=live` works unchanged. `python -m amika_brain --check` says what is ready on this Mac.
-- Mind: Ollama's native /api/chat on this Mac only (num_ctx set, keep_alive 30m, thinking off), model by memory:
+- Mind: Ollama's native /api/chat on this Mac only (num_ctx set, keep_alive 30m, on an Intel Mac -1 (D-71), thinking off), model by memory:
   8 GB `gemma3:4b`, 16 GB `qwen3:8b`, 24 GB and up `gemma3:12b`; at 32 GB+ `--check` also points to Option A.
   Tags not checked against Ollama's library (not reachable from the build machine).
 - Persona: a 1,200-word English distillation of OpenAmika's persona texts, committed under OpenAmika's MIT licence
@@ -102,8 +102,8 @@ Checked 2026-12-02 (PyPI's file lists, Ollama's and GitHub's own pages); details
 
 ## When the laptop sleeps
 Bridge, brain and voice stop; the Watch and iPhone fall back to Lite Amika; hourly clips must be pre-rendered while
-the Mac is awake. After wake, Ollama may have unloaded the model (keep_alive 30 min): the first reply is slow (not
-measured). On the charger: System Settings > Battery > Options > "Prevent automatic sleeping on power adapter when the
+the Mac is awake. After wake, Ollama may have unloaded the model (keep_alive 30 min; on an Intel Mac it stays loaded, D-71): the first reply
+is slow (not measured). On the charger: System Settings > Battery > Options > "Prevent automatic sleeping on power adapter when the
 display is off", or `caffeinate -s`.
 
 ## Verified vs not measured

@@ -85,7 +85,7 @@ Picked from the Mac's memory, because macOS, her ears, her voice and the Bridge 
 | Intel Mac, any memory | `gemma3:4b` | 4096 | B-lite; see "Intel Mac" below |
 
 Set `model` to use another (any model Ollama has pulled). Requests go to Ollama's native `/api/chat` with `num_ctx`
-set (Ollama's default would silently cut her prompt), `keep_alive` 30 minutes, and thinking switched off for models
+set (Ollama's default would silently cut her prompt), `keep_alive` 30 minutes (on an Intel Mac `-1`: loaded as long as Ollama runs, D-71), and thinking switched off for models
 that have it. The address must be this Mac (`127.0.0.1`, `localhost`): anything else is refused, and there is no
 OpenRouter or other paid client in the package.
 
@@ -114,8 +114,8 @@ What amika-brain does about it:
   Lite, no restart). Check readiness with `mind_state`, not with the model being listed in Ollama's `/api/ps`: a
   model can be in memory before it has read her persona. A later turn reads only the previous reply and the new
   message. The conversation window grows to 12 turns and then drops its older half at once (a window that slides by
-  one turn would change the beginning every time). `keep_alive` 30 minutes keeps the model and what it has read in
-  memory between turns. After 30 quiet minutes Ollama unloads it; where a warm-up takes more than 8 s (an Intel Mac)
+  one turn would change the beginning every time). `keep_alive` 30 minutes (on an Intel Mac `-1`, D-71) keeps the model and what it has read in
+  memory between turns. After 30 quiet minutes Ollama unloads it; where a warm-up takes more than 8 s (an Intel Mac whose `keep_alive` was set back to minutes)
   she is then marked not ready, so the next Talk hears she is waking up and starts the warm-up, instead of waiting
   behind it. `tools/first_evening.py` replays the first evening against a running brain (the Intel Mac workflow runs it).
 - **No idle fact-finding by the model** (`learn` is off on this tier): each such call kept every core busy for 7 s
@@ -184,7 +184,7 @@ command line (wins over both). All optional.
 | `city` | `AMIKA_BRAIN_CITY` | none |
 | `model` | `AMIKA_BRAIN_MODEL` | from the Mac's memory |
 | `num_ctx` | `AMIKA_BRAIN_NUM_CTX` | 4096 or 8192 |
-| `keep_alive` | `AMIKA_BRAIN_KEEP_ALIVE` | `30m` |
+| `keep_alive` | `AMIKA_BRAIN_KEEP_ALIVE` | `30m`; `-1` on an Intel Mac (D-71) |
 | `ollama_url` | `AMIKA_BRAIN_OLLAMA_URL` | `http://127.0.0.1:11434` |
 | `voice` | `AMIKA_BRAIN_VOICE` | `auto` |
 | `voice_url` | `AMIKA_BRAIN_VOICE_URL` | `http://127.0.0.1:8002` |
