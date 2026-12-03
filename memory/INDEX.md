@@ -74,7 +74,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-044 The first-evening check fails the run when she never becomes ready
   - D-045 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-046 The full Mac window sizes only its minimum, not its content's ideal height
-- `findings/apps.md`: 7 findings
+- `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -82,6 +82,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
+  - F-apps-03 Mac UI tests on macos-15: what broke them and the fixes (runs 46990581324 to 47039783714)
 - `findings/build.md`: 7 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
