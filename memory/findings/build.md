@@ -56,7 +56,7 @@ tests/test_ollama_options.py test_no_module_posts_to_ollama_without_the_helper c
 ## F-build-09 testkit/evals pip install fails on kokoro; its tests run in the Bridge venv
 pip install -r ../requirements.txt (unverified) from testkit/evals (with the Bridge venv) failed: `ERROR: No matching distribution found for kokoro==0.9.4`. The evals tests still ran in that venv: 180 passed, and 185 passed once the workflow test was added.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-12 Pillow 13.0.0 in the Bridge venv: Image.getdata is deprecated
 amika-watch-bridge/.venv has Pillow 13.0.0. Calling `Image.Image.getdata` in .github/scripts/measure_contrast.py raised `DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.` The script now reads `crop.tobytes()` and splits the bytes into RGB triples instead.

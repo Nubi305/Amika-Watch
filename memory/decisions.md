@@ -873,3 +873,18 @@ Decision: two more trust variants: trust-noex (examples.json set to an empty lis
 Decision: build trust-recall (trust-exprompt plus a made-up exchange in format.md: 'Remember when we got lost on the way to the beach?' answered 'I don't have that one. Tell me what happened?') and measure it on tune seeds 1 and 2 as run 47163731676 on e2150fc, next to shipped and trust-exprompt. Why: trust-exprompt and trust-noex still invented on mem-t8 in run 47155615650 (7 of 8 replies across the four variants invented), so wording alone did not stop the invents. Deferred: a code repair that replaces a made-up 'you said…' reply in brain.py (and possibly ollama._stable, mac-brain's file); the agent asked the lead who builds it rather than editing those files.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1685 agent","9ccb828d:L1690 agent","9ccb828d:L1727 agent","9ccb828d:L1736 agent","9ccb828d:L1739 agent"]} -->
+
+## D-151 Backstory leak: a judge set of 16 made-up cases and the her_story_as_his rule
+Decision: a backstory set of 16 made-up cases (testkit/evals/character/cases/backstory.json) and a rule her_story_as_his in testkit/evals/amika_evals/character/rules.py. The rule fails a reply that hands her Kyoto or family story back to him as his, on cases marked his_life only, so tune scores stay comparable. The set is 12 questions about his life that recall care does not catch and 4 controls about her own life.
+Why: the lead's go on the backstory leak ('visit your grandmother', 'Osaka'), with the judge set written before any change.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2536 agent","9ccb828d:L2541 agent","9ccb828d:L2548 agent","9ccb828d:L2590 agent"],"by":["claude-code"]} -->
+
+## D-152 Test variant story-mine: her story in her own first-person voice
+Decision: variant story-mine keeps the shipped story and its headings but writes it in her first-person voice ('I was born...', 'my grandmother') instead of second person addressed to her. Its examples.json and now.md are copies of the shipped ones.
+Why: trust-mine (her story headed as her own, second person kept) did not stop mem-h2 invents (D-148 notes), and the agent's guess, not yet measured, is that the model copies the backstory's 'you' and 'your' back at him.
+Rejected: changing what her backstory says (the user's call); trust-mine's 'your own' wording, which did not stop the leak.
+Why the headings are kept: the Bridge's Lite summary finds her story by its section headings, so both headings stay and the first-person text goes under them.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L2609 agent","9ccb828d:L2612 tool","9ccb828d:L2626 agent","9ccb828d:L2644 agent","9ccb828d:L2658 agent","9ccb828d:L2643 agent"],"by":["claude-code"]} -->

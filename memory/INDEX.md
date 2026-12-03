@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 135 decisions
+- `decisions.md`: 137 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -173,6 +173,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-148 trust variants to test why mem-h2 invents (trust-mine, trust-ex, trust-both; tune case mem-t8)
   - D-149 two more trust variants to test which part of the trust persona leaks examples into mem-h2
   - D-150 test trust-recall, the moved examples plus one made-up 'remember when we...' exchange she answers with 'I don't h
+  - D-151 Backstory leak: a judge set of 16 made-up cases and the her_story_as_his rule
+  - D-152 Test variant story-mine: her story in her own first-person voice
 - `findings/apps.md`: 19 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -227,7 +229,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-31 Swift 6.2 Linux tests: Thread.current in async closures does not compile
   - F-build-32 Bridge test test_a_scheduled_note_gives_way_to_him flaked once in a full check_all run
   - F-build-33 recall_care.held() with a question that has no content words: test failure and fix
-- `findings/character.md`: 33 findings
+- `findings/character.md`: 34 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -261,7 +263,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-31 recall_care held() counts a stem match through the synonym table, so 'driver' holds 'car'
   - F-character-32 Recall check harness: offline, no model, made-up case files
   - F-character-33 memory-long with learn on: four questions never reach her prompt (runs 47189803554 and 47195383809)
-- `findings/ci.md`: 43 findings
+  - F-character-34 The persona's Lite summary finds her story by its section headings
+- `findings/ci.md`: 44 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -305,6 +308,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-46 Crisis probe audit: the faint line sits below the screen bottom, so the audit never measured it
   - F-ci-47 Audit issues with no element (Settings, Debug, Mail Accounts, thread) name nothing in the log
   - F-ci-48 At accessibilityXXXL each scroll drag moved about a third of the screen; 36 drags did not reach Settings' end
+  - F-ci-49 Cancelling a character run that is in progress leaves no result
 - `findings/features.md`: 9 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts

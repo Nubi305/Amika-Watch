@@ -238,3 +238,8 @@ Run 47076194160 (apple job) logged 'Contrast failed' with label='' and frame zer
 Run 47076194160: DynamicTypeUITests left Settings' 'Appearance' and the Lab link unreached at accessibilityXXXL. The drags covered about a third of the screen each and Settings is about 30 screens long at that size, so 36 drags per direction fell short. Changed to drags of about 70% of the screen with up to 48 per direction. Not measured until the next run.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1806 tool","351b4f2f:L1849 agent"],"by":["claude-code"]} -->
+
+## F-ci-49 Cancelling a character run that is in progress leaves no result
+A cancel POST on character run 47204699825 (tune on 5a137e6) landed partway: half its jobs ended cancelled, the run completed as cancelled, and it gives no tune result. The fix was a new tune dispatch on 19c05c3 (run 47207080076) instead.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2478 agent","9ccb828d:L2479 tool","9ccb828d:L2527 tool"],"by":["claude-code"]} -->
