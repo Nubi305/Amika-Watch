@@ -243,3 +243,13 @@ Run 47076194160: DynamicTypeUITests left Settings' 'Appearance' and the Lab link
 Lead ci.yml run 47190752670 on 8cc58d15 (watch voice fix, mail-truth, wrist part 2): apple-watch completed success (all Watch UI tests pass; the StreamingUITests stall is gone with the off-main voice lookup). apple: 17 failed, 40 passed (47172303568: 17/40). Onboarding fresh install and PhoneLab audit now pass. New: AliveBlinkUITests.testHerHeadMovesOnHerShoulders failed at launch ('Failed to get launch progress', AliveBlinkUITests.swift:22); CrisisUITests.testCrisisCardShowsBesideHerReplyAndPassesTheAudit failed 'Contrast failed' on every card element and on the time label, while AmikaCore's CRISIS-CONTRAST ratios are 5.3 to 17.6 for every palette (cause not measured). The rest are the ones phone-ui-green's fixes (merged after this run, a33c892b and c6485528) target. bridge, install-macos, install-windows, latency: success.
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-ci-50 Crisis audit: her reply and card moved during the audit, so their texts failed contrast together
+In lead run 47190752670 the CrisisUITests audit reported 'Contrast failed' on every card line and on the time label '8:20 PM', while AmikaCore's CRISIS-CONTRAST ratios are 5.3 to 17.6. The frames showed her reply moved from y 161 to y 187 during audit 1, after the test's wait for still frames had passed. Cause not measured; suspected the Dynamic Type checks re-laying out the conversation before the colours were sampled.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2912 tool","351b4f2f:L2932 agent"],"by":["claude-code"]} -->
+
+## F-ci-51 AliveBlink launch timeout: 'Failed to get launch progress' is recorded on the test and cannot be caught
+Lead run 47190752670 apple job: AliveBlinkUITests.testHerHeadMovesOnHerShoulders (AliveBlinkUITests.swift:22) failed with `Failed to get launch progress` and `Timed out while requesting launch progress.` on a freshly started simulator. It was the first UI test of the run; the next test's launch passed. XCTest records this as a test error, so a try/catch cannot retry it.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2934 tool","351b4f2f:L2912 tool"],"by":["claude-code"]} -->
