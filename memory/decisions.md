@@ -206,3 +206,19 @@ Why: run 47005251901 passed its first-evening step while her brain stayed "waiti
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3124 agent","984b05f9:L3134 agent","984b05f9:L3153 agent"],"by":["claude-code"]} -->
+
+## D-045 Character measure reads its numbers from job logs; the report job prints them
+Decision: the character workflow's report job prints the merged report, one JSON line per reply (the `lines` command in `testkit/evals/amika_evals/character/__main__.py`) and the noise to its log, and the numbers are read from the job logs.
+Why: artifact downloads were refused by the sandbox proxy (see the finding on artifact downloads), so the logs are the only way to read them from here.
+Rejected: downloading the report artifacts (refused by the proxy).
+Why job logs: the project's CI reader already reads results from job logs, and checking showed the logs were readable from here.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L172 agent","15d24ad3:L179 agent","15d24ad3:L183 agent","15d24ad3:L200 agent","15d24ad3:L113 agent"],"by":["claude-code"]} -->
+
+## D-046 Two new character variants: shotsnow and brief
+Decision: the next measure (tune set, seeds 1 and 2) runs `shotsnow`, the example exchanges and the moment block together, and `brief`, the moment block with shorter example exchanges of at most one question; baseline is measured again for per-reply lines.
+Why: the earlier `shots` and `now` variants scored above the baseline's mean of 0.532 (the agent's figures from the shard logs: 0.649 and 0.582 in the commit message), and `shots` raised many_questions and length, so `brief` cuts both.
+Rejected: not stated.
+Why the baseline is dispatched again: the new log needs its per-reply lines, which the worst-20 cases are drawn from.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L145 agent","15d24ad3:L146 tool","15d24ad3:L186 agent","15d24ad3:L187 agent","15d24ad3:L200 agent","15d24ad3:L204 agent"],"by":["claude-code"]} -->
