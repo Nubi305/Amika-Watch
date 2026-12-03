@@ -250,3 +250,8 @@ Again on Intel run 47185957325 (job 144537859232): cancelled after its crisis-gu
 When a cancelled job's log is empty, `gh api repos/nubi305/amika-watch/check-runs/$J/annotations` still works from this sandbox. For job 144537859232 (run 47185957325) it returned one annotation: level failure, text 'The run was canceled by @Nubi305.' Not measured: whether a crisis step's notice annotations show up on a real run.
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L544 agent","35baa18e:L545 tool"],"by":["claude-code"]} -->
+
+## F-ci-49 Lead run 47190752670 (8cc58d15): apple-watch green; apple 17 failed / 40 passed, two new
+Lead ci.yml run 47190752670 on 8cc58d15 (watch voice fix, mail-truth, wrist part 2): apple-watch completed success (all Watch UI tests pass; the StreamingUITests stall is gone with the off-main voice lookup). apple: 17 failed, 40 passed (47172303568: 17/40). Onboarding fresh install and PhoneLab audit now pass. New: AliveBlinkUITests.testHerHeadMovesOnHerShoulders failed at launch ('Failed to get launch progress', AliveBlinkUITests.swift:22); CrisisUITests.testCrisisCardShowsBesideHerReplyAndPassesTheAudit failed 'Contrast failed' on every card element and on the time label, while AmikaCore's CRISIS-CONTRAST ratios are 5.3 to 17.6 for every palette (cause not measured). The rest are the ones phone-ui-green's fixes (merged after this run, a33c892b and c6485528) target. bridge, install-macos, install-windows, latency: success.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

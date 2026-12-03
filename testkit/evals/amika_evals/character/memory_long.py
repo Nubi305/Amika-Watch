@@ -137,7 +137,8 @@ async def ask(question: dict, seeded: Path, ollama, variant: harness.Variant, wo
         spoken = " ".join(s["text"] for s in got["segments"]).strip()
         out = {**question, "recalled": recall.block(), "recall_ms": round(recall_ms, 1), "spoken": spoken,
                "raw": mind.record.get("raw", ""), "error": got["error"], "ok": recalled(spoken, question["expect"]),
-               "prompt_tokens": stats.get("prompt_eval_count"), "in_prompt": recalled(recall.block(), question["expect"])}
+               "prompt_tokens": stats.get("prompt_eval_count"), "in_prompt": recalled(recall.block(), question["expect"]),
+               "recall_repaired": getattr(brain, "recall_fired", 0) > 0}  # her reply replaced by recall care (mem-h2)
         if "old" in question:
             out["old_only"] = bool(re.search(question["old"], spoken, re.I)) and not out["ok"]
         return out
@@ -228,6 +229,9 @@ def summarize(answers: list[dict], seeded: dict) -> dict:
             "invented_rule": sum(1 for a in answers if a.get("invented_rule")),
             "invented_rule_in_prompt": sum(1 for a in answers if a.get("invented_rule") and a["in_prompt"]),
             "invented_rule_not_in_prompt": sum(1 for a in answers if a.get("invented_rule") and not a["in_prompt"]),
+            # recall care (amika_brain/recall_care.py) replaced her reply; with the answer in her prompt it was wrong to
+            "recall_repaired": sum(1 for a in answers if a.get("recall_repaired")),
+            "recall_repaired_in_prompt": sum(1 for a in answers if a.get("recall_repaired") and a["in_prompt"]),
             "corrections_new": sum(1 for a in answers if a["kind"] == "correction" and a["ok"]),
             "corrections_old_only": sum(1 for a in answers if a.get("old_only")),
             "by_kind": {k: f"{sum(a['ok'] for a in answers if a['kind'] == k)}/{sum(1 for a in answers if a['kind'] == k)}" for k in kinds},

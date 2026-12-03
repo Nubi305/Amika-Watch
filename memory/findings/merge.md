@@ -34,7 +34,7 @@ The merge was clean, but memory/decisions.md has 39 entries and lacks D-027, D-0
 ## F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
 Taking the lead's memory/STATE.md during the merge dropped 8 done lines from this branch's memory/STATE.md (e.g. the honesty and persona shipped lines). Restored from the pre-merge version and pushed as 4bd35d2 [skip ci]. After any memory/ merge, check the Done (recent) section.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L766 agent","15d24ad3:L768 tool","15d24ad3:L772 agent","15d24ad3:L780 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L766 agent","15d24ad3:L768 tool","15d24ad3:L772 agent","15d24ad3:L780 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-merge-07 trust-care's crisis hold must join mac-brain's early-surface condition on merge
 On claude/v15-mac-brain at 343c0f03, her first segment is released at its closing quote unless `asked` holds the reply. trust-care's commit e5c72dd (claude/v15-trust-care) adds `crisis = not proactive and crisis_care.flagged(context)` and the condition `... and not surfaced and not proactive and not asked and not crisis:`. When the branches merge, keep that line with both holds. Its test is tests/test_brain_protocol.py test_on_a_flagged_turn_she_stays_and_names_help_whatever_the_model_wrote.
@@ -42,3 +42,8 @@ On claude/v15-mac-brain at 343c0f03, her first segment is released at its closin
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L6055 agent","984b05f9:L6073 tool"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L6055 agent","984b05f9:L6073 tool"],"by":["claude-code","person"]} -->
+
+## F-merge-08 Merging a lead branch that also numbered notes gives duplicate note ids
+After merging origin/claude/epic-brown-wgr4lg (b49bd71) into claude/v15-trust-care, both branches' librarians had numbered new notes independently. The union merge leaves D-097 to D-101, F-build-25 and F-character-16 to F-character-19 each naming two different notes. The merge kept both sides (88e345f); the ids need renumbering. Flagged with cli.mjs flag.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1939 tool","9ccb828d:L1943 agent","9ccb828d:L1944 tool"],"by":["claude-code"]} -->

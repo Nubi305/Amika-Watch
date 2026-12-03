@@ -48,14 +48,16 @@ final class DeleteAllUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.25)
         }
         XCTAssertTrue(field.exists, "the alert must ask to type DELETE")
-        field.tap()
+        // The alert's field takes the keyboard by itself; tap it only when no keyboard came. Tapping it anyway lost
+        // the field: "No matches found ... Alert ... TextField" (CI run 47172303568, line field.tap()).
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
         // A fresh simulator's first keyboard can show a typing tip over it. Not tapped directly: XCTest's own
         // interruption handling dismissed the tip first and then failed the tap, "no longer valid after interruption
         // handling" (CI run 47040633621). Tapping the field again lets that handling dismiss it, on a target that stays.
         let tip = app.buttons["Continue"]
-        if tip.waitForExistence(timeout: 1) { field.tap() }
-        field.typeText(word)
-        alert.buttons["Delete"].tap()
+        if tip.waitForExistence(timeout: 1) { app.textFields.firstMatch.tap() }
+        app.typeText(word)  // into whatever has the keyboard: the alert's field
+        app.alerts.firstMatch.buttons["Delete"].tap()
     }
 
     func testTheWrongWordDeletesNothing() {

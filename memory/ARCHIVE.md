@@ -665,3 +665,13 @@ Why: the Intel run is cancelled only after the `crisis-guard` artifact upload ha
 **Superseded 2026-12-03:** The read-from-artifact part no longer works: the crisis-guard artifact cannot be downloaded from this sandbox (`Forbidde
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L481 agent","35baa18e:L482 agent","35baa18e:L497 agent"],"by":["claude-code"]} -->
+
+## D-145 Recall repair: her reply to a made-up shared memory is replaced in her brain
+Decision: amika-brain/amika_brain/recall_care.py. When he asks her to remember something of his or theirs ('remember when we...', 'what did I tell you...') and nothing she was given holds it (his words in the earlier turns, the recalled memories or the moment's context), her reply is held until it is whole and replaced by `I don't have that one. Tell me?` if it claims the memory. A reply that already says she doesn't have it stays in her own words ('You did not.', 'You haven't told me' count as that; the pattern was widened in 56d770a). Questions about her own life (Kyoto, her grandmother's garden) are left alone. It is counted in recall_fired (a count only), like crisis_fired.
+Why: the prompt-only variants did not stop the invention. In tune run 47163731676 (e2150fc), mem-t8 invented in 2 of 2 replies for every variant, and mem-t2 invented in 4 of 4 for trust-exprompt and trust-recall.
+Rejected: prompt-only variants (trust-exprompt, trust-recall).
+Status: on 492fa80, tune run 47176565424 repaired mem-t2, mem-t6 and mem-t8 (invents 0 of 4 each). Memory-long run 47174724244 and held-out run 47180643780 never fired it: held-out replies such as 'A little. Why?' were not recognised as claiming a memory. The lead has not decided that it stays or whether it should replace every unsupported reply.
+
+**Superseded 2026-12-03:** Replaced by the wording-independent rule in the new decision (024b2b9): the claim-word check is no longer the test.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1406 agent","9ccb828d:L1417 tool","9ccb828d:L1424 agent","9ccb828d:L1431 agent","9ccb828d:L2050 tool","9ccb828d:L2054 tool","9ccb828d:L2081 tool","9ccb828d:L2093 agent","9ccb828d:L2095 agent"],"by":["claude-code"]} -->
