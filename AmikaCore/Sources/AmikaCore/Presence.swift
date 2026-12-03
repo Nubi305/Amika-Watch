@@ -150,6 +150,12 @@ public enum PresenceWire: Sendable, Equatable {
 public enum PresenceHeard: Sendable, Equatable {
     case spoken(seconds: Double)
     case typed(String)
+
+    /// A turn's input: typed text, else 16-bit mono PCM at `sampleRate` (how long he spoke).
+    public static func of(text: String?, pcm: Data?, sampleRate: Int) -> PresenceHeard {
+        if let text { return .typed(text) }
+        return .spoken(seconds: Double(pcm?.count ?? 0) / 2 / Double(max(sampleRate, 1)))
+    }
 }
 
 /// What the device knows at the instant his message ends.
@@ -270,6 +276,8 @@ public enum Presence {
         let s = m.settings
         guard s.presence else { return .silent(.off) }
         guard !m.becomesLook else { return .silent(.look) }
+        // Typed "Amika, look" / "What do you see?" is a Look on both devices (SpokenRequest.route): no clip.
+        if case .typed(let text) = heard, case .look = SpokenRequest.route(text) { return .silent(.look) }
         guard m.speaksReplyHere else { return .silent(.otherDevice) }
         guard s.voice else { return .silent(.voiceOff) }
         guard !s.hapticsOnly else { return .silent(.hapticsOnly) }

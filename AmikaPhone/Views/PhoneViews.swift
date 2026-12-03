@@ -435,6 +435,7 @@ struct PhoneSettingsView: View {
                     Toggle("Haptics", isOn: $model.settings.haptics)
                 }
                 VoiceAtHourSettingsSection(model: model)  // voice at :00 (docs/VOICE.md)
+                PresenceSettingsSection(model: model)  // presence: "Mm." while she thinks (docs/PRESENCE.md)
                 Section {
                     Picker("Talk mode", selection: $model.settings.talkMode) {
                         ForEach(TalkMode.allCases, id: \.self) { Text($0.title).tag($0) }

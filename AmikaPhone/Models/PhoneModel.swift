@@ -136,6 +136,7 @@ final class PhoneModel {
             bridgeUp = true
             // Amika's art from the PC: download a changed pack in the background (docs/ALIVE.md).
             if let bridge = try? client() { Task { await ArtPackSync.shared.connected(client: bridge) } }
+            if let bridge = try? client() { Task { await PhonePresence.shared.connected(client: bridge) } }  // her acknowledgment clips
             brainUp = health.openamika != "down"
             wiring.connectionChecked(health, error: nil)
         } catch let error as BridgeError {
@@ -551,6 +552,7 @@ final class PhoneModel {
 
     /// Her Look answer goes back as the Talk turn's reply, so the Watch shows and speaks it like any answer.
     private func answerWithLook(id: String, sessionId: String, camera side: CameraSide) async {
+        PhonePresence.shared.becameLook()  // presence: no clip over a Look
         // Spec 2.3: the camera only works while this app is in front.
         guard UIApplication.shared.applicationState == .active else {
             relay(TalkResponse(text: "Tap notification on phone to let Amika look", avatarState: "sad", fallback: true, error: "phone_locked"),
@@ -837,6 +839,7 @@ extension PhoneModel {
         AlertsFetcher.shared.wipe()  // the alerts cursor (AmikaNotifications.wipe does it too; harmless twice)
         PetStore.clear()
         ArtPackSync.shared.deleteAll()  // her art from the PC, here and on the Watch (DeleteAll.Store.artPack)
+        PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()
@@ -900,6 +903,7 @@ extension PhoneModel {
         bridgeURL = result.bridgeURL.absoluteString
         apiKey = result.apiKey
         saveConnection()
+        PhonePresence.shared.paired()  // presence: the first turn with this Bridge gets no clip
         await testConnection()
         await PhoneOnboarding.shared.pairedByCode()  // first-run's Bridge step shows the result at once
     }
@@ -1076,6 +1080,7 @@ extension PhoneModel {
             connectivity.send(.talkInterrupted(id: id, timestamp: Date().timeIntervalSince1970))
         }
         streaming.markStopped()
+        PhonePresence.shared.stopped()  // presence: the clip stops, and the next turn gets none
         Task { _ = try? await client().stopTalk(sessionId: sessionId, playedMs: playedMs) }
     }
 
@@ -1123,9 +1128,12 @@ extension PhoneModel {
             }
                 ?? bridge.talkStream(TalkRequest(sessionId: sessionId, text: text ?? "", context: context))
             PhoneBrain.shared.started(id, brain: .mac)
+            PhonePresence.shared.acknowledge(PresenceHeard.of(text: text, pcm: pcm, sampleRate: PhoneWakeCapture.sampleRate), turnId: id,
+                                             settings: settings, speaksHere: settings.voice && !quiet)  // presence: "Mm." while she thinks
             let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: settings.voice && !quiet,
-                                                  speed: settings.voiceSpeed, userText: text, crisisCard: settings.crisisCard) { PhoneBrain.shared.heard(id, $0) }
+                                                  speed: settings.voiceSpeed, userText: text, crisisCard: settings.crisisCard) { PhoneBrain.shared.heard(id, $0); PhonePresence.shared.heard(id, $0) }
             PhoneBrain.shared.ended(id)
+            PhonePresence.shared.turnEnded()
             phoneBrainAfterTurn()
             if relay.hasSentAnything {
                 finishStreamedTurn(relay, spoken: pcm != nil)

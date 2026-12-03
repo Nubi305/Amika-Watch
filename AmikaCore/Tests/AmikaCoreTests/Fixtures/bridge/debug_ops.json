@@ -81,6 +81,7 @@
     "muted_senders": 0,
     "ops_state": 0,
     "persona_summary": 0,
+    "presence_clips": 0,
     "scheduled_tasks": 0
   },
   "timezone": "America/New_York",

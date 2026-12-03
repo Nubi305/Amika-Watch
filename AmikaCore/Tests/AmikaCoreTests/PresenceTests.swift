@@ -78,6 +78,12 @@ struct PresenceRuleTests {
         #expect(Presence.choose(.typed("I finished the report"), m, pick: { _ in 99 }) == .play(.okay))  // clamped
     }
 
+    @Test func heardFromATurnsInput() {
+        #expect(PresenceHeard.of(text: "hi", pcm: Data(count: 32_000), sampleRate: 16_000) == .typed("hi"))
+        #expect(PresenceHeard.of(text: nil, pcm: Data(count: 64_000), sampleRate: 16_000) == .spoken(seconds: 2))
+        #expect(PresenceHeard.of(text: nil, pcm: nil, sampleRate: 16_000) == .spoken(seconds: 0))
+    }
+
     @Test func tooShortIsNothing() {
         #expect(Presence.choose(.spoken(seconds: 0.2), moment()) == .silent(.tooShort))
         #expect(Presence.choose(.typed("   "), moment()) == .silent(.tooShort))
@@ -127,6 +133,8 @@ struct PresenceNeverTests {
     @Test func notOnTheVeryFirstTurnNorOnALook() {
         #expect(Presence.choose(.spoken(seconds: 2), moment { $0.firstTurn = true }) == .silent(.firstTurn))
         #expect(Presence.choose(.typed("look at this"), moment { $0.becomesLook = true }) == .silent(.look))
+        #expect(Presence.choose(.typed("Amika, look"), moment()) == .silent(.look))
+        #expect(Presence.choose(.typed("What do you see?"), moment()) == .silent(.look))
     }
 
     @Test func theSwitchIsOnByDefaultAndTurnsItOff() throws {
@@ -245,5 +253,59 @@ struct PresenceClipTests {
         #expect(PresenceClipID.allCases.compactMap(\.text) == ["Mm.", "Hmm.", "Okay.", "Let me think."])
         #expect(PresenceClipID.breath.text == nil)
         #expect(Presence.fadeOut < 0.15 && Presence.startWithin <= 0.5)
+    }
+}
+
+@Suite("Presence: the apps call it")
+struct PresenceWiringTests {
+    private func source(_ path: String) throws -> String {
+        try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    private func body(_ file: String, of function: String) throws -> Substring {
+        let text = try source(file)
+        let start = try #require(text.range(of: "func \(function)("))
+        let rest = text[start.upperBound...]
+        return rest[..<(rest.range(of: "\n    }\n")?.lowerBound ?? rest.endIndex)]
+    }
+
+    @Test func deleteAllRemovesTheClipsOnBothDevices() throws {
+        #expect(try body("AmikaPhone/Models/PhoneModel.swift", of: "wipeThisPhone").contains("PhonePresence.shared.wipe()"))
+        #expect(try body("AmikaWatch/ViewModels/WatchViewModel.swift", of: "wipeThisWatch").contains("WatchPresence.shared.wipe()"))
+        #expect(try body("AmikaPhone/Services/PhonePresence.swift", of: "wipe").contains("PresenceWire.delete"))
+        #expect(DeleteAll.knownStoringCalls.values.contains(.presenceClips))
+    }
+
+    @Test func theWatchTurnAcknowledgesFadesAndStops() throws {
+        let watch = "AmikaWatch/ViewModels/WatchViewModel.swift"
+        #expect(try body(watch, of: "finishListening").contains("acknowledgeSpoken()"))
+        #expect(try body(watch, of: "playVoice").contains("WatchPresence.shared.herVoiceArrived()"))
+        #expect(try body(watch, of: "stop").contains("WatchPresence.shared.stopped()"))
+        #expect(try body(watch, of: "sendTyped").contains("WatchPresence.shared.typedSent("))
+        #expect(try body(watch, of: "lookNow").contains("WatchPresence.shared.becameLook()"))
+        let wc = try source("AmikaWatch/Services/WatchConnectivityManager.swift")
+        #expect(wc.contains("WatchPresence.receivedFile(") && wc.contains("PresenceWire(dictionary: dictionary)"))
+    }
+
+    @Test func theIPhoneTurnAcknowledgesFadesAndStops() throws {
+        let phone = "AmikaPhone/Models/PhoneModel.swift"
+        let turn = try body(phone, of: "phoneTurn")
+        #expect(turn.contains("PhonePresence.shared.acknowledge(") && turn.contains("PhonePresence.shared.heard(id, $0)"))
+        #expect(turn.contains("PhonePresence.shared.turnEnded()"))
+        #expect(try body(phone, of: "stopAmika").contains("PhonePresence.shared.stopped()"))
+        #expect(try body(phone, of: "answerWithLook").contains("PhonePresence.shared.becameLook()"))
+        #expect(try body(phone, of: "applyPairing").contains("PhonePresence.shared.paired()"))
+        #expect(try body(phone, of: "testConnection").contains("PhonePresence.shared.connected(client:"))
+    }
+
+    @Test func herFaceNodsThroughTheMotionCue() throws {
+        let player = try source("Shared/PresencePlayer.swift")
+        #expect(player.contains("AliveCue.nod()"))
+        #expect(player.contains("setVolume(0, fadeDuration: Presence.fadeOut)"))
+    }
+
+    @Test func theDeviceIsDeafToItsOwnClip() throws {
+        #expect(try source("AmikaWatch/Services/WatchPresence.swift").contains("AlwaysListeningEngine.shared.ownVoice("))
+        #expect(try source("AmikaPhone/Services/PhonePresence.swift").contains("PhoneListening.shared.ownVoice("))
     }
 }
