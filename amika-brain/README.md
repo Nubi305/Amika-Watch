@@ -20,8 +20,13 @@ and about 30 GB). It is Amika in a shorter form, not OpenAmika: see "What she is
   (`amika_brain/persona/`, and its README for what was kept and left out).
 - **Her reply format**: `[register_emotion]"sentence"` segments with OpenAmika's 69 emotion keys, so the avatar and
   the voice change tone per sentence. Her first sentence is sent to the Bridge while she is still writing the rest.
-- **A memory that persists**: what you both said, and facts about you (your name, people, pets, work, likes), in a
-  SQLite file in `~/Library/Application Support/AmikaBrain/` (never in this repository). After a restart she still
+- **A memory that persists**: what you both said, and what you told her of your life (`memory.py`): facts in your own
+  words, the people in your life and who they are to you, dated events (she works out the day "on Friday" means, and
+  an event comes to mind in the days around it), and corrections that replace what they correct ("I quit Harbor
+  Books": the old job is kept only as history, never in her prompt). Recall is by meaning, not only by your exact
+  words (stems, everyday synonyms, the person "my sister" points to; optionally a small local embedding model,
+  `embed`), ranked by relevance and then recency, within a fixed budget of about 140 tokens per Talk. In a SQLite
+  file in `~/Library/Application Support/AmikaBrain/` (never in this repository). After a restart she still
   knows you. The app's **Delete All** wipes it: the file is deleted, no backup is kept.
 - **Voice and ears** as in the table.
 
@@ -129,7 +134,7 @@ What amika-brain does about it:
   workflow runs it with OLLAMA_NUM_PARALLEL 1 and 2).
 - **No idle fact-finding by the model** (`learn` is off on this tier): each such call kept every core busy for 7 s
   on the runner. (It did not make Ollama 0.40.19 forget what it had read: the next reply came as fast as the others.)
-  Facts are still picked up by the rules (his name, people, pets, work, likes).
+  His life is still picked up by the rules (his words, people, dated events, corrections).
 - **The smaller ear** (`ear` is `base.en` on this tier): on the runner it heard the test clip in 0.8 s, `small.en` in
   2.5 s, both word for word.
 - **Raise the Bridge's `TALK_TIMEOUT_S`.** Its default is 10 s for a whole turn. On the runner a spoken turn with
@@ -201,6 +206,7 @@ command line (wins over both). All optional.
 | `openamika_dir` | `AMIKA_BRAIN_OPENAMIKA_DIR` | none |
 | `ear` | `AMIKA_BRAIN_EAR` | `small.en`; `base.en` on an Intel Mac (`none`) |
 | `learn` | `AMIKA_BRAIN_LEARN` | `true`: in quiet moments the model notes facts about you; `false`: only what you plainly say |
+| `embed` | `AMIKA_BRAIN_EMBED` | none: recall by words; an Ollama embedding model (like `all-minilm`) adds recall by meaning (`tools/memory_check.py` times it) |
 | `own_voice_live` | `AMIKA_BRAIN_OWN_VOICE_LIVE` | with `voice: auto`, live replies may use her own voice through Genie: `true` on Apple Silicon, `false` on an Intel Mac |
 | | `AMIKA_BRAIN_HOME` | `~/Library/Application Support/AmikaBrain` |
 
@@ -255,8 +261,8 @@ side is not compiled or run on the build machine: CI's `swift test` does that.
 
 ## What she is not
 
-Compared with real OpenAmika (Option A): no evidence-memory search (her recall here is facts plus word overlap with
-older exchanges), no surface/deep/reflection tiers or hidden thoughts, she does not start talking by herself unless
+Compared with real OpenAmika (Option A): no evidence-memory search (her recall here is what he told her of his life by
+stemmed words, synonyms and people, plus older exchanges), no surface/deep/reflection tiers or hidden thoughts, she does not start talking by herself unless
 the Bridge sends a note (scheduled tasks and the daily summary do), no browser Live2D stage, no tools or messengers,
 no vision, ears in English only (not SenseVoice). A 4B to 12B model breaks format and character more often than a
 26B one; the reader forgives format slips (plain text is still spoken), but how well each model keeps her character

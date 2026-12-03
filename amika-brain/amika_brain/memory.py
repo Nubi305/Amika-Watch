@@ -1,29 +1,46 @@
-"""Her memory, kept across restarts: a rolling transcript and facts about him, in one SQLite file.
+"""Her memory, kept across restarts: a rolling transcript and what she knows of his life, in one SQLite file.
 
 The file lives in the user's Application Support folder (config.data_dir), never in the repository (`MemoryStore`
-refuses a path inside this checkout). Nothing leaves the Mac. The Bridge's Delete All (POST /api/build_f/wipe on the
-brain or the gateway) calls `wipe()`, which removes the file and its journal and starts an empty one: no backup is
-kept (OpenAmika keeps one; here Delete All means deleted).
+refuses a path inside this checkout). Nothing leaves the Mac, and no word of his is logged. The Bridge's Delete All
+(POST /api/build_f/wipe on the brain or the gateway) calls `wipe()`, which removes the file and its journal and starts
+an empty one: no backup is kept (OpenAmika keeps one; here Delete All means deleted).
 
 - turns: what he said and what she said, one row per turn she finished saying (the brain archives a turn only when
   it was protected, complete and `speech_done`, as OpenAmika does). The newest `keep_turns` are kept.
-- facts: short sentences about him. Rules pick up the plain cases from his own words ("My name is Sam", "my dog is
-  called Max", "remember that ..."); the mind can add more in idle moments (brain.py). A fact with a key replaces
-  the older fact with that key (a new name replaces the old one).
+- facts: what she knows of his life (docs/briefs/memory-life.md), each one line:
+  - core: his name, where he lives, his work, his birthday (rules on his own words; a new one replaces the old).
+  - said: what he told her about his life, in his own words, a sentence or two at a time (questions and small talk
+    are not kept). One that carries a date ("my interview is on Friday") is an event: the day is worked out from when
+    he said it (`event_on`), so it can be recalled on and after that day.
+  - person: someone in his life, by name and relation ("Nora is his sister."), from "my sister Nora", "my boss is
+    Priya", "Nora has a baby boy called Leo".
+  - said (named:, favorite:, asked:): the older rules ("my dog is called Max", "remember that ...").
+  - learned: what her model drew from an exchange in an idle moment (brain.py, the learn call), as short sentences;
+    the first to go when her memory is full.
+  A correction replaces what it corrects: a fact with the same key replaces the older one, and a sentence that says
+  something changed ("I quit Harbor Books", "they moved football to Thursday", "I moved to Leeds") retires the older
+  fact on the same topic. A replaced fact is kept only as history (`fact_history`), never in her prompt.
 
-Recall (`recall`) picks what goes into her context for one message: the core facts, the facts and older turns that
-share words with what he just said, and the newest facts.
+Recall (`recall`) picks what goes into her context for one message, within a fixed budget of about `budget_tokens`
+tokens (every token is read again at every Talk; on an Intel CPU 35 to 60 ms each): his core facts, then the facts
+that fit the message by meaning (stemmed words, everyday synonyms, the people the words point to, and, when an
+embedding model is set, the closeness of the meaning), ranked by relevance and then by how recent they are, with the
+events of the days around today; older exchanges come last, when there is room.
 """
 from __future__ import annotations
 
+import array
+import functools
 import hashlib
+import math
 import re
 import sqlite3
 import threading
 import time
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Callable, Iterable, Optional, Sequence
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS turns (
@@ -38,18 +55,215 @@ CREATE TABLE IF NOT EXISTS turns (
 CREATE TABLE IF NOT EXISTS facts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     key TEXT NOT NULL UNIQUE,
-    kind TEXT NOT NULL,                     -- core | said | learned
+    kind TEXT NOT NULL,                     -- core | said | person | learned
     text TEXT NOT NULL,
     at REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS fact_history (   -- facts a correction replaced: never in her prompt; Delete All removes them
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    key TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL,
+    at REAL NOT NULL,
+    replaced_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
+COLUMNS = {"event_on": "TEXT", "person": "TEXT", "vec": "BLOB"}  # added to facts by `_open` (older files lack them)
 MAX_FACT_CHARS = 240
 CORE_KEYS = ("name", "home", "birthday", "work")
+BUDGET_TOKENS = 140  # her memory block's share of each Talk's prompt (the block before this change was 85 to 160)
+EVENT_DAYS_BEFORE, EVENT_DAYS_AFTER = 2, 3  # an event comes to mind from 2 days before its day to 3 days after
 _STOP = frozenset("""a an and are as at be but by do does for from had has have he her his i i'm im in is it its me my of on or
 our she so that the their them then there they this to was we were what when where which who why will with you your about
-just like really very not no yes ok okay oh hey hi hello amika can could would should did tell know remember""".split())
+just like really very not no yes ok okay oh hey hi hello amika can could would should did tell know remember
+again also am been being get got getting go going gonna got how into it's i've i'd i'll let me mine more much now one
+only out over own some still than that's then thing things think too up us want way well what's when's where's who's
+day days today tonight tomorrow yesterday week time bit lot little back new old big all any anything every everyone
+remind kind sort these those them they're there's here here's""".split())
+_SMALL_TALK = frozenset("hi hello hey night morning bye thanks thank yes no ok okay sure cool nice great fine good".split())
+
+# ------------------------------------------------------------------------------------------------ words and meaning
+_IRREGULAR = {"gave": "give", "given": "give", "went": "go", "gone": "go", "ran": "run", "bought": "buy", "flew": "fly",
+              "made": "make", "said": "say", "told": "tell", "took": "take", "taken": "take", "ate": "eat", "eaten": "eat",
+              "drove": "drive", "driven": "drive", "met": "meet", "left": "leave", "felt": "feel", "wrote": "write",
+              "sold": "sell", "won": "win", "lost": "lose", "broke": "break", "broken": "break", "came": "come",
+              "saw": "see", "seen": "see", "began": "begin", "begun": "begin", "kept": "keep", "slept": "sleep",
+              "children": "child", "kids": "kid", "men": "man", "women": "woman", "people": "person", "teeth": "tooth",
+              "feet": "foot", "mice": "mouse", "wives": "wife", "lives": "live", "knives": "knife", "married": "marry",
+              "marriage": "marry", "wedding": "wed", "mum's": "mum"}
 
 
+@functools.lru_cache(maxsize=50_000)
+def stem(word: str) -> str:
+    """A light English stem: "dog's" and "dogs" find "dog", "running" finds "run", "married" finds "marry". Enough
+    to match his words with each other; not a dictionary form."""
+    w = word.lower().strip("'")
+    w = re.sub(r"'s$|s'$", "", w)
+    if w in _IRREGULAR:
+        return _IRREGULAR[w]
+    for suffix, keep in (("ies", "y"), ("ied", "y"), ("sses", "ss"), ("ness", ""), ("ments", ""), ("ment", ""),
+                         ("ing", ""), ("edly", ""), ("ed", ""), ("ly", ""), ("es", ""), ("s", "")):
+        if w.endswith(suffix) and len(w) - len(suffix) >= 3:
+            if suffix == "s" and w.endswith(("ss", "us", "is")):
+                break
+            if suffix == "es" and not re.search(r"(ss|sh|ch|x|z|o)es$", w):
+                continue
+            base = w[: len(w) - len(suffix)] + keep
+            if suffix in ("ing", "ed") and len(base) >= 4 and base[-1] == base[-2] and base[-1] not in "lsz":
+                base = base[:-1]  # running -> run, planned -> plan
+            elif suffix in ("ing", "ed") and re.search(r"[^aeiou][aeiouy][^aeiouwxy]$", base) and len(base) <= 4:
+                base += "e"  # baking -> bake, hoped -> hope (short words only)
+            return base
+    return w
+
+
+# Everyday words that mean the same thing in what he says; one group per line. Generic, not tuned to any test.
+_SYNONYMS = [
+    "dog pup puppy doggy hound", "cat kitten kitty", "pet dog cat",
+    "mum mom mother mam mummy mommy ma", "dad father papa pa daddy", "parent mum dad",
+    "sister sis", "brother bro", "nephew niece", "son boy", "daughter girl", "kid child baby",
+    "wife husband partner spouse", "girlfriend boyfriend partner", "friend mate buddy pal",
+    "boss manager lead supervisor", "colleague coworker", "neighbour neighbor",
+    "work job office career employ company", "quit resign leave",
+    "surgery operation op", "doctor gp physician", "hospital clinic", "dentist tooth",
+    "marry wed engage", "home house flat apartment place", "live move", "car drive vehicle",
+    "eat food meal dinner lunch breakfast diet allergic allergy", "cook bake kitchen",
+    "run race marathon jog", "football soccer", "gym workout exercise", "birthday born",
+    "film movie", "music band song", "garden vegetable tomato", "holiday vacation trip", "school college university",
+    "worry worried nervous anxious scared afraid terrified", "happy glad excited", "sad down upset",
+    "birthday party", "interview job", "night evening",
+]
+_RELATIONS = ("sister", "brother", "mum", "mom", "mother", "dad", "father", "wife", "husband", "girlfriend", "boyfriend",
+              "partner", "son", "daughter", "friend", "best friend", "boss", "manager", "team lead", "neighbour", "neighbor",
+              "colleague", "cousin", "aunt", "uncle", "grandma", "grandmother", "grandpa", "grandfather", "nephew", "niece",
+              "flatmate", "roommate", "doctor", "therapist", "coach", "teacher", "landlord", "ex")
+_RELATION = "|".join(sorted((re.escape(r) for r in _RELATIONS), key=len, reverse=True))
+_NAME_WORD = r"(?:(?:Mrs|Mr|Ms|Dr|Miss)\.?\s+)?[A-Z][a-z'\-]+"
+_NOT_A_NAME = frozenset("I I'm I've Im The A An He She It We They This That There My Your Our Their Monday Tuesday Wednesday "
+                        "Thursday Friday Saturday Sunday January February March April May June July August September October "
+                        "November December Big Long First Good Back Night Mum Mom Dad Okay Oh Yes No And But So Just "
+                        "Amika Is".split())
+
+
+def _synonym_index() -> dict[str, set[str]]:
+    index: dict[str, set[str]] = {}
+    for line in _SYNONYMS:
+        group = {stem(w) for w in line.split()}
+        for w in group:
+            index.setdefault(w, set()).update(group - {w})
+    return index
+
+
+SYNONYMS = _synonym_index()
+
+
+def words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9']+", text.lower()) if w not in _STOP and len(w) > 1}
+
+
+@functools.lru_cache(maxsize=20_000)
+def stems(text: str) -> frozenset[str]:
+    """The stems of the words in `text` that carry meaning (not the small words). Kept for the texts seen lately:
+    a recall reads every fact and older exchange, and on an Intel CPU the iPhone's recall call has 250 ms."""
+    return frozenset(s for s in (stem(w) for w in words(text)) if len(s) > 1 and s not in _STOP)
+
+
+def one_line(text: str, limit: int = MAX_FACT_CHARS) -> str:
+    """Stored text is one line of plain text: no control characters, no line breaks (a fact is put back into her
+    prompt, so it must not be able to start a new section there)."""
+    text = " ".join("".join(ch if ch.isprintable() else " " for ch in str(text)).split())
+    return text[:limit].rstrip()
+
+
+def _key_for(text: str, prefix: str) -> str:
+    return f"{prefix}:{hashlib.sha256(' '.join(sorted(stems(text))).encode()).hexdigest()[:16]}"
+
+
+def tokens(text: str) -> int:
+    """About how many tokens her model reads for `text` (English: about 4 characters a token)."""
+    return max(1, (len(text) + 3) // 4)
+
+
+# ------------------------------------------------------------------------------------------------ dates
+_WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
+           "december")
+_MONTH = r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+_ORD = r"(\d{1,2})(?:st|nd|rd|th)?"
+_DATE_PATTERNS = [
+    ("month_day", re.compile(rf"\b{_MONTH}\.?\s+(?:the\s+)?{_ORD}\b", re.I)),
+    ("day_month", re.compile(rf"\b(?:the\s+)?{_ORD}\s+(?:of\s+)?{_MONTH}\b", re.I)),
+    ("weekday", re.compile(r"\b(?:(this|next|on|coming)\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b(?!s)", re.I)),
+    ("relative", re.compile(r"\b(today|tonight|tomorrow|day after tomorrow|next week|in (\d+|two|three|four|five|six|seven) days)\b", re.I)),
+    ("the_nth", re.compile(r"\b(?:on|for)\s+the\s+(\d{1,2})(?:st|nd|rd|th)\b", re.I)),
+]
+_NUMBERS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7}
+_PAST = re.compile(r"\b(was|were|went|had|did|yesterday|last|ago)\b", re.I)
+
+
+def _month(name: str) -> int:
+    return next(i + 1 for i, m in enumerate(_MONTHS) if m.startswith(name.lower()[:3]))
+
+
+def event_date(text: str, said: date) -> Optional[date]:
+    """The day a sentence of his points to, worked out from the day he said it: "on Friday" (the next Friday, or
+    today when said on a Friday), "next Saturday", "tomorrow", "November 20th", "the 12th". None when it names no
+    day, or when it is about the past ("last Friday" is not an event to come)."""
+    lowered = text.lower()
+    if re.search(r"\b(birthday is|born on)\b", lowered):
+        return None  # his birthday is a core fact, every year
+    for kind, pattern in _DATE_PATTERNS:
+        m = pattern.search(text)
+        if not m:
+            continue
+        try:
+            if kind == "month_day":
+                day = date(said.year, _month(m.group(1)), int(m.group(2)))
+            elif kind == "day_month":
+                day = date(said.year, _month(m.group(2)), int(m.group(1)))
+            elif kind == "the_nth":
+                n = int(m.group(1))
+                day = date(said.year, said.month, n)
+                if day < said:
+                    day = date(said.year + (said.month == 12), said.month % 12 + 1, n)
+                return day
+            elif kind == "weekday":
+                if re.search(rf"\blast\s+{m.group(2).lower()}", lowered):
+                    return None
+                ahead = (_WEEKDAYS.index(m.group(2).lower()) - said.weekday()) % 7
+                if (m.group(1) or "").lower() == "next" and ahead == 0:
+                    ahead = 7
+                return said + timedelta(days=ahead)
+            else:
+                word = m.group(1).lower()
+                if word in ("today", "tonight"):
+                    return said
+                if word == "tomorrow":
+                    return said + timedelta(days=1)
+                if word == "day after tomorrow":
+                    return said + timedelta(days=2)
+                if word == "next week":
+                    return said + timedelta(days=7 - said.weekday())
+                n = m.group(2)
+                return said + timedelta(days=int(n) if n.isdigit() else _NUMBERS[n])
+        except (ValueError, StopIteration):
+            return None
+        if day < said - timedelta(days=60):
+            day = day.replace(year=day.year + 1)  # "March 3rd" said in November: next March
+        return day
+    return None
+
+
+def when_label(day: date, today: date) -> str:
+    """"Fri 20 Nov, in 2 days" / "today" / "Thu 12 Nov, 6 days ago": what she needs to say when it is or was."""
+    delta = (day - today).days
+    rel = ("today" if delta == 0 else "tomorrow" if delta == 1 else "yesterday" if delta == -1
+           else f"in {delta} days" if delta > 0 else f"{-delta} days ago")
+    return f"{day.strftime('%a')} {day.day} {day.strftime('%b')}, {rel}"
+
+
+# ------------------------------------------------------------------------------------------------ what he says
 @dataclass(frozen=True)
 class StoredTurn:
     turn_id: str
@@ -66,12 +280,14 @@ class Fact:
     kind: str
     text: str
     at: float
+    event_on: Optional[str] = None  # ISO day of an event he told her about
+    person: Optional[str] = None    # the name of the person a `person` fact is about
 
 
 @dataclass(frozen=True)
 class Recall:
     facts: tuple[str, ...]
-    moments: tuple[str, ...]  # older exchanges that share words with the message
+    moments: tuple[str, ...]  # older exchanges that fit the message
 
     def block(self) -> str:
         """The lines that go into her context; empty when she remembers nothing that fits."""
@@ -85,38 +301,68 @@ class Recall:
         return "\n".join(lines)
 
 
-def words(text: str) -> set[str]:
-    return {w for w in re.findall(r"[a-z0-9']+", text.lower()) if w not in _STOP and len(w) > 1}
-
-
-def one_line(text: str, limit: int = MAX_FACT_CHARS) -> str:
-    """Stored text is one line of plain text: no control characters, no line breaks (a fact is put back into her
-    prompt, so it must not be able to start a new section there)."""
-    text = " ".join("".join(ch if ch.isprintable() else " " for ch in str(text)).split())
-    return text[:limit].rstrip()
-
-
-def _key_for(text: str, prefix: str) -> str:
-    return f"{prefix}:{hashlib.sha256(' '.join(sorted(words(text))).encode()).hexdigest()[:16]}"
-
-
 _NAME = re.compile(r"\b(?:my name is|my name's|call me|i am called|i'm called)\s+([A-Z][\w'\-]{1,30})", re.I)
 _FAVORITE = re.compile(r"\bmy (?:favou?rite|fave)\s+([\w ]{2,30}?)\s+is\s+([^.!?]{1,60})", re.I)
 _WORD = r"(?!(?:my|is|and|name)\b)[A-Za-z][\w\-]*"
 _NAMED = re.compile(rf"\bmy\s+({_WORD}(?:\s{_WORD}){{0,2}})(?:'s name is| is called| is named)\s+([A-Z][\w'\-]{{0,30}}(?:\s(?!(?:and|but|who|she|he|is|was|because|so)\b)[\w'\-]{{1,30}})?)", re.I)
 _HOME = re.compile(r"\bi (?:live in|am from|'m from|come from)\s+([^.!?,]{2,40})", re.I)
+_MOVED = re.compile(r"\b(?i:i)(?:'ve| have)?\s+(?:just\s+)?moved\s+(?:house\s+)?to\s+([A-Z][^.!?,]{1,40})")
 _BIRTHDAY = re.compile(r"\bmy birthday is\s+(?:on\s+)?([^.!?,]{3,30})", re.I)
 _WORK = re.compile(r"\bi (?:work as|work at|work for|work in)\s+([^.!?]{2,60})", re.I)
+_NEW_WORK = re.compile(r"\b(?i:i)(?:'m| am)?\s+(?:start(?:ing|ed)?|begin(?:ning)?|join(?:ing|ed)?)\s+(?:a new job\s+)?(?:at|with)\s+([A-Z][^.!?,]{1,50}?)(?=\s+(?:on|next|in|this|tomorrow)\b|[.!?,]|$)")
 _REMEMBER = re.compile(r"\b(?:please\s+)?remember(?:\s+that)?\s+([^.!?]{4,160})", re.I)
 _LIKES = re.compile(r"\bi (?:really |also |do not |don't |dont )?(?:like|love|enjoy|hate|prefer)\s+[^.!?]{2,120}", re.I)
 _NOT_NAMES = frozenset("called named a an the not so very really just here there fine good okay ok sorry tired happy sad going".split())
+_PERSON = re.compile(rf"(?i:\bmy\s+(?:(?:little|big|older|younger|old|new|lovely)\s+)?({_RELATION}))"
+                     rf"(?:\s+(?i:there|here|at work|now))?(?:\s+(?i:is called|is named|'s name is|is|called|named),?)?\s+({_NAME_WORD})")
+_PERSON_IS = re.compile(rf"\b({_NAME_WORD})\s+(?i:is|'s)\s+my\s+(?i:(?:little|big|older|younger|new)\s+)?({_RELATION})\b")
+_CHILD = re.compile(rf"\b({_NAME_WORD})\s+(?i:has|had)\s+(?i:a\s+)?(?i:baby\s+|little\s+)?(?i:(boy|girl|son|daughter))\s+(?i:called|named)\s+({_NAME_WORD})")
+_CHANGE = re.compile(r"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|anymore|instead|actually|used to|"
+                     r"from now on|sold|broke up|split up|cancell?ed|postponed|not .{0,20} any ?more)\b", re.I)
+_CHANGE_WORDS = frozenset(stem(w) for w in "moved move change changed switch switched quit resigned longer anymore instead "
+                          "actually used sold broke split cancelled canceled postponed now".split())
+
+
+def _values(text: str) -> set[str]:
+    """The days, months and numbers a sentence names: what a correction changes ("Tuesdays" to "Thursday")."""
+    return {stem(w) for w in re.findall(r"[a-z0-9]+", text.lower())
+            if w.rstrip("s") in _WEEKDAYS or w in _MONTHS or w.isdigit()}
+
+
+def _sentences(text: str) -> list[str]:
+    return [s.strip() for s in re.findall(r"[^.!?]+[.!?]*", one_line(text, 1200)) if s.strip()]
+
+
+def chunks_from(user_text: str, limit: int = 200, skip: Iterable[str] = ()) -> list[str]:
+    """What he told her about his life, in his words, a message at a time (longer ones in parts of about `limit`
+    characters, at sentence ends): questions and small talk are left out ("Night, Amika.", "How are you?"), and so is
+    a part that only repeats what a rule kept already (`skip`: "My name is Sam.")."""
+    out: list[str] = []
+    current: list[str] = []
+    skip = set(skip)
+    for sentence in _sentences(user_text):
+        if sentence.endswith("?") or (len(stems(sentence) - _SMALL_TALK) == 0 and not _feels(sentence)):
+            continue
+        if current and len(" ".join(current)) + 1 + len(sentence) > limit:
+            out.append(" ".join(current))
+            current = []
+        current.append(sentence[:limit])
+    if current:
+        out.append(" ".join(current))
+    return [c for c in out if not all(s in skip for s in _sentences(c))
+            and (len(stems(c) - _SMALL_TALK) >= 2 or (len(c) >= 12 and _feels(c)))]
+
+
+def _feels(text: str) -> bool:
+    return bool(re.search(r"\bi(?:'m| am| feel| felt)\s+(?:so\s+|a bit\s+|really\s+|very\s+)?(nervous|worried|scared|terrified|"
+                          r"happy|sad|tired|stressed|excited|anxious|lonely|angry|upset|proud|exhausted)", text, re.I))
 
 
 def facts_from(user_text: str) -> list[tuple[str, str, str]]:
-    """(key, kind, text) for what he plainly said about himself. Rules only, English only, and deliberately few: a
-    wrong fact is repeated back to him for a long time. Questions are skipped ("What's my name?")."""
+    """(key, kind, text) for what he plainly said about himself, by rule. Rules only, English only, and deliberately
+    few: a wrong fact is repeated back to him for a long time. Questions are skipped ("What's my name?")."""
     out: list[tuple[str, str, str]] = []
-    for sentence in re.findall(r"[^.!?]+[.!?]?", one_line(user_text, 600)):
+    for sentence in _sentences(user_text[:600]):
         s = sentence.strip()
         if not s or s.endswith("?"):
             continue
@@ -128,12 +374,16 @@ def facts_from(user_text: str) -> list[tuple[str, str, str]]:
         elif m := _NAMED.search(s):
             thing = m.group(1).strip().lower()
             out.append((f"named:{thing}", "said", f"His {thing} is called {m.group(2).strip()}."))
-        if m := _HOME.search(s):
+        if m := _MOVED.search(s):
+            out.append(("home", "core", f"He lives in {m.group(1).strip()} (he moved there)."))
+        elif m := _HOME.search(s):
             out.append(("home", "core", f"He said he lives in or comes from {m.group(1).strip()}."))
         if m := _BIRTHDAY.search(s):
             out.append(("birthday", "core", f"His birthday is {m.group(1).strip()}."))
         if m := _WORK.search(s):
             out.append(("work", "core", f"About his work, he said: \"I {m.group(0).strip()[2:]}\""))
+        elif m := _NEW_WORK.search(s):
+            out.append(("work", "core", f"He works at {m.group(1).strip()} now (a new job)."))
         if m := _REMEMBER.search(s):
             said = m.group(1).strip()
             out.append((_key_for(said, "asked"), "said", f"He asked you to remember: \"{said}\""))
@@ -143,10 +393,59 @@ def facts_from(user_text: str) -> list[tuple[str, str, str]]:
     return [(key, kind, one_line(text)) for key, kind, text in out]
 
 
+def people_from(user_text: str, known: dict[str, str]) -> list[tuple[str, str]]:
+    """(name, relation) for the people his words name: "my sister Nora", "my boss there is Priya", "Jake is my best
+    friend", "Nora has a baby boy called Leo" (Nora's son: his nephew when Nora is his sister or brother)."""
+    found: list[tuple[str, str]] = []
+    text = one_line(user_text, 1200)
+    for m in _PERSON.finditer(text):
+        name = m.group(2)
+        if name.split()[-1] not in _NOT_A_NAME:
+            found.append((name, m.group(1).lower()))
+    for m in _PERSON_IS.finditer(text):
+        if m.group(1).split()[-1] not in _NOT_A_NAME:
+            found.append((m.group(1), m.group(2).lower()))
+    for m in _CHILD.finditer(text):
+        parent, kind, child = m.group(1), m.group(2).lower(), m.group(3)
+        relation = (known.get(parent.lower()) or "").split()[-1:] or [""]
+        if relation[0] in ("sister", "brother"):
+            found.append((child, "nephew" if kind in ("boy", "son") else "niece"))
+        elif parent.split()[-1] not in _NOT_A_NAME and child.split()[-1] not in _NOT_A_NAME:
+            found.append((child, f"{parent}'s {'son' if kind in ('boy', 'son') else 'daughter'}"))
+    return found
+
+
+def _person_line(name: str, relation: str) -> str:
+    return f"{name} is his {relation}." if "'" not in relation else f"{name} is {relation}."
+
+
+def _pack(vector: Sequence[float]) -> bytes:
+    return array.array("f", vector).tobytes()
+
+
+def _unpack(blob: Optional[bytes]) -> Optional[array.array]:
+    if not blob:
+        return None
+    vec = array.array("f")
+    vec.frombytes(blob)
+    return vec
+
+
+def _cosine(a: Sequence[float], b: Sequence[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    na, nb = math.sqrt(sum(x * x for x in a)), math.sqrt(sum(y * y for y in b))
+    return dot / (na * nb) if na and nb else 0.0
+
+
+# ------------------------------------------------------------------------------------------------ the store
 class MemoryStore:
-    def __init__(self, path: Path | str, keep_turns: int = 5000, max_facts: int = 400, repo_root: Optional[Path] = None):
+    def __init__(self, path: Path | str, keep_turns: int = 5000, max_facts: int = 2000, repo_root: Optional[Path] = None,
+                 clock: Callable[[], float] = time.time, budget_tokens: int = BUDGET_TOKENS):
         self.path = Path(path).expanduser()
-        self.keep_turns, self.max_facts = keep_turns, max_facts
+        self.keep_turns, self.max_facts, self.budget_tokens = keep_turns, max_facts, budget_tokens
+        self.clock = clock  # the eval and tests set the day; her brain uses the real time
+        # embed(texts) -> vectors: a small local embedding model through Ollama (config `embed`); None: words only
+        self.embed: Optional[Callable[[list[str]], list[list[float]]]] = None
         root = (repo_root or Path(__file__).resolve().parents[2]).resolve()
         resolved = self.path.resolve()
         if (root / ".git").exists() and (resolved == root or root in resolved.parents):
@@ -165,10 +464,28 @@ class MemoryStore:
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA secure_delete=ON")
         self.db.executescript(SCHEMA)
+        have = {row[1] for row in self.db.execute("PRAGMA table_info(facts)")}
+        for column, kind in COLUMNS.items():
+            if column not in have:
+                self.db.execute(f"ALTER TABLE facts ADD COLUMN {column} {kind}")  # nosec B608: names from COLUMNS
         try:
             self.path.chmod(0o600)
         except OSError:
             pass
+        self._backfill()
+
+    def _backfill(self) -> None:
+        """A memory from before her life memory (only rule facts): what he said in the turns it holds becomes what
+        she knows, once, in the order he said it."""
+        with self.lock:
+            assert self.db is not None
+            if self.db.execute("SELECT 1 FROM meta WHERE name = 'life'").fetchone():
+                return
+            # the newest 1500 (5000 turns took 6 s on a Linux runner): more than her facts can hold anyway
+            rows = self.db.execute("SELECT user_text, at FROM turns WHERE kind = 'talk' ORDER BY id DESC LIMIT 1500").fetchall()[::-1]
+            self.db.execute("INSERT OR REPLACE INTO meta (name, value) VALUES ('life', '1')")
+        for user_text, at in rows:
+            self.learn_from(user_text, at=at)
 
     def close(self) -> None:
         with self.lock:
@@ -182,7 +499,7 @@ class MemoryStore:
         with self.lock:
             assert self.db is not None
             self.db.execute("INSERT INTO turns (turn_id, at, kind, user_text, reply_text, reply_raw) VALUES (?, ?, ?, ?, ?, ?)",
-                            (turn_id[:80], time.time() if at is None else at, kind, user_text[:4000], reply_text[:4000],
+                            (turn_id[:80], self.clock() if at is None else at, kind, user_text[:4000], reply_text[:4000],
                              reply_raw[:4000]))
             self.db.execute("DELETE FROM turns WHERE id <= (SELECT MAX(id) FROM turns) - ?", (self.keep_turns,))
 
@@ -194,61 +511,284 @@ class MemoryStore:
         return [StoredTurn(*row) for row in reversed(rows)]
 
     # --------------------------------------------------------------------------------------------- facts
-    def learn(self, key: str, kind: str, text: str, at: Optional[float] = None) -> bool:
-        """Keep a fact; one with the same key replaces the older one. False when there was nothing to keep."""
+    def learn(self, key: str, kind: str, text: str, at: Optional[float] = None, event_on: Optional[str] = None,
+              person: Optional[str] = None) -> bool:
+        """Keep a fact; one with the same key replaces the older one (which is kept as history only, when its words
+        differ). False when there was nothing to keep."""
         text = one_line(text)
         if not text or not key:
             return False
+        at = self.clock() if at is None else at
         with self.lock:
             assert self.db is not None
-            self.db.execute("INSERT INTO facts (key, kind, text, at) VALUES (?, ?, ?, ?) "
-                            "ON CONFLICT(key) DO UPDATE SET kind = excluded.kind, text = excluded.text, at = excluded.at",
-                            (key[:120], kind, text, time.time() if at is None else at))
-            # Over the cap: the oldest facts the mind inferred go first, then the oldest things he said. Core facts stay.
+            old = self.db.execute("SELECT kind, text, at FROM facts WHERE key = ?", (key[:120],)).fetchone()
+            if old and old[1] != text:
+                self.db.execute("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, ?, ?, ?, ?)",
+                                (key[:120], old[0], old[1], old[2], at))
+            self.db.execute("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, ?, ?, NULL) "
+                            "ON CONFLICT(key) DO UPDATE SET kind = excluded.kind, text = excluded.text, at = excluded.at, "
+                            "event_on = excluded.event_on, person = excluded.person, "
+                            "vec = CASE WHEN facts.text = excluded.text THEN facts.vec ELSE NULL END",
+                            (key[:120], kind, text, at, event_on, person))
+            # Over the cap: the oldest facts the mind inferred go first, then the oldest things he said. Core facts,
+            # people and events still to come stay.
             extra = self.db.execute("SELECT COUNT(*) FROM facts").fetchone()[0] - self.max_facts
             if extra > 0:
-                self.db.execute("DELETE FROM facts WHERE id IN (SELECT id FROM facts WHERE kind != 'core' "
-                                "ORDER BY (kind = 'learned') DESC, at ASC LIMIT ?)", (extra,))
+                today = date.fromtimestamp(at).isoformat()
+                self.db.execute("DELETE FROM facts WHERE id IN (SELECT id FROM facts WHERE kind NOT IN ('core', 'person') "
+                                "AND NOT (event_on IS NOT NULL AND event_on >= ?) "
+                                "ORDER BY (kind = 'learned') DESC, at ASC LIMIT ?)", (today, extra))
         return True
 
-    def learn_from(self, user_text: str) -> int:
-        return sum(self.learn(key, kind, text) for key, kind, text in facts_from(user_text))
+    def retire(self, key: str, at: Optional[float] = None) -> bool:
+        """Move a fact to history: it is no longer true, and never goes into her prompt again."""
+        with self.lock:
+            assert self.db is not None
+            row = self.db.execute("SELECT kind, text, at FROM facts WHERE key = ?", (key,)).fetchone()
+            if not row:
+                return False
+            self.db.execute("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, ?, ?, ?, ?)",
+                            (key, row[0], row[1], row[2], self.clock() if at is None else at))
+            self.db.execute("DELETE FROM facts WHERE key = ?", (key,))
+        return True
 
-    def learn_inferred(self, sentences: Iterable[object]) -> int:
-        """Facts the mind drew from an exchange: short sentences, kept as `learned` (the first to go when full)."""
+    def history(self) -> list[Fact]:
+        """Facts a correction replaced, oldest first (never in her prompt)."""
+        with self.lock:
+            assert self.db is not None
+            rows = self.db.execute("SELECT key, kind, text, at FROM fact_history ORDER BY replaced_at, id").fetchall()
+        return [Fact(*row) for row in rows]
+
+    def people(self) -> dict[str, str]:
+        """{name in lower case: relation} for the people in his life she knows of."""
+        with self.lock:
+            assert self.db is not None
+            rows = self.db.execute("SELECT person, text FROM facts WHERE kind = 'person' AND person IS NOT NULL").fetchall()
+        out = {}
+        for name, text in rows:
+            m = re.match(rf"{re.escape(name)} is (?:his )?(.+)\.$", text)
+            out[name.lower()] = m.group(1) if m else ""
+        return out
+
+    def _corrects(self, text: str, before: float, keep: set[str]) -> None:
+        """A sentence that says something changed retires the older fact on the same topic: the one fact that shares
+        the most of its meaningful words with it, when it shares two ("I quit Harbor Books" and "I work at Harbor
+        Books"), or one and each names a different day or number ("football is on Thursday now" and "football on
+        Tuesdays"). "Moved to Portland for college" shares only "college" with "Jake from college": nothing retired."""
+        if not _CHANGE.search(text):
+            return
+        topic = stems(text) - _CHANGE_WORDS
+        if not topic:
+            return
+        facts = [f for f in self.facts() if f.kind in ("said", "learned", "core") and f.at < before and f.key not in keep]
+        scored = [(len(topic & stems(f.text)), f) for f in facts]
+        top = max((n for n, _f in scored), default=0)
+        if top == 0:
+            return
+        best = [f for n, f in scored if n == top]
+        if top == 1 or len(best) > 1:  # one shared word, or a tie: only a fact whose day or number differs
+            values = _values(text)
+            best = [f for f in best if values and _values(f.text) and _values(f.text) != values]
+        if len(best) == 1:
+            self.retire(best[0].key, before)
+
+    def learn_from(self, user_text: str, at: Optional[float] = None) -> int:
+        """Everything the rules find in one message of his: the core facts and the older rules, the people, and what
+        he told her about his life (with the day of an event), corrections first retiring what they replace."""
+        at = self.clock() if at is None else at
+        said_on = date.fromtimestamp(at)
         count = 0
-        for sentence in sentences:
-            text = one_line(sentence if isinstance(sentence, str) else "")
-            if 8 <= len(text) and len(words(text)) >= 2:
-                count += self.learn(_key_for(text, "learned"), "learned", text)
+        keys: set[str] = set()
+        known = self.people()
+        for name, relation in people_from(user_text, known):
+            key = f"person:{name.lower()}"
+            count += self.learn(key, "person", _person_line(name, relation), at=at, person=name)
+            keys.add(key)
+            known[name.lower()] = relation
+        for key, kind, text in facts_from(user_text):
+            count += self.learn(key, kind, text, at=at)
+            keys.add(key)
+        ruled = [s for s in _sentences(user_text) if facts_from(s)]  # said once already, by its rule
+        for chunk in chunks_from(user_text, skip=ruled):
+            for sentence in _sentences(chunk):  # what changed is said in one sentence: its topic is that sentence's
+                self._corrects(sentence, at, keys)
+            day = event_date(chunk, said_on)
+            key = _key_for(chunk, "life")
+            count += self.learn(key, "said", chunk, at=at, event_on=day.isoformat() if day else None)
+            keys.add(key)
+        return count
+
+    def learn_inferred(self, sentences: Iterable[object], at: Optional[float] = None) -> int:
+        """What the mind drew from an exchange (the learn call, ollama.py `facts`): short sentences, or items
+        {text, date?, person?, relation?, corrects?}. Kept as `learned` (the first to go when full); an item that
+        corrects an older fact retires it, one with a date is an event, one with a person and relation adds them."""
+        at = self.clock() if at is None else at
+        count = 0
+        for item in sentences:
+            if isinstance(item, str):
+                item = {"text": item}
+            if not isinstance(item, dict):
+                continue
+            text = one_line(item.get("text") if isinstance(item.get("text"), str) else "")
+            if len(text) < 8 or len(words(text)) < 2:
+                continue
+            day = None
+            if isinstance(item.get("date"), str):
+                try:
+                    day = date.fromisoformat(item["date"][:10]).isoformat()
+                except ValueError:
+                    day = None
+            name, relation = item.get("person"), item.get("relation")
+            if isinstance(name, str) and isinstance(relation, str) and re.fullmatch(_NAME_WORD + r"(?:\s[A-Z][a-z'\-]+)?", name.strip()) \
+                    and 0 < len(relation) <= 40 and name.split()[-1] not in _NOT_A_NAME:
+                count += self.learn(f"person:{name.strip().lower()}", "person", _person_line(name.strip(), one_line(relation, 40).lower()),
+                                    at=at, person=name.strip())
+            key = _key_for(text, "learned")
+            if item.get("corrects") is True:
+                self._corrects(text + " changed", at, {key})
+            count += self.learn(key, "learned", text, at=at, event_on=day)
         return count
 
     def facts(self) -> list[Fact]:
         with self.lock:
             assert self.db is not None
-            rows = self.db.execute("SELECT key, kind, text, at FROM facts ORDER BY at ASC, id ASC").fetchall()
+            rows = self.db.execute("SELECT key, kind, text, at, event_on, person FROM facts ORDER BY at ASC, id ASC").fetchall()
         return [Fact(*row) for row in rows]
 
+    def fill_vectors(self, limit: int = 64) -> int:
+        """Embeds facts that have no vector yet (in her idle time; `embed` must be set). Returns how many."""
+        if self.embed is None:
+            return 0
+        with self.lock:
+            assert self.db is not None
+            rows = self.db.execute("SELECT id, text FROM facts WHERE vec IS NULL AND kind != 'core' LIMIT ?", (limit,)).fetchall()
+        if not rows:
+            return 0
+        vectors = self.embed([text for _id, text in rows])
+        with self.lock:
+            assert self.db is not None
+            for (row_id, _text), vector in zip(rows, vectors):
+                self.db.execute("UPDATE facts SET vec = ? WHERE id = ?", (_pack(vector), row_id))
+        return len(rows)
+
     # --------------------------------------------------------------------------------------------- recall
-    def recall(self, message: str, skip_recent: int = 12, max_facts: int = 10, max_moments: int = 3) -> Recall:
-        """What she should have in mind for `message`. `skip_recent`: the newest turns are already in her history."""
-        asked = words(message)
+    def _query(self, message: str, people: dict[str, str]) -> dict[str, float]:
+        asked = stems(message)
+        query = {s: 1.0 for s in asked}
+        for s in asked:
+            for other in SYNONYMS.get(s, ()):
+                query.setdefault(other, 0.6)
+        lowered = message.lower()
+        for name, relation in people.items():
+            rel = relation.split("'s ")[-1]
+            rel_stems = {stem(w) for w in rel.split()}
+            if rel_stems and (stem(rel.split()[-1]) in query or re.search(rf"\b{re.escape(rel)}\b", lowered)):
+                for part in name.split():
+                    query.setdefault(stem(part), 0.9)  # "my sister" points to Nora
+        return query
+
+    def recall(self, message: str, skip_recent: int = 12, max_facts: int = 12, max_moments: int = 2,
+               budget_tokens: Optional[int] = None) -> Recall:
+        """What she should have in mind for `message`, within `budget_tokens`. `skip_recent`: the newest turns are
+        already in her history."""
+        budget = self.budget_tokens if budget_tokens is None else budget_tokens
+        now = self.clock()
+        today = date.fromtimestamp(now)
         facts = self.facts()
+        people = {f.person.lower(): f for f in facts if f.kind == "person" and f.person}
+        relations = self.people()
         core = [f for f in facts if f.kind == "core" or f.key in CORE_KEYS]
         rest = [f for f in facts if f not in core]
-        scored = sorted(rest, key=lambda f: (len(asked & words(f.text)), f.at), reverse=True)
-        picked = core + scored[:max(0, max_facts - len(core))]
+        fact_stems = {f.key: stems(f.text) for f in rest}
+        df: dict[str, int] = {}
+        for found in fact_stems.values():
+            for s in found:
+                df[s] = df.get(s, 0) + 1
+        total = max(1, len(rest))
+        query = self._query(message, relations)
+        scores: dict[str, float] = {}
+        for f in rest:
+            score = sum(math.log(1 + total / df[s]) * weight for s, weight in query.items() if s in fact_stems[f.key])
+            if score > 0:
+                scores[f.key] = score
+        if self.embed is not None and query:
+            self._add_meaning(message, rest, scores)
+        # A fact fits when it shares a word that is rare in her memory (one he used about an eighth of his facts at
+        # most), or half of what the message's words and their synonyms could match ("How was running club?" after 80 talks of it)
+        reach = sum(math.log(1 + total / df[s]) * weight for s, weight in query.items() if s in df)
+        threshold = min(math.log(1 + total / max(2.0, total / 8)), 0.5 * reach) if reach else math.log(1 + total / max(2.0, total / 8))
+        due = [f for f in rest if f.event_on and -EVENT_DAYS_BEFORE <= (today - date.fromisoformat(f.event_on)).days <= EVENT_DAYS_AFTER]
+        fitting = sorted((f for f in rest if scores.get(f.key, 0) >= threshold), key=lambda f: (-round(scores[f.key], 1), -f.at))
+        picked: list[Fact] = []
+        used = 0
+        lines: dict[str, str] = {}
+
+        def line(f: Fact) -> str:
+            text = f"He said: \"{f.text}\"" if f.key.startswith("life:") else f.text
+            return f"{text} [{when_label(date.fromisoformat(f.event_on), today)}]" if f.event_on else text
+
+        def take(f: Fact) -> bool:
+            nonlocal used
+            if f in picked or len(picked) >= max_facts + len(core):
+                return False
+            text = line(f)
+            cost = tokens(text) + 1
+            if used + cost > budget and f not in core:
+                return False
+            picked.append(f)
+            lines[f.key] = text
+            used += cost
+            return True
+
+        for f in core:
+            take(f)
+        for f in [*fitting[:1], *sorted(due, key=lambda f: f.event_on or ""), *fitting[1:]]:
+            if take(f):
+                for name, person in people.items():  # who someone in a picked fact is
+                    if person is not f and person not in picked and re.search(rf"\b{re.escape(person.person or '')}\b", f.text):
+                        take(person)
         moments: list[str] = []
-        if asked:
+        if query and used < budget:
             with self.lock:
                 assert self.db is not None
                 rows = self.db.execute("SELECT user_text, reply_text FROM turns WHERE kind = 'talk' AND id <= "
                                        "(SELECT MAX(id) FROM turns) - ? ORDER BY id DESC LIMIT 2000", (skip_recent,)).fetchall()
-            ranked = sorted(((len(asked & words(user + " " + reply)), index, user, reply)
-                             for index, (user, reply) in enumerate(rows)), key=lambda r: (-r[0], r[1]))
-            moments = [f"He said \"{one_line(user, 160)}\" and you said \"{one_line(reply, 160)}\""
-                       for score, _index, user, reply in ranked[:max_moments] if score >= 2]
-        return Recall(tuple(f.text for f in sorted(picked, key=lambda f: f.at)), tuple(moments))
+            shown = [f.text for f in picked]
+            scored = []
+            for index, (user, reply) in enumerate(rows):
+                said = stems(user) | stems(reply)
+                scored.append((sum(w for s, w in query.items() if s in said), index, user, reply))
+            ranked = sorted(scored, key=lambda r: (-r[0], r[1]))
+            for score, _index, user, reply in ranked:
+                if score < 2 or len(moments) >= max_moments:
+                    break
+                if any(text in user for text in shown):
+                    continue  # what he said then is in her memory already
+                moment = f"He said \"{one_line(user, 160)}\" and you said \"{one_line(reply, 160)}\""
+                if used + tokens(moment) + 1 > budget:
+                    break
+                moments.append(moment)
+                used += tokens(moment) + 1
+        order = {f.key: i for i, f in enumerate(sorted(picked, key=lambda f: (f not in core, f.kind != "person", f.at)))}
+        return Recall(tuple(lines[f.key] for f in sorted(picked, key=lambda f: order[f.key])), tuple(moments))
+
+    def _add_meaning(self, message: str, rest: list[Fact], scores: dict[str, float]) -> None:
+        """Adds how close each fact's meaning is to the message (cosine of the embeddings), when it is close."""
+        with self.lock:
+            assert self.db is not None
+            rows = dict(self.db.execute("SELECT key, vec FROM facts WHERE vec IS NOT NULL").fetchall())
+        if not rows:
+            return
+        try:
+            asked = self.embed([message])[0]  # type: ignore[misc]
+        except Exception:  # the embedding model is not there: words only
+            return
+        for f in rest:
+            vec = _unpack(rows.get(f.key))
+            if vec is not None:
+                closeness = _cosine(asked, vec)
+                if closeness > 0.45:
+                    scores[f.key] = scores.get(f.key, 0.0) + 6.0 * (closeness - 0.45)
 
     # --------------------------------------------------------------------------------------------- counts, wipe
     def counts(self) -> dict[str, int]:

@@ -24,6 +24,7 @@ from .persona import NOTE_LEAD, Persona, parse_reply, tagged
 DEFAULT_URL = "http://127.0.0.1:11434"
 KEEP_ALIVE = "30m"
 ANSWER_TOKENS = 220       # one to three short spoken segments
+LEARN_TOKENS = 320        # the learn call: up to five items of what she remembers (memory.py)
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
 
 
@@ -97,6 +98,16 @@ class Ollama:
         """Ask Ollama to load the model now (a chat with no messages), so her first reply does not pay for it."""
         body = {"model": model, "messages": [], "keep_alive": wire_keep_alive(keep_alive)}
         self._json("POST", "/api/chat", {**body, "options": options} if options else body, timeout_s=self.timeout_s)
+
+    def embed(self, model: str, texts: list[str], keep_alive: str = KEEP_ALIVE) -> list[list[float]]:
+        """POST /api/embed: one vector per text, from a small local embedding model (her memory's recall by meaning,
+        when config `embed` names one). Raises MindError."""
+        data = self._json("POST", "/api/embed", {"model": model, "input": list(texts), "keep_alive": wire_keep_alive(keep_alive)},
+                          timeout_s=self.timeout_s)
+        vectors = data.get("embeddings")
+        if not isinstance(vectors, list) or len(vectors) != len(texts):
+            raise MindError("Ollama gave no embeddings")
+        return [[float(x) for x in v] for v in vectors]
 
     def chat(self, body: dict, stop: Optional[threading.Event] = None, stats: Optional[dict] = None) -> Iterator[str]:
         """POST /api/chat with stream=true; yields the content as it comes. Setting `stop` closes the connection, which
@@ -383,23 +394,33 @@ class OllamaMind:
         raw = "".join(self.stream(history, text, context, stop, sent=sent))
         return "" if stop.is_set() else tagged(parse_reply(raw))
 
-    def facts(self, user_text: str, reply_text: str, stop: threading.Event) -> list[str]:
-        """Durable facts about him in one exchange, as short sentences (may be none). JSON mode, temperature 0."""
-        prompt = ("From this exchange, list facts about the man that will still be true next month and that a close friend "
-                  "would remember (his name, people and pets in his life, his work, where he lives, lasting likes and "
-                  "dislikes, plans with a date). Not his mood today, not small talk, nothing about the woman. Write each "
-                  "as one short sentence starting with \"He\" or \"His\". If there is nothing, give an empty list.\n"
-                  "Answer with JSON only: {\"facts\": [\"...\"]}\n\n"
+    def facts(self, user_text: str, reply_text: str, stop: threading.Event) -> list:
+        """What a close friend would remember of his life from one exchange (may be nothing): items {text, date,
+        person, relation, corrects} for memory.py `learn_inferred` (a plain sentence is taken too). JSON mode,
+        temperature 0, without her persona (D-074). Today's date is given, so "on Friday" becomes a day."""
+        today = self.clock()
+        prompt = (f"Today is {today.strftime('%A')} {today.date().isoformat()}. From this exchange, list what a close "
+                  "friend would still remember about the man's life next month: his name, the people and pets in his life "
+                  "and who they are to him, his work, where he lives, lasting likes and dislikes, plans and events with "
+                  "their day, and how he felt about something that matters to him. Not small talk, nothing about the "
+                  "woman. Each item: {\"text\": one short sentence starting with \"He\" or \"His\", \"date\": the day it "
+                  "is about as YYYY-MM-DD (work it out from today) or null, \"person\": the name of someone in his life it "
+                  "is about or null, \"relation\": who that person is to him or null, \"corrects\": true when he says "
+                  "something he told before has changed (a new job, a new day, he moved), else false}. If there is "
+                  "nothing, give an empty list.\n"
+                  "Answer with JSON only: {\"facts\": [...]}\n\n"
                   f"He said: {json.dumps(user_text[:1200])}\nShe said: {json.dumps(reply_text[:600])}")
         messages = [{"role": "user", "content": prompt}]
         if self.learn_with_persona:  # measured only (tools/slot_check.py): her character and examples first
             messages = self._stable() + messages
-        raw = "".join(self.ollama.chat(self.body(messages, num_predict=200, json_format=True), stop))
+        raw = "".join(self.ollama.chat(self.body(messages, num_predict=LEARN_TOKENS, json_format=True), stop))
         try:
             found = json.loads(raw).get("facts")
         except (ValueError, AttributeError):
             return []
-        return [f for f in found if isinstance(f, str)][:5] if isinstance(found, list) else []
+        if not isinstance(found, list):
+            return []
+        return [f for f in found if isinstance(f, str) or (isinstance(f, dict) and isinstance(f.get("text"), str))][:5]
 
     def note(self, note: str) -> str:
         return NOTE_LEAD + note

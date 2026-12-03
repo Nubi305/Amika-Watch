@@ -172,6 +172,8 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
         ollama = Ollama(settings.ollama_url)
         mind = OllamaMind(ollama, settings.model, persona, num_ctx=settings.num_ctx, keep_alive=settings.keep_alive)
         mind.num_thread = settings.num_thread
+        if settings.embed:  # recall by meaning too: her facts are embedded in her idle time (brain.py), his message at recall
+            store.embed = lambda texts, _o=ollama, _m=settings.embed: _o.embed(_m, texts)
     brain = AmikaBrain(mind, store, persona, testing=args.testing, learn=settings.learn)
     brain.on_forget = lambda: config.forget_him(settings.home)  # Delete All: his name and city too
 

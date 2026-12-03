@@ -7,8 +7,9 @@ What this adds to the protocol code it grows from:
   tone}; with more, the first goes out as `surface_done` {mode: "say+think"} as soon as it is written (her voice
   starts on it while the rest is still coming) and the others follow in `deep_done` {speech, segments: [{text, tone}]}.
   A note the Bridge injects (she speaks first) answers with `deep_done` only, as OpenAmika does.
-- Memory: a turn that was protected, complete and `speech_done` is written to SQLite (memory.py), with the facts his
-  words plainly state; in idle moments the mind may add facts it drew from the exchange. After a restart the newest
+- Memory: a turn that was protected, complete and `speech_done` is written to SQLite (memory.py), with what his words
+  tell of his life (facts, events with their day, people, corrections); in idle moments the mind may add what it drew
+  from the exchange (the learn call, without her persona: D-074). After a restart the newest
   turns are her history again, and each message gets what she remembers that fits it.
 - `POST /api/build_f/wipe` (the Bridge's Delete All; the gateway serves the same handler) deletes all of it. 409 while
   she is answering, unless `force` (or it ends within `wait_s`). No backup is kept.
@@ -122,8 +123,9 @@ class AmikaBrain(Brain):
         except Exception as exc:  # a full disk must not take her voice away: she still answers from this session
             log.warning("memory write failed: %s", type(exc).__name__)
             return
-        if kind == "talk" and self.learn:
-            self._to_learn.append((turn.text, turn.reply))
+        if kind == "talk" and (self.learn or getattr(self.store, "embed", None) is not None):
+            if self.learn:
+                self._to_learn.append((turn.text, turn.reply))
             self._learn_later()
 
     def _learn_later(self) -> None:
@@ -143,6 +145,8 @@ class AmikaBrain(Brain):
                     return
                 self._to_learn.popleft()
                 self.store.learn_inferred(found)
+            if getattr(self.store, "embed", None) is not None and epoch == self.epoch and not stop.is_set():
+                await asyncio.to_thread(self.store.fill_vectors)  # recall by meaning: what is new gets its vector
         except asyncio.CancelledError:
             stop.set()
             raise

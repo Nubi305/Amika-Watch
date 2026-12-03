@@ -466,3 +466,32 @@ def test_her_personas_examples_and_sampling_go_into_her_replies_only(fake_ollama
     assert [m["content"] for m in warm["messages"][:3]] == [m["content"] for m in body["messages"][:3]]  # the same beginning: read once
     facts = mind.body([{"role": "user", "content": "x"}], num_predict=200, json_format=True)  # what facts() sends
     assert facts["options"]["temperature"] == 0.0 and facts["options"]["num_predict"] == 200 and "top_p" not in facts["options"]
+
+
+def test_the_learn_call_knows_today_and_asks_for_events_people_and_corrections(fake_ollama):
+    from datetime import datetime
+
+    fake_ollama.facts = lambda body: [{"text": "His interview is on Friday.", "date": "2026-10-23", "person": None,
+                                       "relation": None, "corrects": False}, {"text": 5}, "He has a dog called Max."]
+    mind = mind_for(fake_ollama)
+    mind.clock = lambda: datetime(2026, 10, 21, 19, 30)
+    found = mind.facts("My interview is on Friday.", "You'll be fine.", threading.Event())
+    assert found == [{"text": "His interview is on Friday.", "date": "2026-10-23", "person": None, "relation": None,
+                      "corrects": False}, "He has a dog called Max."]
+    body = fake_ollama.chats[-1]
+    prompt = body["messages"][0]["content"]
+    assert prompt.startswith("Today is Wednesday 2026-10-21.") and '"corrects"' in prompt and '"relation"' in prompt
+    assert body["options"]["num_predict"] == 320 and [m["role"] for m in body["messages"]] == ["user"]  # D-074
+
+
+def test_embeddings_come_from_this_macs_ollama(monkeypatch):
+    from amika_brain.ollama import MindError, Ollama
+
+    sent = []
+    ollama = Ollama("http://127.0.0.1:11434")
+    monkeypatch.setattr(ollama, "_json", lambda method, path, body=None, timeout_s=None: sent.append((method, path, body))
+                        or {"embeddings": [[0.1, 0.2], [0.3, 0.4]]})
+    assert ollama.embed("all-minilm", ["a", "b"]) == [[0.1, 0.2], [0.3, 0.4]]
+    assert sent == [("POST", "/api/embed", {"model": "all-minilm", "input": ["a", "b"], "keep_alive": "30m"})]
+    with pytest.raises(MindError):
+        ollama.embed("all-minilm", ["only one asked, two given? no: three"] * 3)

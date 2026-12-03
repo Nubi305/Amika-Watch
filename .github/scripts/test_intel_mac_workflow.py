@@ -35,3 +35,10 @@ def test_one_intel_runner_free_models_and_no_torch():
     pins = [line for line in intel.splitlines() if line and not line.startswith("#")]
     assert not any(line.lower().startswith(("torch", "kokoro==", "nvidia")) for line in pins)
     assert "onnxruntime==1.23.2" in pins and all("==" in line or " @ https://" in line for line in pins)
+
+
+def test_her_life_memory_is_timed_with_free_local_embedding_models_only():
+    steps = load()["jobs"]["intel-mac"]["steps"]
+    step = [s for s in steps if "memory_check.py" in str(s.get("run", ""))][0]
+    assert step["if"] == "always()" and "--embed all-minilm,nomic-embed-text" in step["run"]
+    assert "for model in all-minilm nomic-embed-text; do ollama pull" in step["run"]
