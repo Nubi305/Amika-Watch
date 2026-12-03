@@ -77,7 +77,8 @@ def check(settings: config.Settings, args: argparse.Namespace) -> dict[str, Any]
         items["ollama"] = {"ok": True, "detail": f"Ollama {version} at {ollama.base_url}"}
         if ollama.has_model(settings.model):
             items["model"] = {"ok": True, "detail": f"{settings.model} is pulled (num_ctx {settings.num_ctx}, "
-                                                    f"keep_alive {settings.keep_alive})"}
+                                                    f"keep_alive {settings.keep_alive}, "
+                                                    f"{settings.num_thread or 'Ollama default'} threads)"}
         else:
             items["model"] = {"ok": False, "detail": f"{settings.model} is not pulled", "fix": f"ollama pull {settings.model}"}
     except ValueError as exc:
@@ -170,6 +171,7 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
     else:
         ollama = Ollama(settings.ollama_url)
         mind = OllamaMind(ollama, settings.model, persona, num_ctx=settings.num_ctx, keep_alive=settings.keep_alive)
+        mind.num_thread = settings.num_thread
     brain = AmikaBrain(mind, store, persona, testing=args.testing, learn=settings.learn)
     brain.on_forget = lambda: config.forget_him(settings.home)  # Delete All: his name and city too
 
