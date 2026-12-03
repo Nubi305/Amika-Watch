@@ -12,6 +12,8 @@ git-ignored) or outside the repository; check_paths() refuses anything else.
 
     python art/alive.py validate art/out/alive/layers/watch-41/manifest.json
     python art/alive.py compare art/out/alive/layers art/out/alive/pose
+    python art/alive.py group art/out/alive/layers --face 300,180,420,420 \\
+        --portrait art/private/hero_rgba.png --head-mask art/private/head_mask.png
 """
 from __future__ import annotations
 
@@ -445,11 +447,12 @@ def matte_white(rgb: np.ndarray, tolerance: int = 18) -> np.ndarray:
     return out
 
 
-def resize(arr: np.ndarray, size: tuple[int, int]) -> np.ndarray:
-    """Lanczos resize of an RGBA image with premultiplied alpha (no dark fringes)."""
+def resize(arr: np.ndarray, size: tuple[int, int], box: tuple[float, float, float, float] | None = None) -> np.ndarray:
+    """Lanczos resize of an RGBA image with premultiplied alpha (no dark fringes).
+    `box` (x0, y0, x1, y1, may be fractional) resizes that part of the image only."""
     a = arr[:, :, 3:4].astype(np.float64) / 255
     pm = np.dstack([arr[:, :, :3] * a, arr[:, :, 3:4]]).astype(np.float32)
-    chans = [np.array(Image.fromarray(pm[:, :, c], "F").resize(size, Image.LANCZOS)) for c in range(4)]
+    chans = [np.array(Image.fromarray(pm[:, :, c], "F").resize(size, Image.LANCZOS, box=box)) for c in range(4)]
     out = np.dstack(chans)
     alpha = np.clip(out[:, :, 3], 0, 255)
     rgb = np.where(alpha[..., None] > 0, out[:, :, :3] / np.maximum(alpha[..., None], 1e-6) * 255, 0)
@@ -709,6 +712,28 @@ class AliveSet:
     timing: dict | None = None                    # seconds, measured by the tool
 
 
+def solve_over(frame: np.ndarray, under: np.ndarray, alpha: np.ndarray) -> np.ndarray:
+    """The RGBA layer that, drawn once over `under`, gives `frame`: its alpha is
+    `alpha` (float, [0, 1]), raised just enough where it is too thin to carry the
+    change (changes of 2 levels or less are filter noise and are left alone); its
+    colour is solved for that alpha."""
+    a = alpha[..., None].astype(np.float64)
+    fa = frame[:, :, 3:4].astype(np.float64) / 255
+    ba = under[:, :, 3:4].astype(np.float64) / 255
+    f_pm = frame[:, :, :3] * fa
+    b_pm = under[:, :, :3] * ba
+    with np.errstate(divide="ignore", invalid="ignore"):
+        need = np.maximum(np.where(b_pm > 0, 1 - f_pm / b_pm, 0),
+                          np.where(b_pm < 255, (f_pm - b_pm) / (255 - b_pm), 0))
+    need = np.where(np.abs(f_pm - b_pm) > 2, need, 0).max(axis=2, keepdims=True)
+    a = np.maximum(a, np.clip(np.ceil(need * 255) / 255, 0, 1))
+    p_pm = np.clip(f_pm - b_pm * (1 - a), 0, 255 * a)
+    rgb = np.where(a > 0, p_pm / np.maximum(a, 1e-9), 0)
+    sub = np.dstack([np.clip(np.rint(rgb), 0, 255), np.rint(a * 255)]).astype(np.uint8)
+    sub[sub[:, :, 3] == 0] = 0
+    return sub
+
+
 def _scale_patch(patch: Patch, base_full: np.ndarray, crop_box: Box, side: int,
                  base_t: np.ndarray) -> Patch | None:
     """A full-resolution patch brought to a target by resizing the patch layer
@@ -739,22 +764,8 @@ def _scale_patch(patch: Patch, base_full: np.ndarray, crop_box: Box, side: int,
     # resized: resizing the layer and the base apart would leave up to ~10 % error
     # on high-contrast edges.
     frame_t = resize(crop(composite(base_full, [patch]), crop_box), (side, side))
-    a = layer_t[bt.y:bt.y2, bt.x:bt.x2, 3:4].astype(np.float64) / 255
-    fa = frame_t[bt.y:bt.y2, bt.x:bt.x2, 3:4].astype(np.float64) / 255
-    ba = base_t[bt.y:bt.y2, bt.x:bt.x2, 3:4].astype(np.float64) / 255
-    f_pm = frame_t[bt.y:bt.y2, bt.x:bt.x2, :3] * fa
-    b_pm = base_t[bt.y:bt.y2, bt.x:bt.x2, :3] * ba
-    # Where the resized alpha is too thin to carry the change, raise it just
-    # enough (changes of 2 levels or less are filter noise and are left alone).
-    with np.errstate(divide="ignore", invalid="ignore"):
-        need = np.maximum(np.where(b_pm > 0, 1 - f_pm / b_pm, 0),
-                          np.where(b_pm < 255, (f_pm - b_pm) / (255 - b_pm), 0))
-    need = np.where(np.abs(f_pm - b_pm) > 2, need, 0).max(axis=2, keepdims=True)
-    a = np.maximum(a, np.clip(np.ceil(need * 255) / 255, 0, 1))
-    p_pm = np.clip(f_pm - b_pm * (1 - a), 0, 255 * a)
-    rgb = np.where(a > 0, p_pm / np.maximum(a, 1e-9), 0)
-    sub = np.dstack([np.clip(np.rint(rgb), 0, 255), np.rint(a * 255)]).astype(np.uint8)
-    sub[sub[:, :, 3] == 0] = 0
+    sub = solve_over(frame_t[bt.y:bt.y2, bt.x:bt.x2], base_t[bt.y:bt.y2, bt.x:bt.x2],
+                     layer_t[bt.y:bt.y2, bt.x:bt.x2, 3].astype(np.float64) / 255)
     ys, xs = np.nonzero(sub[:, :, 3])
     if len(xs) == 0:
         return None
@@ -770,11 +781,14 @@ def _face_on_target(face: Box, crop_box: Box, side: int) -> Box:
 
 
 def export(alive: AliveSet, out_dir: Path, targets: dict[str, int] = TARGETS,
-           quantize_watch: bool = False, watch_sequences: bool = False) -> dict[str, dict]:
+           quantize_watch: bool = False, watch_sequences: bool = False,
+           groups: "GroupMasks | None" = None, hair_bands: int = 0) -> dict[str, dict]:
     """Write one folder per target: manifest.json, base.png and the patches.
     Sequences go to the iPhone only unless `watch_sequences` (on the Watch the
     runtime breathes and sways the whole drawing; frames cost too many bytes).
-    Returns the manifests."""
+    With `groups` (masks at the base's size; GroupMasks() cuts the head from the
+    face box alone) each target is also cut into body and head groups and its
+    patches re-cut against the head (write_groups). Returns the manifests."""
     crop_box = portrait_box(alive.face)
     manifests = {}
     for target, side in targets.items():
@@ -826,8 +840,516 @@ def export(alive: AliveSet, out_dir: Path, targets: dict[str, int] = TARGETS,
         m["budget_bytes"] = WATCH_BUDGET_BYTES if target.startswith("watch") else None
         m["credits"] = alive.credits or []
         (tdir / "manifest.json").write_text(json.dumps(m, indent=2) + "\n", encoding="utf-8")
+        if groups is not None:
+            margin = group_margin(side)
+            write_groups(tdir, m, _masks_on_target(groups, crop_box, side, margin), q,
+                         extended_canvas(alive.base, crop_box, side, base_t, margin), hair_bands)
         manifests[target] = m
     return manifests
+
+
+# ---------------------------------------------------------------- groups
+# The picture in groups (art/MANIFEST.md "Groups"), so the runtime can move her head
+# on her shoulders: body (the head cut out and what was behind it filled in), optional
+# back hair, head, optional front hair, bottom to top. Drawn in place they give the
+# base back (GROUP_REST_LEVELS); the eye and mouth patches are re-cut against the head.
+
+HAIR_BANDS_MAX = 6
+# Long hair below the head cut, in bands that follow the head less the further down they hang (hair_band_1 is
+# the nearest the head). Drawn under the back hair: the lowest band first.
+HAIR_BAND_NAMES = tuple(f"hair_band_{i}" for i in range(1, HAIR_BANDS_MAX + 1))
+GROUP_ORDER = ("body", *reversed(HAIR_BAND_NAMES), "back_hair", "head", "front_hair")
+GROUP_FOLLOW = {"body": 0.0, "back_hair": 0.7, "head": 1.0, "front_hair": 1.15}   # share of the head's movement
+HAIR_BANDS = 0                 # default number of hair bands: none unless asked (they need checking on the art)
+HAIR_BANDS_SUGGESTED = 4       # what --hair-bands suggests: follow 0.8, 0.6, 0.4, 0.2
+HAIR_BAND_STEP = 0.12          # each band's height below the head cut, in face heights
+SOLID_ALPHA = 250              # alpha at or above this is solid: a real soft matte tops out at 254, not 255
+BAND_CAP = 0.97                # the cut's soft band never makes the layer solid outside its mask (247 < SOLID_ALPHA)
+DROP_LIMIT = 0.02              # a re-cut patch may lose at most this share of its pixels off the solid head
+MAX_TURN_DEG = 1.8             # head.max_turn_deg written by default: her head turns at most this far
+MAX_TURN_LIMIT = 8.0           # the most a manifest may ask for (the drawn face's own limit)
+
+
+def hair_band_follow(i: int, n: int) -> float:
+    """The share of the head's movement band i of n takes: n=4 gives 0.8, 0.6, 0.4, 0.2."""
+    return round(1 - i / (n + 1), 3)
+GROUP_REST_LEVELS = 2          # groups drawn in place differ from the base by at most this (of 255)
+HEAD_BAND = 0.04               # soft band where the head is cut through the picture (neck, long hair), in face widths
+BACK_HAIR_BAND = 0.02
+BACK_HAIR_REACH = 0.08         # how far the back hair layer runs on under the head, in face widths
+NECK_BELOW_FACE = 0.03         # the neck pivot, below the face box's lower edge, in face heights
+JAW_DROP = 0.022               # how far the chin drops at a wide-open mouth, in face heights
+GROUP_MARGIN = 0.10            # head and hair layers may reach this far beyond the canvas, in canvas sides: when
+#                                the head moves, what the canvas cropped (the top of her hair) comes into view
+
+
+@dataclass
+class GroupMasks:
+    """Which pixels move with the head, at the same size as the image they go with.
+    Float masks in [0, 1] (0.5 is the edge). `head` None: auto_head_mask()."""
+    head: np.ndarray | None = None
+    front_hair: np.ndarray | None = None
+    back_hair: np.ndarray | None = None
+    pivot: tuple[float, float] | None = None      # the neck, image px; default from the face box
+    hair: np.ndarray | None = None                # long hair: what of it hangs below the head cut is cut into bands
+
+
+def load_mask(path: Path, shape: tuple[int, int]) -> np.ndarray:
+    """A mask image as floats in [0, 1]: its alpha if it has any transparency,
+    else its brightness (white = the layer). It must be the portrait's size."""
+    with Image.open(path) as im:
+        arr = np.array(im.convert("RGBA"))
+    if arr.shape[:2] != tuple(shape):
+        raise ValueError(f"{path.name} is {arr.shape[1]}x{arr.shape[0]}, the portrait is {shape[1]}x{shape[0]}")
+    if (arr[:, :, 3] < 255).any():
+        return arr[:, :, 3].astype(np.float64) / 255
+    return arr[:, :, :3].astype(np.float64).mean(axis=2) / 255
+
+
+def neck_pivot(face: Box) -> tuple[float, float]:
+    """Where the head turns: under the chin, on the face's centre line."""
+    return face.cx, face.y2 + NECK_BELOW_FACE * face.h
+
+
+def auto_head_mask(rgba: np.ndarray, face: Box) -> np.ndarray:
+    """A head mask from the face box alone, for a portrait with no mask file:
+    everything drawn above the neck line (the face box's lower edge, dipping to
+    the pivot under the chin). Hair that hangs below that line stays with the
+    shoulders; the soft band of the cut lets it bend there. A drawn mask is better."""
+    h, w = rgba.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float64)
+    _, py = neck_pivot(face)
+    dip = np.clip(1 - np.abs(xx + 0.5 - face.cx) / (0.28 * face.w), 0, 1)
+    line = face.y2 - 0.02 * face.h + (py - face.y2 + 0.02 * face.h) * dip * dip * (3 - 2 * dip)
+    return ((yy + 0.5 < line) & (rgba[:, :, 3] > 0)).astype(np.float64)
+
+
+def dilate(mask: np.ndarray, r: int) -> np.ndarray:
+    """Boolean mask grown by r px (square neighbourhood)."""
+    return box_blur(mask.astype(np.float64), r) > 1e-9 if r > 0 else mask.astype(bool)
+
+
+def fill_holes(pm: np.ndarray, known: np.ndarray) -> np.ndarray:
+    """Fill the unknown pixels of a premultiplied float RGBA image from the known
+    ones around them (push-pull over an image pyramid, then smoothed): colours and
+    transparency both run on into the hole, so a hole next to shoulders fills with
+    shoulder and a hole next to nothing stays empty. Known pixels are returned as given."""
+    h, w = known.shape
+    if known.all() or not known.any():
+        return pm.copy()
+    wgt = known.astype(np.float64)
+    data = pm * wgt[..., None]
+    H2, W2 = (h + 1) // 2, (w + 1) // 2
+    dp = np.zeros((H2 * 2, W2 * 2, pm.shape[2]))
+    dp[:h, :w] = data
+    wp = np.zeros((H2 * 2, W2 * 2))
+    wp[:h, :w] = wgt
+    dsum = dp.reshape(H2, 2, W2, 2, -1).sum(axis=(1, 3))
+    wsum = wp.reshape(H2, 2, W2, 2).sum(axis=(1, 3))
+    coarse_known = wsum > 0
+    coarse = np.where(coarse_known[..., None], dsum / np.maximum(wsum, 1e-9)[..., None], 0)
+    if not coarse_known.all():
+        coarse = fill_holes(coarse, coarse_known)
+    up = np.repeat(np.repeat(coarse, 2, axis=0), 2, axis=1)[:h, :w]
+    out = np.where(known[..., None], pm, up)
+    hole = ~known
+    for _ in range(4):            # take the blocks out of the upsampled fill
+        padded = np.pad(out, ((1, 1), (1, 1), (0, 0)), mode="edge")
+        mean = (padded[:-2, 1:-1] + padded[2:, 1:-1] + padded[1:-1, :-2] + padded[1:-1, 2:]) / 4
+        out[hole] = mean[hole]
+    return out
+
+
+def _premultiplied(rgba: np.ndarray) -> np.ndarray:
+    a = rgba[:, :, 3:4].astype(np.float64) / 255
+    return np.dstack([rgba[:, :, :3] * a, rgba[:, :, 3:4].astype(np.float64)])
+
+
+def _straight(pm: np.ndarray) -> np.ndarray:
+    a = np.clip(pm[:, :, 3:4], 0, 255)
+    rgb = np.where(a > 0, pm[:, :, :3] / np.maximum(a, 1e-9) * 255, 0)
+    out = np.dstack([np.clip(np.rint(rgb), 0, 255), np.rint(a)]).astype(np.uint8)
+    out[out[:, :, 3] == 0] = 0
+    return out
+
+
+def solidify(image: np.ndarray) -> tuple[np.ndarray, int]:
+    """The image with near-solid alpha made solid: inside the picture (a pixel and
+    its four neighbours all at or above SOLID_ALPHA, or the matte's own top when
+    that is lower) alpha becomes 255. A real soft matte tops out at 254, and
+    nothing would count as solid; the silhouette's own soft edge is left as it is.
+    Returns the image and the most any alpha rose (levels of 255)."""
+    a = image[:, :, 3]
+    top = int(a.max()) if a.size else 255
+    threshold = min(SOLID_ALPHA, max(top, 128))
+    high = np.pad(a >= threshold, 1, constant_values=False)
+    inside = high[1:-1, 1:-1] & high[:-2, 1:-1] & high[2:, 1:-1] & high[1:-1, :-2] & high[1:-1, 2:]
+    near = inside & (a < 255)
+    if not near.any():
+        return image, 0
+    out = image.copy()
+    out[:, :, 3][near] = 255
+    return out, int(255 - a[near].min())
+
+
+def cut_layer(image: np.ndarray, mask: np.ndarray, band: int, fill: bool = True) -> tuple[np.ndarray, np.ndarray]:
+    """Lift a layer out of an RGBA image. Returns (layer, rest), both the image's
+    size, with layer over rest == image (to rounding).
+
+    The layer holds the image's own pixels where mask >= 0.99, and the soft-edged
+    silhouette pixels touching the mask. A mask's own feather is kept: there the
+    layer takes that share of the pixel and the rest keeps the pixel as it was.
+    Where the cut runs through the picture (a neck, long hair) the layer's alpha
+    also falls off over `band` px outside the mask, never quite solid, and the rest
+    keeps those pixels too, so the two bend into each other when the layer moves.
+    Only under the layer's solid part is the rest filled in from around it (not
+    with fill=False)."""
+    alpha = image[:, :, 3].astype(np.float64)
+    opaque = image[:, :, 3] == 255      # near-solid inside the picture is made solid first (solidify)
+    core = mask >= 0.5
+    full = (mask >= 0.99) | (dilate(core, 2) & ~opaque)
+    soft = np.clip(mask, 0, 1)
+    a = np.where(full, 1.0, soft)
+    if band > 0:
+        t = np.clip(2 * box_blur(full.astype(np.float64), band), 0, 1)
+        a = np.where(full, 1.0, np.maximum(soft, BAND_CAP * t * t * (3 - 2 * t)))
+    la = np.rint(alpha * a)
+    layer = np.dstack([image[:, :, :3], la]).astype(np.uint8)
+    layer[layer[:, :, 3] == 0] = 0
+    hole = (la == 255) if fill else np.zeros(la.shape, bool)
+    # Outside the hole the rest keeps the image's colour with the alpha that, under the layer, gives the image's.
+    ra = np.where(hole, 0.0, (alpha - la) / np.maximum(1 - la / 255, 1e-9))
+    rest = np.dstack([image[:, :, :3], np.clip(np.rint(ra), 0, 255)]).astype(np.uint8)
+    rest[rest[:, :, 3] == 0] = 0
+    if hole.any():
+        filled = _straight(fill_holes(_premultiplied(rest), ~hole))
+        # The fill's alpha fades from what is drawn to nothing; firm it up, so that close to the shoulders
+        # the filled-in part is solid and further up it is gone (a see-through neck would show when she moves).
+        fa = np.clip((filled[:, :, 3].astype(np.float64) / 255 - 0.3) / 0.4, 0, 1)
+        filled[:, :, 3] = np.rint(fa * fa * (3 - 2 * fa) * 255)
+        filled[filled[:, :, 3] == 0] = 0
+        rest[hole] = filled[hole]
+    return layer, rest
+
+
+def visible_difference(a: np.ndarray, b: np.ndarray) -> int:
+    """The worst channel difference between two RGBA images as they are seen:
+    alpha, and colour weighted by alpha (the colour of a transparent pixel does not count)."""
+    return int(np.ceil(np.abs(_premultiplied(a) - _premultiplied(b)).max() - 1e-9)) if a.size else 0
+
+
+def _trim(layer: np.ndarray) -> Patch | None:
+    ys, xs = np.nonzero(layer[:, :, 3])
+    if len(xs) == 0:
+        return None
+    x0, x1, y0, y1 = int(xs.min()), int(xs.max()) + 1, int(ys.min()), int(ys.max()) + 1
+    return Patch(layer[y0:y1, x0:x1].copy(), x0, y0)
+
+
+def _canvas(patch: Patch, shape: tuple[int, int]) -> np.ndarray:
+    return composite(np.zeros(shape + (4,), np.uint8), [patch])
+
+
+@dataclass
+class Grouped:
+    """One canvas cut into groups."""
+    layers: dict[str, Patch]                # group name -> its image and place; "body" is the whole canvas
+    pivot: tuple[float, float]              # the neck, canvas px
+    jaw: dict                               # {"cx", "cy", "rx", "ry", "drop"}, canvas px
+    rest_error: int = 0                     # groups drawn in place vs the image, worst channel difference
+
+    def compose(self, patches: list[Patch] = (), upto: str | None = None) -> np.ndarray:
+        """The groups drawn in place, bottom to top, with `patches` drawn right
+        over the head; `upto` stops after that group (and its patches)."""
+        body = self.layers["body"].rgba
+        out = np.zeros_like(body)
+        for name in GROUP_ORDER:
+            if name in self.layers:
+                out = composite(out, [self.layers[name]])
+            if name == "head":
+                out = composite(out, list(patches))
+            if name == upto:
+                break
+        return out
+
+
+def below_the_cut(head: np.ndarray) -> np.ndarray:
+    """How far each pixel lies below the head cut, px (0 at and above it): per
+    column, below the lowest pixel of the head mask (>= 0.5); columns the head
+    does not reach take the cut of the nearest columns that it does."""
+    h, w = head.shape
+    core = head >= 0.5
+    cols = np.nonzero(core.any(axis=0))[0]
+    if len(cols) == 0:
+        return np.zeros((h, w))
+    lowest = h - np.argmax(core[::-1, cols], axis=0)          # one past the lowest head row
+    cut = np.interp(np.arange(w), cols, lowest.astype(np.float64))
+    return np.clip(np.arange(h)[:, None] + 0.5 - cut[None, :], 0, None)
+
+
+def _smooth_below(d: np.ndarray, edge: float, feather: float) -> np.ndarray:
+    """1 well above `edge` (px below the cut), 0 well below it, a smooth step `feather` px wide."""
+    t = np.clip((edge - d) / max(feather, 1e-9) + 0.5, 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def cut_hair_bands(rest: np.ndarray, hair: np.ndarray, head: np.ndarray, face: Box,
+                   n: int) -> tuple[dict[str, np.ndarray], np.ndarray]:
+    """Cut the long hair that hangs below the head cut out of `rest` into n bands,
+    each HAIR_BAND_STEP face heights tall and feathered into the next over half
+    of that, so that the hair bends gradually when the head moves (each band takes
+    less of the head's movement, hair_band_follow). Hair further down stays with
+    the body, feathered into the last band. Under a band the body keeps the
+    picture where it is solid (not a fill): a band then moves over a copy of
+    itself, a few px of soft doubling instead of a hole or a fill's edge (a fill
+    does not redraw what lies under the hair, such as a shoulder's outline).
+    Returns ({name: layer}, rest) with the bands, drawn lowest first, over
+    rest == the given rest."""
+    step = HAIR_BAND_STEP * face.h
+    d = below_the_cut(head)
+    below = np.clip(hair * (1 - np.clip(head, 0, 1)), 0, 1)
+    layer, cut = cut_layer(rest, below * _smooth_below(d, n * step, step / 2), 0, fill=False)
+    solid = rest[:, :, 3] == 255
+    cut[solid] = rest[solid]
+    rest = cut
+    bands = {}
+    for i in range(1, n + 1):
+        m = _smooth_below(d, i * step, step / 2) if i < n else np.ones_like(d)
+        bands[f"hair_band_{i}"], layer = cut_layer(layer, m, 0, fill=False)
+    return bands, rest
+
+
+def cut_groups(image: np.ndarray, face: Box, masks: GroupMasks, margin: int = 0,
+               hair_bands: int = HAIR_BANDS) -> Grouped:
+    """Cut one RGBA picture into groups (body, head, and front or back hair when
+    their masks are given; `hair_bands` bands of long hair with a hair mask).
+    `image` is the canvas with `margin` px more of the portrait on every side
+    (0: the canvas alone); `face`, `masks` and `masks.pivot` are in the image's
+    px. The result is in canvas px: the body is the canvas, the other layers may
+    reach into the margin."""
+    head = masks.head if masks.head is not None else auto_head_mask(image, face)
+    layers: dict[str, Patch] = {}
+    rest = image
+    if masks.front_hair is not None:
+        layer, rest = cut_layer(rest, masks.front_hair, max(1, round(0.006 * face.w)))
+        if (p := _trim(layer)) is not None:
+            layers["front_hair"] = p
+    if masks.back_hair is not None:
+        head = np.where(masks.back_hair >= 0.5, 0.0, head)
+    layer, rest = cut_layer(rest, head, max(1, round(HEAD_BAND * face.w)))
+    head_hole = layer[:, :, 3] >= SOLID_ALPHA
+    if (p := _trim(layer)) is None:
+        raise ValueError("the head mask selects nothing of the picture")
+    layers["head"] = p
+    if masks.back_hair is not None:
+        back = masks.back_hair >= 0.5
+        # The back hair runs on under the head (into what was filled in there), so no gap opens between them.
+        back = back | (dilate(back, max(1, round(BACK_HAIR_REACH * face.w))) & head_hole)
+        layer, rest = cut_layer(rest, back.astype(np.float64), max(1, round(BACK_HAIR_BAND * face.w)))
+        if (p := _trim(layer)) is not None:
+            layers["back_hair"] = p
+    if masks.hair is not None and hair_bands > 0:
+        bands, rest = cut_hair_bands(rest, masks.hair, head, face, min(hair_bands, HAIR_BANDS_MAX))
+        for name, layer in bands.items():
+            if (p := _trim(layer)) is not None:
+                layers[name] = p
+    side_h, side_w = image.shape[0] - 2 * margin, image.shape[1] - 2 * margin
+    layers = {name: Patch(p.rgba, p.x - margin, p.y - margin) for name, p in layers.items()}
+    layers["body"] = Patch(rest[margin:margin + side_h, margin:margin + side_w].copy(), 0, 0)
+    face = Box(face.x - margin, face.y - margin, face.w, face.h)
+    pivot = (masks.pivot[0] - margin, masks.pivot[1] - margin) if masks.pivot else neck_pivot(face)
+    mouth = regions_from_face(face).mouth
+    top = mouth.cy + 1.6 * mouth.ry              # under the mouth: the jaw mask is 0 here and 1 at the chin
+    chin = face.y2 - 0.04 * face.h
+    jaw = {"cx": round(face.cx, 2), "cy": round(chin, 2), "rx": round(0.30 * face.w, 2),
+           "ry": round(max(1.0, chin - top), 2), "drop": round(JAW_DROP * face.h, 2)}
+    g = Grouped(layers, (round(float(pivot[0]), 2), round(float(pivot[1]), 2)), jaw)
+    g.rest_error = visible_difference(g.compose(), image[margin:margin + side_h, margin:margin + side_w])
+    return g
+
+
+def recut_patch(patch: Patch, base: np.ndarray, g: Grouped) -> tuple[Patch | None, int, int]:
+    """A patch made for the flat base, re-cut for the groups: drawn over the head
+    (and under the front hair) it gives the same frame as the old patch over the
+    base. It moves with the head, so nothing of it may lie off the head's solid
+    part: such pixels are dropped and counted (second value, of the third: the
+    pixels the re-cut patch had)."""
+    shape = base.shape[:2]
+    frame = composite(base, [patch])
+    under = g.compose(upto="head")
+    hint = _canvas(patch, shape)[:, :, 3].astype(np.float64) / 255
+    target = frame
+    front = g.layers.get("front_hair")
+    if front is not None:
+        f = _canvas(front, shape)
+        fa = f[:, :, 3:4].astype(np.float64) / 255
+        # What must lie under the front hair for the frame to come out: frame = front over target.
+        t_pm = (_premultiplied(frame)[:, :, :3] - f[:, :, :3] * fa) / np.maximum(1 - fa, 1e-9)
+        target = np.dstack([np.clip(np.rint(t_pm), 0, 255), frame[:, :, 3:4]]).astype(np.uint8)
+        target = np.where(fa < 1, target, under)
+        hint = np.where(fa[:, :, 0] < 1, hint, 0.0)
+    b = patch.box.pad(2).clamp(shape[1], shape[0])
+    sub = solve_over(target[b.y:b.y2, b.x:b.x2], under[b.y:b.y2, b.x:b.x2], hint[b.y:b.y2, b.x:b.x2])
+    solid = _canvas(g.layers["head"], shape)[b.y:b.y2, b.x:b.x2, 3] >= SOLID_ALPHA
+    drawn = sub[:, :, 3] > 0
+    dropped = int((drawn & ~solid).sum())
+    sub[~solid] = 0
+    out = _trim(sub)
+    return (Patch(out.rgba, b.x + out.x, b.y + out.y) if out is not None else None), dropped, int(drawn.sum())
+
+
+def group_margin(side: int) -> int:
+    return math.ceil(GROUP_MARGIN * side)
+
+
+def _outer(crop_box: Box, side: int, margin: int) -> tuple[Box, tuple[float, float, float, float]]:
+    """The canvas plus `margin` target px all round, in full-size px: the integer
+    box that holds it, and the exact rectangle inside that box."""
+    M = margin * crop_box.w / side
+    outer = Box.around(crop_box.x - M, crop_box.y - M, crop_box.x2 + M, crop_box.y2 + M)
+    return outer, (crop_box.x - M - outer.x, crop_box.y - M - outer.y,
+                   crop_box.x2 + M - outer.x, crop_box.y2 + M - outer.y)
+
+
+def extended_canvas(full: np.ndarray, crop_box: Box, side: int, base_t: np.ndarray, margin: int) -> np.ndarray:
+    """A target's canvas with `margin` px more of the full-size picture on every
+    side (transparent where the picture ends). Its middle is `base_t` itself."""
+    outer, rect = _outer(crop_box, side, margin)
+    ext = resize(crop(full, outer), (side + 2 * margin, side + 2 * margin), rect)
+    ext[margin:margin + side, margin:margin + side] = base_t
+    return ext
+
+
+def _mask_on_target(mask: np.ndarray | None, crop_box: Box, side: int, margin: int = 0) -> np.ndarray | None:
+    """A full-size float mask brought to a target's canvas (plus `margin`)."""
+    if mask is None:
+        return None
+    h, w = mask.shape
+    outer, rect = _outer(crop_box, side, margin)
+    out = np.zeros((outer.h, outer.w), np.float32)
+    c = outer.clamp(w, h)
+    if c.w and c.h:
+        out[c.y - outer.y:c.y2 - outer.y, c.x - outer.x:c.x2 - outer.x] = mask[c.y:c.y2, c.x:c.x2]
+    size = (side + 2 * margin, side + 2 * margin)
+    return np.clip(np.array(Image.fromarray(out, "F").resize(size, Image.LANCZOS, box=rect)), 0, 1).astype(np.float64)
+
+
+def _masks_on_target(masks: GroupMasks, crop_box: Box, side: int, margin: int = 0) -> GroupMasks:
+    s = side / crop_box.w
+    return GroupMasks(*(_mask_on_target(x, crop_box, side, margin)
+                        for x in (masks.head, masks.front_hair, masks.back_hair)),
+                      pivot=None if masks.pivot is None else
+                      ((masks.pivot[0] - crop_box.x) * s + margin, (masks.pivot[1] - crop_box.y) * s + margin),
+                      hair=_mask_on_target(masks.hair, crop_box, side, margin))
+
+
+def write_groups(tdir: Path, m: dict, masks: GroupMasks, quantize: bool = False,
+                 extended: np.ndarray | None = None, hair_bands: int = HAIR_BANDS,
+                 max_turn: float = MAX_TURN_DEG) -> dict:
+    """Add the groups to one exported target folder: cut its base, re-cut its
+    patches, write the files and the manifest's `groups` and `head`. `extended`
+    is the canvas with a margin of the portrait around it (extended_canvas), so
+    the head layers hold what the canvas cropped; without it they end at the
+    canvas. `masks` are at the size of `extended` (else of the canvas). Returns
+    the numbers measured (rest error, dropped patch pixels, bytes). Alpha at or
+    above SOLID_ALPHA counts as solid (solidify): the rest error is against the
+    base so made solid, and how far alpha rose is reported (solidified_levels)."""
+    base, levels = solidify(load_rgba(tdir / m["base"]))
+    face = Box.from_dict(m["regions"]["face"]) if (m.get("regions") or {}).get("face") else face_in_portrait(base.shape[1])
+    margin = 0 if extended is None else (extended.shape[1] - base.shape[1]) // 2
+    if extended is not None:
+        extended, more = solidify(extended)
+        extended[margin:margin + base.shape[0], margin:margin + base.shape[1]] = base
+        levels = max(levels, more)
+    g = cut_groups(base if extended is None else extended, Box(face.x + margin, face.y + margin, face.w, face.h),
+                   masks, margin, hair_bands)
+    before = sum((tdir / f).stat().st_size for f in manifest_files({**m, "groups": []}) if (tdir / f).is_file())
+    dropped, share, lost_states = {}, {}, []
+    for layer, entry in m["layers"].items():
+        for state, e in entry["states"].items():
+            if not e.get("file"):
+                continue
+            p, lost, kept = recut_patch(Patch(load_rgba(tdir / e["file"]), e["x"], e["y"]), base, g)
+            if lost:
+                dropped[f"{layer}.{state}"] = lost
+                share[f"{layer}.{state}"] = round(lost / max(kept, 1), 4)
+            if p is None:
+                lost_states.append(f"{layer}.{state}")
+                (tdir / e["file"]).unlink()
+                entry["states"][state] = {"file": None}
+            else:
+                save_png(p.rgba, tdir / e["file"], quantize)
+                entry["states"][state] = {"file": e["file"], **p.box.to_dict()}
+    for name in GROUP_ORDER:                      # a group this run did not make must not stay from an earlier one
+        if name not in g.layers and (tdir / f"{name}.png").is_file():
+            (tdir / f"{name}.png").unlink()
+    m["groups"] = []
+    for name in GROUP_ORDER:
+        if name in g.layers:
+            p = g.layers[name]
+            save_png(p.rgba, tdir / f"{name}.png", quantize)
+            follow = (hair_band_follow(int(name.rsplit("_", 1)[1]), max(HAIR_BAND_NAMES.index(n) + 1 for n in HAIR_BAND_NAMES if n in g.layers))
+                      if name in HAIR_BAND_NAMES else GROUP_FOLLOW[name])
+            m["groups"].append({"name": name, "file": f"{name}.png", **p.box.to_dict(), "follow": follow})
+    m["head"] = {"pivot": {"x": g.pivot[0], "y": g.pivot[1]}, "jaw": g.jaw, "max_turn_deg": max_turn}
+    m["bytes_total"] = sum((tdir / f).stat().st_size for f in manifest_files(m))
+    (tdir / "manifest.json").write_text(json.dumps(m, indent=2) + "\n", encoding="utf-8")
+    head = g.layers["head"]
+    edge = _canvas(head, base.shape[:2])[:, :, 3] > 0
+    cropped = 0 if margin else int(edge[0].sum() + edge[-1].sum() + edge[:, 0].sum() + edge[:, -1].sum())
+    failed = [f"{s} was dropped whole (nothing of it lies on the solid head)" for s in lost_states
+              if tuple(s.split(".")) in REQUIRED_STATES] + [
+        f"{s} lost {v:.1%} of its pixels off the solid head" for s, v in share.items()
+        if v > DROP_LIMIT and s not in lost_states]
+    return {"rest_error": g.rest_error, "dropped_patch_pixels": dropped, "dropped_share": share,
+            "lost_states": lost_states, "failed": failed, "solidified_levels": levels, "margin": margin,
+            "head_pixels_cut_at_the_canvas_edge": cropped, "bytes_total": m["bytes_total"],
+            "bytes_groups": sum((tdir / e["file"]).stat().st_size for e in m["groups"]),
+            "bytes_before": before, "budget_bytes": m.get("budget_bytes"), "groups": [e["name"] for e in m["groups"]]}
+
+
+def manifest_files(m: dict) -> list[str]:
+    """Every image file a manifest names, once each."""
+    names = [m.get("base")]
+    names += [e.get("file") for l in (m.get("layers") or {}).values() for e in (l.get("states") or {}).values()]
+    names += [e.get("file") for s in (m.get("sequences") or {}).values() for e in s.get("frames") or []]
+    names += [e.get("file") for e in m.get("groups") or []]
+    return list(dict.fromkeys(n for n in names if n))
+
+
+PORTRAIT_MATCH_LEVELS = 6      # a portrait resized to a target may differ from that target's base by this much
+
+
+def group_set(set_dir: Path, masks: GroupMasks | None = None, face: Box | None = None,
+              quantize_watch: bool = False, portrait: np.ndarray | None = None,
+              hair_bands: int = HAIR_BANDS, max_turn: float = MAX_TURN_DEG) -> dict[str, dict]:
+    """Add groups to every target folder under an exported set (`<set>/<target>/manifest.json`).
+    `masks`, `face` and `portrait` are in the px of the image the set was made from.
+    Without masks the head is cut from the face box alone (auto_head_mask). With
+    `portrait` (and `face`) the head layers also hold what lies beyond the canvas
+    (GROUP_MARGIN); a portrait that is not the set's own is refused (ValueError)."""
+    out = {}
+    masks = masks or GroupMasks()
+    for f in sorted(set_dir.glob("*/manifest.json")):
+        m = json.loads(f.read_text(encoding="utf-8"))
+        side = m["canvas"]["width"]
+        target = m.get("target") or f.parent.name
+        quantize = quantize_watch and str(target).startswith("watch")
+        local, extended = GroupMasks(), None
+        if face is not None:
+            crop_box = portrait_box(face)
+            margin = 0
+            if portrait is not None:
+                base_t = load_rgba(f.parent / m["base"])
+                off = visible_difference(resize(crop(portrait, crop_box), (side, side)), base_t)
+                if off > PORTRAIT_MATCH_LEVELS and not quantize:
+                    raise ValueError(f"{target}: the portrait and --face do not give this set's base "
+                                     f"(they differ by {off} levels)")
+                margin = group_margin(side)
+                extended = extended_canvas(portrait, crop_box, side, base_t, margin)
+            local = _masks_on_target(masks, crop_box, side, margin)
+        out[target] = write_groups(f.parent, m, local, quantize, extended, hair_bands, max_turn)
+    return out
 
 
 # ---------------------------------------------------------------- manifest
@@ -858,7 +1380,7 @@ def validate_manifest(m: dict, folder: Path | None = None) -> list[str]:
     if not all(isinstance(piv.get(k), (int, float)) and 0 <= piv[k] <= 1 for k in ("x", "y")):
         p.append("pivot x and y must be in [0, 1]")
 
-    def check_patch(where: str, e: dict) -> None:
+    def check_patch(where: str, e: dict, margin: int = 0) -> None:
         if e.get("file") is None:
             return
         try:
@@ -866,8 +1388,8 @@ def validate_manifest(m: dict, folder: Path | None = None) -> list[str]:
         except (KeyError, TypeError, ValueError):
             p.append(f"{where}: needs x, y, width, height")
             return
-        if b.x < 0 or b.y < 0 or b.x2 > cw or b.y2 > ch or b.w <= 0 or b.h <= 0:
-            p.append(f"{where}: {b} leaves the {cw}x{ch} canvas")
+        if b.x < -margin or b.y < -margin or b.x2 > cw + margin or b.y2 > ch + margin or b.w <= 0 or b.h <= 0:
+            p.append(f"{where}: {b} leaves the {cw}x{ch} canvas" + (f" by more than {margin} px" if margin else ""))
         if folder is not None:
             f = folder / e["file"]
             if not f.is_file():
@@ -917,6 +1439,45 @@ def validate_manifest(m: dict, folder: Path | None = None) -> list[str]:
             if head is not None and not (isinstance(head, dict) and all(
                     isinstance(head.get(k), (int, float)) and -1 <= head[k] <= 1 for k in HEAD_AXES)):
                 p.append(f"sequence {name}[{i}]: head needs yaw, pitch, roll in [-1, 1]")
+    groups = m.get("groups")
+    if groups is not None:
+        if not isinstance(groups, list) or not all(isinstance(e, dict) for e in groups):
+            p.append("groups must be a list of {name, file, x, y, width, height, follow}")
+            groups = []
+        names = [e.get("name") for e in groups]
+        for name in names:
+            if name not in GROUP_ORDER:
+                p.append(f"unknown group {name!r}")
+        known = [n for n in names if n in GROUP_ORDER]
+        if known != [n for n in GROUP_ORDER if n in known]:
+            p.append(f"groups must be in the order {', '.join(GROUP_ORDER)}, each once")
+        for need in ("body", "head"):
+            if need not in names:
+                p.append(f"group {need!r} is required when groups are given")
+        for e in groups:
+            if e.get("file") is None:
+                p.append(f"group {e.get('name')}: needs a file")
+                continue
+            check_patch(f"group {e.get('name')}", e, 0 if e.get("name") == "body" else group_margin(max(cw, ch)))
+            if e.get("name") == "body" and (e.get("x"), e.get("y"), e.get("width"), e.get("height")) != (0, 0, cw, ch):
+                p.append("group body must be the whole canvas")
+            follow = e.get("follow", GROUP_FOLLOW.get(e.get("name"), 0.5))
+            if not (isinstance(follow, (int, float)) and 0 <= follow <= 2):
+                p.append(f"group {e.get('name')}: follow must be in [0, 2]")
+        head = m.get("head")
+        hp = (head or {}).get("pivot") if isinstance(head, dict) else None
+        if not (isinstance(hp, dict) and all(isinstance(hp.get(k), (int, float)) for k in ("x", "y"))
+                and 0 <= hp["x"] <= cw and 0 <= hp["y"] <= ch):
+            p.append("head.pivot (canvas px, inside the canvas) is required when groups are given")
+        jaw = (head or {}).get("jaw") if isinstance(head, dict) else None
+        if jaw is not None and not (isinstance(jaw, dict) and all(
+                isinstance(jaw.get(k), (int, float)) for k in ("cx", "cy", "rx", "ry", "drop"))
+                and jaw["rx"] > 0 and jaw["ry"] > 0 and 0 <= jaw["drop"] <= 0.1 * ch):
+            p.append("head.jaw needs cx, cy, rx > 0, ry > 0 and drop (at most a tenth of the canvas)")
+        turn = (head or {}).get("max_turn_deg") if isinstance(head, dict) else None
+        if turn is not None and not (isinstance(turn, (int, float)) and not isinstance(turn, bool)
+                                     and 0 < turn <= MAX_TURN_LIMIT):
+            p.append(f"head.max_turn_deg must be in (0, {MAX_TURN_LIMIT:g}] degrees")
     budget = m.get("budget_bytes")
     if budget is not None and m.get("bytes_total", 0) >= budget:
         p.append(f"bytes_total {m.get('bytes_total')} is not under the budget {budget}")
@@ -940,6 +1501,51 @@ def render_state(folder: Path, selection: dict[str, str | None]) -> np.ndarray:
         if e and e.get("file"):
             patches.append(Patch(load_rgba(folder / e["file"]), e["x"], e["y"]))
     return composite(base, patches)
+
+
+def render_groups(folder: Path, selection: dict[str, str | None] | None = None,
+                  head: tuple[float, float, float] = (0.0, 0.0, 0.0)) -> np.ndarray:
+    """What the runtime draws from a grouped folder: the groups bottom to top, the
+    selected patches right over the head, clipped to the canvas. `head` is
+    (roll in degrees clockwise about head.pivot, x, y in canvas px): each group takes
+    its `follow` share of it, the patches the head's."""
+    m = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    side_w, side_h = m["canvas"]["width"], m["canvas"]["height"]
+    pad = group_margin(max(side_w, side_h)) + 8
+    px, py = m["head"]["pivot"]["x"] + pad, m["head"]["pivot"]["y"] + pad
+    out = Image.new("RGBA", (side_w + 2 * pad, side_h + 2 * pad), (0, 0, 0, 0))
+
+    def draw(layer: Image.Image, follow: float) -> None:
+        nonlocal out
+        if follow and head != (0.0, 0.0, 0.0):
+            layer = layer.convert("RGBa").rotate(-head[0] * follow, resample=Image.BICUBIC, center=(px, py),
+                                                 translate=(head[1] * follow, head[2] * follow)).convert("RGBA")
+        out = Image.alpha_composite(out, layer)
+
+    def placed(entries: list[dict]) -> Image.Image:
+        layer = np.zeros((side_h + 2 * pad, side_w + 2 * pad, 4), np.uint8)
+        return Image.fromarray(composite(layer, [Patch(load_rgba(folder / e["file"]), e["x"] + pad, e["y"] + pad)
+                                                 for e in entries]), "RGBA")
+
+    selection = selection or {}
+    for e in m["groups"]:
+        follow = e.get("follow", GROUP_FOLLOW.get(e["name"], 0.5))
+        draw(placed([e]), follow)
+        if e["name"] == "head":
+            patches = []
+            for layer in LAYER_ORDER:
+                entry = m["layers"].get(layer)
+                if not entry:
+                    continue
+                state = selection.get(layer, entry["default"])
+                pe = entry["states"].get(state) if state else None
+                if pe is None:
+                    pe = entry["states"].get(entry["default"]) if entry["default"] else None
+                if pe and pe.get("file"):
+                    patches.append(pe)
+            if patches:
+                draw(placed(patches), follow)
+    return np.array(out)[pad:pad + side_h, pad:pad + side_w]
 
 
 # ---------------------------------------------------------------- compare
@@ -982,6 +1588,87 @@ def compare(dirs: list[Path]) -> list[dict]:
     return rows
 
 
+def _group_command(args) -> int:
+    files = [f for f in (args.head_mask, args.front_hair_mask, args.back_hair_mask, args.hair_mask) if f is not None]
+    problems = check_paths(files + ([args.portrait] if args.portrait else []), args.sets)
+    face = None
+    if args.face:
+        try:
+            face = Box(*(int(v) for v in args.face.split(",")))
+        except (TypeError, ValueError):
+            problems.append("--face must be x,y,w,h")
+    pivot = None
+    if args.pivot:
+        try:
+            pivot = tuple(float(v) for v in args.pivot.split(","))
+            assert len(pivot) == 2
+        except (AssertionError, ValueError):
+            problems.append("--pivot must be x,y")
+    if (files or pivot or args.portrait) and face is None:
+        problems.append("--face is required with a mask file, --portrait or --pivot (it places them on each target)")
+    problems += [f"not found: {f}" for f in files + ([args.portrait] if args.portrait else []) if not f.is_file()]
+    problems += [f"no <target>/manifest.json under {d}" for d in args.sets if not list(d.glob("*/manifest.json"))]
+    masks = GroupMasks(pivot=pivot)
+    if not problems and files:
+        loaded = {}
+        for key, f in (("head", args.head_mask), ("front_hair", args.front_hair_mask),
+                       ("back_hair", args.back_hair_mask), ("hair", args.hair_mask)):
+            if f is None:
+                continue
+            with Image.open(f) as im:
+                shape = (im.size[1], im.size[0])
+            loaded[key] = load_mask(f, shape)
+        if len({m.shape for m in loaded.values()}) > 1:
+            problems.append("the mask files differ in size; each must be the portrait's size")
+        masks = GroupMasks(loaded.get("head"), loaded.get("front_hair"), loaded.get("back_hair"), pivot,
+                           loaded.get("hair"))
+    portrait = load_rgba(args.portrait) if args.portrait and not problems else None
+    if portrait is not None and any(m is not None and m.shape != portrait.shape[:2]
+                                    for m in (masks.head, masks.front_hair, masks.back_hair, masks.hair)):
+        problems.append("a mask file is not the portrait's size")
+    if not 0 < args.max_turn_deg <= MAX_TURN_LIMIT:
+        problems.append(f"--max-turn-deg must be in (0, {MAX_TURN_LIMIT:g}]")
+    if not 0 <= args.hair_bands <= HAIR_BANDS_MAX:
+        problems.append(f"--hair-bands must be 0 to {HAIR_BANDS_MAX}")
+    if args.hair_mask is not None and args.hair_bands == 0:
+        problems.append(f"--hair-mask needs --hair-bands N (1 to {HAIR_BANDS_MAX}; {HAIR_BANDS_SUGGESTED} is a start)")
+    for msg in problems:
+        print(f"error: {msg}", file=sys.stderr)
+    if problems:
+        return 2
+    if args.hair_mask is not None:
+        print("note: hair bands move over a copy of the hair left in the body; check them turned against what lies "
+              "under the hair (skin, an outline) before you keep them", file=sys.stderr)
+    bad = 0
+    report = {}
+    for d in args.sets:
+        try:
+            report[str(d)] = result = group_set(d, masks, face, args.quantize_watch, portrait,
+                                                args.hair_bands, args.max_turn_deg)
+        except ValueError as e:
+            print(f"error: {d}: {e}", file=sys.stderr)
+            return 2
+        for target, r in result.items():
+            quantized = args.quantize_watch and target.startswith("watch")
+            if r["rest_error"] > GROUP_REST_LEVELS and not quantized:
+                print(f"FAIL {d}/{target}: the groups differ from the base by {r['rest_error']} levels", file=sys.stderr)
+                bad += 1
+            for why in r["failed"]:
+                print(f"FAIL {d}/{target}: {why}", file=sys.stderr)
+                bad += 1
+            for state in r["lost_states"]:
+                if tuple(state.split(".")) not in REQUIRED_STATES:
+                    print(f"note {d}/{target}: {state} was dropped whole (off the solid head)", file=sys.stderr)
+            if r["budget_bytes"] is not None and r["bytes_total"] >= r["budget_bytes"]:
+                print(f"over budget {d}/{target}: {r['bytes_total']} bytes (was {r['bytes_before']}), "
+                      f"budget {r['budget_bytes']}", file=sys.stderr)
+            if r["head_pixels_cut_at_the_canvas_edge"]:
+                print(f"note {d}/{target}: the head touches the canvas edge and no --portrait was given: "
+                      "that edge shows as a straight cut when her head moves", file=sys.stderr)
+    print(json.dumps(report, indent=2))
+    return 1 if bad else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -989,7 +1676,26 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("manifests", nargs="+", type=Path)
     c = sub.add_parser("compare", help="measure exported sets side by side")
     c.add_argument("dirs", nargs="+", type=Path)
+    g = sub.add_parser("group", help="cut exported sets into body and head groups (art/MANIFEST.md \"Groups\")")
+    g.add_argument("sets", nargs="+", type=Path, help="exported set folders (<set>/<target>/manifest.json)")
+    g.add_argument("--face", help="the face box x,y,w,h in the portrait's px; needed with any mask file")
+    g.add_argument("--head-mask", type=Path, help="image the portrait's size: white (or opaque) = moves with the head")
+    g.add_argument("--front-hair-mask", type=Path, help="optional: hair in front of the face (moves a little more)")
+    g.add_argument("--back-hair-mask", type=Path, help="optional: hair behind the head (moves a little less)")
+    g.add_argument("--portrait", type=Path, help="the RGBA portrait the set was exported from: the head layers then "
+                   "also hold what the canvas cropped (the top of her hair), which shows when her head moves")
+    g.add_argument("--hair-mask", type=Path, help="optional: long hair; what of it hangs below the head cut is "
+                   "cut into --hair-bands bands that follow the head less the further down they hang")
+    g.add_argument("--hair-bands", type=int, default=HAIR_BANDS, help=f"bands of long hair (0 to {HAIR_BANDS_MAX}, "
+                   f"default {HAIR_BANDS}; {HAIR_BANDS_SUGGESTED} gives follow 0.8, 0.6, 0.4, 0.2). Check them on the art")
+    g.add_argument("--max-turn-deg", type=float, default=MAX_TURN_DEG, help="head.max_turn_deg: the most her head "
+                   f"turns, all movements together (default {MAX_TURN_DEG}, at most {MAX_TURN_LIMIT:g})")
+    g.add_argument("--pivot", help="the neck x,y in the portrait's px (default: under the chin, from the face box)")
+    g.add_argument("--quantize-watch", action="store_true",
+                   help="palette PNGs for Watch targets: smaller, but no longer within 2 levels of the base")
     args = ap.parse_args(argv)
+    if args.cmd == "group":
+        return _group_command(args)
     if args.cmd == "validate":
         bad = 0
         for f in args.manifests:

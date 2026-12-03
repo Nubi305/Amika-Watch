@@ -41,8 +41,10 @@ enum AliveBlinkCheck {
         }
     }
 
-    static func run(app: XCUIApplication, face: XCUIElement, name: String, test: XCTestCase, shots: Int = 10) throws {
-        // Let her settle (launch transitions), then sample over several blink cycles.
+    /// Screenshots over time, the whole face's box in screenshot pixels, and the part of it on screen.
+    static func capture(app: XCUIApplication, face: XCUIElement, name: String, test: XCTestCase,
+                        shots: Int) throws -> (images: [Pixels], faceBox: CGRect, box: CGRect) {
+        // Let her settle (launch transitions), then sample over several cycles.
         RunLoop.current.run(until: Date().addingTimeInterval(2))
         let window = app.windows.firstMatch.frame
         var images: [Pixels] = []
@@ -50,7 +52,7 @@ enum AliveBlinkCheck {
             let screenshot = app.screenshot()
             let png = screenshot.pngRepresentation
             let attachment = XCTAttachment(screenshot: screenshot)
-            attachment.name = "alive-blink-\(name)-\(index)"
+            attachment.name = "alive-\(name)-\(index)"
             attachment.lifetime = .keepAlways
             test.add(attachment)
             images.append(try XCTUnwrap(Pixels(png), "screenshot \(index) did not decode"))
@@ -61,7 +63,7 @@ enum AliveBlinkCheck {
         // Face frame in screenshot pixels.
         let k = CGFloat(first.width) / max(1, window.width)
         let frame = face.frame
-        // The whole face (it may run past the screen's edge on a small Watch): the eye region comes from it, the
+        // The whole face (it may run past the screen's edge on a small Watch): the regions come from it, the
         // pixels compared are only those on screen.
         // The face is drawn square. If the reported frame is not (XCUITest clipped it at the screen's edge: CI once
         // logged 190 x 158 on the 40 mm Watch), the longer side is the real one, from the frame's top-left corner.
@@ -70,8 +72,17 @@ enum AliveBlinkCheck {
                              width: side * k, height: side * k)
         let box = faceBox.integral.intersection(CGRect(x: 0, y: 0, width: first.width, height: first.height))
         XCTAssertFalse(box.isEmpty, "face is off screen: \(frame)")
-        let eyeBox = CGRect(x: faceBox.minX + eyes.minX * faceBox.width, y: faceBox.minY + eyes.minY * faceBox.height,
-                            width: eyes.width * faceBox.width, height: eyes.height * faceBox.height)
+        return (images, faceBox, box)
+    }
+
+    static func region(_ unit: CGRect, in faceBox: CGRect) -> CGRect {
+        CGRect(x: faceBox.minX + unit.minX * faceBox.width, y: faceBox.minY + unit.minY * faceBox.height,
+               width: unit.width * faceBox.width, height: unit.height * faceBox.height)
+    }
+
+    static func run(app: XCUIApplication, face: XCUIElement, name: String, test: XCTestCase, shots: Int = 10) throws {
+        let (images, faceBox, box) = try capture(app: app, face: face, name: "blink-\(name)", test: test, shots: shots)
+        let eyeBox = region(eyes, in: faceBox)
 
         var changedPairs = 0
         var outside: [(Int, Int, Int)] = []
@@ -90,5 +101,42 @@ enum AliveBlinkCheck {
         print("ALIVE-BLINK [\(name)] face=\(faceBox) on screen=\(box) eyes=\(eyeBox) changed pairs=\(changedPairs)/\(images.count - 1) outside=\(outside.count)")
         XCTAssertGreaterThan(changedPairs, 0, "no blink seen in \(images.count) screenshots")
         XCTAssertTrue(outside.isEmpty, "pixels changed outside the eye region: \(outside)")
+    }
+}
+
+/// docs/briefs/motion.md: her head moves on her shoulders. `-AmikaAliveHeadTest` keeps everything still except the
+/// head, which turns 6 degrees about the neck and back every 1.2 s. Screenshots over time must change in the head, and
+/// never in the collar below the chin (AmikaFace: the collar is the body and stays).
+enum AliveHeadCheck {
+    /// The collar's middle, below the chin and clear of the hair at any turn, in the face's unit square.
+    static let shoulders = CGRect(x: 0.30, y: 0.93, width: 0.40, height: 0.07)
+    /// The head: hair and face above the chin.
+    static let head = CGRect(x: 0.05, y: 0.05, width: 0.90, height: 0.75)
+
+    static func run(app: XCUIApplication, face: XCUIElement, name: String, test: XCTestCase, shots: Int = 8) throws {
+        let (images, faceBox, box) = try AliveBlinkCheck.capture(app: app, face: face, name: "head-\(name)", test: test, shots: shots)
+        let headBox = AliveBlinkCheck.region(head, in: faceBox).intersection(box)
+        let shoulderBox = AliveBlinkCheck.region(shoulders, in: faceBox).intersection(box)
+        var headPairs = 0
+        var shoulderChanges: [(Int, Int, Int)] = []
+        for (n, (a, b)) in zip(images, images.dropFirst()).enumerated() {
+            var inHead = 0
+            for y in Int(headBox.minY)..<Int(headBox.maxY) {
+                for x in Int(headBox.minX)..<Int(headBox.maxX) where a.differs(from: b, x: x, y: y) { inHead += 1 }
+            }
+            if inHead > 50 { headPairs += 1 }
+            for y in Int(shoulderBox.minY)..<Int(shoulderBox.maxY) {
+                for x in Int(shoulderBox.minX)..<Int(shoulderBox.maxX) where a.differs(from: b, x: x, y: y) {
+                    if shoulderChanges.count < 20 { shoulderChanges.append((n, x, y)) }
+                }
+            }
+        }
+        print("ALIVE-HEAD [\(name)] face=\(faceBox) head=\(headBox) shoulders=\(shoulderBox) head pairs=\(headPairs)/\(images.count - 1) shoulder changes=\(shoulderChanges.count)")
+        XCTAssertGreaterThan(headPairs, 0, "her head did not move in \(images.count) screenshots")
+        if shoulderBox.isEmpty {
+            print("ALIVE-HEAD [\(name)] the shoulders are off screen: shoulders staying not measured")
+        } else {
+            XCTAssertTrue(shoulderChanges.isEmpty, "her shoulders moved: \(shoulderChanges)")
+        }
     }
 }

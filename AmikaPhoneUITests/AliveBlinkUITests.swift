@@ -14,4 +14,14 @@ final class AliveBlinkUITests: XCTestCase {
         XCTAssertTrue(face.waitForExistence(timeout: 30), "no face")
         try AliveBlinkCheck.run(app: app, face: face, name: "phone", test: self)
     }
+
+    /// docs/briefs/motion.md: her head moves while her shoulders stay (AliveHeadCheck).
+    func testHerHeadMovesOnHerShoulders() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-AmikaAliveHeadTest"]
+        app.launch()
+        let face = app.descendants(matching: .any)["amikaFace"].firstMatch
+        XCTAssertTrue(face.waitForExistence(timeout: 30), "no face")
+        try AliveHeadCheck.run(app: app, face: face, name: "phone", test: self)
+    }
 }

@@ -66,6 +66,7 @@ Lip-sync uses mouth states `a i u e o` and `closed`; a blink is `open -> half ->
 | `emotions` | object | avatar state -> `{layer: state}` |
 | `sequences` | object, optional | name -> `{fps, loop, frames: [patch + optional head]}` |
 | `sequences.<n>.frames[i].head` | `{yaw, pitch, roll}`, optional | numbers in [-1, 1] |
+| `groups`, `head` | optional | the picture in pieces, so her head moves on her shoulders: see "Groups" below |
 | `bytes_total` | int | all files of the target together |
 | `budget_bytes` | int or null | 200000 for Watch targets (spec 4.5: under 200 KB, read as decimal), null for the iPhone |
 | `credits` | [string] | attributions to show (THA3's CC BY 4.0 for `pose`) |
@@ -83,6 +84,115 @@ as `amika_alive_<target>_<file stem>` images plus a data asset `amika_alive_<tar
 brow names `worried` -> `sad`, `focused` -> `raised`.
 
 Keys are snake_case. Unknown keys are ignored by readers, so fields can be added without a new schema.
+
+## Groups (optional): her head moves on her shoulders
+
+Added 2026-12-02 (branch `claude/v15-motion`), additive: a manifest without `groups` is drawn as above, and a
+grouped folder still holds `base` and patches an older runtime draws as before (flat, turning the whole picture).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `groups` | list, bottom to top | the picture in pieces: `body`, then optional long-hair bands `hair_band_6` ... `hair_band_1`, optional `back_hair`, `head`, optional `front_hair` (this order, each at most once; `body` and `head` required) |
+| `groups[i]` | `{name, file, x, y, width, height, follow}` | an RGBA image drawn with its top-left at (`x`, `y`), canvas px. `body` is the whole canvas: the head cut out and what was behind it filled in. The others may reach up to 10 % of the canvas side beyond it (negative `x`/`y`): what the canvas cropped, such as the top of her hair, comes into view when her head moves. |
+| `groups[i].follow` | number in [0, 2] | the share of the head's movement this group takes: `body` 0, `back_hair` 0.7, `head` 1, `front_hair` 1.15; hair bands less the further down they hang (four bands: `hair_band_1` 0.8, then 0.6, 0.4, 0.2) |
+| `head.pivot` | `{x, y}`, canvas px | the neck: the head turns about it (required with `groups`) |
+| `head.max_turn_deg` | number in (0, 8], optional | the most her head turns, degrees, everything together (listening tilt, sway, speech, a nod); absent: 1.8. The runtime scales the whole turn to fit under it. Added 2026-12-03. |
+| `head.jaw` | `{cx, cy, rx, ry, drop}`, canvas px, optional | the chin: an ellipse centred on it whose top is just under the mouth; at a wide-open mouth the head's pixels inside it are drawn `drop` px lower (full at the centre, fading to nothing at the ellipse's edge) |
+
+How the runtime draws a grouped frame:
+
+1. Each group in order, in place. The head's movement is a turn of `roll` degrees (clockwise) about `head.pivot`
+   and then a shift of (`x`, `y`); a group with `follow` f turns by f x roll and shifts by f x (x, y). The body
+   does not take the head's movement; it breathes (a scale about `pivot`), and the neck's rise is added to every
+   other group's shift.
+2. Right after `head`: the selected state of each layer (eyes, brows, mouth, blush), with the head's own
+   movement, so a patch stays on the head at every pose. Patches of a grouped folder are cut against the head
+   layer: they lie wholly on its opaque part, and where front hair covers them they are transparent.
+3. The result is clipped to the canvas.
+
+Drawn in place with no movement, the groups give `base` back to within 2 levels of 255 (the tool measures it:
+`rest_error`). `base` plus patches stays a valid still. Alpha at or above 250 inside the picture counts as solid
+(a real soft matte tops out at 254, never 255): the tool makes it 255 before cutting, says by how much
+(`solidified_levels`, at most 5), and measures `rest_error` against the base so made solid.
+
+Long hair that hangs across the head cut (over the shoulders) would show a step there when her head moves. With
+a hair mask and `--hair-bands N` the tool cuts what of it hangs below the cut into bands, each 0.12 face heights
+tall and feathered into the next over half of that, that follow the head less the further down they hang; hair
+further down stays with the body. Under the bands the body keeps the picture itself (where it is solid), not a
+fill: a band moves over a copy of itself. On the synthetic long-hair test (phone, 1024 px, `art/test_groups.py`,
+measured on rendered frames) the largest jump in the hair's movement over 8 rows at 5 degrees was 39 px at the cut
+without bands and 6.4 px with four; the band drifts off its copy by up to 11.6 px at 1.8 degrees (34 px at 5),
+and no outline from under the hair shows. Bands are off by default: on real art (the lead, 2026-12-03, an earlier
+version that filled under the bands) hair over bare skin showed a dark line along the shoulder, and a head mask
+that fades out over a long distance above its cut looked cleaner. Check bands turned on the art before keeping
+them.
+
+Making them (CPU only, numpy and Pillow): `art/alive.py export(..., groups=GroupMasks(...))`, or on a set that is
+already exported:
+
+```
+python art/alive.py group <set folder>... --face x,y,w,h --portrait <portrait RGBA>
+       [--head-mask <image>] [--front-hair-mask <image>] [--back-hair-mask <image>]
+       [--hair-mask <image>] [--hair-bands N] [--max-turn-deg D] [--pivot x,y] [--quantize-watch]
+```
+
+`<set folder>` holds `<target>/manifest.json` (what `layers.py` or `pose.py` wrote); it is changed in place.
+`--face`, `--pivot` and every mask are in the px of the portrait the set was made from, and each mask is an image
+of the portrait's size: white (or, if it has transparency, opaque) is the layer. With no `--head-mask` the head is
+everything drawn above the neck line under the face box; hair hanging below that line then stays with the
+shoulders. With no `--portrait` the head layers end at the canvas, and a head whose hair touches the canvas edge
+shows that edge as a straight cut when it moves (the command says so). `--hair-mask` is the long hair (bands:
+`--hair-bands`, 1 to 6, needed with it; 4 is a start); `--max-turn-deg` is written as `head.max_turn_deg` (default 1.8). It prints,
+per target, `rest_error`, `solidified_levels`, `dropped_patch_pixels` and `dropped_share` (patch pixels that lay
+off the solid head and were dropped; none is the aim), `lost_states` (patches dropped whole), the margin and the
+bytes before and after. It exits 1 if a target is more than 2 levels off its base, if `eyes.closed` or `mouth.a`
+was dropped whole, or if any patch lost more than 2 % of its pixels; 2 if it cannot run (bad arguments).
+
+What it costs: a grouped folder holds `base` and also `body`, `head` and any hair pieces, about two and a half
+times the bytes of the flat folder. On a smooth-shaded synthetic stand-in with front and back hair (measured
+2026-12-03): 208 KB (`watch-40`) to 337 KB (`watch-46`) against 83 to 138 KB flat, so every Watch target is over
+its 200 KB budget; `base` is 75 to 126 KB of that. `bytes_total` counts them all and `validate` still checks it
+against `budget_bytes`. `--quantize-watch` brings the same targets to 29 to 40 KB, but it bands: on a cheek
+gradient it leaves 4 colours where there were 325, in steps of about 7 luma levels (of 255) with flat runs up to
+the cheek's width, and is up to 10 levels off (29 anywhere on the face). Not measured on real art.
+
+`base` stays: an app from before groups requires it (`AliveManifest.validate`: "missing base"), so a pack
+without it fails to decode there and she falls back to the bundled art or the drawn face.
+
+```json
+{
+  "schema": "amika-alive/1",
+  "target": "watch-41",
+  "method": "layers",
+  "canvas": {"width": 260, "height": 260},
+  "base": "base.png",
+  "pivot": {"x": 0.5, "y": 0.92},
+  "regions": {"face": {"x": 69, "y": 37, "width": 122, "height": 122}},
+  "groups": [
+    {"name": "body", "file": "body.png", "x": 0, "y": 0, "width": 260, "height": 260, "follow": 0.0},
+    {"name": "back_hair", "file": "back_hair.png", "x": 30, "y": 60, "width": 200, "height": 150, "follow": 0.7},
+    {"name": "head", "file": "head.png", "x": 22, "y": -26, "width": 216, "height": 196, "follow": 1.0},
+    {"name": "front_hair", "file": "front_hair.png", "x": 60, "y": 20, "width": 140, "height": 60, "follow": 1.15}
+  ],
+  "head": {
+    "pivot": {"x": 130.0, "y": 162.7},
+    "jaw": {"cx": 130.0, "cy": 154.1, "rx": 36.6, "ry": 31.9, "drop": 2.7},
+    "max_turn_deg": 1.8
+  },
+  "layers": {
+    "eyes": {"default": "open", "states": {
+      "open": {"file": null},
+      "closed": {"file": "eyes_closed.png", "x": 86, "y": 96, "width": 88, "height": 30}}},
+    "mouth": {"default": "closed", "states": {
+      "closed": {"file": null},
+      "a": {"file": "mouth_a.png", "x": 116, "y": 108, "width": 28, "height": 18}}}
+  },
+  "emotions": {"idle": {"eyes": "open", "mouth": "closed"}, "talking": {"eyes": "open", "mouth": "a"}},
+  "bytes_total": 121000,
+  "budget_bytes": 200000,
+  "credits": []
+}
+```
 
 ## Example
 

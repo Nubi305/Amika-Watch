@@ -318,3 +318,23 @@ def test_delete_all_leaves_her_art_alone(make_client, pack, auth):
     assert r.status_code == 200, r.text
     assert sorted((str(p), p.read_bytes()) for p in pack.rglob("*") if p.is_file()) == before
     assert sorted(client.get("/art/manifest", headers=auth).json()["targets"]) == ["phone", "watch-41", "watch-45"]
+
+
+def test_a_grouped_pack_serves_its_body_and_head(make_client, tmp_path, auth):
+    """art/MANIFEST.md "Groups" (claude/v15-motion): the files `groups` names are part of the pack."""
+    groups = [{"name": "body", "file": "body.png", "x": 0, "y": 0, "width": 64, "height": 64, "follow": 0.0},
+              {"name": "head", "file": "head.png", "x": 8, "y": -4, "width": 48, "height": 40, "follow": 1.0}]
+    folder = write_target(tmp_path / "set" / "watch-41", "watch-41",
+                          extra={"groups": groups, "head": {"pivot": {"x": 32.0, "y": 40.0}}})
+    (folder / "body.png").write_bytes(png(64, 64, (90, 110, 170, 255)))
+    (folder / "head.png").write_bytes(png(48, 40, (250, 222, 205, 255)))
+    client = make(make_client, tmp_path / "set")
+    names = [f["name"] for f in client.get("/art/manifest", headers=auth).json()["targets"]["watch-41"]["files"]]
+    assert names == ["manifest.json", "base.png", "eyes_closed.png", "mouth_a.png", "seq_sway_01.png", "body.png", "head.png"]
+    assert client.get("/art/file/watch-41/head.png", headers=auth).content == (folder / "head.png").read_bytes()
+    # A group file that is missing, or a `groups` that is not a list: the target is left out whole, as for any file.
+    (folder / "head.png").unlink()
+    art_pack.clear_cache()
+    assert client.get("/art/manifest", headers=auth).status_code == 404
+    write_target(tmp_path / "bad" / "watch-41", "watch-41", extra={"groups": {"body": "body.png"}})
+    assert make(make_client, tmp_path / "bad").get("/art/manifest", headers=auth).status_code == 404

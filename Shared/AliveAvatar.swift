@@ -78,19 +78,44 @@ final class VoiceMouth {
     }
 }
 
+/// Cues other code gives her face, one line each. `AliveCue.nod()`: she has heard you (call it on the main actor when
+/// your words are in); every face on screen nods once. A face that is a calm still (Reduce Motion, Always On, Low
+/// Power, asleep) does not, and a cue older than a second is not acted on later.
+@MainActor
+enum AliveCue {
+    private(set) static var nodSerial = 0
+    private(set) static var nodDate = Date.distantPast
+
+    static func nod(at date: Date = Date()) {
+        nodSerial += 1
+        nodDate = date
+    }
+}
+
 /// Holds one face's director across frames (a TimelineView body is re-evaluated, the director must persist).
 @MainActor
 final class AliveDirectorBox {
     var director = AliveDirector(start: Date().timeIntervalSinceReferenceDate)
     /// Set by the Lab while it measures; every drawn frame is recorded.
     var onFrame: (@MainActor (TimeInterval) -> Void)?
+    /// The last AliveCue.nod this face has acted on (a new face does not nod for an old cue).
+    private var nodSeen = AliveCue.nodSerial
 
-    func frame(at date: Date, state: PetState, conditions: AliveConditions) -> AliveFrame {
+    /// `turnLimit`: how far the art lets her head turn (AliveManifest.headTurnLimit); nil keeps the director's own.
+    func frame(at date: Date, state: PetState, conditions: AliveConditions, turnLimit: Double? = nil) -> AliveFrame {
+        if let turnLimit, director.headTurnLimit != turnLimit { director.headTurnLimit = turnLimit }
+        if nodSeen != AliveCue.nodSerial {
+            nodSeen = AliveCue.nodSerial
+            if date.timeIntervalSince(AliveCue.nodDate) < 1 {
+                director.nod(at: AliveCue.nodDate.timeIntervalSinceReferenceDate)
+            }
+        }
         // Her voice moves her mouth whenever it plays (the iPhone answers Always Listening without a talking state).
         let speech = state == .talking || VoiceMouth.shared.speaking ? VoiceMouth.shared.shape(at: date) : nil
         var frame = director.frame(at: date.timeIntervalSinceReferenceDate, state: state, speech: speech, conditions: conditions)
         #if DEBUG
         if AliveDebug.blinkTest { frame = AliveDebug.blinkOnly(frame, at: date) }
+        if AliveDebug.headTest { frame = AliveDebug.headOnly(frame, at: date) }
         #endif
         onFrame?(date.timeIntervalSinceReferenceDate)
         return frame
@@ -142,7 +167,7 @@ struct AliveFace: View {
     /// The drawing's PetFrame, with the alive numbers in place of the fixed timings; extras (gear, dots, z) keep
     /// PetFrame's own motion.
     static func petFrame(_ alive: AliveFrame, state: PetState, date: Date) -> PetFrame {
-        var frame = PetFrame.at(date.timeIntervalSinceReferenceDate, state: state, reduceMotion: alive.still || AliveDebug.blinkTest)
+        var frame = PetFrame.at(date.timeIntervalSinceReferenceDate, state: state, reduceMotion: alive.still || AliveDebug.testing)
         frame.scale = alive.scale
         frame.bounce = alive.bobY
         frame.blinking = alive.eyeOpenness <= 0.05 && !AliveDirector.eyesClosedFor(state)
@@ -165,7 +190,8 @@ struct AliveSpritePlayer: View {
         let conditions = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
         let interval = AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.speaking, conditions: conditions)
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
-            let alive = box.frame(at: context.date, state: state, conditions: conditions)
+            let alive = box.frame(at: context.date, state: state, conditions: conditions,
+                                  turnLimit: art.manifest.headTurnLimit)
             // Base, then the patches (eyes, brows, mouth, blush); breath and sway around the manifest's pivot.
             ZStack(alignment: .topLeading) {
                 if let old = alive.outgoing {
@@ -210,14 +236,28 @@ enum AliveArt {
 
 /// UI tests: `-AmikaAliveBlinkTest` keeps everything still except the eyes, which close for 0.6 s every 1.2 s, so
 /// screenshots taken over time differ only in the eye region (the CI judge for blinking on the drawn fallback).
+/// `-AmikaAliveHeadTest` keeps everything still except the head, turned 6 degrees about the neck for 0.6 s of every
+/// 1.2 s (the CI judge for her head moving on her shoulders).
 enum AliveDebug {
     #if DEBUG
     static let blinkTest = ProcessInfo.processInfo.arguments.contains("-AmikaAliveBlinkTest")
+    static let headTest = ProcessInfo.processInfo.arguments.contains("-AmikaAliveHeadTest")
     #else
     static let blinkTest = false
+    static let headTest = false
     #endif
 
-    static func interval(_ interval: TimeInterval?) -> TimeInterval? { blinkTest ? 0.1 : interval }
+    /// Everything but the part under test is still.
+    static var testing: Bool { blinkTest || headTest }
+
+    static func interval(_ interval: TimeInterval?) -> TimeInterval? { testing ? 0.1 : interval }
+
+    static func headOnly(_ frame: AliveFrame, at date: Date) -> AliveFrame {
+        var f = AliveDirector.still(frame.state)
+        f.still = false
+        f.headRoll = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.2) < 0.6 ? 6 : 0
+        return f
+    }
 
     static func blinkOnly(_ frame: AliveFrame, at date: Date) -> AliveFrame {
         var f = AliveDirector.still(frame.state)

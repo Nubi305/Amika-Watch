@@ -1,0 +1,1114 @@
+{
+ "watch-40": {
+  "schema": "amika-alive/1",
+  "target": "watch-40",
+  "method": "layers",
+  "canvas": {
+   "width": 240,
+   "height": 240
+  },
+  "base": "base.png",
+  "pivot": {
+   "x": 0.5,
+   "y": 0.92
+  },
+  "regions": {
+   "face": {
+    "x": 49,
+    "y": 35,
+    "width": 142,
+    "height": 142
+   }
+  },
+  "layers": {
+   "eyes": {
+    "default": "open",
+    "states": {
+     "open": {
+      "file": null
+     },
+     "closed": {
+      "file": "eyes_closed.png",
+      "x": 78,
+      "y": 82,
+      "width": 84,
+      "height": 27
+     },
+     "half": {
+      "file": "eyes_half.png",
+      "x": 78,
+      "y": 82,
+      "width": 84,
+      "height": 27
+     }
+    }
+   },
+   "mouth": {
+    "default": "closed",
+    "states": {
+     "closed": {
+      "file": null
+     },
+     "a": {
+      "file": "mouth_a.png",
+      "x": 108,
+      "y": 115,
+      "width": 24,
+      "height": 17
+     }
+    }
+   }
+  },
+  "emotions": {
+   "idle": {
+    "eyes": "open",
+    "mouth": "closed"
+   },
+   "listening": {
+    "eyes": "open",
+    "mouth": "closed"
+   },
+   "thinking": {
+    "mouth": "closed"
+   },
+   "talking": {
+    "eyes": "open",
+    "mouth": "a"
+   },
+   "happy": {},
+   "sad": {
+    "eyes": "half"
+   },
+   "alert": {}
+  },
+  "bytes_total": 205847,
+  "budget_bytes": 200000,
+  "credits": [
+   "test"
+  ],
+  "groups": [
+   {
+    "name": "body",
+    "file": "body.png",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 240,
+    "follow": 0.0
+   },
+   {
+    "name": "back_hair",
+    "file": "back_hair.png",
+    "x": 20,
+    "y": 103,
+    "width": 200,
+    "height": 104,
+    "follow": 0.7
+   },
+   {
+    "name": "head",
+    "file": "head.png",
+    "x": 12,
+    "y": -24,
+    "width": 216,
+    "height": 234,
+    "follow": 1.0
+   },
+   {
+    "name": "front_hair",
+    "file": "front_hair.png",
+    "x": 57,
+    "y": 24,
+    "width": 126,
+    "height": 41,
+    "follow": 1.15
+   }
+  ],
+  "head": {
+   "pivot": {
+    "x": 120.0,
+    "y": 181.26
+   },
+   "jaw": {
+    "cx": 120.0,
+    "cy": 171.32,
+    "rx": 42.6,
+    "ry": 37.35,
+    "drop": 3.12
+   }
+  }
+ },
+ "watch-41": {
+  "schema": "amika-alive/1",
+  "target": "watch-41",
+  "method": "layers",
+  "canvas": {
+   "width": 260,
+   "height": 260
+  },
+  "base": "base.png",
+  "pivot": {
+   "x": 0.5,
+   "y": 0.92
+  },
+  "regions": {
+   "face": {
+    "x": 53,
+    "y": 38,
+    "width": 154,
+    "height": 154
+   }
+  },
+  "layers": {
+   "eyes": {
+    "default": "open",
+    "states": {
+     "open": {
+      "file": null
+     },
+     "closed": {
+      "file": "eyes_closed.png",
+      "x": 85,
+      "y": 89,
+      "width": 90,
+      "height": 29
+     },
+     "half": {
+      "file": "eyes_half.png",
+      "x": 85,
+      "y": 89,
+      "width": 90,
+      "height": 29
+     }
+    }
+   },
+   "mouth": {
+    "default": "closed",
+    "states": {
+     "closed": {
+      "file": null
+     },
+     "a": {
+      "file": "mouth_a.png",
+      "x": 117,
+      "y": 125,
+      "width": 26,
+      "height": 18
+     }
+    }
+   }
+  },
+  "emotions": {
+   "idle": {
+    "eyes": "open",
+    "mouth": "closed"
+   },
+   "listening": {
+    "eyes": "open",
+    "mouth": "closed"
+   },
+   "thinking": {
+    "mouth": "closed"
+   },
+   "talking": {
+    "eyes": "open",
+    "mouth": "a"
+   },
+   "happy": {},
+   "sad": {
+    "eyes": "half"
+   },
+   "alert": {}
+  },
+  "bytes_total": 241918,
+  "budget_bytes": 200000,
+  "credits": [
+   "test"
+  ],
+  "groups": [
+   {
+    "name": "body",
+    "file": "body.png",
+    "x": 0,
+    "y": 0,
+    "width": 260,
+    "height": 260,
+    "follow": 0.0
+   },
+   {
+    "name": "back_hair",
+    "file": "back_hair.png",
+    "x": 22,
+    "y": 112,
+    "width": 216,
+    "height": 112,
+    "follow": 0.7
+   },
+   {
+    "name": "head",
+    "file": "head.png",
+    "x": 13,
+    "y": -26,
+    "width": 234,
+    "height": 252,
+    "follow": 1.0
+   },
+   {
+    "name": "front_hair",
+    "file": "front_hair.png",
+    "x": 62,
+    "y": 26,
+    "width": 136,
+    "height": 44,
+    "follow": 1.15
+   }
+  ],
+  "head": {
+   "pivot": {
+    "x": 130.0,
+    "y": 196.62
+   },
+   "jaw": {
+    "cx": 130.0,
+    "cy": 185.84,
+    "rx": 46.2,
+    "ry": 40.5,
+    "drop": 3.39
+   }
+  }
+ },
+ "watch-42": {
+  "schema": "amika-alive/1",
+  "target": "watch-42",
+  "method": "layers",
+  "canvas": {
+   "width": 276,
+   "height": 276
+  },
+  "base": "base.png",
+  "pivot": {
+   "x": 0.5,
+   "y": 0.92
+  },
+  "regions": {
+   "face": {
+    "x": 56,
+    "y": 40,
+    "width": 164,
+    "height": 163
+   }
+  },
+  "layers": {
+   "eyes": {
+    "default": "open",
+    "states": {
+     "open": {
+      "file": null
+     },
+     "closed": {
+      "file": "eyes_closed.png",
+      "x": 90,
+      "y": 95,
+      "width": 96,
+      "height": 31
+     },
+     "half": {
+      "file": "eyes_half.png",
+      "x": 90,
+      "y": 95,
+      "width": 96,
+      "height": 31
+     }
+    }
+   },
+   "mouth": {
+    "default": "closed",
+    "states": {
+     "closed": {
+      "file": null
+     },
+     "a": {
+      "file": "mouth_a.png",
+      "x": 124,
+      "y": 133,
+      "width": 28,
+      "height": 18
+     }
+    }
+   }
+  },
+  "emotions": {
+   "idle": {
+    "eyes": "open",
+    "mouth": "closed"
+   },
+   "listening": {
+    "eyes": "open",
+    "mouth": "closed"
+   },
+   "thinking": {
+    "mouth": "closed"
+   },
+   "talking": {
+    "eyes": "open",
+    "mouth": "a"
+   },
+   "happy": {},
+   "sad": {
+    "eyes": "half"
+   },
+   "alert": {}
+  },
+  "bytes_total": 271612,
+  "budget_bytes": 200000,
+  "credits": [
+   "test"
+  ],
+  "groups": [
+   {
+    "name": "body",
+    "file": "body.png",
+    "x": 0,
+    "y": 0,
+    "width": 276,
+    "height": 276,
+    "follow": 0.0
+   },
+   {
+    "name": "back_hair",
+    "file": "back_hair.png",
+    "x": 22,
+    "y": 119,
+    "width": 232,
+    "height": 118,
+    "follow": 0.7
+   },
+   {
+    "name": "head",
+    "file": "head.png",
+    "x": 14,
+    "y": -28,
+    "width": 248,
+    "height": 269,
+    "follow": 1.0
+   },
+   {
+    "name": "front_hair",
+    "file": "front_hair.png",
+    "x": 66,
+    "y": 27,
+    "width": 144,
+    "height": 47,
+    "follow": 1.15
+   }
+  ],
+  "head": {
+   "pivot": {
+    "x": 138.0,
+    "y": 207.89
+   },
+   "jaw": {
+    "cx": 138.0,
+    "cy": 196.48,
+    "rx": 49.2,
+    "ry": 42.87,
+    "drop": 3.59
+   }
+  }
+ },
+ "watch-44": {
+  "schema": "amika-alive/1",
+  "target": "watch-44",
+  "method": "layers",
+  "canvas": {
+   "width": 272,
+   "height": 272
+  },
+  "base": "base.png",
+  "pivot": {
+   "x": 0.5,
+   "y": 0.92
+  },
+  "regions": {
+   "face": {
+    "x": 56,
+    "y": 40,
+    "width": 160,
+    "height": 160
+   }
+  },
+  "layers": {
+   "eyes": {
+    "default": "open",
+    "states": {
+     "open": {
+      "file": null
+     },
+     "closed": {
+      "file": "eyes_closed.png",
+      "x": 89,
+      "y": 94,
+      "width": 94,
+      "height": 30
+     },
+     "half": {
+      "file": "eyes_half.png",
+      "x": 89,
+      "y": 94,
+      "width": 94,
+      "height": 30
+     }
+    }
+   },
+   "mouth": {
+    "default": "closed",
+    "states": {
+     "closed": {
+      "file": null
+     },
+     "a": {
+      "file": "mouth_a.png",
+      "x": 122,
+      "y": 131,
+      "width": 28,
+      "height": 18
+     }
+    }
+   }
+  },
+  "emotions": {
+   "idle": {
+    "eyes": "open",
+    "mouth": "closed"
+   },
+   "listening": {
+    "eyes": "open",
+    "mouth": "closed"
+   },
+   "thinking": {
+    "mouth": "closed"
+   },
+   "talking": {
+    "eyes": "open",
+    "mouth": "a"
+   },
+   "happy": {},
+   "sad": {
+    "eyes": "half"
+   },
+   "alert": {}
+  },
+  "bytes_total": 262949,
+  "budget_bytes": 200000,
+  "credits": [
+   "test"
+  ],
+  "groups": [
+   {
+    "name": "body",
+    "file": "body.png",
+    "x": 0,
+    "y": 0,
+    "width": 272,
+    "height": 272,
+    "follow": 0.0
+   },
+   {
+    "name": "back_hair",
+    "file": "back_hair.png",
+    "x": 23,
+    "y": 117,
+    "width": 226,
+    "height": 117,
+    "follow": 0.7
+   },
+   {
+    "name": "head",
+    "file": "head.png",
+    "x": 13,
+    "y": -28,
+    "width": 246,
+    "height": 265,
+    "follow": 1.0
+   },
+   {
+    "name": "front_hair",
+    "file": "front_hair.png",
+    "x": 65,
+    "y": 27,
+    "width": 142,
+    "height": 46,
+    "follow": 1.15
+   }
+  ],
+  "head": {
+   "pivot": {
+    "x": 136.0,
+    "y": 204.8
+   },
+   "jaw": {
+    "cx": 136.0,
+    "cy": 193.6,
+    "rx": 48.0,
+    "ry": 42.08,
+    "drop": 3.52
+   }
+  }
+ },
+ "watch-45": {
+  "schema": "amika-alive/1",
+  "target": "watch-45",
+  "method": "layers",
+  "canvas": {
+   "width": 294,
+   "height": 294
+  },
+  "base": "base.png",
+  "pivot": {
+   "x": 0.5,
+   "y": 0.92
+  },
+  "regions": {
+   "face": {
+    "x": 60,
+    "y": 43,
+    "width": 174,
+    "height": 174
+   }
+  },
+  "layers": {
+   "eyes": {
+    "default": "open",
+    "states": {
+     "open": {
+      "file": null
+     },
+     "closed": {
+      "file": "eyes_closed.png",
+      "x": 96,
+      "y": 101,
+      "width": 102,
+      "height": 33
+     },
+     "half": {
+      "file": "eyes_half.png",
+      "x": 96,
+      "y": 101,
+      "width": 102,
+      "height": 33
+     }
+    }
+   },
+   "mouth": {
+    "default": "closed",
+    "states": {
+     "closed": {
+      "file": null
+     },
+     "a": {
+      "file": "mouth_a.png",
+      "x": 132,
+      "y": 142,
+      "width": 30,
+      "height": 19
+     }
+    }
+   }
+  },
+  "emotions": {
+   "idle": {
+    "eyes": "open",
+    "mouth": "closed"
+   },
+   "listening": {
+    "eyes": "open",
+    "mouth": "closed"
+   },
+   "thinking": {
+    "mouth": "closed"
+   },
+   "talking": {
+    "eyes": "open",
+    "mouth": "a"
+   },
+   "happy": {},
+   "sad": {
+    "eyes": "half"
+   },
+   "alert": {}
+  },
+  "bytes_total": 307844,
+  "budget_bytes": 200000,
+  "credits": [
+   "test"
+  ],
+  "groups": [
+   {
+    "name": "body",
+    "file": "body.png",
+    "x": 0,
+    "y": 0,
+    "width": 294,
+    "height": 294,
+    "follow": 0.0
+   },
+   {
+    "name": "back_hair",
+    "file": "back_hair.png",
+    "x": 24,
+    "y": 127,
+    "width": 246,
+    "height": 125,
+    "follow": 0.7
+   },
+   {
+    "name": "head",
+    "file": "head.png",
+    "x": 15,
+    "y": -30,
+    "width": 264,
+    "height": 286,
+    "follow": 1.0
+   },
+   {
+    "name": "front_hair",
+    "file": "front_hair.png",
+    "x": 70,
+    "y": 29,
+    "width": 154,
+    "height": 50,
+    "follow": 1.15
+   }
+  ],
+  "head": {
+   "pivot": {
+    "x": 147.0,
+    "y": 222.22
+   },
+   "jaw": {
+    "cx": 147.0,
+    "cy": 210.04,
+    "rx": 52.2,
+    "ry": 45.76,
+    "drop": 3.83
+   }
+  }
+ },
+ "watch-46": {
+  "schema": "amika-alive/1",
+  "target": "watch-46",
+  "method": "layers",
+  "canvas": {
+   "width": 308,
+   "height": 308
+  },
+  "base": "base.png",
+  "pivot": {
+   "x": 0.5,
+   "y": 0.92
+  },
+  "regions": {
+   "face": {
+    "x": 63,
+    "y": 45,
+    "width": 182,
+    "height": 182
+   }
+  },
+  "layers": {
+   "eyes": {
+    "default": "open",
+    "states": {
+     "open": {
+      "file": null
+     },
+     "closed": {
+      "file": "eyes_closed.png",
+      "x": 101,
+      "y": 106,
+      "width": 106,
+      "height": 34
+     },
+     "half": {
+      "file": "eyes_half.png",
+      "x": 101,
+      "y": 106,
+      "width": 106,
+      "height": 34
+     }
+    }
+   },
+   "mouth": {
+    "default": "closed",
+    "states": {
+     "closed": {
+      "file": null
+     },
+     "a": {
+      "file": "mouth_a.png",
+      "x": 139,
+      "y": 149,
+      "width": 30,
+      "height": 19
+     }
+    }
+   }
+  },
+  "emotions": {
+   "idle": {
+    "eyes": "open",
+    "mouth": "closed"
+   },
+   "listening": {
+    "eyes": "open",
+    "mouth": "closed"
+   },
+   "thinking": {
+    "mouth": "closed"
+   },
+   "talking": {
+    "eyes": "open",
+    "mouth": "a"
+   },
+   "happy": {},
+   "sad": {
+    "eyes": "half"
+   },
+   "alert": {}
+  },
+  "bytes_total": 338892,
+  "budget_bytes": 200000,
+  "credits": [
+   "test"
+  ],
+  "groups": [
+   {
+    "name": "body",
+    "file": "body.png",
+    "x": 0,
+    "y": 0,
+    "width": 308,
+    "height": 308,
+    "follow": 0.0
+   },
+   {
+    "name": "back_hair",
+    "file": "back_hair.png",
+    "x": 25,
+    "y": 132,
+    "width": 258,
+    "height": 133,
+    "follow": 0.7
+   },
+   {
+    "name": "head",
+    "file": "head.png",
+    "x": 16,
+    "y": -31,
+    "width": 276,
+    "height": 299,
+    "follow": 1.0
+   },
+   {
+    "name": "front_hair",
+    "file": "front_hair.png",
+    "x": 74,
+    "y": 31,
+    "width": 160,
+    "height": 52,
+    "follow": 1.15
+   }
+  ],
+  "head": {
+   "pivot": {
+    "x": 154.0,
+    "y": 232.46
+   },
+   "jaw": {
+    "cx": 154.0,
+    "cy": 219.72,
+    "rx": 54.6,
+    "ry": 47.87,
+    "drop": 4.0
+   }
+  }
+ },
+ "watch-49": {
+  "schema": "amika-alive/1",
+  "target": "watch-49",
+  "method": "layers",
+  "canvas": {
+   "width": 304,
+   "height": 304
+  },
+  "base": "base.png",
+  "pivot": {
+   "x": 0.5,
+   "y": 0.92
+  },
+  "regions": {
+   "face": {
+    "x": 62,
+    "y": 44,
+    "width": 180,
+    "height": 180
+   }
+  },
+  "layers": {
+   "eyes": {
+    "default": "open",
+    "states": {
+     "open": {
+      "file": null
+     },
+     "closed": {
+      "file": "eyes_closed.png",
+      "x": 99,
+      "y": 105,
+      "width": 106,
+      "height": 34
+     },
+     "half": {
+      "file": "eyes_half.png",
+      "x": 99,
+      "y": 105,
+      "width": 106,
+      "height": 34
+     }
+    }
+   },
+   "mouth": {
+    "default": "closed",
+    "states": {
+     "closed": {
+      "file": null
+     },
+     "a": {
+      "file": "mouth_a.png",
+      "x": 137,
+      "y": 147,
+      "width": 30,
+      "height": 19
+     }
+    }
+   }
+  },
+  "emotions": {
+   "idle": {
+    "eyes": "open",
+    "mouth": "closed"
+   },
+   "listening": {
+    "eyes": "open",
+    "mouth": "closed"
+   },
+   "thinking": {
+    "mouth": "closed"
+   },
+   "talking": {
+    "eyes": "open",
+    "mouth": "a"
+   },
+   "happy": {},
+   "sad": {
+    "eyes": "half"
+   },
+   "alert": {}
+  },
+  "bytes_total": 329277,
+  "budget_bytes": 200000,
+  "credits": [
+   "test"
+  ],
+  "groups": [
+   {
+    "name": "body",
+    "file": "body.png",
+    "x": 0,
+    "y": 0,
+    "width": 304,
+    "height": 304,
+    "follow": 0.0
+   },
+   {
+    "name": "back_hair",
+    "file": "back_hair.png",
+    "x": 25,
+    "y": 131,
+    "width": 254,
+    "height": 131,
+    "follow": 0.7
+   },
+   {
+    "name": "head",
+    "file": "head.png",
+    "x": 15,
+    "y": -31,
+    "width": 274,
+    "height": 296,
+    "follow": 1.0
+   },
+   {
+    "name": "front_hair",
+    "file": "front_hair.png",
+    "x": 73,
+    "y": 30,
+    "width": 158,
+    "height": 52,
+    "follow": 1.15
+   }
+  ],
+  "head": {
+   "pivot": {
+    "x": 152.0,
+    "y": 229.4
+   },
+   "jaw": {
+    "cx": 152.0,
+    "cy": 216.8,
+    "rx": 54.0,
+    "ry": 47.34,
+    "drop": 3.96
+   }
+  }
+ },
+ "phone": {
+  "schema": "amika-alive/1",
+  "target": "phone",
+  "method": "layers",
+  "canvas": {
+   "width": 1024,
+   "height": 1024
+  },
+  "base": "base.png",
+  "pivot": {
+   "x": 0.5,
+   "y": 0.92
+  },
+  "regions": {
+   "face": {
+    "x": 210,
+    "y": 150,
+    "width": 604,
+    "height": 603
+   }
+  },
+  "layers": {
+   "eyes": {
+    "default": "open",
+    "states": {
+     "open": {
+      "file": null
+     },
+     "closed": {
+      "file": "eyes_closed.png",
+      "x": 335,
+      "y": 353,
+      "width": 354,
+      "height": 114
+     },
+     "half": {
+      "file": "eyes_half.png",
+      "x": 335,
+      "y": 353,
+      "width": 354,
+      "height": 114
+     }
+    }
+   },
+   "mouth": {
+    "default": "closed",
+    "states": {
+     "closed": {
+      "file": null
+     },
+     "a": {
+      "file": "mouth_a.png",
+      "x": 461,
+      "y": 496,
+      "width": 102,
+      "height": 62
+     }
+    }
+   }
+  },
+  "emotions": {
+   "idle": {
+    "eyes": "open",
+    "mouth": "closed"
+   },
+   "listening": {
+    "eyes": "open",
+    "mouth": "closed"
+   },
+   "thinking": {
+    "mouth": "closed"
+   },
+   "talking": {
+    "eyes": "open",
+    "mouth": "a"
+   },
+   "happy": {},
+   "sad": {
+    "eyes": "half"
+   },
+   "alert": {}
+  },
+  "bytes_total": 2460083,
+  "budget_bytes": null,
+  "credits": [
+   "test"
+  ],
+  "groups": [
+   {
+    "name": "body",
+    "file": "body.png",
+    "x": 0,
+    "y": 0,
+    "width": 1024,
+    "height": 1024,
+    "follow": 0.0
+   },
+   {
+    "name": "back_hair",
+    "file": "back_hair.png",
+    "x": 70,
+    "y": 447,
+    "width": 884,
+    "height": 433,
+    "follow": 0.7
+   },
+   {
+    "name": "head",
+    "file": "head.png",
+    "x": 54,
+    "y": -103,
+    "width": 916,
+    "height": 995,
+    "follow": 1.0
+   },
+   {
+    "name": "front_hair",
+    "file": "front_hair.png",
+    "x": 244,
+    "y": 101,
+    "width": 536,
+    "height": 174,
+    "follow": 1.15
+   }
+  ],
+  "head": {
+   "pivot": {
+    "x": 512.0,
+    "y": 771.09
+   },
+   "jaw": {
+    "cx": 512.0,
+    "cy": 728.88,
+    "rx": 181.2,
+    "ry": 158.59,
+    "drop": 13.27
+   }
+  }
+ }
+}
