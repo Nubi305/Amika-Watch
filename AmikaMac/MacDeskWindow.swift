@@ -62,6 +62,29 @@ final class MacDeskController: NSObject, NSWindowDelegate {
 
     func setClickThrough(_ on: Bool) { panel.ignoresMouseEvents = on }
 
+    /// The desk window's small menu: open Amika, size, corner, take her off the desk.
+    func showOptions() {
+        let menu = NSMenu(title: "Desk options")
+        menu.addItem(MacMenuAction.item("Open Amika") { [weak self] in self?.model.showMain?(nil) })
+        let size = NSMenu(title: "Size")
+        for (title, side) in [("Small", 160.0), ("Medium", 240.0), ("Large", 360.0)] {
+            size.addItem(MacMenuAction.item(title) { [weak self] in self?.resize(to: side) })
+        }
+        let sizeItem = NSMenuItem(title: "Size", action: nil, keyEquivalent: "")
+        sizeItem.submenu = size
+        menu.addItem(sizeItem)
+        let corner = NSMenu(title: "Corner")
+        for (title, where_) in [("Top left", DeskCorner.topLeft), ("Top right", .topRight),
+                                ("Bottom left", .bottomLeft), ("Bottom right", .bottomRight)] {
+            corner.addItem(MacMenuAction.item(title) { [weak self] in self?.move(to: where_) })
+        }
+        let cornerItem = NSMenuItem(title: "Corner", action: nil, keyEquivalent: "")
+        cornerItem.submenu = corner
+        menu.addItem(cornerItem)
+        menu.addItem(MacMenuAction.item("Take her off the desk") { [weak self] in self?.model.setOnDesk(false) })
+        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+    }
+
     /// She floats above other apps' windows, but not above her own full window while the user works in it: on a
     /// small screen the desk window would cover its buttons (the first Mac UI run, on a 1024x768 runner, could not
     /// click Delete All under her).
@@ -119,6 +142,23 @@ final class MacDeskController: NSObject, NSWindowDelegate {
     }
 }
 
+/// A menu item that runs a closure (NSMenuItem wants a target and a selector).
+@MainActor
+final class MacMenuAction: NSObject {
+    private let run: () -> Void
+    private init(_ run: @escaping () -> Void) { self.run = run }
+
+    @objc private func fire() { run() }
+
+    static func item(_ title: String, _ run: @escaping () -> Void) -> NSMenuItem {
+        let action = MacMenuAction(run)
+        let item = NSMenuItem(title: title, action: #selector(fire), keyEquivalent: "")
+        item.target = action
+        item.representedObject = action  // the item keeps its target alive (target is weak)
+        return item
+    }
+}
+
 /// What the desk window shows: her, her last words, a Talk button and a small menu.
 struct MacDeskView: View {
     @Bindable var model: MacModel
@@ -146,25 +186,19 @@ struct MacDeskView: View {
                     .accessibilityHint("Double-click to open Amika. Drag to move her.")
                 HStack(spacing: AmikaSpacing.s) {
                     MacTalkButton(model: model, compact: true)
-                    Menu {
-                        Button("Open Amika") { model.showMain?(nil) }
-                        Menu("Size") {
-                            Button("Small") { controller.resize(to: 160) }
-                            Button("Medium") { controller.resize(to: 240) }
-                            Button("Large") { controller.resize(to: 360) }
-                        }
-                        Menu("Corner") {
-                            Button("Top left") { controller.move(to: .topLeft) }
-                            Button("Top right") { controller.move(to: .topRight) }
-                            Button("Bottom left") { controller.move(to: .bottomLeft) }
-                            Button("Bottom right") { controller.move(to: .bottomRight) }
-                        }
-                        Button("Take her off the desk") { model.setOnDesk(false) }
+                    // A plain button that opens a native menu, not a SwiftUI Menu: the audit found that one with no
+                    // description and no action despite its label (Mac UI run 47044805705).
+                    Button {
+                        controller.showOptions()
                     } label: {
                         Image(systemName: "ellipsis.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(Color(palette.accentText))
+                            .frame(minWidth: 28, minHeight: 28)
+                            .contentShape(.rect)
                     }
-                    .menuStyle(.borderlessButton)
-                    .fixedSize()
+                    .buttonStyle(.plain)
+                    .help("Desk options")
                     .accessibilityLabel("Desk options")
                     .accessibilityIdentifier("deskMenu")
                 }
