@@ -82,7 +82,7 @@ Art-proof run 47033987450 (Apple Silicon runner, no Metal, iPhone simulator boot
 ## F-mac-18 Apple Silicon first reply 60.8 s: the lead's report, not measured here
 Reported by the lead's session in a cross-session message (2026-12-03), not measured here: a macos-15 (Apple Silicon) runner with setup-mac.sh for real and gemma3:4b was ready after 117 s, and the first /talk/stream reply's first words came at 60.8 s (whole 71.9 s). The Intel runner's replies were 7.6 to 10.1 s after ready (F-mac-12). Two suspects, not checked: (1) a model reload: the agent's reading is that on Apple Silicon the Bridge's calls to her model send no num_ctx, num_thread or keep_alive, so a call with different runner options reloads her model (F-mac-08) and her persona is read again (about 60 s); (2) her warm-up prompt differs from the stream path's, so the first reply reads more from scratch. The brain's timing lines from the next art-proof run will settle it.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"],"by":["claude-code"]} -->
 
 ## F-mac-19 Mac UI audits: the failing element is the Touch Bar (type 81), not the menu bar
 Runs 47049006218 (97a2bb9) and 47051041042 (dbb0d99) fail the Home, desk and dark-mode audits on 'Element has no description' for an element with label '', id '', type 81, frame (80.0, 0.0, 685.0, 30.0). In XCUIElement.ElementType, 81 is touchBar and the menu bar is 55. The agent first reported it as the menu bar, and the menu-bar skip the lead approved did not fire. The Touch Bar is the bar the runner simulates; its 'Emoji & Symbols' item (type 14, popUpButton) appears because Home's text field has focus when the window opens. Check element types against XCUIElement.ElementType before naming an element in a report.
@@ -94,7 +94,7 @@ Symptom: Intel run 47050625025 (on b5abfde) failed amika-brain's tests on macOS 
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4323 tool","984b05f9:L4329 agent","984b05f9:L4330 tool","984b05f9:L4342 tool","984b05f9:L4348 tool","984b05f9:L4355 tool","984b05f9:L4359 agent"],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"]} -->
 
 ## F-mac-22 Learn call before a Talk: persona first overwrites Ollama's slot; the old body keeps the prompt cache
 Run 47055945729 (d896acc, Intel runner, one slot): llama-server's logs showed that after a learn call with the old body, the slot's state was saved to the RAM prompt cache and restored for the next Talk in 5 to 48 ms. With her persona first, the learn call took slot 0 by prompt similarity (LCP f_sim_best above 0.1) and overwrote the conversation, so the next Talk read more of it again.

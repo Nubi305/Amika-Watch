@@ -21,6 +21,8 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     private var player: AVAudioPlayer?
     private let speech = AVSpeechSynthesizer()
     private var reading = false
+    /// Bumped by stop(): a sentence whose voice lookup ends after a stop is not read (SystemVoice).
+    private var readTurn = 0
     /// Settings: how fast the system voice reads a sentence that came without her voice.
     var speed = VoiceSpeed.normal
 
@@ -86,6 +88,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     }
 
     func stop() {
+        readTurn += 1
         waiting.removeAll()
         player?.stop()
         player = nil
@@ -115,11 +118,18 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
                     return
                 }
             case .words(let text):
-                let utterance = AVSpeechUtterance(string: text)
-                utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
-                utterance.rate = speed.speechRate
+                // The voice is looked up off main (SystemVoice; on the Watch the lookup held main for 34 s).
+                // `reading` holds the queue meanwhile; stop() during the lookup cancels the sentence.
                 reading = true
-                speech.speak(utterance)
+                let turn = readTurn
+                SystemVoice.withEnglish { [weak self] voice in
+                    guard let self, self.readTurn == turn, self.reading else { return }
+                    let utterance = AVSpeechUtterance(string: text)
+                    utterance.voice = voice
+                    utterance.rate = self.speed.speechRate
+                    self.speech.speak(utterance)
+                    if self.paused { self.speech.pauseSpeaking(at: .immediate) }  // paused while it was looked up
+                }
                 return
             }
         }

@@ -42,4 +42,7 @@ needs and name each app file and line you change in your report.
   AXCoreUtilities -> dispatch_semaphore_wait, for 34 s. Fixed: AmikaWatch/Services/SystemVoice.swift looks the voice
   up once off main (AmikaCore OnceLookup, tested on Linux), warmed up at launch; VoicePlayer.speak waits for it off
   main; the hourly, companion and first-run lines take it if known, else the system's default voice. Not measured on
-  the simulator yet.
+  the simulator yet. SystemVoice is in Shared/ now: the iPhone made the same call on main (StreamingRelay.swift, her
+  streamed reply read aloud; PhoneAlwaysListening.swift) and uses it the same way, warmed up at its launch.
+- Whether AVSpeechSynthesizer.speak with a nil voice (a line spoken before the warm-up's lookup is done) does the same
+  lookup inside the synthesizer, and on which thread: Apple does not document it; not measured.

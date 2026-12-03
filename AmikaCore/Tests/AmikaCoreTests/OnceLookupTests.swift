@@ -67,24 +67,36 @@ struct OnceLookupTests {
     }
 }
 
-/// The Watch never looks up the system voice on main (lead run 47172303568: 34 s in AVSpeechSynthesisVoice.init).
-@Suite("The Watch's system voice is looked up off main")
+/// No app looks up the system voice on main (lead run 47172303568: the Watch's main thread held 34 s in
+/// AVSpeechSynthesisVoice.init); Shared/SystemVoice.swift does it once, off main, for the Watch and the iPhone.
+@Suite("The system voice is looked up off main, in every app")
 struct SystemVoiceWiringTests {
-    @Test func onlySystemVoiceMakesTheVoiceAndTheAppWarmsItUpAtLaunch() throws {
-        let watch = DeleteAllTests.appSources().filter { $0.path.hasPrefix("AmikaWatch/") }
-        #expect(watch.contains { $0.path == "AmikaWatch/Services/SystemVoice.swift" })
-        for (path, text) in watch {
+    @Test func onlySystemVoiceMakesTheVoiceAndBothAppsWarmItUpAtLaunch() throws {
+        let sources = DeleteAllTests.appSources()
+        #expect(sources.contains { $0.path == "Shared/SystemVoice.swift" })
+        #expect(sources.contains { $0.path.hasPrefix("AmikaPhone/") } && sources.contains { $0.path.hasPrefix("AmikaWatch/") })
+        for (path, text) in sources {
             let code = text.components(separatedBy: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
             let makes = code.filter { $0.contains("AVSpeechSynthesisVoice(") }
-            if path == "AmikaWatch/Services/SystemVoice.swift" {
+            if path == "Shared/SystemVoice.swift" {
                 #expect(makes.count == 1, "SystemVoice makes the voice in its lookup")
             } else {
                 #expect(makes.isEmpty, "\(path) looks up the system voice itself: \(makes)")
             }
         }
-        let app = try ResilienceAuditTests.source("AmikaWatch/AmikaWatchApp.swift")
-        #expect(app.contains("SystemVoice.warmUp()"))
-        let player = try ResilienceAuditTests.source("AmikaWatch/Services/AudioManager.swift")
-        #expect(player.contains("SystemVoice.withEnglish"))
+        for app in ["AmikaWatch/AmikaWatchApp.swift", "AmikaPhone/AmikaPhoneApp.swift"] {
+            let initBody = try ResilienceAuditTests.body(of: "init()", in: try ResilienceAuditTests.source(app))
+            #expect(initBody.contains("SystemVoice.warmUp()"), "\(app) warms the voice up at launch")
+        }
+        // Her replies read aloud wait for the voice off main; a stop during the lookup cancels the line.
+        let watchPlayer = try ResilienceAuditTests.body(of: "func speak(_ text: String, speed: VoiceSpeed)",
+                                                         in: try ResilienceAuditTests.source("AmikaWatch/Services/AudioManager.swift"))
+        #expect(watchPlayer.contains("SystemVoice.withEnglish") && watchPlayer.contains("speakTurn == turn"))
+        let stream = try ResilienceAuditTests.source("AmikaPhone/Services/StreamingRelay.swift")
+        #expect(try ResilienceAuditTests.body(of: "private func playNext()", in: stream).contains("self.readTurn == turn"))
+        #expect(try ResilienceAuditTests.body(of: "func stop()", in: stream).contains("readTurn += 1"))
+        let listening = try ResilienceAuditTests.body(of: "func say(text: String, audio: Data?, speed: VoiceSpeed) async",
+                                                      in: try ResilienceAuditTests.source("AmikaPhone/Services/PhoneAlwaysListening.swift"))
+        #expect(listening.contains("SystemVoice.withEnglish") && listening.contains("self.generation.current == number"))
     }
 }

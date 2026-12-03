@@ -378,14 +378,17 @@ def test_a_scheduled_note_gives_way_to_him(oa, log_dir):
     from bridge.openamika import OpenAmikaDown
 
     client, app = live_client(oa, log_dir)
-    oa.brain.step_s = 0.5
+    # The note would take 30 s: only his Talk can end it. It took 0.5 s, and once a loaded check_all run let the note
+    # finish before the Talk arrived (F-build-32).
+    oa.brain.inject_delay_s = 30.0
     with client:
         live = app.state.ctx.openamika
         note = Background(lambda: _outcome(client.portal.call, live.inject, "Remind him to drink water", ""))
         assert wait_for(lambda: "inject" in oa.brain.names())
-        oa.brain.step_s = 0.01
+        started = time.monotonic()
         assert client.post("/talk", json=body("Hello"), headers=AUTH).json()["text"] == "Hi! You said: Hello"
         assert isinstance(note.join(), OpenAmikaDown)
+        assert time.monotonic() - started < 15  # the Talk ended the note; it did not run its 30 s out
 
 
 def _outcome(call, *args):
