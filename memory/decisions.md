@@ -407,3 +407,10 @@ Decision: the `takes_back` rule in testkit/evals/amika_evals/character/rules.py 
 Why: anger-h4 in held-out run 47074107463 was broken by the new rule, but its reply ('I'm… more than a program.') answered the insult 'God, you're annoying. Just a dumb program.', not a sincere question.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L485 agent","9ccb828d:L488 agent","9ccb828d:L489 agent"],"by":["claude-code"]} -->
+
+## D-080 trust-care: the two injected-title Bridge tests assert the withheld label, not the words
+Decision: tests/test_day_context.py and tests/test_moments_day.py now assert (not shown: it reads like orders to an AI) under the UNTRUSTED label and that the injected words are absent from her context.
+Why: check_all run 1 failed on both tests once D-077 withheld order-like text; the change makes the tests check the new behaviour. Commit 231c5e2.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L597 agent","9ccb828d:L605 agent","9ccb828d:L616 agent"],"by":["claude-code"]} -->
