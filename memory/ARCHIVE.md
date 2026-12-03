@@ -42,7 +42,7 @@ On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU 
 
 **Removed 2026-12-02:** deleted from decisions.md by hand
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L148 agent","e544daad:L149 tool","e544daad:L151 tool","e544daad:L191 agent","e544daad:L193 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L813 agent","3fb22bc2:L850 agent","3fb22bc2:L861 agent","3fb22bc2:L866 agent","3fb22bc2:L878 agent","3fb22bc2:L885 agent","L885"],"by":["claude-code"]} -->
 
 ## F-mac-02 The user's iPhone and Watch are on 26.1
 User, 2026-12-02: iPhone on iOS 26.1, Watch on watchOS 26.1. Xcode 26.3 (the newest the user's Mac runs, D-61) ships the 26.2 SDKs and the apps require 26.0, so the versions allow an install; not measured on the devices. A later OS update on either device (26.4+, 27) may break installing from Xcode 26.3: not measured; the user was advised to keep automatic updates off until the apps are installed.
@@ -60,7 +60,7 @@ Run 46954968178 (macos-15-intel) failed at the pip install step: the install lin
 
 **Retired 2026-12-02:** Obsolete: the double httpx pin was fixed in 5ebc293 and the failed run is old
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L1017 tool","984b05f9:L1020 agent","984b05f9:L1021 tool","984b05f9:L1026 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L472 agent","3fb22bc2:L546 tool","3fb22bc2:L613 tool","3fb22bc2:L897 tool","3fb22bc2:L907 agent","3fb22bc2:L915 tool"],"by":["agent"]} -->
 
 ## F-mac-03 The user's iPhone is an iPhone 17 Pro Max on iOS 27 (he wrote 27.2.1, 24B156)
 The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)). It has Apple's on-device model (Foundation Models), so Lite Amika can run and the iPhone can be her fast mind (docs/DECISIONS.md D-70). The Mac runs Xcode 26.3 at most (F-mac-01), and Apple does not support Xcode 26 against iOS 27 devices: web search on 2026-12-02 found reports that install and launch work and debugging does not; not measured. The Watch was said to be on watchOS 26.1 earlier the same day; not restated.
@@ -85,14 +85,14 @@ At story-b a632117, grounded() dropped all 15 r2 sentences but kept about 49 of 
 
 **Retired 2026-12-03:** merged into F-tests-01
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2455 tool","984b05f9:L2459 tool","984b05f9:L2467 agent","984b05f9:L2488 tool","984b05f9:L2491 agent","984b05f9:L2742 tool","984b05f9:L2779 agent","984b05f9:L2780 tool","984b05f9:L2802 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L953 tool","3fb22bc2:L956 agent","3fb22bc2:L958 tool","3fb22bc2:L960 agent"],"by":["claude-code","person"]} -->
 
 ## F-a11y-01 iPhone audit flags Dynamic Type on Home, Camera and Settings; cause not found
 Finding: XCUIApplication.performAccessibilityAudit flags Dynamic Type on the iPhone Home 'Watch not connected' chip, Camera 'Look Now', 'Amika hasn't looked yet', the 'Log' heading and 'No photos taken', and Settings Voice contrast and the Plain-HTTP warning. Audit text: 'User will not be able to change the font size of th'. The flagged text uses system text styles; grep finds no dynamicTypeSize, minimumScaleFactor or lineLimit(1) in AmikaPhone or Shared. The Watch audit passes on 40mm-class and Ultra. Bisect round 1 (run 46856037649, commit a45e9a2): turning off each design modifier, one at a time and all together, left the same elements flagged, and a default Button 'Look Now' was still flagged as clipped, so the design modifiers are not the cause. Not tested: pet animation and skeleton shimmer off, and a plain SwiftUI screen (those runs were cancelled or replaced). Cause still not found. The audits now ignore only the Dynamic Type 'partially unsupported' issue (see the audit-scope decision).
 
 **Removed 2026-12-03:** deleted from findings/a11y.md by hand
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L440 tool","a6386375:L871 tool","a6386375:L912 tool","a6386375:L936 agent","a6386375:L1066 tool","a6386375:L1073 tool","a6386375:L1100 agent","a6386375:L1126 agent","a6386375:L1134 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L440 tool","a6386375:L871 tool","a6386375:L912 tool","a6386375:L936 agent","a6386375:L1066 tool","a6386375:L1073 tool","a6386375:L1100 agent","a6386375:L1126 agent","a6386375:L1134 agent"],"by":["claude-code","person"]} -->
 
 ## F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
 docs/INSTALL.md's tested path needs a Mac; AltStore/SideStore can't install a Watch app (altstoreio/AltStore#229); WatchBridge on Windows is an untested candidate. A CI-built app can't contain the private art (D-009). The user does have a Mac laptop (F-setup-01, F-mac-01), so this is a fallback; CI counts as the Mac gate (D-010). Routed 2026-12-02: installer session builds an unsigned .ipa in .github/workflows/ipa.yml + Windows-first INSTALL.md; alive session serves the art pack from the Bridge (/art/manifest, /art/file) and the apps download it at runtime.
@@ -106,4 +106,4 @@ From the Linux sandbox, `registry.ollama.ai` returned 403 Forbidden (agent proxy
 
 **Removed 2026-12-03:** deleted from findings/setup.md by hand
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L159 tool","984b05f9:L656 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L159 tool","984b05f9:L656 tool"],"by":["claude-code","person"]} -->

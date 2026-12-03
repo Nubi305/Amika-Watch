@@ -1,11 +1,12 @@
 ---
 title: State
 type: state
+through: "2026-12-03T01:13:32.927Z"
 newest: 2026-12-03
 ---
 # State
 
-> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 3,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
@@ -55,20 +56,6 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-007 After the usage reset (Dec 5 01:00 UTC): re-review story (3144dae) and lite (3133679) whose reviewers died; alive pushes 96c9aa5+26e582f; perf (skip clock + D-47), voice (3 blocking), context, alive-art, watch-interaction, crisis, studio, bridge-ops, ci-guards report; heart B5 follow-up; talkloop name-memory failure on the lead
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
-## Tasks (the agent's own list)
-_Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
-- [in progress] #5 Get macOS CI green (xcodebuild iOS + watchOS + UI tests)
-- [in progress] #9 Alive Amika: blink/breath/sway preview from the locked look, then the full living set
-- [in progress] #10 Integrate session branches (review each, merge, CI green, ff main)
-- [in progress] #13 Mac install path: build/install with Xcode on the user's Mac; OpenAmika on Mac
-- [in progress] #15 Merge open branches as reviews pass (desktop, ci-guards, design, alive-art-b); fast-forward main on green
-- [in progress] #16 New wave: art-proof, seams, character, presence, motion (review and merge each)
-- [in progress] #17 Her real art: rebuild the private pack with the fixed exporter and show one preview
-- [done] #12 M7 handoff docs: README, PRIVACY, CHANGELOG, KNOWN_ISSUES
-- [done] #14 Start the app-screen pieces after design/pairing/redteam/perf merge
-- [done] #11 Launch dependent sessions after merges: streaming, alerts, installer, moments, red team
-- … 7 done earlier
-
 ## Files
 - `AmikaWatchUITests/DesignUITests.swift`: scrollUntilHittable now tries plain swipes first, with leading-edge press-then-drags only as a fallback, and returns to Settings when a drag leaves it (run 47005188688: the 40 mm never reached the 'Amika at :00' row). The Settings text list drops 'Voice' and 'iPhone'. Committed locally in a merge with the lead; not pushed.
 - `.github/workflows/ci.yml`: the log greps now keep WATCH-HIERARCHY and WATCH-SCROLL lines, plus WATCH-FACE.
@@ -81,6 +68,13 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - memory/ files: merge of the lead's notes took the lead's version of each conflict; memory/STATE.md notes committed as af0b2bb0 with [skip ci].
 
 ## Done (recent)
+- [x] 6ebba4c (claude/v15-watch-screens): hold-to-talk presses only after 150 ms still (AmikaCore HoldTouch.pressDelay), so a scroll from her face gives no input; lead 3b9e3e0 merged first as 2d05552; check_all.sh ALL PASSED. macOS dispatch pending (watcher blwwgaisv).
+- [x] Cancelled queued dispatch 47012276764 (code of 371972e) so the next macOS run covers 6ebba4c.
+- [x] 371972e: pushed the merge of lead 4f82c48 (AmikaCore 1246 passed; Bridge 2719 passed, 19 skipped); push runs 47011226240/47011226287 passed.
+- [x] 8d3adda: merged the lead origin/claude/epic-brown-wgr4lg at 4f82c48 into claude/v15-watch-screens (25 files changed); the merge's memory/ conflicts took the lead's side.
+- [x] 3a17570: committed and pushed the librarian's notes file to claude/v15-watch-screens; CI ignores memory/, so no run started.
+- [x] 78b8fd5: pushed on claude/v15-watch-screens: Home scrolls when the swipe starts on Amika; the screens UI test keeps the mic denied.
+- [x] Run 46999733841 (building 87ac612) ended as cancelled and its result was never read, so its screens, approval and hold-to-talk UI test results are unknown.
 - [x] T-036 Home face fix pushed as 7897cfec (with the test_ci_tooling count fix). The lead merged it as 53eb4f0d. The regular CI run 47007130930 on 7897cfec passed.
 - [x] Bridge pytest (bw0wjvdxw): 2718 passed, 19 skipped, 1 failed (test_no_unpinned_xcodegen_install, assert 3 == 2). Fixed in 7897cfec; test_ci_tooling then 3 passed.
 - [x] Swift tests after the first lead merge: 1243 tests in 193 suites passed.
