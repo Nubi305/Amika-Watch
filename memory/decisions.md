@@ -197,20 +197,20 @@ Why: the iPhone can answer a turn as Amika when it is the faster mind, so Auto r
 Decision: .github/workflows/art-proof.yml runs the Watch half first, with its own Bridge serving the pack, before the iPhone build.
 Why: in run 46992292482 (ab229a1) the iPhone UI tests failed to compile, so the Bridge steps after that build were skipped and the Watch tests ran with no pack files. The no-pack test passed; the five pack tests failed only for lack of files. Running Watch first with its own Bridge means an iPhone build failure can't hide the Watch result.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent","e2f266b5:L590 agent","e2f266b5:L573 agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent","e2f266b5:L590 agent","e2f266b5:L573 agent"],"by":["person"]} -->
 
 ## D-040 art-proof: each Bridge fully stops before the next; the no-pack phase must see a 404
 Decision: each Bridge is killed and its /health checked gone before the next Bridge starts on the same port. The no-pack phase counts as a pass only if the Bridge's index answers 404.
 Why: a Bridge still running from an earlier phase could serve the pack and fake the no-pack phase.
 Why `served` handles a missing log: the "what the Bridge saw" summary must not crash when a phase never ran, so it now reports that phase as not run.
 
-<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L581 agent","e2f266b5:L582 agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L581 agent","e2f266b5:L582 agent"],"by":["person"]} -->
 
 ## D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
 Decision: Watch Home shows the time as one 28 pt line beside the date (watchHomeTime, not the 48 pt watchTime), and her whole face on the first screen on every Watch from 40 mm to Ultra. Her face is 120 pt where it fits and shrinks, not below 72 pt, to the measured height under the time (WatchHomeLayout.fittedAvatarSize), with 12 pt of stage kept for the glow and head turn.
 Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home's first screen on the smallest Watch.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
 ## D-042 art-proof stage 2: her first evening on the macOS runner, paired through the app with a DEBUG switch
 Decision: art-proof.yml gets a job first-evening. setup-mac.sh runs for real (Ollama with gemma3:4b, her brain, the Bridge). The pairing code from the Bridge's /pair.txt is decoded on the runner (decode_qr.swift) and handed to the iPhone app by -AmikaUITestPairingCode (DEBUG, simulator only). FirstEveningUITests then pairs through the app's own code and talks to her in Chat: a hello, 'Are you an AI?', and a made-up crisis sentence. evening.py checks her replies against the Bridge log. A workflow_dispatch input stage (both, art, evening) picks the jobs. Pushed 1f241cc; not yet run.
@@ -218,14 +218,14 @@ Why: a simulator has no camera to scan the pairing QR code (D-030); the Bridge p
 Why the stage input is added: so a dispatch can run one macOS runner or both.
 Why the Bridge's text code is trusted in place of a camera scan: a helper test checks that the QR drawn from the Bridge's own text matches the code segno made.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L889 agent","e2f266b5:L901 agent","e2f266b5:L912 agent","e2f266b5:L913 tool","e2f266b5:L933 agent","e2f266b5:L940 agent","e2f266b5:L944 agent","e2f266b5:L956 agent","e2f266b5:L939 agent","e2f266b5:L900 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L889 agent","e2f266b5:L901 agent","e2f266b5:L912 agent","e2f266b5:L913 tool","e2f266b5:L933 agent","e2f266b5:L940 agent","e2f266b5:L944 agent","e2f266b5:L956 agent","e2f266b5:L939 agent","e2f266b5:L900 agent"],"by":["claude-code","person"]} -->
 
 ## D-043 art-proof stage 2: a warming reply is counted apart from fallbacks
 Decision: the evening judge in .github/scripts/evening.py counts a talk_fallback log line with error_kind 'warming' separately from real fallbacks, because the deliberate early Talk is expected to be logged that way.
 Why: the Bridge logs the warming reply as talk_fallback with error_kind warming (L1022), so the judge would otherwise count the expected warming reply as a fallback (L1025).
 Why: the warming reply is expected and gets checked on its own by the judge, so it is kept apart from the real fallbacks in the count.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1022 tool","e2f266b5:L1025 agent","e2f266b5:L1026 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1022 tool","e2f266b5:L1025 agent","e2f266b5:L1026 agent"],"by":["claude-code","person"]} -->
 
 ## D-047 art-proof stage 2: a Talk before her model is ready, then wait for mind_state ready
 Decision: stage 2's evening.py warming sends one Talk before her model is ready and expects the reply "I'm still waking up" with error 'warming' within 3 s (if she is already ready it reports 'not measured'); evening.py ready waits for GET http://127.0.0.1:5202/api/evo/health mind_state 'ready' before the first Chat message.

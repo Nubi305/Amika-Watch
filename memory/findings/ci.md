@@ -51,12 +51,10 @@ ci.yml runs on push with paths-ignore (docs, memory, *.md). GitHub compares the 
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
 
-## F-ci-10 test_no_unpinned_xcodegen_install counts install_xcodegen.sh in ci.yml; the lead's ci.yml now has it 3 times
-`tests/test_ci_tooling.py::test_no_unpinned_xcodegen_install` asserts CI.count(".github/scripts/install_xcodegen.sh") == 2 (the apple job and the wc-pair job). ci.yml at 191720c has three copies (apple and apple-watch split), so the test fails with `assert 3...` on claude/epic-brown-wgr4lg too. The count or the test is the lead's to fix.
+## F-ci-10 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
+The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml.
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1095 tool","e2f266b5:L1098 tool","e2f266b5:L1137 tool","e2f266b5:L1139 agent","e2f266b5:L1143 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1095 tool","e2f266b5:L1098 tool","e2f266b5:L1137 tool","e2f266b5:L1139 agent","e2f266b5:L1143 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1095 tool","e2f266b5:L1098 tool","e2f266b5:L1137 tool","e2f266b5:L1139 agent","e2f266b5:L1143 agent"],"by":["agent","person"]} -->
 
 ## F-ci-11 a swipe up at the end of Watch Home opens Settings
 Finding: on the Watch, a swipe up while Home is already at its bottom opens Settings (HomeRoutes; WatchSwipe.homeRoute .up with atBottom). A UI test that swipes past Home's end can therefore land in Settings and fail to find the Settings row. Seen by reading the code during the run 46986745974 analysis; not reproduced on a device or in CI.
@@ -69,9 +67,12 @@ In art-proof run 46992292482 (ab229a1) the iPhone build step failed, so the Brid
 <!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
 
-## F-ci-10 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
-The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml.
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+## F-ci-13 test_no_unpinned_xcodegen_install counts install_xcodegen.sh in ci.yml; the lead's ci.yml now has it 3 times
+`tests/test_ci_tooling.py::test_no_unpinned_xcodegen_install` asserts CI.count(".github/scripts/install_xcodegen.sh") == 2 (the apple job and the wc-pair job). ci.yml at 191720c has three copies (apple and apple-watch split), so the test fails with `assert 3...` on claude/epic-brown-wgr4lg too. The count or the test is the lead's to fix.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1095 tool","e2f266b5:L1098 tool","e2f266b5:L1137 tool","e2f266b5:L1139 agent","e2f266b5:L1143 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1095 tool","e2f266b5:L1098 tool","e2f266b5:L1137 tool","e2f266b5:L1139 agent","e2f266b5:L1143 agent"]} -->

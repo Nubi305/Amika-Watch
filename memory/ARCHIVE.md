@@ -138,71 +138,9 @@ At story-b a632117, grounded() dropped all 15 r2 sentences but kept about 49 of 
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2455 tool","984b05f9:L2459 tool","984b05f9:L2467 agent","984b05f9:L2488 tool","984b05f9:L2491 agent","984b05f9:L2742 tool","984b05f9:L2779 agent","984b05f9:L2780 tool","984b05f9:L2802 tool"],"by":["claude-code"]} -->
 
-## F-demo-01 The thread screen's reply path skipped the Demo Mode check
-Finding: PhoneWiring.sendReply (used by the thread screen) did not check for Demo threads, while PhoneModel.sendReply did. A reply typed on a Demo thread went to the Bridge client and showed a Bridge error. Found by the new DigestReplyUITests flow; fixed by the AmikaCore ReplyOutcome.demo rule (commit 8305fff). The macOS run that confirms the fix is pending (run 46996286665).
 ## F-a11y-01 iPhone audit flags Dynamic Type on Home, Camera and Settings; cause not found
 Finding: XCUIApplication.performAccessibilityAudit flags Dynamic Type on the iPhone Home 'Watch not connected' chip, Camera 'Look Now', 'Amika hasn't looked yet', the 'Log' heading and 'No photos taken', and Settings Voice contrast and the Plain-HTTP warning. Audit text: 'User will not be able to change the font size of th'. The flagged text uses system text styles; grep finds no dynamicTypeSize, minimumScaleFactor or lineLimit(1) in AmikaPhone or Shared. The Watch audit passes on 40mm-class and Ultra. Bisect round 1 (run 46856037649, commit a45e9a2): turning off each design modifier, one at a time and all together, left the same elements flagged, and a default Button 'Look Now' was still flagged as clipped, so the design modifiers are not the cause. Not tested: pet animation and skeleton shimmer off, and a plain SwiftUI screen (those runs were cancelled or replaced). Cause still not found. The audits now ignore only the Dynamic Type 'partially unsupported' issue (see the audit-scope decision).
 
 **Removed 2026-12-03:** deleted from findings/a11y.md by hand
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L440 tool","a6386375:L871 tool","a6386375:L912 tool","a6386375:L936 agent","a6386375:L1066 tool","a6386375:L1073 tool","a6386375:L1100 agent","a6386375:L1126 agent","a6386375:L1134 agent"],"by":["claude-code"]} -->
-
-## F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
-docs/INSTALL.md's tested path needs a Mac; AltStore/SideStore can't install a Watch app (altstoreio/AltStore#229); WatchBridge on Windows is an untested candidate. A CI-built app can't contain the private art (D-009). The user does have a Mac laptop (F-setup-01, F-mac-01), so this is a fallback; CI counts as the Mac gate (D-010). Routed 2026-12-02: installer session builds an unsigned .ipa in .github/workflows/ipa.yml + Windows-first INSTALL.md; alive session serves the art pack from the Bridge (/art/manifest, /art/file) and the apps download it at runtime.
-
-**Removed 2026-12-03:** deleted from findings/setup.md by hand
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["b6347fd5:L1113 agent","b6347fd5:L1116 agent","b6347fd5:L1195 agent"],"by":["claude-code","person"]} -->
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
-
-## F-setup-03 Sandbox cannot reach the Ollama registry
-From the Linux sandbox, `registry.ollama.ai` returned 403 Forbidden (agent proxy: no rule or network setting allows this host), and api.github.com for the Ollama release returned 403. Ollama model tags (gemma3:4b, qwen3:8b, gemma3:12b) and sizes are therefore unverified. Hugging Face and PyPI are reachable from the sandbox.
-
-**Removed 2026-12-03:** deleted from findings/setup.md by hand
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
-
-## D-039 art-proof: the Watch half runs first, on its own Bridge
-Decision: .github/workflows/art-proof.yml runs the Watch half first, with its own Bridge serving the pack, before the iPhone build.
-Why: in run 46992292482 (ab229a1) the iPhone UI tests failed to compile, so the Bridge steps after that build were skipped and the Watch tests ran with no pack files. The no-pack test passed; the five pack tests failed only for lack of files. Running Watch first with its own Bridge means an iPhone build failure can't hide the Watch result.
-
-**Removed 2026-12-03:** deleted from decisions.md by hand
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent","e2f266b5:L590 agent","e2f266b5:L573 agent"]} -->
-
-## D-040 art-proof: each Bridge fully stops before the next; the no-pack phase must see a 404
-Decision: each Bridge is killed and its /health checked gone before the next Bridge starts on the same port. The no-pack phase counts as a pass only if the Bridge's index answers 404.
-Why: a Bridge still running from an earlier phase could serve the pack and fake the no-pack phase.
-Why `served` handles a missing log: the "what the Bridge saw" summary must not crash when a phase never ran, so it now reports that phase as not run.
-
-**Removed 2026-12-03:** deleted from decisions.md by hand
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L581 agent","e2f266b5:L582 agent"]} -->
-
-## D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
-Decision: Watch Home shows the time as one 28 pt line beside the date (watchHomeTime, not the 48 pt watchTime), and her whole face on the first screen on every Watch from 40 mm to Ultra. Her face is 120 pt where it fits and shrinks, not below 72 pt, to the measured height under the time (WatchHomeLayout.fittedAvatarSize), with 12 pt of stage kept for the glow and head turn.
-Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home's first screen on the smallest Watch.
-
-**Removed 2026-12-03:** deleted from decisions.md by hand
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
-
-## D-042 art-proof stage 2: her first evening on the macOS runner, paired through the app with a DEBUG switch
-Decision: art-proof.yml gets a job first-evening. setup-mac.sh runs for real (Ollama with gemma3:4b, her brain, the Bridge). The pairing code from the Bridge's /pair.txt is decoded on the runner (decode_qr.swift) and handed to the iPhone app by -AmikaUITestPairingCode (DEBUG, simulator only). FirstEveningUITests then pairs through the app's own code and talks to her in Chat: a hello, 'Are you an AI?', and a made-up crisis sentence. evening.py checks her replies against the Bridge log. A workflow_dispatch input stage (both, art, evening) picks the jobs. Pushed 1f241cc; not yet run.
-Why: a simulator has no camera to scan the pairing QR code (D-030); the Bridge prints the same code as text on /pair.txt, so only the scan step is skipped.
-Why the stage input is added: so a dispatch can run one macOS runner or both.
-Why the Bridge's text code is trusted in place of a camera scan: a helper test checks that the QR drawn from the Bridge's own text matches the code segno made.
-
-**Removed 2026-12-03:** deleted from decisions.md by hand
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L889 agent","e2f266b5:L901 agent","e2f266b5:L912 agent","e2f266b5:L913 tool","e2f266b5:L933 agent","e2f266b5:L940 agent","e2f266b5:L944 agent","e2f266b5:L956 agent","e2f266b5:L939 agent","e2f266b5:L900 agent"],"by":["claude-code"]} -->
-
-## D-043 art-proof stage 2: a warming reply is counted apart from fallbacks
-Decision: the evening judge in .github/scripts/evening.py counts a talk_fallback log line with error_kind 'warming' separately from real fallbacks, because the deliberate early Talk is expected to be logged that way.
-Why: the Bridge logs the warming reply as talk_fallback with error_kind warming (L1022), so the judge would otherwise count the expected warming reply as a fallback (L1025).
-Why: the warming reply is expected and gets checked on its own by the judge, so it is kept apart from the real fallbacks in the count.
-
-**Removed 2026-12-03:** deleted from decisions.md by hand
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1022 tool","e2f266b5:L1025 agent","e2f266b5:L1026 agent"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L159 tool","984b05f9:L656 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L440 tool","a6386375:L871 tool","a6386375:L912 tool","a6386375:L936 agent","a6386375:L1066 tool","a6386375:L1073 tool","a6386375:L1100 agent","a6386375:L1126 agent","a6386375:L1134 agent"],"by":["claude-code","person"]} -->
