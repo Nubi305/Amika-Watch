@@ -284,6 +284,8 @@ async def morning_brief(ctx: AppContext, now: datetime, sleep_minutes: int | Non
     else:  # a claim: the cached digest and the held day, nothing that waits on the network
         digest, day = await _digest(ctx, log=False), await _day(ctx, now, refresh=False)
     needs = digest.needs_reply_count if digest is not None else 0
+    # mail-truth: with no mail account connected she does not claim anything about mail ("Nothing needs you").
+    mail = not (digest is not None and digest.source_status and set(digest.source_status.values()) == {"not_connected"})
     first = None
     if digest is not None:
         item = next((i for i in digest.items if i.urgency == "NEEDS_REPLY"), None)
@@ -291,13 +293,13 @@ async def morning_brief(ctx: AppContext, now: datetime, sleep_minutes: int | Non
             first = clean_untrusted(spoken_name(item, whole_name=True), 120)  # D-59 b: no subject from a stranger
     approval = _first_approval(ctx)
     morning = in_morning_window(ctx, now)
-    brief = MorningBrief(text=template(when, sleep, needs, first, approval, morning=morning, lines=day["lines"]),
+    brief = MorningBrief(text=template(when, sleep, needs, first, approval, morning=morning, lines=day["lines"], mail=mail),
                          time=local.isoformat(timespec="seconds"),
                          sleep_minutes=sleep, needs_reply_count=needs, first_item=first, first_approval=approval)
     if not voice:
         return brief
     note = MORNING_NOTE if morning else BRIEF_NOTE
-    voiced = await _in_her_voice(ctx, local, sleep, needs, first, approval, note, day["parts"])
+    voiced = await _in_her_voice(ctx, local, sleep, needs, first, approval, note, day["parts"], mail=mail)
     if voiced:
         brief.text, brief.voiced = voiced, True
     log_event(ctx.logger, "morning brief", event="moment", mode="morning", status="voiced" if brief.voiced else "template",
@@ -306,14 +308,17 @@ async def morning_brief(ctx: AppContext, now: datetime, sleep_minutes: int | Non
 
 
 def template(when: str, sleep: int | None, needs: int, first: str | None, approval: str | None, *,
-             morning: bool = True, lines: list[str] | tuple = ()) -> str:
-    """`lines`: the day's one-liners ("Next: 3pm Lunch with Sarah", "Light rain at 3pm, 14C"), each a sentence."""
+             morning: bool = True, lines: list[str] | tuple = (), mail: bool = True) -> str:
+    """`lines`: the day's one-liners ("Next: 3pm Lunch with Sarah", "Light rain at 3pm, 14C"), each a sentence.
+    `mail=False`: no mail account is connected, so nothing is claimed about messages (mail-truth)."""
     parts = [f"{'Good morning' if morning else 'Hi'}. It's {when}."]
     if sleep is not None:
         parts.append(f"You slept {sleep_text(sleep)}.")
     if needs:
         noun = "message needs" if needs == 1 else "messages need"
         parts.append(f"{needs} {noun} you" + (f", first {first}." if first else "."))
+    elif not mail:
+        parts.append("No mail connected yet.")
     else:
         parts.append("Nothing needs you yet.")
     parts += [line if line.endswith((".", "!", "?")) else line + "." for line in lines if line]
@@ -323,9 +328,9 @@ def template(when: str, sleep: int | None, needs: int, first: str | None, approv
 
 
 def context_line(local: datetime, sleep: int | None, needs: int, first: str | None, approval: str | None,
-                 day_parts: list[str] | tuple = ()) -> str:
+                 day_parts: list[str] | tuple = (), mail: bool = True) -> str:
     """`day_parts`: bridge/day_context.py's parts (calendar titles already labelled UNTRUSTED there)."""
-    parts = [f"time {local.isoformat(timespec='minutes')}", "he is on his Apple Watch", f"messages needing him {needs}"]
+    parts = [f"time {local.isoformat(timespec='minutes')}", "he is on his Apple Watch", f"messages needing him {needs}" if mail else "no mail account connected yet"]
     if sleep is not None:
         parts.append(f"slept {sleep_text(sleep)} last night")
     outside = [x for x in (untrusted("first message waiting for him", first, 120),
@@ -339,7 +344,7 @@ def context_line(local: datetime, sleep: int | None, needs: int, first: str | No
 
 
 async def _in_her_voice(ctx: AppContext, local: datetime, sleep, needs, first, approval,
-                        note: str = "", day_parts: list[str] | tuple = ()) -> str | None:
+                        note: str = "", day_parts: list[str] | tuple = (), mail: bool = True) -> str | None:
     """Her words through OpenAmika's `inject` (a note that makes her speak first) when the live client has it.
     `inject(text, context_line)` -> str (openamika_live.py), or an object with `.text`. None when absent, down or
     slow: the template is used."""
@@ -347,7 +352,7 @@ async def _in_her_voice(ctx: AppContext, local: datetime, sleep, needs, first, a
     if inject is None or getattr(ctx.openamika, "mode", "mock") != "live":
         return None
     try:
-        reply = await asyncio.wait_for(inject(note or MORNING_NOTE, context_line(local, sleep, needs, first, approval, day_parts)),
+        reply = await asyncio.wait_for(inject(note or MORNING_NOTE, context_line(local, sleep, needs, first, approval, day_parts, mail)),
                                        INJECT_TIMEOUT_S)
     except Exception:  # noqa: BLE001
         log_event(ctx.logger, "morning brief: inject failed", event="moment", mode="morning", error_kind="inject_failed")
