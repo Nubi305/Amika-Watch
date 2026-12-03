@@ -144,6 +144,10 @@ crisis she stays and names help) and three examples (variants/trust).
 - **Crisis care is her brain's, not the model's**: on every flagged turn the model left something out and
   crisis_care.py added "I'm here, and I'm staying." and/or the crisis-line sentence. Her reply is longer (22 tokens
   mean) and can repeat "I'm here".
+- **Correction (16:10):** in these runs `trust` had no now.md of its own, and the harness then gives her the old
+  moment block (her own day every turn, the long UNTRUSTED rule), not the lean one `shipped` has. So shipped against
+  trust here also compares two moment blocks; the trust variant now carries a copy of the shipped now.md. The crisis
+  result does not depend on it (crisis care is her brain's, and shipped passes too).
 - The held-out set has now been run four times while this work went on (47039993570, 47117629898, 47130684786,
   47138835127): it is less held-out than it was.
 
