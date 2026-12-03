@@ -93,7 +93,8 @@ jobs:
     # Tahoe) can run, so CI builds with the user's toolchain. These runners also start much sooner than macos-26.
     # This job: AmikaCore on macOS and the iPhone app with its UI tests (it builds the Watch app too: it is embedded).
     runs-on: macos-15
-    timeout-minutes: 100
+    # 125: the iOS step is 100 (see there), plus about 15 for checkout, AmikaCore and the screenshot export.
+    timeout-minutes: 125
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -112,7 +113,10 @@ jobs:
       - name: Pick simulators
         run: echo "IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone)" >> $GITHUB_ENV
       - name: iOS build + UI tests
-        timeout-minutes: 75
+        # 100, was 75: with the Dynamic Type test reaching every screen (1243 s) the suite no longer fit; CI run
+        # 47106182574 was stopped at 75 min in PairingUITests with 25 tests (about 930 s in run 47091853132) still to
+        # run, and a stopped xcodebuild leaves no result bundle, so no screenshots either.
+        timeout-minutes: 100
         run: |
           set -o pipefail
           mkdir -p build

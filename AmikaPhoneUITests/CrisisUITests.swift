@@ -64,16 +64,25 @@ final class CrisisUITests: XCTestCase {
             drag(app, by: band(app).top + 12 - reply.frame.minY)
         }
         audit(app, reply: reply, card: card, prefix: "\(prefix)-1", counted: counted, judged: &judged)
-        // (2) the card's bottom clear of the composer and the tab bar
-        for _ in 0..<4 where card.frame.maxY > band(app).bottom - 8 {
-            let b = band(app)
-            drag(app, by: -min(card.frame.maxY - (b.bottom - 12), b.bottom - b.top - 80))
+        // (2) the card's bottom clear of the composer and the tab bar, with room to spare, and again (up to three
+        // audits) while a text of hers is still unjudged: the conversation can move while the audit measures. In CI
+        // run 47106182574 it slid 25 pt down during this audit, taking the card's last line ('Numbers for the United
+        // States…') out of the band, and the test failed on "not judged" alone (run 47091853132, same code, passed).
+        func unjudged() -> [String] {
+            var texts = [reply.label]
+            texts += card.staticTexts.allElementsBoundByIndex.map { $0.label }
+            return Set(texts).filter { !$0.isEmpty && !judged.contains($0) }.sorted()
         }
-        audit(app, reply: reply, card: card, prefix: "\(prefix)-2", counted: counted, judged: &judged)
-        // Every text of her reply and the card was judged in one of the two.
-        var texts = [reply.label]
-        texts += card.staticTexts.allElementsBoundByIndex.map { $0.label }
-        for label in Set(texts) where !label.isEmpty && !judged.contains(label) {
+        for round in 2...4 {
+            for _ in 0..<4 where card.frame.maxY > band(app).bottom - 24 {
+                let b = band(app)
+                drag(app, by: -min(card.frame.maxY - (b.bottom - 40), b.bottom - b.top - 80))
+            }
+            audit(app, reply: reply, card: card, prefix: "\(prefix)-\(round)", counted: counted, judged: &judged)
+            if unjudged().isEmpty { break }
+        }
+        // Every text of her reply and the card was judged in one of the audits.
+        for label in unjudged() {
             counted.items.append("not judged: '\(label)' was never wholly between the top bars and the composer")
         }
         return counted.items

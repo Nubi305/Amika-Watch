@@ -65,7 +65,11 @@ final class DynamicTypeUITests: XCTestCase {
                 XCTAssertTrue(tapAfterScrolling(app, app.buttons["labLink"]), "Lab: link not reachable in Settings at \(sizeName)")
             case "Pair":
                 openSettingsRoot(app)  // Lab hides the tab bar, so go Back first
-                XCTAssertTrue(tapAfterScrolling(app, app.buttons["pairBridgeButton"]),
+                // Toward the top first: Settings is still scrolled to the Lab link at its bottom, so 48 drags down
+                // the list moved nothing before the drags back up found Pair Bridge, at both sizes, each drag followed
+                // by a query of the whole tree (CI run 47106182574: this test took 1243 s and the iPhone suite ran
+                // out of time).
+                XCTAssertTrue(tapAfterScrolling(app, app.buttons["pairBridgeButton"], towardTop: true),
                               "Pair: button not reachable in Settings at \(sizeName)")
                 let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
                 for label in ["Allow", "OK", "Don’t Allow", "Don't Allow"]
@@ -148,7 +152,8 @@ final class DynamicTypeUITests: XCTestCase {
     /// Scrolls until the element exists and is hittable. Lists build rows lazily, so a bottom row may not
     /// exist until scrolled to: scroll first, don't wait for existence first (as DesignUITests' theme picker).
     /// "Reached" = exists and its centre is inside the window (static texts and headers are often not hittable).
-    private func scrollIntoReach(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
+    /// `towardTop`: look above first (the element is known to sit above where the list was left).
+    private func scrollIntoReach(_ app: XCUIApplication, _ element: XCUIElement, towardTop: Bool = false) -> Bool {
         _ = element.waitForExistence(timeout: 3)
         let window = app.windows.firstMatch.frame
         func visible() -> Bool {
@@ -158,8 +163,8 @@ final class DynamicTypeUITests: XCTestCase {
         }
         // Down the list first, then back up: Settings stays scrolled where the last screen left it (the Lab link
         // is near the bottom, Pair Bridge near the top), and at accessibilityXXXL Settings is about 30 screens long.
-        for _ in 0..<48 where !visible() { scroll(app, up: true) }
-        for _ in 0..<48 where !visible() { scroll(app, up: false) }
+        for _ in 0..<48 where !visible() { scroll(app, up: !towardTop) }
+        for _ in 0..<48 where !visible() { scroll(app, up: towardTop) }
         return visible()
     }
 
@@ -182,11 +187,13 @@ final class DynamicTypeUITests: XCTestCase {
         from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
-    private func tapAfterScrolling(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
-        guard scrollIntoReach(app, element) else { return false }
+    private func tapAfterScrolling(_ app: XCUIApplication, _ element: XCUIElement, towardTop: Bool = false) -> Bool {
+        guard scrollIntoReach(app, element, towardTop: towardTop) else { return false }
         // e.g. still under the floating tab bar: nudge, and look again if the nudge lost it
         for _ in 0..<3 where !(element.exists && element.isHittable) { scroll(app, up: true, span: 0.2) }
-        if !(element.exists && element.isHittable) { guard scrollIntoReach(app, element), element.isHittable else { return false } }
+        if !(element.exists && element.isHittable) {
+            guard scrollIntoReach(app, element, towardTop: towardTop), element.isHittable else { return false }
+        }
         element.tap()
         return true
     }
