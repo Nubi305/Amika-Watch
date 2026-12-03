@@ -44,7 +44,7 @@ from . import medical
 from .care_hook import care_json
 from .features import AppContext
 from .logging_setup import log_event
-from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, OpenAmikaDown, build_context_line
+from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, WAKING_TEXT, OpenAmikaDown, OpenAmikaWarming, build_context_line
 from .reply_rules import with_english_note
 from .schemas import AudioRequest, TalkContext, TalkRequest
 from .storage import StoreSpec
@@ -280,11 +280,12 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                     timeout = isinstance(item, asyncio.TimeoutError)
                     if not timeout and not isinstance(item, OpenAmikaDown):
                         raise item
-                    ctx.state["avatar"] = ("thinking" if timeout else "sad", ctx.now())
+                    warming = isinstance(item, OpenAmikaWarming)  # her model is still warming: said at once
+                    ctx.state["avatar"] = ("thinking" if timeout or warming else "sad", ctx.now())
                     log_event(logger, "talk fallback", logging.WARNING, event="talk_fallback", session_id=session_id,
-                              error_kind="timeout" if timeout else "down")
-                    failed = {"error": "openamika_timeout" if timeout else "openamika_down",
-                              "fallback_text": THINKING_TEXT if timeout else FALLBACK_TEXT}
+                              error_kind="timeout" if timeout else "warming" if warming else "down")
+                    failed = {"error": "openamika_timeout" if timeout else "warming" if warming else "openamika_down",
+                              "fallback_text": THINKING_TEXT if timeout else WAKING_TEXT if warming else FALLBACK_TEXT}
                     care = await care_for_turn()  # her brain is down, but his words are still screened
                     if care:
                         failed["care"] = care

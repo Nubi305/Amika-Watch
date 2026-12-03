@@ -133,8 +133,8 @@ struct ChatView: View {
                     }
                     ForEach(lines) { line in
                         ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
-                        if line.mode == .lite && line.fromAmika {
-                            LiteBadge().frame(maxWidth: .infinity, alignment: .leading)
+                        if line.mode.madeOnIPhone && line.fromAmika {
+                            LiteBadge(mode: line.mode).frame(maxWidth: .infinity, alignment: .leading)
                         }
                         if line.fromAmika, line.care?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
                         // Crisis care (D-31): beside her reply, fixed words and the country's numbers.
@@ -468,6 +468,7 @@ struct PhoneSettingsView: View {
                         .accessibilityIdentifier("mailAccountsLink")
                 }
                 DayContextSettingsSection(model: model)  // calendar, weather, home (docs/CONTEXT.md)
+                BrainSettingsSection(model: model)  // Her mind: Auto, Mac, iPhone (docs/PHONE_BRAIN.md)
                 LiteSettingsSection(model: model)
                 MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
                 Section("Appearance") {
@@ -485,6 +486,8 @@ struct PhoneSettingsView: View {
                 Section("Debug") {
                     NavigationLink("Lab") { PhoneLabView(lab: model.lab) }
                         .accessibilityIdentifier("labLink")
+                    NavigationLink("Lab: her two minds") { BrainLabScreen(model: model) }  // docs/LAB.md, docs/PHONE_BRAIN.md
+                        .accessibilityIdentifier("brainLabLink")
                     NavigationLink("Debug Info") { DebugScreen(model: model) }
                         .accessibilityIdentifier("debugInfoLink")
                     NavigationLink("Feedback & My Data") { FeedbackScreen(model: model) }

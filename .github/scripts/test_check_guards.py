@@ -240,3 +240,11 @@ def test_an_llm_session_outside_lite_fails(repo):
 def test_the_lite_prompt_is_the_documented_exception(repo):
     plant(repo, "AmikaPhone/Services/LiteAmika.swift", 'let extra = "You are Amika."')
     assert g.non_goals(repo) == []
+
+
+def test_the_iphone_mind_is_the_other_documented_exception(repo):
+    # D-70, docs/PHONE_BRAIN.md: the iPhone's own mind, in its one file; anywhere else in the app it is still refused.
+    plant(repo, "AmikaPhone/Services/PhoneBrain.swift", "let s = LanguageModelSession(instructions: x)")
+    assert g.non_goals(repo) == []
+    plant(repo, "AmikaPhone/Services/OtherBrain.swift", "let s = LanguageModelSession(instructions: x)")
+    assert any("OtherBrain.swift" in p and "outside Lite" in p for p in g.non_goals(repo))

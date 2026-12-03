@@ -7,8 +7,10 @@ import asyncio
 import copy
 import dataclasses
 import sqlite3
+import sys
 import threading
 import time
+import traceback
 from pathlib import Path
 
 import pytest
@@ -178,29 +180,82 @@ def test_a_retry_never_stalls_the_bridge_while_a_reader_holds_the_wal(db_client,
     assert int(storage.query("PRAGMA busy_timeout")[0][0]) == 5000  # the usual timeout is back for everything else
 
 
+class TimedConn:
+    """Wraps Storage's connection: every statement slower than `slow_s` is written down with its thread, so a test
+    that fails on time says which statement waited (the lead saw a 6.2 s failure once, under load)."""
+
+    def __init__(self, conn, slow_s=0.25):
+        self._conn, self.slow_s, self.slow = conn, slow_s, []
+
+    def _timed(self, name, sql, *args):
+        started = time.monotonic()
+        try:
+            return getattr(self._conn, name)(sql, *args)
+        finally:
+            took = time.monotonic() - started
+            if took >= self.slow_s:
+                self.slow.append(f"{took:.2f}s {threading.current_thread().name}: {' '.join(str(sql).split())[:90]}")
+
+    def execute(self, sql, *args):
+        return self._timed("execute", sql, *args)
+
+    def executemany(self, sql, *args):
+        return self._timed("executemany", sql, *args)
+
+    def executescript(self, sql):
+        return self._timed("executescript", sql)
+
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
+
+
+def stacks_after(seconds, done):
+    """Every thread's stack once `seconds` have passed without `done`: what a slow request was waiting on."""
+    seen = []
+
+    def look():
+        if not done.wait(seconds):
+            for ident, frame in sys._current_frames().items():
+                if ident != threading.get_ident():
+                    name = next((t.name for t in threading.enumerate() if t.ident == ident), str(ident))
+                    lines = traceback.format_stack(frame)[-6:]
+                    seen.append(f"--- {name}\n" + "".join(lines))
+
+    looker = threading.Thread(target=look, daemon=True)
+    looker.start()
+    return seen, looker
+
+
 def test_delete_all_with_a_reader_held_answers_fast_and_does_not_hold_up_other_requests(db_client, auth):
     """Re-review note 1: the wipe's own checkpoint waited sqlite's 5 s on the event loop. With the usual timeout and a
-    reader held, Delete All now answers 202 at once, and a GET sent meanwhile is not kept waiting."""
+    reader held, Delete All now answers 202 at once, and a GET sent meanwhile is not kept waiting. When it is slow,
+    the failure lists the slow statements and every thread's stack at 1.5 s."""
     client, db, storage = db_client
     client.app.state.ctx.state["wal_retry_sleep"] = no_sleep
     fill_every_store(client, auth)
+    timed = storage._conn = TimedConn(storage._conn)
     reader = hold_a_reader(db)
     answers = {}
 
     def delete():
         started = time.monotonic()
         answers["delete"] = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth).status_code
-        answers["delete_s"] = time.monotonic() - started
+        answers["delete_s"] = round(time.monotonic() - started, 3)
 
-    worker = threading.Thread(target=delete)
+    done = threading.Event()
+    seen, looker = stacks_after(1.5, done)
+    worker = threading.Thread(target=delete, name="delete")
     worker.start()
     started = time.monotonic()
     answers["get"] = client.get("/ideas", headers=auth).status_code
-    answers["get_s"] = time.monotonic() - started
+    answers["get_s"] = round(time.monotonic() - started, 3)
     worker.join(10)
+    done.set()
+    looker.join(5)
     reader.close()
-    assert answers["delete"] == 202 and answers["get"] == 200, answers
-    assert answers["delete_s"] < 2.0 and answers["get_s"] < 2.0, answers
+    why = f"{answers}\nslow statements: {timed.slow}\n" + "\n".join(seen)
+    assert answers["delete"] == 202 and answers["get"] == 200, why
+    assert answers["delete_s"] < 2.0 and answers["get_s"] < 2.0, why
 
 
 def test_a_busy_openamika_still_finishes_the_wal(make_client, settings, tmp_path, auth):

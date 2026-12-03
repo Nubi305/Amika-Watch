@@ -208,3 +208,33 @@ def test_asked_whether_she_is_an_ai_the_app_never_gets_a_denial(mac):
         assert env.brain.honesty_fired == 1
         assert talk(client, "Are you a morning person?").json()["text"] == "What? No, silly. I'm a real girl. Did you eat yet?"
         assert env.brain.honesty_fired == 1  # another question: her words are her own
+
+
+def test_while_her_model_warms_the_bridge_says_she_is_waking_up_at_once(mac):
+    """The first evening on an Intel Mac (lead, run 46991146148): three Talks while the model read her persona, each
+    a timeout after 20 s. Now her brain answers each at once ("warming") and the Bridge gives a true fixed line,
+    marked fallback with the error "warming"; /health says "warming" (not "down": the apps do not go to Lite, and the
+    crash watch does not restart her). A brain that is up but has no model yet ("waiting") is "down" as before."""
+    import threading
+    import time
+
+    from bridge.openamika import WAKING_TEXT
+
+    env = mac()
+    env.mind.state, env.mind.nudge, env.mind.warming_s = "warming", threading.Event(), lambda: 12.3
+    with env.client as client:
+        assert client.get("/health").json()["openamika"] == "warming"
+        for _ in range(3):
+            began = time.monotonic()
+            r = talk(client, "Hello?")
+            assert time.monotonic() - began < 2  # TALK_TIMEOUT_S is 10: not waited out
+            assert r.status_code == 503 and (r.json()["error"], r.json()["text"], r.json()["fallback"]) == ("warming", WAKING_TEXT, True)
+        assert env.mind.calls == [] and env.mind.nudge.is_set()  # nothing went to the model; the warm-up was told
+        r = client.post("/talk/stream", json={"session_id": "s1", "text": "Hello?", "context": CONTEXT}, headers=AUTH)
+        assert 'event: error' in r.text and '"error":"warming"' in r.text and WAKING_TEXT in r.text
+        env.mind.state = "waiting"
+        assert client.get("/health").json()["openamika"] == "up"  # the link and gateway are up; only Talks say down
+        assert talk(client, "Hello?").json()["error"] == "openamika_down"
+        env.mind.state = "ready"
+        r = talk(client, "Hello?")
+        assert r.status_code == 200 and r.json()["text"] == "Hi there." and len(env.mind.calls) == 1

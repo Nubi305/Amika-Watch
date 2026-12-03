@@ -31,10 +31,9 @@ Why: the user asked for it directly.
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
 
 ## D-008 Amika art: generated with free local open models, one image first; vector Amika stays for complications
-User, 2026-12-02, sent a verified list of truly free local alternatives to Higgsfield (Wan2GP, ComfyUI, Freefield, FLUX/Wan/LTX open weights; avoid 'fake-free' wrappers that bill Muapi/Higgsfield). Art is generated with free open-weight models only (first: Animagine XL 4.0, OpenRAIL++, with IP-Adapter using OpenAmika's official portrait docs/images/amika-avatar.png as the identity reference), in a dedicated cloud session, reproducible (script, seed, model revisions, licenses committed). ONE image first, shown to the user, then wait for the verdict before any more (user's standing preference). The code-drawn vector Amika stays for complications, widgets and as fallback. Video loops (Wan 2.2 / FramePack) need a GPU: they run on the user's PC later. Hugging Face download hosts were added to the Amika Watch environment (user approved).
-Why: the user's new direction replaces D-006's vector-only choice.
+User, 2026-12-02, sent a verified list of truly free local alternatives to Higgsfield (Wan2GP, ComfyUI, Freefield, FLUX/Wan/LTX open weights; avoid 'fake-free' wrappers that bill Muapi/Higgsfield). Art is generated with free open-weight models only: first Animagine XL 4.0 (OpenRAIL++) with IP-Adapter, whose identity reference is the private photo in D-009, not OpenAmika's portrait. Reproducible: script, seed, model revisions and licenses committed. ONE image first, shown to the user, then wait for the verdict before any more (user's standing preference). The code-drawn vector Amika stays for complications, widgets and as fallback. Video loops (Wan 2.2 / FramePack) need a GPU: they run on the user's PC later. Hugging Face download hosts were added to the Amika Watch environment (user approved). Why: the user's new direction replaces D-006's vector-only choice.
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
 
 ## D-009 Amika's look follows a private reference photo; the likeness never enters the public repo
 User, 2026-12-02: Amika's art should resemble a real private person from a photo the user provided. The photo and every image in that likeness stay out of git (the repository is public): generated only in the lead session's private scratch space, shown to the user directly, and added to the Xcode project by the user through a git-ignored private asset folder. Default style: Amika's anime illustration style with the reference's features (not photoreal), one small cherry-blossom hairpin kept as Amika's signature. ONE image first, then the user's verdict. Agents and briefs never receive the photo.
@@ -57,7 +56,7 @@ Why: the spec audit found these as spec conflicts or likely device failures; eac
 ## D-012 Amika Lab: lab_* messages outside WCMessage; timings judged on the mean; clock offset from pings
 Branch claude/v15-lab. Lab WC messages (lab_ping, lab_pong, lab_arm_talk, lab_talk_marks, lab_result) are a separate LabWire enum appended to WCMessage.swift; the connectivity managers hand lab_* to the Lab first. Timings judged on the mean (spec 23.2 '10 trials, average'), p95 shown. Cross-device Talk legs use an NTP-style offset from the tightest ping (error <= RTT/2); the total uses the Watch clock only. Battery drain = least-squares slope, >= 2 samples over >= 30 min, a charge => not measured; samples only while the app is in front, plus manual readings. Mic pass threshold -30 dBFS peak is ours, not the spec's. Rejected: new WCMessage cases (merge conflicts); estimates without samples.
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 ## D-013 Quick Ideas use an ack-based IdeaOutbox + transferUserInfo, not OfflineQueue
 Chose: Quick Ideas (#17) go Watch -> iPhone -> Bridge, each hop keeping the idea in an IdeaOutbox (capacity 200, persisted) until the next hop acknowledges it (quick_idea_ack, then the Bridge's 200/201). The Watch sends with WCSession.transferUserInfo (system-queued, delivered in the background). Why: the brief requires Quick Idea to work offline; transferUserInfo survives the iPhone being away and the app being suspended; ids make resends harmless (iPhone and Bridge drop duplicates). Rejected: OfflineQueue (5 items, memory only: would drop ideas) and a 30-minute refresh timer. Accepted by the lead (decisions 1-9).
@@ -128,62 +127,56 @@ bridge/journal.py grounded(): a kept sentence is only (1) count facts restated: 
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["person"]} -->
 
-## D-027 Design: Watch secondary text is #AEAEB2, not the spec's #8E8E93
-Decision: Watch textSecondary is #AEAEB2 (AmikaCore DesignTokens.swift). Spec 19.1's #8E8E93 is not used.
-Why: #8E8E93 fails 4.5:1 on the pink wash and stage glow (3.1 to 4.1:1 in the contrast proof). The deviation is recorded in docs/DESIGN.md.
-Rejected: the spec's #8E8E93.
+## D-028 amika-brain is route B as a program in amika-brain/ (claude/v15-mac-brain)
+Decision: amika-brain/ on branch claude/v15-mac-brain runs `python -m amika_brain`: OpenAmika's brain (:5202), speech gateway (:53000) and voice (:8002, or Kokoro) on 127.0.0.1 for the Bridge's live client, with a free local Ollama mind, a committed English persona distilled from OpenAmika's MIT texts (amika-brain/NOTICE), SQLite memory in Application Support, and Delete All that wipes it. Why: the user has a Mac laptop and no PC (F-setup-01), and OpenAmika's own persona route uses OpenRouter, which is paid (R-001). Rejected: generating the persona at install; SenseVoice; vision in the brain; OpenRouter. Not measured on a Mac.
 
-<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L709 tool","a6386375:L712 tool","a6386375:L716 agent","a6386375:L748 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L126 agent","e544daad:L257 agent","e544daad:L457 agent","e544daad:L464 agent","e544daad:L497 tool","e544daad:L516 tool","e544daad:L523 tool","e544daad:L576 tool"],"by":["claude-code","person"]} -->
 
-## D-028 Design: pink text is #B3125A in light mode; #FF6FAE is for fills only
-Decision: light-mode pink text uses #B3125A; the bright #FF6FAE is only for fills. Primary buttons are a pink capsule with dark text.
-Why: white text on pink is 2.58:1, which fails 4.5:1; the first palette put pink text below 4.5:1.
+## D-029 Intel Mac: amika-brain runs without PyTorch, Kokoro through ONNX Runtime
+Decision: on an Intel Mac amika-brain installs requirements-voice-intel.txt (no PyTorch): faster-whisper ears, and Kokoro-82M (af_heart) through ONNX Runtime `onnxruntime==1.23.2`. Why: PyTorch's last macOS x86_64 wheel is 2.2.2 (PyPI, checked 2026-12-02), and the kokoro package needs torch; onnxruntime 1.23.2 has a macOS 13+ build. Rejected: requirements-voice.txt (torch 2.15.0 has no Intel-Mac build). Tested on the Linux build machine (F-voice-04): Kokoro ran on ONNX Runtime 1.23.2 with no PyTorch installed, and whisper heard its speech back correctly. Her own GPT-SoVITS voice through ONNX was not tried.
 
-<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L133 agent","a6386375:L138 tool","a6386375:L400 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L411 tool","e544daad:L424 tool","e544daad:L453 agent","e544daad:L457 agent"],"by":["claude-code","person"]} -->
 
-## D-029 Design: the design haptic map is named DesignHaptic
-Decision: the design haptic map is DesignHaptic (AmikaCore DesignTokens.swift). M3's HapticEvent in AccessibilityText.swift keeps its name.
-Why: after merging the lead branch, swift test failed with 'error: emit-module command failed with exit code 1' because the two HapticEvent types clashed.
-Rejected: renaming M3's HapticEvent.
+## D-030 Non-Apple-Silicon Macs get gemma3:4b with a 4096 window and no idle fact-finding
+Decision: any Mac that is not Apple Silicon uses gemma3:4b, a 4096-token window, and idle fact-finding off. Why: the agent's reading of Ollama's macOS docs is that x86 Macs run models on the CPU only. Speed on the user's 2019 Intel laptop is not measured. Intel runner result (run 46958678644, details in F-mac-04): gemma3:4b kept as the default, but its turns ran 7.7 to 11.6 s against the Bridge's 10 s talk limit. The agent recommended TALK_TIMEOUT_S=20 on an Intel Mac; the lead or mac-setup decides. The runner is not the user's Mac.
 
-<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L363 tool","a6386375:L365 agent","a6386375:L371 agent","a6386375:L374 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L888 agent","984b05f9:L935 agent","984b05f9:L1222 tool","984b05f9:L1385 agent"],"by":["claude-code"]} -->
 
-## D-030 Design: Digest state comes from ListScreenState; an error never shows as All caught up
-Decision: AmikaCore ListScreenState (ScreenStates.swift) picks loading, error, empty or items for the iPhone and Watch Digest. On the Watch only offline or failed banners count as the error; Queued or Sent while nothing has loaded stays loading.
-Why: review item B1 found an error shown as 'All caught up'; the CI screenshot showed 'Queued - will send when iPhone connects' as a red error with Retry.
+## D-031 amika-brain tests run in their own Ubuntu workflow; the Intel job is a separate macOS workflow
+Decision: amika-brain's tests run in .github/workflows/amika-brain.yml (Ubuntu). The amika-brain step is removed from .github/workflows/ci.yml. The Intel job is .github/workflows/intel-mac.yml (macos-15-intel), nightly or on demand only, with no push trigger. Why: the lead's condition that this branch must not start the macOS app jobs (D-022: macOS runners are the bottleneck). Rejected: keeping the test step in ci.yml.
 
-<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L592 agent","a6386375:L599 agent","a6386375:L915 agent","a6386375:L926 agent","a6386375:L936 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L847 agent","984b05f9:L929 agent","984b05f9:L1181 agent"],"by":["claude-code"]} -->
 
-## D-031 Design: three themes (Amika Pink, Dark, Light) stored with @AppStorage
-Decision: three themes, Amika Pink, Dark and Light, chosen in Settings and stored with @AppStorage("amikaTheme").
-Why: steal list #38 (docs/DESIGN.md).
+## D-032 Delete All also clears her name and city
+Decision: Delete All removes user_name and city from config.json and from the running brain's prompt, and the memory wipe reopens the store even if a file cannot be removed. Why: the review of amika-brain (docs/reviews/v15-mac-brain.md, findings N1-N9) found the name and city kept after Delete All.
 
-<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L194 agent","a6386375:L401 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L943 agent","984b05f9:L976 agent","984b05f9:L995 agent"],"by":["claude-code"]} -->
 
-## D-032 CI simulator picker takes the newest runtime first
-Decision: pick_simulator.py chooses the newest runtime first, so the 40mm-class and Ultra screenshots use current devices.
-Why: with a fake xcrun, the old script printed OLD-40 (watchOS-11-5) before NEW-46 (watchOS-26-5).
+## D-033 D-65: she never denies being an AI when sincerely asked, enforced by a rule
+Decision: `amika-brain/amika_brain/honesty.py` recognises a sincere 'are you an AI / a real person / a bot' question by rule. The brain holds her reply to that question until it is whole. A reply that denies or dodges loses those sentences, and one fixed line goes first: "Yes, I'm an AI. Your AI companion, and still me." AmikaCore `Honesty.swift` carries the same rule (generated from the Python patterns; vectors shared in `Fixtures/honesty.json`). The iPhone hook (`AmikaPhone/Services/LiteAmika.swift`, `reply(to:)`) was proposed but not pushed or compiled. English only. Why: gemma3:4b answered "What? No. I'm... I'm just me." on the Intel runner, and the persona line alone did not stop it (docstring of `honesty.py`).
 
-<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L744 agent","a6386375:L745 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L1385 agent","984b05f9:L1415 agent","984b05f9:L1509 agent","984b05f9:L1586 tool","984b05f9:L1590 agent","984b05f9:L1593 tool","984b05f9:L1526 agent","984b05f9:L1661 agent"],"by":["claude-code"]} -->
 
-## D-033 iPhone audits: ignore only Dynamic Type 'partially unsupported' and under-tab-bar contrast
-Decision: the iPhone audits (light, dark, Lab) share AmikaPhoneUITests/AuditRules.swift and skip only two issues, each logged as AUDIT-IGNORED: the Dynamic Type 'partially unsupported' issue, and contrast on elements whose centre is under the tab bar (D-25). Everything else fails. DynamicTypeUITests checks the largest accessibility text size instead: each screen's key text is reachable and passes Apple's text-clipped audit with no ignores.
-Why: the bisect (run 46856037649) showed the flagged rows fail with every Amika modifier off, so the warning is not from our styling; the lead decided (D-46) to stop failing on it and check large text directly.
-Why: Apple's audit flags stock text styles too, so the 'Dynamic Type partially unsupported' warning is not specific to Amika's styling; this is the reason the lead's D-46 ignore was applied to it.
-Why: the dark audit previously lacked the under-the-tab-bar contrast rule, which explains its Quiet Hours / Haptics only failures; one shared rule set for the light, dark and Lab audits fixes that.
-Why: the bisect result holds because Camera with all modifiers off is effectively the same plain code as bc3537a, where it passed, and it still fails; a default-styled 'Look Now' button is still flagged as clipped.
+## D-034 Warm her at start and again after Ollama restarts
+Decision: OllamaMind.keep_warm starts with her brain. It retries until Ollama answers and the model is listed, has the model read her persona, and warms again after Ollama restarts. The brain no longer waits for the first message to load the model.
+Why: on the Intel runner (run 46958678644) the first gemma3:4b turn took 112.4 s, mostly the persona read (L1222, L1268). The install order puts Ollama and the model pull after her brain, so one warm-up at start was not enough.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["a6386375:L1100 agent","a6386375:L1286 agent","a6386375:L1296 agent","a6386375:L1465 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L1222 tool","984b05f9:L1268 agent","984b05f9:L1290 agent","984b05f9:L1743 agent","984b05f9:L1747 agent","984b05f9:L1772 agent"],"by":["claude-code"]} -->
 
-## D-034 Camera screen is a ScrollView of cards, not a List
-Decision: CameraView is a ScrollView of cards, like Home, instead of a List.
-Why: after the vertical fixedSize fix, Apple's audit still reported the two List rows ('Amika hasn't looked yet - Tap Look Now' and 'Look Now') as text clipped (run 46932585760).
+## D-035 Intel Mac: base.en ears; live replies in Kokoro first; own_voice_live off
+Decision: the Intel tier uses base.en for the ears (small.en elsewhere). With voice auto on an Intel Mac, Kokoro comes before her own Genie voice for live replies (D-69), and the new setting own_voice_live (AMIKA_BRAIN_OWN_VOICE_LIVE) is off on Intel and on for Apple Silicon.
+Why: base.en took 0.77 s on the test clip against 2.46 s for small.en, both word for word (L1385). Genie on the CPU ran slower than real time in the earlier Intel measurement (F-voice-03, F-voice-03).
 
-<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L1552 agent","a6386375:L1613 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L1323 agent","984b05f9:L1332 agent","984b05f9:L1385 agent","984b05f9:L1609 agent","984b05f9:L1614 agent","984b05f9:L1633 agent"],"by":["claude-code"]} -->
 
-## D-035 Demo Mode banner is set inside each screen, not on the TabView
-Decision: .demoModeBanner(model.isDemoMode) is applied inside each screen's NavigationStack (Chat, Digest, Camera, Settings) and on Home's ScrollView, not on the TabView.
-Why: on the TabView it covered 'Good morning' and failed contrast (lead's review). The accessibilityIdentifier demoModeBanner is unchanged.
-Why: the Pair test only logs frames and doesn't check overlap, so moving the banner cannot break it; the pairing session confirmed the new placement works for them and needs no changes.
+## D-036 amika-brain answers Talks at once while her model warms; readiness is mind_state
+While keep_warm runs and her model is not ready, amika-brain never sends a Talk to the model: it emits error 'warming' (with warming_s) or 'not ready' (Ollama absent / model not pulled), then end, at once, and nudges the warm-up. GET http://127.0.0.1:5202/api/evo/health gives mind_state (waiting|warming|ready), warming_s and persona_read. Readiness is mind_state, not the model being listed in Ollama's /api/ps. The Bridge maps 'warming' to OpenAmikaWarming: fixed line "I'm still waking up. Give me a minute." (fallback, error 'warming', 503 with body), /health openamika 'warming' (not down: no Lite, no crash-watch restart). Apps relay it as her reply (BridgeOutcome .answered). Where a warm-up takes over 8 s, a model Ollama unloaded after keep_alive marks her not ready and the next Talk starts the warm-up. Rejected: Bridge waiting up to TALK_TIMEOUT_S on the first turn (each queued Talk would still wait behind the read).
+Why: Lead's Intel run 46991146148: three Talks each waited 20 s behind a ~100 s persona read and fell back as timeouts
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["a6386375:L1285 agent","a6386375:L1296 agent","a6386375:L1304 agent","a6386375:L1302 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## D-037 The iPhone answers as her mind on its own on-device model (PhoneBrain.swift), a second documented on-device model file
+Decision: AmikaPhone/Services/PhoneBrain.swift runs a LanguageModelSession on the iPhone and is listed as the second documented on-device model file in check_guards PERSONA_PROMPT_FILES. The transcript calls this D-70; F-mac-04 also uses D-70 for Apple's on-device model, so the number needs checking.
+Why: not stated beyond the commit message 'the iPhone answers as her mind'. The guard exception is what let the guard pass (see the check_guards finding).
+
+<!-- librarian {"since":"2026-12-03","evidence":["e544daad:L836 agent","e544daad:L869 agent"],"by":["claude-code"]} -->

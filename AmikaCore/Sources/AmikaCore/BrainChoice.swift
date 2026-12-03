@@ -1,0 +1,889 @@
+import Foundation
+
+// The iPhone as her mind for live turns (docs/PHONE_BRAIN.md, decision D-70). His iPhone has Apple's on-device model
+// and his Intel Mac starts a reply after about 8 s, so the iPhone may answer a live turn when it is the faster one,
+// as herself: with her memory (recall from her brain through the Bridge, cached core facts when the Mac is away),
+// her rules and a reply marked "on iPhone". Everything here is plain logic, tested on Linux; the model call is the
+// iPhone's (AmikaPhone/Services/PhoneBrain.swift). Nothing here has run on a device.
+
+// MARK: - the setting
+
+/// Which mind answers a live turn.
+public enum BrainKind: String, Codable, Sendable, CaseIterable, Equatable {
+    case mac
+    case iPhone = "iphone"
+
+    public var name: String { self == .mac ? "Mac" : "iPhone" }
+}
+
+/// Settings > Her mind. Auto is the default.
+public enum BrainSetting: String, Codable, Sendable, CaseIterable, Equatable {
+    case auto
+    case mac
+    case iPhone = "iphone"
+
+    public static let storageKey = "amika.brainSetting"
+
+    public var title: String {
+        switch self {
+        case .auto: "Auto"
+        case .mac: "Mac"
+        case .iPhone: "iPhone"
+        }
+    }
+
+    /// One line under the picker.
+    public var explanation: String {
+        switch self {
+        case .auto: "The iPhone answers when your Mac has been slow or is away; the Mac answers when it is fast and for anything that needs her tools."
+        case .mac: "Your Mac answers every turn. The iPhone only steps in, marked \"lite\", when the Mac cannot."
+        case .iPhone: "This iPhone answers. The Mac still does what only it can: a Look, mail, approvals, her tools."
+        }
+    }
+}
+
+// MARK: - speed memory (one place: the Lab and the presence piece read it too)
+
+/// How long each mind has lately taken, measured on the iPhone: from the end of his message (the iPhone has all of
+/// it) to her first word, and to the first sound of her voice. The newest `keep` turns per mind.
+public struct BrainSpeed: Codable, Sendable, Equatable {
+    public static let storageKey = "amika.brainSpeed"
+    public static let keep = 10
+
+    public struct Sample: Codable, Sendable, Equatable {
+        public var firstWordMs: Double
+        /// nil: that turn had no voice of hers (text only).
+        public var firstSoundMs: Double?
+        /// Seconds since 1970, the iPhone's clock.
+        public var at: TimeInterval
+        /// Measured by the Bridge's probe (POST /brain/probe), not on a turn of his: her brain's first token for a
+        /// fixed short prompt, without the network, his words or her voice.
+        public var probe: Bool
+
+        public init(firstWordMs: Double, firstSoundMs: Double? = nil, at: TimeInterval, probe: Bool = false) {
+            self.firstWordMs = firstWordMs
+            self.firstSoundMs = firstSoundMs
+            self.at = at
+            self.probe = probe
+        }
+
+        enum CodingKeys: String, CodingKey { case firstWordMs, firstSoundMs, at, probe }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            firstWordMs = try c.decode(Double.self, forKey: .firstWordMs)
+            firstSoundMs = try c.decodeIfPresent(Double.self, forKey: .firstSoundMs)
+            at = try c.decode(TimeInterval.self, forKey: .at)
+            probe = try c.decodeIfPresent(Bool.self, forKey: .probe) ?? false
+        }
+    }
+
+    public private(set) var mac: [Sample] = []
+    public private(set) var iPhone: [Sample] = []
+
+    public init() {}
+
+    /// Oldest first.
+    public func samples(_ brain: BrainKind) -> [Sample] { brain == .mac ? mac : iPhone }
+
+    public mutating func record(_ brain: BrainKind, _ sample: Sample) {
+        guard sample.firstWordMs.isFinite, sample.firstWordMs >= 0 else { return }
+        var kept = samples(brain) + [sample]
+        if kept.count > Self.keep { kept.removeFirst(kept.count - Self.keep) }
+        if brain == .mac { mac = kept } else { iPhone = kept }
+    }
+
+    public mutating func record(_ brain: BrainKind, firstWordMs: Double, firstSoundMs: Double? = nil, at: TimeInterval,
+                                probe: Bool = false) {
+        record(brain, Sample(firstWordMs: firstWordMs, firstSoundMs: firstSoundMs, at: at, probe: probe))
+    }
+
+    /// Read from UserDefaults; anything unreadable is an empty memory, never a crash.
+    public static func decoded(_ data: Data?) -> BrainSpeed {
+        guard let data, let speed = try? JSONDecoder().decode(BrainSpeed.self, from: data) else { return BrainSpeed() }
+        return speed
+    }
+
+    public var encoded: Data? { try? JSONEncoder().encode(self) }
+
+    /// Median first word of the newest `last` turns; nil when there are none.
+    public func medianFirstWordMs(_ brain: BrainKind, last: Int = BrainChoice.window) -> Double? {
+        Self.median(samples(brain).suffix(last).map(\.firstWordMs))
+    }
+
+    public func medianFirstSoundMs(_ brain: BrainKind, last: Int = BrainChoice.window) -> Double? {
+        Self.median(samples(brain).suffix(last).compactMap(\.firstSoundMs))
+    }
+
+    public func newest(_ brain: BrainKind) -> Sample? { samples(brain).last }
+
+    public mutating func wipe() {
+        mac = []
+        iPhone = []
+    }
+
+    static func median(_ values: [Double]) -> Double? {
+        guard !values.isEmpty else { return nil }
+        let sorted = values.sorted()
+        let mid = sorted.count / 2
+        return sorted.count % 2 == 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+    }
+}
+
+/// One turn's stopwatch on the iPhone: started when his message is whole, stopped at her first word and first sound.
+public struct BrainTurnClock: Sendable, Equatable {
+    public let brain: BrainKind
+    public let startedAt: TimeInterval
+    public private(set) var wordAt: TimeInterval?
+    public private(set) var soundAt: TimeInterval?
+
+    public init(brain: BrainKind, startedAt: TimeInterval) {
+        self.brain = brain
+        self.startedAt = startedAt
+    }
+
+    public mutating func word(at now: TimeInterval) { if wordAt == nil { wordAt = now } }
+    public mutating func sound(at now: TimeInterval) { if soundAt == nil { soundAt = now } }
+
+    /// nil when she never said a word (a failed or stopped turn is not a speed).
+    public var sample: BrainSpeed.Sample? {
+        guard let wordAt else { return nil }
+        return BrainSpeed.Sample(firstWordMs: (wordAt - startedAt) * 1000, firstSoundMs: soundAt.map { ($0 - startedAt) * 1000 },
+                                 at: startedAt)
+    }
+}
+
+// MARK: - what only the Mac has
+
+/// Why a turn must go to the Mac whatever the setting says: the iPhone's model has no camera, no mail, no approvals
+/// and none of her tools.
+public enum MacNeed: String, Sendable, Equatable, CaseIterable {
+    case look
+    case mail
+    case approvals
+    case tools
+
+    public var line: String {
+        switch self {
+        case .look: "a Look needs the Mac"
+        case .mail: "mail and messages need the Mac"
+        case .approvals: "approvals need the Mac"
+        case .tools: "her tools are on the Mac"
+        }
+    }
+
+    /// A word rule on his words, broad on purpose: in doubt the Mac, which can do everything the iPhone can.
+    /// English only, like the rest of the rules here.
+    public static func of(_ text: String) -> MacNeed? {
+        if SpokenRequest.route(text) != .talk { return .look }
+        let flat = " " + text.lowercased().replacingOccurrences(of: "’", with: "'")
+            .components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "'-")).inverted)
+            .filter { !$0.isEmpty }.joined(separator: " ") + " "
+        func has(_ phrases: [String]) -> Bool { phrases.contains { flat.contains(" " + $0 + " ") } }
+        if has(lookWords) { return .look }
+        if has(mailWords) { return .mail }
+        if has(approvalWords) { return .approvals }
+        if has(toolWords) { return .tools }
+        return nil
+    }
+
+    static let lookWords = ["camera", "take a photo", "take a picture", "take a look", "look at this", "look at that", "look at my",
+                            "what do you see", "can you see", "do you see", "selfie", "what am i holding", "what am i wearing",
+                            "what's this", "what is this"]
+    static let mailWords = ["mail", "mails", "email", "emails", "e-mail", "e-mails", "inbox", "gmail", "outlook", "message", "messages",
+                            "unread", "digest", "reply to", "write back", "respond to", "text from", "texts", "newsletter", "sender",
+                            "who wrote", "who emailed", "who texted", "needs a reply", "need a reply", "waiting on me"]
+    static let approvalWords = ["approve", "approval", "approvals", "approved", "deny it", "reject it", "allow it", "go ahead with it",
+                                "permission", "confirm it"]
+    /// Things her tools do. Kept to words that ask for one ("remind me", "what's the weather"), not words of ordinary
+    /// talk ("my job", "an idea"): a turn sent to the Mac for nothing is a slow turn.
+    static let toolWords = ["remind", "reminder", "reminders", "timer", "alarm", "calendar", "schedule", "meeting", "meetings",
+                            "appointment", "appointments", "weather", "forecast", "umbrella", "search", "look up", "look it up",
+                            "google", "browse", "website", "news", "play music", "play a song", "play some", "lights",
+                            "thermostat", "turn on", "turn off", "switch on", "switch off", "send a", "send him", "send her",
+                            "send them", "send it", "write down", "note that", "take a note", "make a note", "add a task",
+                            "my tasks", "todo", "to-do", "to do list", "helper", "helpers", "download", "open the", "run the",
+                            "postcard", "translate", "stocks", "price of", "home status"]
+}
+
+// MARK: - who answers this turn
+
+/// The decision for one live turn, and why (the Lab shows `line`).
+public struct BrainChoice: Sendable, Equatable {
+    public enum Reason: Sendable, Equatable {
+        case needsMac(MacNeed)
+        /// Apple's model cannot run on this iPhone right now.
+        case iPhoneUnavailable
+        case setToMac
+        case setToIPhone
+        /// Auto: the Mac could not be reached before this turn.
+        case macAway
+        /// Auto: too few measured Mac turns to call it slow.
+        case macUnknown
+        /// Auto: median first word of the Mac's last turns, in ms, over the limit.
+        case macSlow(Double)
+        case macFast(Double)
+    }
+
+    /// The Mac is slow when the median first word of its last `window` turns is over this.
+    public static let slowMs: Double = 3_000
+    public static let window = 5
+    /// Fewer measured Mac turns than this: nothing is known, the Mac answers.
+    public static let minSamples = 3
+
+    public var brain: BrainKind
+    public var reason: Reason
+
+    public init(brain: BrainKind, reason: Reason) {
+        self.brain = brain
+        self.reason = reason
+    }
+
+    /// - `need`: what only the Mac has for this turn (MacNeed.of his words; nil for a spoken turn not yet heard).
+    /// - `iPhoneAvailable`: Apple's model can run now (LiteAvailability.available).
+    /// - `macAway`: the Mac was already known unreachable before this turn (LiteSwitch is in lite).
+    public static func decide(setting: BrainSetting, need: MacNeed?, iPhoneAvailable: Bool, macAway: Bool, speed: BrainSpeed,
+                              now: TimeInterval) -> BrainChoice {
+        if let need { return BrainChoice(brain: .mac, reason: .needsMac(need)) }
+        guard iPhoneAvailable else { return BrainChoice(brain: .mac, reason: .iPhoneUnavailable) }
+        switch setting {
+        case .mac: return BrainChoice(brain: .mac, reason: .setToMac)
+        case .iPhone: return BrainChoice(brain: .iPhone, reason: .setToIPhone)
+        case .auto: break
+        }
+        if macAway { return BrainChoice(brain: .iPhone, reason: .macAway) }
+        let measured = speed.samples(.mac)
+        guard measured.count >= minSamples, let median = speed.medianFirstWordMs(.mac, last: window) else {
+            return BrainChoice(brain: .mac, reason: .macUnknown)
+        }
+        guard median > slowMs else { return BrainChoice(brain: .mac, reason: .macFast(median)) }
+        return BrainChoice(brain: .iPhone, reason: .macSlow(median))
+    }
+
+    /// What the Lab shows: "iPhone: your Mac's first word took 8.1 s (median of its last 5 turns, limit 3 s)".
+    public var line: String {
+        let why: String
+        switch reason {
+        case .needsMac(let need): why = need.line
+        case .iPhoneUnavailable: why = "Apple's model is not available on this iPhone"
+        case .setToMac: why = "you chose the Mac"
+        case .setToIPhone: why = "you chose the iPhone"
+        case .macAway: why = "your Mac cannot be reached"
+        case .macUnknown: why = "fewer than \(Self.minSamples) Mac turns measured yet"
+        case .macSlow(let ms): why = "your Mac's first word took \(BrainLab.seconds(ms)) (median of its last \(Self.window) turns, limit \(BrainLab.seconds(Self.slowMs)))"
+        case .macFast(let ms): why = "your Mac's first word took \(BrainLab.seconds(ms)) (median of its last \(Self.window) turns, limit \(BrainLab.seconds(Self.slowMs)))"
+        }
+        return "\(brain.name): \(why)"
+    }
+
+    /// The label of a reply made on the iPhone (the capsule beside her line): "on iPhone" when Auto or the setting
+    /// chose the iPhone, "lite" when the iPhone only stepped in for a Mac that failed.
+    public static func label(iPhoneWasChosen: Bool) -> ReplyMode { iPhoneWasChosen ? .phone : .lite }
+
+    /// The iPhone's model refused or failed on a turn it was chosen for.
+    public enum AfterFailure: Sendable, Equatable {
+        /// Nothing of hers went out yet: the same turn goes to the Mac.
+        case askMac
+        /// The Mac is not there either: Lite's existing error path (the Bridge's own text), never a canned refusal.
+        case errorPath
+        /// Part of her reply already went out: the turn ends there (StreamRelay's `stream_broke`).
+        case endAsBroken
+    }
+
+    public static func afterIPhoneFailure(sentAnything: Bool, macAway: Bool) -> AfterFailure {
+        if sentAnything { return .endAsBroken }
+        return macAway ? .errorPath : .askMac
+    }
+}
+
+// MARK: - her memory on the iPhone's path
+
+/// POST /brain/recall (bridge/phone_brain.py): what her brain's recall would put in her context for this message.
+public struct BrainRecall: Codable, Sendable, Equatable {
+    public var facts: [String]
+    public var moments: [String]
+    /// His name, home, birthday, work: kept on the iPhone for when the Mac is away.
+    public var core: [String]
+    public var block: String
+    /// "brain" | "none" (her brain did not answer in time, or has no such route).
+    public var source: String
+    /// Her brain's honesty rule (D-65, with her whole conversation) calls this message a sincere "are you an AI?".
+    public var asksAI: Bool
+
+    enum CodingKeys: String, CodingKey { case facts, moments, core, block, source, asksAI = "asks_ai" }
+
+    public init(facts: [String] = [], moments: [String] = [], core: [String] = [], block: String = "", source: String = "none",
+                asksAI: Bool = false) {
+        self.facts = facts
+        self.moments = moments
+        self.core = core
+        self.block = block
+        self.source = source
+        self.asksAI = asksAI
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        facts = try c.decodeIfPresent([String].self, forKey: .facts) ?? []
+        moments = try c.decodeIfPresent([String].self, forKey: .moments) ?? []
+        core = try c.decodeIfPresent([String].self, forKey: .core) ?? []
+        block = try c.decodeIfPresent(String.self, forKey: .block) ?? ""
+        source = try c.decodeIfPresent(String.self, forKey: .source) ?? "none"
+        asksAI = try c.decodeIfPresent(Bool.self, forKey: .asksAI) ?? false
+    }
+
+    public var fromBrain: Bool { source == "brain" }
+}
+
+/// The body of POST /brain/recall and POST /brain/screen.
+public struct BrainTextRequest: Codable, Sendable, Equatable {
+    public var text: String
+    public init(text: String) { self.text = String(text.prefix(2_000)) }
+}
+
+/// POST /brain/screen: the Bridge's crisis guard and medical rule on his words.
+public struct BrainScreenResponse: Codable, Sendable, Equatable {
+    public var care: StreamCare?
+    public var screened: Bool
+
+    public init(care: StreamCare? = nil, screened: Bool = false) {
+        self.care = care
+        self.screened = screened
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        care = (try? c.decodeIfPresent(StreamCare.self, forKey: .care)) ?? nil
+        screened = try c.decodeIfPresent(Bool.self, forKey: .screened) ?? false
+    }
+}
+
+/// The core facts from the last good recall, kept on the iPhone like the persona summary (UserDefaults; wiped by
+/// Delete All and by Delete Lite Data).
+public struct PhoneMemoryCache: Codable, Sendable, Equatable {
+    public static let storageKey = "amika.phoneBrain.core"
+    public static let maxFacts = 12
+    public static let recallBudget: TimeInterval = 0.3
+
+    public private(set) var core: [String] = []
+    public private(set) var savedAt: TimeInterval?
+
+    public init() {}
+
+    /// Only an answer from her brain changes the cache: an empty one too (her memory was wiped on the Mac).
+    /// Returns true when the cache changed and must be saved.
+    @discardableResult
+    public mutating func update(from recall: BrainRecall, now: TimeInterval) -> Bool {
+        guard recall.fromBrain else { return false }
+        let fresh = Array(recall.core.map { LiteText.clean($0, limit: PhoneMemory.factChars) }.filter { !$0.isEmpty }.prefix(Self.maxFacts))
+        savedAt = now
+        guard fresh != core else { return false }
+        core = fresh
+        return true
+    }
+
+    public mutating func wipe() {
+        core = []
+        savedAt = nil
+    }
+}
+
+/// What she has in mind for one message on the iPhone.
+public struct PhoneMemory: Sendable, Equatable {
+    public static let factChars = 240
+    public static let momentChars = 360
+    public static let maxChars = 900
+
+    public var facts: [String]
+    public var moments: [String]
+    /// True when her brain did not answer within the budget and these are the cached core facts.
+    public var fromCache: Bool
+
+    /// `recall`: the Bridge's answer, nil when it was late or unreachable.
+    public static func forTurn(recall: BrainRecall?, cache: PhoneMemoryCache) -> PhoneMemory {
+        guard let recall, recall.fromBrain else { return PhoneMemory(facts: cache.core, moments: [], fromCache: true) }
+        return PhoneMemory(facts: recall.facts, moments: recall.moments, fromCache: false)
+    }
+
+    /// The lines that go into her prompt, in her brain's own wording (amika-brain memory.py `Recall.block`), each
+    /// line cleaned and the whole cut to `maxChars` by dropping whole lines from the end. Empty when she remembers
+    /// nothing that fits.
+    public var block: String {
+        var lines: [String] = []
+        let known = facts.map { LiteText.clean($0, limit: Self.factChars) }.filter { !$0.isEmpty }
+        if !known.isEmpty {
+            lines.append("What you remember about him:")
+            lines += known.map { "- " + $0 }
+        }
+        let earlier = moments.map { LiteText.clean($0, limit: Self.momentChars) }.filter { !$0.isEmpty }
+        if !earlier.isEmpty {
+            lines.append("Earlier conversations this reminds you of:")
+            lines += earlier.map { "- " + $0 }
+        }
+        while lines.joined(separator: "\n").count > Self.maxChars, lines.count > 1 { lines.removeLast() }
+        if let last = lines.last, last.hasSuffix(":") { lines.removeLast() }  // a heading with nothing under it
+        return lines.joined(separator: "\n")
+    }
+}
+
+// MARK: - filing the turn in her brain
+
+/// One exchange answered on the iPhone, for POST /brain/turns: her brain files it as it files its own.
+public struct PhoneTurn: Codable, Sendable, Equatable {
+    public var turnId: String
+    public var sessionId: String
+    public var user: String
+    public var amika: String
+    public var at: String
+
+    enum CodingKeys: String, CodingKey { case turnId = "turn_id", sessionId = "session_id", user, amika, at }
+
+    public init(turnId: String, sessionId: String, user: String, amika: String, at: String) {
+        self.turnId = String(turnId.prefix(80))
+        self.sessionId = String(sessionId.prefix(128))
+        self.user = String(user.prefix(2_000))
+        self.amika = String(amika.prefix(2_000))
+        self.at = at
+    }
+}
+
+public struct PhoneTurnsUpload: Codable, Sendable, Equatable {
+    public var turns: [PhoneTurn]
+    public init(turns: [PhoneTurn]) { self.turns = turns }
+}
+
+/// The Bridge's answer to POST /brain/turns. With HTTP 503 (her brain away) the turns stay in the outbox.
+public struct PhoneTurnsFiled: Codable, Sendable, Equatable {
+    public var filed: Int
+    public var skipped: Int
+    public var stored: Int
+    /// "filed" | "none" (a brain that cannot be told: OpenAmika itself, mock mode).
+    public var brain: String
+    public var error: String
+}
+
+/// The turns waiting for the Mac, oldest first. The rules of the Watch's RetryQueue (bounded, safe to keep on disk,
+/// emptied by Delete All), for turns instead of Watch messages: a turn is his words and hers, so the queue lives in
+/// the app's own UserDefaults and nowhere else.
+public struct PhoneTurnOutbox: Codable, Sendable, Equatable {
+    public static let storageKey = "amika.phoneBrain.outbox"
+    public static let capacity = 50
+
+    public private(set) var pending: [PhoneTurn] = []
+    public private(set) var dropped = 0
+
+    public init() {}
+
+    public var isEmpty: Bool { pending.isEmpty }
+
+    /// A turn with nothing said on either side is not kept.
+    public mutating func append(_ turn: PhoneTurn) {
+        guard !turn.user.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !turn.amika.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !pending.contains(where: { $0.turnId == turn.turnId }) else { return }
+        pending.append(turn)
+        if pending.count > Self.capacity {
+            dropped += pending.count - Self.capacity
+            pending.removeFirst(pending.count - Self.capacity)
+        }
+    }
+
+    /// Takes everything for one upload. Put it back with `restore` when the upload fails.
+    public mutating func drain() -> [PhoneTurn] {
+        defer { pending = [] }
+        return pending
+    }
+
+    public mutating func restore(_ turns: [PhoneTurn]) {
+        let newer = pending
+        pending = []
+        for turn in turns + newer { append(turn) }
+    }
+
+    public mutating func wipe() {
+        pending = []
+        dropped = 0
+    }
+}
+
+// MARK: - her prompt on the iPhone
+
+public enum PhonePrompt {
+    public static let maxChars = 1_600
+    /// She is herself here, not a stand-in: what she lacks on the iPhone is said plainly so she never pretends.
+    static let phoneNote = "Right now you are answering on his iPhone, because it is quicker than his Mac. You are yourself. "
+        + "Under his message you may find what you remember about him: use it naturally, and do not invent memories that are "
+        + "not there. Here you cannot see through the camera, read his mail or messages, or use your tools: if he asks for "
+        + "one of those, say you will do it from the Mac. Keep replies to one to three short spoken sentences, no lists, no "
+        + "emoji, no stage directions."
+    static let honestyNote = "You are an AI. If he sincerely asks whether you are an AI or a real person, say that you are an AI."
+    static let quietNote = "it is his quiet hours, so be brief and calm"
+
+    /// The instructions for the on-device session: her persona excerpts (verbatim, from the Bridge), the note above,
+    /// her rules, and what the iPhone knows right now. Never longer than `maxChars`; the persona part shrinks first.
+    public static func build(persona: PersonaSummary, context c: LiteContext) -> String {
+        var facts = ["time \(LiteText.clean(c.time, limit: 64))",
+                     "he is talking to you through his \(c.device == "watch" ? "Apple Watch" : "iPhone")"]
+        if c.quietHours { facts.append(quietNote) }
+        if c.healthContextEnabled {  // spec 2.7: only when the user turned Health Context on
+            if let hr = c.heartRate { facts.append("heart rate \(hr)") }
+            if let steps = c.stepsToday { facts.append("steps today \(steps)") }
+            if c.workoutActive { facts.append("in a workout") }
+        }
+        var outside: [String] = []
+        // D-59: only the digest's own summary line, as Lite gets it; no subject or body of any mail reaches this prompt.
+        if let digest = LiteText.untrusted("messages waiting for him", c.digestSummary, limit: 200) {
+            let age = c.digestAge.map { " (\(LiteText.clean($0, limit: 40)))" } ?? ""
+            outside.append(digest + age)
+        }
+        if let look = LiteText.untrusted("last thing you saw through his phone camera", c.lastLookDescription, limit: 160) {
+            outside.append(look)
+        }
+        var tail = phoneNote + " " + honestyNote + " " + LitePrompt.medicalNote
+        tail += "\n[Context: " + (facts + outside).joined(separator: "; ") + "]"
+        if !outside.isEmpty { tail += " " + LitePrompt.untrustedRule }
+        let name = LiteText.clean(persona.personaName, limit: 40)
+        let budget = max(0, min(LitePrompt.personaChars, maxChars - tail.count - 2))
+        var who = LiteText.clean(persona.summary, limit: budget)
+        if who.isEmpty { who = "You are \(name.isEmpty ? "Amika" : name)." }
+        let text = who + "\n" + tail
+        return text.count <= maxChars ? text : String(text.prefix(maxChars))
+    }
+
+    /// One turn's prompt, in the order her brain uses (context, what she remembers, his words).
+    public static func turn(_ text: String, time: String, memory: PhoneMemory) -> String {
+        let block = memory.block
+        let now = "(now: \(LiteText.clean(time, limit: 64)))"
+        // A medical question (MedicalRule, the Bridge's rule) carries the instruction with it, as on Lite's path.
+        let note = MedicalRule.isMedical(text) ? " [\(LitePrompt.medicalNote)]" : ""
+        return ([now] + (block.isEmpty ? [] : [block]) + [LiteText.clean(text, limit: 500) + note]).joined(separator: "\n")
+    }
+}
+
+// MARK: - her reply as a stream
+
+/// When a reply on the iPhone's path is held until it is whole (D-65): the lead's `Honesty.holdsReply` on his words
+/// and his earlier messages here, or her brain's own rule on its whole conversation (`BrainRecall.asksAI`, which also
+/// knows a role-play he set up on the Mac). Either one is enough: a held reply only costs the first sentence's head start.
+public enum PhoneHonesty {
+    public static func holds(_ text: String, earlier: [String], recall: BrainRecall?) -> Bool {
+        Honesty.holdsReply(to: text, earlier: earlier) || recall?.asksAI == true
+    }
+
+    /// Her whole held reply, made honest as the Mac's brain makes it (`Honesty.repaired`).
+    public static let repair: @Sendable (String) -> (text: String, fired: Bool) = { Honesty.repaired($0) }
+}
+
+/// Turns the on-device model's growing reply into the pieces a Bridge stream is made of: text as it comes, and each
+/// sentence once it is complete (the iPhone speaks it and sends it on as a `sentence` event).
+public struct PhoneReplyStream: Sendable, Equatable {
+    public enum Piece: Sendable, Equatable {
+        case text(String)
+        case sentence(index: Int, text: String)
+    }
+
+    /// Her reply on this path is cut here, at a sentence or a word (the model is asked for one to three sentences).
+    public static let maxChars = 600
+
+    /// A reply to a sincere "are you an AI?" is held until it is whole.
+    public let holdWhole: Bool
+    /// Her words handed out so far.
+    public private(set) var text = ""
+    public private(set) var sentences = 0
+    private var spokenUpTo = 0  // characters of `text` already given out as sentences
+    private var full = false
+
+    public init(holdWhole: Bool = false) {
+        self.holdWhole = holdWhole
+    }
+
+    /// `snapshot`: the model's whole reply so far.
+    public mutating func feed(_ snapshot: String) -> [Piece] {
+        guard !holdWhole, !full else { return [] }
+        return take(Self.tidy(snapshot), final: false)
+    }
+
+    /// The model finished. `repair`: the honesty rule for a held reply. Returns the last pieces, her whole reply, and
+    /// whether the honesty rule had to act.
+    public mutating func finish(_ snapshot: String, repair: (@Sendable (String) -> (text: String, fired: Bool))? = nil)
+        -> (pieces: [Piece], text: String, fired: Bool) {
+        var whole = Self.tidy(snapshot)
+        var fired = false
+        if holdWhole, let repair {
+            let made = repair(whole)
+            whole = Self.tidy(made.text)
+            fired = made.fired
+        }
+        let pieces = full ? [] : take(whole, final: true)
+        return (pieces, text, fired)
+    }
+
+    private mutating func take(_ snapshot: String, final: Bool) -> [Piece] {
+        // The model rewrote what already went out: nothing more is sent until it is whole, then what follows.
+        guard snapshot.hasPrefix(text) else { return final ? closing() : [] }
+        var out: [Piece] = []
+        var all = snapshot
+        if all.count > Self.maxChars {
+            all = Self.cut(all)
+            full = true
+        }
+        if all.count > text.count {
+            out.append(.text(String(all.dropFirst(text.count))))
+            text = all
+        }
+        out += complete(final: final || full)
+        return out
+    }
+
+    private mutating func closing() -> [Piece] { complete(final: true) }
+
+    /// The sentences of `text` not yet given out. Not final: only those followed by more text.
+    private mutating func complete(final: Bool) -> [Piece] {
+        var out: [Piece] = []
+        let chars = Array(text)
+        var start = spokenUpTo
+        var i = start
+        while i < chars.count {
+            if Self.enders.contains(chars[i]) {
+                var end = i
+                while end + 1 < chars.count, Self.enders.contains(chars[end + 1]) || Self.closers.contains(chars[end + 1]) { end += 1 }
+                let followed = end + 1 < chars.count && chars[end + 1].isWhitespace
+                if followed, !Self.isAbbreviation(chars, endingAt: i) {
+                    let sentence = String(chars[start...end]).trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !sentence.isEmpty {
+                        out.append(.sentence(index: sentences, text: sentence))
+                        sentences += 1
+                    }
+                    start = end + 1
+                }
+                i = end
+            }
+            i += 1
+        }
+        if final, start < chars.count {
+            let rest = String(chars[start...]).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !rest.isEmpty {
+                out.append(.sentence(index: sentences, text: rest))
+                sentences += 1
+            }
+            start = chars.count
+        }
+        spokenUpTo = start
+        return out
+    }
+
+    static let enders: Set<Character> = [".", "!", "?", "…", "。", "！", "？"]
+    static let closers: Set<Character> = ["\"", "'", "”", "’", ")"]
+    static let abbreviations: Set<String> = ["mr", "mrs", "ms", "dr", "st", "vs", "e.g", "i.e", "etc", "no"]
+
+    /// "Dr." and "e.g." do not end a sentence; nor does an initial ("J.").
+    private static func isAbbreviation(_ chars: [Character], endingAt dot: Int) -> Bool {
+        guard chars[dot] == "." else { return false }
+        var begin = dot
+        while begin > 0, !chars[begin - 1].isWhitespace { begin -= 1 }
+        let word = String(chars[begin..<dot]).lowercased()
+        return abbreviations.contains(word) || (word.count == 1 && word.first!.isLetter && word != "i" && word != "a")
+    }
+
+    /// One line of plain text: the model's line breaks and doubled spaces are flattened.
+    static func tidy(_ text: String) -> String {
+        text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+    }
+
+    /// Cut to `maxChars`: after the last whole sentence that fits, else at a word with an ellipsis.
+    static func cut(_ text: String) -> String {
+        let head = Array(text.prefix(maxChars))
+        if let last = head.lastIndex(where: { enders.contains($0) }), last > maxChars / 3 { return String(head[...last]) }
+        let words = String(head.prefix(maxChars - 1))
+        let atWord = words.lastIndex(of: " ").map { String(words[..<$0]) } ?? words
+        return atWord.trimmingCharacters(in: .whitespaces) + "…"
+    }
+}
+
+// MARK: - her care on this path
+
+public enum PhoneCare {
+    /// The `care` on the last event of a turn the iPhone answered. The Bridge's verdict (POST /brain/screen) when it
+    /// answered in time: it has the crisis guard and the medical rule. Without one, the rules here: the phrase backstop
+    /// (CrisisBackstop, card only when his switch is on) and the medical rule (MedicalRule, the note whatever the
+    /// switch). nil: nothing to show.
+    public static func onReply(screen: BrainScreenResponse?, userText: String, cardEnabled: Bool) -> StreamCare? {
+        if let screen, screen.screened { return screen.care }
+        let card = CrisisBackstop.care(forUserText: userText, cardEnabled: cardEnabled)
+        let medical = MedicalRule.isMedical(userText)
+        guard card != nil || medical else { return nil }
+        guard let card else { return StreamCare(kind: "medical", notes: ["medical"]) }
+        return StreamCare(kind: card.kind, categories: card.categories.map(\.rawValue), sources: card.sources, version: card.version,
+                          notes: medical ? ["medical"] : [])
+    }
+}
+
+// MARK: - measuring the Mac without a slow turn
+
+/// POST /brain/probe (bridge/phone_brain.py): her brain answers a fixed short prompt, nothing filed, spoken or logged
+/// but the time. While the iPhone answers for a slow Mac, no turn of his measures the Mac, so this does.
+public struct BrainProbeResult: Codable, Sendable, Equatable {
+    public var probed: Bool
+    public var firstWordMs: Double?
+    /// "" | "talking" (a Talk is being answered) | "busy" (her brain is answering or wiping) | "no_route" | "unreachable"
+    public var reason: String
+
+    enum CodingKeys: String, CodingKey { case probed, firstWordMs = "first_word_ms", reason }
+
+    public init(probed: Bool, firstWordMs: Double? = nil, reason: String = "") {
+        self.probed = probed
+        self.firstWordMs = firstWordMs
+        self.reason = reason
+    }
+}
+
+public enum BrainProbe {
+    /// At most this often.
+    public static let every: TimeInterval = 30 * 60
+    /// Her brain on an Intel Mac may take several seconds for its first token.
+    public static let timeout: TimeInterval = 30
+
+    /// Ask now? Only when the Mac is reachable, no Talk is running here, and the last probe (asked, whatever came of
+    /// it) is `every` old. Only Auto uses the number, so nothing is asked under the other settings.
+    public static func due(setting: BrainSetting, macReachable: Bool, talking: Bool, lastAskedAt: TimeInterval?,
+                           now: TimeInterval) -> Bool {
+        guard setting == .auto, macReachable, !talking else { return false }
+        guard let lastAskedAt else { return true }
+        return now - lastAskedAt >= every || now < lastAskedAt  // a clock set back never stops the probe for good
+    }
+}
+
+// MARK: - the Lab (docs/LAB.md)
+
+/// What the Lab shows about her two minds: each one's last turns, and which Auto would pick now and why.
+public enum BrainLab {
+    public struct Row: Sendable, Equatable, Identifiable {
+        public var id: String
+        public var title: String
+        public var detail: String
+    }
+
+    public static let notMeasured = "not measured yet"
+
+    /// "8.1 s"; under a second "640 ms".
+    public static func seconds(_ ms: Double) -> String {
+        ms < 1_000 ? "\(Int(ms.rounded())) ms" : String(format: "%.1f s", ms / 1_000)
+    }
+
+    /// One line per mind: medians of the last 5, and how many turns are kept.
+    public static func summary(_ brain: BrainKind, speed: BrainSpeed) -> String {
+        let kept = speed.samples(brain).count
+        guard let word = speed.medianFirstWordMs(brain) else { return "\(brain.name): \(notMeasured)" }
+        let sound = speed.medianFirstSoundMs(brain).map(seconds) ?? "no voice measured"
+        return "\(brain.name): first word \(seconds(word)), first sound \(sound) (median of the last \(min(kept, BrainChoice.window)); \(kept) kept)"
+    }
+
+    /// The last turns of one mind, newest first: "8.1 s to her first word, 9.4 s to her first sound".
+    public static func turns(_ brain: BrainKind, speed: BrainSpeed) -> [Row] {
+        speed.samples(brain).reversed().enumerated().map { index, sample in
+            let sound = sample.probe ? "probe: her brain's first token, no voice"
+                : sample.firstSoundMs.map { "\(seconds($0)) to her first sound" } ?? "no voice"
+            return Row(id: "\(brain.rawValue)-\(index)", title: "\(seconds(sample.firstWordMs)) to her first word", detail: sound)
+        }
+    }
+
+    /// What Auto would pick now for an ordinary turn, whatever the setting is.
+    public static func autoNow(iPhoneAvailable: Bool, macAway: Bool, speed: BrainSpeed, now: TimeInterval) -> String {
+        "Auto would pick the " + BrainChoice.decide(setting: .auto, need: nil, iPhoneAvailable: iPhoneAvailable, macAway: macAway,
+                                                    speed: speed, now: now).line
+    }
+}
+
+// MARK: - one turn on the iPhone, as a Bridge stream
+
+/// Runs one reply of the on-device model as the events a Bridge stream is made of, so the iPhone's StreamingRelay
+/// (Stop, barge-in, who speaks, the crisis card, the Watch's chunks) treats it as it treats a turn from the Mac.
+/// The model, the voice and the Bridge's screening are handed in; tests hand in fakes.
+public enum PhoneBrainTurn {
+    public enum Ending: Sendable, Equatable {
+        /// Her whole reply went out, ended by a `done` event.
+        case answered(text: String, honestyFired: Bool)
+        /// The model refused, failed or said nothing. `sentAnything` false: no event went out, the turn can still go
+        /// to the Mac (BrainChoice.afterIPhoneFailure). True: the caller ends the stream as broken.
+        case failed(sentAnything: Bool)
+    }
+
+    /// - `snapshots`: the model's whole reply so far, each time it grows.
+    /// - `voice`: her voice for one sentence (base64 PCM16, 24 kHz mono), nil when there is none.
+    /// - `care`: the Bridge's verdict on his words (POST /brain/screen), nil when it has none or cannot be asked. It is
+    ///   awaited only after her last sentence went out: her words never wait for it.
+    public static func run(snapshots: AsyncThrowingStream<String, Error>, holdWhole: Bool = false,
+                           repair: (@Sendable (String) -> (text: String, fired: Bool))? = nil,
+                           voice: @Sendable (String) async -> String?,
+                           care: @Sendable () async -> StreamCare?,
+                           emit: @Sendable (StreamEvent) async -> Void) async -> Ending {
+        var stream = PhoneReplyStream(holdWhole: holdWhole)
+        var latest = ""
+        var sent = false
+        func send(_ pieces: [PhoneReplyStream.Piece]) async {
+            for piece in pieces {
+                sent = true
+                switch piece {
+                case .text(let delta): await emit(.text(delta))
+                case .sentence(let index, let text):
+                    await emit(.sentence(StreamSentence(index: index, text: text, audioBase64: await voice(text))))
+                }
+            }
+        }
+        do {
+            for try await snapshot in snapshots {
+                latest = snapshot
+                await send(stream.feed(snapshot))
+            }
+        } catch {
+            return .failed(sentAnything: sent)
+        }
+        let end = stream.finish(latest, repair: repair)
+        guard !end.text.isEmpty else { return .failed(sentAnything: sent) }
+        await send(end.pieces)
+        var done = StreamDone(text: end.text)
+        done.care = await care()
+        await emit(.done(done))
+        return .answered(text: end.text, honestyFired: end.fired)
+    }
+}
+
+// MARK: - the Bridge's routes for this path (bridge/phone_brain.py)
+
+extension BridgeClient {
+    /// POST /brain/recall. The caller gives her memory `PhoneMemoryCache.recallBudget` in all: late or failed, it uses
+    /// the cached core facts (`PhoneMemory.forTurn(recall: nil, ...)`).
+    public func brainRecall(_ text: String) async throws -> BrainRecall {
+        let response = try await raw("POST", "brain/recall", json: BrainTextRequest(text: text), timeout: PhoneMemoryCache.recallBudget)
+        return try phoneBrainDecode(BrainRecall.self, response, allow: [200])
+    }
+
+    /// POST /brain/turns. Returns nil when her brain is away or busy (HTTP 503): keep the turns for the next try.
+    public func fileBrainTurns(_ turns: [PhoneTurn]) async throws -> PhoneTurnsFiled? {
+        let response = try await raw("POST", "brain/turns", json: PhoneTurnsUpload(turns: turns), timeout: 15)
+        if response.status == 503 { return nil }
+        return try phoneBrainDecode(PhoneTurnsFiled.self, response, allow: [200])
+    }
+
+    /// POST /brain/screen: the crisis guard and the medical rule on his words.
+    public func brainScreen(_ text: String) async throws -> BrainScreenResponse {
+        let response = try await raw("POST", "brain/screen", json: BrainTextRequest(text: text), timeout: 8)
+        return try phoneBrainDecode(BrainScreenResponse.self, response, allow: [200])
+    }
+
+    /// POST /brain/probe: her brain's first token for a fixed short prompt.
+    public func brainProbe() async throws -> BrainProbeResult {
+        let response = try await raw("POST", "brain/probe", json: [String: String](), timeout: BrainProbe.timeout)
+        return try phoneBrainDecode(BrainProbeResult.self, response, allow: [200])
+    }
+
+    private func phoneBrainDecode<T: Decodable>(_ type: T.Type, _ response: HTTPResponse, allow: Set<Int>) throws -> T {
+        switch response.status {
+        case 401: throw BridgeError.unauthorized
+        case 429: throw BridgeError.rateLimited
+        case let status where !allow.contains(status): throw BridgeError.badStatus(status)
+        default: break
+        }
+        do { return try JSONDecoder().decode(type, from: response.body) } catch { throw BridgeError.invalidResponse }
+    }
+}

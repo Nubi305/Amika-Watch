@@ -4,12 +4,17 @@ type: findings
 ---
 # Tools
 
-## F-tools-01 The Bash tool blocks a sleep chained before another command
-Finding: the Bash tool refused 'sleep 40' chained before a gh api call: 'Blocked: sleep 40 followed by'. Use run_in_background for any wait longer than a few seconds, and do not chain shorter sleeps.
+## F-tools-01 A foreground sleep chained with a command is blocked
+The harness blocked `sleep 240` chained with a gh api call: "Blocked: sleep 240 followed by". Waits longer than a short sleep have to be started with run_in_background, not chained.
 
-<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L761 agent","a6386375:L762 tool"],"missed":["2026-12-02 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-03 known_failure","2026-12-02 known_failure"],"by":["claude-code"]} -->
 
-## F-tools-02 Actions artifacts cannot be downloaded from this environment
-Finding: downloading the apple-results artifact with gh api repos/Nubi305/Amika-Watch/actions/artifacts/15666760163/zip failed with '(agent proxy: no rule or network setting allows this host)'. Use the job log instead: save it with gh api repos/Nubi305/Amika-Watch/actions/jobs/<job id>/logs, then run python3 -I .github/scripts/screens_from_log.py on the saved file to rebuild the screenshots.
+## F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
+`node .context-librarian/cli.mjs save --kind decision` saved amika-brain's decision as D-023 in memory/decisions.md. D-023 already names the setup-mac decision (D-023, on the mac-setup branch). The ids collide on merge and the lead must renumber.
 
-<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L1920 tool","a6386375:L1922 agent","a6386375:L1880 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L568 agent","984b05f9:L569 tool","984b05f9:L929 agent"],"by":["claude-code"]} -->
+
+## F-git-01 The session stop hook refuses to end a turn with unpushed commits
+This session's stop hook requires unpushed commits to be pushed before a turn may end, so a push cannot be held to a set time. The agent's planned 20:15 UTC push went at 19:42 UTC instead.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L929 agent"],"by":["claude-code"]} -->

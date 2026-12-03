@@ -90,7 +90,12 @@ Checked 2026-12-02 (PyPI's file lists, Ollama's and GitHub's own pages); details
 - Her own voice on an Intel Mac (D-63): Genie, her GPT-SoVITS model as ONNX on the CPU. amika-brain's `voice: auto`
   takes OpenAmika's voice server if it answers, else Genie if the studio has converted her voice
   (`FALLBACK_VOICE_DIR`, the studio's voice venv), else Kokoro, else text; it speaks through the studio's worker.
-  Tested against the studio's fake worker; Genie's speed on x86 is the studio's measurement.
+  Tested against the studio's fake worker.
+- D-69 amends that order on an Intel Mac: live replies take Kokoro before Genie (`own_voice_live` is off there; the
+  studio's run 46971494324 on the Intel runner: Genie 1.5 to 3.8 times slower than speech, Kokoro 0.74). Her own
+  voice stays for lines made ahead of time; `own_voice_live: true` uses it live too.
+- D-65: asked sincerely whether she is an AI she says yes, by rule (`amika_brain/honesty.py`; the same rule in
+  AmikaCore for Lite), whatever the model wrote.
 - The judge: workflow "Intel Mac" on GitHub's `macos-15-intel` runner installs that set, runs amika-brain's tests and
   times the candidate models, her voice and her ears (nightly and by hand, never on a push). It is the nearest
   machine to his there is, and not his.

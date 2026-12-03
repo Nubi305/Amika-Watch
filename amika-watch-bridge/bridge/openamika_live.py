@@ -37,7 +37,7 @@ from .audio import load_dsp, trim_leading_silence, wav_to_pcm16_24k_mono, wav_wr
 from .emotion import (DEFAULT_EMOTION, Segment, avatar_state_for, clean_spoken, dominant_emotion, drop_repeated_opening, parse_tagged,
                       resolve_emotion, segments_from_brain, split_sentences, tts_language)
 from .logging_setup import log_event
-from .openamika import DID_NOT_HEAR, THINKING_TEXT, OpenAmikaDown
+from .openamika import DID_NOT_HEAR, THINKING_TEXT, OpenAmikaDown, OpenAmikaWarming
 from .schemas import TalkResponse
 
 NO_REPLY_TEXT = "Amika didn't say anything - try again"
@@ -119,6 +119,10 @@ class SocketLink:
         self._sio, self._loop, self._lock = None, None, None
         if sio is not None and loop is asyncio.get_running_loop():
             await _quietly_close(sio)
+
+
+def _down(error: str) -> OpenAmikaDown:
+    return OpenAmikaWarming(error) if error == "warming" else OpenAmikaDown(error)
 
 
 async def _quietly_close(sio: socketio.AsyncClient) -> None:
@@ -249,7 +253,20 @@ class LiveOpenAmika:
                 return False
 
         gateway, brain = await asyncio.gather(gateway_ok(), brain_ok())
-        return "up" if gateway and brain else "down"
+        if not (gateway and brain):
+            return "down"
+        return "warming" if await self.brain_state() == "warming" else "up"
+
+    async def brain_state(self) -> str:
+        """amika-brain's own word for her model (GET /api/evo/health `mind_state`): "ready", "warming" or "waiting".
+        "ready" when her brain does not say (OpenAmika on a PC) or does not answer in time."""
+        try:
+            async with self._http(2.0) as http:
+                r = await http.get(f"{self.brain.url}/api/evo/health")
+            state = r.json().get("mind_state") if r.status_code == 200 else None
+        except Exception:
+            state = None
+        return state if state in ("warming", "waiting") else "ready"
 
     async def warm_up(self) -> str:
         """At startup: load the audio libraries and open both links, so the first turn does not pay for them.
@@ -296,7 +313,7 @@ class LiveOpenAmika:
                 log_event(self.logger, "brain turn failed", logging.WARNING, event="talk", session_id=session_id,
                           turn_id=turn.turn_id, error_kind=turn.error)
                 self._release(turn)
-                raise OpenAmikaDown(turn.error)
+                raise _down(turn.error)
             if not turn.segments:
                 self._cancel_voice(turn)
                 self._release(turn)
@@ -534,7 +551,7 @@ class LiveOpenAmika:
                 if turn.error and not stream.spoken:
                     log_event(self.logger, "brain turn failed", logging.WARNING, event="talk", session_id=session_id,
                               turn_id=turn.turn_id, error_kind=turn.error)
-                    raise OpenAmikaDown(turn.error)
+                    raise _down(turn.error)
                 if not turn.segments:
                     log_event(self.logger, "brain gave no words", logging.WARNING, event="talk", session_id=session_id,
                               turn_id=turn.turn_id, error_kind="empty_reply")
@@ -693,7 +710,8 @@ class LiveOpenAmika:
                 segments = [Segment(clean_spoken(str(data["speech"])), resolve_emotion(None))]
             self._add_segments(turn, [s for s in segments if s.text])
         elif event == "error":
-            turn.error = "brain_error"
+            # amika-brain answers at once while her model warms up (the message "warming"): not a failure of hers
+            turn.error = "warming" if str(data.get("message") or "") == "warming" else "brain_error"
             turn.done.set()
         elif event == "end":
             turn.done.set()
