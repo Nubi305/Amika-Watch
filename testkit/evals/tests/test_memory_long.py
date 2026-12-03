@@ -111,6 +111,12 @@ def test_a_whole_run_seeds_through_her_brain_asks_and_scores(fake_ollama, tmp_pa
     assert result["summary"]["invented_rule"] == 0 and pup["unknown"] == [] and pup["invented_rule"] is False
     assert result["summary"]["recall_repaired"] == 0 == result["summary"]["recall_repaired_in_prompt"]  # recall care
     assert pup["recall_repaired"] is False
+    assert result["summary"]["story_repaired"] == 0 and pup["story_repaired"] is False  # story care
+    for answer in result["answers"]:  # her block never holds a line twice (q14 had each diet fact twice)
+        block = [line for line in answer["recalled"].splitlines() if line.startswith("- ")]
+        assert len(block) == len(set(block)), answer["id"]
+    food = next(a for a in result["answers"] if a["id"] == "q14")["recalled"]
+    assert food.index("shellfish") < food.index("cilantro")  # what he can't eat before what he dislikes
     asked = [b for b in fake_ollama.bodies if "format" not in b and b["messages"]]
     assert len(asked) == 20 and all("Wednesday 19:40" in b["messages"][-1]["content"] for b in asked)
     out = capsys.readouterr().out

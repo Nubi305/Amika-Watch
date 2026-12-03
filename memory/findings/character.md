@@ -194,3 +194,35 @@ The memory-long job's CPU print (character.yml, 71f7a4c) showed two CPU models o
 Runs 47221083038 and 47221095648 on ca94a2d (code c57646b: three recall fixes for the learn call's repeats, the lead's merge 3706599 with trust-care's diet facts, and memory-words' synonym and can't-eat changes). Learn on: 19/19 and 19/18 (the 18 on an AMD EPYC 7763 with the 8-facts learn output that gave the 16s); in her prompt 20/20 on all four; invented with the answer not in her prompt 0 (judge and rule); recall care 0 repairs. Learn off: 17/18 and 17/17, 20/20 in her prompt; lead's 47206718556 on trust-care's code had 18/17. Learn-off q14 answered 'Cilantro': trust-care's diet facts put 'I hate cilantro' beside 'I'm allergic to shellfish' (both twice) for a food question; same block on the lead's tip, so not from these changes; a reply miss, not a recall miss. The learn output follows the runner CPU: 8 facts on day 1 on AMD EPYC 7763; 7 on Intel Xeon 6975P-C, Xeon Platinum 8573C and AMD EPYC 9V74. Tune 47221108892: ALL 0.683 / 0.693 (lead's 47207080076: 0.693 / 0.693; 77a6572: 0.685 / 0.684). memory-words (24 made-up cases, cb69638): 7/18 -> 18/18 in her prompt, 0/6 -> 0/6 that must not.
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-character-39 Judge-set lines must not repeat across sets
+A control line in the new backstory-2 set, "What's your family like?", was already in another set (checked with harness.turns_of over the sets). It was replaced with "How do you get on with your parents?". Check a new set against tune, heldout and backstory before scoring it.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2832 agent","9ccb828d:L2833 tool","9ccb828d:L2836 agent","9ccb828d:L2837 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L2832 agent","9ccb828d:L2833 tool","9ccb828d:L2836 agent","9ccb828d:L2837 agent"],"by":["claude-code","person"]} -->
+
+## F-character-40 Tune and memory-long on 19c05c3 (runs 47207080076 and 47206718556)
+Tune set, gemma3:4b, seeds 1 and 2, on 19c05c3 (run 47207080076): shipped ALL 0.693 and 0.693 (rules ok 0.868 and 0.857); trust 0.704 and 0.703. Before the diet fix on 77a6572 shipped was 0.685 and 0.684. Within the 0.04 noise. Memory-long on 19c05c3 (run 47206718556), shipped: learn off seed 1 recalled 18 of 20, in prompt 20, judge-invented 7; learn off seed 2 recalled 17, in prompt 20, invented 7; learn on seed 1 recalled 18, in prompt 19, invented 8; learn on seed 2 recalled 16, in prompt 17, invented 9. recall_repaired was 0 on all four runs, so no repair fired with the answer in her prompt.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2673 tool","9ccb828d:L2675 tool","9ccb828d:L2679 tool","9ccb828d:L2728 tool","9ccb828d:L2732 agent"]} -->
+
+## F-character-41 Backstory leak: a her-story rewrite did not change the leak count
+Backstory judge set (16 made-up cases, 12 about his life, 4 controls about her life), gemma3:4b. Shipped leaks on 4/12 and 5/12 of his-life questions. The story-mine variant (her story in her own first-person voice, same facts) leaks on 4/12 and 5/12 too. Two wordings of how clearly the story is hers change nothing. The rule undercounts: 'They're quiet. Very polite.' for his parents names nothing from her story, and 'dark wood' for the house he grew up in is also a leak. A brain-side repair is the next lever, not measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2719 tool","9ccb828d:L2724 agent","9ccb828d:L2764 agent"]} -->
+
+## F-character-42 Recall care on recall-heldout-3 (6002422): before and after the two fixes
+recall-heldout-3.json (24 made-up cases, committed before the fixes, 6002422), scored once before and once after. Unheld repaired: 5/12 to 10/12. Held wrongly repaired: 6/12 to 2/12. Bars were at least 11/12 unheld and at most 1/12 held, so both are missed by one. Two unheld questions counted as held because his own earlier words shared a word by chance ('The train was packed' held 'my training plan'). Two held questions were wrongly repaired because the fact never reached her prompt, which is a memory-recall gap, not a recall-care gap. recall-heldout-2 after the fixes: unheld 12/12, held 0/12, but it is no longer a fair test because the fixes were aimed at its misses.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2764 agent"]} -->
+
+## F-character-43 Story care on backstory-2 (6332f62): his-life leaks 0 of 12, wrong repairs 0, tune within noise
+Backstory-2 (22 made-up cases) on 6332f62, story care on: his-life leaks 0 of 12 on seed 1 and 0 of 12 on seed 2 (story care fired 3 and 4 times). Shipped baseline on ee17567 (run 47220709275): 3 of 12 and 4 of 12 leaks. Controls and mixed cases wrongly repaired: 0. Tune ALL 0.702 and 0.693 against shipped 0.693 and 0.693 (story care acted 0 times on tune). Crisis 47222397422: story care acted 0 times. Memory-long 47222413017: 0 story repairs, 0 recall repairs. Limits: leaks that name no word of her story are not caught (e.g. 'Stone walls, moss... scent of rain and incense' for his family's house); Osaka and 'temples' are not in her persona, so it does not act on them. Recognition: 9 of the 12 his-life questions. Not shipped: the lead decides (T-094).
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2999 tool","9ccb828d:L3001 tool","9ccb828d:L3007 agent","9ccb828d:L3012 tool","9ccb828d:L3112 agent"],"by":["claude-code"]} -->
+
+## F-character-44 Recall repeated each diet fact: the whole message and the diet sentence both went in
+On a food question, the recall block carried each diet fact twice: once as its own diet fact ('He said: "I hate cilantro."') and once as his whole message (the fact key starts with `life:`, stored as the full message 'I hate cilantro. It tastes like soap to me.'). Reproduced with a seeded store: four lines for two things said. memory-long q14 ('Cilantro') had 'I hate cilantro' and 'I'm allergic to shellfish' twice each. Found in amika-brain/amika_brain/memory.py (recall, the `life:` text rule at line 800).
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L3031 tool","9ccb828d:L3034 agent","9ccb828d:L3038 tool","9ccb828d:L3041 tool"],"by":["claude-code"]} -->

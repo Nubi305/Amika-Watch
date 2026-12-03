@@ -35,7 +35,7 @@ from aiohttp import web
 
 from openamika_protocol.brain import Brain, Turn
 
-from . import context_guard, crisis_care, honesty, phone_turns, recall_care
+from . import context_guard, crisis_care, honesty, phone_turns, recall_care, story_care
 from .memory import MemoryStore, stated_name
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, _plain_name, parse_reply, tagged
 
@@ -96,6 +96,7 @@ class AmikaBrain(Brain):
         self.honesty_fired = 0  # times the D-65 rule had to correct a reply (a count; no text is kept)
         self.crisis_fired = 0  # times crisis care (crisis_care.py) had to add to a reply on a flagged turn (a count)
         self.recall_fired = 0  # times recall care (recall_care.py) replaced a made-up memory (a count; no text is kept)
+        self.story_fired = 0  # times story care (story_care.py) replaced her story given to him as his (a count)
         self._to_learn: collections.deque[tuple[str, str]] = collections.deque(maxlen=5)
         self._learning: Optional[asyncio.Task] = None
         self._learn_stop = threading.Event()
@@ -408,6 +409,10 @@ class AmikaBrain(Brain):
             unheld = (not proactive and not asked and not crisis and recall_care.asks(turn.text)
                       and not recall_care.held(turn.text, [his for his, _hers in history] + [recall.block()],
                                                full_context))
+            # The backstory leak: asked about his own life, she never gives him her story as his. Her reply is held
+            # until whole and replaced if it names her story without making it hers (story_care.py).
+            story = (not proactive and not asked and not crisis and not unheld and self.persona is not None
+                     and story_care.asks_his_life(turn.text))
             sent = None
             if getattr(self.mind, "exact_history", False) and hasattr(self.mind, "user_content"):
                 sent = self.mind.user_content(text, full_context)
@@ -415,7 +420,7 @@ class AmikaBrain(Brain):
             async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images):
                 said += fresh
                 if said and (more or len(said) > 1) and not surfaced and not proactive and not asked and not crisis \
-                        and not unheld:
+                        and not unheld and not story:
                     await surface("say+think")  # her first sentence, while the rest is still being written
             if turn.stop.is_set():
                 return  # dropped by a newer message: no `end` (PROTOCOL 1.3)
@@ -434,6 +439,11 @@ class AmikaBrain(Brain):
                 if fired:
                     self.recall_fired += 1
                     log.info("recall care: her reply claimed a memory nothing she was given holds; it was replaced")
+            if story:
+                said, fired = story_care.repair(said, turn.text, story_care.story_words(self.persona.character))
+                if fired:
+                    self.story_fired += 1
+                    log.info("story care: her reply gave him her own story as his; it was replaced")
             if not said:
                 raise EmptyReply()  # nothing to say aloud: an error for the Bridge, and not a turn she remembers
             turn.reply = " ".join(segment.text for segment in said)

@@ -952,3 +952,45 @@ Rejected: keeping .glass with a wrapping label (the previous fix, not enough).
 Not measured: no CI run yet on this change.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L3059 tool","351b4f2f:L3058 agent","351b4f2f:L3084 agent"],"by":["claude-code"]} -->
+
+## D-162 Food limits kept as their own fact (mem-h5)
+Decision: what he can't or won't eat is kept as its own fact in memory.py (memory-life's file), and any food question brings it back.
+Why: mushroom allergy (mem-h5) was still not recalled on held-out (F-character-29), and food questions were 0 of 10 with the fact in her prompt before the change.
+Result: 10 of 10 on the first case file (worked out on that file, so flattering); 7 of 10 on the fresh second file (misses such as 'Tree nuts are a no for me'). None of the 4 non-food questions got the fact. Held-out not re-run for this work.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2764 agent"]} -->
+
+## D-163 Backstory judge: her_story_as_his widened after the first shipped run
+Decision: the her_story_as_his rule counts any sentence that names her story and does not say it is hers, on his-life questions. Added 'temples?' to the Kyoto-style word list. Two her-life test cases ('You would love Kyoto in spring.' and 'Kyoto? I miss it.') now count as hers, not his, in the test file.
+Why: the first version counted 1 leak in 12 on shipped, while the replies plainly leaked more (for example 'Kyoto. Always Kyoto.' for where he's from). The shipped baseline was then rescored offline with the widened rule (4/12 and 5/12, controls 0).
+Rejected: keeping the first, narrower rule.
+Why: "Kyoto?" alone is moved to the her-life side because, as a guess about his life, it is a leak (it is ambiguous, so it counts against him rather than as a valid his-life answer).
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2689 agent","9ccb828d:L2690 tool","9ccb828d:L2698 tool","9ccb828d:L2705 tool","9ccb828d:L2709 agent","9ccb828d:L2710 tool","9ccb828d:L2719 tool","9ccb828d:L2764 agent","9ccb828d:L2708 agent"]} -->
+
+## D-164 story-mine is not shipped
+Decision: testkit/evals/character/variants/story-mine stays a test variant; it is not moved into amika-brain/amika_brain/persona.
+Why: the backstory leak did not change (4/12 and 5/12, the same as shipped), and on tune it was within noise (0.678 and 0.700 against shipped 0.689 and 0.686).
+Rejected: shipping story-mine.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2719 tool","9ccb828d:L2747 tool","9ccb828d:L2749 agent","9ccb828d:L2764 agent"]} -->
+
+## D-165 Backstory leak: a brain-side story care, measured on a new judge set before any ship
+Decision: story_care.py in amika-brain/amika_brain/brain.py. When he asks about his own life and her reply names a word from her persona's story sections (not his words) without I, my or me, the reply is replaced with "I don't know that about you yet. Tell me?". Such his-life turns are held until whole. It is tested on a new 22-case judge set (backstory-2.json) scored on shipped before the change, with bars set in advance.
+Why: the rule-only and first-person variants did not change the backstory leak (F-character-37), and the lead asked for a brain-side repair (cafe17b report, lead's message).
+Rejected: not stated.
+Why: story_care.py only acts on terms that actually appear in her persona's two story sections, so if her story changes, the terms follow. This is also why Osaka and "temples" are not caught and words he used himself do not count.
+Why the judge set is new and written before the change: the earlier backstory set is one the detector recognises only 9 of 12 on, and the 22-case backstory-2.json is made up and committed before the change, so the bars are checked on cases the detector was not fitted to.
+Rejected: fitting story_care further to the earlier backstory file, because it already recognises only 9 of 12 there and the agent did not fit it further to that file.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L2768 agent","9ccb828d:L2787 tool","9ccb828d:L2797 agent","9ccb828d:L2894 agent","9ccb828d:L2903 agent","9ccb828d:L2909 agent","9ccb828d:L2947 agent","9ccb828d:L2956 agent","9ccb828d:L2893 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2609 agent","9ccb828d:L2612 tool","9ccb828d:L2626 agent","9ccb828d:L2644 agent","9ccb828d:L2658 agent","9ccb828d:L2643 agent"]} -->
+
+## D-166 Recall: one line per thing said; on a food question allergies and can't-eat come before dislikes
+Decision: recall keeps one line per thing he said. Where a longer line contains a shorter one, the longer one wins, so 'Shrimp nearly killed me once' stays. On a food question, what he is allergic to or can't eat comes before what he dislikes (diet_rank). Tested in amika-brain/tests/test_memory_diet.py and by a check in testkit/evals/tests/test_memory_long.py that no answer's block repeats a line. Pushed c19c333.
+Why: the lead's message on memory-long q14 ('Cilantro'): the diet block was carried twice (each diet fact in the diet rule and again as his whole message); reproduced with four lines for two things said.
+Rejected: not stated.
+Why the no-repeated-line check is in testkit/evals/tests/test_memory_long.py (unverified): the memory-long result keeps each answer's block, so the check runs there over a whole month of his made-up days, all 20 questions.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L2999 tool","9ccb828d:L3031 tool","9ccb828d:L3066 tool","9ccb828d:L3091 agent","9ccb828d:L3100 tool","9ccb828d:L3107 agent","9ccb828d:L3090 agent"],"by":["claude-code"]} -->

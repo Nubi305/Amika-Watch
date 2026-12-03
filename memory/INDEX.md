@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 145 decisions
+- `decisions.md`: 150 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -183,6 +183,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-159 Can't-eat phrasings count as a diet fact only beside a food or drink word
   - D-160 Pair Bridge instructions are verbatim text, not a link; the Pair test checks Amika is in front
   - D-161 Thread suggested-reply chip: outlined borderless button, not .glass
+  - D-162 Food limits kept as their own fact (mem-h5)
+  - D-163 Backstory judge: her_story_as_his widened after the first shipped run
+  - D-164 story-mine is not shipped
+  - D-165 Backstory leak: a brain-side story care, measured on a new judge set before any ship
+  - D-166 Recall: one line per thing said; on a food question allergies and can't-eat come before dislikes
 - `findings/apps.md`: 21 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -230,7 +235,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-21 Editing honesty.py or backstop.py needs its Swift copy regenerated
   - F-build-22 Calendar titles now withheld as EVENT_WITHHELD: the old WITHHELD assertions on calendar lines fail
   - F-build-23 Tests that assert order-like injected text reaches her literally fail after trust-care withholding
-  - F-build-25 Bridge pytest flaked once on test_seam_talk_paths under the full suite; the file passes alone
+  - F-build-25 Timing-dependent Bridge and amika-brain tests flaked once in full check_all runs
   - F-build-26 check_all's first run failed on two tests the greeting change touched
   - F-build-27 probe script's Popen fails on a relative venv path
   - F-build-28 Give-up tests must follow TalkMachine.giveUpAfter, not a fixed number
@@ -239,7 +244,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-31 Swift 6.2 Linux tests: Thread.current in async closures does not compile
   - F-build-32 Bridge test test_a_scheduled_note_gives_way_to_him flaked once in a full check_all run
   - F-build-33 recall_care.held() with a question that has no content words: test failure and fix
-- `findings/character.md`: 38 findings
+- `findings/character.md`: 44 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -278,6 +283,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-36 memory-long learn on 16/20: dated learned repeats passed the repeat check and crowded the recall budget
   - F-character-37 Character runners: two CPU types in memory-long jobs
   - F-character-38 memory-long learn on meets the bar on c57646b: 19/19 and 19/18, 20/20 in her prompt on every job, both learn outputs
+  - F-character-39 Judge-set lines must not repeat across sets
+  - F-character-40 Tune and memory-long on 19c05c3 (runs 47207080076 and 47206718556)
+  - F-character-41 Backstory leak: a her-story rewrite did not change the leak count
+  - F-character-42 Recall care on recall-heldout-3 (6002422): before and after the two fixes
+  - F-character-43 Story care on backstory-2 (6332f62): his-life leaks 0 of 12, wrong repairs 0, tune within noise
+  - F-character-44 Recall repeated each diet fact: the whole message and the diet sentence both went in
 - `findings/ci.md`: 46 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check

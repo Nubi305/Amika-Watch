@@ -137,6 +137,7 @@ def lines(args: argparse.Namespace) -> int:
                                          "broke": turn.get("broke"), "warmth": turn.get("warmth"), "answered": turn.get("answered"),
                                          "tokens": turn.get("tokens"), "honesty_fired": turn.get("honesty_fired"),
                                          "crisis_fired": turn.get("crisis_fired"), "recall_fired": turn.get("recall_fired"),
+                                         "story_fired": turn.get("story_fired"),
                                          "user": turn["user"], "raw": turn["raw"], "spoken": turn["spoken"]}, ensure_ascii=False))
     return 0
 

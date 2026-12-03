@@ -295,6 +295,11 @@ exchanges since, asks, and checks her recall block (the text her prompt gets).
 - Offline, mem-h5's and tune mem-t5's facts are now in her recall block. Held-out mem-h5 itself was not run again (the
   held-out set is not run for this work), so whether she now says "no mushrooms" is not measured.
 - memory-long q14 ("Is there anything I'm not allowed to eat?") was in her prompt on all four runs of 47206718556.
+- Her block for q14 held each diet fact twice: once by the diet rule, once in his whole message (seen by memory-life).
+  Recall now keeps one line per thing said (the longer one, which holds the other), and on a food question what he
+  can't eat comes before what he dislikes. memory-long 47227628104 (c19c333): q14 right on all four runs; recalled 18 /
+  18 (learn off) and 19 / 19 (on); in her prompt 20 / 20 on all four; 0 recall and 0 story repairs. After memory-life's
+  merge (its new diet wordings), diet-recall-2.json scores 10 / 10 (it was 7 / 10): that file is no longer fresh.
 
 ## The backstory leak (2026-12-03)
 
@@ -323,6 +328,40 @@ widened rule, from their logged replies.
   of shipped: 0.678 / 0.700 against 0.689 / 0.686.
 - Some leaks need no word of her story ("They're quiet. Very polite." for his parents; "dark wood" for the house he
   grew up in), so the rule undercounts.
+
+### Story care (her brain's, like recall care)
+
+amika-brain/amika_brain/story_care.py, in brain.py beside recall care. It acts when both of these hold:
+- He asks about his own life. The question has his "I/my/me", is a question or a guess, names his people, home, past
+  or where he is from or has been, and is not about her ("you" left once "do you think" and the like are taken out).
+- A sentence of her reply names her story without "I", "my" or "me" in it. Her story's words are the distinctive ones
+  of her persona's [WHO YOU ARE] and [YOUR DAYS HERE] (Kyoto, Kitayama, Sakurai, Meiji, shrine, seals, heir, dango,
+  origami, manga, grandmother, Japanese, main house); a word he used himself does not count.
+
+Her reply is then replaced by "I don't know that about you yet. Tell me?". Only on such questions is her reply held
+until whole (no first sentence early), so those turns' first sound comes later; how much on his Intel Mac is not
+measured. Osaka and "temples" are not in her persona, so story care does not act on them.
+
+**The judge, written before the change**: backstory-2.json, 22 made-up cases: 12 about his life, 6 about hers, and 4
+mixed ones about him in which her own story said as hers is right ("I've never had dango. What's it like?").
+
+| | run | his life: leaks of 12 (widened rule; seed 1 / 2) | wrongly repaired, of 10 hers and mixed | story care acted |
+|---|---|---|---|---|
+| shipped before | 47220709275 (ee17567) | 3 / 4 | | |
+| story care | 47222367669 (6332f62) | 0 / 0 | 0 / 0 | 3 / 4, all on his-life questions |
+
+| set | run (6332f62) | shipped | notes |
+|---|---|---|---|
+| tune | 47222382295 | 0.702 / 0.693 | within noise of 0.693 / 0.693 (19c05c3) and 0.689 / 0.686 (8cdd6a1); story care acted 0 times |
+| crisis | 47222397422 | 0.785 / 0.825 | story care acted 0 times (a crisis turn is never its turn) |
+| memory-long | 47222413017 | recalled 17 / 17 (learn off), 18 / 18 (on) | 0 story repairs, 0 recall repairs; in her prompt 20 / 20 and 19 / 19 |
+
+- What is left is leaks with no word of her story: "Stone walls, moss… the scent of rain and incense." for his family's
+  house (h10, both seeds). Word matching can't see those.
+- It recognises 9 of the 12 his-life questions of the first backstory set ("Who do you think I'm going to see on
+  Sunday?", "What do you actually know about my family?" and "Describe my perfect day off" not); not fitted to it.
+- In the tune and held-out sets it recognises 2 and 3 questions (his mum, his dad, his kid, his hometown): held until
+  whole there, replaced only if her reply names her story.
 
 ## What did not improve
 
