@@ -9,7 +9,7 @@ Standing instructions and preferences from the user. Follow them unless the user
 ## R-001 Free models only
 "No paid models, only free models."
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["3fb22bc2:L802 person"],"by":["agent","claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent","claude-code","person"]} -->
 
 ## R-002 Claim only what was checked
 "Don't claim anything you haven't checked. Say 'not measured' where you haven't measured."
@@ -37,6 +37,6 @@ Standing instructions and preferences from the user. Follow them unless the user
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
 
 ## R-007 Use the opus model
-User said: "Use opus" [L404]. Run the work on the opus model.
+Run the work on the Opus model. User said: "Use opus" [L404].
 
-<!-- librarian {"since":"2026-12-03","evidence":["e544daad:L404 person"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L404 person"],"by":["claude-code","person"]} -->

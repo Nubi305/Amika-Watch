@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import socket
 import sys
 import threading
@@ -112,6 +113,10 @@ class FakeOllama:
 
     async def chat(self, request: web.Request) -> web.StreamResponse:
         body = await request.json()
+        keep = body.get("keep_alive")
+        if isinstance(keep, str) and re.fullmatch(r"\s*-?\d+(\.\d+)?\s*", keep) and keep.strip() != "0":
+            # as Ollama 0.40.19 (Intel run 47005251901): a string is parsed as a Go duration, which needs a unit
+            return web.json_response({"error": f'time: missing unit in duration "{keep}"'}, status=400)
         if not body.get("messages"):
             self.loads.append(body)
             return web.json_response({"model": body.get("model"), "done": True, "done_reason": "load"})

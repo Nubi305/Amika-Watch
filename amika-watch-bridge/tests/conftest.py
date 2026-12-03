@@ -195,3 +195,34 @@ def _no_fallback_voice(monkeypatch):
     """Amika Studio's fallback voice (bridge/fallback_voice.py) is off in every test unless the test sets it up: a
     developer's own ~/AmikaStudio/voice must not change what the suite sees."""
     monkeypatch.setenv("FALLBACK_VOICE_DIR", "off")
+
+
+# ---- Ollama's refusal of a keep_alive without a unit, in every test's fake Ollama ----
+# Ollama 0.40.19 answers keep_alive "-1" (a string) with HTTP 400; a fake that took it let D-71 ship broken. Every
+# httpx.MockTransport a test builds answers an /api/chat or /api/generate request carrying one as Ollama would.
+@pytest.fixture(autouse=True)
+def _ollama_refuses_a_duration_without_a_unit(monkeypatch):
+    import json
+
+    import httpx
+
+    from mail_fakes import ollama_refuses
+
+    def refused(request: httpx.Request):
+        if request.method != "POST" or request.url.path not in ("/api/chat", "/api/generate"):
+            return None
+        try:
+            return ollama_refuses(json.loads(request.content or b"{}"))
+        except ValueError:
+            return None
+
+    original, original_async = httpx.MockTransport.handle_request, httpx.MockTransport.handle_async_request
+
+    def handle(self, request):
+        return refused(request) or original(self, request)
+
+    async def handle_async(self, request):
+        return refused(request) or await original_async(self, request)
+
+    monkeypatch.setattr(httpx.MockTransport, "handle_request", handle)
+    monkeypatch.setattr(httpx.MockTransport, "handle_async_request", handle_async)

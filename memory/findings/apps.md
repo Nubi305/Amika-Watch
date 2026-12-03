@@ -19,12 +19,12 @@ Finding: Apple's docs JSON gives XCUIApplication performAccessibilityAudit as wa
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L113 tool","a6386375:L293 tool","a6386375:L294 agent","a6386375:L518 tool"],"by":["claude-code","person"]} -->
 
-## F-apps-01 HoldTouch's exact 0.15 s boundary failed on float rounding; 1 ms slack fixed it
-The AmikaCore test b1_aCancelledGestureEndsTheTouchLikeARelease() failed at TalkModesTests.swift:348 with `Expectation failed: (touch.tick(at: 1.15) → nil) == .pressDown` when the press came exactly at the delay. Fixed by allowing 1 ms of slack in the guard (`now - downAt >= Self.pressDelay - 0.001`) and moving one check to 10.14 s. After that, AmikaCore passed 1248 tests in 194 suites.
+## F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face
+The agent's reading of CI run 47008121945: a swipe from mid-screen on Home lands on her face, where hold-to-talk (HoldToTalkArea) takes the touch, so the swipe never scrolls. FirstRunUITests and DesignUITests now scroll Home with `XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)` first, with swipes only as a fallback. Not measured on a device.
 
-<!-- librarian {"since":"2026-12-03","evidence":["3fb22bc2:L1107 tool","3fb22bc2:L1111 agent","3fb22bc2:L1114 agent","3fb22bc2:L1115 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2498 agent","a6386375:L2499 tool","a6386375:L2511 tool","a6386375:L2514 agent","a6386375:L2537 agent"],"by":["claude-code"]} -->
 
-## F-apps-02 The ScreensUITests 'Listening...' failure: the fake mic denial was used up before the Talk tap
-Agent's diagnosis, not yet confirmed on macOS: the UI test's fake mic denial lasted for one check and was spent before the Talk tap, so Talk showed Listening... instead of Mic not allowed - type instead. The fix (78b8fd5) keeps the denial for the whole test run. AmikaCore test aDeniedMicNeverListens covers the logic. Confirm with the apple-watch job of the next macOS run (T-035).
+## F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
+Run 47008121945 (af0b2bb0), DesignUITests.testEveryWatchScreen passed. WATCH-FACE on 40 mm: screen (0, 0, 162, 197), face (10, 88.5, 142, 84), inside. On Ultra: screen (0, 0, 211, 257), face (10, 87.5, 191, 84), inside. The agent's commit says her face hit a 72 pt floor on both sizes before the sizing change. The lead's art-proof (run 47004745570, 13a7205) measured on 41 mm her face maxY about 225 pt in a 197 pt window.
 
-<!-- librarian {"since":"2026-12-03","evidence":["3fb22bc2:L1036 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2483 agent","a6386375:L2471 tool","a6386375:L2524 agent","a6386375:L2438 agent"],"by":["claude-code"]} -->

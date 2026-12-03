@@ -11,6 +11,12 @@ cd "$ROOT"
 PY=amika-watch-bridge/.venv/bin/python
 SWIFT=/opt/swift/usr/bin
 fails=()
+# A half-filled venv gives dozens of collection errors that hide the real result: stop first, with the fix.
+if ! $PY -c "import cryptography, bandit, pip_audit, pytest, fastapi" 2>/dev/null; then
+  echo "The Bridge venv lacks packages. Run:"
+  echo "  cd amika-watch-bridge && .venv/bin/pip install -q -r requirements.txt -r requirements-dev.txt"
+  exit 2
+fi
 step() { local name="$1"; shift; echo "== $name"; if ! ( "$@" ); then fails+=("$name"); fi; }
 
 step "lint_plists"          python3 .github/scripts/lint_plists.py

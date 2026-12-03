@@ -49,6 +49,7 @@ struct AmikaHomeView: View {
                                 .allowsHitTesting(false)
                                 .accessibilityElement()
                                 .accessibilityLabel("Amika's face")
+                                .accessibilityValue("face \(Int(face)) visible \(Int(visibleHeight)) time \(Int(timeHeight)) hint \(Int(hintRoom))")
                                 .accessibilityAddTraits(.isImage)
                                 .accessibilityIdentifier("homeFaceFrame")
                         }
@@ -78,9 +79,12 @@ struct AmikaHomeView: View {
                 .padding(.horizontal, AmikaSpacing.watchPadding)
             }
             // The height the first screen shows under the system's top bar: her face is sized to fit in it.
-            .onScrollGeometryChange(for: Double.self) { geo in
-                Double(geo.containerSize.height - geo.contentInsets.top - geo.contentInsets.bottom)
-            } action: { _, height in visibleHeight = height }
+            // CI run 47008121945: the scroll geometry's container size less its content insets came out far too small
+            // (her face fell to the 72 pt floor even on the Ultra), so this reads the scroll view's own frame less its
+            // safe area (the top bar), as SwiftUI lays it out.
+            .onGeometryChange(for: Double.self) { proxy in
+                Double(proxy.size.height - proxy.safeAreaInsets.top - proxy.safeAreaInsets.bottom)
+            } action: { visibleHeight = $0 }
             .modifier(HomeRoutes(model: model))  // swipe left = Digest, swipe up = Settings, "Open Digest" (spec 19.2)
             .overlay { ApprovalOverlay() }  // v1.5: the approval card is the primary Watch UI (ApprovalCard.swift)
         }

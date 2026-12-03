@@ -15,6 +15,7 @@ import pytest
 
 from amika_brain import config, hardware
 from amika_brain.__main__ import main
+from amika_brain.ollama import wire_keep_alive
 from amika_brain.voice import choose_voice, openamika_voice_state, voice_server_answers
 from conftest import free_port
 
@@ -149,11 +150,11 @@ def test_the_server_starts_answers_and_keeps_her_memory_out_of_the_repository(en
         deadline = time.monotonic() + 5
         while not fake_ollama.warms and time.monotonic() < deadline:
             time.sleep(0.05)
-        assert fake_ollama.loads and fake_ollama.loads[0]["keep_alive"] == THIS_TIER.keep_alive  # the model is loaded at start
+        assert fake_ollama.loads and fake_ollama.loads[0]["keep_alive"] == wire_keep_alive(THIS_TIER.keep_alive)  # the model is loaded at start
         # ... and has read her persona before he says anything: the same system message a turn sends, one token asked
         warm = fake_ollama.warms[0]
         assert "Amika" in warm["messages"][0]["content"] and "[THESE MONTHS]" in warm["messages"][0]["content"]
-        assert (warm["options"]["num_predict"], warm["keep_alive"]) == (1, THIS_TIER.keep_alive) and warm["options"]["num_ctx"] >= 4096
+        assert (warm["options"]["num_predict"], warm["keep_alive"]) == (1, wire_keep_alive(THIS_TIER.keep_alive)) and warm["options"]["num_ctx"] >= 4096
         deadline = time.monotonic() + 5
         while not httpx.get(ready["brain"] + "/api/evo/health").json()["mind_ready"] and time.monotonic() < deadline:
             time.sleep(0.05)
