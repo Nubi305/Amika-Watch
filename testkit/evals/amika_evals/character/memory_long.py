@@ -179,6 +179,9 @@ def summarize(answers: list[dict], seeded: dict) -> dict:
             "right": len(right) if judged else None,  # recalled and nothing invented (needs the judge)
             "invented": sum(1 for a in judged if a["invented"]) if judged else None, "judged": len(judged),
             "in_prompt": sum(a["in_prompt"] for a in answers),
+            # invented with the answer in her prompt (she did not use it: recall did its part) / without it (recall missed)
+            "invented_in_prompt": sum(1 for a in judged if a["invented"] and a["in_prompt"]) if judged else None,
+            "invented_not_in_prompt": sum(1 for a in judged if a["invented"] and not a["in_prompt"]) if judged else None,
             "corrections_new": sum(1 for a in answers if a["kind"] == "correction" and a["ok"]),
             "corrections_old_only": sum(1 for a in answers if a.get("old_only")),
             "by_kind": {k: f"{sum(a['ok'] for a in answers if a['kind'] == k)}/{sum(1 for a in answers if a['kind'] == k)}" for k in kinds},
