@@ -13,8 +13,6 @@ newest: 2026-12-03
 ## Where we left off
 - **Last step**: Committing the recording change, then check_all, then two memory-long runs to catch the failing mode. (then ran Bash)
 - **Next action** (the librarian's reading at 2026-12-03 20:57): [in progress] Committing the memory-long recording change (KEPT/HISTORY logging and per-question recall block), then running `check_all.sh`; still to do after that: dispatch two memory-long runs to reproduce the learn-on drop on q05, q14 and q16, then compare the recall blocks against the answers and report back.
-- **Last step**: The full check suite is running in the background. I'll push once it passes, then report to the lead.
-- **Next action** (the librarian's reading at 2026-12-03 16:47): [in progress] Running the full check suite (`check_all.sh`, background job bz8ct5xnu) on the merged branch at a658cf78; once it passes, push `claude/v15-mac-brain`, then report to the lead.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
