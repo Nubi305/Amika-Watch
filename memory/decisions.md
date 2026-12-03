@@ -439,3 +439,12 @@ Decision: with the name unset, her persona reads 'He calls you Amika.' ('he' at 
 Why: the lead's gap audit asked: "Fix the template so an unset name reads naturally." The persona's first line read 'him calls you Amika' with the name unset.
 
 <!-- librarian {"since":"2026-12-03","evidence":["c016366e:L718 tool","c016366e:L810 agent","c016366e:L796 agent","c016366e:L758 agent","c016366e:L768 agent"],"by":["claude-code"]} -->
+
+## D-084 Learned facts make room for his own words; the learn call is the short one again (200 tokens)
+Decision: a learned fact that says little more than one of his own words (or a rule fact) is left out of her memory block. A learned person never replaces who someone is in his own words. The learn call's corrects flag retires an older fact only when the sentence itself says what changed. The learn call asks for short plain sentences (LEARN_TOKENS 200) and is given today's date. This changes the learn-call output described in D-082 (items {text,date,person,relation,corrects}).
+Why: memory-long run 47117469340 (0cac5ad): learn on recalled 13/20 with the answer in her prompt 11 and 12 times, because the learned paraphrases pushed his own words out of the 140-token block; the item-style learn call took 17.4 s and 13.7 s mean against 7.9 and 5.8 s before.
+Rejected: keeping the item-style learn call (it doubled the time per call); retiring facts on the model's corrects flag alone.
+Why: learn off met the 16/20 target (18/20), learn on missed it, and learning is on by default on Apple Silicon, so the learn-on case is the one that counts.
+Why the learn call is short again (200 tokens, plain sentences): the item-style prompt doubled the time per call on the Linux runner, 17.4 and 13.7 s on average and up to 47 s, against 7.9 and 5.8 s before.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L905 tool","c016366e:L913 tool","c016366e:L973 agent","c016366e:L978 agent","c016366e:L1004 agent","c016366e:L1017 agent","c016366e:L909 agent","c016366e:L916 agent","c016366e:L977 agent"],"by":["claude-code"]} -->
