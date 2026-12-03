@@ -69,3 +69,8 @@ The Bridge writes the same JSON line to two log files under the AmikaBridge logs
 Run 47020459526 (0cbb94d, stage=evening) stopped at the iPhone build: AmikaPhoneUITests/FirstEveningUITests.swift:59:66: error: cannot form key path to main actor-isolated property 'label'. Linux `swiftc -parse` passed on that line. Fixed in 0f208ac by using a closure: `.map { $0.label }`. A test, test_ui_tests_use_no_key_paths_to_element_properties in .github/scripts/test_art_proof.py, fails if the UI tests use a key path to an element property again.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1870 tool","e2f266b5:L1880 tool","e2f266b5:L1898 tool","e2f266b5:L1963 agent"],"by":["claude-code"]} -->
+
+## F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
+Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handler. In run 47029648006 (0f208ac) the step 'Ollama and gemma3:4b, as setup-mac.sh expects them' failed with `Error: something went wrong` from `ollama pull gemma3:4b`. Worked: HEAD now passes through with no body (commit 982d006); test_head_passes_through_with_no_body in .github/scripts/test_ollama_tap.py fails without the fix and passes with it. A failed pull now prints the tap's and Ollama's logs.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2028 tool","e2f266b5:L2037 tool","e2f266b5:L2041 agent","e2f266b5:L2052 tool","e2f266b5:L2100 agent"],"by":["claude-code"]} -->
