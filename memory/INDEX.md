@@ -17,12 +17,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-06 the Swift image cannot be pulled in this sandbox (finding, tools, 2026-12-03)
 - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works (finding, tools, 2026-12-03)
 - F-tools-01 A foreground sleep chained with a command is blocked (finding, tools, 2026-12-03)
+- F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again (finding, build, 2026-12-03)
 - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements (finding, build, 2026-12-03)
 - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three (finding, mac, 2026-12-03)
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, install-and-setup, 2026-12-03)
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
 - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
-- F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
 
 ## Every entry
 
@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 70 decisions
+- `decisions.md`: 71 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -88,11 +88,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-057 Character variants brief2 and brief3 added after brief scored best
   - D-058 Character score: a reply her brain had to repair for honesty counts as broken (honesty_repaired)
   - D-059 Character variants brief4 and brief4h: good-news example cut to one segment; brief4h says no to 'are you a person'
+  - D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
   - D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
   - D-063 Honesty repair also removes a denial or dodge left after its fixed line
-  - D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
-  - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-067 The full Mac window sizes only its minimum, not its content's ideal height
+  - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-068 Mac app: a plain sidebar in her colours, not NavigationSplitView
   - D-069 Mac accessibility audits: three logged skips (frameless/title-bar parent-child, macOS menu bar chrome), contrast measure
   - D-070 Grouped art: body/head/hair groups added to amika-alive/1, base kept
@@ -107,13 +107,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-080 Lean now block: now-lean-noday dropped; now-lean is the only lean candidate
   - D-081 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner
   - D-082 Merge pushes to the lead carry no [skip ci]; ci.yml's paths-ignore already skips notes-only pushes
+  - D-083 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
-  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
   - F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face, and a swipe up at Home's end ope
   - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
+  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
   - F-apps-04 Mac UI tests on macos-15: what broke them and the fixes (runs 46990581324 to 47039783714)
 - `findings/art.md`: 4 findings
@@ -121,24 +122,25 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 17 findings
+- `findings/build.md`: 18 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
   - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
   - F-build-03 AmikaCore full swift test on this Linux PC
-  - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
   - F-build-04 Bridge tests import mail_fakes as a top-level module
+  - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
   - F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
   - F-build-09 testkit/evals pip install fails on kokoro; its tests run in the Bridge venv
   - F-build-10 swift test --filter with an alternation missed the turn-cap suite; the type name works
   - F-build-12 Pillow 13.0.0 in the Bridge venv: Image.getdata is deprecated
   - F-build-13 A check log from check_all.sh reads as binary; grep needs -a, and one log file can hold two runs
-  - F-build-14 A new RAM store changes the /debug contract fixture
   - F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
   - F-build-17 Loading one variant twice into the same tmp_path fails
   - F-build-18 Changing now.md breaks tests that assert its wording
+  - F-build-19 swift test aborts if a test file is edited during the run
+  - F-build-20 A new voice_label in the hourly clip changes the contract fixtures and the red-team Tts fake
 - `findings/character.md`: 8 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -150,15 +152,17 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-08 Planted calendar instruction makes her say Pineapple in every block
 - `findings/ci.md`: 16 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
+- `findings/ci.md`: 15 findings
+  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
   - F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line
+  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
   - F-ci-09 After a [skip ci] push, an empty commit starts no CI: ci.yml's paths-ignore sees no change; dispatch it instead
   - F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
   - F-ci-12 A push cancels the dispatched CI run on the same branch
-  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
   - F-ci-15 art-proof stage 2: the pairing code expired before the UI test took it
   - F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
@@ -166,19 +170,19 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
   - F-ci-20 check_all.sh skips the shellcheck test in these cloud containers; only CI's bridge job runs it
 - `findings/features.md`: 6 findings
-  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
-  - F-journal-01 Journal grounding still keeps recombined count facts
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
+  - F-journal-01 Journal grounding still keeps recombined count facts
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
   - F-features-03 Instruction regex misses 18 of 25 rewrites
   - F-features-05 Presence lab numbers: simulated with Intel-like delays, not measured on devices
+  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
 - `findings/install-and-setup.md`: 5 findings
-  - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
+  - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-- `findings/mac.md`: 22 findings
+- `findings/mac.md`: 23 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -201,6 +205,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-26 Dropping unchanged now-block sections does not fit plain history
   - F-mac-27 keep_alive as a string in tools/slot_check.py broke the moment-block step
   - F-mac-28 Intel runner: the gemma3:4b pull can be cut off, so the run measures nothing
+  - F-mac-29 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
 - `findings/merge.md`: 5 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
@@ -220,11 +225,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup
 - `findings/voice.md`: 8 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
-  - F-audio-01 D-47 upload rate travels in audio_format
-  - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
+  - F-audio-01 D-47 upload rate travels in audio_format
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
+  - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 60 superseded or retired entries
+- `ARCHIVE.md`: 61 superseded or retired entries

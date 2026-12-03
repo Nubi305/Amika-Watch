@@ -37,6 +37,8 @@ from fastapi import FastAPI
 from .audio import wav_to_pcm16_24k_mono
 from .features import AppContext, add_lifespan
 from .logging_setup import log_event
+from .own_voice import OwnLines
+from .storage import StoreSpec
 
 BRIDGE_DIR = Path(__file__).resolve().parent.parent
 SAY_TIMEOUT_S = 20.0
@@ -291,22 +293,39 @@ class FallbackVoice:
 
 class HourlyVoice:
     """The hourly clip's voice: her voice server through the live client (which itself falls back to this voice), or
-    this voice alone when the Bridge has no live client (mock mode)."""
+    this voice alone when the Bridge has no live client (mock mode). Says which voice made each clip: the live
+    client's label ("amika" for her own server, "stock" for amika-brain's Kokoro), "amika" for this voice."""
 
     def __init__(self, ctx: AppContext, voice: FallbackVoice) -> None:
         self.ctx = ctx
         self.voice = voice
         self._n = 0
 
+    async def voice_label(self) -> str:
+        """"cpu" when this voice is the only one (it is hers, but too slow for one request: bridge/own_voice.py)."""
+        if getattr(self.ctx.openamika, "_speak", None) is None:
+            return "cpu"
+        label = getattr(self.ctx.openamika, "voice_label", None)
+        return await label() if label is not None else "amika"
+
     async def synthesize(self, text: str) -> bytes:
-        speak = getattr(self.ctx.openamika, "_speak", None)
-        if speak is None:
-            return await self.voice.synthesize(text)
+        return (await self.synthesize_labelled(text))[0]
+
+    async def synthesize_labelled(self, text: str) -> tuple[bytes, str]:
+        speak = getattr(self.ctx.openamika, "_speak_labelled", None)
+        plain = getattr(self.ctx.openamika, "_speak", None)
+        if plain is None:
+            return await self.voice.synthesize(text), "amika"
         self._n += 1
-        parts = await speak(f"hourly-{self._n}", 0, [(text, "neutral")])
+        if speak is not None:
+            spoken = await speak(f"hourly-{self._n}", 0, [(text, "neutral")])
+            if not spoken or not spoken[0]:
+                raise FallbackVoiceError("no voice")
+            return b"".join(spoken[0]), spoken[1]
+        parts = await plain(f"hourly-{self._n}", 0, [(text, "neutral")])
         if not parts:
             raise FallbackVoiceError("no voice")
-        return b"".join(parts)
+        return b"".join(parts), await self.voice_label()
 
 
 def from_env(logger: logging.Logger, env: Mapping[str, str] | None = None) -> Optional[FallbackVoice]:
@@ -335,6 +354,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             ctx.openamika.fallback_voice = voice
         ctx.state.setdefault("tts", HourlyVoice(ctx, voice))
         ctx.state.setdefault("premade_lines", PremadeLines(voice.folder))
+        ctx.state.setdefault("own_lines", OwnLines(voice, ctx.logger, talk_marker=voice.folder / TALK_MARKER))
         app.add_middleware(TalkMarker, folder=voice.folder)
         log_event(ctx.logger, "fallback voice ready", event="fallback_voice", mode="genie")
 
@@ -351,11 +371,25 @@ def register(app: FastAPI, ctx: AppContext) -> None:
 
         add_lifespan(app, stop_worker)
 
+    def forget_own(_conn, *_args) -> int:
+        own = ctx.state.get("own_lines")
+        return own.forget() if own is not None else 0
+
+    def purge_own(_conn, _now) -> int:
+        own = ctx.state.get("own_lines")
+        return own.purge() if own is not None else 0
+
+    # RAM only; registered so Delete All forgets her rendered lines (they can name people: the digest).
+    ctx.storage.register(StoreSpec("own_voice_lines", "", purge=purge_own, wipe=forget_own,
+                                   count=lambda _conn: len(getattr(ctx.state.get("own_lines"), "lines", {}) or {})))
+
     @app.get("/voice/fallback", dependencies=ctx.authed)
     async def fallback_status():
         v = ctx.state.get("fallback_voice")
         if v is None:
             return {"available": False}
         lines = ctx.state.get("premade_lines")
+        own = ctx.state.get("own_lines")
         return {**v.status(), "premade_lines": lines.count() if lines is not None else 0,
-                "premade_hits": lines.hits if lines is not None else 0}
+                "premade_hits": lines.hits if lines is not None else 0,
+                "own_lines": own.status() if own is not None else None}

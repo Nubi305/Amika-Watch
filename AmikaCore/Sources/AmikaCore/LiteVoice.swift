@@ -222,7 +222,7 @@ public struct LiteVoiceGuard: Codable, Sendable, Equatable {
 
     public mutating func end() { running = max(0, running - 1) }
 
-    /// Settings > Lite Amika > "Use her voice again".
+    /// Settings > Lite Amika > "Use the Kokoro voice again".
     public mutating func reenable() {
         disabled = false
         running = 0

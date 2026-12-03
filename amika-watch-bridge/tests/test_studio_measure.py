@@ -73,6 +73,21 @@ def test_genie_measurement_through_the_fake_worker(tmp_path, monkeypatch):
     assert r["rtf"]["mean"] > 0 and r["peak_rss_mib"] is None and "load_s" in r
 
 
+def test_genie_times_the_typical_hourly_lines_and_says_how_far_ahead_to_start(tmp_path, monkeypatch):
+    """Own-voice brief: render times of a typical hourly line (time + a two-name digest), and the start ahead."""
+    monkeypatch.setattr(mv, "TIME_TOOL", str(tmp_path / "missing"))
+    (tmp_path / "onnx").mkdir()
+    (tmp_path / "GenieData").mkdir()
+    r = mv.measure_genie(tmp_path, str(fake_python(tmp_path / "bin")), "English", timeout_s=30, texts="hourly")
+    assert r["ok"] and r["texts"] == "hourly" and r["lines_ok"] == len(mv.HOURLY)
+    assert [row["text"] for row in r["rows"]] == mv.HOURLY and any("2 that need you" in t for t in mv.HOURLY)
+    ahead = r["start_ahead"]
+    slowest = max(row["synth_s"] for row in r["rows"])
+    assert ahead["slowest_line_s"] == slowest and ahead["warm_start_s"] == round(slowest * 1.5, 1)
+    assert ahead["cold_start_s"] >= ahead["warm_start_s"]
+    assert mv.ahead({"rows": [{"ok": False}]}) is None
+
+
 def test_genie_measurement_reports_a_worker_that_does_not_start(tmp_path, monkeypatch):
     monkeypatch.setattr(mv, "TIME_TOOL", str(tmp_path / "missing"))
     r = mv.measure_genie(tmp_path, "/bin/false", "Japanese", timeout_s=30)
