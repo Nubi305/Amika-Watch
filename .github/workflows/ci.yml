@@ -190,7 +190,7 @@ jobs:
           # The main thread's call graph in each sample taken during a stall (watch_stall_sampler.sh).
           for f in build/stall-40mm/stall-sample-*.txt; do
             [ -f "$f" ] || { echo "no stall samples"; break; }
-            echo "== $f"; sed -n '/^Call graph:/,/^Total number in stack/p' "$f" | head -160  # main is the first thread
+            echo "== $f"; { sed -n '/^Call graph:/,/^Total number in stack/p' "$f" | head -160; } || true  # main is the first thread
           done
       - name: watchOS design screenshots on Ultra
         if: always()
@@ -207,9 +207,11 @@ jobs:
             -only-testing:AmikaWatchUITests/StreamingUITests \
             -resultBundlePath build/watch-ultra.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-ultra.log \
             | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM|WATCH-SAMPLE" | head -500
+          xcrun simctl spawn "$WATCH_ULTRA" log show --last 30m --style compact --info \
+            --predicate 'eventMessage CONTAINS "WATCH-STALL" AND process == "Amika"' 2>&1 | tail -60 || true
           for f in build/stall-ultra/stall-sample-*.txt; do
             [ -f "$f" ] || break
-            echo "== $f"; sed -n '/^Call graph:/,/^Total number in stack/p' "$f" | head -160  # main is the first thread
+            echo "== $f"; { sed -n '/^Call graph:/,/^Total number in stack/p' "$f" | head -160; } || true  # main is the first thread
           done
       - name: watchOS pet screenshots (smallest + Ultra)
         if: always()

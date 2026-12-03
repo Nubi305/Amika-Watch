@@ -4,14 +4,15 @@
 # The app's watchdog (AmikaWatch/Interaction/MainStallWatch.swift, -AmikaStallWatch) logs "WATCH-STALL main has not
 # answered" once main is over 1 s late. Those lines say what the app was doing, not where main is stuck: macOS `sample`
 # of the simulator's app process does (run 47092278555: a 20 s stall at the first line wrap of her streamed reply).
-# At most 6 samples, 2 s each, 8 s apart.
+# At most 6 samples, 2 s each, 8 s apart. Never fails the step: it only adds evidence.
 SIM="$1"; OUT="$2"
 mkdir -p "$OUT"
 taken=0
 while [ "$taken" -lt 6 ]; do
   sleep 2
   if xcrun simctl spawn "$SIM" log show --last 3s --style compact \
-      --predicate 'eventMessage CONTAINS "WATCH-STALL main has not answered"' 2>/dev/null | grep -q "not answered"; then
+      --predicate 'eventMessage CONTAINS "WATCH-STALL main has not answered"' 2>/dev/null \
+      | grep -q "Amika\[.*WATCH-STALL main has not answered for"; then  # the app's line, not `log`'s own command line
     PID=$(pgrep -f "Devices/$SIM/.*/Amika.app/Amika" | head -1)
     if [ -n "$PID" ]; then
       taken=$((taken + 1))
