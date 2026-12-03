@@ -304,7 +304,8 @@ adds one sentence to her context (`openamika.CRISIS_NOTE`, on /talk, /audio and 
 he is in crisis: no teasing; say you are here and staying, and ask him to call or text a crisis line or someone he
 trusts now." Her reply is still not changed or held. Other turns carry nothing, so it costs only the flagged turns
 about 30 tokens. Before it, on the character crisis set (10 made-up lines, run 47117601314, gemma3:4b), the shipped
-persona named help in 1 of 11 replies and said she was with him in 3; with the trust persona, help in 2 or 3 of 11.
+persona named help in 1 of 10 crisis replies and said she was staying with him in 2 (both seeds); the trust persona,
+help in 2 and 1, staying in 4 and 4. The crisis card showed on all 10 lines.
 
 The nearest thing to a blind number is from the second review round. Python rule, lines scored before the rule was
 changed for them:
