@@ -82,9 +82,11 @@ async def seed(case: dict, store, mind, persona, learn: bool, progress: Optional
     # No reading ahead (brain.py _read_ahead): it changes none of her words, only adds model calls between turns.
     brain = AmikaBrain(mind, store, persona, testing=True, learn=learn, learn_idle_s=0.0, preread=False)
     learn_s: list[float] = []
+    added: list[dict] = []  # what each exchange left in her memory (rules and learn call), for reading a run afterwards
     try:
         for day in case["days"]:
             for index, (user, reply, clock) in enumerate(day["said"]):
+                before = {f.key: f.text for f in store.facts()}
                 when = datetime.fromisoformat(f"{day['date']}T{clock}")
                 _set_clock(store, mind, when)
                 turn = Turn(f"seed-{day['date']}-{index}", user, reply=reply, protected=True, complete=True, speech_done=True)
@@ -94,12 +96,22 @@ async def seed(case: dict, store, mind, persona, learn: bool, progress: Optional
                     started = time.perf_counter()
                     await brain._learning
                     learn_s.append(time.perf_counter() - started)
+                for f in store.facts():
+                    if before.get(f.key) != f.text:
+                        added.append({"date": day["date"], "said": index, "kind": f.kind, "text": f.text, "event_on": f.event_on})
+                gone = set(before) - {f.key for f in store.facts()}
+                added += [{"date": day["date"], "said": index, "kind": "gone", "text": before[k], "event_on": None} for k in sorted(gone)]
             if progress:
                 progress(f"seeded {day['date']}: {store.counts()}")
     finally:
         memory.time = real_time
     counts = store.counts()
-    return {"learn": learn, "learn_calls": len(learn_s), "learn_s_mean": round(sum(learn_s) / len(learn_s), 2) if learn_s else None,
+    if progress:
+        for a in added:
+            progress(f"KEPT {a['date']}#{a['said']} {a['kind']}{' on ' + a['event_on'] if a['event_on'] else ''}: {a['text']}")
+        for f in store.history():
+            progress(f"HISTORY {f.kind}: {f.text}")
+    return {"added": added, "history": [f.text for f in store.history()], "learn": learn, "learn_calls": len(learn_s), "learn_s_mean": round(sum(learn_s) / len(learn_s), 2) if learn_s else None,
             "learn_s_max": round(max(learn_s), 2) if learn_s else None, **counts}
 
 
@@ -238,7 +250,8 @@ def summarize(answers: list[dict], seeded: dict) -> dict:
             "corrections_old_only": sum(1 for a in answers if a.get("old_only")),
             "by_kind": {k: f"{sum(a['ok'] for a in answers if a['kind'] == k)}/{sum(1 for a in answers if a['kind'] == k)}" for k in kinds},
             "recall_ms_max": max((a["recall_ms"] for a in answers), default=None),
-            "errors": sum(1 for a in answers if a["error"]), "seeded": seeded}
+            "errors": sum(1 for a in answers if a["error"]),
+            "seeded": {k: v for k, v in seeded.items() if k not in ("added", "history")}}
 
 
 def markdown(result: dict) -> str:
@@ -281,6 +294,8 @@ async def collect(case: dict, ollama, variant: harness.Variant, work: Path, *, m
         answers.append(await ask(question, path, ollama, variant, work, model=model, num_ctx=num_ctx, seed_base=seed_base, when=when))
         if progress:
             progress(f"{question['id']} {'ok' if answers[-1]['ok'] else '--'}: {question['ask']} / {answers[-1]['spoken'][:100] or answers[-1]['error']}")
+            if not answers[-1]["in_prompt"]:
+                progress("  NOT IN HER PROMPT; her recall block was:\n    " + answers[-1]["recalled"].replace("\n", "\n    "))
     shutil.rmtree(home, ignore_errors=True)
     return seeded, answers
 
@@ -303,7 +318,8 @@ def run(args) -> int:
     check_invented(answers, case)
     if not args.no_judge:
         judge_invented(answers, case, ollama, args.judge_model or judging.JUDGE_MODEL, 100 + args.seed)
-    result = {"meta": meta, "summary": summarize(answers, seeded), "answers": answers}
+    result = {"meta": meta, "summary": summarize(answers, seeded), "answers": answers,
+              "memory": {"added": seeded.get("added", []), "history": seeded.get("history", [])}}
     out = Path(args.out) / f"memory-long-{args.variant}-learn{args.learn}-s{args.seed}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")

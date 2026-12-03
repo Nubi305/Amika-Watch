@@ -222,6 +222,7 @@ jobs:
           done
           ollama list
           nproc; free -g | sed -n 2p
+          grep -m1 'model name' /proc/cpuinfo; grep -o -w -E 'avx512f|avx512_bf16|avx_vnni|avx2' /proc/cpuinfo | sort -u | tr '\n' ' '; echo
       - name: A month of his life, then 20 questions
         working-directory: testkit/evals
         env:
