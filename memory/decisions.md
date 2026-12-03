@@ -390,3 +390,10 @@ Open: none on the learn call. Intel run 47062525164 (61db26e) found the Talk aft
 Decision: measure the exact-as-sent history (slot_check --history-only, and the character variant exact-history) before any change to the brain's history. The brain changes only if the measurement shows a gain and no loss. The sent form of each message is kept in memory only; the SQLite history keeps the plain text. Old turns are dropped in chunks, not one at a time. Why: a message from the lead's session (data, not a user instruction): 'Change the brain only if (1) shows the gain and (2) shows no loss; otherwise ship only the measurement.' Rejected: changing the brain's history without a measurement.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4611 tool","984b05f9:L4592 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## D-075 Watch Talk: her streamed reply replaces the transcript bubble, at least 3 lines high
+Decision: while her reply streams, and after it ends until the next turn, the streamed text replaces the transcript bubble in the Watch TalkView (one text area), with a minimum height of 3 lines on the 40 mm Watch (more on larger ones); her face shrinks to make room but stays visible. A UI test on 40 mm and Ultra checks the text's frame is on screen and at least 3 lines high. Rejected: two flexible ScrollViews side by side (the stream lost); hiding her face. Assigned to watch-ui-green after its branch merges.
+Why: Run 47069135932 screenshots (watch-stream-partial/whole, 40 mm): her streamed text got about zero height between the tra
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

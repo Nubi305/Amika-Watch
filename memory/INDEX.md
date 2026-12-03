@@ -102,6 +102,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-073 Warm-up flake fixed in the tests and the fake, not in OllamaSlow
   - D-074 Her fact-finding (learn call) is asked without her persona again
   - D-076 Measure exact-as-sent history before changing the brain
+  - D-075 Watch Talk: her streamed reply replaces the transcript bubble, at least 3 lines high
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
