@@ -239,6 +239,30 @@ claims the memory ("Yeah, you went to Osaka."). Two files of made-up cases, kept
 | memory-long, learn off | 47189803554, 47195383809 | recalled 18 / 18 and 18 / 18 | | 0 repairs |
 | memory-long, learn on | 47189803554, 47195383809 | recalled 18 / 16 and 16 / 18 | | 0 repairs. On the 16 runs the answer was in her prompt for only 16 (q05, q14, q16 missed by her memory's recall with learn on), so this is not recall care. On 182eaa9 (47174724244) it was 18 / 18. |
 
+**A third file and general fixes.** recall-heldout-3.json is 24 more made-up cases. It aims at the kinds behind file 2's
+misses: inflections, everyday synonyms, work/team words, and earlier turns that share a word by chance. The fixes:
+- Only his words count. Her replies, and the "and you said ..." half of a recall line, no longer hold his memory.
+- A doubled last letter is undone after memory.stem, so "travelling" finds "travel".
+- More everyday groups: colleague/team, computer/laptop/pc, study/revise, match/final, exercise/swim, girlfriend and
+  "broke up", grandparents, drive/drove, promotion.
+
+| file | 655b36e | after the fixes |
+|---|---|---|
+| recall-heldout.json | 12 / 12 unheld, 0 / 12 held | 12 / 12, 0 / 12 |
+| recall-heldout-2.json | 11 / 12, 3 / 12 | 12 / 12, 0 / 12 (the fixes were aimed at its misses, so it is no longer fair) |
+| recall-heldout-3.json (written before the fixes, scored once before and once after) | 5 / 12, 6 / 12 | 10 / 12, 2 / 12 |
+
+On file 3, what is still wrong:
+- **rc3-u01 and rc3-u08 were held by chance**, by his own earlier words: "The train was packed" holds "my training
+  plan", and "The gym was closed" holds "my gym buddy". Word matching cannot tell these apart.
+- **rc3-h04 and rc3-h10 were wrongly repaired.** In both, his fact never reached her prompt: her memory did not recall
+  "studying for my accountancy exams" for "what I'm revising for", or "my flatmate Kofi is moving out" for "when my
+  roommate leaves". So the model could not have answered from it either. That gap is in memory.py's recall
+  (memory-life's).
+
+**A cost, not measured.** On an unheld recall question her reply is held until it is whole, with no first sentence said
+early, so that turn's first sound comes later. How much later on his Intel Mac is not measured.
+
 - No question in the tune, held-out, crisis or memory-long sets other than the memory cases counts as a recall question.
 - The old held-out set was not run again.
 
