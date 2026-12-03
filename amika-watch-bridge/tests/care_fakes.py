@@ -35,7 +35,7 @@ class FakeScreen:
     def __init__(self, word: str = "HURT", off: bool = False, breaks: bool = False):
         self.word, self.off, self.breaks, self.turns = word, off, breaks, []
 
-    def start(self, user_text: str, medical: bool = False):
+    def start(self, user_text: str, medical: bool = False, session=None):  # session: crisis.start's two-turn key
         if self.off:
             return None
         self.turns.append(FakeScreening(self, user_text, medical))

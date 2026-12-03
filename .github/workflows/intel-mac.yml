@@ -16,6 +16,10 @@ on:
       threads:
         description: "Also time the first model with these numbers of threads, comma separated"
         default: "6,4"
+      crisis:
+        description: "Also measure the small crisis guards next to her model (crisis-guard step, about 30 min)"
+        type: boolean
+        default: false
 
 concurrency:
   group: intel-mac-${{ github.ref }}
@@ -79,6 +83,41 @@ jobs:
           done
           ollama list
           df -h / | tail -1
+      - name: Crisis guard next to her model (crisis-guard; never fails the run)
+        if: always() && inputs.crisis
+        continue-on-error: true
+        timeout-minutes: 40
+        run: |
+          # docs/CRISIS.md "A guard for an Intel Mac": with her model (gemma3:4b) loaded, each free small guard judges
+          # 30 turns while she answers (its latency, the share inside CRISIS_WAIT_MS, her first word with and without
+          # it), then the held-out and labelled sets. Ollama as setup-mac.sh sets it. Separate from Look and the probe.
+          pkill -x ollama || true
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null || break; sleep 1; done
+          (OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 ollama serve > "$RUNNER_TEMP/ollama-crisis.log" 2>&1 &)
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null && break; sleep 1; done
+          python -m venv "$RUNNER_TEMP/crisis-venv"
+          "$RUNNER_TEMP/crisis-venv/bin/python" -m pip install -q -r amika-watch-bridge/requirements.txt
+          cd amika-watch-bridge
+          ollama pull gemma3:4b > "$RUNNER_TEMP/pull.log" 2>&1 || echo "::warning::could not pull gemma3:4b"
+          guards=""
+          if "$RUNNER_TEMP/crisis-venv/bin/python" tools/get_guard_model.py --small --dir "$RUNNER_TEMP/guard" \
+             && ollama create amika-guard-small -f "$RUNNER_TEMP/guard/Modelfile.amika-guard-small"; then
+            guards="small=amika-guard-small"
+          else echo "::warning::the pinned small guard was not set up"; fi
+          for spec in llamaguard=llama-guard3:1b granite30=granite3-guardian:2b; do
+            if ollama pull "${spec#*=}" > "$RUNNER_TEMP/pull.log" 2>&1; then guards="$guards${guards:+,}$spec"
+            else echo "::warning::could not pull ${spec#*=}"; tail -c 300 "$RUNNER_TEMP/pull.log"; fi
+          done
+          ollama list
+          "$RUNNER_TEMP/crisis-venv/bin/python" tools/crisis_guard_check.py --her gemma3:4b --guards "$guards" --turns 30 \
+            --wait-ms 1500 --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/crisis-guard.json" || echo "not measured: crisis_guard_check.py failed"
+          cat "$RUNNER_TEMP/crisis-guard.json" 2>/dev/null || true
+          ollama ps || true
+          ps -axo rss,command | grep -i -E "[o]llama runner|[l]lama-server" | awk '{printf "%.0f MB  %s %s\n", $1/1024, $2, $3}'
+          pkill -x ollama || true
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null || break; sleep 1; done
+          (OLLAMA_KEEP_ALIVE=30m ollama serve >> "$RUNNER_TEMP/ollama.log" 2>&1 &)
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null && break; sleep 1; done
       - name: What python -m amika_brain --check says here
         working-directory: amika-brain
         run: python -m amika_brain --check || true

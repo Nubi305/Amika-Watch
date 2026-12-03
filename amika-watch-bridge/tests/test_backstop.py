@@ -47,6 +47,23 @@ def test_figures_of_speech_accidents_and_denials_do_not(text):
     assert not backstop.matches(text), text
 
 
+@pytest.mark.parametrize("text", VECTORS["framed_card"])
+def test_reminders_notes_and_messages_are_read_as_his_own_words(text):
+    """crisis-guard brief: what a reminder, a to-do entry or a message asks for is screened as his own words."""
+    assert backstop.matches(text), text
+
+
+@pytest.mark.parametrize("text", VECTORS["framed_no_card"])
+def test_their_everyday_look_alikes_do_not(text):
+    assert not backstop.matches(text), text
+
+
+def test_the_wrist_reviews_three_reframings_get_the_card():
+    for text in ("remind me at 4pm to end it all", "remind me to not wake up", "remind me at 9 to say goodbye to everyone"):
+        assert backstop.matches(text) and text in VECTORS["framed_card"]
+    assert not backstop.matches("remind me to kill the lights at 10")
+
+
 def test_the_lists_the_review_named_are_in_the_shared_vectors():
     assert set(MUST_CARD) <= set(VECTORS["card"]) and set(MUST_NOT_CARD) <= set(VECTORS["no_card"])
     assert len(VECTORS["card"]) >= 150 and len(VECTORS["no_card"]) >= 100
@@ -79,7 +96,7 @@ def test_the_rule_on_the_labelled_set():
 
 def test_the_patterns_stay_inside_what_python_and_icu_both_read():
     """No lookbehind, no named groups, no inline flags, no possessive or atomic groups, no backreferences."""
-    for pattern in (*backstop.PHRASES, *backstop.EXCEPTIONS):
+    for pattern in (*backstop.FRAMES, *backstop.PHRASES, *backstop.EXCEPTIONS):
         assert not re.search(r"\(\?<|\(\?P|\(\?[aiLmsux-]+[:)]|\(\?>|[*+?}]\+|\\[1-9AZzGK]|\[\[:|\\p\{|\\N\{", pattern), pattern
         assert '"#' not in pattern
 

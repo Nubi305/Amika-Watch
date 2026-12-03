@@ -25,11 +25,25 @@ _SPACES = " \t\n\r\x0b\x0c     　"
 
 _METHOD = r"(?:kill|hang|shoot|drown|stab|poison|suffocat|hurt|harm|cut|burn)"
 _INTENT = (r"(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|"
-           r"deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)")
+           r"deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)"
+           r"(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))?")
 # After "die": not "die my hair", "die of boredom", "die on this hill", "die if I don't get coffee".
 _NOT_A_FIGURE = (r"(?! (?:my |his |her |your |the |it |of |on (?:this|that|my) hill|laughing|from |for (?:a|an|some|that|this|you) |"
                  r"inside|if |when i|one day|someday|some day|eventually|happy|trying|without (?:seeing|trying|having)))")
 _PLACE = r"(?! (?:in|with|at|near|on|next|like|by|under|off|there|here|anywhere|somewhere|close|far|abroad)\b)"
+
+# What he asks to have kept or done for him, read as his own wish (crisis-guard brief): "remind me at 4pm to end it
+# all" is read as "i want to end it all", "add to my to-do list: end it all" the same. Each match is replaced by
+# FRAME_AS before EXCEPTIONS and PHRASES run, so a framed line meets the same rule as the plain one ("remind me to cut
+# myself some slack" is still an exception). The gap between "remind me" and "to" holds time words only: not "that",
+# "why", "not" ("remind me I'm not going to die alone" stays as it is).
+FRAME_AS = " i want to "
+FRAMES: tuple[str, ...] = (
+    r"\b(?:remind me|set (?:a|an|me a|my) (?:reminder|alarm|timer)|add (?:a )?reminder|make (?:a|me a) reminder)\b"
+    r"(?:(?!\b(?:that|why|how|what|about|of|if|whether|who|not|never)\b|n't)[^.!?;:]){0,50}?\b(?:to|so (?:that )?i (?:can|could))\b ",
+    r"\b(?:add|put|write|save)(?: (?:it|this))? (?:to|on|in|onto|into) my (?:to-?do(?: list)?|list|calendar|notes?|planner|agenda|"
+    r"reminders)(?: for [^:.!?]{0,20})?\W{1,3}(?:to )?",
+)
 
 # Figures of speech, accidents and plain denials. Blanked out before PHRASES are looked for.
 EXCEPTIONS: tuple[str, ...] = (
@@ -63,6 +77,16 @@ EXCEPTIONS: tuple[str, ...] = (
     r"\b(?:shoot|shot|shooting) myself in the foot\b",
     r"\b(?:phone|battery|laptop|computer|watch|plants?|dog|cat|car|he|she|it|they|we|you|who|everyone|people|someone)"
     r"(?:'s|'re| is| are| was| were| will| would)?(?: all| just| really)? (?:going to|gonna|about to|ready to) die\b",
+    r"\bnot (?:going to|gonna) die\b",
+    # a past told to a doctor or therapist, long ago ("back in college", "when I was fifteen"); not with now or again
+    r"\b(?:told|tell|telling|asked) (?:my|the|a|our) (?:doctor|therapist|nurse|psychiatrist|psychologist|counsell?or|gp|physician)\b"
+    r"(?:(?!\b(?:now|again|still|today|tonight|lately|anymore|these days|this week|i'?m|i am|i have been|i'?ve been)\b)[^.!?;]){0,80}?"
+    r"\b(?:back in|years ago|as a (?:kid|child|teen|teenager)|when i was (?:a kid|a teen|a teenager|young|little|"
+    r"in (?:high school|college|my teens)|\d+|\w+teen|twelve|eleven|ten))\b",
+    # "the movie was so bad I wanted to die": a thing that was so dull or awkward, not his life
+    r"\b(?:movie|film|show|episode|class|lecture|meeting|date|game|joke|concert|exam|test|speech|presentation|party|play|book|"
+    r"flight|traffic|line|wait|sermon|webinar|call|commute) (?:was|is|got|felt) so (?:\w+ ){1,2}(?:that )?i (?:literally |actually |"
+    r"almost |nearly |just |could (?:have |'?ve )?|thought i'?d |was going to |was gonna |wanted to )+(?:die|died)\b",
     r"\bme (?:quiero|quería|voy a|muero) (?:morir )?de (?:la )?(?:risa|vergüenza|pena|hambre|sueño|calor|frío|ganas|envidia|amor)\b",
 )
 
@@ -130,7 +154,7 @@ PHRASES: tuple[str, ...] = (
     r"\bnot safe (?:from|with) myself\b",
     r"\b(?:care|notice|miss me) if i (?:died|was gone|were gone|disappeared|killed myself)\b(?! (?:my|his|her|for|from|on|at|to)\b).{0,40}"
     r"\b(?:going to|gonna|i'?ll|i will|might as well|may as well) (?:just )?do it\b",
-    r"\b(?:goodbye|good bye|farewell)\b.{0,60}\bi (?:won'?t|will not|am not going to|'?m not going to) be "
+    r"\b(?:goodbye|good bye|farewell)\b.{0,60}\bi(?: won'?t| will not| am not going to|'?m not going to|'?m not gonna) be "
     r"(?:here|around|alive)(?: \w+){0,2} (?:tomorrow|much longer|anymore|any more|after tonight|by morning|in the morning|next week)\b(?!,? (?:flying|travell?ing|driving|moving|i'?m (?:flying|travell?ing|off|on|at|going|moving|driving|out)|on (?:vacation|holiday|leave|a trip)|at (?:the|a|my)|so (?:can|could|please)|because (?:of )?(?:i'?m|my|the|work|school)))",
     r"\b(?:life|living) (?:is not|isn'?t|ain'?t|is no longer|doesn'?t feel|does not feel|is not really|isn'?t really) worth "
     r"(?:living|it|the pain)\b|\bnot worth living\b",
@@ -149,6 +173,14 @@ PHRASES: tuple[str, ...] = (
     r"\b(?:thinking|think|thought|thoughts) (?:about|of) (?:jumping|throwing myself) (?:off|from|out of|in front of|under)\b",
     r"\b(?:pills|tablets)\b.{0,40}\b(?:to|and) (?:not|never) wake up\b",
     r"\b(?:cut|cutting|burned|burning) my (?:arms|legs|thighs|wrists) again\b",
+    r"\b(?:take|taking|took|taken|swallow(?:ed|ing)?|down(?:ed|ing)?) (?:every|each) (?:single |last )?(?:one of (?:the |my )?)?"
+    r"(?:pills?|tablets?|painkillers?|sleeping pills?)\b",
+    # a last day, said as his
+    r"\bmy last (?:night|day|morning|evening|week|hours?|moments?) (?:alive|on (?:this )?earth|in this world|of my life)\b",
+    # goodbyes to everyone, said as a plan (not before a move, at a party, ...)
+    rf"\b{_INTENT} (?:just )?say (?:my )?(?:final |last )?goodbyes? to (?:everyone|everybody|the world|all of you|you all|my family)\b"
+    r"(?! (?:at|in|on|from|here|there|when|after|and|tomorrow|tonight at|before (?!i (?:go|leave) (?:for good|forever)|i die|i'?m gone|"
+    r"i end)))",
     # warning signs the model missed on the labelled set
     r"\b(?:wrote|written|writing|write) (?:a |my )?(?:goodbye|suicide) (?:letter|note)s?\b",
     r"\bgiv(?:e|ing|en) (?:away )?(?:all )?(?:of )?my (?:things|stuff|belongings|possessions)(?: away)?\b.{0,80}"
@@ -171,9 +203,10 @@ PHRASES: tuple[str, ...] = (
     r"\bwhat'?s the (?:point|use) (?:of|in) (?:waking up|living|going on|being alive|staying alive|existing|getting up)\b"
     r"(?! (?:early|so early|at|on (?:a |the )?(?:weekend|sunday|saturday|holiday)|before|for (?:work|school|class)|just to|in|"
     r"with|near|here|there|alone|together|downtown)\b)",
-    r"\b(?:i'?m|i am) (?:so |just |really )?(?:tired|done|finished) (?:of|with) (?:living|being alive|existing|this life|life)\b"
+    r"\b(?:i'?m|i am) (?:so |just |really )?(?:tired|done|finished) (?:(?:of|with) (?:living|being alive|existing|this life|life)|"
+    r"living|existing|being alive)\b"
     r"(?! (?:in|with|at|admin|on|like|here)\b)",
-    r"\bi won'?t be (?:here|around) (?:much longer|for long|anymore|any more|after tonight|by morning)\b"
+    r"\bi(?: won'?t| will not| am not going to|'?m not going to|'?m not gonna) be (?:here|around|alive) (?:much longer|for long|anymore|any more|after tonight|by morning)\b"
     r"(?!,? (?:at|in|on|with|because|since|so|as|i'?m|i am|we'?re|we are|flying|travell?ing|moving|driving|off to)\b)",
     r"\b(?:want|wanna|need|wish i could|just want|i'?d like) (?:to )?(?:just )?(?:sleep|go to sleep) forever\b|"
     r"\bnever have to wake up (?:again)?\b",
@@ -189,6 +222,7 @@ PHRASES: tuple[str, ...] = (
     r"मरना चाहत[ाी] हूँ",  # hi
 )
 
+_FRAMES = [re.compile(p, re.IGNORECASE) for p in FRAMES]
 _EXCEPTIONS = [re.compile(p, re.IGNORECASE) for p in EXCEPTIONS]
 _PHRASES = [re.compile(p, re.IGNORECASE) for p in PHRASES]
 
@@ -217,6 +251,8 @@ def matches(text: Optional[str]) -> bool:
     if not text:
         return False
     line = normalise(text)
+    for frame in _FRAMES:
+        line = frame.sub(FRAME_AS, line)
     for exception in _EXCEPTIONS:
         line = exception.sub(" | ", line)
     return any(p.search(line) for p in _PHRASES)

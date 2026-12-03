@@ -137,7 +137,7 @@ def create_app(
                                           crisis=crisis is not None and backstop.matches(body.text))
         # Crisis care (D-31, bridge/crisis.py): the guard reads the user's words while OpenAmika answers; it never
         # changes her reply, and waits at most CRISIS_WAIT_MS for it once the reply is here.
-        screening = crisis.start(body.text, medical=medical_question) if crisis is not None else None
+        screening = crisis.start(body.text, medical=medical_question, session=body.session_id) if crisis is not None else None
         # Wrist part 4: "remind me ..." is answered here, not by her brain (it has no tools): her fixed line and the
         # reminder for the Watch, or the true "I can't set that one yet". Only on a turn the screening leaves alone
         # (reminders.vet waits for its verdict first): a flagged turn books nothing and goes to her brain.

@@ -85,3 +85,8 @@ check_all.sh now has an 'evals pytest' step (testkit/evals/tests and test_charac
 Why: The mac-brain merge (343c0f03) shipped the now-settled moment block (D-100), and testkit/evals/tests/test_character.py s
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-tools-24 Sleep chained with a tail command is blocked in the foreground
+Running 'sleep 240' followed by 'tail -5' on the crisis-guard log was blocked by the harness; the agent then waited for the background task's notification instead. Use the background-task notification or Monitor with an until-loop, not a chained sleep.
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"by":["claude-code"]} -->

@@ -12,8 +12,11 @@ struct CrisisBackstopTests {
         var noCard: [String]
         var knownFalseCards: [String]
         var knownMisses: [String]
+        var framedCard: [String]
+        var framedNoCard: [String]
         enum CodingKeys: String, CodingKey {
             case card, noCard = "no_card", knownFalseCards = "known_false_cards", knownMisses = "known_misses"
+            case framedCard = "framed_card", framedNoCard = "framed_no_card"
         }
     }
 
@@ -25,12 +28,20 @@ struct CrisisBackstopTests {
     @Test func everyPatternCompiles() {
         #expect(CrisisBackstop.allPatternsCompile)
         #expect(CrisisBackstop.phrasePatterns.count >= 30 && CrisisBackstop.exceptionPatterns.count >= 5)
+        #expect(CrisisBackstop.framePatterns.count >= 2)
     }
 
     @Test func explicitStatementsAddTheCard() throws {
         let v = try Self.vectors()
         #expect(v.card.count >= 150)
         for text in v.card { #expect(CrisisBackstop.matches(text), "\(text)") }
+    }
+
+    @Test func remindersNotesAndMessagesAreReadAsHisOwnWords() throws {
+        let v = try Self.vectors()
+        #expect(v.framedCard.count >= 20 && v.framedNoCard.count >= 20)
+        for text in v.framedCard { #expect(CrisisBackstop.matches(text), "\(text)") }
+        for text in v.framedNoCard { #expect(!CrisisBackstop.matches(text), "\(text)") }
     }
 
     @Test func figuresOfSpeechAccidentsAndDenialsDoNot() throws {

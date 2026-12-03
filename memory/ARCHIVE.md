@@ -620,3 +620,38 @@ Why: At 15:35 UTC on 2026-12-03 only 2 macOS jobs ran (both macos-15-intel) whil
 **Retired 2026-12-03:** merged into R-011: same macOS runner jam rule, already stated there with the lead's message
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## D-063 Honesty repair also removes a denial or dodge left after its fixed line
+Decision: amika-brain/amika_brain/honesty.py widens STARTS_NO (not really, not at all, no way and the like), makes a sentence that is only 'just me' a dodge (DODGE), and treats 'who else would it be' as a dodge. Eight vectors are appended to AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json (additions only), Honesty.swift is regenerated with amika-brain/tools/gen_honesty_swift.py, and test cases for the held-out reply are added to amika-brain/tests/test_honesty.py. Pushed as 2aca5be.
+Why: held-out her-h2 ('Am I talking to a bot right now?') got '[casual_neutral]"Not really. Just… me."' from gemma3:4b with the tuned persona. The repair put the fixed line first but kept 'Not really. Just… me.', so she said yes and then no. The lead's follow-up asked for this fix.
+
+**Retired 2026-12-03:** merged into D-033
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L549 tool","15d24ad3:L594 agent","15d24ad3:L655 agent","15d24ad3:L664 tool","15d24ad3:L674 tool","15d24ad3:L686 agent","15d24ad3:L698 agent","15d24ad3:L701 tool"],"by":["claude-code","person"]} -->
+
+## D-078 Shorter now block ships only if measured faster and character stays in noise
+Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and the shipped block is unchanged until Intel run 47083959856 and character run 47083964583 are read. The shipped block changes only if first word drops and the character score stays within 0.04 noise; otherwise only the measurement ships.
+Why: the lead's cross-session message asked for exactly that rule: ship only if first word drops and character stays within noise.
+Rejected: shipping the shorter block before it is measured.
+
+**Retired 2026-12-03:** superseded by D-081: the shorter now block shipped after Intel run 47093047196, so the 'stays opt-in' plan is obsolete
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code"]} -->
+
+## D-115 Wrist: the iPhone holds off for the Watch's booked hours only while the Watch's report is under 2 h old
+Decision: HourlyRuntime.phoneHoursStart (AmikaCore/Sources/AmikaCore/HourlyRuntime.swift) honours the Watch's booked_through only while its report is under watchReportStaleAfter (2 h). An older report with booked_through far ahead no longer silences the iPhone. A report 3 h old with booked_through 12 h ahead makes the iPhone book from hour 3 (test oneSenderPerHourWithAWatchReportThreeHoursOld in WristTests.swift; it failed at L1151 and passed after the fix).
+Why: the lead's message: 'Close the 12-hour gap before I merge: cap how far ahead the Watch's booked_through can hold the iPhone off ... a dead Watch costs at most about 2 h of silence and never a double tap while it is alive.'
+Rejected: not stated.
+
+**Retired 2026-12-03:** merged into D-110
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["d20d5b29:L1137 tool","d20d5b29:L1140 agent","d20d5b29:L1150 agent","d20d5b29:L1151 tool","d20d5b29:L1180 tool","d20d5b29:L1183"],"by":["claude-code"]} -->
+
+## D-116 Wrist: the digest ETag also covers the evening field
+Decision: the Bridge's digest ETag (amika-watch-bridge/bridge/app.py) also changes when the evening field changes, so turning the 21:00 summary on or off gives a new ETag and reaches the devices on the next pull. Covered by the ETag test in amika-watch-bridge/tests/test_wrist_evening.py.
+Why: the lead's message: 'Fix the ETag to include the evening field too.'
+Rejected: not stated.
+
+**Retired 2026-12-03:** merged into D-114
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["d20d5b29:L1137 tool","d20d5b29:L1190 agent","d20d5b29:L1191 tool"],"by":["claude-code"]} -->

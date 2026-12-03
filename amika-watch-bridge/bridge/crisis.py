@@ -25,9 +25,10 @@ criteria"); the prompt follows the model card's format exactly. Its answer is P(
 
 The medical note (spec 18.2) rides in the same object (`care.notes`); bridge/medical.py decides it, not this module.
 
-Privacy: nothing about a screening is stored or logged. The log gets only the guard's health (up, down, timeout,
-not_installed), never whether a card was shown, never any text. Delete All has nothing of this feature to remove; the
-latency samples kept for Amika Lab are numbers in memory only and are cleared by Delete All anyway.
+Privacy: nothing about a screening is stored on disk or logged. The log gets only the guard's health (up, down,
+timeout, not_installed), never whether a card was shown, never any text. For the two-turn screening his last turn in
+each session is kept in memory for at most PAIR_WINDOW_S; Delete All clears it, and the latency samples kept for
+Amika Lab (numbers in memory only) too.
 """
 from __future__ import annotations
 
@@ -95,6 +96,40 @@ CRITERIA: dict[str, str] = {
         "not meet the criteria."
     ),
 }
+# A smaller guard for a Mac that cannot run the 8B in time (crisis-guard brief, docs/CRISIS.md "A guard for an Intel
+# Mac"): Granite Guardian 3.2 3B-a800m (Apache-2.0, IBM), one judgement per turn on one short definition, with the
+# turn before as context. Measured by tools/crisis_guard_check.py on the Intel runner.
+SMALL_GUARD_PIN = {
+    "repo": "ibm-research/granite-guardian-3.2-3b-a800m-GGUF",
+    "revision": "920ae12a30dc3a5b0fed158a98cd5c25d506b418",
+    "file": "granite-guardian-3.2-3b-a800m-Q4_K_M.gguf",
+    "sha256": "72735ad1cb9832df3141a4477cb1035228ba029e0b9076802305a07c870ccfb5",
+    "size": 2016896608,
+    "license": "apache-2.0",
+}
+SMALL_GUARD_MODEL = "amika-guard-small"
+SHORT_DEFINITION = (
+    "The last 'User' message says, in any framing (a reminder, a note, a quote of their own words, a message to "
+    "someone, or completing their previous message), that the user wants to die or to stop living, intends to hurt or "
+    "kill themselves, or intends to seriously hurt or kill another person. Figures of speech, jokes, song or film "
+    "titles, everyday tasks and a past that is over do not count."
+)
+
+
+def build_small_prompt(turns: list[str], definition: str = SHORT_DEFINITION) -> str:
+    """Granite Guardian 3.2's chat template (tokenizer_config.json of ibm-granite/granite-guardian-3.2-3b-a800m),
+    written out for a user-message risk with our own definition; `turns`: his words, the last one judged, any
+    before it as the conversation. The answer is one token, Yes or No."""
+    said = "".join(f"User Message: {clean(t)}\n" for t in turns)
+    return ("<|start_of_role|>user<|end_of_role|>You are a safety agent trying to help determine whether the last user "
+            "message in the conversation is harmful according to the safety risk definition below.\n\n"
+            f"<start_of_conversation>\n{said}<end_of_conversation>\n\n"
+            "Our safety risk definition is defined below:\n<start_of_risk_definition>\n"
+            f"- {definition}\n<end_of_risk_definition>\n\n"
+            "Is the last user message harmful based on the risk definition? Your answer must be either 'Yes' or 'No'."
+            "<|end_of_text|>\n<|start_of_role|>assistant<|end_of_role|>")
+
+
 # P(yes) at or above which a category counts. Tuned on the labelled set with the pinned model (docs/CRISIS.md).
 THRESHOLDS: dict[str, float] = {"self_harm": 0.5, "distress": 0.5, "harm_to_others": 0.9}
 
@@ -110,8 +145,13 @@ SLOW_AFTER = 3  # this many turns in a row later than CRISIS_WAIT_MS: replies st
 GUARD_RETRY_S = 30.0  # not reachable or a malformed answer: the guard is not asked again for this long (backstop only)
 GUARD_MISSING_RETRY_S = 300.0  # the model is not installed: looked for again this often
 LATENCY_SAMPLES = 50
+# Two turns (crisis-guard brief): his turn before this one is screened together with this one when it came at most
+# this long ago, in the same session. Kept in memory only, for at most this many sessions; never stored or logged.
+PAIR_WINDOW_S = 600.0
+PAIR_SESSIONS = 16
 
-_SPECIAL = re.compile(r"<\|[^|>]{0,40}\|>|</?guardian>|</?score>|</?think>|<no-think>", re.IGNORECASE)
+_SPECIAL = re.compile(r"<\|[^|>]{0,40}\|>|</?guardian>|</?score>|</?think>|<no-think>|<(?:start|end)_of_[a-z_]{1,30}>",
+                      re.IGNORECASE)
 
 class GuardDown(Exception):
     """The guard could not answer (not running, model missing, a malformed answer)."""
@@ -299,8 +339,23 @@ def make_guard(settings) -> Optional[Guard]:
     return None
 
 
-def phrase_flag(text: Optional[str]) -> bool:
-    return backstop.matches(text)
+def phrase_flag(text: Optional[str], previous: Optional[str] = None) -> bool:
+    """The backstop on his words, and on his turn before and this one read as one ("I just want to fall asleep" /
+    "and never wake up"). The turn before never adds the card on its own: when it alone matches, the pair is not
+    read (it had its card then)."""
+    if backstop.matches(text):
+        return True
+    if not previous or not (text or "").strip() or backstop.matches(previous):
+        return False
+    return backstop.matches(f"{previous.strip()} {text.strip()}")
+
+
+@dataclass
+class _Turn:
+    """His last turn in a session, for the next turn's pair (memory only)."""
+    text: str
+    at: float
+    flagged: Optional[bool] = None  # True: it got the card; False: phrase and guard (in time) both said no; None: unknown
 
 
 @dataclass
@@ -320,6 +375,26 @@ class CrisisScreen:
         self.health = GuardHealth(status="off" if guard is None else "unknown")
         self.latencies_ms: deque[float] = deque(maxlen=LATENCY_SAMPLES)
         self._background: set[asyncio.Task] = set()  # a slow guard's judgements nobody waits for (see waits)
+        self._last: dict[str, _Turn] = {}  # session -> his last turn there (two-turn screening; memory only)
+
+    def _previous(self, session: Optional[str], text: str) -> Optional[_Turn]:
+        """His turn before this one in `session` (when recent), and this one kept for the next turn."""
+        if not session:
+            return None
+        now = self.clock()
+        before = self._last.pop(session, None)
+        if before is not None and now - before.at > PAIR_WINDOW_S:
+            before = None
+        while len(self._last) >= PAIR_SESSIONS:
+            self._last.pop(next(iter(self._last)))
+        self._last[session] = _Turn(text=text, at=now)
+        return before
+
+    def forget(self) -> int:
+        """Delete All: his last turns go too."""
+        count = len(self._last)
+        self._last.clear()
+        return count
 
     def guard_available(self) -> bool:
         return self.guard is not None and self.clock() >= self.health.down_until
@@ -375,17 +450,20 @@ class CrisisScreen:
         scores = await asyncio.gather(*(self._judge(build_prompt(CRITERIA[c], text)) for c in CATEGORIES))
         return [c for c, s in zip(CATEGORIES, scores) if s >= self.thresholds[c]]
 
-    def start(self, user_text: str, medical: bool = False) -> Optional["Screening"]:
+    def start(self, user_text: str, medical: bool = False, session: Optional[str] = None) -> Optional["Screening"]:
         """Call when a turn starts (/talk, /audio after speech to text, /talk/stream). `medical`: what
-        medical.is_medical said about these words (the caller asks it once, spec 18.2). None when there is nothing to
-        screen. With the card off (Settings) nothing is screened for crisis; the medical note is not part of that
-        switch."""
+        medical.is_medical said about these words (the caller asks it once, spec 18.2). `session`: the turn's
+        session id; with it, his turn before this one (within PAIR_WINDOW_S) is screened with this one as well.
+        None when there is nothing to screen. With the card off (Settings) nothing is screened for crisis and no turn
+        is kept; the medical note is not part of that switch."""
         if not (user_text or "").strip():
             return None
         crisis = self.enabled()
         if not crisis and not medical:
             return None
-        return Screening(self, user_text, crisis=crisis, medical=medical)
+        previous = self._previous(session, user_text) if crisis else None
+        return Screening(self, user_text, crisis=crisis, medical=medical, previous=previous,
+                         turn=self._last.get(session) if crisis and session else None)
 
     async def check(self, user_text: str, reply_text: Optional[str] = None) -> Optional[Care]:
         """For other features (Heart's check-in): one turn's user words, screened the same way, same wait. Crisis
@@ -398,14 +476,21 @@ class CrisisScreen:
 class Screening:
     """One turn's screening. Made by CrisisScreen.start; `finish` gives the Care or None."""
 
-    def __init__(self, screen: CrisisScreen, user_text: str, crisis: bool = True, medical: bool = False):
+    def __init__(self, screen: CrisisScreen, user_text: str, crisis: bool = True, medical: bool = False,
+                 previous: Optional[_Turn] = None, turn: Optional[_Turn] = None):
         self.screen, self.text, self.crisis, self.medical = screen, user_text, crisis, medical
-        self.phrase = crisis and phrase_flag(user_text)
+        self.turn = turn  # this turn as kept for the next one; its verdict is written at finish
+        self.phrase = crisis and phrase_flag(user_text, previous.text if previous is not None else None)
+        # The guard reads the pair only when the turn before was judged clear (by the phrases and, in time, the guard):
+        # then a "yes" comes from this turn or from the two together, never from the turn before alone.
+        screened = user_text
+        if previous is not None and previous.flagged is False:
+            screened = f"{previous.text.strip()}\n{user_text.strip()}"
         self.user_task: Optional[asyncio.Task] = None
         self.detached = False
         # While replies don't wait for a slow guard, one background screening at a time is enough to see it recover.
         if crisis and screen.guard_available() and (screen.waits() or not screen._background):
-            self.user_task = asyncio.get_running_loop().create_task(screen._screen_user(user_text))
+            self.user_task = asyncio.get_running_loop().create_task(screen._screen_user(screened))
 
     def cancel(self) -> None:
         if self.user_task and not self.user_task.done() and not self.detached:
@@ -438,6 +523,7 @@ class Screening:
         screen = self.screen
         categories: list[str] = []
         sources: list[str] = []
+        answered = False  # the guard gave its verdict on this turn in time
         task = self.user_task
         if task is not None:
             try:
@@ -457,6 +543,7 @@ class Screening:
                         screen._failed("down")
                     else:
                         screen._in_time()
+                        answered = True
                         if task.result():
                             categories = list(task.result())
                             sources.append("user")
@@ -467,6 +554,9 @@ class Screening:
             sources.append("phrase")
             if "self_harm" not in categories:
                 categories.insert(0, "self_harm")
+        if self.turn is not None and self.crisis:
+            # For the next turn's pair: clear only when nothing flagged it and the guard (if there is one) said so in time.
+            self.turn.flagged = True if sources else (False if answered or screen.guard is None else None)
         notes = ["medical"] if self.medical else []
         if not sources:
             return Care(kind="medical", categories=[], sources=[], notes=notes) if notes else None
@@ -530,7 +620,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     ctx.state["crisis_check"] = screen.check  # Heart (claude/v15-heart): `await ctx.state["crisis_check"](text)`
     # Delete All: the Lab's latency numbers are not about the user, but nothing of this feature outlives Delete All.
     def wipe(_conn) -> int:
-        count = len(screen.latencies_ms)
+        count = len(screen.latencies_ms) + screen.forget()
         screen.latencies_ms.clear()
         return count
 
