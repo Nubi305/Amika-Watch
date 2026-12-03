@@ -12,6 +12,7 @@ newest: 2026-12-03
 
 ## Where we left off
 - **Last step**: Waiting for the test runs to finish.
+- **Next action** (the librarian's reading at 2026-12-03 00:52): [in progress] Waiting on two background test runs after merging origin/claude/epic-brown-wgr4lg into claude/v15-design (29229d25): the post-merge Swift test (buh0wmwkl) and the Bridge pytest (bw0wjvdxw, re-checked via bctv3fo55). Already done: the Watch Home face change is committed, and Swift tests passed (1239) before the merge. Once both pass, push claude/v15-design; CI then runs the watchOS build, UI tests and the WATCH-FACE probe on the 40 mm and Ultra.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
