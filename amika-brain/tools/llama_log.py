@@ -4,7 +4,8 @@
 
 For each llama-server task (one per chat): how the slot was chosen (LRU, LCP similarity), how long the prompt cache
 restore took, where it resumed (the first `cached n_tokens`: tokens it did not read again), the tokens it read and
-the milliseconds per token (`prompt eval time`), and whether it had to read the whole prompt again (SWA). With
+the milliseconds per token (`prompt eval time`), and whether it had to read the whole prompt again (SWA). A call with no
+`prompt eval time` was stopped: `read_before_next` is how far it read, from where the next call resumed. With
 --json (slot_check --history-only), the last tasks are joined to its Talks in order (it sends nothing else after the
 warm-up), and the table gives both per Talk. Stop Ollama before reading its log: lines still buffered are missing.
 """
@@ -43,7 +44,21 @@ def tasks(lines: Iterable[str]) -> list[dict[str, Any]]:
         m = re.search(r"prompt eval time =\s+([\d.]+) ms /\s+(\d+) tokens \(\s*([\d.]+) ms per token", line)
         if m:
             cur["read_tokens"], cur["read_ms"], cur["ms_per_token"] = int(m.group(2)), float(m.group(1)), float(m.group(3))
-    return out
+    return stopped(out)
+
+
+def stopped(found: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A call without `prompt eval time` was stopped (its client hung up). What it had read by then is where the next
+    call resumed, when that is past where it began: `read_before_next` of its `to_read` (Intel run 47172521947: every
+    stopped reading ahead read all of it, since closing the request does not stop the batch under way)."""
+    for this, after in zip(found, found[1:] + [{}]):
+        if "read_tokens" in this or "resumed_at" not in this:
+            continue
+        this["stopped"] = True
+        this["to_read"] = this["prompt_tokens"] - this["resumed_at"]
+        if "resumed_at" in after and not after.get("full_reread"):
+            this["read_before_next"] = max(0, min(after["resumed_at"], this["prompt_tokens"]) - this["resumed_at"])
+    return found
 
 
 def join(talks: list[dict[str, Any]], found: list[dict[str, Any]]) -> list[dict[str, Any]]:

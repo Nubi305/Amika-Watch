@@ -208,7 +208,7 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
         from openamika_protocol.models import AMIKA_VOICE
         from openamika_protocol.voice import VoiceServer
 
-        server = VoiceServer(speaker, AMIKA_VOICE)
+        server = VoiceServer(brain.voiced(speaker), AMIKA_VOICE)  # her voice speaking: no reading ahead
         server.app.middlewares.append(guard)  # as the brain and the gateway: no web page may use her voice
         server.app.middlewares.append(brain.activity_middleware("voice"))  # her voice speaking: no reading ahead
         services["voice"] = (server.app, args.voice_port)

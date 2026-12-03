@@ -27,3 +27,9 @@ Intel run 47172521947 on the lead at b49bd711 (read-ahead D-100 and the idle lea
 Not measured: the user's own 6-core Mac; real devices.
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-mac-brain-03 Run 47172521947: every stopped reading ahead read its whole prompt; closing the request does not stop llama-server's bat
+Intel run 47172521947 (lead b49bd711, gemma3:4b, Ollama with llama-server, OLLAMA_NUM_PARALLEL=1, default batch). The 8 "during" reading-ahead calls (tasks 50, 107, 139, 198, 234, 291, 377, 435) have no "prompt eval time" line (stopped: the client closed at about 2.19 s). Each had 161 to 204 tokens to read (prompt_tokens - resumed_at: 204, 196, 189, 194, 161, 197, 201, 194). The Talk right after each resumed exactly 6 tokens before the stopped call's end (e.g. task 50: 2480 tokens; task 53 resumed at 2474), the same gap as after the finished reading aheads (task 24: 2437, task 27 resumed at 2431): the stopped calls read all of their prompt. The read time of a stopped call is not in the log (not measured); at that run's 30-46 ms per token for ~190-token reads it is about 6-9 s, which fits ears 4.8 to 8.2 s (median 6.61) against 0.78 s without. Reading: the read-ahead is one batch (under Ollama's default batch of 512), and llama-server does not stop a batch under way; closing the HTTP request only stops what comes after it. tools/llama_log.py now marks such calls `stopped` with `read_before_next`.
+Why: From the run's own llama_log lines (first-sound step), no new run needed
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

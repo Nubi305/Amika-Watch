@@ -104,6 +104,7 @@ class AmikaBrain(Brain):
         self._preread_task: Optional[asyncio.Task] = None
         self._preread_stop = threading.Event()
         self.busy = 0  # requests to her ears or her voice being answered now (`activity`)
+        self._busy_lock = threading.Lock()
         self.quiet_since = time.monotonic()
         self.prereads = {"done": 0, "yielded": 0, "failed": 0}  # counts only
         if persona is not None and not persona.user_name:  # after a restart: the name he told her before
@@ -192,20 +193,40 @@ class AmikaBrain(Brain):
     # ------------------------------------------------------------------------------------------------ reading ahead
     def activity(self, kind: str):
         """A request to her ears ("ear") or her voice ("voice") is being answered: no reading ahead meanwhile, and one
-        under way is stopped (its HTTP request closed). His voice being heard means a Talk is coming: that Talk reads
-        for itself, and the reading ahead is not tried again until after it."""
+        under way is stopped (between its pieces: OllamaMind.preread). His voice being heard means a Talk is coming:
+        that Talk reads for itself, and the reading ahead is not tried again until after it. Safe from any thread (her
+        voice speaks in one: `voiced`)."""
         @contextlib.contextmanager
         def held():
-            self.busy += 1
+            with self._busy_lock:
+                self.busy += 1
             self._preread_stop.set()
             if kind == "ear":
                 self._stop_preread()
             try:
                 yield
             finally:
-                self.busy -= 1
-                self.quiet_since = time.monotonic()
+                with self._busy_lock:
+                    self.busy -= 1
+                    self.quiet_since = time.monotonic()
         return held()
+
+    def voiced(self, speaker):
+        """`speaker` (her voice: speak(text, voice)) with each sentence held as `activity("voice")`. Her voice server
+        is asked over Socket.IO, which the Bridge reaches by WebSocket only (openamika_live: transports=["websocket"]),
+        so no POST marks her speaking: without this the reading ahead began about 0.1 s after `end` and read while her
+        later sentences were still being made."""
+        brain = self
+
+        class Voiced:
+            def __getattr__(self, name):
+                return getattr(speaker, name)
+
+            def speak(self, *args, **kwargs):
+                with brain.activity("voice"):
+                    return speaker.speak(*args, **kwargs)
+
+        return Voiced()
 
     def activity_middleware(self, kind: str):
         """For the speech gateway ("ear") and her voice server ("voice"): every POST is `activity`."""
