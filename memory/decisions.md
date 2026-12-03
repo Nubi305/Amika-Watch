@@ -220,3 +220,8 @@ Why: the lead's request (2026-12-03) after the slot check on the Intel runner (r
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3464 tool","984b05f9:L3501 agent","984b05f9:L3529 agent","984b05f9:L3639 agent"],"by":["claude-code"]} -->
+## D-045 setup-mac.sh on Intel: Ollama settings via launchctl setenv plus a run-once login item, checked from Ollama's server con
+On an Intel Mac setup-mac.sh sets OLLAMA_KEEP_ALIVE=-1, OLLAMA_CONTEXT_LENGTH=4096, OLLAMA_NUM_PARALLEL=1 with launchctl setenv and installs com.amika.ollama-env (RunAtLoad, no KeepAlive) to set them at each login; the health line 'Ollama setup' reads the last msg="server config" line of ~/.ollama/logs/server.log (AMIKA_OLLAMA_LOG overrides): ok / waiting (quit and reopen Ollama) / set (not running or no log line) / missing (--check, not in the session). Keep-alive -1 is accepted as printed -1 or 2562047h... MAC_TIER=b-lite goes in the Bridge .env on Intel only (added when missing or empty; a chosen value stays). The 'Her brain' line reads /api/evo/health mind_state/warming_s/persona_read.seconds; the brain is kickstarted only when mind_state is 'waiting' with Ollama up and the model pulled, asked twice AMIKA_BRAIN_RECHECK (12) s apart. Rejected: a setup-managed 'ollama serve' login item (would fight the Ollama app for port 11434); .zshrc exports (never reach the app). Branch claude/v15-mac-setup-c.
+Why: The Ollama app is launched by launchd, so only the login session's environment reaches it; Ollama's own 'server config'
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

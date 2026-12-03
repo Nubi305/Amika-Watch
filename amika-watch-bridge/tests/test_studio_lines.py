@@ -45,6 +45,11 @@ def test_the_built_in_lines_are_the_iphones_hourly_wording():
     assert "It's 0am." not in built and "It's 24:00." not in built
 
 
+def test_her_acknowledgments_are_built_in_and_come_first():
+    built = lines.built_in_lines()
+    assert built[:4] == ["Mm.", "Hmm.", "Okay.", "Let me think."] and len(built) == 52 == len(set(built))
+
+
 def test_studio_and_bridge_name_a_line_the_same_way():
     for text in ("It's 3pm.", "  It's   3pm. ", "こんにちは"):
         assert lines.line_key(text) == fv.line_key(text)
@@ -197,14 +202,16 @@ def test_memory_readings():
 def test_cli_lines_job_and_dry_run(tmp_path):
     out = studio_out(tmp_path)
     s = io.StringIO()
-    rc = cli.main(["--out", str(out), "lines", "--no-hourly"], out=Out(s))
+    rc = cli.main(["--out", str(out), "lines", "--no-built-in"], out=Out(s))
     assert rc == 2 and "no lines to make" in s.getvalue()
     more = tmp_path / "more.txt"
     more.write_text("Good morning.\n")
     s = io.StringIO()
     rc = cli.main(["--out", str(out), "lines", "--lines", str(more)], out=Out(s), worker_cmd=worker(tmp_path),
                   memory=lambda: 12.0, pressure=lambda: None, quiet_s=0.0)
-    assert rc == 0 and "49 wanted" in s.getvalue() and "Done: 49 lines" in s.getvalue(), s.getvalue()
+    assert rc == 0 and "53 wanted" in s.getvalue() and "Done: 53 lines" in s.getvalue(), s.getvalue()
+    index = json.loads((out / "voice" / "lines" / "index.json").read_text())["lines"]
+    assert list(index)[:4] == [lines.line_key(t) for t in ("Mm.", "Hmm.", "Okay.", "Let me think.")]  # made first
     (out / "dry-run").mkdir()
     (out / "dry-run" / "voice").mkdir()
     (out / "dry-run" / "voice" / "voice.json").write_text((out / "voice" / "voice.json").read_text())

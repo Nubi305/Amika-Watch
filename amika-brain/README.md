@@ -134,7 +134,7 @@ What amika-brain does about it:
   2.5 s, both word for word.
 - **Raise the Bridge's `TALK_TIMEOUT_S`.** Its default is 10 s for a whole turn. On the runner a spoken turn with
   `gemma3:4b` adds up to about 11 s (hearing 0.8 s, her reply 8.2 s median and 11.6 s at worst, her voice about 2 s),
-  so 10 s does not hold there. Set `TALK_TIMEOUT_S=20` in the Bridge's `.env` unless `amika_brain.measure` on your
+  so 10 s does not hold there. Set `TALK_TIMEOUT_S=30` in the Bridge's `.env` unless `amika_brain.measure` on your
   Mac shows whole replies well under 7 s.
 - **Her ears and voice without PyTorch.** PyTorch's last macOS x86_64 build is 2.2.2 (PyPI), so
   `requirements-voice.txt` cannot be installed. `requirements-voice-intel.txt` has faster-whisper (CTranslate2 4.9.1
