@@ -433,3 +433,23 @@ ci.yml ignores docs/**, memory/** and **/*.md, so a notes-only push starts no ru
 Why: The gap audit of 2026-12-03 found no macOS CI on the lead from 07e8d0d to 8e3c015e: every merge push ended in a notes co
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## D-083 Install-week: an unsupported iPhone still gets way 1b to its UDID
+Decision: when devicectl lists an iPhone as pairingState "unsupported" (this Xcode cannot serve its iOS), resideload.sh still runs way 1b to that device's UDID, and --check and --auto-way treat it as "this Xcode has no developer services for this iOS".
+Why: the install-week brief says Xcode that cannot serve the iOS lists the phone as "unsupported" with the tunnel often unavailable, and way 1b needs no devicectl tunnel.
+Rejected: "No iPhone found" for that case.
+
+<!-- librarian {"since":"2026-12-03","evidence":["931e5f70:L91 agent","931e5f70:L106 agent","931e5f70:L152 agent"],"by":["claude-code"]} -->
+
+## D-084 Install-week: --register-watch registers the Watch with the free team
+Decision: ./resideload.sh --register-watch runs xcodebuild build for the AmikaWatch scheme aimed at the Watch's own ID with -allowProvisioningDeviceRegistration, so the free team registers the Watch. Way 1 then checks the signing profile lists the Watch; if not it still installs the iPhone app and exits 1.
+Why: the iPhone build does not register the Watch, so a development-signed Watch app runs only on a registered Watch (docs/INSTALL.md section The Watch: Developer Mode and registering it).
+
+<!-- librarian {"since":"2026-12-03","evidence":["931e5f70:L156 agent","931e5f70:L181 agent","931e5f70:L189 agent"],"by":["claude-code"]} -->
+
+## D-085 Install-week: the renewal agent runs daily and re-installs at 48 h or less
+Decision: --install-agent uses StartCalendarInterval (daily 12:17) with RunAtLoad true, not StartInterval 518400. It re-installs only when the installed app has 48 hours or less left and records the new expiry in ~/Library/Application Support/AmikaResideload/installed-until.
+Why: the old StartInterval count paused while the Mac slept, so it could miss day 7 (docs/INSTALL.md, the old agent note); launchd.plist(5) says StartCalendarInterval fires on wake when a slot was missed.
+Rejected: keeping every 6 days with StartInterval.
+
+<!-- librarian {"since":"2026-12-03","evidence":["931e5f70:L193 agent","931e5f70:L204 agent","931e5f70:L234 tool","931e5f70:L243 tool"],"by":["claude-code"]} -->

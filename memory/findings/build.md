@@ -5,19 +5,19 @@ type: findings
 # Build
 
 ## F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
-`swift: command not found` on this Linux PC. Fixed by downloading Swift 6.2.4 from download.swift.org (the tarball talkloop.yml also fetches), checking the signature with gpg against swift.org/keys/all-keys.asc (Good signature), and unpacking it into the session scratchpad. `swift --version` then reported 6.2.4. CI builds AmikaCore in the container swift:6.2-noble (.github/workflows/ci.yml:484).
+`swift: command not found` on this Linux PC. Fixed by downloading Swift 6.2.4 from download.swift.org (the tarball talkloop.yml also fetches), checking the signature with gpg against swift.org/keys/all-keys.asc (Good signature), and unpacking it into the session scratchpad; `swift --version` then reported 6.2.4. CI builds AmikaCore in the container swift:6.2-noble (.github/workflows/ci.yml:484). shellcheck is also missing here (`shellcheck: command not found`): `uv tool install shellcheck-py` installed shellcheck-py 0.11.0.1 with the binary at /root/.local/bin/shellcheck, and then `shellcheck setup-mac.sh` ran clean.
 
-<!-- librarian {"since":"2026-12-02","evidence":["e544daad:L221 tool","e544daad:L224 agent","e544daad:L225 tool","e544daad:L228 tool","e544daad:L232 agent","e544daad:L233 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L221 tool","e544daad:L224 agent","e544daad:L225 tool","e544daad:L228 tool","e544daad:L232 agent","e544daad:L233 tool"],"by":["claude-code"]} -->
 
 ## F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
 Bridge and amika-brain tests need a venv with the dev requirements. Bridge pytest collection failed with `ModuleNotFoundError: No module named 'segno'` (bridge/pairing.py), after earlier `No module named cryptography` and `numpy`. Fix: `.venv/bin/pip install -q -r requirements-dev.txt`; then 701 passed. `uv sync --locked --quiet` in amika-watch-bridge/ leaves the venv without pytest (`No module named pytest`); `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt` fills it. System Python 3.13 has no aiohttp: amika-brain pytest fails at tests/conftest.py:14 with `ModuleNotFoundError: No module named 'aiohttp'`. `pip install -q -r amika-watch-bridge/requirements-dev.txt` fails with `ERROR: Cannot uninstall pyparsing 3.1.1, RECORD file not found. Hint: The package was installed by debian.` What worked: a venv in the session scratchpad; amika-brain pytest then gave 252 passed, 1 skipped. On 2026-12-03 a half-filled amika-watch-bridge/.venv made .github/scripts/check_all.sh fail with 32 collection errors and `ModuleNotFoundError: No module named 'cryptography'`; filling it with pip from the scratchpad venv's freeze list let check_all.sh run clean.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L162 tool","e544daad:L167 tool","e544daad:L168 agent","e544daad:L169 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L162 tool","e544daad:L167 tool","e544daad:L168 agent","e544daad:L169 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
-A new fixture makes check() in tests/test_contract.py write the file and fail with `phone_recall_response.json did not exist; written. Run again.` (tests/test_phone_brain.py calls it). Run once with UPDATE_FIXTURES=1 to write the new fixtures, then run plain pytest, which passed (22 passed).
+A new contract fixture fails on its first run: check() in tests/test_contract.py writes the file and fails with `phone_recall_response.json did not exist; written. Run again.` (tests/test_phone_brain.py calls it). Run once with UPDATE_FIXTURES=1 to write the new fixtures, then run plain pytest, which passed (22 passed). The same happens when an intended change alters the Bridge's output: adding the presence_clips RAM store failed bridge_ops_fixtures with `differs from the Bridge's output; if intended, UPDATE_FIXTURES=1`. Run from amika-watch-bridge/: `UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py` (34 passed).
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["e544daad:L206 tool","e544daad:L210 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L206 tool","e544daad:L210 agent"],"by":["claude-code"]} -->
 
 ## F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
 `swift build --build-tests` (Swift 6.2.4, Linux, AmikaCore) failed in the new tests with `cannot use mutating member on immutable value: '$0' is immutable` inside #expect closures. Fixed in the test code by naming the value before the #expect (L569). A second error: `value of type 'AmikaSettings' has no member 'quietHoursEnabled'`. Quiet hours live at AmikaSettings.quietHours (a QuietHours with enabled, start, end; Sources/AmikaCore/Settings.swift:70). Fixed in the test (L569).
@@ -40,13 +40,6 @@ amika-watch-bridge/tests has no tests/__init__.py (`ls tests/__init__.py` report
 `python -m pytest tests -q -p no:cacheprovider -n auto` and python -m pytest ... --lf (unverified) both fail with `python -m pytest: error: unrecognized arguments: -n` / `--lf`. Rerun a single failing test by its path instead. A full Bridge run takes about 251 s (2718 passed, 1 failed, 19 skipped at L1095).
 
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1084 tool","e2f266b5:L1092 tool","e2f266b5:L1095 tool"],"by":["claude-code"]} -->
-
-## F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
-Tried: `shellcheck setup-mac.sh` on this Linux PC failed with `shellcheck: command not found`. Worked: `uv tool install shellcheck-py` installed shellcheck-py 0.11.0.1 with the binary at /root/.local/bin/shellcheck; then `shellcheck setup-mac.sh` ran clean.
-
-<!-- librarian {"since":"2026-12-03","evidence":["e4cc6b9c:L128 tool","e4cc6b9c:L133 agent","e4cc6b9c:L134 tool","e4cc6b9c:L136 tool"],"by":["claude-code","person"]} -->
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e4cc6b9c:L128 tool","e4cc6b9c:L133 agent","e4cc6b9c:L134 tool","e4cc6b9c:L136 tool"],"by":["claude-code","person"]} -->
 
 ## F-build-08 The Ollama-post guard test missed a post() nested inside another function
 tests/test_ollama_options.py test_no_module_posts_to_ollama_without_the_helper checked each function on its own, so a nested post() that sent a body built in its enclosing function was not seen. After the Talk-first gate was added the guard failed with `AssertionError: posts to Ollama without ollama_body: ['journal.py:364']`. Fixed by walking _outermost_functions(tree), so the nested post is checked with its enclosing body. Checked: a journal post sending a raw body fails the test again.
@@ -76,11 +69,6 @@ amika-watch-bridge/.venv has Pillow 13.0.0. Calling `Image.Image.getdata` in .gi
 Writing `.github/scripts/check_all.sh` output to a log file makes grep print `binary file matches`; use grep -a. The log file held two runs, so one grep showed ALL PASSED and a FAILED line together. Rerun the quick set into a fresh log to be sure.
 
 <!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L216 tool","da8cfe4e:L221 tool","da8cfe4e:L223 agent"]} -->
-
-## F-build-14 A new RAM store changes the /debug contract fixture
-Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtures fail with: assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". When the change is intended, run from amika-watch-bridge/: UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py (34 passed).
-
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
 
 ## F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
 `swift build` of AmikaCore's AmikaSim target failed with: error: 'LabResult' is ambiguous for type lookup in this context (Sources/AmikaSim/main.swift:51), because AmikaSimKit and AmikaCore both define it. Fixed by naming the type AmikaSimKit.LabResult; then `swift test` passed (1309 tests in 206 suites).
