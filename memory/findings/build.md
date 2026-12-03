@@ -27,9 +27,10 @@ A new fixture makes check() in tests/test_contract.py write the file and fail wi
 <!-- librarian {"since":"2026-12-03","evidence":["e544daad:L551 tool","e544daad:L554 tool","e544daad:L558 tool","e544daad:L565 tool","e544daad:L569 agent"],"by":["claude-code"]} -->
 
 ## F-build-03 AmikaCore full swift test on this Linux PC
-Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`Exit code 143`, `Terminated`, no result, e.g. `/opt/swift/usr/bin/swift test --package-path AmikaCore`); run it with run_in_background and read its output file. The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
+Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1309 tests in the presence session. Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`Exit code 143`, `Terminated`, no result, e.g. `/opt/swift/usr/bin/swift test --package-path AmikaCore`); run it with run_in_background and read its output file. The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
+Corrected 2026-12-03 by the self-check (L728); it said: "Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`E…"
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L576 tool","e544daad:L721 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L576 tool","e544daad:L721 tool","fc17cccc:L728 agent"],"by":["person","claude-code"]} -->
 
 ## F-build-04 Bridge tests import mail_fakes as a top-level module
 amika-watch-bridge/tests has no tests/__init__.py (`ls tests/__init__.py` reported no such file), and the other Bridge tests use the top-level from mail_fakes import ... (unverified). The autouse fixture added in amika-watch-bridge/tests/conftest.py first imported tests.mail_fakes; it was changed to the top-level import (402e5f0).

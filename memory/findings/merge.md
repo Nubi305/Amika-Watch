@@ -20,3 +20,8 @@ Streaming and crisis care each passed their own tests. Merged (2026-12-02), the 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L977 agent","3fb22bc2:L978 tool","3fb22bc2:L981 agent","3fb22bc2:L982 tool","3fb22bc2:L984 agent"],"by":["person","claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L977 agent","3fb22bc2:L978 tool","3fb22bc2:L981 agent","3fb22bc2:L982 tool","3fb22bc2:L984 agent"],"by":["claude-code","person"]} -->
+
+## F-merge-05 Merging the lead into a branch with memory/ edits: conflict markers stripped, both sides kept
+`git merge --no-edit origin/claude/epic-brown-wgr4lg` on claude/v15-presence-c (2026-12-03) conflicted in eight memory/ files: STATE.md, decisions.md, findings/art.md, build.md, ci.md, features.md, tools.md and voice.md. Memory/ was committed first (as F-merge-03 says), and the merge still conflicted. What worked: a script removed the lines starting with the conflict markers from each file, keeping both sides; git add, then commit gave 54662bc, and a grep found no markers left. Whether any entry was lost was not checked; compare the Done lines of memory/STATE.md after such a merge.
+
+<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L776 tool","fc17cccc:L779 agent","fc17cccc:L808 tool","fc17cccc:L811 agent","fc17cccc:L815 agent","fc17cccc:L816 tool"],"by":["claude-code"]} -->
