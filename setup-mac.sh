@@ -915,9 +915,9 @@ fi
 # reads it (DIGEST_MODE=live). "mock" (the old .env.example's line) and "none" are switched; any other value is yours.
 mail_step() {
     bpy="$BRIDGE_DIR/.venv/bin/python"
-    [ -x "$bpy" ] && [ -f "$BRIDGE_DIR/.env" ] || return 0
+    if [ ! -x "$bpy" ] || [ ! -f "$BRIDGE_DIR/.env" ]; then return 0; fi
     step "Your mail"
-    mail=$(cd "$BRIDGE_DIR" && "$bpy" -m bridge.connect status 2>/dev/null || true)
+    if ! mail=$(cd "$BRIDGE_DIR" && "$bpy" -m bridge.connect status 2>/dev/null); then mail=""; fi
     accounts=$(printf '%s\n' "$mail" | sed -nE 's/^(gmail|outlook): connected.*/\1/p' | tr '\n' ' ' | sed 's/ $//')
     mode=$(env_get "$BRIDGE_DIR/.env" DIGEST_MODE || true)
     mail_changed=0
