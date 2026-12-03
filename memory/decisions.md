@@ -253,3 +253,8 @@ Why: the run stopped at the iPhone build (`'rolePlayTurns' is inaccessible due t
 Decision: .github/workflows/art-proof.yml starts evening.py pair-refresh in the background, which makes a new pairing code every 90 s into /tmp/amika-evening until the UI test writes /tmp/amika-evening/stop. FirstEveningUITests reads the newest code. Why: the pairing code expires after 5 minutes, and in run 47012074203 the UI test started 7 minutes after the code was read, so the app reported it as used or expired.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1699 agent","e2f266b5:L1566 tool","e2f266b5:L1584 tool"],"by":["claude-code"]} -->
+
+## D-051 art-proof stage 2 records every Ollama call from outside; amika-brain's code is unchanged
+Decision: art-proof stage 2 runs Ollama on 11435 and ollama_tap.py on 11434, a pass-through that writes one line per model call: caller, options sent (model, context size, threads, keep_alive) and Ollama's own timings (prompt tokens read, read seconds, load seconds, reply tokens, total). It never logs message text. Why: the lead asked for her brain's timing per Talk and the tier it picked; amika-brain/amika_brain/brain.py:325 calls mind.stream without stats, so the brain logs no per-Talk counts. Rejected: changing amika-brain's logging, which is another session's code.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1739","e2f266b5:L1741 agent","e2f266b5:L1756 tool","e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["claude-code"]} -->

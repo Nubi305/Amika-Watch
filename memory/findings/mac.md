@@ -61,3 +61,8 @@ Ollama 0.40 runs llama-server (llm/llama_server.go). Its promptEvalCount is cach
 Run 46999575919 (green, 00:00 to 00:40Z) on macos-15-intel, i7-8700B, 4 logical CPUs (4 physical), 14 GB, Ollama 0.40.19. gemma3:4b: load 51.8 s; persona read cold 140.9 s at Ollama's default threads (1748 tokens, 12 tokens/s, 80.4 ms per persona token); with 4 threads 60.1 s (34.3 ms per token), first word 6.8 s vs 8.7 s; 6 threads did not finish within 900 s. First evening: three Talks sent while she warmed were answered at once; her three replies after she was ready took 8.6, 7.0 and 12.5 s. Not the user's Mac. Table in amika-brain/README.md under Measured.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2844 tool","984b05f9:L2839 agent","984b05f9:L2947 agent","984b05f9:L3062 agent"],"by":["claude-code"]} -->
+
+## F-mac-11 Stage 2 of run 47012074203: first reply took 60.8 s after she said ready
+Stage 2 of run 47012074203 (06055dc): 60.8 s from her ready message to her first words. mac-brain's Intel runner took 7.6 to 10.1 s for the same kind of turn. Cause not found yet. Unchecked guess: the Mac runner has about 7 GB, so her brain picks the 8 GB tier (learn=True, idle fact-finding, Kokoro and whisper loaded), which may unload the model between Talks. Run 47020459526 (0cbb94d) is the measurement.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["claude-code"]} -->
