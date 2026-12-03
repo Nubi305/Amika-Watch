@@ -215,8 +215,8 @@ def test_her_memory_survives_a_restart_and_reaches_the_model(start, clients, fak
     assert messages[1]["content"] == "My name is Sam and my dog is called Max."
     assert messages[2]["content"] == '[casual_happy]"Hi there."'  # her own words go back in her format
     newest = body["messages"][-1]["content"]
-    assert "[Context: Time 4pm]" in newest and "What you remember about him:" in newest and "His dog is called Max." in newest
-    assert newest.index("[Context: Time 4pm]") < newest.index("What you remember about him:") < newest.index("What's my dog's name?")
+    assert "Time 4pm." in newest and "What you remember about him:" in newest and "His dog is called Max." in newest
+    assert newest.index("Time 4pm.") < newest.index("What you remember about him:") < newest.index("What's my dog's name?")
     assert "Max" not in fake_ollama.system_of() and "Time 4pm" not in fake_ollama.system_of()
 
 
@@ -520,7 +520,7 @@ def test_with_exact_history_each_prompt_begins_with_the_whole_last_one_except_wh
     assert drops == [5, 8]
     sizes = [(len(conversation(b)) - 2) // 2 for b in bodies]
     assert sizes == [0, 1, 2, 3, 4, 2, 3, 4, 2, 3]
-    assert "[Context: Time 1pm]" in bodies[1][len(stable)]["content"]  # his first message as it was sent
+    assert "Time 1pm." in bodies[1][len(stable)]["content"]  # his first message as it was sent
 
 
 def test_without_exact_history_his_last_message_goes_back_as_his_plain_words(start, clients, fake_ollama):
