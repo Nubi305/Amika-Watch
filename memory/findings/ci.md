@@ -139,9 +139,9 @@ In run 47061838427 the probe test (testALowContrastLineInTheCardIsCounted) faile
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1590 agent"],"by":["claude-code"]} -->
 
 ## F-ci-30 Audit issues with no element (Settings, Debug, Mail Accounts, thread) name nothing in the log
-Run 47076194160 (apple job) logged 'Contrast failed' with label='' and frame zero on Settings (light and dark), Debug Info and the thread screen, and 'Contrast nearly passed' on Mail Accounts. The audit gives no element to measure. The test now prints every text, button and field with its frame and takes a full-resolution screenshot in that case (AuditRules.swift, ci.yml). Not yet read from a run.
+Run 47076194160 (apple job) logged 'Contrast failed' with label='' and frame zero on Settings (light and dark), Debug Info and the thread screen, and 'Contrast nearly passed' on Mail Accounts. The test now prints every text, button and field with its frame and takes a full-resolution screenshot in that case (AuditRules.swift, ci.yml). Run 47091853132 (ca82afa): Settings printed its evidence; most of its listed texts measure 7:1 or more, but the dark measure also printed 'Bridge offline - Check Mac is on' (frame y 399) at 1.52:1 and 'Wrong IP?...' (frame y 667) at 1.51:1, which the agent's report did not mention; not resolved. Debug Info and the thread screen printed no evidence, because their tests stopped at the first failure (see F-ci-33). Mail Accounts' 'Contrast nearly passed' is gone (see F-ci-35).
 
-<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1727 tool","351b4f2f:L1826 agent","351b4f2f:L1865 agent","351b4f2f:L1871 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1727 tool","351b4f2f:L1826 agent","351b4f2f:L1865 agent","351b4f2f:L1871 agent","351b4f2f:L1982 tool","351b4f2f:L2031 agent","351b4f2f:L1962 agent"],"by":["claude-code"]} -->
 
 ## F-ci-31 At accessibilityXXXL each scroll drag moved about a third of the screen; 36 drags did not reach Settings' end
 Run 47076194160: DynamicTypeUITests left Settings' 'Appearance' and the Lab link unreached at accessibilityXXXL. The drags covered about a third of the screen each and Settings is about 30 screens long at that size, so 36 drags per direction fell short. Changed to drags of about 70% of the screen with up to 48 per direction. Not measured until the next run.
@@ -157,3 +157,18 @@ In run 47076194160 (468a028) apple job: CrisisUITests testCrisisCardShowsBesideH
 Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handler. In run 47029648006 (0f208ac) the step 'Ollama and gemma3:4b, as setup-mac.sh expects them' failed with `Error: something went wrong` from `ollama pull gemma3:4b`. Worked: HEAD now passes through with no body (commit 982d006); test_head_passes_through_with_no_body in .github/scripts/test_ollama_tap.py fails without the fix and passes with it. A failed pull now prints the tap's and Ollama's logs.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2028 tool","e2f266b5:L2037 tool","e2f266b5:L2041 agent","e2f266b5:L2052 tool","e2f266b5:L2100 agent"],"by":["claude-code"]} -->
+
+## F-ci-33 PhoneWiringUITests stops at its first audit failure, so the element-less evidence after the audit never prints
+PhoneWiringUITests.setUp sets continueAfterFailure = false, so when the audit on Debug Info or the thread screen failed, the test stopped inside performAccessibilityAudit and the AuditRules.describeElementless evidence after it never ran (run 47091853132: no evidence for those two screens). b0737e4 sets continueAfterFailure = true inside the audit, then resets it, and fails the test after the evidence prints. Not measured until run 47106182574 ends.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1972 agent","351b4f2f:L2005 agent","351b4f2f:L2008 agent","351b4f2f:L2031 agent"],"by":["claude-code"]} -->
+
+## F-ci-34 At accessibilityXXXL, a 70 % scroll drag pushes a reached row out of the lazy list before the tap
+In run 47091853132 the largest-text test reached Pair Bridge, then the 70 % drag used to clear the tab bar pushed its row out of the lazy list: 'Failed to tap "pairBridgeButton" Button: No matches found for Elements matching predicate '"pairBridgeButton" IN identifiers''. b0737e4 uses a 20 % nudge (scroll span 0.2 in tapAfterScrolling) and looks again if the element is gone. Not measured until run 47106182574 ends.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1995 tool","351b4f2f:L1998 agent","351b4f2f:L2029 agent"],"by":["claude-code"]} -->
+
+## F-ci-35 Mail Accounts' 'Contrast nearly passed' cleared after the Disconnect buttons changed to the palette's danger co
+Run 47091853132 (ca82afa) passed the Mail Accounts audit after the Disconnect buttons in AmikaPhone/Views/SettingsWiringViews.swift changed from system red to the palette's danger colour (D-079). Run 47076194160 had failed that audit with 'Contrast nearly passed' and no element named.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1962 agent","351b4f2f:L2031 agent"],"by":["claude-code"]} -->

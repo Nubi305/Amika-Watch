@@ -113,7 +113,7 @@ setup-mac.sh (repo root, branch claude/v15-mac-setup, 2026-12-02) picks by chip/
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 ## D-024 setup-mac.sh on an Intel Mac: gemma3:4b on the processor, Xcode 26.3 check, device versions
-On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU only there; speed not measured; mac-brain may measure a better pick). Its health check now has an Xcode line (macOS below 15.6: update first; Xcode 26.3 from Apple's developer downloads on Sequoia, the App Store only on Tahoe 26.2+) and one line per iPhone/Watch that Xcode sees, by model and OS version, never by name. A device newer than Xcode is 'check ... not measured'. If her brain's speech packages do not install (Intel: PyTorch), the brain is installed for typed chat and the script says so. resideload.sh prints the Xcode and iOS versions and a PROBLEM block when Xcode refuses a build or install. CI job setup-mac-intel runs the real script on macos-15-intel. Rejected: failing the whole setup when Xcode is missing (the Mac side works without it).
+On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU only there; speed not measured; mac-brain may measure a better pick). Non-Apple-Silicon Macs also get a 4096 context window and no idle fact-finding (D-030). Its health check now has an Xcode line (macOS below 15.6: update first; Xcode 26.3 from Apple's developer downloads on Sequoia, the App Store only on Tahoe 26.2+) and one line per iPhone/Watch that Xcode sees, by model and OS version, never by name. A device newer than Xcode is 'check ... not measured'. If her brain's speech packages do not install (Intel: PyTorch), the brain is installed for typed chat and the script says so. resideload.sh prints the Xcode and iOS versions and a PROBLEM block when Xcode refuses a build or install. CI job setup-mac-intel runs the real script on macos-15-intel. Rejected: failing the whole setup when Xcode is missing (the Mac side works without it).
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
@@ -280,13 +280,6 @@ Rejected: downloading the report artifacts (refused by the proxy).
 Why job logs: the project's CI reader already reads results from job logs, and checking showed the logs were readable from here.
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L172 agent","15d24ad3:L179 agent","15d24ad3:L183 agent","15d24ad3:L200 agent","15d24ad3:L113 agent"]} -->
-
-## D-056 Two new character variants: shotsnow and brief
-Decision: the next measure (tune set, seeds 1 and 2) runs `shotsnow`, the example exchanges and the moment block together, and `brief`, the moment block with shorter example exchanges of at most one question; baseline is measured again for per-reply lines.
-Why: the earlier `shots` and `now` variants scored above the baseline's mean of 0.532 (the agent's figures from the shard logs: 0.649 and 0.582 in the commit message), and `shots` raised many_questions and length, so `brief` cuts both.
-Why the baseline is dispatched again: the new log needs its per-reply lines, which the worst-20 cases are drawn from.
-
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L145 agent","15d24ad3:L146 tool","15d24ad3:L186 agent","15d24ad3:L187 agent","15d24ad3:L200 agent","15d24ad3:L204 agent"]} -->
 
 ## D-057 Character variants brief2 and brief3 added after brief scored best
 Decision: two more variants of the brief base. brief2 adds a context example and a good-news example to brief's examples. brief3 is brief2 plus one line in her format naming the tags she invents (surprise, concern, curious, amazed); the tag names must match the rows in the format, so it lists only 'surprise', never 'surprised'. Run 47029282391 measures them on seeds 1 and 2. Why: brief scored 0.662/0.661 against the baseline's 0.557 on the same run and cut many_questions and length, but its good-news replies broke format (for example 'Really? Wow.') and it had no good-news example; brief3 targets the invented tags. Rejected: not stated.
