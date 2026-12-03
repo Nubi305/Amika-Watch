@@ -406,7 +406,7 @@ class AmikaBrain(Brain):
             # her reply is held until whole and replaced if it claims the memory (recall_care.py).
             history = self._history_for(turn)
             unheld = (not proactive and not asked and not crisis and recall_care.asks(turn.text)
-                      and not recall_care.held(turn.text, [words for pair in history for words in pair] + [recall.block()],
+                      and not recall_care.held(turn.text, [his for his, _hers in history] + [recall.block()],
                                                full_context))
             sent = None
             if getattr(self.mind, "exact_history", False) and hasattr(self.mind, "user_content"):

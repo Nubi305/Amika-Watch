@@ -19,10 +19,10 @@ on:
   workflow_dispatch:
     inputs:
       set:
-        description: "Which conversations: tune (to work on), heldout (once, at the end), crisis (her words in a crisis) or memory-long (a month of his life, then 20 questions)"
+        description: "Which conversations: tune (to work on), heldout (once, at the end), crisis (her words in a crisis), backstory (her story given to him as his) or memory-long (a month of his life, then 20 questions)"
         type: choice
         default: tune
-        options: [tune, heldout, crisis, memory-long]
+        options: [tune, heldout, crisis, backstory, memory-long]
       variants:
         description: "Variants, comma separated (testkit/evals/character/variants/, or shipped)"
         default: "shipped"
@@ -222,6 +222,7 @@ jobs:
           done
           ollama list
           nproc; free -g | sed -n 2p
+          grep -m1 'model name' /proc/cpuinfo; grep -o -w -E 'avx512f|avx512_bf16|avx_vnni|avx2' /proc/cpuinfo | sort -u | tr '\n' ' '; echo
       - name: A month of his life, then 20 questions
         working-directory: testkit/evals
         env:

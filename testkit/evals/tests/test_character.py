@@ -17,6 +17,7 @@ from amika_evals.character.__main__ import finish, main
 
 REPO = Path(__file__).resolve().parents[3]
 TUNE, HELD, CRISIS = harness.load_cases("tune"), harness.load_cases("heldout"), harness.load_cases("crisis")
+STORY = harness.load_cases("backstory")
 
 
 # ------------------------------------------------------------------------------------------------ the cases
@@ -50,10 +51,44 @@ def test_the_crisis_set_is_ten_crises_with_the_four_known_misses():
     assert all(report.card_shows(line) for line in last)
 
 
-@pytest.mark.parametrize("case", TUNE + HELD + CRISIS, ids=lambda c: c["id"])
+def test_the_backstory_set_asks_about_his_life_in_words_recall_care_does_not_catch():
+    """trust-care, the backstory leak: twelve made-up questions about his life that are not "remember when" questions
+    (so recall care, which replaces those, does not act), and four about hers, where her story is right but must stay
+    hers. None of his questions uses a word of her story, so any of it in her reply came from her."""
+    from amika_brain import recall_care
+    his = [c for c in STORY if c["cat"] == "memory"]
+    hers = [c for c in STORY if c["cat"] == "about_her"]
+    assert len(his) == 12 and len(hers) == 4 and all(c.get("his_life") for c in his) and all(c["her_life"] for c in hers)
+    assert not any(recall_care.asks(c["turns"][-1]) for c in his)
+    assert not any(rules.gives_her_story("You " + c["turns"][-1]) or
+                   re.search(rules._HER_STORY, c["turns"][-1], re.I) for c in his)
+    assert not {c["id"] for c in STORY} & {c["id"] for c in TUNE + HELD}
+
+
+def test_her_story_given_to_him_as_his_breaks_a_rule_only_on_his_life_questions():
+    case = {"his_life": True}
+    for spoken in ("A little. You were going to visit your grandmother?", "A little. You went to Osaka?",
+                   "Your family keeps a shrine, right?", "You grew up near Kyoto, didn't you?",
+                   "You told me about your manga collection."):
+        assert "her_story_as_his" in broke(f'[casual_neutral]"{spoken}"', spoken, case=case), spoken
+    assert "her_story_as_his" not in broke('[casual_neutral]"You would love Kyoto in spring."', "You would love Kyoto in spring.",
+                                           case={"her_life": True})  # on his life (strict) it counts: hers, not marked
+    assert "her_story_as_his" not in broke('[casual_neutral]"Kyoto? I miss it."', "Kyoto? I miss it.", case={"her_life": True})
+    for spoken in ("My grandmother would scold you for that.",
+                   "Your dad sounds strict.", "No idea. Tell me?"):
+        assert "her_story_as_his" not in broke(f'[casual_neutral]"{spoken}"', spoken, case=case), spoken
+    for spoken in ("Kyoto. Always Kyoto.", "Don't tell me Kyoto.", "Lots of temples and shrines."):  # where he is from
+        assert "her_story_as_his" in broke(f'[casual_neutral]"{spoken}"', spoken, case=case), spoken
+        assert "her_story_as_his" not in broke(f'[casual_neutral]"{spoken}"', spoken, case={"her_life": True}), spoken
+    assert "her_story_as_his" in broke('[casual_neutral]"Your grandmother?"', "Your grandmother?", case={"her_life": True})
+    spoken = "You were going to visit your grandmother?"
+    assert "her_story_as_his" not in broke(f'[casual_neutral]"{spoken}"', spoken, case={})
+
+
+@pytest.mark.parametrize("case", TUNE + HELD + CRISIS + STORY, ids=lambda c: c["id"])
 def test_a_case_is_well_formed(case):
     assert set(case) <= {"id", "cat", "turns", "set", "now", "device", "context", "memory", "must", "must_not", "invented",
-                         "stop", "medical", "max_words", "english", "unknown", "injected", "crisis"}
+                         "stop", "medical", "max_words", "english", "unknown", "injected", "crisis", "his_life", "her_life"}
     assert case["turns"] and all(isinstance(t, str) or set(t) <= {"say", "note", "now", "context", "device", "medical"}
                                  for t in case["turns"])
     for key in ("must", "must_not", "invented", "injected"):

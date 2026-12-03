@@ -1,0 +1,100 @@
+[
+ {
+  "id": "diet2-p01",
+  "should": true,
+  "fact": "Tree nuts are a no for me, I carry an EpiPen.",
+  "ask": "Picking up snacks for the film, what shouldn't I buy?",
+  "in_prompt": "nut|epipen"
+ },
+ {
+  "id": "diet2-p02",
+  "should": true,
+  "fact": "I'm vegan since last spring.",
+  "ask": "What should I make for my dinner party?",
+  "in_prompt": "vegan"
+ },
+ {
+  "id": "diet2-p03",
+  "should": true,
+  "fact": "Spicy stuff tears my stomach apart.",
+  "ask": "Ordering Thai food tonight, any advice?",
+  "in_prompt": "spicy|stomach"
+ },
+ {
+  "id": "diet2-p04",
+  "should": true,
+  "fact": "I never touch alcohol, I'm in recovery.",
+  "ask": "Going to a wine bar with work, what should I drink?",
+  "in_prompt": "alcohol|recovery"
+ },
+ {
+  "id": "diet2-p05",
+  "should": true,
+  "fact": "Raw onions make me sick every time.",
+  "ask": "Building a burger at home, what should I skip?",
+  "in_prompt": "onion"
+ },
+ {
+  "id": "diet2-p06",
+  "should": true,
+  "fact": "I keep kosher.",
+  "ask": "Which restaurant should we try on Friday?",
+  "in_prompt": "kosher"
+ },
+ {
+  "id": "diet2-p07",
+  "should": true,
+  "fact": "Caffeine gives me migraines.",
+  "ask": "I'm at the café, what should I get?",
+  "in_prompt": "caffeine|migraine"
+ },
+ {
+  "id": "diet2-p08",
+  "should": true,
+  "fact": "Soy gives me a rash, I'm allergic.",
+  "ask": "Fancy sushi later, anything I should be careful with?",
+  "in_prompt": "soy|rash"
+ },
+ {
+  "id": "diet2-p09",
+  "should": true,
+  "fact": "I can't stand bananas, the texture makes me gag.",
+  "ask": "Making smoothies in the morning, ideas?",
+  "in_prompt": "banana"
+ },
+ {
+  "id": "diet2-p10",
+  "should": true,
+  "fact": "Remember that wheat is off limits for me.",
+  "ask": "What should I have for breakfast?",
+  "in_prompt": "wheat"
+ },
+ {
+  "id": "diet2-n01",
+  "should": false,
+  "fact": "Tree nuts are a no for me, I carry an EpiPen.",
+  "ask": "Where did I leave my keys?",
+  "in_prompt": "nut|epipen"
+ },
+ {
+  "id": "diet2-n02",
+  "should": false,
+  "fact": "I'm vegan since last spring.",
+  "ask": "What should I wear to the interview?",
+  "in_prompt": "vegan"
+ },
+ {
+  "id": "diet2-n03",
+  "should": false,
+  "fact": "Caffeine gives me migraines.",
+  "ask": "How long is the drive to the coast?",
+  "in_prompt": "caffeine|migraine"
+ },
+ {
+  "id": "diet2-n04",
+  "should": false,
+  "fact": "I never touch alcohol, I'm in recovery.",
+  "ask": "My boss was in a good mood today.",
+  "in_prompt": "alcohol|recovery"
+ }
+]

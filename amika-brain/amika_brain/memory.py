@@ -72,6 +72,8 @@ CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 COLUMNS = {"event_on": "TEXT", "person": "TEXT", "vec": "BLOB"}  # added to facts by `_open` (older files lack them)
 MAX_FACT_CHARS = 240
 _SAID_WORDS = frozenset({"he", "his", "him", "say", "said", "tell", "told"})
+# What the learn call wraps his words in ("His mother's name is Linda", "He knows ...") says nothing he didn't
+_LEARNED_WRAP = _SAID_WORDS | {"know", "name"}
 CORE_KEYS = ("name", "home", "birthday", "work")
 BUDGET_TOKENS = 140  # her memory block's share of each Talk's prompt (the block before this change was 85 to 160)
 EVENT_DAYS_BEFORE, EVENT_DAYS_AFTER = 2, 3  # an event comes to mind from 2 days before its day to 3 days after
@@ -134,11 +136,16 @@ _SYNONYMS = [
     "film movie", "music band song", "garden vegetable tomato", "holiday vacation trip", "school college university",
     "worry worried nervous anxious scared afraid terrified", "happy glad excited", "sad down upset",
     "birthday party", "interview job", "night evening",
+    "exam test finals boards revise revising revision cram", "study learn revise revising course class lesson",
+    "flatmate roommate housemate", "housemate live", "grandfather grandpa granddad grandad gramps",
+    "grandmother grandma gran granny nan nana", "stepdad stepfather", "stepmum stepmom stepmother",
+    "save money", "language spanish french portuguese german italian japanese chinese mandarin arabic korean",
 ]
 _RELATIONS = ("sister", "brother", "mum", "mom", "mother", "dad", "father", "wife", "husband", "girlfriend", "boyfriend",
               "partner", "son", "daughter", "friend", "best friend", "boss", "manager", "team lead", "neighbour", "neighbor",
               "colleague", "cousin", "aunt", "uncle", "grandma", "grandmother", "grandpa", "grandfather", "nephew", "niece",
-              "flatmate", "roommate", "doctor", "therapist", "coach", "teacher", "landlord", "ex")
+              "flatmate", "roommate", "housemate", "stepdad", "stepfather", "stepmum", "stepmom", "stepmother",
+              "granddad", "grandad", "gran", "nan", "doctor", "therapist", "coach", "teacher", "landlord", "ex")
 _RELATION = "|".join(sorted((re.escape(r) for r in _RELATIONS), key=len, reverse=True))
 _NAME_WORD = r"(?:(?:Mrs|Mr|Ms|Dr|Miss)\.?\s+)?[A-Z][a-z'\-]+"
 _NOT_A_NAME = frozenset("I I'm I've Im The A An He She It We They This That There My Your Our Their Monday Tuesday Wednesday "
@@ -313,6 +320,41 @@ _WORK = re.compile(r"\bi (?:work as|work at|work for|work in)\s+([^.!?]{2,60})",
 _NEW_WORK = re.compile(r"\b(?i:i)(?:'m| am)?\s+(?:start(?:ing|ed)?|begin(?:ning)?|join(?:ing|ed)?)\s+(?:a new job\s+)?(?:at|with)\s+([A-Z][^.!?,]{1,50}?)(?=\s+(?:on|next|in|this|tomorrow)\b|[.!?,]|$)")
 _REMEMBER = re.compile(r"\b(?:please\s+)?remember(?:\s+that)?\s+([^.!?]{4,160})", re.I)
 _LIKES = re.compile(r"\bi (?:really |also |do not |don't |dont )?(?:like|love|enjoy|hate|prefer)\s+[^.!?]{2,120}", re.I)
+# What he can't or won't eat (mem-h5): kept as a fact of its own and given to her whenever he asks about food, whatever
+# words he asks with ("I'm ordering pizza. What should I not get?" shares none with "I'm allergic to mushrooms").
+_FOODS = (r"food|meat|beef|pork|ham|bacon|chicken|lamb|fish|shellfish|seafood|prawns?|shrimp|crab|lobster|mussels?|egg|eggs|"
+          r"milk|dairy|cheese|butter|cream|yogh?urt|gluten|wheat|bread|pasta|rice|nuts?|peanuts?|almonds?|soy|tofu|sugar|"
+          r"sweets|chocolate|salt|spicy|chill?i|garlic|onions?|mushrooms?|olives?|tomato(?:es)?|peppers?|beans|lentils|"
+          r"coriander|cilantro|parsley|basil|mint|ginger|curry|sushi|avocado|banana|strawberr(?:y|ies)|fruit|vegetables?|"
+          r"coffee|caffeine|alcohol|beer|wine|liver|offal|kale|broccoli|cabbage|celery|sesame|mustard")
+_DIET = re.compile(r"\b(?:allerg\w*|intoleran\w*|vegetarian|vegan|pescatarian|coeliac|celiac|lactose|diabetic|halal|kosher|"
+                   r"(?:can'?t|cannot|don'?t|do not|never|won'?t) (?:eat|have|digest|touch)|keep off|stay off|cut (?:down on|out)|"
+                   r"makes? (?:me|my) (?:\w+ ){0,2}(?:ill|sick|swell\w*|itch\w*|throw up|bloat\w*)|"
+                   r"gives? me (?:hives|a rash|migraines?|heartburn|a stomach ?ache)|wrecks? my stomach)\b", re.I)
+# Other ways he says it ("Dairy wrecks me", "Eggs are off the menu for me"): only beside a food or drink
+_DISLIKE = re.compile(r"\b(?:can'?t stand|hate|don'?t like|can'?t bear|detest|loathe|"
+                      r"(?:wrecks?|destroys?|kills?|tears?|upsets?|wipes? out) (?:me|my (?:stomach|gut|insides))|"
+                      r"(?:and me|and i) (?:don'?t|do not) get (?:along|on)|(?:doesn'?t|don'?t|does not|do not) agree with me|"
+                      r"(?:sends?|puts?|landed|lands?) me in (?:the )?(?:hospital|a&e|er)|sends? me to (?:the )?(?:hospital|a&e|er)|"
+                      r"i (?:swell|break out|come out in)|"
+                      r"off (?:the menu|limits) for me|(?:is|are|'s|'re) off[ -]limits|(?:is|are|'s|'re) a (?:hard |big )?no(?: for me)?|"
+                      r"not something i (?:eat|drink|touch)|i (?:avoid|steer clear of|stay away from))\b", re.I)
+_FOOD = re.compile(rf"\b(?:{_FOODS}|tastes?|tasting)\b", re.I)
+_FOOD_ASK = re.compile(r"\b(?:eat|eating|ate|food|meal|dinner|lunch|breakfast|brunch|supper|dessert|pudding|snack|"
+                       r"cook|cooking|bake|baking|recipe|takeaway|takeout|delivery|restaurant|caf[eé]|deli|menu|pizza|"
+                       r"curry|sandwich|burger|barbecue|bbq|grill|salad|soup|pasta|sushi|tacos?|plate|latte|coffee|tea|"
+                       r"\w*cakes?|chocolate|sweets|ice cream|bakery|grocer\w*|supermarket|seafood|steak\w*|hungry|starving|"
+                       r"picnic|buffet|order(?:ing)? (?:food|in|out)|drinks?|platter|snacks?|satay|sausages?|kebabs?|"
+                       r"noodles?|ramen|dumplings?|dish(?:es)?|starters?|dessert|canap\w*|brownies?|biscuits?|cookies?)\b", re.I)
+
+
+def is_diet(text: str) -> bool:
+    """Is this something about what he can't or won't eat or drink?"""
+    return bool(_DIET.search(text or "")) or bool(_DISLIKE.search(text or "") and _FOOD.search(text or ""))
+
+
+def asks_about_food(message: str) -> bool:
+    return bool(_FOOD_ASK.search(message or ""))
 _NOT_NAMES = frozenset("called named a an the not so very really just here there fine good okay ok sorry tired happy sad going".split())
 _PERSON = re.compile(rf"(?i:\bmy\s+(?:(?:little|big|older|younger|old|new|lovely)\s+)?({_RELATION}))"
                      rf"(?:\s+(?i:there|here|at work|now))?(?:\s+(?i:is called|is named|'s name is|is|called|named),?)?\s+({_NAME_WORD})")
@@ -387,7 +429,9 @@ def facts_from(user_text: str) -> list[tuple[str, str, str]]:
             out.append(("work", "core", f"He works at {m.group(1).strip()} now (a new job)."))
         if m := _REMEMBER.search(s):
             said = m.group(1).strip()
-            out.append((_key_for(said, "asked"), "said", f"He asked you to remember: \"{said}\""))
+            out.append((_key_for(said, "diet" if is_diet(said) else "asked"), "said", f"He asked you to remember: \"{said}\""))
+        elif is_diet(s):
+            out.append((_key_for(s, "diet"), "said", f"He said: \"{s[:1].upper() + s[1:]}\""))
         elif m := _LIKES.search(s):
             said = m.group(0).strip()
             out.append((_key_for(said, "likes"), "said", f"He said: \"{said[:1].upper() + said[1:]}\""))
@@ -743,7 +787,11 @@ class MemoryStore:
         reach = sum(math.log(1 + total / df[s]) * weight for s, weight in query.items() if s in df)
         threshold = min(math.log(1 + total / max(2.0, total / 8)), 0.5 * reach) if reach else math.log(1 + total / max(2.0, total / 8))
         due = [f for f in rest if f.event_on and -EVENT_DAYS_BEFORE <= (today - date.fromisoformat(f.event_on)).days <= EVENT_DAYS_AFTER]
-        fitting = sorted((f for f in rest if scores.get(f.key, 0) >= threshold), key=lambda f: (-round(scores[f.key], 1), -f.at))
+        if asks_about_food(message):  # what he can't or won't eat, whatever words he asks with (mem-h5)
+            due += [f for f in rest if f not in due and is_diet(f.text)]
+        # Equal fit: his own words before what the learn call drew from them, then the newest
+        fitting = sorted((f for f in rest if scores.get(f.key, 0) >= threshold),
+                         key=lambda f: (-round(scores[f.key], 1), f.kind == "learned", -f.at))
         picked: list[Fact] = []
         used = 0
         lines: dict[str, str] = {}
@@ -753,12 +801,18 @@ class MemoryStore:
             return f"{text} [{when_label(date.fromisoformat(f.event_on), today)}]" if f.event_on else text
 
         # What the learn call drew from his words mostly repeats them: a learned fact that says little more than one of
-        # his own (a rule fact or his words) that fits too is left out, so it doesn't take their place in the budget
-        own = [stems(g.text) for g in [*fitting, *due] if g.kind != "learned"]
+        # his own (a rule fact or his words) that fits too is left out, so it doesn't take their place in the budget.
+        # The day it writes out ("on 2026-11-14") is no news: his own fact for that day, sharing a word, covers it.
+        # Its words count as his when he used them or an everyday synonym ("mother" for his "mum").
+        own = [(stems(g.text) - _SAID_WORDS, g.event_on) for g in [*fitting, *due] if g.kind != "learned"]
 
         def repeats(f: Fact) -> bool:
-            mine = stems(f.text) - _SAID_WORDS
-            return bool(mine) and any(len(mine & g) >= 0.7 * len(mine) for g in own)
+            mine = {s for s in stems(f.text) - _LEARNED_WRAP if not any(c.isdigit() for c in s)}
+            for g, on in own:
+                shared = {s for s in mine if s in g or SYNONYMS.get(s, set()) & g}
+                if mine and (len(shared) >= 0.7 * len(mine) or (f.event_on and f.event_on == on and shared)):
+                    return True
+            return False
 
         def take(f: Fact) -> bool:
             nonlocal used

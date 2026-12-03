@@ -7,7 +7,7 @@ type: findings
 ## F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
 `swift: command not found` on this Linux PC. Fixed by downloading Swift 6.2.4 from download.swift.org (the tarball talkloop.yml also fetches), checking the signature with gpg against swift.org/keys/all-keys.asc (Good signature), and unpacking it into the session scratchpad. `swift --version` then reported 6.2.4. CI builds AmikaCore in the container swift:6.2-noble (.github/workflows/ci.yml:484).
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L221 tool","e544daad:L224 agent","e544daad:L225 tool","e544daad:L228 tool","e544daad:L232 agent","e544daad:L233 tool","351b4f2f:L1565 tool","351b4f2f:L1570 agent","351b4f2f:L1571 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":["e544daad:L221 tool","e544daad:L224 agent","e544daad:L225 tool","e544daad:L228 tool","e544daad:L232 agent","e544daad:L233 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
 Bridge and amika-brain tests need a venv with the dev requirements. Bridge pytest collection failed with `ModuleNotFoundError: No module named 'segno'` (bridge/pairing.py), after earlier `No module named cryptography` and `numpy`. Fix: `.venv/bin/pip install -q -r requirements-dev.txt`; then 701 passed. `uv sync --locked --quiet` in amika-watch-bridge/ leaves the venv without pytest (`No module named pytest`); `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt` fills it. Installing with pip and `-r requirements.txt -r requirements-dev.txt -r ../amika-brain/requirements.txt` failed with `ERROR: ResolutionImpossible`, and the imports still failed with `ModuleNotFoundError: No module named 'cryptography'`; the uv line above installed the packages and the imports passed. System Python 3.13 has no aiohttp: amika-brain pytest fails at tests/conftest.py:14 with `ModuleNotFoundError: No module named 'aiohttp'`. `pip install -q -r amika-watch-bridge/requirements-dev.txt` fails with `ERROR: Cannot uninstall pyparsing 3.1.1, RECORD file not found. Hint: The package was installed by debian.` What worked: a venv in the session scratchpad; amika-brain pytest then gave 252 passed, 1 skipped. On 2026-12-03 a half-filled amika-watch-bridge/.venv made .github/scripts/check_all.sh fail with 32 collection errors and `ModuleNotFoundError: No module named 'cryptography'`; filling it with pip from the scratchpad venv's freeze list let check_all.sh run clean.
@@ -39,7 +39,7 @@ amika-watch-bridge/tests has no tests/__init__.py (`ls tests/__init__.py` report
 ## F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
 `python -m pytest tests -q -p no:cacheprovider -n auto` and python -m pytest ... --lf (unverified) both fail with `python -m pytest: error: unrecognized arguments: -n` / `--lf`. Rerun a single failing test by its path instead. A full Bridge run takes about 251 s (2718 passed, 1 failed, 19 skipped at L1095).
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1084 tool","e2f266b5:L1092 tool","e2f266b5:L1095 tool"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1084 tool","e2f266b5:L1092 tool","e2f266b5:L1095 tool"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
 Tried: `shellcheck setup-mac.sh` on this Linux PC failed with `shellcheck: command not found`. Worked: `uv tool install shellcheck-py` installed shellcheck-py 0.11.0.1 with the binary at /root/.local/bin/shellcheck; then `shellcheck setup-mac.sh` ran clean.
@@ -56,7 +56,7 @@ tests/test_ollama_options.py test_no_module_posts_to_ollama_without_the_helper c
 ## F-build-09 testkit/evals pip install fails on kokoro; its tests run in the Bridge venv
 pip install -r ../requirements.txt (unverified) from testkit/evals (with the Bridge venv) failed: `ERROR: No matching distribution found for kokoro==0.9.4`. The evals tests still ran in that venv: 180 passed, and 185 passed once the workflow test was added.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-12 Pillow 13.0.0 in the Bridge venv: Image.getdata is deprecated
 amika-watch-bridge/.venv has Pillow 13.0.0. Calling `Image.Image.getdata` in .github/scripts/measure_contrast.py raised `DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.` The script now reads `crop.tobytes()` and splits the bytes into RGB triples instead.
@@ -139,7 +139,7 @@ amika-brain's CI run 47113686440 failed on claude/v15-look-her with `ModuleNotFo
 ## F-build-31 Swift 6.2 Linux tests: Thread.current in async closures does not compile
 `swift test` on Linux (Swift 6.2.4) failed in OnceLookupTests.swift with `class property 'current' is unavailable from asynchronous contexts` and `capture of 'thread' with non-Sendable type 'Thread' in a '@Sendable' closure`. Fixed by setting a flag inside the closure and checking it after the call, not by comparing threads.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2506 tool","351b4f2f:L2513 tool","351b4f2f:L2519 tool","351b4f2f:L2536 tool","351b4f2f:L2538 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1635 tool","e3d8b360:L1639 agent","e3d8b360:L1640 tool"],"by":["claude-code"]} -->
 
 ## F-build-32 Bridge test test_a_scheduled_note_gives_way_to_him flaked once in a full check_all run
 In a full check_all.sh run on the merged tree (lead's b49bd711 merged into claude/v15-phone-ui-green), tests/test_streaming.py::test_a_scheduled_note_gives_way_to_him failed with AssertionError: assert False, where the reply was 'About your note: Remind him to drink water' and its type was bridge.openamika.OpenAmikaDown. It passed 5 of 5 runs alone, and passed in the next full check_all run (3452 passed, 19 skipped). No Bridge code differed from the lead's branch. Treat as a flake if it recurs, and report it, as with F-build-25. Cause (lead): the fake brain spoke the note 0.5 s after it began (`step_s`, read when its sleep started), so a Talk that reached her later than that on a loaded machine found the note finished. Shown: with a 0.8 s delay before the Talk the old test fails and the new one passes. Fix: FakeBrain.inject_delay_s, set to 30 s in this test, so only his Talk ends the note; 10/10 alone and check_all ALL PASSED.

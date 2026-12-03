@@ -189,6 +189,60 @@ def test_a_learned_fact_that_repeats_his_own_words_takes_no_room(life):
     assert sum("Spokane" in line for line in lines) == 1 and any(line.startswith("He said:") for line in lines)
 
 
+def test_a_learned_fact_that_only_adds_the_day_takes_no_room(life):
+    """memory-long, learn on, 16/20: "He will drive to Spokane on Saturday 2026-11-14." beside his own words for that
+    day took the room of the Volvo (the date's digits made it look new)."""
+    tell(life, "2026-10-24", "I drive an old red Volvo. It makes a weird noise in the cold.")
+    tell(life, "2026-11-08", "I'm going to drive up to Spokane after the surgery to help her.")
+    tell(life, "2026-11-12", "I'm driving up to Spokane on Saturday.")
+    life.learn_inferred(["He will drive to Spokane on Saturday 2026-11-14."])
+    tell(life, "2026-11-13", "I booked the dentist for November 20th. I've been putting it off for ages.")
+    life.learn_inferred(["He will have a dentist appointment on 2026-11-20."])
+    life.test_clock.set("2026-11-18")
+    lines = life.recall("What kind of car do I drive?").facts  # her budget, BUDGET_TOKENS
+    assert any("Volvo" in line for line in lines)
+    assert not any("2026-11-14" in line or "2026-11-20" in line for line in lines)
+
+
+def test_a_learned_fact_in_other_words_for_the_same_thing_takes_no_room(life):
+    """memory-long, learn on, q03: "His mother's name is Linda." and "He knows his mother's surgery went well." beside
+    his own "mum" words took the room of the day of her surgery."""
+    tell(life, "2026-10-25", "My mum Linda lives in Spokane. She's a retired teacher.")
+    life.learn_inferred(["His mother's name is Linda."])
+    tell(life, "2026-11-07", "My mum's hip surgery is on Thursday. I'm a bit worried.", "My dad passed away five years ago. Mum lives alone now.")
+    tell(life, "2026-11-12", "Mum's surgery went well. The surgeon said she'll walk properly in six weeks.")
+    life.learn_inferred(["He knows his mother's surgery went well."])
+    life.test_clock.set("2026-11-18")
+    lines = life.recall("When was Mum's operation?", budget_tokens=95).facts
+    assert any("Thursday" in line for line in lines)
+    assert not any(line.startswith(("His mother's name", "He knows")) for line in lines)
+
+
+def test_at_equal_fit_his_own_words_come_before_what_was_learned_from_them(life):
+    """memory-long, learn on, AMD runner: "What day did I have that job interview?" fit his interview line and newer
+    learned "job" facts equally; the newer learned ones took the room of the day."""
+    tell(life, "2026-10-21", "My job interview at Cedar Labs is on Friday.")
+    tell(life, "2026-11-05", "I quit Harbor Books today.")
+    life.learn_inferred(["He hopes the job interview leads somewhere new."])
+    life.test_clock.set("2026-11-15")
+    facts = life.recall("When was my job interview?", budget_tokens=25).facts
+    assert len(facts) == 1 and "Friday" in facts[0]  # both fit equally; only room for one: his own words
+
+
+@pytest.mark.parametrize("said, ask, want", [
+    ("I'm studying for my accountancy exams every evening.", "Do you remember what I'm revising for?", "accountancy"),
+    ("My flatmate Kofi cooks on Sundays.", "What's my roommate called?", "Kofi"),
+    ("My granddad Bill grows leeks.", "What does my grandfather grow?", "leeks"),
+    ("My stepdad runs a garage.", "What does my stepfather do?", "garage"),
+    ("I'm learning Greek on the bus.", "Which language am I studying?", "Greek"),
+])
+def test_he_asks_in_other_words_for_the_same_thing(life, said, ask, want):
+    tell(life, "2026-10-20", said)
+    for index in range(12):
+        tell(life, "2026-10-21", f"Ordinary thing number {index}.")
+    assert want in life.recall(ask).block()
+
+
 # ------------------------------------------------------------------------------------------------ budget and ranking
 def test_her_memory_block_keeps_to_its_budget_and_core_facts_come_first(life):
     tell(life, "2026-10-19", "My name is Sam.")
