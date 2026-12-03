@@ -158,14 +158,27 @@ final class DynamicTypeUITests: XCTestCase {
         }
         // Down the list first, then back up: Settings stays scrolled where the last screen left it (the Lab link
         // is near the bottom, Pair Bridge near the top), and at accessibilityXXXL Settings is about 30 screens long.
-        for _ in 0..<36 where !visible() { app.swipeUp() }
-        for _ in 0..<36 where !visible() { app.swipeDown() }
+        for _ in 0..<36 where !visible() { scroll(app, up: true) }
+        for _ in 0..<36 where !visible() { scroll(app, up: false) }
         return visible()
+    }
+
+    /// One swipe's worth of scrolling, dragged in the left margin (x 8) of the lower screen. Not app.swipeUp():
+    /// that swipes through the screen's centre, which at accessibilityXXXL is inside Settings' multi-line Bridge
+    /// URL field (under a Demo Mode banner that takes the top 40 %), so the field scrolled, not the list: 72
+    /// swipes left Settings at its top and Appearance, the Lab link and Pair Bridge unreached
+    /// (AUDIT-DT-UNREACHED, CI run 47061838427, texts "Bridge"@361 and the URL field beneath).
+    private func scroll(_ app: XCUIApplication, up: Bool) {
+        let window = app.windows.firstMatch.frame
+        let low = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.height * 0.82))
+        let high = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.height * 0.48))
+        let (from, to) = up ? (low, high) : (high, low)
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
     private func tapAfterScrolling(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
         guard scrollIntoReach(app, element) else { return false }
-        for _ in 0..<3 where !element.isHittable { app.swipeUp() }  // e.g. still under the floating tab bar
+        for _ in 0..<3 where !element.isHittable { scroll(app, up: true) }  // e.g. still under the floating tab bar
         element.tap()
         return true
     }

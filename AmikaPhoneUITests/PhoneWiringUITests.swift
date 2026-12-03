@@ -45,6 +45,7 @@ final class PhoneWiringUITests: XCTestCase {
     private func audit(_ app: XCUIApplication, _ screen: String) throws {
         AuditRules.settle(app)
         let tabBar = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame : .zero
+        add(AuditRules.evidence(app, "wiring-\(screen)"))
         try app.performAccessibilityAudit { issue in
             AuditRules.handle(issue, prefix: "AUDIT", screen: "wiring-\(screen)", tabBar: tabBar)
         }

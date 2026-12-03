@@ -128,7 +128,10 @@ jobs:
           ls -R build/screens-* 2>/dev/null | head -120 || true
           # Artifacts live on a blob host this project's sessions cannot reach, so the screenshots go into the log:
           # downscaled JPEGs, base64, between markers (decode with .github/scripts/screens_from_log.py).
-          for f in $(find build/screens-* -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" 2>/dev/null | head -90); do
+          # The shots taken just before an audit, and of what a test could not reach, first: the 90 are otherwise
+          # an arbitrary pick of hundreds (DynamicType alone kept 854 in run 47061838427).
+          for f in $(find build/screens-* -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" 2>/dev/null \
+              | awk '{ print ($0 ~ /audit-|dt-unreached|crisis/ ? 0 : 1) " " $0 }' | sort -s -k1,1n | cut -d" " -f2- | head -90); do
             sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
             echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
             base64 -i /tmp/shot.jpg | fold -w 1000

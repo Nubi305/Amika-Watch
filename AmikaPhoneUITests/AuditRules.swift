@@ -21,6 +21,16 @@ enum AuditRules {
         Thread.sleep(forTimeInterval: 1.2)
     }
 
+    /// A screenshot of what the audit is about to measure, kept and printed into the CI log (ci.yml prints "audit-"
+    /// shots first): element-less "Contrast failed" lines (Settings, Debug, Mail Accounts) and Chat's empty state
+    /// failing in run 47061838427 left no picture of the screen to read the cause from.
+    static func evidence(_ app: XCUIApplication, _ name: String) -> XCTAttachment {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "audit-\(name)"
+        shot.lifetime = .keepAlways
+        return shot
+    }
+
     /// The tab bar's frame, or .zero when the screen hides it (Lab hides it; asking a missing bar for its frame
     /// fails the test, as LabUITests did on CI run 46932585760).
     static func tabBarFrame(_ app: XCUIApplication) -> CGRect {

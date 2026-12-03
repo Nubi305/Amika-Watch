@@ -35,6 +35,7 @@ final class LookUITests: XCTestCase {
             app.tabBars.buttons[tab].tap()
             AuditRules.settle(app)
             let tabBar = AuditRules.tabBarFrame(app)
+            add(AuditRules.evidence(app, "light-\(tab.lowercased())"))
             // Shared rules (AuditRules.swift): every issue printed; only D-46 and D-25 are skipped, and logged.
             try app.performAccessibilityAudit { issue in
                 AuditRules.handle(issue, prefix: "AUDIT", screen: tab, tabBar: tabBar)

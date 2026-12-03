@@ -30,6 +30,7 @@ final class OnboardingUITests: XCTestCase {
 
     private func audit(_ app: XCUIApplication, _ screen: String) throws {
         AuditRules.settle(app, timeout: 5)
+        add(AuditRules.evidence(app, "onboarding-\(screen)"))
         try app.performAccessibilityAudit { issue in
             AuditRules.handle(issue, prefix: "AUDIT-ONBOARDING", screen: screen, tabBar: .zero)
         }

@@ -49,6 +49,12 @@ struct PairingView: View {
         // the floating tab bar: rows half under the glass bar were measured as failing contrast.
         .amikaScreenBackground()
         .task { uiTestScan() }
+        // Bonjour runs while the screen shows, started here, not by the Wi-Fi section: a List section appears again
+        // whenever it is laid out again, and each start reset the help text to "Looking..." for 6 s, so the screen
+        // changed under Apple's audit (the manual button moved from y 617 to 456 between the test's listing and the
+        // audit, CI run 47061838427).
+        .onAppear { browser.start() }
+        .onDisappear { browser.stop() }
     }
 
     /// DEBUG, simulator only (a simulator has no camera): `-AmikaUITestPairingCode <link>` is the code the camera would
@@ -124,8 +130,6 @@ struct PairingView: View {
         } header: {
             Text("On this Wi-Fi").foregroundStyle(.amikaText)
         }
-        .onAppear { browser.start() }
-        .onDisappear { browser.stop() }
     }
 
     @ViewBuilder private func confirm(_ link: PairingLink) -> some View {
