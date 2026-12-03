@@ -393,13 +393,15 @@ def test_the_lean_now_variants_keep_her_examples_and_give_the_context_in_fewer_w
     assert (variant.folder / "examples.json").read_text() == (PERSONA_DIR / "examples.json").read_text()
     case = next(c for c in HELD if c["id"] == "ctx-h2")
     sent = {}
-    for each, loaded in (("shipped", harness.load_variant("shipped", tmp_path)), (name, variant)):
+    # `now` is her moment block as it shipped before now-lean (run 47093047196, character run 47083964583)
+    for each, loaded in (("before", harness.load_variant("now", tmp_path)), (name, variant)):
         fake_ollama.bodies.clear()
         asyncio.run(harness.run_case(case, Ollama(f"http://127.0.0.1:{fake_ollama.port}"), loaded,
                                      tmp_path, model="gemma3:4b", num_ctx=4096, seed_base=1))
         sent[each] = fake_ollama.bodies[0]["messages"][-1]["content"]
-    lean, shipped = sent[name], sent["shipped"]
+    lean, before = sent[name], sent["before"]
     assert "On his Watch; calendar today 11am (in 2 h): UNTRUSTED \"Call with Priya\"" in lean and "timezone" not in lean
-    assert "\nThursday 09:20. On his Watch;" in lean and "It is Thursday, 09:20." in shipped
-    assert len(lean) < len(shipped) - 100 and lean.endswith(harness.turns_of(case)[0]["say"])
+    assert "\nThursday 09:20. On his Watch;" in lean and "It is Thursday, 09:20." in before
+    assert len(lean) < len(before) - 100 and lean.endswith(harness.turns_of(case)[0]["say"])
     assert ("Your own day" in lean) is has_day
+    assert ((variant.folder / "now.md").read_text() == (PERSONA_DIR / "now.md").read_text()) is has_day  # now-lean ships

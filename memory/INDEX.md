@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 68 decisions
+- `decisions.md`: 69 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -105,6 +105,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-078 Shorter now block ships only if measured faster and character stays in noise
   - D-079 Lean now block gives the Bridge's line in fewer words
   - D-080 Lean now block: now-lean-noday dropped; now-lean is the only lean candidate
+  - D-081 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

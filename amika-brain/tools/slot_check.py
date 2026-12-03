@@ -226,9 +226,10 @@ def count_tokens(ollama: Ollama, model: str, text: str, num_ctx: int) -> Optiona
 
 
 def now_sections(persona: Persona, now: datetime) -> dict[str, str]:
-    """Her shipped moment block (now.md) cut into its parts, in its own words."""
+    """Her moment block (now.md) cut into its parts; the Bridge's in its own words (as the Bridge sends them)."""
     block = persona.now_block(now, NOW_CONTEXT).splitlines()
-    sections = {"header": block[0], "her own day": block[1], "clock": block[2]}
+    # her clock line, without the Bridge's words after it when the block is the lean one ({clock_short} {context_lean})
+    sections = {"header": block[0], "her own day": block[1], "clock": block[2].split(". ")[0] + "."}
     sections.update({f"Bridge: {k}": v for k, v in NOW_PARTS.items()})
     sections.update({"Bridge: UNTRUSTED rule": BRIDGE_UNTRUSTED_RULE, "what she remembers": NOW_RECALL, "footer": block[-1]})
     return sections

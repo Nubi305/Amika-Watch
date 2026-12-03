@@ -101,9 +101,9 @@ def test_now_only_counts_her_moment_block_by_part_and_has_each_block_in_turn(fak
     assert [(r["round"], r["history"]) for r in rows[::6]] == [(1, "shipped"), (1, "lean"), (2, "shipped"), (2, "lean"),
                                                                 (3, "shipped"), (3, "lean")]
     talks = [c["messages"][-1]["content"] for c in fake_ollama.chats if (c.get("options") or {}).get("num_predict") == 40]
-    assert len(talks) == 36 and "It is Wednesday, 21:00." in talks[0] and talks[6].startswith("[Now]\nWednesday 21:10. On his Watch")
-    assert all("Europe/London" not in t for t in talks[6:12]) and all("Europe/London" in t for t in talks[:6])
-    assert slot_check.Persona().now_template.startswith("[What you know")  # hers is left as it was
+    assert len(talks) == 36 and "\nWednesday 21:00. On his Watch" in talks[0] and talks[6].startswith("[Now]\nWednesday 21:10. On his Watch")
+    assert not any("Europe/London" in t for t in talks)  # her own block is the lean one too (run 47093047196)
+    assert slot_check.Persona().now_template.startswith("[Known now")  # hers is left as it was
 
 
 LOG = """\
