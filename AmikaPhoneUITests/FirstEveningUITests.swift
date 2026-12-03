@@ -38,7 +38,7 @@ final class FirstEveningUITests: XCTestCase {
     }
 
     private func pair(_ app: XCUIApplication) {
-        app.tabBars.buttons["Settings"].tap()
+        Tabs.open("Settings", in: app)
         let pairButton = element(app, "pairBridgeButton")
         for _ in 0..<10 where !(pairButton.exists && pairButton.isHittable) { app.swipeUp() }
         XCTAssertTrue(pairButton.exists && pairButton.isHittable, "no Pair Bridge in Settings")
@@ -109,7 +109,7 @@ final class FirstEveningUITests: XCTestCase {
         app.launch()
         pair(app)
 
-        app.tabBars.buttons["Chat"].tap()
+        Tabs.open("Chat", in: app)
         app.tap()  // lets the interruption monitor answer a prompt that is waiting
         let hello = say(app, "Hi Amika, I just got home from work.", n: 1, kind: "hello")
         XCTAssertFalse((hello["reply"] as? String ?? "").isEmpty, "no reply from her within \(Int(Self.turnTimeout)) s")

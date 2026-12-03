@@ -35,7 +35,7 @@ final class ArtProofUITests: XCTestCase {
     }
 
     private func face(_ app: XCUIApplication) throws -> XCUIElement {
-        app.tabBars.buttons["Amika"].tap()
+        Tabs.open("Amika", in: app)
         let face = app.descendants(matching: .any)["amikaFace"].firstMatch
         XCTAssertTrue(face.waitForExistence(timeout: 30), "no face on Home")
         return face
@@ -47,7 +47,7 @@ final class ArtProofUITests: XCTestCase {
 
     /// Settings > Save & Test Connection: the real health check, which starts the art download when it succeeds.
     private func connect(_ app: XCUIApplication) {
-        app.tabBars.buttons["Settings"].tap()
+        Tabs.open("Settings", in: app)
         let button = app.buttons["Save & Test Connection"]
         XCTAssertTrue(button.waitForExistence(timeout: 15), "no Save & Test Connection in Settings")
         button.tap()
@@ -77,7 +77,7 @@ final class ArtProofUITests: XCTestCase {
 
     /// Settings > Amika > "Amika's art" row (ArtPackRow).
     private func artRow(_ app: XCUIApplication, says text: String) -> Bool {
-        app.tabBars.buttons["Settings"].tap()
+        Tabs.open("Settings", in: app)
         let row = labelled(app, text)
         for _ in 0..<12 where !row.exists { app.swipeUp() }
         let shot = XCTAttachment(screenshot: app.screenshot())
@@ -151,7 +151,7 @@ final class ArtProofUITests: XCTestCase {
         let app = launch(["-AmikaPetState", "idle"])
         _ = try homeWithPack(app, name: "art-proof-phone-before-delete")
 
-        app.tabBars.buttons["Settings"].tap()
+        Tabs.open("Settings", in: app)
         let button = app.buttons["deleteAllButton"]
         for _ in 0..<14 where !(button.exists && button.isHittable) { app.swipeUp() }
         XCTAssertTrue(button.exists && button.isHittable, "Delete All is missing from Settings")
@@ -186,5 +186,17 @@ final class ArtProofUITests: XCTestCase {
         XCTAssertLessThan(seen.head, 0.01, "the pack's art is still on Home after Delete All: \(seen)")
         XCTAssertNil(seen.eyeState, "a pack eye state is still on Home after Delete All: \(seen)")
         XCTAssertTrue(artRow(app, says: "Drawn face"), "Settings does not say the face is the drawn one after Delete All")
+    }
+}
+
+/// The tab bar minimizes while a screen scrolls down (PhoneViews.swift: .tabBarMinimizeBehavior(.onScrollDown)), and
+/// then only the current tab shows (run 47004745570: no "Amika" tab after scrolling Settings to Delete All). A user
+/// scrolls back up to bring the tabs back; so does this.
+enum Tabs {
+    static func open(_ name: String, in app: XCUIApplication) {
+        let tab = app.tabBars.buttons[name]
+        for _ in 0..<6 where !(tab.exists && tab.isHittable) { app.swipeDown() }
+        XCTAssertTrue(tab.exists && tab.isHittable, "no \(name) tab, even after scrolling back up")
+        tab.tap()
     }
 }

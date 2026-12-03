@@ -36,9 +36,11 @@ final class ArtProofUITests: XCTestCase {
     private func reveal(_ face: XCUIElement, in app: XCUIApplication) {
         let window = app.windows.firstMatch.frame
         for _ in 0..<4 where face.exists && face.frame.maxY > window.maxY - 2 {
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
-            from.press(forDuration: 0.1, thenDragTo: to)
+            // Start on the time above her, not on her: she sits in the hold-to-talk area, which takes a press-and-drag
+            // as a hold (run 47004745570: four drags from her face never scrolled).
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
+            from.press(forDuration: 0.05, thenDragTo: to)
         }
         print("ART-PROOF watch face \(face.frame) in window \(window): whole face on screen \(face.frame.maxY <= window.maxY + 0.5)")
     }

@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import art_proof  # noqa: E402
 
 WORKFLOW = Path(__file__).resolve().parents[1] / "workflows" / "art-proof.yml"
+ROOT = Path(__file__).resolve().parents[2]
 KEY = "a-made-up-key"
 
 
@@ -144,3 +145,19 @@ def test_the_workflow_and_the_ui_tests_agree_on_the_bridge_and_the_test_names():
         assert f"func {name}()" in tests and name in text
     assert WORDS in tests and WORDS in text
     assert "secrets." not in text  # nothing private is needed, and nothing private is used
+
+
+def test_the_watch_scroll_starts_above_her_face():
+    # Run 47004745570: drags that started on her face were taken by the hold-to-talk area and never scrolled.
+    swift = (ROOT / "AmikaWatchUITests/ArtProofUITests.swift").read_text()
+    reveal = swift[swift.index("func reveal"):swift.index("func launchWithPack")]
+    assert "dy: 0.35" in reveal and "dy: 0.7" not in reveal
+
+
+def test_phone_tests_bring_the_minimized_tab_bar_back():
+    # Run 47004745570: after scrolling Settings the tab bar was minimized and the Amika tab was not there.
+    assert ".tabBarMinimizeBehavior(.onScrollDown)" in (ROOT / "AmikaPhone/Views/PhoneViews.swift").read_text()
+    for name in ("ArtProofUITests.swift", "FirstEveningUITests.swift"):
+        swift = (ROOT / "AmikaPhoneUITests" / name).read_text()
+        assert 'tabBars.buttons["Amika"].tap()' not in swift and 'tabBars.buttons["Settings"].tap()' not in swift
+        assert 'tabBars.buttons["Chat"].tap()' not in swift and "Tabs.open(" in swift
