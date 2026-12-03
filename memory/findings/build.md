@@ -96,3 +96,8 @@ Loading one character variant twice into the same tmp_path raised FileExistsErro
 Switching amika-brain's now.md to the lean layout broke 5 amika-brain tests (brain protocol x2, Ollama request, persona, slot_check) and 2 testkit character tests, which assert the old labels such as '[Context: Time 4pm]' and '[What you know'. Fix: assert the Bridge's own words ('Time 4pm.', '[Known now') and compare the character test against the variant `now` as before.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"],"by":["claude-code"]} -->
+
+## F-build-19 Bridge pytest flaked once on test_seam_talk_paths under the full suite; the file passes alone
+The first check_all.sh run on the first-sound work printed FAILED: Bridge pytest: 1 failed, 2809 passed, 19 skipped in 408.10s. The failure was FAILED tests/test_seam_talk_paths.py::test_every_turn_is_in_the_chat_history_whatever_its_door[audio-stream-whole] with assert ['user'] == ['user', 'amika'] (her reply missing from the chat history on the streamed audio path). No Bridge code had changed. The same file alone passed 52 of 52 on each of 5 runs. A full check_all.sh re-run on the merged tree printed ALL PASSED and the failure did not come back once. Cause not known; treat as a flake if it recurs, and report it rather than pushing past it.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5543 tool","984b05f9:L5551 tool","984b05f9:L5555 tool","984b05f9:L5581 tool"],"by":["claude-code"]} -->
