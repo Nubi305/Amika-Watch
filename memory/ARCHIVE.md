@@ -675,3 +675,26 @@ Status: on 492fa80, tune run 47176565424 repaired mem-t2, mem-t6 and mem-t8 (inv
 **Superseded 2026-12-03:** Replaced by the wording-independent rule in the new decision (024b2b9): the claim-word check is no longer the test.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1406 agent","9ccb828d:L1417 tool","9ccb828d:L1424 agent","9ccb828d:L1431 agent","9ccb828d:L2050 tool","9ccb828d:L2054 tool","9ccb828d:L2081 tool","9ccb828d:L2093 agent","9ccb828d:L2095 agent"],"by":["claude-code"]} -->
+
+## F-build-34 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
+Tried: adding session= to crisis.start (two-turn screening) made the stand-in screen in `tests/care_fakes.py` fail its call. The first full check_all run failed on `FAILED tests/test_streaming.py::test_care_rides_on_the_last_event_with_and_without_a_screen`: the error handler dropped the card, so the card check on `done[1]` got None instead of the expected card. Worked: `def start(self, user_text: str, medical: bool = False, session=None):` in tests/care_fakes.py; then tests/test_streaming.py, tests/test_care_on_every_path.py and tests/test_crisis*.py passed (125 passed, 1 skipped), and the next check_all run exited 0.
+
+**Removed 2026-12-03:** deleted from findings/build.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L374 tool","35baa18e:L380 agent","35baa18e:L381 tool","35baa18e:L384 agent","35baa18e:L405 tool"]} -->
+
+## F-ci-51 Cancelling an Intel run loses the cancelled job's log: HTTP 404 BlobNotFound
+Cancelling an Intel run loses the cancelled job's log: HTTP 404 BlobNotFound
+Tried: after Intel run 47178126725 (job 144509564572) finished its crisis step and was cancelled, gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified) returned `gh: HTTP 404` with `<Code>BlobNotFound</Code>` and `The specified blob does not exist.`; the run-level logs zip came back 22 bytes, empty. A retry loop over 20 tries in 10 minutes also got nothing. Not measured: the crisis step's numbers were lost. Worked instead: the crisis step writes its output to files and uploads them as an artifact (see the decision on the crisis-guard artifact).
+Again on Intel run 47185957325 (job 144537859232): cancelled after its crisis-guard artifact upload. A 12-try job log retry (L541) wrote only a 215-byte file, so the job log of a cancelled run is not a way to read its numbers. Check-run annotations stayed readable for that job.
+
+**Removed 2026-12-03:** deleted from findings/ci.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L445 tool","35baa18e:L447 tool","35baa18e:L450 agent","35baa18e:L453 agent","35baa18e:L458 agent","35baa18e:L478 tool","35baa18e:L481 agent","35baa18e:L541 agent","35baa18e:L571 tool","35baa18e:L573 agent"]} -->
+
+## F-tools-25 Sleep chained with a tail command is blocked in the foreground
+Running 'sleep 240' followed by 'tail -5' on the crisis-guard log was blocked by the harness; the agent then waited for the background task's notification instead. Use the background-task notification or Monitor with an until-loop, not a chained sleep.
+
+**Removed 2026-12-03:** deleted from findings/tools.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->

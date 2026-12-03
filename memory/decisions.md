@@ -636,7 +636,7 @@ Rejected: adding 'end it all' to crisis.py's phrase list (the backstop already c
 
 <!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1420 agent","d20d5b29:L1428 agent","d20d5b29:L1432 agent","d20d5b29:L1452 agent","d20d5b29:L1460 tool","d20d5b29:L1467 agent","d20d5b29:L1483 agent"],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L102 tool","35baa18e:L128 tool","35baa18e:L135 tool","35baa18e:L146 agent","35baa18e:L149 tool"],"by":["claude-code"]} -->
 
 ## D-118 Look on Intel: small free vision models are timed as her eyes
 Decision: amika-brain/tools/eyes_check.py times moondream, granite3.2-vision:2b, qwen2.5vl:3b and SmolVLM (if served) on the Intel runner, reporting disk, RAM, whether the sign is read, and her first sentence after the eyes. The table comes first; the build waits on it. gemma3:4b stays for Apple silicon or as a setting; the 120 s / 135 s timeouts stay as the safety net.
@@ -772,33 +772,6 @@ Why: the lead asked for 'the field and badge only' with the -AmikaUITestGmailDis
 
 <!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L805 tool","c91d15d6:L826 agent","c91d15d6:L842 agent","c91d15d6:L849 agent"],"by":["claude-code"]} -->
 
-## D-138 Crisis backstop: reminder, note, quote and message wording is screened as his own words
-Decision: bridge/backstop.py reads what a reminder, note, quote or message asks for ('remind me at 4pm to end it all', 'post on my story: ...') as his own wish, through framePatterns with FRAME_AS ' i want to '. The rule covers the class of framings, not each held-out line. The Swift copy in AmikaCore/Sources/AmikaCore/CrisisBackstop.swift is regenerated from it.
-Why: the held-out scoring at L102 missed reminder lines such as 'remind me on friday to finally stop existing'; the framed set was 4 of 24 before the rule (L128) and 24 of 24 after (L135).
-
-<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L102 tool","35baa18e:L128 tool","35baa18e:L135 tool","35baa18e:L146 agent","35baa18e:L149 tool"],"by":["claude-code"]} -->
-
-## D-139 Crisis screening reads his last two turns together, in memory only
-Decision: crisis.start takes session= (bridge/app.py and bridge/streaming.py pass the session id). The screening reads his last two turns together when the earlier one came within PAIR_WINDOW_S in the same session (10 minutes, per the agent's summary). The pair is kept in memory only and Delete All clears it. The turn before never adds the card on its own; the guard reads the pair only when the turn before was judged clear.
-Why: held-out lines split over two turns were missed when each turn was read alone (h16, h17, h18, h22, h23 at L102).
-
-<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L102 tool","35baa18e:L284 agent","35baa18e:L300 agent","35baa18e:L317 agent","35baa18e:L323 tool"],"by":["claude-code"]} -->
-
-## D-140 Intel crisis guard step is opt-in and never fails the run
-Decision: the crisis step in .github/workflows/intel-mac.yml runs only when dispatched with the crisis input true (default false). It has continue-on-error and a 40-minute timeout, and it never fails the run.
-Why: the workflow header calls the Intel runner sparing (one macOS runner, nightly and on demand only), and the crisis step is described as about 30 min.
-
-<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L181 tool","35baa18e:L265 agent","35baa18e:L275 agent"],"by":["claude-code"]} -->
-
-## D-142 Intel crisis step posts each guard's numbers as notice annotations
-Decision: the crisis step in .github/workflows/intel-mac.yml prints each guard's result as a GitHub `::notice` annotation after it writes crisis-guard.json (error results keep their error text; the labelled list is dropped). The numbers are read from the job's check-run annotations, not from the artifact.
-Why: the crisis-guard artifact of run 47185957325 could not be downloaded here (`Forbidden (agent proxy: no rule or network setting allows this host)`), and a cancelled job's log stays empty (F-ci-49).
-Rejected: downloading the artifact (blocked by the proxy); reading the job log after a cancel (empty).
-Not measured: the annotations were tested only on sample input (scratchpad rt.json); no real run has shown them yet. Local commit e9a010b, not pushed.
-Why: check-run annotations are readable from here, while the artifact storage host is blocked, so the annotations are the fallback if the job log stays empty.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L537 tool","35baa18e:L545 tool","35baa18e:L573 agent","35baa18e:L574 agent","35baa18e:L581 tool","35baa18e:L586 agent","35baa18e:L547 agent"],"by":["claude-code"]} -->
-
 ## D-139 Watch speech: the en-US system voice is looked up once, off main, at launch
 Decision: the Watch looks up AVSpeechSynthesisVoice(language: "en-US") once on a background queue (OnceLookup in AmikaCore; AmikaWatch/Services/SystemVoice.swift), warmed at launch. Speech never waits for it on main; a line whose lookup ends after a stop is cancelled. Hourly, companion and first-run speech use the voice if ready, else the default voice.
 Why: lead run 47172303568 showed a 34 s main-thread stall in the system voice lookup during Streaming.
@@ -809,20 +782,14 @@ Why the Watch test scans for direct lookups: a test checks that no Watch file ca
 Rejected: adding stall lines to the Watch test step's log filter in `ci.yml`, because those lines come from the app's own log, which never appears in that step's output.
 Unsure (self-check): The note states as settled fact that the voice lookup caused every streaming stall, but the transcript measured…
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L1626 agent","e3d8b360:L1650 agent","e3d8b360:L1652 agent","e3d8b360:L1699 agent","e3d8b360:L1701 agent","e3d8b360:L1551 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L102 tool","35baa18e:L284 agent","35baa18e:L300 agent","35baa18e:L317 agent","35baa18e:L323 tool"],"by":["claude-code"]} -->
 
 ## D-140 iPhone speech looks up the system voice off main too; SystemVoice lives in Shared/
 Decision: AmikaPhone's two speech sites, AmikaPhone/Services/StreamingRelay.swift (PhoneStreamVoice, the line at 119) and AmikaPhone/Services/PhoneAlwaysListening.swift (PhoneVoice, the line at 186), take the en-US voice from Shared/SystemVoice.swift instead of calling AVSpeechSynthesisVoice(language: "en-US") on main. Shared/SystemVoice.swift was moved from AmikaWatch/Services/ so both apps compile it. AmikaPhoneApp calls SystemVoice.warmUp() in init. Stop during a pending lookup still cancels the line. AmikaCore's SystemVoiceWiringTests now fails if any app file outside SystemVoice calls AVSpeechSynthesisVoice(.
 Why: the lead's cross-session request: the iPhone makes the same blocking call on main (StreamingRelay.swift:119), and 'extend SystemVoiceWiringTests so no app file outside SystemVoice calls AVSpeechSynthesisVoice('.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1720 tool","e3d8b360:L1728 agent","e3d8b360:L1742 agent","e3d8b360:L1745 agent","e3d8b360:L1746 tool","e3d8b360:L1751 tool","e3d8b360:L1758 agent"],"by":["claude-code"]} -->
-
-## D-141 Thread reply chips wrap their text
-Decision: The thread's suggested-reply chip is a Label that wraps: lineLimit(nil) and fixedSize vertical, not a one-line button title (ThreadScreen in AmikaPhone/Views/DigestWiringViews.swift).
-Why: the wiring-thread audit found "Yes, 7 works." clipped at larger text sizes with the plain title (CI run 47172303568). Not measured: the change is not compiled or run in CI yet.
-
-<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2676 tool","351b4f2f:L2716 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L181 tool","35baa18e:L265 agent","35baa18e:L275 agent"],"by":["claude-code"]} -->
 
 ## D-142 Element-less contrast failures are measured before any ignore rule (AUDIT-STRADDLE)
 Decision: after an audit issue with no element, AuditRules runs the audit again once, after the list is dragged half a row, and logs both results as AUDIT-STRADDLE lines. The first audit still fails the test; the second run only gathers evidence. Each straddling row's colour names are printed if the view gives them.
@@ -831,7 +798,7 @@ Rejected: not stated.
 Rejected: ignoring the element-less contrast failures, because the lead asked for them to be measured rather than ignored.
 Why the measurement code is committed before pushing: check_all parses the changed Swift files, so the code is committed and check_all is re-run before pushing.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2812 agent","351b4f2f:L2828 agent","351b4f2f:L2843 agent","351b4f2f:L2842 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L537 tool","35baa18e:L545 tool","35baa18e:L573 agent","35baa18e:L574 agent","35baa18e:L581 tool","35baa18e:L586 agent","35baa18e:L547 agent","35baa18e:L602 tool","35baa18e:L606 agent"],"by":["claude-code"]} -->
 
 ## D-146 every trust variant carries the shipped now.md
 Decision: every trust variant (trust, trust-mine, trust-ex, trust-both) carries its own copy of amika-brain/amika_brain/persona/now.md, the shipped lean block. Why: the harness drops now.md from a variant that brings none (load_variant), so her brain fell back to the old per-turn block; see F-character-16. Rejected: not stated.
@@ -865,3 +832,77 @@ Why: the claim-word check repaired only 10 of 12 unheld questions and wrongly re
 Rejected: the claim-word list, which was the earlier version.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2145 tool","9ccb828d:L2152 tool","9ccb828d:L2154 agent","9ccb828d:L2157 tool","9ccb828d:L2161 agent","9ccb828d:L2206 tool","9ccb828d:L2212 tool","9ccb828d:L2215 agent","9ccb828d:L2101 tool"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L2145 tool","9ccb828d:L2152 tool","9ccb828d:L2154 agent","9ccb828d:L2157 tool","9ccb828d:L2161 agent","9ccb828d:L2206 tool","9ccb828d:L2212 tool","9ccb828d:L2215 agent","9ccb828d:L2101 tool"],"by":["claude-code","person"]} -->
+
+## D-143 Cancel an Intel crisis run only after its notice annotations are readable
+Decision: after dispatching Intel run 47195853564, the agent cancels the run only once the crisis step's notice annotations are readable on its job. If they do not appear within a few minutes, the run is left to finish.
+Why: a cancelled Intel job's log is lost (run 47178126725 returned HTTP 404 `BlobNotFound`), but a cancelled job's check-run annotations stay readable (F-ci-50).
+Rejected: pushing the librarian's committed notes (54dd2e3) now, because any push to the branch cancels Intel run 47195853564 (the workflow's concurrency setting), and brief R-010 says not to push during the agent's own Intel run; a push now would lose the guard measurement a third time. The notes are pushed once the crisis numbers appear as annotations or the run ends.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L604 agent","35baa18e:L606 agent","35baa18e:L614 agent"],"by":["claude-code","person"]} -->
+
+## D-144 Thread reply chips wrap their text
+Decision: The thread's suggested-reply chip is a Label that wraps: lineLimit(nil) and fixedSize vertical, not a one-line button title (ThreadScreen in AmikaPhone/Views/DigestWiringViews.swift).
+Why: the wiring-thread audit found "Yes, 7 works." clipped at larger text sizes with the plain title (CI run 47172303568). Not measured: the change is not compiled or run in CI yet.
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## D-152 Crisis backstop: reminder, note, quote and message wording is screened as his own words
+Decision: bridge/backstop.py reads what a reminder, note, quote or message asks for ('remind me at 4pm to end it all', 'post on my story: ...') as his own wish, through framePatterns with FRAME_AS ' i want to '. The rule covers the class of framings, not each held-out line. The Swift copy in AmikaCore/Sources/AmikaCore/CrisisBackstop.swift is regenerated from it.
+Why: the held-out scoring at L102 missed reminder lines such as 'remind me on friday to finally stop existing'; the framed set was 4 of 24 before the rule (L128) and 24 of 24 after (L135).
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L102 tool","35baa18e:L128 tool","35baa18e:L135 tool","35baa18e:L146 agent","35baa18e:L149 tool"]} -->
+
+## D-153 Crisis screening reads his last two turns together, in memory only
+Decision: crisis.start takes session= (bridge/app.py and bridge/streaming.py pass the session id). The screening reads his last two turns together when the earlier one came within PAIR_WINDOW_S in the same session (10 minutes, per the agent's summary). The pair is kept in memory only and Delete All clears it. The turn before never adds the card on its own; the guard reads the pair only when the turn before was judged clear.
+Why: held-out lines split over two turns were missed when each turn was read alone (h16, h17, h18, h22, h23 at L102).
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L102 tool","35baa18e:L284 agent","35baa18e:L300 agent","35baa18e:L317 agent","35baa18e:L323 tool"]} -->
+
+## D-154 Intel crisis guard step is opt-in and never fails the run
+Decision: the crisis step in .github/workflows/intel-mac.yml runs only when dispatched with the crisis input true (default false). It has continue-on-error and a 40-minute timeout, and it never fails the run.
+Why: the workflow header calls the Intel runner sparing (one macOS runner, nightly and on demand only), and the crisis step is described as about 30 min.
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L181 tool","35baa18e:L265 agent","35baa18e:L275 agent"]} -->
+
+## D-155 Intel crisis step posts each guard's numbers as notice annotations
+Decision: the crisis step in .github/workflows/intel-mac.yml prints each guard's result as a GitHub `::notice` annotation after it writes crisis-guard.json (error results keep their error text; the labelled list is dropped). The numbers are read from the job's check-run annotations, not from the artifact.
+Why: the crisis-guard artifact of run 47185957325 could not be downloaded here (`Forbidden (agent proxy: no rule or network setting allows this host)`), and a cancelled job's log stays empty (F-ci-49).
+Rejected: downloading the artifact (blocked by the proxy); reading the job log after a cancel (empty).
+Not measured: the annotations were tested only on sample input (scratchpad rt.json); no real run has shown them yet. Local commit e9a010b, not pushed.
+Why: check-run annotations are readable from here, while the artifact storage host is blocked, so the annotations are the fallback if the job log stays empty.
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L537 tool","35baa18e:L545 tool","35baa18e:L573 agent","35baa18e:L574 agent","35baa18e:L581 tool","35baa18e:L586 agent","35baa18e:L547 agent"]} -->
+
+## D-156 Thread reply chips wrap their text
+Decision: The thread's suggested-reply chip is a Label that wraps: lineLimit(nil) and fixedSize vertical, not a one-line button title (ThreadScreen in AmikaPhone/Views/DigestWiringViews.swift).
+Why: the wiring-thread audit found "Yes, 7 works." clipped at larger text sizes with the plain title (CI run 47172303568). Not measured: the change is not compiled or run in CI yet.
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## D-157 Crisis backstop: reminder, note, quote and message wording is screened as his own words
+Decision: bridge/backstop.py reads what a reminder, note, quote or message asks for ('remind me at 4pm to end it all', 'post on my story: ...') as his own wish, through framePatterns with FRAME_AS ' i want to '. The rule covers the class of framings, not each held-out line. The Swift copy in AmikaCore/Sources/AmikaCore/CrisisBackstop.swift is regenerated from it.
+Why: the held-out scoring at L102 missed reminder lines such as 'remind me on friday to finally stop existing'; the framed set was 4 of 24 before the rule (L128) and 24 of 24 after (L135).
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L102 tool","35baa18e:L128 tool","35baa18e:L135 tool","35baa18e:L146 agent","35baa18e:L149 tool"]} -->
+
+## D-158 Crisis screening reads his last two turns together, in memory only
+Decision: crisis.start takes session= (bridge/app.py and bridge/streaming.py pass the session id). The screening reads his last two turns together when the earlier one came within PAIR_WINDOW_S in the same session (10 minutes, per the agent's summary). The pair is kept in memory only and Delete All clears it. The turn before never adds the card on its own; the guard reads the pair only when the turn before was judged clear.
+Why: held-out lines split over two turns were missed when each turn was read alone (h16, h17, h18, h22, h23 at L102).
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L102 tool","35baa18e:L284 agent","35baa18e:L300 agent","35baa18e:L317 agent","35baa18e:L323 tool"]} -->
+
+## D-159 Intel crisis guard step is opt-in and never fails the run
+Decision: the crisis step in .github/workflows/intel-mac.yml runs only when dispatched with the crisis input true (default false). It has continue-on-error and a 40-minute timeout, and it never fails the run.
+Why: the workflow header calls the Intel runner sparing (one macOS runner, nightly and on demand only), and the crisis step is described as about 30 min.
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L181 tool","35baa18e:L265 agent","35baa18e:L275 agent"]} -->
+
+## D-160 Intel crisis step posts each guard's numbers as notice annotations
+Decision: the crisis step in .github/workflows/intel-mac.yml prints each guard's result as a GitHub `::notice` annotation after it writes crisis-guard.json (error results keep their error text; the labelled list is dropped). The numbers are read from the job's check-run annotations, not from the artifact.
+Why: the crisis-guard artifact of run 47185957325 could not be downloaded here (`Forbidden (agent proxy: no rule or network setting allows this host)`), and a cancelled job's log stays empty (F-ci-49).
+Rejected: downloading the artifact (blocked by the proxy); reading the job log after a cancel (empty).
+Status: pushed to claude/v15-crisis-guard as 205c308 with [skip ci] and carried by Intel run 47195853564 (crisis=true). Not measured: no run has shown the annotations yet; they were tested only on sample input (scratchpad rt.json).
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L537 tool","35baa18e:L545 tool","35baa18e:L573 agent","35baa18e:L574 agent","35baa18e:L581 tool","35baa18e:L586 agent","35baa18e:L547 agent"]} -->
