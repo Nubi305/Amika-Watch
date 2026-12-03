@@ -12,6 +12,7 @@ newest: 2026-12-03
 
 ## Where we left off
 - **Last step**: All green. Pushing, then dispatching the slot run again on the fixed head: (then ran Bash)
+- **Next action** (the librarian's reading at 2026-12-03 01:31): [in progress] Watching the Intel Mac workflow run 47012242010, dispatched on the fixed head 3ababe6 to re-run the D-72 slot check. The keep_alive fix (8b26da9) and the lead merge are done and pushed, and the local suites pass (Bridge 2732, amika-brain 348). Next: poll the run until it completes, then read its slot-check log and numbers, and report them with the note that the run used the thread setting it was dispatched with.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
