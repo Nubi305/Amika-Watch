@@ -15,7 +15,7 @@ from typing import List, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
-from .sanitize import clean_untrusted, untrusted
+from .sanitize import EVENT_WITHHELD, clean_untrusted, untrusted
 
 MAX_EVENTS = 3
 # The iPhone sends on launch, on return to the foreground and on calendar changes (no background refresh yet). A list older
@@ -135,7 +135,7 @@ class LatestCalendar:
         """For her context line: 'calendar today 3pm (in 2 h): UNTRUSTED "Lunch with Sarah", at: UNTRUSTED "..."'."""
         parts = []
         for event in self.upcoming(now):
-            line = untrusted(f"calendar {self.when(event, now)}", event.title or "busy", 80)
+            line = untrusted(f"calendar {self.when(event, now)}", event.title or "busy", 80, withheld=EVENT_WITHHELD)
             if event.location:
                 line += ", " + untrusted("at", event.location, 80)
             parts.append(line)

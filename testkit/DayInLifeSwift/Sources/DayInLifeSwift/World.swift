@@ -142,7 +142,7 @@ import Foundation
             emit("phone", "hourly_clip", at: now, ["hour": iso(hour), "kept": false, "voice": "", "error": "bridge_unreachable"])
             return
         }
-        let kept = response.voice == HourlyRuntime.spokenVoice && response.wav != nil
+        let kept = HourlyRuntime.isSpoken(voice: response.voice) && response.wav != nil
         emit("phone", "hourly_clip", at: now, ["hour": iso(hour), "kept": kept, "voice": response.voice, "error": response.error,
                                                "duration_ms": response.durationMs])
         guard kept, let wav = response.wav else { return }
@@ -187,7 +187,29 @@ import Foundation
 
     // MARK: the hourly (HourlyScheduler.replanNow, speak; HourlyClipRenderer.schedulePhoneHours)
 
+    /// Wrist part 4 (AmikaPhone PhoneModel.bookReminder, AmikaWatch reminder_set -> ReminderBooking): the iPhone hands
+    /// her reminder to the Watch, which books one notification at its time.
+    func bookReminder(_ reminder: TalkReminder?, now: Date) throws {
+        guard let push = reminder?.push(now: now) else { return }
+        guard ReminderPlan.device(watchPaired: true, watchAppInstalled: true) == .watch else { throw Failure("a reminder went to the iPhone with a Watch there") }
+        guard case .reminderSet(let arrived) = try overWC(.reminderSet(push)) else { throw Failure("reminder_set changed over WC") }
+        guard let note = ReminderPlan.notification(for: arrived, now: now) else { return }
+        watch.reminders.removeAll { $0.identifier == note.identifier }  // a second copy replaces the first
+        watch.reminders.append(note)
+        emit("watch", "reminder_booked", at: now, ["fire_at": note.fireDate.timeIntervalSince1970, "body": note.body])
+    }
+
+    /// The system rings what is due. The day's clock reaches the devices once an hour (`hour`), so a reminder rings
+    /// at the first :00 at or after its time: exact for the day's 16:00 one.
+    func ringReminders(now: Date) {
+        for note in watch.reminders where note.fireDate <= now {
+            emit("watch", "reminder_alert", at: now, ["fire_at": note.fireDate.timeIntervalSince1970, "body": note.body])
+        }
+        watch.reminders.removeAll { $0.fireDate <= now }
+    }
+
     func hour(now hour: Date, tap: Bool, appOpen: Bool) {
+        ringReminders(now: hour)
         let planFrom = hour.addingTimeInterval(-60)
         let info = watch.digest.flatMap { digest in watch.digestAt.map {
             HourlyDigestInfo(summary: digest.summary, needsReplyCount: digest.needsReplyCount, receivedAt: $0) } }
@@ -202,9 +224,10 @@ import Foundation
                                                     conditions: DeviceConditions())
                 if speaks, watch.talk.state == .idle {
                     let clip = HourlyRuntime.clip(for: hour, in: watch.clips)
-                    let own = clip.map { HourlyRuntime.isSpoken($0) && watch.clipFiles[$0.fileName] != nil } ?? false
+                    let played = clip.flatMap { watch.clipFiles[$0.fileName] != nil ? HourlyVoiceLabel(clipVoice: $0.voice) : nil }
                     watch.lastSaid = body
-                    emit("watch", "hourly_spoken", at: hour, ["voice": own ? "amika_clip" : "system_voice", "text": body,
+                    let heard = played.map { $0 == .amika ? "amika_clip" : "stock_clip" } ?? "system_voice"
+                    emit("watch", "hourly_spoken", at: hour, ["voice": heard, "text": body,
                                                              "by_herself": appOpen])
                 } else {
                     emit("watch", "hourly_not_spoken", at: hour, ["reason": speaks ? "talk in progress" : "policy"])
@@ -302,6 +325,7 @@ import Foundation
         }
         let seconds = Date().timeIntervalSince(started)
         phone.chat += [transcript, reply.text]
+        try bookReminder(reply.reminder, now: now)
 
         // relay -> the Watch's playback
         let audio = reply.audio ?? Data()

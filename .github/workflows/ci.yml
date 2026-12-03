@@ -93,7 +93,8 @@ jobs:
     # Tahoe) can run, so CI builds with the user's toolchain. These runners also start much sooner than macos-26.
     # This job: AmikaCore on macOS and the iPhone app with its UI tests (it builds the Watch app too: it is embedded).
     runs-on: macos-15
-    timeout-minutes: 100
+    # 125: the iOS step is 100 (see there), plus about 15 for checkout, AmikaCore and the screenshot export.
+    timeout-minutes: 125
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -112,7 +113,10 @@ jobs:
       - name: Pick simulators
         run: echo "IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone)" >> $GITHUB_ENV
       - name: iOS build + UI tests
-        timeout-minutes: 75
+        # 100, was 75: with the Dynamic Type test reaching every screen (1243 s) the suite no longer fit; CI run
+        # 47106182574 was stopped at 75 min in PairingUITests with 25 tests (about 930 s in run 47091853132) still to
+        # run, and a stopped xcodebuild leaves no result bundle, so no screenshots either.
+        timeout-minutes: 100
         run: |
           set -o pipefail
           mkdir -p build
@@ -128,8 +132,16 @@ jobs:
           ls -R build/screens-* 2>/dev/null | head -120 || true
           # Artifacts live on a blob host this project's sessions cannot reach, so the screenshots go into the log:
           # downscaled JPEGs, base64, between markers (decode with .github/scripts/screens_from_log.py).
-          for f in $(find build/screens-* -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" 2>/dev/null | head -90); do
-            sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
+          # The shots taken just before an audit, and of what a test could not reach, first: the 90 are otherwise
+          # an arbitrary pick of hundreds (DynamicType alone kept 854 in run 47061838427).
+          for f in $(find build/screens-* -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" 2>/dev/null \
+              | awk '{ print ($0 ~ /fullres-|audit-|dt-unreached|crisis/ ? 0 : 1) " " $0 }' | sort -s -k1,1n | cut -d" " -f2- | head -90); do
+            # "fullres-" shots (AuditRules.describeElementless) keep every pixel: the contrast of a text the audit
+            # named no element for is measured from them against the frames it prints (AUDIT-ELEMENTLESS-ON-SCREEN).
+            case "$(basename "$f")" in
+              fullres-*) sips -s format jpeg -s formatOptions 90 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue ;;
+              *) sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue ;;
+            esac
             echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
             base64 -i /tmp/shot.jpg | fold -w 1000
             echo "SCREENSHOT-END"
@@ -547,12 +559,19 @@ jobs:
           grep -q "No iPhone found" real.log
           ./resideload.sh 2> noteam.log || true
           grep -q "No team: set AMIKA_TEAM_ID" noteam.log
-          # the every-6-days agent: a real launchctl load (it would first fire in 6 days), plutil, then removed
+          # the daily agent: a real launchctl load, plutil, then removed. RunAtLoad fires it once now: with no iPhone
+          # on the runner that run must end at "No iPhone found" before any xcodegen or xcodebuild starts.
           AGENT="$HOME/Library/LaunchAgents/com.amika.resideload.plist"
+          AGENT_LOG="$HOME/Library/Logs/AmikaResideload/resideload.log"
+          rm -f "$AGENT_LOG"
           AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.example ./resideload.sh --install-agent
           plutil -lint "$AGENT"
           test "$(stat -f %Lp "$AGENT")" = 600
           launchctl list | grep -q com.amika.resideload
+          for _ in $(seq 60); do grep -q "No iPhone found" "$AGENT_LOG" 2>/dev/null && break; sleep 1; done
+          cat "$AGENT_LOG"
+          grep -q "No iPhone found" "$AGENT_LOG"
+          if grep -q "^+ xcode" "$AGENT_LOG"; then echo "the agent's run started a build on the runner"; exit 1; fi
           ./resideload.sh --remove-agent
           test ! -e "$AGENT"
           if launchctl list | grep -q com.amika.resideload; then echo "resideload agent still loaded"; exit 1; fi

@@ -21,6 +21,7 @@ class FakeGateway:
     healthy: bool = True
     adapter_enabled: bool = True
     voice_map_status: int = 200
+    engine: str = ""  # amika-brain's voice map names its engine ("kokoro", "genie"); OpenAmika's names none
     voice_map: dict = field(default_factory=lambda: {"casual_smile": "happy1", "casual_happy": "happy2",
                                                       "casual_surprise": "surprise1", "intimate_caring": "caring3",
                                                       "serious_neutral": "firm1", "casual_neutral": "neutral1"})
@@ -61,5 +62,8 @@ class FakeGateway:
     async def voice(self, _request: web.Request) -> web.Response:
         if self.voice_map_status != 200:
             return web.json_response({"detail": "Internal Server Error"}, status=self.voice_map_status)
-        return web.json_response({"ok": True, "enabled": self.adapter_enabled, "voice": "MekaHime_Amika", "map": self.voice_map,
-                                  "defaults": {}, "v1_ids": [], "native_character": "MekaHime_Amika"})
+        answer = {"ok": True, "enabled": self.adapter_enabled, "voice": "MekaHime_Amika", "map": self.voice_map,
+                  "defaults": {}, "v1_ids": [], "native_character": "MekaHime_Amika"}
+        if self.engine:
+            answer["engine"] = self.engine
+        return web.json_response(answer)

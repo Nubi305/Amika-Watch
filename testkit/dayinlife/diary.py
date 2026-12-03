@@ -50,7 +50,8 @@ def _sentence(entry: Any) -> Optional[str]:
     if kind == "heart":
         return None
     if kind == "hourly_spoken":
-        voice = "in her own voice" if d["voice"] == "amika_clip" else "in the system voice, after his tap"
+        voice = {"amika_clip": "in her own voice", "stock_clip": "in the stock voice (Kokoro)"}.get(
+            d["voice"], "in the system voice, after his tap")
         return f"A tap and a chime on the wrist. \"{d['text']}\" ({voice})"
     if kind == "hourly_notification" and device == "phone":
         return f"The Watch is off his wrist, so the iPhone says it: \"{d['body']}\""

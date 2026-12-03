@@ -6,5 +6,6 @@
   "emotion": "casual_neutral",
   "error": "",
   "fallback": false,
+  "reminder": null,
   "text": "Hi, it's Amika (mock Bridge). I heard: Hi Amika"
 }

@@ -30,11 +30,28 @@ Left out:
 - two additions in the same spirit: she is glad he has other people in his life and never asks him to need only her,
   and she is not a doctor (when he is hurting she stays with him and reminds him of the people and help he has).
 
-`{user_name}` and `{city}` are filled from the settings (`user_name`, `city`); without them she says "him" and "his
-city". Edit these files to make her yours; `tests/test_persona.py` checks the parts the software relies on.
+`{user_name}` and `{city}` are filled from the settings (`user_name`, `city`); without a name he is "the person you
+talk to" (no pronoun he never gave), and without a city "his city". A name he states in a Talk ("My name is Sam") fills `user_name`
+until Delete All. Edit these files to make her yours; `tests/test_persona.py` checks the parts the software relies on.
 
 ## Tuned on gemma3:4b (docs/CHARACTER.md)
 
 `examples.json` (eleven short exchanges, read once after her character) and `now.md` (the layout of each turn's
 moment block: her own day only if he asks) came from the character measure on the tune set; `persona.md`'s honesty
 line says the truth to "are you a real person" as well (D-065). See docs/CHARACTER.md for the numbers.
+
+`now.md` is the lean layout (testkit's `now-lean`): shorter labels, `{clock_short}` (the Bridge's time when it gives
+one) and `{context_lean}` (the Bridge's line in fewer words, persona.py `lean_context`). `{clock}` and `{context}`
+still give the long forms. A typical Watch Talk's block went from 295 to 194 tokens, her first word from 10.3 s to
+7.5 s (median) on the Intel runner (run 47093047196), her held-out score within the noise (character run 47083964583).
+
+Since then it is in another order (testkit's `now-settled`): `{context_settled}` (the parts of the Bridge's line that
+stay the same between Talks: device, city, quiet hours, calendar, weather, home, and the UNTRUSTED rule with the
+calendar) before her clock line, `{context_fresh}` (health values, the camera, messages waiting, a withheld title,
+the medical and crisis notes, what she remembers) after it (persona.py `split_context`). In the quiet after her reply
+her model reads everything before the clock ahead of time (`OllamaMind.preread`, brain.py `_read_ahead`), so the next
+Talk reads only the clock, what changed and his words. On the Intel runner (run 47140042458, gemma3:4b, 8 Talks each)
+that read is about 55 tokens instead of about 200, her first token 3.5 s instead of 9.7 s after his words were heard,
+and ears + first sound 7.95 s instead of 14.11 s (medians). A Talk that starts while the reading ahead still runs is
+not slower (13.86 s): its ears wait on the CPU (6.9 s instead of 1.0 s), but the reading is not lost. Held-out
+(character run 47140047956): 0.667 / 0.663 on seeds 1 / 2, now-lean 0.675 / 0.664 in the same run.

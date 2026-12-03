@@ -156,7 +156,7 @@ def test_she_remembers_and_delete_all_wipes_her_memory(mac, home):
         talk(client, "My name is Sam.")
         talk(client, "My dog is called Max.")
         assert settled(env.store, {"turns": 2, "facts": 2})  # the Bridge's protect + speech_done reached her
-        talk(client, "Who am I?")
+        talk(client, "Who am I, and what's my dog called?")
         history, _text, context = env.mind.calls[-1]
         assert [said for said, _ in history] == ["My name is Sam.", "My dog is called Max."]
         assert "- His name is Sam." in context and "- His dog is called Max." in context
@@ -170,7 +170,7 @@ def test_she_remembers_and_delete_all_wipes_her_memory(mac, home):
         left = b"".join(p.read_bytes() for p in home.iterdir() if p.is_file())
         assert b"Sam" not in left and b"Max" not in left
 
-        talk(client, "Who am I?")
+        talk(client, "Who am I, and what's my dog called?")
         history, _text, context = env.mind.calls[-1]
         assert history == [] and "remember" not in context
 

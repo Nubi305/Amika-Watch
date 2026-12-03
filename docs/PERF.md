@@ -508,3 +508,102 @@ time a Watch speaker takes to sound after `AVAudioPlayer.play()` is **not modell
 
 The clip does not make her answer sooner: her first words still come after the same 8 s. It fills the silence.
 Real clips in her voice, the speaker's start latency and how it feels are for the device day.
+
+## Probe next to Talk (intel-waits)
+
+Measured on GitHub's Intel runner (macos-15-intel), Intel Mac run 47121177740, by `testkit/probe_vs_talk.py` (the step
+"Probe next to Talk through the Bridge"): a live Bridge with `TALK_TIMEOUT_S=30`, alternating `POST /brain/probe` and
+`POST /talk/stream`, 5 each. Times are from the client's clock.
+
+| # | probe (her brain's first token) | Talk first word | Talk first sentence | Talk done | how it ended |
+|---|---|---|---|---|---|
+| 1 | not measured (unreachable) | 93.27 s | 101.24 s | 101.28 s | tts_failed |
+| 2 | not measured (busy) | 30.74 s | 32.88 s | 35.49 s | ok |
+| 3 | 7.84 s | 23.55 s | 25.24 s | 26.60 s | ok |
+| 4 | not measured (busy) | 20.12 s | 21.55 s | 22.89 s | ok |
+| 5 | 7.09 s | 30.38 s | 32.10 s | 33.64 s | ok |
+
+Median probe: 7.46 s (2 of 5). Median Talk first word: 30.38 s (5 of 5). Ratio (Talk / probe): 4.1.
+
+- `BrainSpeed.probeScale` stays 4: the measured 4.1 rounded down, from only 2 probes, so it is rough. With 4, the
+  no-flap test (3 Mac turns at 8 s, then 3 probes at 1.2 s, Auto stays on the iPhone) holds: 1.2 s x 4 = 4.8 s.
+- Three probes were not measured: the first while her brain was still starting (turn 1 also waited 93 s for it),
+  two "busy" because the Talk before was still finishing on the brain.
+- Talk 2 ended (`done`) at 35.49 s, just past `BridgeClient.turnTimeout` (35 s). The Mac streams, so it does not wait
+  on that number; a non-streaming `/talk` fallback of this length would time out. Reported to the lead.
+- On the user's 6-core Mac: not measured.
+
+## Look on the Intel runner (docs/LOOK.md)
+
+**Not measured on his Mac.** These numbers are from the GitHub `macos-15-intel` runner, run 47113700359
+(`.github/workflows/intel-mac.yml`, step "Look", `amika-brain/tools/look_check.py --voice`). The model is gemma3:4b, with
+Ollama on the CPU and a 4096-token context. The test images are 3 made-up drawings: shapes, desk objects, and a sign
+that reads "MEETING / MOVED TO 3 PM". There are no people and no photos. Each image is sent as JPEG at quality 70.
+
+The two routes are measured differently:
+- **Before** is the describer, the Look today. Its first sound is its whole time, because the system voice reads the
+  sentence only once it is done.
+- **After** is her turn. Her brain sees the photo after her persona has been read. The time runs to her voice on the
+  first sentence.
+
+| first sound of a Look (s) | 1024 px | 768 px | 512 px |
+|---|---|---|---|
+| before: describer, whole answer | 65.3 (52.8–70.5) | 67.6 (47.6–71.5) | 54.0 (46.2–61.9), 2 images |
+| after: her turn, her voice on sentence 1 | 66.9 (65.3–78.6) | 66.9 (66.7–69.4) | 69.0 (66.8–71.2), 2 images |
+
+Each cell is the median of 3 images, with the range in brackets. Two cells in the 512 px column have only 2 images:
+- **Describer:** the "shapes" image at 512 px was the same image as the cold call, so it hit Ollama's cache (2.1 s).
+  It is left out.
+- **Her turn:** the "sign" at 512 px was not measured, because the step's budget ran out.
+
+What the run shows:
+- **Size makes no difference to the wait.** The number of prompt tokens is the same at every size: 346 for the
+  describer and 2667 for her turn, because gemma3 uses a fixed number of image tokens. Reading the image takes 41–72 s
+  at every size. A smaller image only cuts the upload: the sign goes from 33 KB at 1024 px to 12 KB at 512 px.
+- **Quality:** the describer read the sign right at every size. Her turn misread it at 1024 px ("origami kits") and read
+  it right at 768 px.
+- **Her own parts are quick:** her first sentence arrives 2.7–4.6 s after her first token, and her voice on it takes
+  another 1.7–3.3 s.
+- **On Intel, her voice comes about 2–5 s after the describer's whole answer, comparing medians.**
+
+The setting that follows: `VISION_TIMEOUT_INTEL=120` in setup-mac.sh, because the slowest first sentence measured was
+76.6 s. The Watch waits 135 s once the iPhone says "looking" (AmikaCore `LookTiming`).
+
+**Not measured:** Apple silicon, where the default `VISION_TIMEOUT_S=10` applies; a real iPhone photo; and the upload
+from the iPhone.
+
+### Smaller vision models as her eyes on Intel
+
+**Not measured on his Mac.** These numbers are from the `macos-15-intel` runner, run 47139750928
+(`.github/workflows/intel-look.yml`, `amika-brain/tools/eyes_check.py`). The test uses the same 3 made-up images as
+above.
+
+How it was measured:
+- Each model looks with the Bridge's describer request.
+- gemma3:4b is then told what that model saw (`TOLD_WHAT_IS_THERE`), as a text turn.
+- The target was her first sound within 2 s and her first real sentence within 20 s.
+
+| eyes model | disk | RAM loaded | sign: read s, 768 / 512 px | sign: whole s, 768 / 512 px | reads the sign | eyes + her first sentence, 768 px (s) |
+|---|---|---|---|---|---|---|
+| moondream (1.8B) | 1.7 GB | not measured¹ | 22.8 / 19.1 | 23.1 / 19.3 | no (empty answer) | 23.1 + 22.4 = 45.5; she made up "a cat" |
+| SmolVLM2-2.2B (GGUF from Hugging Face, served by Ollama) | 1.7 GB | not measured¹ | 46.7 / 21.4 | 49.3 / 23.5 | no ("black and red lettering") | 49.3 + 25.3 = 74.5 |
+| qwen2.5vl:3b | 3.2 GB | 2.8 GB | 86.8 / 79.3 | 92.4 / 84.6 | yes | 92.4 + 16.3 = 108.6 |
+| granite3.2-vision:2b | 2.4 GB | 3.1 GB | 157.9 / 81.6 | 213.0 / 94.5 | yes | 213.0 + 34.5 = 247.5 |
+| gemma3:4b looking for itself (above) | 3.4 GB | - | 41–72 | describer 54.0 at 512 px | read right at 768 px | her voice 66.9 (median) |
+
+¹ eyes_check missed the `:latest` name for these 2 models; it is fixed and tested since. Their disk size comes from
+`ollama list`.
+
+Cold load times were 14.4 s for moondream, 12.4 s for SmolVLM, 51.0 s for qwen2.5vl and 20.9 s for granite. Her first
+sentence, once she was told what the model saw, took 16–34 s on this runner.
+
+What the run shows:
+- **No small free model reaches the 20 s bar on this CPU.**
+- **The fast models can't read the sign.** moondream and SmolVLM take about 20 s at 512 px, and neither reads it.
+- **The models that read it are slower than gemma3 looking for itself.** qwen2.5vl and granite both read the sign
+  right, and they would also need a second model in memory beside gemma3.
+
+So Intel keeps her own look: `LOOK_EYES=her`, the default. The 120 s / 135 s timeouts stay as the safety net, and
+"Let me see." covers the wait. `LOOK_EYES=describer` remains as a setting.
+
+**Not measured:** the time from the tap to "Let me see." on a real Watch and iPhone.

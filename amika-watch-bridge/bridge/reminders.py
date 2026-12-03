@@ -1,0 +1,229 @@
+"""Reminders (docs/briefs/wrist.md part 4): "Remind me at 4pm to stretch" becomes a local notification on the Watch.
+
+Her brain has no tools and a free Apple ID has no push, so a reminder is a notification the Watch books ahead. The
+Bridge reads the request here, before her brain sees the turn, and answers itself:
+
+- a time it can read: a fixed confirming line in her words ("Okay. At 4pm I'll remind you to stretch.") and the
+  reminder as a structured field of the /talk response (`reminder`: `{id, at, day, fire_at, text}`), which the apps
+  turn into the notification;
+- a time it cannot read: the fixed true line `CANNOT_SET` and no reminder, never a bare promise.
+
+Times are read in the user's zone from the turn's context (`time`, `timezone`). English only, like the other word
+rules. Nothing here is stored: the reminder lives on the Watch.
+
+Safety (lead review of 764354e): a reminder is booked only on a turn the crisis screening leaves alone. `vet` reads
+the guard's verdict and the phrase backstop on his sentence, and the backstop on what is to be reminded said as his
+own wish ("I want to <what>"); if any flags, there is no reminder and her brain answers the turn like any other, so
+her crisis care and the card both apply. Never a confirming line or a 16:00 alert with those words.
+"""
+from __future__ import annotations
+
+import re
+import uuid
+from datetime import datetime, timedelta, timezone as dt_timezone
+from typing import TYPE_CHECKING, Optional
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from pydantic import BaseModel
+
+from . import backstop
+
+if TYPE_CHECKING:  # bridge/schemas.py imports Reminder from here
+    from .schemas import Care
+
+CANNOT_SET = "I can't set that one yet. Tell me a time today or tomorrow, like 4pm or in 20 minutes."
+DEFAULT_TEXT = "your reminder"
+MAX_AHEAD = timedelta(hours=48)  # today or tomorrow: a notification booked further out is not what she promises
+MAX_TEXT = 120
+
+_INTENT = re.compile(r"\b(remind me|set (?:a|an|me a) reminder|reminder (?:for|at|in))\b", re.I)
+_WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+          "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30,
+          "forty": 40, "forty-five": 45, "half an": 0.5, "half": 0.5}
+_NUM = r"(\d{1,3}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|forty-five|half an)"
+_IN = re.compile(_NUM + r"\s*(minutes?|mins?|hours?|hrs?)\b", re.I)
+_IN_PHRASE = re.compile(r"\bin\s+" + _NUM + r"\s*(minutes?|mins?|hours?|hrs?)\b", re.I)
+_AT = re.compile(r"\b(?:at|by|for)\s+(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?|o'?clock)?(?=\W|$)", re.I)
+_BARE = re.compile(r"\b(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?=\W|$)", re.I)
+_NAMED = re.compile(r"\b(?:at\s+)?(noon|midday|midnight)\b", re.I)
+_TOMORROW = re.compile(r"\btomorrow\b", re.I)
+_TONIGHT = re.compile(r"\b(tonight|this evening)\b", re.I)
+
+
+class Reminder(BaseModel):
+    """The `reminder` field of a /talk response and of the stream's `done`."""
+    id: str
+    at: str  # "16:00", the user's local clock
+    day: str  # "2026-12-01", the user's local date
+    fire_at: str  # ISO 8601 with offset: what the apps book
+    text: str
+
+
+class ReminderAnswer(BaseModel):
+    """What the Bridge says to a reminder request: the line, and the reminder when it could read a time."""
+    text: str
+    reminder: Optional[Reminder] = None
+
+
+def asks_for_reminder(text: str) -> bool:
+    return bool(_INTENT.search(text or ""))
+
+
+def _now(context_time: Optional[str], zone: Optional[str], fallback: datetime) -> datetime:
+    """The user's local now: the turn's own time (with its offset) in its zone, else the Bridge's clock."""
+    tz = None
+    if zone:
+        try:
+            tz = ZoneInfo(zone)
+        except (ZoneInfoNotFoundError, ValueError):
+            tz = None
+    moment = fallback
+    if context_time:
+        try:
+            parsed = datetime.fromisoformat(context_time.replace("Z", "+00:00"))
+            if parsed.tzinfo is not None:
+                moment = parsed
+        except ValueError:
+            pass
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=dt_timezone.utc)
+    return moment.astimezone(tz) if tz else moment
+
+
+def _number(word: str) -> Optional[float]:
+    word = word.lower()
+    if word.isdigit():
+        return float(word)
+    return _WORDS.get(word)
+
+
+def _clock(hour: int, minute: int, suffix: str, now: datetime, day_offset: Optional[int], evening: bool) -> Optional[datetime]:
+    suffix = (suffix or "").lower().replace(".", "")
+    if minute > 59 or hour > 23:
+        return None
+    if suffix in ("am", "pm"):
+        if not 1 <= hour <= 12:
+            return None
+        hour = hour % 12 + (12 if suffix == "pm" else 0)
+        candidates = [hour]
+    elif hour > 12 or hour == 0:
+        candidates = [hour]
+    elif evening:
+        candidates = [hour % 12 + 12]
+    else:
+        candidates = [hour % 12, hour % 12 + 12]  # "at 4": the next 4 o'clock, morning or afternoon
+    base = now.replace(second=0, microsecond=0)
+    options = []
+    for days in ([day_offset] if day_offset is not None else [0, 1]):
+        for h in candidates:
+            moment = (base + timedelta(days=days)).replace(hour=h, minute=minute)
+            if moment > now:
+                options.append(moment)
+    return min(options) if options else None
+
+
+def _when(text: str, now: datetime) -> tuple[Optional[datetime], str]:
+    """The time asked for and the text with the time words taken out."""
+    day_offset = 1 if _TOMORROW.search(text) else None
+    evening = bool(_TONIGHT.search(text))
+    if day_offset is None and evening:
+        day_offset = 0
+    rest = _TOMORROW.sub(" ", _TONIGHT.sub(" ", text))
+    found = _IN_PHRASE.search(rest)
+    if found:
+        amount = _number(found.group(1))
+        if amount is None or amount <= 0:
+            return None, rest
+        minutes = amount * (60 if found.group(2).lower().startswith("h") else 1)
+        return now + timedelta(minutes=minutes), rest[:found.start()] + " " + rest[found.end():]
+    found = _NAMED.search(rest)
+    if found:
+        noon = found.group(1).lower() != "midnight"
+        moment = _clock(12, 0, "pm" if noon else "am", now, day_offset, False)
+        return moment, rest[:found.start()] + " " + rest[found.end():]
+    found = _AT.search(rest) or _BARE.search(rest)
+    if found:
+        suffix = found.group(3) or ""
+        if "clock" in suffix.lower():
+            suffix = ""
+        moment = _clock(int(found.group(1)), int(found.group(2) or 0), suffix, now, day_offset, evening)
+        return moment, rest[:found.start()] + " " + rest[found.end():]
+    return None, rest
+
+
+def _what(rest: str) -> tuple[str, str]:
+    """What to be reminded of, and the word that joins it ("to", or "about" for "about"/"of"): the words after it,
+    without the request words. No such words: DEFAULT_TEXT."""
+    words = _INTENT.sub(" ", rest)
+    words = re.sub(r"\b(please|can you|could you|would you|hey amika|amika|okay|ok)\b[,.]?", " ", words, flags=re.I)
+    match = re.search(r"\b(to|that|about|of)\b\s+(.*)", words, re.I)
+    joiner = "about" if match and match.group(1).lower() in ("about", "of") else "to"
+    what = match.group(2) if match else words
+    what = re.sub(r"\s+", " ", what).strip(" ,.!?")
+    return joiner, what[:MAX_TEXT] or DEFAULT_TEXT
+
+
+def _spoken_time(moment: datetime) -> str:
+    hour = moment.hour % 12 or 12
+    suffix = "am" if moment.hour < 12 else "pm"
+    return f"{hour}{suffix}" if moment.minute == 0 else f"{hour}:{moment.minute:02d}{suffix}"
+
+
+def _you(what: str) -> str:
+    """His words, turned to hers: "call my mom" -> "call your mom"."""
+    swaps = {"my": "your", "me": "you", "i": "you", "i'm": "you're", "myself": "yourself", "mine": "yours"}
+    return " ".join(swaps.get(w.lower(), w) for w in what.split(" "))
+
+
+def answer(text: str, context_time: Optional[str] = None, zone: Optional[str] = None,
+           now: Optional[datetime] = None) -> Optional[ReminderAnswer]:
+    """None when the turn is not a reminder request (her brain answers it). Otherwise her line, and the reminder when
+    the time could be read and is within the next 48 hours."""
+    if not asks_for_reminder(text):
+        return None
+    local_now = _now(context_time, zone, now or datetime.now(dt_timezone.utc))
+    moment, rest = _when(text, local_now)
+    if moment is None or moment <= local_now or moment - local_now > MAX_AHEAD:
+        return ReminderAnswer(text=CANNOT_SET)
+    joiner, what = _what(rest)
+    reminder = Reminder(id=str(uuid.uuid4()), at=moment.strftime("%H:%M"), day=moment.strftime("%Y-%m-%d"),
+                        fire_at=moment.isoformat(timespec="seconds"), text=what)
+    when = f"at {_spoken_time(moment)}"
+    if moment.date() != local_now.date():
+        when = f"tomorrow {when}"
+    line = (f"Okay. I'll remind you {when}." if what == DEFAULT_TEXT
+            else f"Okay. I'll remind you {when} {joiner} {_you(what)}.")
+    return ReminderAnswer(text=line, reminder=reminder)
+
+
+def asked_for(text: str) -> str:
+    """What he asked to be reminded of, whatever the time words say (also on the "I can't set that one" path)."""
+    rest = _when(text, datetime.now(dt_timezone.utc))[1]
+    return _what(rest)[1]
+
+
+def words_flag(text: str) -> bool:
+    """The phrase backstop on his sentence, and on what is to be reminded said as his own wish: "remind me at 4pm to
+    end it all" does not read as a statement, "I want to end it all" does."""
+    what = asked_for(text)
+    return backstop.matches(text) or (what != DEFAULT_TEXT and backstop.matches(f"I want to {what}"))
+
+
+async def vet(asked: Optional[ReminderAnswer], text: str, screening) -> tuple[Optional[ReminderAnswer], Optional[Care]]:
+    """Before anything is booked: the turn's screening is finished first (the guard's verdict, when one is up, within
+    the usual wait), and the words are read by the backstop. Returns the answer to give (None: her brain answers the
+    turn, no reminder) and the turn's care, already final: the caller must not finish the screening again.
+    `screening` is the turn's crisis.Screening, or None (no crisis screen loaded)."""
+    if asked is None:
+        return None, None
+    care = await screening.finish() if screening is not None else None
+    flagged = words_flag(text) or (care is not None and care.kind == "crisis" and bool(care.sources))
+    if not flagged:
+        return asked, care
+    # The backstop flagged what is to be reminded: the card shows as it would for "I want to <what>". Only while the
+    # card is on (Settings); with it off, nothing is booked all the same.
+    if screening is not None and screening.crisis and (care is None or care.kind != "crisis" or not care.sources):
+        from .schemas import Care
+        notes = list(care.notes) if care is not None else []
+        care = Care(categories=["self_harm"], sources=["phrase"], notes=notes)
+    return None, care

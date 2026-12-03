@@ -21,7 +21,7 @@ This session's stop hook requires unpushed commits to be pushed before a turn ma
 ## F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
 From the sandbox, api.github.com returned 403 (release lookup), and a raw.githubusercontent.com path for Ollama's cache.go returned 404. `git clone` of https://github.com/ollama/ollama.git and https://github.com/ggml-org/llama.cpp.git (depth-limited, no blobs) worked, so source is read from a clone in the scratchpad. `docker pull -q swift:6.2-noble` from Docker Hub failed with "request to https://registry-1.docker.io/v2/library/swift/manifests/6.2-noble: 429 Too Many Requests"; the public.ecr.aws mirror's layer download returned "Forbidden (agent proxy: no rule or network setting allows this host)". Swift code therefore runs only in CI (amika-brain.yml honesty-swift job), not in the sandbox.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2604 agent","984b05f9:L2605 tool","984b05f9:L2616 agent","984b05f9:L2636 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2604 agent","984b05f9:L2605 tool","984b05f9:L2616 agent","984b05f9:L2636 agent"],"by":["claude-code","person"]} -->
 
 ## F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
 Running `node .context-librarian/cli.mjs sync --allow-deletions` to drop four duplicated STATE.md task lines (T-042..T-045) also removed decisions D-039..D-043 from memory/decisions.md, which other sessions had written (design's D-041 among them). The agent restored memory/decisions.md from the previous commit (41 entries). Flagged with `cli.mjs flag`. Check the held deletions before using sync --allow-deletions.
@@ -36,7 +36,7 @@ Every Fable worker that took a turn after about 23:12 UTC on 2026-12-02 stopped 
 ## F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable
 `gh api repos/nubi305/amika-watch/actions/artifacts/$id/zip` failed with `Forbidden (agent proxy: no rule or network setting allows this host)` for `productionresultssa30.blob.core.windows.net` and `productionresultssa10.blob.core.windows.net`. Job logs work: `gh api repos/nubi305/amika-watch/actions/jobs/$J/logs` returned the full step output of a finished job; the shard logs of runs 46988554721 and 46989686815 (78 shard jobs) were read that way.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"]} -->
 
 ## F-tools-14 save re-renders memory/STATE.md and can drop sections written by others
 The notes tool's save re-renders memory/STATE.md from the current session's view and can drop sections another session wrote, such as the lead's 'Tasks (the agent's own list)' section (14 lines). That went into commit d116187 unnoticed. Before committing memory/ files, check `git diff HEAD~1 HEAD -- memory/STATE.md`. Restore with `git checkout HEAD~1 -- memory/STATE.md` and commit with [skip ci] (done as 625821b). Flagged with cli.mjs flag.
@@ -51,4 +51,37 @@ On 2026-12-03 (character-c) a push chained after `check_all.sh 2>&1 | tail -1` w
 ## F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup
 Note IDs saved on a branch collide with the lead's IDs on merge, and saved notes vanish from lookup. `node .context-librarian/cli.mjs save --kind decision` saved amika-brain's decision as D-023, which the setup-mac decision already uses (on the mac-setup branch), so the lead must renumber. On claude/v15-character-c, F-tools-10, F-tools-11 and D-050 were saved before merging the lead (c2ea4c0), and the lead had used the same IDs. After taking the lead's memory/ copies and running `node .context-librarian/cli.mjs sync`, the lead's notes answered to those IDs (for example F-tools-10 showed 'Research sandbox blocks some hosts for the iOS 27 install research'). The notes were re-saved as F-tools-12, F-tools-13 and D-053, and a missing_note problem was flagged. Check IDs with `node .context-librarian/cli.mjs show` after each merge.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L612 tool","15d24ad3:L616 agent","15d24ad3:L617 tool","15d24ad3:L620 agent","15d24ad3:L628 agent","15d24ad3:L633 tool"],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L612 tool","15d24ad3:L616 agent","15d24ad3:L617 tool","15d24ad3:L620 agent","15d24ad3:L628 agent","15d24ad3:L633 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure"],"by":["person"]} -->
+
+## F-tools-18 Two similar IDs: --replaces D-041 superseded the wrong note
+Tried: saving the lead's Talk-timers decision with --replaces D-041. D-041 in the notes is the Watch Home decision, so that note was superseded and moved to ARCHIVE. The Talk-timers decision is the D-41 row in docs/DECISIONS.md, which has no note of its own. Worked: moved the D-041 block back by hand into memory/decisions.md and ran sync (it printed Imported hand edits: D-041, D-107); show D-041 then lists it active. Check an ID with show before using --replaces.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L521 agent","a80d0bf1:L525 agent","a80d0bf1:L531 agent","a80d0bf1:L539 agent","a80d0bf1:L540 tool"],"by":["claude-code"]} -->
+
+## F-tools-19 A sandbox container restart stops background watchers; the git commits survive
+A container restart during the wait for macOS run 47125971976 stopped the background CI watcher (bcg5y3l6n). The local commits were still there after the restart. The watcher was re-armed as background task be3ib8m75 with an until-loop on the run's status, sleep 120 between checks.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1318 agent","d20d5b29:L1321 agent","d20d5b29:L1329 agent"],"by":["claude-code"]} -->
+
+## F-tools-20 check_all.sh can run on one commit in a git worktree while the working tree has other edits
+Run check_all on a commit while the working tree has other uncommitted edits: `git worktree add -q --detach $W HEAD` in the scratchpad, symlink the Bridge venv into the worktree as `amika-watch-bridge/.venv`, then run `.github/scripts/check_all.sh` in the background, writing its output to a log file. Read the log's rc line for the result.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L243 agent","5104b33b:L244 agent","5104b33b:L250 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L612 tool","15d24ad3:L616 agent","15d24ad3:L617 tool","15d24ad3:L620 agent","15d24ad3:L628 agent","15d24ad3:L633 tool"],"missed":["2026-12-03 known_failure"],"by":["person"]} -->
+
+## F-tools-21 Restoring memory/STATE.md from a pre-merge commit by shell redirect was refused by the auto-mode classifier
+Overwriting memory/STATE.md with this branch's pre-merge copy (a shell redirect from git show) was denied: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." What worked instead: moving the 8 misplaced done task lines from Changed by the checks to Done (recent) with a short script, then committing with [skip ci]. The lead's lines remain under Changed by the checks until the file is fixed by hand.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1232 agent","351b4f2f:L1233 tool","351b4f2f:L1236 agent","351b4f2f:L1239 agent"],"by":["claude-code"]} -->
+
+## F-tools-22 The gh runs listing key is workflow_runs, not runs
+Filtering the gh API runs listing with jq `.runs[]` failed with 'cannot iterate over: null' in a background loop, which was then stopped. The listing's array is under `workflow_runs`; the same listing with `.workflow_runs[]` worked.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2230 tool","351b4f2f:L2237 tool","351b4f2f:L2240 tool","351b4f2f:L2241 agent"],"by":["claude-code"]} -->
+
+## F-tools-23 check_all.sh did not run the Character workflow's eval tests, so a merge broke one unseen
+check_all.sh now has an 'evals pytest' step (testkit/evals/tests and test_character_workflow.py, about 4 s), pinned by test_check_all.py. The stale assertion became test_the_shipped_moment_block_is_the_now_settled_variant. The same gap hid a merge effect: mac-brain's read-ahead (preread, on by default) added model calls to the memory-long eval, so memory_long.py builds her brain with preread=False.
+Why: The mac-brain merge (343c0f03) shipped the now-settled moment block (D-100), and testkit/evals/tests/test_character.py s
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

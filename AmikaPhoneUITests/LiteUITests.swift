@@ -34,7 +34,13 @@ final class LiteChatUITests: XCTestCase {
         let status = app.descendants(matching: .any)["liteVoiceStatus"]
         for _ in 0..<8 where !status.exists { app.swipeUp() }
         XCTAssertTrue(status.exists, "Settings must say whether her voice is downloaded")
-        XCTAssertTrue(app.buttons["liteVoiceDownload"].exists, "a fresh install offers the download")
-        XCTAssertTrue(app.switches["liteBargeIn"].exists)
+        // The rows under the status are built lazily: when the status is the last row on screen they do not exist
+        // yet (lead run 47031428070), so scroll until each is reachable.
+        let download = app.buttons["liteVoiceDownload"]
+        for _ in 0..<4 where !(download.exists && download.isHittable) { app.swipeUp() }
+        XCTAssertTrue(download.exists, "a fresh install offers the download")
+        let bargeIn = app.switches["liteBargeIn"]
+        for _ in 0..<4 where !(bargeIn.exists && bargeIn.isHittable) { app.swipeUp() }
+        XCTAssertTrue(bargeIn.exists)
     }
 }

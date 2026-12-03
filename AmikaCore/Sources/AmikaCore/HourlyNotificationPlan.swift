@@ -33,8 +33,13 @@ public struct HourlyNotification: Sendable, Equatable {
     public var body: String
     /// false: delivered without sound or haptic (Haptics off in Settings).
     public var playsSound: Bool
-    /// The tap it stands for (spec 19.2): notification, or alert when something needs a reply.
+    /// The tap it stands for (spec 19.2): notification, or alert when something needs a reply; click for a light
+    /// tap (nothing new).
     public var haptic: HapticKind?
+    /// Nothing new this hour (no new NEEDS REPLY since the last top of the hour): no chime, the light tap.
+    public var nothingNew: Bool = false
+    /// The first hour after quiet hours: it carries the morning greeting, and opening it shows no second sheet.
+    public var greeting: Bool = false
 
     public var threadIdentifier: String { Self.threadIdentifier }
     public var categoryIdentifier: String { Self.categoryIdentifier }
@@ -49,27 +54,44 @@ public struct HourlyDigestInfo: Sendable, Equatable {
     /// D-59: NEEDS REPLY from senders the user has written to; the alert haptic follows it. nil (an older Bridge):
     /// the haptic follows `needsReplyCount` as before.
     public var alertCount: Int?
+    /// mail-truth: false when the Bridge says no mail account is connected. The hourly text is then the time only.
+    public var mailConnected: Bool
 
     /// What the alert haptic counts.
     public var alertingCount: Int { alertCount ?? needsReplyCount }
 
-    public init(summary: String, needsReplyCount: Int, receivedAt: Date, alertCount: Int? = nil) {
+    public init(summary: String, needsReplyCount: Int, receivedAt: Date, alertCount: Int? = nil, newsAt: Date? = nil,
+                mailConnected: Bool = true) {
         self.summary = summary
         self.needsReplyCount = needsReplyCount
         self.receivedAt = receivedAt
         self.alertCount = alertCount
+        self.newsAt = newsAt
+        self.mailConnected = mailConnected
     }
 
+    /// When the digest last brought news (a changed line with something needing a reply; `newsAt(...)`). nil: not
+    /// known (an older caller), so an hour quoting a current digest with a NEEDS REPLY counts as news.
+    public var newsAt: Date?
+
     /// From the Watch's copy of the digest.
-    public init(push: DigestPush, receivedAt: Date) {
-        self.init(summary: push.summary, needsReplyCount: push.needsReplyCount, receivedAt: receivedAt, alertCount: push.alertCount)
+    public init(push: DigestPush, receivedAt: Date, newsAt: Date? = nil) {
+        self.init(summary: push.summary, needsReplyCount: push.needsReplyCount, receivedAt: receivedAt, alertCount: push.alertCount,
+                  newsAt: newsAt, mailConnected: !push.noMailConnected)
+    }
+
+    /// The news time after a digest arrives: now when its line changed and something needs a reply, else the old one.
+    /// A digest that only drops a thread (the user replied) is not news.
+    public static func newsAt(previousSummary: String?, summary: String, needsReplyCount: Int, previousNewsAt: Date?,
+                              now: Date) -> Date? {
+        needsReplyCount > 0 && previousSummary != summary ? now : previousNewsAt
     }
 
     /// From a digest: the Bridge's spoken line and count. Both leave out SUSPICIOUS messages (D-53), so nothing an
     /// attacker wrote reaches the hourly notification or her voice; the apps build the hourly text only from this.
-    public init(digest: DigestResponse, receivedAt: Date) {
+    public init(digest: DigestResponse, receivedAt: Date, newsAt: Date? = nil) {
         self.init(summary: digest.summary, needsReplyCount: digest.needsReplyCount, receivedAt: receivedAt,
-                  alertCount: digest.alertCount)
+                  alertCount: digest.alertCount, newsAt: newsAt, mailConnected: !digest.noMailConnected)
     }
 }
 
@@ -78,7 +100,8 @@ public struct HourlySlot: Sendable, Equatable {
     public var date: Date
     public var hourLabel: String
     public var notification: HourlyNotification?
-    /// "" when notified; else "hourly off", "snoozed or muted today" or "quiet hours".
+    /// "" when notified; else "hourly off", "snoozed or muted today", "quiet hours", "nothing new", or "no mail
+    /// connected" (only the digest was on, and there is no mail to tell).
     public var silentReason: String
 }
 
@@ -105,21 +128,51 @@ public enum HourlyNotificationPlan {
             if settings.quietHours.contains(date, calendar: calendar) { return silent("quiet hours") }
 
             let current = digest.map { date.timeIntervalSince($0.receivedAt) < ComplicationTimeline.staleAfter } ?? false
+            let greeting = isGreetingHour(date, settings: settings, calendar: calendar)
+            let news = greeting || hasNews(at: date, digest: current ? digest : nil, settings: settings)
+            if !news && settings.nothingNewHour == .skip { return silent("nothing new") }
             // An old digest's count is not news: the alert haptic is for a current NEEDS REPLY (spec 19.2), and only
             // from a sender the user has written to (D-59: `alertingCount`).
             let needsReply = current ? digest?.alertingCount ?? 0 : 0
             let action = HourlyPolicy.decide(at: date, calendar: calendar, settings: settings, mute: mute,
                                              conditions: DeviceConditions(), needsReply: needsReply)
-            let summary = settings.hourlyDigest && current ? digest.flatMap { $0.summary.isEmpty ? nil : $0.summary } : nil
+            // mail-truth: with no mail connected the hourly text is the time only (no digest line, no "tap for it").
+            let noMail = digest.map { !$0.mailConnected } ?? false
+            let summary = settings.hourlyDigest && current && !noMail ? digest.flatMap { $0.summary.isEmpty ? nil : $0.summary } : nil
             var body = TimeText.hourlyAnnouncement(at: date, calendar: calendar, clock: clock,
-                                                   includeTime: settings.hourlyTimeVoice, digestSummary: summary)
-            if settings.hourlyDigest && summary == nil {
+                                                   includeTime: settings.hourlyTimeVoice, digestSummary: summary,
+                                                   greeting: greeting)
+            if noMail && body.isEmpty { return silent("no mail connected") }
+            if settings.hourlyDigest && summary == nil && !noMail {
                 body += body.isEmpty ? "Your \(label) digest - tap to open." : " Tap for your digest."
             }
-            let note = HourlyNotification(identifier: identifier(for: date), fireDate: date, title: "Amika", body: body,
+            var note = HourlyNotification(identifier: identifier(for: date), fireDate: date, title: "Amika", body: body,
                                           playsSound: !action.haptics.isEmpty, haptic: action.haptics.first)
+            note.greeting = greeting
+            if !news {
+                // The light tap: the time is there to read (and she says it on a tap), but no chime. Her own voice
+                // clip on the iPhone still plays (HourlyRuntime.sound): that is her saying the hour, not a chime.
+                note.nothingNew = true
+                note.haptic = action.haptics.isEmpty ? nil : .click
+            }
             return HourlySlot(date: date, hourLabel: label, notification: note, silentReason: "")
         }
+    }
+
+    /// The first hour after quiet hours: the hour before it was quiet and it is not.
+    public static func isGreetingHour(_ date: Date, settings: AmikaSettings, calendar: Calendar) -> Bool {
+        let quiet = settings.quietHours
+        return quiet.enabled && !quiet.contains(date, calendar: calendar)
+            && quiet.contains(date.addingTimeInterval(-3600), calendar: calendar)
+    }
+
+    /// Does this hour bring something new? A current digest whose news came after the previous top of the hour (so
+    /// the first hourly after it carries it, and the next ones are light). Without a news time, a current digest with a
+    /// NEEDS REPLY counts as news, as before. No digest, or Hourly Digest off: nothing new.
+    public static func hasNews(at date: Date, digest: HourlyDigestInfo?, settings: AmikaSettings) -> Bool {
+        guard settings.hourlyDigest, let digest else { return false }
+        guard let newsAt = digest.newsAt else { return digest.needsReplyCount > 0 }
+        return newsAt > date.addingTimeInterval(-3600) && newsAt <= date
     }
 
     /// Just the notifications to schedule (silent hours left out).
@@ -150,5 +203,17 @@ public enum HourlyNotificationPlan {
         case .muteToday:
             return HourlyMute(snoozedUntil: mute?.snoozedUntil, mutedDay: HourlyMute.dayKey(now, calendar: calendar), updatedAt: now)
         }
+    }
+}
+
+/// The first hourly after quiet hours carries "Good morning." (docs/briefs/wrist.md part 1). Opening it is the
+/// morning: the morning moment's sheet is not laid on top of it the same day (the 07:00 tap used to bring both).
+public enum HourlyGreeting {
+    /// Key under which the Watch keeps when the greeting hourly was last opened.
+    public static let openedKey = "amika.hourly.greetingOpenedAt"
+
+    public static func suppressesMorningSheet(openedAt: Date?, now: Date, calendar: Calendar) -> Bool {
+        guard let openedAt, openedAt <= now else { return false }
+        return HourlyMute.dayKey(openedAt, calendar: calendar) == HourlyMute.dayKey(now, calendar: calendar)
     }
 }

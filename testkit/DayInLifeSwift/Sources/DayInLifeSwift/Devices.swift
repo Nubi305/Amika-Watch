@@ -45,6 +45,8 @@ struct Failure: Error, CustomStringConvertible {
     var lastSaid = ""
     var handledDeleteIds: Set<String> = []
     var banner = ""
+    /// Wrist part 4: reminders booked as local notifications (ReminderBooking on the real Watch).
+    var reminders: [ReminderNotification] = []
 
     /// AmikaWatch WatchViewModel.wipeThisWatch + HourlyScheduler.wipe + MomentsWatch.wipe.
     func wipe() {
@@ -60,11 +62,12 @@ struct Failure: Error, CustomStringConvertible {
         lastLook = ""
         lastSaid = ""
         banner = ""
+        reminders = []
     }
 
     /// Every string this Watch still holds (the leak scan after Delete All reads it).
     func held() -> [String] {
-        var out = [lastLook, lastSaid, banner] + clips.map(\.text)
+        var out = [lastLook, lastSaid, banner] + clips.map(\.text) + reminders.map(\.body)
         if let digest { out += digest.items.flatMap { [$0.senderName, $0.senderEmail, $0.subject, $0.snippet, $0.suggestedReply ?? ""] } + [digest.summary] }
         return out.filter { !$0.isEmpty }
     }

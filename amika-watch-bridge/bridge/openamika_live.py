@@ -37,13 +37,14 @@ from .audio import load_dsp, trim_leading_silence, wav_to_pcm16_24k_mono, wav_wr
 from .emotion import (DEFAULT_EMOTION, Segment, avatar_state_for, clean_spoken, dominant_emotion, drop_repeated_opening, parse_tagged,
                       resolve_emotion, segments_from_brain, split_sentences, tts_language)
 from .logging_setup import log_event
-from .openamika import DID_NOT_HEAR, THINKING_TEXT, OpenAmikaDown, OpenAmikaWarming
+from .openamika import DID_NOT_HEAR, THINKING_TEXT, CannotSee, OpenAmikaDown, OpenAmikaWarming
 from .schemas import TalkResponse
 
 NO_REPLY_TEXT = "Amika didn't say anything - try again"
 BRAIN_EVENTS = ("begin", "surface_done", "deep_done", "error", "end")
 VOICE_MAP_TTL_S = 60.0
 VOICE_MAP_RETRY_S = 10.0
+OWN_ENGINES = frozenset({"genie", "openamika", "gpt-sovits"})  # engines that speak in her own voice
 _SR_TAG_RE = re.compile(r"<\|[^|>]*\|>")  # SenseVoice tags such as <|en|><|NEUTRAL|>
 _READABLE_RE = re.compile(r"[^\W_]")  # a letter or digit (any script): something her voice can say
 
@@ -122,6 +123,8 @@ class SocketLink:
 
 
 def _down(error: str) -> OpenAmikaDown:
+    if error == "cannot_see":
+        return CannotSee(error)
     return OpenAmikaWarming(error) if error == "warming" else OpenAmikaDown(error)
 
 
@@ -220,6 +223,9 @@ class LiveOpenAmika:
         self._turn_lock: Optional[asyncio.Lock] = None
         self._lock_loop: Optional[asyncio.AbstractEventLoop] = None
         self._voice_map: Optional[tuple[float, bool, str, dict]] = None
+        self.unknown_engine_label = "amika"  # the label while the voice map has not been read (from_settings: B-lite)
+        # GET /api/voice_map `engine`: "" (OpenAmika's own), "genie" or "kokoro" (amika-brain); None: never read
+        self._voice_engine: Optional[str] = None
         self._in_flight: Optional[_Turn] = None  # the turn that holds the brain right now (barge-in: _preempt)
         self._interrupted_partial: str = ""  # her last words when she was cut off; rides on the next `message`
         self._last_stream: Optional[_Turn] = None  # the last streamed turn that went out whole (a Stop may still come)
@@ -231,8 +237,11 @@ class LiveOpenAmika:
 
     @classmethod
     def from_settings(cls, settings, logger: logging.Logger) -> "LiveOpenAmika":
-        return cls(settings.openamika_base_url, settings.openamika_brain_url, settings.openamika_tts_url,
+        live = cls(settings.openamika_base_url, settings.openamika_brain_url, settings.openamika_tts_url,
                    settings.openamika_tts_character, logger, talk_timeout_s=settings.talk_timeout_s)
+        # On B-lite :8002 is amika-brain's Kokoro unless its voice map says otherwise: an unread map is not hers.
+        live.unknown_engine_label = "stock" if getattr(settings, "mac_tier", "") == "b-lite" else "amika"
+        return live
 
     # ------------------------------------------------------------------------------------------- health
     async def health(self) -> str:
@@ -386,10 +395,13 @@ class LiveOpenAmika:
             return text
 
     # ------------------------------------------------------------------------------------------- barge-in
-    def _message(self, text: str, turn: _Turn, context_line: str) -> dict:
+    def _message(self, text: str, turn: _Turn, context_line: str, image: Optional[str] = None) -> dict:
         """The brain `message` for a turn. When she was cut off mid-reply, her last words ride along once
-        (`my_partial`, brain/PROTOCOL.md): her brain marks that reply interrupted and tells her where."""
+        (`my_partial`, brain/PROTOCOL.md): her brain marks that reply interrupted and tells her where. `image`: a
+        Look's photo for amika-brain (base64 JPEG, this message only; docs/LOOK.md)."""
         payload = {"text": text, "turn_id": turn.turn_id, "context": context_line, "channel": "", "voice": True}
+        if image:
+            payload["image"] = image
         if self._interrupted_partial:
             payload["my_partial"], self._interrupted_partial = self._interrupted_partial, ""
         return payload
@@ -442,8 +454,20 @@ class LiveOpenAmika:
         return TalkResponse(text="", avatar_state="idle", fallback=True, error="interrupted")
 
     # ------------------------------------------------------------------------------------------- streamed talk
+    async def brain_sees(self) -> Optional[bool]:
+        """Can her model see a Look's photo itself? amika-brain's health says (`sees`) once her model is warm; None
+        when it does not say (OpenAmika on a PC, not warm yet, not answering): then the photo is offered and a
+        "cannot see" answer (CannotSee) sends the Look to the describer."""
+        try:
+            async with self._http(2.0) as http:
+                r = await http.get(f"{self.brain.url}/api/evo/health")
+            sees = r.json().get("sees") if r.status_code == 200 else None
+        except Exception:
+            sees = None
+        return sees if isinstance(sees, bool) else None
+
     async def talk_stream(self, text: str, context_line: str, session_id: str,
-                          budget_s: float = STREAM_BUDGET_S) -> AsyncIterator[tuple[str, dict]]:
+                          budget_s: float = STREAM_BUDGET_S, image: Optional[str] = None) -> AsyncIterator[tuple[str, dict]]:
         """One turn as (event, data) pairs, in the order of docs/V15_DESIGN.md section 1: `status`, `text` (her
         words as soon as her brain has them), `sentence` (one per sentence, with her voice for it, in order: the
         first goes out as soon as it is ready, not when the whole reply is), then `done`. Raises OpenAmikaDown or
@@ -471,9 +495,10 @@ class LiveOpenAmika:
             finished = False
             try:
                 try:
-                    await sio.emit("message", self._message(text, turn, context_line))
+                    await sio.emit("message", self._message(text, turn, context_line, image))
                 except Exception as exc:
                     raise OpenAmikaDown("brain link failed") from exc
+                image = None  # sent: the Bridge keeps no copy of a Look's photo
                 yield "status", {"phase": "thinking", "detail": ""}
                 notice_at: Optional[float] = started + self.talk_timeout_s  # spec 4.6: say so after 10 s
                 while True:
@@ -711,7 +736,8 @@ class LiveOpenAmika:
             self._add_segments(turn, [s for s in segments if s.text])
         elif event == "error":
             # amika-brain answers at once while her model warms up (the message "warming"): not a failure of hers
-            turn.error = "warming" if str(data.get("message") or "") == "warming" else "brain_error"
+            message = str(data.get("message") or "")
+            turn.error = "warming" if message == "warming" else "cannot_see" if message == "cannot see" else "brain_error"
             turn.done.set()
         elif event == "end":
             turn.done.set()
@@ -801,8 +827,24 @@ class LiveOpenAmika:
 
     async def _speak(self, turn_id: str, first_index: int, sentences: list[tuple[str, str]]) -> Optional[list[bytes]]:
         """One request per sentence, sent at once (the voice server speaks them in arrival order)."""
+        spoken = await self._speak_labelled(turn_id, first_index, sentences)
+        return None if spoken is None else spoken[0]
+
+    async def voice_label(self) -> str:
+        """Which voice her voice server speaks in: "amika" (OpenAmika's own server, or amika-brain's Genie: her own
+        voice) or "stock" (amika-brain's Kokoro on B-lite: `engine: kokoro` in its GET /api/voice_map). OpenAmika's
+        own gateway names no engine: that is her voice."""
+        await self._adapter()
+        if self._voice_engine is None:
+            return self.unknown_engine_label
+        engine = self._voice_engine
+        return "stock" if engine and engine not in OWN_ENGINES else "amika"
+
+    async def _speak_labelled(self, turn_id: str, first_index: int, sentences: list[tuple[str, str]]
+                              ) -> Optional[tuple[list[bytes], str]]:
+        """`_speak` with the voice that made it: "amika" or "stock" (voice_label), "amika" for her CPU fallback."""
         if not sentences:
-            return []
+            return [], await self.voice_label()
         try:
             sio = await self.voice.ensure()
             enabled, voice_id, mapping = await self._adapter()
@@ -818,9 +860,10 @@ class LiveOpenAmika:
             finally:
                 for request in requests:
                     self._voice.pop(request.task_id, None)
-            return [trim_leading_silence(wav_to_pcm16_24k_mono(clip)) for clip in clips]
+            return [trim_leading_silence(wav_to_pcm16_24k_mono(clip)) for clip in clips], await self.voice_label()
         except Exception:  # unreachable, a voice-server error, audio it could not decode: no voice, text still goes out
-            return await self._speak_fallback(turn_id, sentences)
+            parts = await self._speak_fallback(turn_id, sentences)
+            return None if parts is None else (parts, "amika")  # Genie: her own voice
 
     async def _speak_fallback(self, turn_id: str, sentences: list[tuple[str, str]]) -> Optional[list[bytes]]:
         """Her voice server failed: the same sentences in her own voice on the CPU (Genie, bridge/fallback_voice.py),
@@ -851,16 +894,21 @@ class LiveOpenAmika:
         """Her voice for a line she did not answer in a turn: the hourly (bridge/hourly_voice.py, docs/VOICE.md).
         The same voice-server path as Talk, one request per sentence in her neutral voice, as one 24 kHz mono PCM16.
         All or nothing: raises when any sentence fails or nothing could be said (the caller falls back to the tone)."""
+        return (await self.synthesize_labelled(text))[0]
+
+    async def synthesize_labelled(self, text: str) -> tuple[bytes, str]:
+        """`synthesize` with the voice that made it ("amika" or "stock", voice_label): a clip is never labelled
+        hers when Kokoro made it."""
         sentences = [(sentence, DEFAULT_EMOTION) for sentence in _voiced(text)]
         if not sentences:
             raise ValueError("nothing to say")
-        parts = await self._speak(f"hourly-{uuid.uuid4().hex[:12]}", 0, sentences)
-        if parts is None:
+        spoken = await self._speak_labelled(f"hourly-{uuid.uuid4().hex[:12]}", 0, sentences)
+        if spoken is None:
             raise RuntimeError("her voice failed")
-        pcm = b"".join(parts)
+        pcm = b"".join(spoken[0])
         if len(pcm) < 2:
             raise RuntimeError("her voice was empty")
-        return pcm
+        return pcm, spoken[1]
 
     def _on_voice(self, event: str, data: dict) -> None:
         request = self._voice.get(str(data.get("task_id") or ""))  # the server may broadcast: filter by task_id
@@ -904,6 +952,8 @@ class LiveOpenAmika:
             body = r.json() if r.status_code == 200 else {}
             mapping = body.get("map") if isinstance(body.get("map"), dict) else {}
             state = (bool(body.get("enabled")), str(body.get("voice") or self.tts_character), mapping)
+            if r.status_code == 200:
+                self._voice_engine = str(body.get("engine") or "").strip().lower()
             self._voice_map = (now + VOICE_MAP_TTL_S, *state) if r.status_code == 200 else (now + VOICE_MAP_RETRY_S, False, self.tts_character, {})
         except Exception:
             self._voice_map = (now + VOICE_MAP_RETRY_S, False, self.tts_character, {})

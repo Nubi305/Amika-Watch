@@ -103,6 +103,13 @@ Checked 2026-12-02 (PyPI's file lists, Ollama's and GitHub's own pages); details
 - Run 47055945729: her next Talk right after her idle fact-finding call had her first word in 6.6 to 7.6 s when that
   call was asked without her persona (5.5 to 5.7 s after a plain Talk), and 7.4, 10.4 and 13.5 s when it began with
   her persona: llama-server then reused the slot and wrote over the conversation. Her fact-finding is asked without it.
+- Run 47074084807: giving her history exactly as each message was sent (with its context block) instead of his plain
+  words cut what a Talk read from about 176 to 146 tokens (first word median 4.80 s against 5.44 s), but the Talk
+  after the history window drops read 460 tokens (11.5 to 12.1 s against 5.9 to 7.1 s), and over a window it was
+  slower. Her held-out character score was within the noise (character run 47074107463). It stays off.
+- Run 47093047196: her moment block in fewer tokens (295 to 194 for a typical Watch Talk: shorter labels, the
+  Bridge's line in fewer words) brought her first word from 10.3 s to 7.5 s (median) and what a Talk reads from 345
+  to 245 tokens. Her held-out character score stayed within the noise (character run 47083964583). It ships.
 - Her own voice on an Intel Mac (D-63): Genie, her GPT-SoVITS model as ONNX on the CPU. amika-brain's `voice: auto`
   takes OpenAmika's voice server if it answers, else Genie if the studio has converted her voice
   (`FALLBACK_VOICE_DIR`, the studio's voice venv), else Kokoro, else text; it speaks through the studio's worker.

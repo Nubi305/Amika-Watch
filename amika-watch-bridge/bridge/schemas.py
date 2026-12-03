@@ -10,6 +10,8 @@ from typing import Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .reminders import Reminder
+
 MAX_TEXT = 2000
 SNIPPET_MAX = 200  # spec 25.4: "Only snippet (max 200 chars)"
 
@@ -62,6 +64,9 @@ class TalkResponse(BaseModel):
     # Crisis care (D-31, bridge/crisis.py): present when the app should show the crisis card beside this reply.
     # {kind: "crisis", categories: [...], sources: [...], version: 1}; null otherwise. Her text is never changed.
     care: Optional["Care"] = None
+    # Wrist part 4 (bridge/reminders.py): "Remind me at 4pm to stretch" -> {id, at, day, fire_at, text}; the apps book
+    # it as a local notification on the Watch. null on every other turn.
+    reminder: Optional[Reminder] = None
 
 
 MAX_AUDIO_B64 = 1_100_000  # sized for 15 s at 24 kHz (720,000 bytes = 960,000 base64 chars), which an older Watch still
@@ -123,6 +128,14 @@ class DigestSection(BaseModel):
     item_ids: List[str] = Field(default_factory=list)
 
 
+class EveningSummary(BaseModel):
+    """Wrist part 5: the 21:00 summary, booked on the devices ahead of time (a free Apple ID has no push) and its text
+    refreshed with each digest. None when the user turned the summary off."""
+    at: str  # "21:00", the user's local clock (the summary task's time)
+    fire_at: str  # ISO 8601 with offset: the next one
+    text: str
+
+
 class DigestResponse(BaseModel):
     digest_id: str
     timestamp: str
@@ -132,7 +145,8 @@ class DigestResponse(BaseModel):
     summary: str
     more_count: int = 0
     # M5, additive: per source "connected" | "disconnected" | "not_connected" | "throttled" | "error" | "syncing".
-    # Empty in DIGEST_MODE=mock. "disconnected" is the spec 16.6 "Gmail disconnected" badge.
+    # Empty in DIGEST_MODE=mock; both "not_connected" in DIGEST_MODE=none (the apps then make the hourly time-only).
+    # "disconnected" is the spec 16.6 "Gmail disconnected" badge.
     source_status: Dict[str, str] = Field(default_factory=dict)
     # bridge-ops, additive (spec 18.4, 24.1): the same items, grouped. Older apps ignore it.
     sections: List[DigestSection] = Field(default_factory=list)
@@ -140,6 +154,13 @@ class DigestResponse(BaseModel):
     # alert haptic follows this, not needs_reply_count (which stays the list's and the spoken count), so a stranger's
     # mail alone never gives the alert. SUSPICIOUS is in neither. An app that gets none uses needs_reply_count.
     alert_count: Optional[int] = None
+    # Wrist part 5, additive: the next 21:00 summary for the devices to book (bridge/scheduler.py evening_summary).
+    evening: Optional[EveningSummary] = None
+
+    @property
+    def mail_connected(self) -> bool:
+        """mail-truth: False when every source is "not_connected" (DIGEST_MODE=none), so nothing about mail is claimed."""
+        return not (self.source_status and set(self.source_status.values()) == {"not_connected"})
 
 
 class LookRequest(BaseModel):
@@ -148,6 +169,13 @@ class LookRequest(BaseModel):
     source: Literal["watch_button", "phone_button", "auto_look"] = "watch_button"
     # Spec 24.1: Desk Mode (v2) will send "continuous"; this Bridge answers it 400 "not_in_v1".
     mode: Literal["single", "continuous"] = "single"
+
+
+class LookStreamRequest(LookRequest):
+    """POST /look/stream (a Look as her turn, docs/LOOK.md): /look's body plus the Talk session it belongs to and the
+    moment's context, as a Talk sends them."""
+    session_id: Optional[str] = Field(default=None, min_length=1, max_length=64)
+    context: Optional[TalkContext] = None
 
 
 class LookResponse(BaseModel):
@@ -227,7 +255,7 @@ class MailSourceStatus(BaseModel):
 
 
 class MailSourcesResponse(BaseModel):
-    mode: Literal["mock", "live"]
+    mode: Literal["none", "mock", "live"]
     sources: List[MailSourceStatus]
     muted_senders: List[str] = Field(default_factory=list)
 

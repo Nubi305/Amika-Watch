@@ -256,6 +256,7 @@ LINES = {
     "still_there": "Amika, are you still there?",
     "back_at_desk": "I'm back at my desk now.",
     "ask_name": "What's my name?",
+    "remind_stretch": "Remind me at 4pm to stretch my back.",  # wrist part 4: a reminder set by speech
 }
 
 

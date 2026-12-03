@@ -1,6 +1,11 @@
 {
   "alert_count": 1,
   "digest_id": "edaa67077fd28078",
+  "evening": {
+    "at": "21:00",
+    "fire_at": "2026-12-01T21:00:00-05:00",
+    "text": "Good evening. 1 message still needs you; the rest can wait until tomorrow."
+  },
   "items": [
     {
       "has_attachment": false,

@@ -30,6 +30,7 @@ final class OnboardingUITests: XCTestCase {
 
     private func audit(_ app: XCUIApplication, _ screen: String) throws {
         AuditRules.settle(app, timeout: 5)
+        add(AuditRules.evidence(app, "onboarding-\(screen)"))
         try app.performAccessibilityAudit { issue in
             AuditRules.handle(issue, prefix: "AUDIT-ONBOARDING", screen: screen, tabBar: .zero)
         }
@@ -242,13 +243,20 @@ final class OnboardingUITests: XCTestCase {
         field.tap()
         field.typeText("DELETE")
         alert.buttons["Delete"].tap()
+        // The wipe waits for this iPhone's uploads (up to 20 s) before the outcome and its button show; tap()'s own
+        // 10 s wait then swiped past it (CI run 47009983251: "deleteAllForceButton is not reachable").
+        _ = app.buttons["deleteAllForceButton"].firstMatch.waitForExistence(timeout: 30)
         tap(app, "deleteAllForceButton")
         let warning = app.alerts["Delete anyway?"]
         XCTAssertTrue(warning.waitForExistence(timeout: 5))
         warning.buttons["Delete anyway"].tap()
         XCTAssertTrue(app.staticTexts["All Amika data deleted"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["onboardingTitle"].exists, "first-run must not cover the result")
-        app.tabBars.buttons["Amika"].tap()
+        // Settings was scrolled down to Delete All, so the tab bar is minimized to the current tab
+        // (.tabBarMinimizeBehavior(.onScrollDown)); scroll back up as a user would (lead run 47019368397).
+        let home = app.tabBars.buttons["Amika"]
+        for _ in 0..<6 where !(home.exists && home.isHittable) { app.swipeDown() }
+        home.tap()
         waitForTitle(app, "Meet Amika on your wrist")
     }
 }

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import importlib
 import binascii
 import logging
@@ -15,7 +16,7 @@ from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
-from . import __version__, medical, request_scope
+from . import __version__, backstop, medical, request_scope
 from .auth import AuthFailure, AuthGuard
 from .config import Settings
 from .features import FEATURES, AppContext
@@ -24,6 +25,7 @@ from .logging_setup import hash_ip, log_event, setup_logging
 from .ollama_options import OllamaCalls
 from .openamika_watch import probe_status
 from .reply_rules import with_english_note
+from . import reminders
 from .openamika import (DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, WAKING_TEXT, OpenAmikaClient, OpenAmikaDown, OpenAmikaWarming,
                         build_context_line, make_openamika)
 from .schemas import (AudioRequest, AudioResponse, DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
@@ -58,7 +60,7 @@ def create_app(
     describer = describer or make_describer(settings.vision_provider, ollama_base_url=settings.ollama_base_url,
                                             vision_model=settings.vision_model, openamika_base_url=settings.openamika_base_url,
                                             openamika_vision_url=settings.openamika_vision_url,
-                                            calls=OllamaCalls.from_settings(settings))
+                                            calls=OllamaCalls.from_settings(settings), timeout=settings.vision_timeout_s)
     guard = AuthGuard(settings.api_key, logger, clock, next_key=settings.api_key_next)
     storage = storage or Storage(settings.db_path)
     inbox = MockInbox(now=now())
@@ -129,22 +131,44 @@ def create_app(
         medical_question = medical.is_medical(body.text)  # the one place a turn is called medical (spec 18.2)
         # bridge/day_context.py: next events, weather, home. Cached values only: a slow service never holds a turn.
         extra = [part for hook in ctx.state.get("context_line_hooks", ()) for part in hook(context)]
+        crisis = ctx.state.get("crisis_screen")
         context_line = build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")), extra=extra,
-                                          medical_question=medical_question)
+                                          medical_question=medical_question,
+                                          crisis=crisis is not None and backstop.matches(body.text))
         # Crisis care (D-31, bridge/crisis.py): the guard reads the user's words while OpenAmika answers; it never
         # changes her reply, and waits at most CRISIS_WAIT_MS for it once the reply is here.
-        crisis = ctx.state.get("crisis_screen")
         screening = crisis.start(body.text, medical=medical_question) if crisis is not None else None
+        # Wrist part 4: "remind me ..." is answered here, not by her brain (it has no tools): her fixed line and the
+        # reminder for the Watch, or the true "I can't set that one yet". Only on a turn the screening leaves alone
+        # (reminders.vet waits for its verdict first): a flagged turn books nothing and goes to her brain.
+        asked = reminders.answer(body.text, body.context.time, body.context.timezone)
+        vetted = asked is not None
+        care = None
+        if vetted:
+            asked, care = await reminders.vet(asked, body.text, screening)
+
+        async def care_for_turn():
+            if vetted:  # already finished by reminders.vet
+                return care
+            return await screening.finish() if screening is not None else None
         try:
             try:
-                # What is left of TALK_TIMEOUT_S since the request arrived (on /audio, speech to text came out of it).
-                answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id),
-                                                request_scope.remaining(settings.talk_timeout_s))
+                if asked is not None:
+                    answer = TalkResponse(text=asked.text, avatar_state="talking", emotion="casual_happy", reminder=asked.reminder)
+                    history = ctx.state.get("chat_history")
+                    if history is not None:
+                        history.add(body.session_id, "user", body.text)
+                        history.add(body.session_id, "amika", asked.text)
+                    log_event(logger, "reminder", event="reminder", session_id=body.session_id, status="set" if asked.reminder else "unread")
+                else:
+                    # What is left of TALK_TIMEOUT_S since the request arrived (on /audio, speech to text came out of it).
+                    answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id),
+                                                    request_scope.remaining(settings.talk_timeout_s))
                 ctx.state["avatar"] = (getattr(answer, "avatar_state", "talking"), now())  # GET /avatar-state (bridge/avatar.py)
                 if isinstance(answer, TalkResponse) and not answer.fallback:  # spec 16.4-h (bridge/reply_rules.py)
                     answer = answer.model_copy(update={"text": with_english_note(answer.text)})
-                if screening is not None:
-                    answer.care = await screening.finish()
+                if screening is not None or vetted:
+                    answer.care = await care_for_turn()
                 return answer
             except asyncio.TimeoutError:
                 reply, kind = TalkResponse(text=THINKING_TEXT, avatar_state="thinking", fallback=True, error="openamika_timeout"), "timeout"
@@ -152,8 +176,8 @@ def create_app(
                 reply, kind = TalkResponse(text=WAKING_TEXT, avatar_state="thinking", fallback=True, error="warming"), "warming"
             except OpenAmikaDown:
                 reply, kind = TalkResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down"), "down"
-            if screening is not None:  # her brain is down, but the user's words are still screened
-                reply.care = await screening.finish()
+            if screening is not None or vetted:  # her brain is down, but the user's words are still screened
+                reply.care = await care_for_turn()
         finally:
             if screening is not None:
                 screening.cancel()
@@ -194,7 +218,12 @@ def create_app(
     async def hourly_digest(request: Request, device: Literal["watch", "phone"] = Query("watch"), force_refresh: bool = False):
         feed = ctx.state.get("digest_feed")  # bridge/messages.py: mock or live (DIGEST_MODE), with mute/snooze/done
         digest = await feed.digest(device, force_refresh) if feed is not None else build_digest(inbox.items(), now(), device)
+        if (evening := ctx.state.get("evening_summary")) is not None:  # wrist part 5: the 21:00 summary to book ahead
+            digest = digest.model_copy(update={"evening": evening(digest.needs_reply_count, mail=digest.mail_connected)})
         etag = f'"{digest.digest_id}"'
+        if digest.evening is not None:  # the summary moved, turned on or off, or tomorrow's: the devices hear it
+            mark = hashlib.sha256(digest.evening.model_dump_json().encode()).hexdigest()[:12]
+            etag = f'"{digest.digest_id}-{mark}"'
         log_event(logger, "digest", event="digest", digest_id=digest.digest_id, items=len(digest.items))
         if not force_refresh and request.headers.get("If-None-Match") == etag:
             return Response(status_code=304, headers={"ETag": etag})
@@ -232,7 +261,7 @@ def create_app(
                         # Spec 16.5: say it is too dark rather than let a model guess.
                         description, error = TOO_DARK, "too_dark"
                     else:
-                        description, error = await asyncio.wait_for(describer.describe(upright), 10), ""
+                        description, error = await asyncio.wait_for(describer.describe(upright), settings.vision_timeout_s), ""
                 except Exception:
                     description, error = COULD_NOT_SEE, "vision_failed"
                 finally:

@@ -80,6 +80,7 @@
     "moment_claims": 0,
     "muted_senders": 0,
     "ops_state": 0,
+    "own_voice_lines": 0,
     "persona_summary": 0,
     "presence_clips": 0,
     "scheduled_tasks": 0

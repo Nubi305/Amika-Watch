@@ -104,7 +104,7 @@ def test_no_scheduler_means_no_moment(app_for):
     ctx_of(client).state.pop("scheduler", None)
     r = claim(client)
     assert r.status_code == 200
-    assert r.json() == {"id": "A1", "kind": "stress", "allowed": False, "reason": "no_scheduler", "text": ""}
+    assert r.json() == {"id": "A1", "kind": "stress", "allowed": False, "reason": "no_scheduler", "text": "", "status": ""}
 
 
 def test_claim_asks_the_scheduler_once_per_id(app_for, box):
@@ -125,7 +125,7 @@ def test_claim_asks_the_scheduler_once_per_id(app_for, box):
 def test_the_scheduler_says_no(app_for):
     client = app_for()
     ctx_of(client).state["scheduler"] = FakeScheduler(answer=False)
-    assert claim(client).json() == {"id": "A1", "kind": "stress", "allowed": False, "reason": "cap_reached", "text": ""}
+    assert claim(client).json() == {"id": "A1", "kind": "stress", "allowed": False, "reason": "cap_reached", "text": "", "status": ""}
 
 
 def test_each_toggle_switches_off_only_its_moment(app_for):
@@ -623,3 +623,105 @@ def test_a_resent_morning_claim_says_the_time_now_and_is_not_counted_again(app_f
     refused = claim(client, kind="morning", claim_id="M2").json()
     box["now"] = datetime(2026, 12, 2, 8, 45, tzinfo=NY)
     assert claim(client, kind="morning", claim_id="M2").json() == refused and refused["text"] == ""
+
+
+# --- intel-waits: her greeting rendered ahead, so a claim plays her words whatever the brain's speed ---
+
+class TwentySecondBrain(LiveBrain):
+    """Takes 20 s for her greeting (a slow Intel Mac); the test's clock is fake, so the wait is simulated."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.waited = 0.0
+
+    async def inject(self, text, context_line):
+        self.injected.append((text, context_line))
+        self.waited += 20.0  # longer than INJECT_TIMEOUT_S: a claim could never wait for this
+        return self.text
+
+
+def test_the_greeting_is_rendered_ahead_and_the_claim_plays_it(app_for, box, monkeypatch):
+    brain = TwentySecondBrain()
+    client = app_for(openamika=brain)
+    ctx = ctx_of(client)
+    ctx.state["scheduler"] = FakeScheduler()
+    real_wait_for = asyncio.wait_for
+
+    async def wait_for(aw, timeout):  # the 20 s brain: inside AHEAD_TIMEOUT_S, past INJECT_TIMEOUT_S
+        result = await real_wait_for(aw, timeout)
+        if brain.waited > timeout:
+            raise asyncio.TimeoutError
+        return result
+
+    monkeypatch.setattr(moments.asyncio, "wait_for", wait_for)
+    # 06:30: quiet hours end at 07:00, the lead is 20 min: not yet.
+    assert asyncio.run(moments.render_ahead(ctx, datetime(2026, 12, 2, 6, 30, tzinfo=NY))) is False
+    assert brain.injected == []
+    # 06:45: rendered, with the note that keeps the clock time out and the morning's start in her context.
+    assert asyncio.run(moments.render_ahead(ctx, datetime(2026, 12, 2, 6, 45, tzinfo=NY))) is True
+    note, line = brain.injected[0]
+    assert note == moments.AHEAD_NOTE and "time 2026-12-02T07:00" in line
+    # Held: the next tick does not ask her again.
+    assert asyncio.run(moments.render_ahead(ctx, datetime(2026, 12, 2, 6, 46, tzinfo=NY))) is False
+    assert len(brain.injected) == 1
+    # 07:05 claim: her words at once, status voiced.
+    box["now"] = datetime(2026, 12, 2, 7, 5, tzinfo=NY)
+    answer = claim(client, "morning", "M1").json()
+    assert answer["allowed"] and answer["text"] == brain.text and answer["status"] == "voiced"
+    assert len(brain.injected) == 1  # the claim itself never waits on her
+
+
+def test_without_a_greeting_ahead_the_claim_says_template(app_for, box):
+    client = app_for(openamika=LiveBrain(fail=True))
+    ctx = ctx_of(client)
+    ctx.state["scheduler"] = FakeScheduler()
+    assert asyncio.run(moments.render_ahead(ctx, datetime(2026, 12, 2, 6, 45, tzinfo=NY))) is False
+    box["now"] = datetime(2026, 12, 2, 7, 5, tzinfo=NY)
+    answer = claim(client, "morning", "M1").json()
+    assert answer["status"] == "template" and answer["text"].startswith("Good morning. It's 7:05am.")
+    assert claim(client, "stress", "S1").json()["status"] == ""
+
+
+def test_yesterdays_greeting_is_not_played_and_delete_all_forgets_it(app_for, box):
+    brain = LiveBrain()
+    client = app_for(openamika=brain)
+    ctx = ctx_of(client)
+    ctx.state["scheduler"] = FakeScheduler()
+    assert asyncio.run(moments.render_ahead(ctx, datetime(2026, 12, 1, 6, 45, tzinfo=NY)))
+    box["now"] = datetime(2026, 12, 2, 7, 5, tzinfo=NY)  # the next morning: nothing rendered for it
+    assert claim(client, "morning", "M1").json()["status"] == "template"
+    assert asyncio.run(moments.render_ahead(ctx, datetime(2026, 12, 2, 6, 50, tzinfo=NY)))
+    r = client.request("DELETE", "/data", json={"confirm": "DELETE", "force": True}, headers={"X-API-Key": API_KEY})
+    assert r.status_code == 200, r.text
+    assert ctx.state["moment_claims"].ahead is None
+    # Morning switched off: nothing is rendered.
+    set_settings(client, moment_morning_enabled=False)
+    assert moments.ahead_due(ctx, datetime(2026, 12, 3, 6, 50, tzinfo=NY)) is None
+
+
+def test_with_no_mail_connected_the_brief_claims_nothing_about_mail(settings, log_dir, clock, box):
+    """mail-truth: DIGEST_MODE=none (the default install). "Nothing needs you yet" would be a claim about mail she
+    cannot see; the template says no mail is connected, and her voiced context says the same."""
+    from dataclasses import replace
+    logger = setup_logging(log_dir, [settings.api_key], to_stdout=False)
+    app = create_app(replace(settings, digest_mode="none"), logger=logger, clock=clock, now=lambda: box["now"],
+                     storage=Storage(None))
+    brief = asyncio.run(moments.morning_brief(app.state.ctx, datetime(2026, 12, 2, 8, 0, tzinfo=NY), voice=False))
+    assert brief.text == "Good morning. It's 8am. No mail connected yet." and "Nothing needs you" not in brief.text
+    line = moments.context_line(datetime(2026, 12, 2, 8, 0, tzinfo=NY), None, 0, None, None, mail=False)
+    assert "no mail account connected yet" in line and "messages needing him" not in line
+    assert moments.template("9am", None, 0, None, None) == "Good morning. It's 9am. Nothing needs you yet."  # mail read
+
+
+def test_her_greeting_rendered_ahead_claims_nothing_about_mail_when_none_is_connected(settings, log_dir, clock, box):
+    """The merge of intel-waits (render_ahead) and mail-truth: her words written ahead get the same mail line."""
+    from dataclasses import replace
+    brain = LiveBrain()
+    logger = setup_logging(log_dir, [settings.api_key], to_stdout=False)
+    app = create_app(replace(settings, digest_mode="none"), logger=logger, clock=clock, now=lambda: box["now"],
+                     storage=Storage(None), openamika=brain)
+    ctx = app.state.ctx
+    ctx.state["scheduler"] = FakeScheduler()
+    assert asyncio.run(moments.render_ahead(ctx, datetime(2026, 12, 2, 6, 45, tzinfo=NY))) is True
+    _note, line = brain.injected[0]
+    assert "no mail account connected yet" in line and "messages needing him" not in line

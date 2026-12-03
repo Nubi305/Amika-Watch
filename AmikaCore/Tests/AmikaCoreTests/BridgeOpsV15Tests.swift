@@ -149,7 +149,7 @@ struct UnknownSenderTests {
         #expect(firstHaptic(needs: 1, alerts: 0) == .notification)  // only a stranger's mail: the plain hourly tap
         #expect(firstHaptic(needs: 2, alerts: 1) == .alert)         // with a known sender's: the alert
         #expect(firstHaptic(needs: 1, alerts: nil) == .alert)       // an older Bridge: as before
-        #expect(firstHaptic(needs: 0, alerts: nil) == .notification)
+        #expect(firstHaptic(needs: 0, alerts: nil) == .click)  // nothing new: the light tap (wrist part 1)
 
         let digest = try JSONDecoder().decode(DigestResponse.self, from: try fixture("digest_unknown_sender.json"))
         #expect(digest.needsReplyCount == 2 && digest.alertCount == 1 && digest.alertingCount == 1)
