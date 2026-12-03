@@ -294,6 +294,44 @@ def test_where_a_warm_up_is_slow_a_model_unloaded_after_keep_alive_waits_for_the
         thread.join(5)
 
 
+class _TalkAsTheWaitRunsOut(threading.Event):
+    """A nudge that a Talk sets just as keep_warm's wait for it runs out (the wait returns False, the flag is set)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.armed = False
+
+    def wait(self, timeout=None):
+        if self.armed:
+            self.armed = False
+            super().wait(timeout)
+            self.set()
+            return False
+        return super().wait(timeout)
+
+
+def test_a_talk_that_comes_as_the_wait_runs_out_still_starts_the_warm_up(fake_ollama):
+    """Intel run 47050625025: the nudge was cleared at the top of keep_warm's loop, so a Talk that set it just after
+    the wait ran out was lost and she stayed cold. Here that moment is made to happen every time."""
+    mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona(), keep_alive="1m")
+    mind.nudge = _TalkAsTheWaitRunsOut()
+    said: list[str] = []
+    stop = threading.Event()
+    thread = threading.Thread(target=mind.keep_warm, args=(stop,),
+                              kwargs={"retry_s": 0.05, "watch_s": 0.05, "slow_s": -1.0, "log": said.append}, daemon=True)
+    thread.start()
+    try:
+        assert _until(lambda: mind.state == "ready")
+        mind.last_used = time.monotonic() - 120
+        fake_ollama.forgot = True
+        assert _until(lambda: mind.state == "waiting")
+        mind.nudge.armed = True                                # the next wait runs out, with the Talk's nudge set
+        assert _until(lambda: mind.state == "ready", seconds=2.0) and len(fake_ollama.warms) == 2
+    finally:
+        stop.set()
+        thread.join(5)
+
+
 def test_state_reads_warming_with_seconds_while_the_persona_is_read(fake_ollama):
     fake_ollama.warm_s = 0.6
     mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona())

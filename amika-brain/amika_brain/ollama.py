@@ -279,7 +279,6 @@ class OllamaMind:
         self.watched = True
         try:
             while not stop.is_set():
-                self.nudge.clear()
                 try:
                     if not self.ready and not self._cold_after_unload:
                         if not self.ollama.has_model(self.model):
@@ -316,10 +315,14 @@ class OllamaMind:
                     if str(exc) != waiting_said:
                         waiting_said = str(exc)
                         say(f"model not loaded yet: {exc}; trying again every {retry_s:g} s")
+                # A Talk's nudge is cleared only here, where it is read: cleared at the top of the loop, one set just
+                # as the wait below ran out was lost, and she stayed cold until the next Talk
                 if self.nudge.is_set():
+                    self.nudge.clear()
                     self._cold_after_unload = False  # a Talk came: warm now
                     continue
                 if self.nudge.wait(watch_s if self.ready or self._cold_after_unload else retry_s):
+                    self.nudge.clear()
                     self._cold_after_unload = False
         finally:
             self.watched, self.warming_since = False, None
