@@ -96,8 +96,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-04 Bridge tests import mail_fakes as a top-level module
   - F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
-- `findings/ci.md`: 13 findings
-  - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
+- `findings/ci.md`: 15 findings
+  - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: four found by 2026-12-03; three now have a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
   - F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line
@@ -110,6 +110,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-14 UI tests: a chat seeded by one test is saved and shows in later tests
   - F-ci-15 Onboarding audit failures in lead run 47019368397 and the agent's unconfirmed reading
   - F-ci-16 A push to a branch cancels its pending dispatched CI run
+  - F-ci-17 Lead run 47031428070: the apple job's failures before the af08741 fixes
+  - F-ci-18 A push to the branch cancelled a queued dispatched run again (known failure of F-ci-16)
 - `findings/features.md`: 5 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts

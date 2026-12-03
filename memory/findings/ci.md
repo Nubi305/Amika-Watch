@@ -4,12 +4,10 @@ type: findings
 ---
 # Ci
 
-## F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
-Swift 6.2 on Linux with AmikaCore does not compile the app or UI test targets, so these reached the macOS run: (1) Shared/AmikaFace.swift: CGFloat and Double mixed in one CGRect, 'ambiguous use of operator -' (fixed by moving the geometry to AmikaCore DrawnMouth); (2) AmikaWatch/Services/WatchResilience.swift: self?. after guard let self (lint_unwrapped_self.py); (3) AmikaPhoneUITests/OnboardingUITests.swift: a predicate held in a local and used inside XCTAssertTrue's autoclosure, 'sending predicate risks causing data races' (test_ui_test_shapes.py). The iPhone app embeds the Watch app, so a Watch compile error fails the iPhone build step too. When a new Xcode-only error appears: fix it, then add a Linux check for its shape.
+## F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: four found by 2026-12-03; three now have a Linux check
+Swift 6.2 on Linux with AmikaCore does not compile the app or UI test targets, so these reached the macOS run: (1) Shared/AmikaFace.swift: CGFloat and Double mixed in one CGRect, 'ambiguous use of operator -' (fixed by moving the geometry to AmikaCore DrawnMouth); (2) AmikaWatch/Services/WatchResilience.swift: self?. after guard let self (lint_unwrapped_self.py); (3) AmikaPhoneUITests/OnboardingUITests.swift: a predicate held in a local and used inside XCTAssertTrue's autoclosure, 'sending predicate risks causing data races' (test_ui_test_shapes.py). (4) AmikaPhoneUITests/FirstEveningUITests.swift:59 (the lead's file, run 47031433364): `map(\.label)` on allElementsBoundByIndex failed with 'cannot form key path to main actor-isolated property 'label''; the lead fixed it (72e6e27) with `map { $0.label }`. No Linux check for (4) yet. The iPhone app embeds the Watch app, so a Watch compile error fails the iPhone build step too. When a new Xcode-only error appears: fix it, then add a Linux check for its shape.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L610 tool","984b05f9:L614 agent","984b05f9:L626 tool","984b05f9:L913 tool"],"by":["agent"]} -->
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"missed":["2026-12-02 known_failure"],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["351b4f2f:L623 tool","351b4f2f:L630 tool","351b4f2f:L664 agent","351b4f2f:L678 tool"],"missed":["2026-12-02 known_failure"],"by":["agent","person","claude-code"]} -->
 
 ## F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
 On run 46951518192 (head 0d88981) the bridge job failed tests/test_moments.py::test_the_log_holds_no_text_and_no_health with AssertionError: 433. The test passed 3 of 3 local runs. The agent's guess: a chance match on the string 433 in a log line; not diagnosed. `gh api -X POST repos/nubi305/amika-watch/actions/runs/46951518192/rerun-failed-jobs` returned 403 with "This workflow is already running"; the run was later cancelled.
@@ -75,4 +73,14 @@ Pushing af08741 to claude/v15-phone-ui-green cancelled the earlier dispatched ru
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L480 agent","351b4f2f:L572 tool","351b4f2f:L589 tool","351b4f2f:L594 agent"],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L480 agent","351b4f2f:L572 tool","351b4f2f:L589 tool","351b4f2f:L594 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L480 agent","351b4f2f:L572 tool","351b4f2f:L589 tool","351b4f2f:L594 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
+
+## F-ci-17 Lead run 47031428070: the apple job's failures before the af08741 fixes
+Read from the lead's message and its log (run 47031428070, apple job, on the lead's branch without the af08741 fixes): LiteChat testSettingsOffersHerVoiceAndBargeIn failed at LiteUITests.swift:37 'a fresh install offers the download', because the voice download and barge-in rows sit below the liteVoiceStatus row and exist only after scrolling. PairingUITests.swift:68 testSettingsPairBridgeOpensTheScanner failed 'Contrast nearly passed' with no element named. AUDIT-DARK on Chat: UISearchBarTextField 'Contrast nearly passed'. Digest 'NEEDS REPLY' text clipped (dark). Settings: an unlabeled zero-frame node 'Contrast failed' (dark). AUDIT-DT-SCALE: Amika and Chat 0.0 at both sizes; Settings, Lab and Pair 0.0 at accessibilityXXXL. The 260bb41 LiteUITests scroll is not measured until run 47040633621 ends.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L674 tool","351b4f2f:L678 tool"],"by":["claude-code"]} -->
+
+## F-ci-18 A push to the branch cancelled a queued dispatched run again (known failure of F-ci-16)
+Dispatching run 47036494407 right after pushing 54ebe5e ended cancelled: the push-triggered run took its place. Then 260bb41 was pushed while the lead's dispatched run 47039803356 (on 9ac9f9e) was queued, and that run ended cancelled. Rule from F-ci-16: hold pushes until a queued dispatched run's apple job ends.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L648 agent","351b4f2f:L693 tool","351b4f2f:L701 agent","351b4f2f:L729 tool"],"by":["claude-code"]} -->
