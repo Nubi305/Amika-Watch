@@ -216,6 +216,8 @@ public struct MouthTrack: Sendable, Equatable {
         let b = keyframes[lo + 1]
         if t < a.time { return a.shape }
         let k = (t - a.time) / (b.time - a.time)
+        // The mouth shuts on the nearer hop that is shut: closing is not smeared across a hop.
+        if (k < 0.5 ? a : b).shape.mouth == .closed { return .closed }
         let open = a.shape.open + (b.shape.open - a.shape.open) * k
         let mouth = k < 0.5 ? a.shape.mouth : b.shape.mouth
         if open <= 0.001 { return .closed }
