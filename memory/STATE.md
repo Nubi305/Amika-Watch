@@ -1,18 +1,17 @@
 ---
 title: State
 type: state
-through: "2026-12-03T02:37:53.800Z"
+through: "2026-12-03T03:38:20.634Z"
 newest: 2026-12-03
 ---
 # State
 
-> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 5,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Waiting for check_all.sh to finish; I'll commit and push once it passes.
-- **Next action** (the librarian's reading at 2026-12-03 02:51): [in progress] Waiting for the full `.github/scripts/check_all.sh` run (background output bhtjb2anb, watched by bdx94jmot) to print ALL PASSED or FAILED. Finished: setup-mac.sh edits, the 113 setup-mac tests, shellcheck, the workflow YAML, docs/INSTALL.md, and the D-045 decision note. Remaining: if it passes, commit and push the changed files (setup-mac.sh, the test file, docs/INSTALL.md, the Intel workflow, memory files), then dispatch the Intel workflow run.
+- **Last step**: Talk first works on the Intel Mac runner. When a Talk is sent 2 s into one of the Bridge's mail-sorting calls, her first word now comes in 3.73 s, down from 9.52 s. | Talk first | Her first word (s) | Her whole reply (s) | Mail sorting finished (s) | Mail sorting cancelled | |---|---|---|---|---| | off | 9.52 | 11.45 | 13.45 | no | | on | 3.73 | 5.13 | 14.78 | yes, then asked again and answered | - **Ollama really stops:** closing the request stopped the work inside Ollama; its server logged `stop: cancel task` and gave the slot to her Talk. - **Little cost:** mail sorting finished only 1.3…
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -27,14 +26,13 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-031 Lead: run the Swift honesty hook in AmikaPhone/Services/LiteAmika.swift on macOS; the macOS swift test job is skipped on the mac-brain branch, so it is not compiled yet.
 - [ ] T-032 Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 - [ ] T-035 watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable).
-- [ ] T-025 Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
-- [ ] T-030 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner (run 47012242010) gemma3:4b whole replies took 7.6 to 10.1 s against the Bridge's 10 s limit.
-- [ ] T-031 Lead: run the Swift honesty hook in AmikaPhone/Services/LiteAmika.swift on macOS (the macOS swift test job is skipped on the mac-brain branch), and review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there (this also covers the former T-032).
+- [ ] T-052 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner (run 47012242010) gemma3:4b whole replies took 7.6 to 10.1 s against the Bridge's 10 s limit.
+- [ ] T-053 Lead: run the Swift honesty hook in AmikaPhone/Services/LiteAmika.swift on macOS (the macOS swift test job is skipped on the mac-brain branch), and review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there (this also covers the former T-032).
 - [ ] T-042 mac-setup session: set `OLLAMA_NUM_PARALLEL=1` explicitly in setup-mac.sh next to OLLAMA_KEEP_ALIVE=-1 for B-lite, with a test; asked in a message on 2026-12-03, not yet confirmed.
-- [ ] T-049 Lead: review Talk first (commit 1f2df08, merged with the lead's latest as 8ae0365 on claude/v15-mac-brain) before main is fast-forwarded; its Intel before/after numbers wait on run 47021183940.
+- [ ] T-049 Lead: review Talk first (commit 1f2df08, merged with the lead's latest as fbfe57b on claude/v15-mac-brain) before main is fast-forwarded; its Intel before/after numbers are in (run 47021183940, recorded in amika-brain/README.md and docs/OPENAMIKA_ON_MAC.md).
 
 ## Next
-- [ ] T-049 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the memory/ files that show as modified belong in the commit.
+- [ ] T-054 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the memory/ files that show as modified belong in the commit.
 - [ ] T-050 Push claude/v15-mac-setup-c, then dispatch the setup-mac-intel workflow on that branch and report the three Talks after ready with their times (the 'one Talk through the Bridge' step), labelled as the Intel runner, not the user's Mac.
 - [ ] T-027 [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
 - [ ] T-033 Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
@@ -46,9 +44,8 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-040 Still open, not started in these sessions: T-023 (review and merge desktop, ci-guards, art-proof, seams, character, presence, motion), T-024 (private art, one preview to the user), T-001 to T-013 (see the notes for each).
 - [ ] T-038 T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
 - [ ] T-023 [as of 2026-12-02] Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
-- [ ] T-050 [in progress] Intel run 47021183940 (intel-mac.yml, dispatched by hand on 8ae0365, models gemma3:4b, threads 4) is running; background watcher brgz360kp reports when it ends. When it ends: read the talk-during-sorting rows (her first word in seconds without and with Talk first, and the sorting_cancelled count) and the llama-server 'cancel' log lines; put them in amika-brain/README.md under Measured; send the lead the numbers, saying the Talk went straight to Ollama, not through the Bridge's /talk.
-- [ ] T-033 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
-- [ ] T-037 [in progress, other session] Background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
+- [ ] T-056 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
+- [ ] T-057 [in progress, other session] Background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -81,25 +78,16 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - `docs/OPENAMIKA_ON_MAC.md`: one bullet on run 47012242010 (515dad1).
 - `amika-watch-bridge/bridge/ollama_options.py`: ollama_body converts keep_alive through wire_keep_alive whichever caller passes it (402e5f0).
 - `amika-brain/amika_brain/ollama.py`: wire_keep_alive sends keep_alive as a JSON number (-1 stays -1) and other values as duration strings (8b26da9).
-- `.github/workflows/amika-brain.yml`: Ubuntu job for amika-brain tests and honesty-swift; last green run 46987813464 on 991b55b.
 
 ## Done (recent)
+- [x] T-051 Talk first measured on the Intel runner: run 47021183940 (8ae0365) showed her first word at 3.73 s with Talk first on, against 9.52 s off, during a mail-sorting call (F-mac-13). Docs in amika-brain/README.md and docs/OPENAMIKA_ON_MAC.md (19c56de).
+- [x] Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain (fbfe57b, pushed). check_all.sh passed on the merged tree: Bridge 2761 passed, 19 skipped; amika-brain 349 passed, 1 skipped. Lead told (L3706, L3717).
+- [x] D-045 saved to memory/decisions.md (L222); first_evening now fails when she never becomes ready (D-044).
 - [x] Intel run 47021183940 on 8ae0365: Talk first measured. A Talk 2 s into mail sorting had her first word in 3.73 s with it, 9.52 s without; llama-server logged `stop: cancel task`; mail sorting finished 1.3 s later. In amika-brain/README.md Measured and docs/OPENAMIKA_ON_MAC.md (19c56de), merged with the lead as fbfe57b (check_all ALL PASSED: Bridge 2761, amika-brain 349), pushed, lead told.
 - [x] T-041 Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain (merge commit 3ababe6); Bridge suite 2732 passed, amika-brain suite 348 passed; pushed. Intel run 47012242010 was queued on 3ababe6 (other session).
 - [x] keep_alive fix in 8b26da9: Ollama 0.40.19 answered HTTP 400 to the string "-1" on every load; now a JSON number.
 - [x] T-036 Home face fix pushed as 7897cfec; lead merged it as 53eb4f0d; regular CI run 47007130930 passed.
 - [x] mac-setup-c: Ollama settings for Intel, brain readiness via /api/evo/health, workflow and docs updated; test file 113 passed; shellcheck clean (L136, L141, L179, L192).
-- [x] D-045 saved to memory/decisions.md (L222).
-- [x] Test results at 8b26da9: Bridge pytest 2732 passed, 19 skipped (314 s); amika-brain 348 passed, 1 skipped (L3160).
-- [x] test_main keep_alive check moved to wire_keep_alive, so it passes on Linux runners that report the Intel tier (L3142).
-- [x] first_evening now fails when she never becomes ready; the earlier run 47005251901 passed with her stuck in waiting (L3102, L3134).
-- [x] Talk first built, tested and pushed: commit 1f2df08, merged with the lead's latest as 8ae0365 on claude/v15-mac-brain. `.github/scripts/check_all.sh` ALL PASSED (Bridge 2747 passed, 19 skipped; amika-brain 349 passed, 1 skipped). After the lead merge, the quick check ALL PASSED and AmikaCore swift test passed 1255 tests.
-- [x] Sent the lead the Talk-first design and a correction: the commit id is 1f2df08, not the id first written.
-- [x] T-041 Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain (3ababe6), ran the Bridge suite (2732 passed) and the amika-brain suite (348 passed), pushed; the Intel run 47012242010 on 3ababe6 was dispatched after that.
-- [x] Intel run 47012242010 on 3ababe6: every step success. Numbers in amika-brain/README.md Measured and docs/OPENAMIKA_ON_MAC.md (515dad1, merged 0531cd8, pushed). Lead and mac-setup sent the numbers and the one-slot request.
-- [x] keep_alive sweep pushed as 402e5f0 and merged as e9420f6: every Bridge call converts keep_alive; every fake Ollama refuses a unitless string; workflow check passes.
-- [x] Merged the lead's bandit triage (ac30cdb) into claude/v15-mac-brain; check_all.sh ALL PASSED (Bridge 2734 passed, 19 skipped at that point; amika-brain 348 passed, 1 skipped; lints, guards, bandit, pip-audit, swiftc -parse). Lead's Swift merge e9420f6 then AmikaCore swift test 1248 tests passed.
-- [x] keep_alive fix: Ollama 0.40.19 refused the string "-1" with HTTP 400 on every load; fixed in 8b26da9 (L3102, L3108, L3153).
 
 ## Open questions
 - Should Amika, asked sincerely whether she is an AI, admit it? D-065 now has her never deny it (built and pushed); the user confirms or changes that.
@@ -118,20 +106,13 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - Superseded run 46974643213 was cancelled by the 3e51690 dispatch. CI 46986692996 and amika-brain 46987813464 are the current green runs.
-- Intel runner (GitHub macos-15-intel): Intel Core i7-8700B 3.2 GHz, 4 logical CPUs, 14 GB, macOS 15.7.9, Python 3.12.10, Ollama 0.40.19 official build, models on CPU. The user's Mac is a 15-inch 2019 MacBook Pro, 6-core i7, 16 GB, macOS Sequoia 15.4, Xcode 26.3 at most. The user's iPhone 17 Pro Max runs iOS 27.2.1 (24B156).
-- Talk-first measurement: run 47021183940 is the Intel run on 8ae0365 for the before/after; it measures a Talk sent straight to Ollama 2 s into a mail-sorting call, not the Bridge's /talk.
-- Bridge turn limit is 10 s; TALK_TIMEOUT_S=20 is recommended for Intel (not applied).
-- Commands: `python -m amika_brain` (start), `python -m amika_brain --check`, `python -m amika_brain.measure --models gemma3:4b`. amika-brain tests: `cd .. && amika-watch-bridge/.venv/bin/python -m pytest amika-brain/tests -q -p no:cacheprovider`.
-- Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; after the merge, 1255 tests in 196 suites passed.
-- Branches: claude/v15-mac-brain pushed at 8ae0365 (Talk first 1f2df08 merged with the lead's latest). claude/v15-design pushed at af0b2bb0. claude/v15-phone-brain at 3d74b75. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d as last stated by the lead (also T-036)
-- Background outputs: /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/bn4pcc3gp.output (swift + pytest), b50wr9r6d (CI 47008121945 watcher), bg9a7smck (phone-brain CI), brgz360kp (watcher for Intel run 47021183940).
-- Still open, off the lists: T-001 commit and push M1 Bridge, fast-forward main once tests pass; T-002 M2 Swift app code on the mock Bridge; T-003 ask user vision route V1 or V2 (D-06); T-004 user runs docs/BUILD_ON_MAC.md and reports; T-005 M2b Look from Watch with iPhone locked; T-006 M3 WidgetKit complication and hourly notifications; T-007 after the usage reset (Dec 5 01:00 UTC) re-review…
 
 ## Changed by the checks
+- 2026-12-03: "Lead: review Talk first (commit 1f2df08, merged with the lead's latest as 8ae0365 on claude/v15-mac-brain) before main is fast-forwarded; its Intel before/after numbers wait on run 47021183940." became "Lead: review Talk first (commit 1f2df08, merged with the lead's latest as fbfe57b on claude/v15-mac-brain) before main is fast-forwarded; its Intel before/after numbers are in (run 47021183940, recorded in amika-brain/README.md and docs/OP…" (self-check, L3717, L3706: "The branch head with your latest merged is fbfe57b, and it is pushed.")
+- 2026-12-03: "[in progress] Intel run 47021183940 (intel-mac.yml, dispatched by hand on 8ae0365, models gemma3:4b, threads 4) is running; background watcher brgz360kp reports when it ends. When it ends: read the talk-during-sorting rows (her first word …" was dropped (self-check, L3719, L3676, L3683: "Talk first works on the Intel Mac runner.")
 - 2026-12-03: "Branch claude/v15-mac-setup-c was created from origin/claude/v15-mac-setup (c55e95f) at L40; origin/claude/epic-brown-wgr4lg is at 2d4e4dff." became "Branch claude/v15-mac-setup-c was created at L40 from the current HEAD (2d4e4dff, the origin/claude/epic-brown-wgr4lg tip), not from origin/claude/v15-mac-setup (c55e95f); origin/claude/epic-brown-wgr4lg is at 2d4e4dff." (self-check, L28, L37, L40: "git checkout -q -b claude/v15-mac-setup-c")
 - 2026-12-03: "Bridge turn limit is 10 s; TALK_TIMEOUT_S=20 is recommended for Intel (not applied)." became "Bridge turn limit is 10 s; setup-mac.sh sets TALK_TIMEOUT_S=20 on an Intel Mac (commit e7b3a4b, branch claude/v15-mac-setup-c); not run on a Mac yet." (self-check, L41, L115: "setup-mac.sh: an Intel Mac gives her 20 s to answer (TALK_TIMEOUT_S, once) and says how to measure")
 - 2026-12-03: "Lead: merge claude/v15-mac-brain (head e22191b) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L3163, L3164: "3ababe6 Merge branch 'claude/epic-brown-wgr4lg' of https://github.com/Nubi305/Amika-Watch into claude/v15-mac-brain")
 - 2026-12-03: "Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (incl…" became "Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (incl…" (self-check, L3163, L3164: "3ababe6 Merge branch 'claude/epic-brown-wgr4lg' of https://github.com/Nubi305/Amika-Watch into claude/v15-mac-brain")
 - 2026-12-03: "Branches: claude/v15-design pushed at 7897cfec; local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v…" became "Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (incl…" (self-check, L2308, L2322: "it's on the notes commit af0b2bb0, which has the same code")
 - 2026-12-03: "Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl." became "Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; after the merge, 1255 tests in 196 suites passed." (self-check, L3626: "✔ Test run with 1255 tests in 196 suites passed after 66.329 seconds.")
-- 2026-12-03: "Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L3276: "Lead: 3ababe6 is merged (lead; check_all.")
