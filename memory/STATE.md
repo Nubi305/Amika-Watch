@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T13:18:00.232Z"
+through: "2026-12-03T13:27:49.397Z"
 newest: 2026-12-03
 ---
 # State
@@ -97,6 +97,14 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [x] T-061 Intel run 47055945729 (d896acc, gemma3:4b, 4 threads, one slot) passed; the nudge test passed on the runner. Persona-first learn was slower and gave wrong facts, so it was reverted in 9be062d8 (D-074, E72). Lead's latest merged as 52605792; reported to the lead.
 - [x] Merged the lead again as 61db26e and pushed claude/v15-mac-brain; check_all.sh ALL PASSED before the push; intel-mac.yml logs llama-server's read lines after learn.
 - [x] Nudge race fixed in keep_warm (070d532b): a Talk's nudge was erased at the top of the loop. Merged as d896acc5; reported to the lead.
+- [x] T-078 Shorter now block measured and shipped. Intel run 47093047196 (attempt 2, success): typical Watch Talk block shipped 295 tokens, first word median 10.29 s; now-lean 194 tokens, 7.48 s; now-lean-noday 161 tokens, 6.68 s, rejected because it said 'Almost seven' at 23:48 on both seeds. Character held-out run 47083964583: shipped 0.681 and 0.647; now-lean 0.680 and 0.668, within the 0.04 noise.
+- [x] now-lean shipped as amika-brain's persona/now.md in dfdc23c5, pushed to claude/v15-mac-brain after check_all.sh exited 0 (ALL PASSED). amika-brain 400 passed, 1 skipped; testkit evals 195 passed.
+- [x] Intel run 47093047196 attempt 1 measured nothing: the gemma3:4b pull was cut off, so the runner said 'not pulled'. The failed job was re-run; attempt 2 measured. Not a code fault.
+- [x] Notes pushed only while no macOS run was in progress (R-010), at L5316 and in dfdc23c5.
+- [x] (part): character held-out run 47083964583 read: shipped 0.681/0.647, now-lean 0.680/0.668, now-lean-noday 0.691/0.667; context 0.671 / 0.642 / 0.537. now-lean-noday dropped.
+- [x] (part): Intel run 47083959856 (bb7ab01d) failed in its moment-block step on the keep_alive string; fixed in cdf329fe with the fake check; check_all.sh ALL PASSED before the push (L5280).
+- [x] T-076 Exact-as-sent history measured and left off: Intel run 47074084807 and character run 47074107463 both succeeded; the brain was not changed; report sent to the lead; head then f728d868.
+- [x] T-075 Exact-history change committed and pushed as 8d35235b to claude/v15-mac-brain after merging the lead's branch; check_all.sh ALL PASSED before the push (also R-010)
 
 ## Open questions
 - Should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
