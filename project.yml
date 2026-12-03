@@ -146,6 +146,8 @@ targets:
     sources: [AmikaMacUITests]
     dependencies:
       - target: AmikaMac
+      # ContrastMeter: the audit rules measure a contrast finding from the element's own pixels (MacAuditRules.swift).
+      - package: AmikaCore
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

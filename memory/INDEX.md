@@ -35,7 +35,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
-- `decisions.md`: 39 decisions
+- `decisions.md`: 40 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -75,6 +75,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-045 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-046 The full Mac window sizes only its minimum, not its content's ideal height
   - D-047 Mac app: a plain sidebar in her colours, not NavigationSplitView
+  - D-048 Mac accessibility audits: two logged skips, contrast measured from pixels
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

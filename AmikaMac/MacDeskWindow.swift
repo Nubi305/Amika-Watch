@@ -40,6 +40,8 @@ final class MacDeskController: NSObject, NSWindowDelegate {
         panel.setAccessibilityIdentifier("amikaDesk")
         let hosting = NSHostingController(rootView: MacDeskView(model: model, controller: self).amikaTheme())
         hosting.sizingOptions = []  // the window's size is the user's (DeskLayout), not the content's
+        // The hosting view itself is a group the audit reads (run 47039783714: "Element has no description").
+        hosting.view.setAccessibilityLabel("Amika on the desk")
         panel.contentViewController = hosting
         panel.ignoresMouseEvents = model.clickThrough
         panel.delegate = self

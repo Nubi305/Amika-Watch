@@ -71,10 +71,9 @@ final class AmikaMacUITests: XCTestCase {
     @MainActor
     private func audit(_ app: XCUIApplication, _ screen: String) throws {
         Thread.sleep(forTimeInterval: 0.6)  // let the section settle
+        let window = mainWindow(app).exists ? mainWindow(app).frame : .zero
         try app.performAccessibilityAudit { issue in
-            let element = issue.element
-            print("AUDIT [Mac \(screen)] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' type=\(element?.elementType.rawValue ?? 0) frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)")
-            return false
+            MacAuditRules.handle(issue, screen: screen, window: window)
         }
     }
 
@@ -199,13 +198,13 @@ final class AmikaMacUITests: XCTestCase {
         // test. Issues elsewhere on Home belong to the Home audit (testEverySection...) and are printed, not counted;
         // run 47030663261 found one "Parent/Child mismatch" on an element with no frame, which cannot be placed.
         let card = window.descendants(matching: .any)["crisisCard"].firstMatch.frame
+        let windowFrame = window.frame
         Thread.sleep(forTimeInterval: 0.6)
         try app.performAccessibilityAudit { issue in
-            let element = issue.element
-            let frame = element?.frame ?? .zero
+            let frame = issue.element?.frame ?? .zero
             let inCard = !frame.isEmpty && card.intersects(frame)
-            print("AUDIT\(inCard ? "" : "-OUTSIDE-CARD") [Mac home with the crisis card] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' type=\(element?.elementType.rawValue ?? 0) frame=\(frame) | \(issue.detailedDescription)")
-            return !inCard
+            return MacAuditRules.handle(issue, screen: "home with the crisis card", window: windowFrame,
+                                        prefix: inCard ? "AUDIT" : "AUDIT-OUTSIDE-CARD") || !inCard
         }
         shoot(window, "mac-home-crisis-card")
     }
