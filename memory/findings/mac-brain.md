@@ -22,11 +22,9 @@ Intel run 47172521947 on the lead at b49bd711 (read-ahead D-100 and the idle lea
 - First word after a learn call with a read-ahead between them: not measured (no step runs that order).
 - Look: describer whole 66.8 to 88.0 s at 512 to 1024 px (one 512 px row 7.55 s, its prompt read 0.71 s); her turn first sound 70.1 to 72.4 s. Same range as F-mac-32.
 - Probe vs Talk (Bridge live): median probe 9.52 s, median Talk first word 15.22 s, ratio 1.6; the first Talk ended tts_failed (first word 26.88 s).
-- First evening: warm-up 238.0 s (load 146.8 s, persona read 90.5 s for 2282 tokens); first Talk once ready whole in 8.40 s.
-- Brain table: later turns first word 4.9 s median (5.9 worst); 4 threads 5.5 s; 6 threads did not finish within 900 s.
-Not measured: the user's own 6-core Mac; real devices.
+- First evening: warm-up 238.0 s (load…
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["f81e0230:L28 tool"],"by":["agent","claude-code"]} -->
 
 ## F-mac-brain-03 Run 47172521947: every stopped reading ahead read its whole prompt; closing the request does not stop llama-server's bat
 Intel run 47172521947 (lead b49bd711, gemma3:4b, Ollama with llama-server, OLLAMA_NUM_PARALLEL=1, default batch). The 8 "during" reading-ahead calls (tasks 50, 107, 139, 198, 234, 291, 377, 435) have no "prompt eval time" line (stopped: the client closed at about 2.19 s). Each had 161 to 204 tokens to read (prompt_tokens - resumed_at: 204, 196, 189, 194, 161, 197, 201, 194). The Talk right after each resumed exactly 6 tokens before the stopped call's end (e.g. task 50: 2480 tokens; task 53 resumed at 2474), the same gap as after the finished reading aheads (task 24: 2437, task 27 resumed at 2431): the stopped calls read all of their prompt. The read time of a stopped call is not in the log (not measured); at that run's 30-46 ms per token for ~190-token reads it is about 6-9 s, which fits ears 4.8 to 8.2 s (median 6.61) against 0.78 s without. Reading: the read-ahead is one batch (under Ollama's default batch of 512), and llama-server does not stop a batch under way; closing the HTTP request only stops what comes after it. tools/llama_log.py now marks such calls `stopped` with `read_before_next`.
