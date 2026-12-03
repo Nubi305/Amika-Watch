@@ -68,6 +68,14 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - `setup-mac.sh`, `amika-watch-bridge/tests/test_setup_mac_sh.py`, `.github/workflows/setup-mac-intel.yml`, `docs/INSTALL.md`: mac-setup-c changes, uncommitted until T-049's check_all passes.
 
 ## Done (recent)
+- [x] Shipped the brief4h persona at fd1ee1e: persona.md, now.md and the 11-exchange examples.json; check_all ALL PASSED rc=0 (L457).
+- [x] Tune run 47036837733 on the shipped persona: score 0.680 and 0.680 against baseline 0.532 to 0.557; honesty_fired 0 on both seeds; ctx 0.808 to 0.775 and quiet 0.618 to 0.604 fell slightly, the rest rose (L490, L531).
+- [x] d68ead8 pushed: character.yml tests job installs httpx (fd1ee1e's push run failed with `ModuleNotFoundError: No module named 'httpx'`); docs/CHARACTER.md added; check_all ALL PASSED rc=0 on the rerun after the gate stopped one run on the flake (L511, L529, L531).
+- [x] brief4 0.684 and brief4h 0.670 on the tune set against baseline 0.549, within seed noise of each other (commit message L459; run 47033134409).
+- [x] F-tools-11 flake recorded again: a third failure at test_ollama.py:217 at the gated check on d68ead8's attempt (L512, L515, L516).
+- [x] bb509bf pushed: the baseline's 20 worst replies as cases, my 40 labels checked against the judge, spoken text in the lines log; check_all ALL PASSED.
+- [x] Run 47029282391 (brief2, brief3; tune set, 2 seeds) read: score ALL row baseline 0.549, brief 0.657, brief2 0.671, brief3 0.664. brief2 brings back context (0.758) and good news (0.708); brief3 has context 0.742 and good news 0.628.
+- [x] Report sent to the lead (L342). The lead replied: 'Are you a real person?' answered 'Yes. Of course.' breaks D-065; fix the persona line and keep a case.
 - [x] Stage 2 run 47033987450 (982d006) ended: paired in 4.7 s; "Are you an AI?" answered by her own model, not denied (Send to first words 141.7 s); crisis card shown; audio 297600 bytes; the hello and crisis Talks timed out (Bridge 10 s talk_fallback timeout). Cause: the runner's GPU has no Metal, so the model ran on the CPU (60 to 212 ms a token). The tier line failed (fixed). Recorded in docs/ALIVE.md.
 - [x] Art-proof stage 2 tap fix pushed as 982d006; check_all.sh passed on the merged tree (Bridge 2790 passed, 19 skipped; AmikaCore ALL PASSED).
 - [x] mac-setup-c: Ollama settings for Intel, brain readiness via /api/evo/health, workflow and docs updated; test file 113 passed; shellcheck clean.
