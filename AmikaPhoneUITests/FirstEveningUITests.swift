@@ -56,7 +56,7 @@ final class FirstEveningUITests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         }
         shot(app, "evening-paired")
-        let said = app.staticTexts.allElementsBoundByIndex.map(\.label).filter { $0.count > 12 }.joined(separator: " | ")
+        let said = app.staticTexts.allElementsBoundByIndex.map { $0.label }.filter { $0.count > 12 }.joined(separator: " | ")
         XCTAssertTrue(done.exists, "pairing did not finish: \(error.exists ? said : "no answer in 60 s")")
         print("EVENING paired through the app's own pairing in \(String(format: "%.1f", Date().timeIntervalSince(started))) s")
         done.tap()

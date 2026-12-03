@@ -15,20 +15,16 @@ final class ScreensUITests: XCTestCase {
         }
     }
 
-    /// Scrolls down until the element can be tapped. Short drags from below the middle: a fast full-screen
-    /// swipe at the end of Home is "swipe up = Settings" (spec 19.2), which would leave Home.
-    private func reach(_ element: XCUIElement, in app: XCUIApplication, _ what: String,
+    /// Scrolls with the Digital Crown until the element can be tapped (`delta` < 0 scrolls up). The crown touches
+    /// nothing on screen: finger drags here started on her face or turned into "swipe up = Settings" at the end of
+    /// Home (spec 19.2); CI run 47014616003 left Tap to Talk unhittable after 16 of them. WatchReplyUITests scrolls
+    /// Home the same way.
+    /// The turning is CrownScroll's (small steps, a check after each, then the other way), so a lazy List row is not
+    /// turned past; a negative `delta` starts upward.
+    private func reach(_ element: XCUIElement, in app: XCUIApplication, _ what: String, delta: Double = 0.5,
                        file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "missing \(what)", file: file, line: line)
-        // The Digital Crown first (CrownScroll): Home's first screen is her face, where a drag lands on her hold area.
-        CrownScroll.reach(element)
-        // The drags stay as the fallback. Each is 15% of the screen height: 30 pt on 40 mm, 38 pt on Ultra, under the
-        // 40 pt a swipe needs (SwipeDirection.minimumDistance).
-        for _ in 0..<16 where !element.isHittable {
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-            from.press(forDuration: 0.05, thenDragTo: to)
-        }
+        CrownScroll.reach(element, step: delta < 0 ? -0.2 : 0.2)
         XCTAssertTrue(element.isHittable, "\(what) cannot be tapped", file: file, line: line)
     }
 
@@ -77,9 +73,15 @@ final class ScreensUITests: XCTestCase {
 
         // Talk: her last answer can be replayed; the mic is denied, so the next step is typing.
         let talkLink = app.buttons["Talk, double-tap to talk to Amika"].firstMatch
+        // A scroll that begins on her face must be silent: no mic, no Listening (HoldTouch.pressDelay). One short
+        // drag from her face (15% of the screen: under the 40 pt swipe); the trace is what the hold area made of it,
+        // with its timing in this simulator.
+        let face = app.buttons["holdToTalkArea"].firstMatch
+        if face.waitForExistence(timeout: 5) {
+            let start = face.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -0.15 * app.frame.height)))
+        }
         reach(talkLink, in: app, "Tap to Talk")
-        // A scroll that began on her face must be silent: no mic, no Listening (HoldTouch.pressDelay). The trace is
-        // what the hold area made of the last touch on it, with its timing in this simulator.
         let trace = app.staticTexts["holdTrace"].firstMatch
         let traced = trace.exists ? trace.label : "no drag started on her"
         print("AUDIT-WATCH [screens-scroll] hold area after scrolling Home: \(traced)")
@@ -115,13 +117,12 @@ final class ScreensUITests: XCTestCase {
 
         // Digest: rows with initial, source and status; the thread; a reply that fails, then the retry.
         XCTAssertTrue(danaRow.waitForExistence(timeout: 10), "missing the NEEDS REPLY row")
-        // Sam's row is the second: on the 40 mm it is below the first screen, and a watchOS List builds rows lazily
-        // (run 47026430634: not in the tree at first). The Crown brings it in; reach() below brings Dana's row back.
-        let samRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sam Ortiz'")).firstMatch
-        XCTAssertTrue(samRow.waitForExistence(timeout: 5) || CrownScroll.reach(samRow), "missing Sam Ortiz's row")
         shot("digest")
         try audit(app, "digest")
-        reach(danaRow, in: app, "Dana Lee's row")
+        // Sam's WAITING row is below the fold, and the list only builds rows near the screen.
+        let samRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sam Ortiz'")).firstMatch
+        XCTAssertTrue(samRow.exists || CrownScroll.reach(samRow), "missing the WAITING row")
+        reach(danaRow, in: app, "Dana Lee's row", delta: -0.5)
         danaRow.tap()
         let suggestion = app.buttons["On my way"].firstMatch
         reach(suggestion, in: app, "the suggested reply")
@@ -176,12 +177,11 @@ final class ScreensUITests: XCTestCase {
         let settings = app.buttons["Settings"].firstMatch
         reach(settings, in: app, "Settings button")
         settings.tap()
-        // Settings opens at its top row. "Always Listening" is far down its lazy List, so it was not in the tree yet
-        // (run 47026430634: "Settings did not open" while DesignUITests' screenshot shows it open at the top).
-        XCTAssertTrue(app.staticTexts["Hourly Time Voice"].firstMatch.waitForExistence(timeout: 10), "Settings did not open")
+        // Its first row: the list builds only rows near the screen, so a row further down may not exist yet.
+        let firstRow = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Hourly Time Voice'")).firstMatch
+        XCTAssertTrue(firstRow.waitForExistence(timeout: 10), "Settings did not open")
         let version = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Version'")).firstMatch
         CrownScroll.reach(version, steps: 30)
-        for _ in 0..<12 where !(version.exists && version.isHittable) { app.swipeUp() }
         XCTAssertTrue(version.exists, "missing About > Version")
         shot("settings-about")
         try audit(app, "settings-about")

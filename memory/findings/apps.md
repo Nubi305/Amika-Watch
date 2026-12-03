@@ -23,6 +23,7 @@ Finding: Apple's docs JSON gives XCUIApplication performAccessibilityAudit as wa
 Swipes and drags on Watch Home are unreliable for UI tests. A drag from mid-screen lands on her face, where hold-to-talk (HoldToTalkArea) takes the touch, so it never scrolls. This is the agent's reading of CI run 47008121945. Lead run 47019368397 still failed ScreensUITests.testWatchScreens with 'Tap to Talk cannot be tapped', and the hold-area audit read 'scrolled after 130 ms: no input'. FirstRunUITests turns the Digital Crown 6 times with `XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)` before its swipes, to find 'Sarah Lee' (f402ce6). Correction: DesignUITests did not use the Crown until 3c16b02. That commit adds AmikaWatchUITests/CrownScroll.swift, which ScreensUITests.reach and DesignUITests.scrollUntilHittable try first, with swipes after. Not yet run on CI; not measured on a device.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2511 tool","a6386375:L2514 agent","a6386375:L2537 agent","e3d8b360:L205 agent","e3d8b360:L291 tool","e3d8b360:L293 agent","e3d8b360:L312 tool","e3d8b360:L346 tool","e3d8b360:L364 agent","e3d8b360:L381 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2498 agent","a6386375:L2499 tool","a6386375:L2511 tool","a6386375:L2514 agent","a6386375:L2537 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
 Run 47008121945 (af0b2bb0), DesignUITests.testEveryWatchScreen passed. WATCH-FACE on 40 mm: screen (0, 0, 162, 197), face (10, 88.5, 142, 84), inside. On Ultra: screen (0, 0, 211, 257), face (10, 87.5, 191, 84), inside. The agent's commit says her face hit a 72 pt floor on both sizes before the sizing change. The lead's art-proof (run 47004745570, 13a7205) measured on 41 mm her face maxY about 225 pt in a 197 pt window.
@@ -43,3 +44,7 @@ Finding: on the Watch, a swipe up while Home is already at its bottom opens Sett
 In lead run 47019368397, the Design test's hierarchy dump on the Ultra showed Settings scrolled to its bottom (Version, Lab), and voiceAtHourRow was not reached (width 211). The agent's reading: the swipes went past the row, and the lazy List no longer builds it. The row is AmikaWatch/Views/WatchViews.swift:317 (NavigationLink 'Amika at :00', identifier voiceAtHourRow). Not confirmed on a device.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L345 agent","e3d8b360:L350 agent","e3d8b360:L354 agent","e3d8b360:L356 tool"],"by":["claude-code"]} -->
+## F-ci-08 a swipe up at the end of Watch Home opens Settings
+Finding: on the Watch, a swipe up while Home is already at its bottom opens Settings (HomeRoutes; WatchSwipe.homeRoute .up with atBottom). A UI test that swipes past Home's end can therefore land in Settings and fail to find the Settings row. Seen by reading the code during the run 46986745974 analysis; not reproduced on a device or in CI.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2036 agent","a6386375:L2037 agent"],"by":["claude-code","person"]} -->

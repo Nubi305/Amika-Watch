@@ -180,8 +180,13 @@ struct AmikaStill: View {
     }
 }
 
-/// One alive frame of the art: base, then the patches (eyes, brows, mouth, blush) scaled from canvas pixels to the
-/// view; breath and sway as transforms around the manifest's pivot.
+/// One alive frame of the art, scaled from canvas pixels to the view.
+/// - Flat (a manifest without `groups`): base, then the patches (eyes, brows, the mouth with its cross-fade, blush);
+///   breath and sway as transforms of the whole picture around the manifest's pivot, as before.
+/// - Grouped (art/MANIFEST.md "Groups"): the body breathes and stays; back hair, head and front hair take their share
+///   of the head's turn about the neck and its shift (AliveManifest.placement); the patches are drawn inside the head's
+///   piece, so they move with it; the chin drops with the jaw (the head drawn lower under an elliptical mask); the
+///   whole is clipped to the canvas.
 struct AliveComposite: View {
     let art: AliveArtSet
     let frame: AliveFrame
@@ -191,22 +196,84 @@ struct AliveComposite: View {
         let manifest = art.manifest
         let k = size / CGFloat(manifest.canvas.width)
         let height = CGFloat(manifest.canvas.height) * k
+        if let groups = manifest.drawnGroups {
+            grouped(manifest, groups, k: k, height: height)
+        } else {
+            flat(manifest, k: k, height: height)
+        }
+    }
+
+    @ViewBuilder
+    private func piece(_ file: String, x: Double, y: Double, width: Double, height: Double, k: CGFloat) -> some View {
+        if let image = art.image(file) {
+            image.resizable().interpolation(.high)
+                .frame(width: CGFloat(width) * k, height: CGFloat(height) * k)
+                .offset(x: CGFloat(x) * k, y: CGFloat(y) * k)
+        }
+    }
+
+    @ViewBuilder
+    private func patches(_ manifest: AliveManifest, k: CGFloat) -> some View {
+        ForEach(Array(manifest.drawnPatches(for: frame).enumerated()), id: \.offset) { _, drawn in
+            if let file = drawn.patch.file {
+                piece(file, x: drawn.patch.x, y: drawn.patch.y, width: drawn.patch.width, height: drawn.patch.height, k: k)
+                    .opacity(drawn.opacity)
+            }
+        }
+    }
+
+    private func flat(_ manifest: AliveManifest, k: CGFloat, height: CGFloat) -> some View {
         let anchor = UnitPoint(x: manifest.anchor.x, y: manifest.anchor.y)
-        ZStack(alignment: .topLeading) {
-            if let base = art.image(manifest.base) {
-                base.resizable().interpolation(.high).frame(width: size, height: height)
-            }
-            ForEach(Array(manifest.patches(for: frame).enumerated()), id: \.offset) { _, patch in
-                if let file = patch.file, let image = art.image(file) {
-                    image.resizable().interpolation(.high)
-                        .frame(width: CGFloat(patch.width) * k, height: CGFloat(patch.height) * k)
-                        .offset(x: CGFloat(patch.x) * k, y: CGFloat(patch.y) * k)
-                }
-            }
+        return ZStack(alignment: .topLeading) {
+            piece(manifest.base, x: 0, y: 0, width: manifest.canvas.width, height: manifest.canvas.height, k: k)
+            patches(manifest, k: k)
         }
         .frame(width: size, height: height, alignment: .topLeading)
         .scaleEffect(frame.scale, anchor: anchor)
         .rotationEffect(.degrees(frame.swayDegrees), anchor: anchor)
         .offset(y: CGFloat(frame.bobY) * size / 100)
+    }
+
+    private func grouped(_ manifest: AliveManifest, _ groups: [AliveManifest.Group], k: CGFloat, height: CGFloat) -> some View {
+        let canvas = CGSize(width: size, height: height)
+        return ZStack(alignment: .topLeading) {
+            ForEach(groups, id: \.name) { group in
+                let place = manifest.placement(follow: group.follow, frame: frame)
+                ZStack(alignment: .topLeading) {
+                    piece(group.file, x: group.x, y: group.y, width: group.width, height: group.height, k: k)
+                    if group.name == "head" {
+                        jaw(manifest, group, k: k, canvas: canvas)
+                        patches(manifest, k: k)
+                    }
+                }
+                .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
+                .scaleEffect(group.name == "body" ? frame.scale : 1,
+                             anchor: UnitPoint(x: manifest.anchor.x, y: manifest.anchor.y))
+                .rotationEffect(.degrees(place.roll), anchor: UnitPoint(x: place.about.x / manifest.canvas.width,
+                                                                         y: place.about.y / manifest.canvas.height))
+                .offset(x: CGFloat(place.dx) * k, y: CGFloat(place.dy) * k)
+            }
+        }
+        .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
+        .clipped()
+        .offset(y: CGFloat(frame.bobY) * size / 100)
+    }
+
+    /// The chin dropped with the jaw: the head drawn `jawDrop` lower, seen through an ellipse that is solid at the
+    /// chin's centre and clear at its edge (AliveManifest.jawShift is this, in numbers).
+    @ViewBuilder
+    private func jaw(_ manifest: AliveManifest, _ head: AliveManifest.Group, k: CGFloat, canvas: CGSize) -> some View {
+        let drop = manifest.jawDrop(frame)
+        if let jaw = manifest.head?.jaw, drop > 0.05 {
+            ZStack(alignment: .topLeading) {
+                piece(head.file, x: head.x, y: head.y + drop, width: head.width, height: head.height, k: k)
+            }
+            .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
+            .mask(alignment: .topLeading) {
+                EllipticalGradient(colors: [.black, .clear], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
+                    .frame(width: CGFloat(2 * jaw.rx) * k, height: CGFloat(2 * jaw.ry) * k)
+                    .offset(x: CGFloat(jaw.cx - jaw.rx) * k, y: CGFloat(jaw.cy - jaw.ry) * k)
+            }
+        }
     }
 }

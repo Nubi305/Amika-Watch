@@ -134,7 +134,7 @@ What amika-brain does about it:
   2.5 s, both word for word.
 - **Raise the Bridge's `TALK_TIMEOUT_S`.** Its default is 10 s for a whole turn. On the runner a spoken turn with
   `gemma3:4b` adds up to about 11 s (hearing 0.8 s, her reply 8.2 s median and 11.6 s at worst, her voice about 2 s),
-  so 10 s does not hold there. Set `TALK_TIMEOUT_S=20` in the Bridge's `.env` unless `amika_brain.measure` on your
+  so 10 s does not hold there. Set `TALK_TIMEOUT_S=30` in the Bridge's `.env` unless `amika_brain.measure` on your
   Mac shows whole replies well under 7 s.
 - **Her ears and voice without PyTorch.** PyTorch's last macOS x86_64 build is 2.2.2 (PyPI), so
   `requirements-voice.txt` cannot be installed. `requirements-voice-intel.txt` has faster-whisper (CTranslate2 4.9.1
@@ -356,6 +356,21 @@ With `python -m amika_brain.measure`. Each line is for the machine named in it, 
     gain that one run can show, so B-lite keeps one slot (OLLAMA_NUM_PARALLEL=1). The prompt cache held 1.1 GB after
     these five calls with one slot (1.5 GB with two). Its limit is llama-server's default, 8192 MiB. How large it
     grows over a whole evening is **not measured**.
+
+- The same runner, run 47021183940 at 8ae0365 (2026-12-03): Talk first (the Bridge's `bridge/talk_first.py`). With
+  one slot, a Talk was sent 2 s into one of the Bridge's mail-sorting calls (its own body, its whole answer), once
+  without the gate and once with it. The Talk went to Ollama directly, not through the Bridge's `/talk`; the gate was
+  told it started, as its middleware is for `/talk`.
+
+  | Talk first | her first word (s) | her reply whole (s) | mail sorting done, from its start (s) | mail sorting cancelled |
+  |---|---|---|---|---|
+  | off | 9.52 | 11.45 | 13.45 | no |
+  | on | 3.73 | 5.13 | 14.78 | yes, then asked again and answered by the model |
+
+  Closing the request stopped the work in Ollama: llama-server logged `stop: cancel task` and gave her the slot.
+  Her first word came 5.8 s sooner; mail sorting finished 1.3 s later. One run each.
+  In that run's first evening she was ready at 62.9 s (load 6.0 s, persona 42.1 s): faster than run 47012242010
+  (172.5 s) on the same kind of runner; why is not known.
 
 ## Not measured
 
