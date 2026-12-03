@@ -43,3 +43,8 @@ Running `node .context-librarian/cli.mjs sync --allow-deletions` to drop four du
 On 2026-12-03 (character-c) 'check_all.sh | tail -1 && git push' pushed 7237548 although check_all printed FAILED: amika-brain pytest: the pipe's exit code is tail's. amika-brain pytest then passed 5 times in a row (352) and the failing test was not identified (a flaky test somewhere in amika-brain/tests). Run check_all.sh with its output saved to a log, check its own exit code, then push; or set -o pipefail.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L370 agent","15d24ad3:L371 tool","15d24ad3:L378 tool","15d24ad3:L382 tool"],"missed":["2026-12-03 known_failure"],"by":["agent","claude-code"]} -->
+
+## F-tools-11 Flaky: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (test_ollama.py:217)
+In check_all's full run on claude/v15-character-c (2026-12-03), amika-brain pytest failed twice in about 7 runs, once at test_ollama.py:217: after host.stop(url), mind.ready did not turn false within _until's 5 s. Alone it passed 8 of 8, and the full amika-brain suite passed 4 of 4 by itself. keep_warm and this test are mac-brain's; the character branch did not change keep_warm (warm() now sends the persona's examples after her character). Not fixed here; reported to the lead.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

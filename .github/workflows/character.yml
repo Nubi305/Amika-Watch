@@ -53,7 +53,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: amika-brain/requirements.txt
-      - run: pip install -q -r amika-brain/requirements.txt pytest==9.2.0 PyYAML==6.0.4
+      - run: pip install -q -r amika-brain/requirements.txt pytest==9.2.0 PyYAML==6.0.4 httpx==0.28.1  # httpx: as amika-brain.yml
       - run: python -m pytest testkit/evals/tests .github/scripts/test_character_workflow.py -q -p no:cacheprovider
       - run: python -m pytest amika-brain/tests/test_persona.py amika-brain/tests/test_ollama.py -q -p no:cacheprovider
 

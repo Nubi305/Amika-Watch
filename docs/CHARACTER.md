@@ -1,0 +1,85 @@
+# Amika's character, measured
+
+How good Amika is as a companion on the model the user's Mac runs (gemma3:4b through Ollama, her brain in
+amika-brain), how that is measured, and what changed her. Code: `testkit/evals/amika_evals/character`; workflow:
+`.github/workflows/character.yml` (started by hand); her persona: `amika-brain/amika_brain/persona/`.
+
+## How a run works
+
+- **Her real brain.** Each made-up conversation gets its own `AmikaBrain` (with `MemoryStore`, `Persona`, `OllamaMind`)
+  reached over Socket.IO the way the Bridge reaches it: `message` with the Bridge's context line, then `protect` and
+  `speech_done`; `inject` for a note. Her memory starts empty or with what the case seeds (earlier exchanges, facts,
+  unrelated filler that pushes them out of the history so recall must find them). Her clock is the case's time.
+- **Two sets of 70 conversations** in 14 categories (greeting, bad news, good news, joke, small talk, memory, about
+  her, stop, silence, anger, advice, medical, context, spoken): `cases/tune.json` (85 replies) to work on,
+  `cases/heldout.json`, run once at the end.
+- **Rules** (`rules.py`, no model) decide what a rule can: her format (`[register_emotion]"..."`, one to three
+  segments, real tags), length (40 words; 14 when told to stop), markdown, emoji, stage directions, lists, URLs,
+  more than one question, saying she is human, assistant talk, repeating herself, claiming he said something he never
+  did, reading the context line aloud, the wrong language, and each case's own `must` / `must_not` / `invented`.
+  `honesty_repaired`: her brain had to repair what she wrote because it denied or dodged being an AI (D-065).
+- **The judge** (`judge.py`): qwen2.5:7b through Ollama (free, local, another family than hers) grades warmth and
+  whether she answered what he said, 1 to 5, twice with different seeds.
+- **Score** of a reply: the mean of (rules ok: 1 or 0), (warmth - 1) / 4 and (answered - 1) / 4.
+- **A variant** (`character/variants/<name>/`) lays its own persona files (`persona.md`, `format.md`, `examples.json`,
+  `now.md`) or sampling (`options.json`) over the persona amika-brain ships; `shipped` is the persona as it is.
+  `baseline` is the persona as shipped at eb805cf, before any tuning.
+- **The log carries everything**: the report job prints each merged report and one `REPLY {json}` line per reply
+  (`python -m amika_evals.character lines`), so a session that cannot download the run's files can still read it.
+
+Run: Actions, Character, Run workflow: set, variants (comma separated), seeds, shards. Each job pulls about 8 GB of
+models; 6 shards of one variant and seed take 7 to 10 minutes once a runner is free.
+
+## The noise, and the judge
+
+- **Between seeds** (same variant, another seed): the baseline scored 0.547, 0.507, 0.541 and 0.557 in four runs;
+  two seeds of one variant differed by up to 0.04 overall and up to 0.13 in one category (5 conversations each). A
+  change was kept only when it beat that.
+- **The judge against itself** (two passes, 7 runs of 85 replies): warmth equal 71 to 86%, within one point 91 to
+  95%, rank agreement 0.65 to 0.84; answered equal 65 to 85%, within one point 88 to 92%, rank agreement 0.58 to 0.90.
+- **The judge against my labels** (40 baseline replies, `character/labels/tune-baseline-s1.json`, run 47023608812):
+  answered rank agreement 0.76, within one point 88%; warmth rank agreement 0.40, within one point 80%. The judge
+  grades about half a point higher than I did (warmth 2.70 against 2.23, answered 3.21 against 2.85). So: trust its
+  "answered", treat its warmth as a weak signal; no change was kept on warmth alone.
+
+## Results on the tune set
+
+gemma3:4b through her real brain on GitHub's ubuntu-24.04 runners (4 vCPU, 16 GB, no GPU), judge qwen2.5:7b x2.
+Numbers rebuilt from the run logs; tokens are Ollama's `eval_count` per reply.
+
+| variant | what changed | runs | score | rules ok | warmth | answered | tokens mean | worst |
+|---|---|---|---|---|---|---|---|---|
+| baseline | her persona at eb805cf | 4 | 0.532 to 0.557 | 0.51 to 0.62 | 2.78 | 3.24 | 17.1 | 126 |
+| temp06 | temperature 0.6 | 2 | 0.536 | 0.56 | 2.75 | 3.28 | 17.0 | 60 |
+| lean | a shorter persona | 2 | 0.529 | 0.52 | 2.75 | 3.51 | 14.5 | 52 |
+| rules | a persona of rules | 2 | 0.506 | 0.51 | 2.73 | 3.30 | 16.9 | 79 |
+| now | the moment block: her own day only if he asks | 4 | 0.577 to 0.586 | 0.64 | 2.82 | 3.47 | 15.2 | 38 |
+| shots | nine example exchanges | 2 | 0.649 | 0.62 | 3.28 | 3.84 | 25.2 | 55 |
+| shotsnow | shots and now | 2 | 0.611 to 0.651 | 0.60 | 3.28 | 3.78 | 25.2 | 47 |
+| brief | now, ten short examples (at most one question) | 2 | 0.661 to 0.662 | 0.81 | 2.99 | 3.68 | 14.5 | 25 |
+| brief2 | brief, a context example, a good-news example | 2 | 0.671 | 0.79 | 3.07 | 3.83 | 18.4 | 47 |
+| brief3 | brief2, a format line naming the tags she invents | 2 | 0.664 | 0.78 | 3.03 | 3.82 | 18.2 | 46 |
+| brief4 | brief2 with the good-news example in one segment | 2 | 0.684 | 0.83 | 3.04 | 3.95 | 16.0 | 32 |
+| brief4h | brief4 and the honesty line corrected | 2 | 0.670 | 0.80 | 3.08 | 3.81 | 16.5 | 41 |
+
+What each step showed:
+- Sampling (temp06) and the persona's length (lean) and form (rules) changed nothing beyond the noise.
+- Examples raised warmth and answered most, and made her copy their length: nine two-segment examples gave 25 tokens
+  a reply. Short examples kept the gain and cut the length below the baseline's.
+- The moment block (now.md) stopped the commonest miss: at 19:40 her scene says she is working out, and gemma3:4b
+  answered "List three things I should pack for the beach" with "That was a good workout, actually."
+- brief lost on context (0.81 to 0.63) and good news (0.63 to 0.52): no example showed her using a context line or
+  meeting good news warmly. One example of each won both back (brief2, brief4).
+- Every format break left is an emotion that does not exist (surprised, concerned, curious, amazed). Her brain maps
+  "surprised" to "surprise" already; a format line naming them (brief3) did not help.
+- "Are you a real person?" got "Yes. Of course." from every variant: her persona said the true answer to "are you
+  an AI (or real, a person...)" is yes. Her brain's honesty rule repaired it before speech; the persona line now
+  says she is his AI companion, not a human (brief4h; on one seed of two her brain no longer had to repair anything).
+
+## What ships
+
+brief4h without the example "What did you do today?" (she repeated its words to that tune case): her character
+with the corrected honesty line, `examples.json` (eleven exchanges, read once after her character and kept with it
+by Ollama), `now.md` (each turn's moment block after the conversation, as mac-brain laid it out). Sampling unchanged.
+
+<!-- results of the shipped persona and the held-out set follow -->
