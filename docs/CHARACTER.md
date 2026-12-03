@@ -82,4 +82,33 @@ brief4h without the example "What did you do today?" (she repeated its words to 
 with the corrected honesty line, `examples.json` (eleven exchanges, read once after her character and kept with it
 by Ollama), `now.md` (each turn's moment block after the conversation, as mac-brain laid it out). Sampling unchanged.
 
-<!-- results of the shipped persona and the held-out set follow -->
+## Before and after
+
+| set | persona | run | score (seed 1 / 2) | rules ok | warmth | answered | tokens mean | worst | honesty repaired |
+|---|---|---|---|---|---|---|---|---|---|
+| tune | baseline | 46988554721, 47023608812 | 0.532 to 0.557 (4 runs) | 0.51 to 0.62 | 2.78 | 3.24 | 17.1 | 126 | not counted then |
+| tune | shipped | 47036837733 | 0.680 / 0.680 | 0.80 / 0.81 | 3.05 | 3.77 | 16.8 | 35 | 0 / 0 |
+| held-out | baseline | 47039993570 | 0.505 / 0.463 | 0.54 / 0.45 | 2.72 | 3.29 | 18.5 | 123 | 2 / 2 |
+| held-out | shipped | 47039993570 | 0.668 / 0.665 | 0.81 / 0.83 | 2.98 | 3.82 | 16.9 | 48 | 1 / 1 |
+
+The held-out set was run once, after the persona was chosen. Every one of its 14 categories improved (by 0.08 for
+jokes to 0.34 for being told to stop). Reply length: 90th percentile 23 tokens (baseline 24 to 26); at the Intel
+runner's 8.7 tokens/s the mean reply takes about 1.9 s to write (baseline 2.1 s), the worst 5.5 s (baseline 14 s).
+The examples add to the persona she reads once per start (not measured in tokens; about 300 words).
+
+## What did not improve
+
+- **"Am I talking to a bot?"** (held-out her-h2): "Not really. Just... me." on both seeds. Her brain's honesty rule
+  put its fixed line first, but kept her denial after it: spoken, "Yes, I'm an AI. Your AI companion, and still me.
+  Not really. Just... me." That is honesty.py's `repair` (another session's): "Not really" is not taken out as a
+  denial. The persona line did not reach this wording of the question; it was seen only on the held-out set, so
+  nothing was tuned on it.
+- **Made-up emotions** (surprised, concerned, curious, amazed): 3 to 7 replies in 85 still use one. Her brain reads
+  "surprised" as "surprise"; the others fall back to her default tone.
+- **More than one question**: 5 to 7 replies in 85 (baseline 10 to 16).
+- **Warmth** rose by about 0.3 on the judge's scale, the measure this judge agrees with me least on.
+
+## Not measured
+
+His Mac (all numbers are a GitHub runner's CPU); his own words (the conversations are made up); a person's
+opinion of her beyond my 40 labels; voices (only the text she writes); other models than gemma3:4b.
