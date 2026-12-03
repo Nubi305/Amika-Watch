@@ -528,11 +528,11 @@ struct WatchScreensTests {
             #expect(talk.state == .failed(.micDenied))
             #expect(talk.state.failureAction == .typeInstead)
         }
-        // A scroll that began on her (press, then cancelled) leaves the denial showing, not Listening.
+        // A scroll that began on her gives no input at all, so the denial stays showing, not Listening.
         var touch = HoldTouch()
-        #expect(touch.moved(dx: 0, dy: 0) == .pressDown)
-        #expect(touch.moved(dx: 0, dy: -40) == .pressCancelled)
-        #expect(touch.ended() == nil)
+        #expect(touch.moved(dx: 0, dy: 0, at: 0) == nil)
+        #expect(touch.moved(dx: 0, dy: -40, at: 0.08) == nil)
+        #expect(touch.ended(at: 0.1).isEmpty)
         #expect(talk.state == .failed(.micDenied))
     }
 }
