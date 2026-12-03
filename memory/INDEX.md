@@ -92,7 +92,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
-- `findings/build.md`: 9 findings
+- `findings/build.md`: 10 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -102,6 +102,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
   - F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
+  - F-build-09 Warm-up test flake: 100 runs here with no failure
 - `findings/ci.md`: 12 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
