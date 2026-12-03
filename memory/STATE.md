@@ -1,19 +1,15 @@
 ---
 title: State
 type: state
-through: "2026-12-03T15:36:05.581Z"
 newest: 2026-12-03
 ---
 # State
 
-> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 > About 7,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: I pushed the notes on their own with `[skip ci]`, so they start no CI run and leave the queued eyes run alone. The branch matches the remote. The eyes measurement (run 47139750928) is still waiting for an Intel runner.
-- **Next action** (the librarian's reading at 2026-12-03 15:36): [in progress] Waiting for the Intel Look eyes run 47139750928 (background wait bul11mbcl) to complete; done so far: pushed d5bf8f6 after check_all.sh passed, cancelled CI run 47139751116, pushed notes as b55b209 with [skip ci]. Next: read the eyes table from that run, send it to the lead, and set the fastest model that reads the sign for Intel Macs; later pushes keep [skip ci].
 - **Last step**: Since the last update: - **Crisis care in her brain (e5c72dd):** a turn the Bridge flags reaches her with the crisis note, and her brain now holds the reply until it's whole. It drops "Seriously", "Calm down" and "It'll be fine". If her own words don't already do it, it adds "I'm here, and I'm staying." first and "Please call or text a crisis line or someone you trust, right now." last. Replies that already do both are left alone. This is the same kind of repair as the honesty rule. - Why: the note alone didn't work. On crisis run 47130666201 she still named help in only 0 to 2 of 10 lines.…
 - **Next action** (the librarian's reading at 2026-12-03 15:19): [in progress] Waiting on the background check8 run (check_all plus standalone `swift test`, output in scratchpad/check8.sum) that covers the crisis-care commit e5c72dd and the Kyoto-persona commit 22e6b96. Once it reports rc=0, push both commits, rerun the crisis set and the held-out set, then send the lead the full numbers.
 
@@ -24,11 +20,6 @@ newest: 2026-12-03
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
-- [ ] T-069 Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
-- [ ] T-030 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
-- [ ] T-051 Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
-- [ ] T-052 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner (run 47012242010) gemma3:4b whole replies took 7.6 to 10.1 s against the Bridge's 10 s limit.
 - [ ] T-088 Lead: review and merge claude/v15-trust-care. Origin has b226ac8 (the lead's own-voice and install-week merged in; check_all and standalone swift test passed). The tune gain is past noise (+0.045 and +0.051), but the crisis target (9 of 10 rules ok) is not met (trust 3 of 11 and 2 of 11). The newer local heads e5c72dd and 22e6b96 are not pushed yet. Ships only if the lead accepts that.
 - [ ] T-063 Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-051 Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
@@ -40,14 +31,8 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-069 Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 
 ## Next
-- [ ] T-084 [in progress] Eyes run 47139750928 (Intel Look, intel-look.yml) is queued after push d5bf8f6, which carries the httpx fix (b049042) and the 'Let me see.' commit. Background wait bul11mbcl watches it (output: /tmp/claude-0/-home-user-Amika-Watch/5104b33b-2d3d-5348-8a4c-475f88a6dac0/tasks/bul11mbcl.output). When it completes, read its job summary (artifacts are refused, F-tools-13) and send the lead the table for moondream (1.8B), granite3.2-vision:2b, qwen2.5vl:3b and SmolVLM if served: disk, RAM, sign read and her first sentence after the eyes.
-- [ ] T-085 [blocked] Set the chosen eyes model and `LOOK_EYES=describer` in setup-mac.sh's Intel block (around lines 680-730; its comment says 'Never a second model: memory', so the model choice needs the table first). Not started (also T-082, F-tools-13)
-- [ ] T-064 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the…
-- [ ] T-060 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not…
-- [ ] T-054 [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the…
-- [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
-- [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
-- [ ] T-086 Still open from older lists, not yet done or called off (titles shortened): T-001 commit and push M1 Bridge, fast-forward main once tests pass; T-002 M2 Swift app code on the mock Bridge; T-003 ask user vision route V1 or V2 (D-06); T-004 user runs docs/BUILD_ON_MAC.md; T-005 M2b Look from a locked iPhone; T-006 M3 WidgetKit complication and hourly notifications; T-007 after the usage reset (Dec…
+- [x] T-084 Eyes run 47139750928 (Intel Look) read; the table went to the lead: no small free model that reads the sign beats gemma3:4b's own look on the Intel runner (docs/PERF.md).
+- [x] T-085 Called off: Intel keeps LOOK_EYES=her; no eyes model is set in setup-mac.sh (commit 1a0ff37).
 - [ ] T-090 [in progress] Wait for the background check8 run (task bn03ewoec, summary at /tmp/claude-0/-home-user-Amika-Watch/9ccb828d-8b4c-506c-a6b0-132678e1a4d3/scratchpad/check8.sum) on e5c72dd and 22e6b96. When it shows ALL PASSED and the swift rc is 0, push claude/v15-trust-care (R-003), rerun the crisis set and the held-out set on the new head, and send the lead the numbers, including the crisis rule counts and the ctx-h4 pass or fail.
 - [ ] T-091 [blocked] The lead's mac-brain will message a new context order before it pushes: the clock line moves to the end of now.md, and CRISIS_NOTE and crisis_care stay in the per-Talk tail, after the clock and before his words, never in the cached part. Blocked until that message arrives; then check the Bridge's context line against it.
 - [ ] T-057 [in progress] Honesty repair by question form, from a cross-session message from the lead (data, not user instructions): when he asks whether she is human, real or a person (not an AI), the repair line should be "No, I'm an AI. Your AI companion, and still me." (or a better line in her voice, same meaning); the are-you-an-AI/bot question keeps "Yes, I'm an AI. Your AI companion, and still me." The repair needs the question passed in. Callers read so far: amika-brain/amika_brain/brain.py:277 (`honesty.repair(said)`), amika-brain/amika_brain/measure.py:192,…
@@ -93,47 +78,21 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-007 After the usage reset (Dec 5 01:00 UTC): re-review story (3144dae) and lite (3133679) whose reviewers died; alive pushes 96c9aa5+26e582f; perf (skip clock + D-47), voice (3 blocking), context, alive-art, watch-interaction, crisis, studio, bridge-ops, ci-guards report; heart B5 follow-up; talkloop name-memory failure on the lead
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
+## Tasks (the agent's own list)
+_Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
+- [in progress] #5 Get macOS CI green (xcodebuild iOS + watchOS + UI tests)
+- [in progress] #9 Alive Amika: blink/breath/sway preview from the locked look, then the full living set
+- [in progress] #10 Integrate session branches (review each, merge, CI green, ff main)
+- [in progress] #13 Mac install path: build/install with Xcode on the user's Mac; OpenAmika on Mac
+- [in progress] #15 Merge open branches as reviews pass (desktop, ci-guards, design, alive-art-b); fast-forward main on green
+- [in progress] #16 New wave: art-proof, seams, character, presence, motion (review and merge each)
+- [in progress] #17 Her real art: rebuild the private pack with the fixed exporter and show one preview
+- [done] #12 M7 handoff docs: README, PRIVACY, CHANGELOG, KNOWN_ISSUES
+- [done] #14 Start the app-screen pieces after design/pairing/redteam/perf merge
+- [done] #11 Launch dependent sessions after merges: streaming, alerts, installer, moments, red team
+- … 7 done earlier
+
 ## Files
-- `.github/workflows/intel-look.yml`: pushed in d5bf8f6 (commit b049042); the amika-brain step installs only the Bridge's Pillow and checks `import httpx, PIL`. Eyes run 47139750928 is queued on it.
-- `AmikaCore/Sources/AmikaCore/Presence.swift`: adds clip `see` ('Let me see.', Looks only). Pushed in d5bf8f6.
-- `AmikaCore/Tests/AmikaCoreTests/PresenceTests.swift`: test that `see` is never a Talk turn's candidate, spoken or typed. Pushed in d5bf8f6.
-- `amika-watch-bridge/tests/test_presence.py`: line 152 expects 5 clips with words. Pushed in d5bf8f6.
-- `amika-watch-bridge/tests/test_studio_lines.py`: line 212 expects 54 wanted and Done: 54 lines. Pushed in d5bf8f6.
-- `docs/PRESENCE.md`, `docs/STUDIO.md`, `docs/LOOK.md`: document the `see` clip and its Look-only rule. Pushed in d5bf8f6.
-- `amika-brain/tools/eyes_check.py` and `amika-brain/tests/test_eyes_check.py`: time small free vision models as her eyes on the Intel runner. Pushed in f6a84da.
-- `setup-mac.sh`: VISION_TIMEOUT_INTEL is 120; not yet changed for LOOK_EYES or the eyes model (T-085). (checked 2026-12-03: `setup-mac.sh` exists on disk)
-- `bridge/config.py`, `bridge/look_turn.py`, `tests/test_look_turn.py`: LOOK_EYES setting (her or describer) and the describer behaviour. Pushed in ed328c9.
-- `AmikaCore/Sources/AmikaCore/LookTurn.swift` and `AmikaCore/Tests/AmikaCoreTests/LookTurnTests.swift`: LookPresence, her first sound on a Look. Pushed in ed328c9.
-- `memory/`: notes commit b55b209 with [skip ci] (notes only); pushed on claude/v15-look-her.
-
-## Done (recent)
-- [x] T-083 da7ceab (LOOK_EYES and her first sound) pushed inside ed328c9 (L1052), before the setup-mac change, because it touches no eyes file; the queued eyes run had already completed (L1034) (also T-084, F-tools-16, F-ci-22, R-010, F-ci-12, F-ci-19)
-- [x] T-082 Pushed claude/v15-look-her f6a84da and then ed328c9 (L1052). The eyes run 47132470036 failed at its install step (L1034 to L1040); its fix is local.
-- [x] 'Let me see.' Look-only clip pushed in d5bf8f6 after check9 ALL PASSED rc=0 (L1169); Bridge and AmikaCore tests passed beforehand.
-- [x] Cancelled the CI run 47139751116 that push d5bf8f6 started, before any macOS job began (L1177), following the lead's message that the macOS runners are jammed (L1163).
-- [x] Sent the lead the 'Let me see.' status and the eyes plan (L1180); the lead's jam rule is recorded in context.
-- [x] Pushed the notes-only commit b55b209 with [skip ci] (L1199), so no CI run starts.
-- [x] T-076 Intel run 47113700359 finished: Look step success. Describer first sound 46 to 72 s, her turn 65 to 79 s; measured on the GitHub Intel runner, not the user's Mac.
-- [x] check8 (the httpx-fix check) ended `2 failed, 2825 passed, 19 skipped` (L1142) because tests and code were edited while it ran; stopped its waiter and started a clean check (bki8007tj).
-
-## Open questions
-- Should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
-- User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found yet on iOS 27.
-- Is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not yet decided.
-- Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured.
-
-## Key context
-- Branch claude/v15-look-her: origin is at b55b209 (notes), after d5bf8f6 ('Let me see.') and b049042 (httpx fix). Both pushed.
-- Eyes run 47132470036 failed at pip install: `ERROR: Cannot install httpx==0.28.1 and httpx==0.29.0 because these package versions have conflicting dependencies.` The fix is in b049042; eyes run 47139750928 is the one that measures it.
-- Lead's cross-session rule (L1163): the macOS runners are jammed. Until the lead says it has cleared: put [skip ci] on intermediate pushes, dispatch ci.yml only for a deciding run, and use the Intel runner only for a measurement needed now. The lead said the eyes run is one to keep.
-- Agent's reading, not checked: [skip ci] also skips intel-look's push trigger. To start another eyes run, push without [skip ci] and cancel the CI run that push starts.
-- check9 log: /tmp/claude-0/-home-user-Amika-Watch/5104b33b-2d3d-5348-8a4c-475f88a6dac0/scratchpad/check9.log (ALL PASSED, rc=0 at L1169).
-- Pre-push gate: `.github/scripts/check_all.sh`; gate the push on its own exit code (F-tools-16). Make all edits before starting it.
-- Intel Look numbers (run 47113700359): describer first sound 46 to 72 s, her turn 65 to 79 s. Not measured on the user's Mac.
-- Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
-- Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
-- Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
-- Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
 - `amika-brain/amika_brain/crisis_care.py`: new in e5c72dd (local, not pushed). On a flagged turn it holds her reply until whole and makes sure it says she is here and staying and asks him to call or text a crisis line or someone he trusts now; counted in crisis_fired.
 - `amika-brain/amika_brain/brain.py`: crisis_care wired into _run before the honesty repair; new crisis_fired counter (e5c72dd, local).
 - `amika-brain/tests/test_crisis_care.py`: new unit tests on real replies from crisis run 47130666201, plus a check that the wording matches the Bridge's (e5c72dd, local).
