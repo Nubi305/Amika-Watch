@@ -269,19 +269,13 @@ Why: a simulator has no camera to scan the pairing QR code.
 
 <!-- librarian {"since":"2026-12-02","evidence":[]} -->
 
-## D-053 Her learn call opens with her persona, so the next Talk reads only what is new
-Decision: her idle fact-finding (learn) call in amika-brain/amika_brain/ollama.py opens with her persona as the system message, the same opening every Talk uses. The extraction keeps its own user message, JSON only, temperature 0.0. This reverses the earlier test that the extraction is not asked in her voice.
-Why: art-proof run 47033987450 showed that after a learn call was dropped at 171 s, the next Talk read about 1870 tokens again (85 s). The lead asked for the persona to come first so Ollama's prefix cache keeps it.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3772 agent","984b05f9:L3803 agent","984b05f9:L3884 agent","984b05f9:L3903 agent"],"by":["claude-code"]} -->
 ## D-053 Art-proof stage 2 is not rerun on the GitHub runner for now
 Decision: the agent did not rerun art-proof stage 2 after run 47033987450. The lead agreed no rerun: the runner can't give Metal numbers (cross-session message, L2244).
 Why: this runner has no Metal (see the art finding on the CPU run), so a rerun would repeat the CPU times.
 Why: the runner's GPU can't run Metal, so Ollama ran the model on the CPU's 3 cores. Reading her 1,748-token persona took 105 s (60 ms per token), and after the iPhone simulator booted her brain re-read it in 371 s (212 ms per token) while the first Talks waited.
 Why: the stage still failed its final verdict because two of her three replies timed out. "Hi Amika" and the crisis sentence both hit the Bridge's 10-second timeout, and the crisis turn had no reply text after 420 s.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2236 agent","e2f266b5:L2244 agent","e2f266b5:L2247 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3772 agent","984b05f9:L3803 agent","984b05f9:L3884 agent","984b05f9:L3903 agent"],"by":["claude-code","person"]} -->
 
 ## D-054 art-proof stage 2 logs Ollama's prompt cache and memory, to tell a dropped cache from a restart
 Decision: stage 2 runs Ollama with OLLAMA_DEBUG=1 on 11435, the job greps llama-server's cache lines (restore, save, slot, starting llama-server) into its log, and a sampler writes Ollama's and llama-server's resident memory every 15 s to $RUNNER_TEMP/ollama-rss.log. Test: test_the_first_evening_logs_ollamas_prompt_cache_and_memory in .github/scripts/test_ollama_tap.py. Pushed in a56191f.
@@ -326,3 +320,10 @@ Why: the brief4 and brief4h scores on the tune set (0.684 and 0.670 against the 
 Rejected: brief4, whose honesty line does not say no.
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->
+
+## D-061 Her learn call opens with her persona, so the next Talk reads only what is new
+Decision: her idle fact-finding (learn) call in amika-brain/amika_brain/ollama.py opens with her persona as the system message, the same opening every Talk uses. The extraction keeps its own user message, JSON only, temperature 0.0. This reverses the earlier test that the extraction is not asked in her voice.
+Why: art-proof run 47033987450 showed that after a learn call was dropped at 171 s, the next Talk read about 1870 tokens again (85 s). The lead asked for the persona to come first so Ollama's prefix cache keeps it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3772 agent","984b05f9:L3803 agent","984b05f9:L3884 agent","984b05f9:L3903 agent"]} -->
