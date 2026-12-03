@@ -36,6 +36,10 @@ struct MacMainView: View {
             .navigationTitle(model.section.title)
         }
         .frame(minWidth: 760, minHeight: 520)
+        // The window's content as one named container (the audit found it with no description).
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Amika")
+        .accessibilityIdentifier("amikaMainContent")
     }
 
     private func badge(for section: MacSection) -> Int {

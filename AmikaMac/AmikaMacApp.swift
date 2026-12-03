@@ -114,6 +114,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // The window's size is the user's; the content only sets the least. With the default options the window grew
         // to its content's ideal height, past the top of the screen (first Mac UI run: a sidebar row at y = -1013).
         hosting.sizingOptions = [.minSize]
+        hosting.view.setAccessibilityLabel("Amika")
         window.contentViewController = hosting
         window.delegate = self
         if Self.model.isUITest, let area = NSScreen.main?.visibleFrame {
@@ -129,6 +130,13 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func windowDidBecomeKey(_ notification: Notification) { desk?.setAboveOtherWindows(false) }
+
+    /// Her title bar stays on the screen whatever the content asks: two UI runs found the window's top above it.
+    func windowDidResize(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, let screen = window.screen ?? NSScreen.main else { return }
+        let kept = window.constrainFrameRect(window.frame, to: screen)
+        if kept != window.frame { window.setFrame(kept, display: true) }
+    }
     func windowDidResignKey(_ notification: Notification) { desk?.setAboveOtherWindows(true) }
     func windowWillClose(_ notification: Notification) { desk?.setAboveOtherWindows(true) }
 

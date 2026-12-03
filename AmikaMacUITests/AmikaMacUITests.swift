@@ -32,6 +32,10 @@ final class AmikaMacUITests: XCTestCase {
     private func open(_ section: String, in app: XCUIApplication) {
         let row = mainWindow(app).descendants(matching: .any)["sidebar-\(section)"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "no sidebar row for \(section)")
+        if !row.isHittable {
+            // Two runs found the sidebar above the top of the screen; say where the window was.
+            print("AUDIT-NOTE [Mac window] sidebar-\(section) not hittable: row \(row.frame), window \(mainWindow(app).frame)")
+        }
         row.click()
     }
 
@@ -40,18 +44,20 @@ final class AmikaMacUITests: XCTestCase {
         mainWindow(app).descendants(matching: .any)[id].firstMatch
     }
 
-    /// Any element in the full window that shows `words`. macOS gives a text's words as its value, a combined
-    /// element's as its label. Asked of the whole app (menu bar, Touch Bar, desk window) the query timed out after
-    /// 60 s in the first Mac UI run; one window answers it.
+    /// Something in the full window that shows `words`. macOS gives a text's words as its value, a combined
+    /// element's as its label. "value CONTAINS" over every element timed out in two Mac UI runs (a sidebar row's or
+    /// a toggle's value is a number, not text); the desk window, with neither, answered it. So: labels of any element,
+    /// values of texts and text fields only.
     @MainActor
-    private func says(_ words: String, in app: XCUIApplication) -> XCUIElement {
+    private func says(_ words: String, in app: XCUIApplication) -> Shown {
         says(words, within: mainWindow(app))
     }
 
     @MainActor
-    private func says(_ words: String, within scope: XCUIElement) -> XCUIElement {
-        scope.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
-                                                               words, words)).firstMatch
+    private func says(_ words: String, within scope: XCUIElement) -> Shown {
+        let value = NSPredicate(format: "value CONTAINS %@", words)
+        return Shown(queries: [scope.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)),
+                               scope.staticTexts.matching(value), scope.textFields.matching(value), scope.textViews.matching(value)])
     }
 
     @MainActor
@@ -346,5 +352,23 @@ final class AmikaMacUITests: XCTestCase {
         }
         app.menuItems["Settings…"].firstMatch.click()
         XCTAssertTrue(text("hotkeyField", in: app).waitForExistence(timeout: 5), "Settings… did not open the settings")
+    }
+}
+
+/// Words shown by any of a few queries; waits like an element does.
+struct Shown {
+    let queries: [XCUIElementQuery]
+
+    @MainActor
+    var exists: Bool { queries.contains { $0.firstMatch.exists } }
+
+    @MainActor
+    func waitForExistence(timeout: TimeInterval) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        repeat {
+            if exists { return true }
+            Thread.sleep(forTimeInterval: 0.25)
+        } while Date() < end
+        return exists
     }
 }
