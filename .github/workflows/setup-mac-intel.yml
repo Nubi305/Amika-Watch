@@ -51,16 +51,28 @@ jobs:
           grep -Eq "^Bridge +ok " check.log
           test "$(shasum amika-watch-bridge/.env "$HOME"/Library/LaunchAgents/com.amika.*.plist)" = "$BEFORE"
       # Nightly and on demand only (a 3 GB download): how fast the Intel pick answers on this runner's processor.
-      # An indication for the user's Mac, not a measurement of it.
+      # An indication for the user's Mac, not a measurement of it. Ollama is started by launchd ("brew services"), as
+      # the Ollama app is on a Mac, so it reads the settings setup-mac.sh put in the login session with launchctl
+      # setenv (D-71, D-72); its "server config" log line says which it started with.
       - name: gemma3:4b on the processor (experiment; never fails the run)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         continue-on-error: true
         timeout-minutes: 25
         run: |
           set -u
+          for name in OLLAMA_KEEP_ALIVE OLLAMA_CONTEXT_LENGTH OLLAMA_NUM_PARALLEL; do echo "launchctl getenv $name: $(launchctl getenv "$name")"; done
           brew install ollama > brew.log 2>&1 || { tail -5 brew.log; echo "not measured: Ollama did not install on this runner"; exit 0; }
-          (ollama serve > ollama.log 2>&1 &)
-          sleep 8
+          if brew services start ollama > services.log 2>&1; then
+            echo "Ollama started by launchd (brew services); its log: $(brew --prefix)/var/log/ollama.log"
+          else
+            tail -5 services.log
+            echo "not measured: brew services did not start Ollama, so the launchd route was not tried; started by hand with the settings instead"
+            (OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 ollama serve > "$(brew --prefix)/var/log/ollama.log" 2>&1 &)
+          fi
+          waited=0
+          until curl -fsS -m 4 http://127.0.0.1:11434/api/version > /dev/null 2>&1 || [ "$waited" -ge 60 ]; do sleep 2; waited=$((waited + 2)); done
+          grep -F 'msg="server config"' "$(brew --prefix)/var/log/ollama.log" | tail -n 1 | grep -oE "OLLAMA_(KEEP_ALIVE|CONTEXT_LENGTH|NUM_PARALLEL):[^] ]*" \
+            || echo "not measured: Ollama's log has no server config line"
           ollama pull gemma3:4b > pull.log 2>&1 || { tail -5 pull.log; echo "not measured: the model did not download"; exit 0; }
           curl -s -m 600 http://127.0.0.1:11434/api/generate \
             -d '{"model":"gemma3:4b","prompt":"Greet a friend who just came home, in two short sentences.","stream":false}' > answer.json \
@@ -86,13 +98,19 @@ jobs:
           set -u
           curl -fsS -m 5 http://127.0.0.1:11434/api/version > /dev/null \
             || { echo "not measured: Ollama is not running on this runner (the step above says why)"; exit 0; }
-          AMIKA_SETUP_WAIT=120 AMIKA_VOICE_WAIT=180 ./setup-mac.sh --yes --skip-voice > talk-setup.log 2>&1 || true
-          grep -E "^(Ollama model|Her brain|Her voice|Look) " talk-setup.log || echo "not measured: setup-mac.sh printed no health lines"
-          grep -E "TALK_TIMEOUT_S|started again so that it loads" talk-setup.log || true
-          # her brain loads the model when it starts: wait until Ollama lists it as loaded (up to 6 minutes)
-          waited=0
-          until curl -fsS -m 4 http://127.0.0.1:11434/api/ps | grep -q '"gemma3:4b"' || [ "$waited" -ge 360 ]; do sleep 10; waited=$((waited + 10)); done
-          if curl -fsS -m 4 http://127.0.0.1:11434/api/ps | grep -q '"gemma3:4b"'; then echo "the model was in memory after ${waited} s"; else echo "the model was not in memory after ${waited} s: the first Talk pays for the load"; fi
+          AMIKA_OLLAMA_LOG="$(brew --prefix)/var/log/ollama.log" AMIKA_SETUP_WAIT=120 AMIKA_VOICE_WAIT=180 \
+            ./setup-mac.sh --yes --skip-voice > talk-setup.log 2>&1 || true
+          grep -E "^(Ollama model|Ollama setup|Her brain|Her voice|Look) " talk-setup.log || echo "not measured: setup-mac.sh printed no health lines"
+          grep -E "TALK_TIMEOUT_S|MAC_TIER|Ollama's settings|started again" talk-setup.log || true
+          # her brain says when she is ready (GET /api/evo/health "mind_state"): the Talks start then, up to 5 minutes on
+          health() { curl -fsS -m 4 http://127.0.0.1:5202/api/evo/health 2>/dev/null | tr -d '\n'; }
+          started=$(date +%s)
+          until health | grep -Eq '"mind_state": *"ready"' || [ $(( $(date +%s) - started )) -ge 300 ]; do sleep 5; done
+          took=$(( $(date +%s) - started ))
+          echo "her brain said: $(health | grep -oE '"(mind_state|warming_s)": *[^,}]*|"persona_read": *\{[^}]*\}' | tr '\n' ' ')"
+          if health | grep -Eq '"mind_state": *"ready"'; then echo "her brain was ready ${took} s after setup-mac.sh finished"
+          else echo "not measured: her brain was not ready within ${took} s (the Talks below are told she is waking up)"; fi
+          curl -fsS -m 4 http://127.0.0.1:11434/api/ps | grep -oE '"(name|expires_at|context_length)": *[^,}]*' | tr '\n' ' ' || true; echo
           python3 - <<'EOF'
           import base64, json, time, urllib.error, urllib.request
           env = dict(line.strip().split("=", 1) for line in open("amika-watch-bridge/.env") if "=" in line and not line.lstrip().startswith("#"))

@@ -86,3 +86,44 @@ def test_cli_writes_the_result_and_fails_when_nothing_spoke(tmp_path, monkeypatc
     assert rc == 1 and json.loads(out.read_text(encoding="utf-8"))["ok"] is False
     with pytest.raises(SystemExit):
         mv.main(["genie", "--folder", str(tmp_path), "--python", "x", "--out", str(out), "--language", "Klingon"])
+
+
+def test_ollama_tokens_per_second_and_process_memory():
+    assert mv.tokens_per_s({"eval_count": 80, "eval_duration": 10_000_000_000}) == 8.0
+    assert mv.tokens_per_s({}) is None and mv.tokens_per_s({"eval_count": 1, "eval_duration": 0}) is None
+    ps = ("  5242880 /x/.venv-voice/bin/python -m studio.genie_worker serve --voice v.json\n"
+          "  1048576 /Users/r/ollama/ollama serve\n  3145728 /Users/r/ollama/ollama runner --model m\n"
+          "     2048 /bin/zsh\nRSS COMMAND\n")
+    assert mv.rss_mib(ps) == {"genie": 5120.0, "ollama": 4096.0}
+    assert mv.rss_mib("") == {"genie": 0.0, "ollama": 0.0}
+
+
+def test_beside_measures_the_job_next_to_a_model_and_reruns_forced_when_the_guard_stops_it(tmp_path, monkeypatch):
+    """The whole flow with a fake Ollama and a fake `python -m studio ... lines` (a script that writes the log and the
+    report): the guard's stop is reported and the job is run again with --force-memory."""
+    import sys
+
+    folder = tmp_path / "out" / "voice"
+    folder.mkdir(parents=True)
+    fake = tmp_path / "fakepy"
+    fake.write_text(f"""#!{sys.executable}
+import json, sys, time
+forced = "--force-memory" in sys.argv
+print("== lines ==", flush=True)
+if forced:
+    print("  voice loaded in 1 s", flush=True); print("  1/52: 1.0 s of audio in 2.0 s", flush=True); time.sleep(2.5)
+report = {{"stopped": "" if forced else "memory", "made": 52 if forced else 0, "left": 0 if forced else 52,
+          "audio_s": 60.0 if forced else 0, "made_in_s": 120.0 if forced else 0, "rtf_mean": 2.0 if forced else None}}
+json.dump(report, open({str(folder / "lines_report.json")!r}, "w"))
+""")
+    fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
+    monkeypatch.setattr(mv.sys, "executable", str(fake))
+    asked = []
+    monkeypatch.setattr(mv, "ask_ollama", lambda model, url: asked.append(model) or {"tokens_per_s": 8.0 if len(asked) <= 3 else 4.0,
+                                                                                 "tokens": 80, "wall_s": 1.0})
+    monkeypatch.setattr(mv, "rss_mib", lambda text: {"genie": 5300.0, "ollama": 4200.0})
+    r = mv.measure_beside(tmp_path / "out", "gemma3:4b")
+    assert r["guard_stopped_the_job"] is True and r["first_run"]["stopped"] == "memory"
+    assert r["forced_run"]["made"] == 52 and r["forced_run"]["rtf_mean"] == 2.0
+    assert r["ollama_alone"]["tokens_per_s"] == 8.0 and r["ollama_during_render"]["tokens_per_s"] == 4.0
+    assert r["peak_rss_mib"] == {"genie": 5300.0, "ollama": 4200.0} and r["ok"] is True

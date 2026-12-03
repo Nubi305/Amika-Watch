@@ -2,7 +2,14 @@
 # Re-sideload Amika on your iPhone (and with it the Watch app) with a free Apple ID: every 7 days (spec 21.2, 24.2).
 #
 #   AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.yourname ./resideload.sh
+#   ./resideload.sh --check        only the cheap checks: the iPhone's and Watch's versions and whether this Xcode
+#                                  has developer services for that iOS ("way 1 should work" or not). Changes nothing.
 #   ./resideload.sh --dry-run      check and print every command without building or installing anything
+#   ./resideload.sh --way-1b       when Xcode has no developer services for the iPhone's iOS: build and sign here,
+#                                  make Amika.ipa, install it with pymobiledevice3 or ideviceinstaller (no developer
+#                                  disk image needed), else say how with Apple Configurator. docs/INSTALL.md, way 1b.
+#   ./resideload.sh --auto-way     way 1 or 1b by the --check verdict (1b only when this Xcode has no developer
+#                                  services for the iPhone's iOS); the every-6-days agent runs it this way.
 #   AMIKA_TEAM_ID=... AMIKA_BUNDLE_PREFIX=... ./resideload.sh --install-agent
 #                                  run it by itself every 6 days (a launchd agent; your values go in its plist in
 #                                  ~/Library/LaunchAgents, never in git). ./resideload.sh --remove-agent stops that.
@@ -19,13 +26,16 @@
 set -eu
 
 ROOT=$(cd "$(dirname "$0")" && pwd)
-DRY=0 AGENT=""
+DRY=0 AGENT="" CHECK=0 WAY=1 WAY_WHY="the default"
 for arg in "$@"; do
     case "$arg" in
         --dry-run|-n) DRY=1 ;;
+        --check) CHECK=1 ;;
+        --way-1b) WAY=1b WAY_WHY="asked for" ;;
+        --auto-way) WAY=auto ;;
         --install-agent) AGENT=install ;;
         --remove-agent) AGENT=remove ;;
-        -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $arg (see ./resideload.sh --help)" >&2; exit 1 ;;
     esac
 done
@@ -105,7 +115,7 @@ if [ "$AGENT" = install ]; then
 <plist version="1.0">
 <dict>
   <key>Label</key><string>$AGENT_LABEL</string>
-  <key>ProgramArguments</key><array><string>/bin/sh</string><string>$(xml "$ROOT/resideload.sh")</string></array>
+  <key>ProgramArguments</key><array><string>/bin/sh</string><string>$(xml "$ROOT/resideload.sh")</string><string>--auto-way</string></array>
   <key>EnvironmentVariables</key><dict>
     <key>AMIKA_TEAM_ID</key><string>$(xml "$TEAM")</string>
     <key>AMIKA_BUNDLE_PREFIX</key><string>$(xml "$PREFIX")</string>
@@ -124,6 +134,7 @@ EOF
     launchctl load -w "$AGENT_PLIST" || { problem "launchctl could not load $AGENT_PLIST"; exit 1; }
     say "ok       resideload.sh now runs by itself every 6 days while you are logged in on this Mac"
     say "         (the iPhone must be reachable then: same Wi-Fi, \"Connect via network\" on in Xcode, unlocked)."
+    say "         Each run picks way 1 or way 1b by the --check verdict and its log says which (a line \"Way      ...\")."
     say "         Its log: $AGENT_LOG. Check the expiry date there after the first run. Stop: ./resideload.sh --remove-agent"
     exit 0
 fi
@@ -170,6 +181,54 @@ if [ -z "$DEVICE" ] && [ "$MANY" = 0 ] && [ "$OS" = Darwin ]; then
     problem "No iPhone found. Connect it by cable, unlock it, tap Trust, and turn on Developer Mode (Settings > Privacy & Security). Then run this again."
 fi
 
+# ------------------------------------------------------------------ the cheap checks: can this Xcode serve this iOS?
+# Three read-only devicectl calls, seconds each (tools/device_ready.py reads them): the device list (the Watch's
+# version too), the Mac's preferred developer disk image (DDI) and the iPhone's DDI services. The failure strings it
+# looks for are the ones Apple's forums show (docs/INSTALL.md, "Which way"); a run on the user's devices: not measured.
+XCODE_VERSION=$(xcodebuild -version 2>/dev/null | sed -n 's/^Xcode \([0-9.]*\).*/\1/p' | head -n 1) || XCODE_VERSION=""
+VERDICT="" VERDICT_LINE="" WATCH_UDID=""
+if [ -n "$DEVICE" ] && [ "$OS" = Darwin ] && command -v xcrun >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+    pre=$(mktemp -d)
+    xcrun devicectl list devices --quiet --json-output "$pre/devices.json" >/dev/null 2>&1 || true
+    xcrun devicectl list preferredDDI --json-output "$pre/preferred.json" >"$pre/preferred.txt" 2>&1 || true
+    ddi_status=0
+    xcrun devicectl device info ddiServices --device "$DEVICE" --json-output "$pre/ddi.json" >"$pre/ddi.txt" 2>&1 || ddi_status=$?
+    ready=$(python3 "$ROOT/tools/device_ready.py" --xcode "$XCODE_VERSION" --devices "$pre/devices.json" \
+        --device "$DEVICE" --ddi-services "$pre/ddi.json" --ddi-status "$ddi_status" --ddi-stderr "$pre/ddi.txt" \
+        --preferred-ddi "$pre/preferred.json" --preferred-text "$pre/preferred.txt" 2>/dev/null) || ready=""
+    rm -rf "$pre"
+    tab=$(printf '\t')
+    while IFS="$tab" read -r kind a b c; do
+        case "$kind" in
+            iphone) say "iPhone   $b, iOS $c" ;;
+            watch) WATCH_UDID=$a; say "Watch    $b, watchOS $c" ;;
+            verdict) VERDICT=$a; VERDICT_LINE=$b ;;
+        esac
+    done <<READY
+$ready
+READY
+    [ -n "$WATCH_UDID" ] || say "Watch    not seen by Xcode: its watchOS version not read (it shows up with the iPhone once paired and unlocked)"
+    case "$VERDICT" in
+        works) say "Verdict  $VERDICT_LINE." ;;
+        no-services)
+            say "Verdict  $VERDICT_LINE."
+            say "         Way 1 (Xcode installs) will likely be refused. Next: ./resideload.sh --way-1b (docs/INSTALL.md, way 1b)." ;;
+        *) say "Verdict  ${VERDICT_LINE:-devicectl said nothing readable: not known whether way 1 works; try it}." ;;
+    esac
+fi
+if [ "$CHECK" = 1 ]; then
+    [ "$PROBLEMS" -eq 0 ] || exit 1
+    exit 0
+fi
+if [ "$WAY" = auto ]; then
+    case "$VERDICT" in
+        no-services) WAY=1b WAY_WHY="chosen: this Xcode has no developer services for this iOS" ;;
+        works) WAY=1 WAY_WHY="chosen: way 1 should work" ;;
+        *) WAY=1 WAY_WHY="chosen: the verdict was not read, so way 1 is tried" ;;
+    esac
+fi
+say "Way      $WAY ($WAY_WHY)"
+
 if [ "$PROBLEMS" -gt 0 ]; then
     if [ "$DRY" = 1 ]; then
         say "Dry run: $PROBLEMS problem(s) above; a real run would stop here. The commands it would run:"
@@ -182,7 +241,6 @@ if [ "$PROBLEMS" -gt 0 ]; then
 fi
 
 # ------------------------------------------------------------------ build + install
-XCODE_VERSION=$(xcodebuild -version 2>/dev/null | sed -n 's/^Xcode \([0-9.]*\).*/\1/p' | head -n 1) || XCODE_VERSION=""
 say "Building Amika for ${DEVICE_NAME:-$DEVICE} (team $TEAM, bundle prefix $PREFIX)"
 say "Xcode ${XCODE_VERSION:-version not read}; the iPhone runs iOS ${DEVICE_OS:-version not read}"
 refused() {
@@ -190,10 +248,11 @@ refused() {
     {
         printf 'PROBLEM  Xcode did not %s Amika for this iPhone. Its own lines are above; the last lines that begin "error:" say why.\n' "$1"
         printf '         Xcode %s, iPhone on iOS %s.\n' "${XCODE_VERSION:-version not read}" "${DEVICE_OS:-version not read}"
-        printf '         If the error says this iOS or watchOS "is not supported", "may need to be updated" or names a missing\n'
-        printf '         "device support" or "platform": this Xcode is older than the iPhone or Watch software. Whether Xcode 26.3\n'
-        printf '         installs onto iOS or watchOS 26.4 and later is not measured. What to do is in docs/INSTALL.md,\n'
-        printf '         "When Xcode refuses your iPhone or Watch". Anything else: its resideload.sh table, "When something fails".\n'
+        printf '         If the error says this iOS or watchOS "is not supported", "may need to be updated", "developer disk\n'
+        printf '         image could not be mounted" (12040) or names a missing "device support" or "platform": this Xcode is\n'
+        printf '         older than the iPhone or Watch software (whether Xcode 26.3 installs onto iOS 27 is not measured).\n'
+        printf '         Next: ./resideload.sh --way-1b (same AMIKA_TEAM_ID and prefix).\n'
+        printf '         docs/INSTALL.md, "When Xcode refuses your iPhone or Watch", has each message. Anything else: "When something fails".\n'
     } >&2
     exit 1
 }
@@ -202,12 +261,64 @@ cd "$ROOT"
 if command -v xcodegen >/dev/null 2>&1 || [ ! -d "$ROOT/AmikaWatch.xcodeproj" ]; then
     run xcodegen generate --spec "$ROOT/project.yml"
 fi
-run xcodebuild build -project "$ROOT/AmikaWatch.xcodeproj" -scheme AmikaPhone -configuration Debug \
-    -destination "id=$DEVICE" -derivedDataPath "$DERIVED" \
-    -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
-    DEVELOPMENT_TEAM="$TEAM" AMIKA_BUNDLE_PREFIX="$PREFIX" CODE_SIGN_STYLE=Automatic || refused build
 APP="$DERIVED/Build/Products/Debug-iphoneos/Amika.app"
-run xcrun devicectl device install app --device "$DEVICE" "$APP" || refused install
+if [ "$WAY" = 1 ]; then
+    run xcodebuild build -project "$ROOT/AmikaWatch.xcodeproj" -scheme AmikaPhone -configuration Debug \
+        -destination "id=$DEVICE" -derivedDataPath "$DERIVED" \
+        -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
+        DEVELOPMENT_TEAM="$TEAM" AMIKA_BUNDLE_PREFIX="$PREFIX" CODE_SIGN_STYLE=Automatic || refused build
+    run xcrun devicectl device install app --device "$DEVICE" "$APP" || refused install
+else
+    # Way 1b: no run destination (Xcode need not know this iOS), signed with the same free team: the profile lists the
+    # devices the team has registered. Then an installer that talks to the iPhone without a developer disk image.
+    refused_1b() {
+        {
+            printf 'PROBLEM  Way 1b stopped at: %s. Its own lines are above.\n' "$1"
+            printf '         docs/INSTALL.md, way 1b, lists each message and the next step; past it: way 3 (TestFlight, paid).\n'
+        } >&2
+        exit 1
+    }
+    run xcodebuild build -project "$ROOT/AmikaWatch.xcodeproj" -scheme AmikaPhone -configuration Debug \
+        -destination "generic/platform=iOS" -derivedDataPath "$DERIVED" \
+        -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
+        DEVELOPMENT_TEAM="$TEAM" AMIKA_BUNDLE_PREFIX="$PREFIX" CODE_SIGN_STYLE=Automatic || refused_1b "the build"
+    IPA="$ROOT/build/Amika.ipa"
+    say "+ package $APP into $IPA (Payload/Amika.app, the Watch app inside it)"
+    if [ "$DRY" = 0 ]; then
+        if ! { rm -rf "$DERIVED/ipa" "$IPA" && mkdir -p "$DERIVED/ipa/Payload" && cp -R "$APP" "$DERIVED/ipa/Payload/" \
+                && (cd "$DERIVED/ipa" && zip -qry "$IPA" Payload); }; then
+            refused_1b "making Amika.ipa"
+        fi
+        # The profile must list the iPhone (or it will not install) and the Watch (or the Watch app will not run).
+        watch_app=""
+        for candidate in "$APP"/Watch/*.app; do [ -d "$candidate" ] && watch_app=$candidate; done
+        for who in iPhone Watch; do
+            if [ "$who" = iPhone ]; then prof="$APP/embedded.mobileprovision" udid=$DEVICE
+            else prof="$watch_app/embedded.mobileprovision" udid=$WATCH_UDID; fi
+            if [ -z "$udid" ] || [ ! -f "$prof" ]; then say "Profile  whether it lists this $who: not read"; continue; fi
+            if security cms -D -i "$prof" 2>/dev/null | python3 -c '
+import plistlib, sys
+sys.exit(0 if sys.argv[1] in plistlib.loads(sys.stdin.buffer.read()).get("ProvisionedDevices", []) else 1)' "$udid"; then
+                say "Profile  lists this $who"
+            else
+                problem "The signing profile does not list this $who, so Amika will not install or run there. Open Xcode > Window > Devices and Simulators with the iPhone connected and unlocked (its Watch nearby, unlocked), wait until it stops preparing, then run ./resideload.sh --way-1b again."
+            fi
+        done
+    fi
+    if command -v pymobiledevice3 >/dev/null 2>&1; then
+        run pymobiledevice3 apps install --udid "$DEVICE" "$IPA" || refused_1b "pymobiledevice3 apps install"
+    elif command -v ideviceinstaller >/dev/null 2>&1; then
+        run ideviceinstaller -u "$DEVICE" -i "$IPA" || refused_1b "ideviceinstaller"
+    else
+        say ""
+        say "Amika.ipa is ready: $IPA"
+        say "No installer on this Mac. Either:  python3 -m pip install --user pymobiledevice3  then ./resideload.sh --way-1b again,"
+        say "or Apple Configurator (free, Mac App Store): select the iPhone > Add > Apps > Choose from my Mac > that file."
+        say "Then the Watch app: on the iPhone, the Watch app > Available Apps > Amika > Install."
+        [ "$WAY_WHY" = "asked for" ] || { problem "Way 1b made Amika.ipa but has no installer to put it on the iPhone (see above)."; exit 1; }
+        exit 0
+    fi
+fi
 
 if [ "$DRY" = 1 ]; then
     say "Dry run: nothing was built or installed."

@@ -340,9 +340,10 @@ class OllamaJournalWriter:
     """POST {OLLAMA_BASE_URL}/api/chat, format = ANSWER_SCHEMA, temperature 0. Only a local Ollama (D-01, R-001)."""
 
     def __init__(self, base_url: str, model: str, transport: httpx.AsyncBaseTransport | None = None, timeout: float = 120.0,
-                 calls: OllamaCalls | None = None):
+                 calls: OllamaCalls | None = None, talk_first: Any = None):
         self.base_url, self.model, self.transport, self.timeout = base_url.rstrip("/"), model, transport, timeout
         self.calls = calls
+        self.talk_first = talk_first  # bridge/talk_first.py: on B-lite a Talk comes before the journal
 
     def request_body(self, facts: List[JournalFact], day: date) -> dict:
         lines = "\n".join(f"{f.id}: {f.text}" for f in facts)
@@ -354,9 +355,16 @@ class OllamaJournalWriter:
         problem = local_model_problem(self.base_url, self.model)
         if problem:
             raise WriterDown("ollama_not_local")
-        try:
+        from .talk_first import her_call
+
+        body = self.request_body(facts, day)
+
+        async def post() -> httpx.Response:
             async with httpx.AsyncClient(transport=self.transport, timeout=self.timeout) as client:
-                response = await client.post(f"{self.base_url}/api/chat", json=self.request_body(facts, day))
+                return await client.post(f"{self.base_url}/api/chat", json=body)
+
+        try:  # on B-lite: after any Talk, and again from the start if a Talk cuts it (bridge/talk_first.py)
+            response = await her_call(self.talk_first, self.calls, self.model, post)
         except httpx.HTTPError:
             raise WriterDown("ollama_down") from None
         if response.status_code >= 400:
@@ -799,7 +807,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     ctx.storage.register(StoreSpec("journal", SCHEMA, purge=store.purge, wipe=store.wipe, count=store.count))
     events = DayEvents(ctx)
     journal = Journal(store, OllamaJournalWriter(ctx.settings.ollama_base_url, ctx.settings.ollama_model,
-                                                     calls=OllamaCalls.from_settings(ctx.settings)), events)
+                                                     calls=OllamaCalls.from_settings(ctx.settings),
+                                                     talk_first=ctx.state.get("talk_first")), events)
     ctx.state["journal"] = journal
     ctx.state.setdefault("health_opt_out_hooks", []).append(events.forget_workouts)
     app.state.amika_ctx = ctx  # tests and the scheduler reach run_nightly(ctx, now) through it

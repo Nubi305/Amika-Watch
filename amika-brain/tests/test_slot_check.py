@@ -36,3 +36,16 @@ def test_slot_check_reports_each_call_and_sends_the_bridges_bodies(fake_ollama, 
     assert all(c["options"].get("num_thread") == threads for c in fake_ollama.chats)  # her Talks and the Bridge's: one runner
     text = summary.read_text()
     assert "(OLLAMA_NUM_PARALLEL=1)" in text and "| mail sorting (Bridge) | 900 | not measured | not measured |" in text
+
+
+def test_a_talk_during_mail_sorting_is_timed_without_and_with_talk_first(fake_ollama, tmp_path):
+    """The Intel measurement's shape (the fake answers mail sorting before the Talk is sent, so nothing is cancelled
+    here; tests/test_talk_first.py in the Bridge covers the cancelling)."""
+    fake_ollama.models.append("gemma3:4b")
+    summary, out = tmp_path / "summary.md", tmp_path / "slots.json"
+    assert slot_check.main(["--ollama", fake_ollama.url, "--model", "gemma3:4b", "--talk-during-sorting",
+                            "--summary", str(summary), "--json", str(out)]) == 0
+    rows = json.loads(out.read_text())["talk_during_sorting"]
+    assert [r["gate"] for r in rows] == [False, True] and all(r["talk_whole_s"] >= 0 and r["sorting_done_s"] >= 2 for r in rows)
+    assert all(r["talk_first_word_s"] is not None and r["sorting_cancelled"] == 0 for r in rows)
+    assert "| Talk first (bridge/talk_first.py) | her first word (s) |" in summary.read_text()

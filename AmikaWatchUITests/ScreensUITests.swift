@@ -15,17 +15,13 @@ final class ScreensUITests: XCTestCase {
         }
     }
 
-    /// Scrolls down until the element can be tapped. Short drags from below the middle: a fast full-screen
-    /// swipe at the end of Home is "swipe up = Settings" (spec 19.2), which would leave Home.
-    private func reach(_ element: XCUIElement, in app: XCUIApplication, _ what: String) {
+    /// Scrolls with the Digital Crown until the element can be tapped (`delta` < 0 scrolls up). The crown touches
+    /// nothing on screen: finger drags here started on her face or turned into "swipe up = Settings" at the end of
+    /// Home (spec 19.2); CI run 47014616003 left Tap to Talk unhittable after 16 of them. WatchReplyUITests scrolls
+    /// Home the same way.
+    private func reach(_ element: XCUIElement, in app: XCUIApplication, _ what: String, delta: Double = 0.5) {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "missing \(what)")
-        // Each drag is 15% of the screen height: 30 pt on 40 mm, 38 pt on Ultra, under the 40 pt a swipe needs
-        // (SwipeDirection.minimumDistance).
-        for _ in 0..<16 where !element.isHittable {
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-            from.press(forDuration: 0.05, thenDragTo: to)
-        }
+        for _ in 0..<12 where !element.isHittable { XCUIDevice.shared.rotateDigitalCrown(delta: delta) }
         XCTAssertTrue(element.isHittable, "\(what) cannot be tapped")
     }
 
@@ -74,9 +70,15 @@ final class ScreensUITests: XCTestCase {
 
         // Talk: her last answer can be replayed; the mic is denied, so the next step is typing.
         let talkLink = app.buttons["Talk, double-tap to talk to Amika"].firstMatch
+        // A scroll that begins on her face must be silent: no mic, no Listening (HoldTouch.pressDelay). One short
+        // drag from her face (15% of the screen: under the 40 pt swipe); the trace is what the hold area made of it,
+        // with its timing in this simulator.
+        let face = app.buttons["holdToTalkArea"].firstMatch
+        if face.waitForExistence(timeout: 5) {
+            let start = face.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -0.15 * app.frame.height)))
+        }
         reach(talkLink, in: app, "Tap to Talk")
-        // A scroll that began on her face must be silent: no mic, no Listening (HoldTouch.pressDelay). The trace is
-        // what the hold area made of the last touch on it, with its timing in this simulator.
         let trace = app.staticTexts["holdTrace"].firstMatch
         let traced = trace.exists ? trace.label : "no drag started on her"
         print("AUDIT-WATCH [screens-scroll] hold area after scrolling Home: \(traced)")
@@ -112,10 +114,13 @@ final class ScreensUITests: XCTestCase {
 
         // Digest: rows with initial, source and status; the thread; a reply that fails, then the retry.
         XCTAssertTrue(danaRow.waitForExistence(timeout: 10), "missing the NEEDS REPLY row")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sam Ortiz'")).firstMatch.exists)
         shot("digest")
         try audit(app, "digest")
-        reach(danaRow, in: app, "Dana Lee's row")
+        // Sam's WAITING row is below the fold, and the list only builds rows near the screen.
+        let samRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sam Ortiz'")).firstMatch
+        for _ in 0..<8 where !samRow.exists { XCUIDevice.shared.rotateDigitalCrown(delta: 0.5) }
+        XCTAssertTrue(samRow.exists, "missing the WAITING row")
+        reach(danaRow, in: app, "Dana Lee's row", delta: -0.5)
         danaRow.tap()
         let suggestion = app.buttons["On my way"].firstMatch
         reach(suggestion, in: app, "the suggested reply")
@@ -170,7 +175,9 @@ final class ScreensUITests: XCTestCase {
         let settings = app.buttons["Settings"].firstMatch
         reach(settings, in: app, "Settings button")
         settings.tap()
-        XCTAssertTrue(app.buttons["alwaysListeningRow"].firstMatch.waitForExistence(timeout: 10), "Settings did not open")
+        // Its first row: the list builds only rows near the screen, so a row further down may not exist yet.
+        let firstRow = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Hourly Time Voice'")).firstMatch
+        XCTAssertTrue(firstRow.waitForExistence(timeout: 10), "Settings did not open")
         let version = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Version'")).firstMatch
         for _ in 0..<12 where !(version.exists && version.isHittable) { app.swipeUp() }
         XCTAssertTrue(version.exists, "missing About > Version")
