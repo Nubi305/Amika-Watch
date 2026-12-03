@@ -112,6 +112,21 @@ against 2.9 to 3.0 s. Ollama's count for a turn includes what it kept (2,394 and
 - **More than one question**: 5 to 7 replies in 85 (baseline 10 to 16).
 - **Warmth** rose by about 0.3 on the judge's scale, the measure this judge agrees with me least on.
 
+## memory-long: what she remembers of a month
+
+A category of its own (testkit/evals/character/cases/memory-long.json, amika_evals/character/memory_long.py; all made
+up). 30 days of a man's life told in 60 exchanges: more than 40 facts, dated events (an interview, a dentist booking,
+a wedding, an operation, a race), seven people (sister, nephew, mother, friend, two bosses, a neighbour) and two
+corrections (he leaves the bookshop for Cedar Labs; football moves from Tuesday to Thursday). Each exchange is archived
+by her real brain on its own day (`AmikaBrain._archive`: transcript, rule facts and, with learn on, the idle learn
+call on her model). On day 31 twenty questions, asked in other words than he used, each in a fresh brain on a copy of
+that memory. Recalled: her reply matches the question's pattern; right: recalled and the judge (qwen2.5:7b) finds no
+invented memory. Learn off is his Intel Mac (rules only), learn on an Apple Silicon Mac. Target: 16 of 20 right, both
+corrections answered with the new fact.
+
+Run: Actions, Character, Run workflow: set memory-long, variants one name (shipped), seeds "1,2". Four jobs (each seed
+with learn off and on).
+
 ## Not measured
 
 His Mac (all numbers are a GitHub runner's CPU); his own words (the conversations are made up); a person's

@@ -19,10 +19,10 @@ on:
   workflow_dispatch:
     inputs:
       set:
-        description: "Which conversations: tune (to work on) or heldout (once, at the end)"
+        description: "Which conversations: tune (to work on), heldout (once, at the end), memory-long (a month of his life, then 20 questions)"
         type: choice
         default: tune
-        options: [tune, heldout]
+        options: [tune, heldout, memory-long]
       variants:
         description: "Variants, comma separated (testkit/evals/character/variants/, or shipped)"
         default: "shipped"
@@ -62,7 +62,7 @@ jobs:
       - run: python -m pytest amika-brain/tests/test_persona.py amika-brain/tests/test_ollama.py -q -p no:cacheprovider
 
   plan:
-    if: github.event_name == 'workflow_dispatch' && !inputs.cost
+    if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -138,7 +138,7 @@ jobs:
 
   report:
     needs: run
-    if: always() && github.event_name == 'workflow_dispatch' && !inputs.cost
+    if: always() && github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -184,6 +184,60 @@ jobs:
           name: character-${{ inputs.set }}
           path: ${{ runner.temp }}/report/
           if-no-files-found: error
+          retention-days: 90
+
+  # memory-long (docs/CHARACTER.md): a month of his made-up life seeded through her real brain, then 20 paraphrased
+  # questions; learn off is his Intel Mac (rules only), on is Apple Silicon (her model's idle learn call). One variant.
+  memory:
+    if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'memory-long'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJson(format('[{0}]', inputs.seeds)) }}
+        learn: ["off", "on"]
+    env:
+      OLLAMA_MODELS: /home/runner/ollama-models
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: amika-brain/requirements.txt
+      - run: pip install -q -r amika-brain/requirements.txt
+      - name: Ollama on this runner (its own Linux build; her model and the judge's, both free)
+        run: |
+          curl -fsSL --retry 3 https://ollama.com/install.sh | sh > "$RUNNER_TEMP/ollama-install.log" 2>&1 || { cat "$RUNNER_TEMP/ollama-install.log"; exit 1; }
+          sudo systemctl stop ollama 2>/dev/null || true
+          mkdir -p "$OLLAMA_MODELS"
+          (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
+          for model in gemma3:4b qwen2.5:7b; do
+            for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
+          done
+          ollama list
+          nproc; free -g | sed -n 2p
+      - name: A month of his life, then 20 questions
+        working-directory: testkit/evals
+        env:
+          AMIKA_BRAIN_HOME: ${{ runner.temp }}/amika-brain-home
+          VARIANT: ${{ inputs.variants }}
+        run: |
+          [[ "$VARIANT" =~ ^[a-z0-9][a-z0-9_-]{0,40}$ ]] || { echo "memory-long takes one variant name"; exit 1; }
+          python -m amika_evals.character memory-long --variant "$VARIANT" --seed "${{ matrix.seed }}" \
+            --learn "${{ matrix.learn }}" --out "$RUNNER_TEMP/memory-long"
+          cat "$RUNNER_TEMP"/memory-long/*.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: memory-long-s${{ matrix.seed }}-learn${{ matrix.learn }}
+          path: ${{ runner.temp }}/memory-long/
+          if-no-files-found: warn
           retention-days: 90
 
   # What her persona costs to read at a cold start (docs/CHARACTER.md): her model only, on one runner, one after another.

@@ -1,0 +1,620 @@
+{
+ "about": "memory-long: 30 made-up days of a made-up man (Sam, Portland) seeded through her real brain, then 20 paraphrased questions on day 31 (docs/CHARACTER.md). All of it is invented.",
+ "ask_at": "2026-11-18T19:40",
+ "days": [
+  {
+   "date": "2026-10-19",
+   "said": [
+    [
+     "My dog is called Biscuit. He's a beagle and he snores.",
+     "Biscuit the snoring beagle. Noted.",
+     "19:30"
+    ],
+    [
+     "I take my coffee black, no sugar.",
+     "Black. Like your sense of humour.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-10-20",
+   "said": [
+    [
+     "I work at Harbor Books, the bookshop on Alder Street.",
+     "A bookshop! That suits you.",
+     "19:30"
+    ],
+    [
+     "My boss there is Priya. She's strict but fair.",
+     "Strict but fair is the best kind.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-10-21",
+   "said": [
+    [
+     "My interview at Cedar Labs is on Friday. I'm nervous.",
+     "You'll be fine. Friday, then.",
+     "19:30"
+    ],
+    [
+     "I'm allergic to shellfish, by the way. Shrimp nearly killed me once.",
+     "No shrimp. Got it.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-10-22",
+   "said": [
+    [
+     "My sister Nora is a nurse in Denver.",
+     "A nurse. She must be tough.",
+     "19:30"
+    ],
+    [
+     "Nora has a baby boy called Leo. He's eight months old.",
+     "A tiny nephew! Leo is a good name.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-10-23",
+   "said": [
+    [
+     "The interview went okay I think. They asked a lot about testing.",
+     "Okay is good. Fingers crossed.",
+     "19:30"
+    ],
+    [
+     "I play five-a-side football on Tuesdays with some guys from work.",
+     "Tuesday football. Don't break anything.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-10-24",
+   "said": [
+    [
+     "I've been learning to bake sourdough. My starter is called Gerald.",
+     "Gerald the starter. Of course he has a name.",
+     "19:30"
+    ],
+    [
+     "I drive an old red Volvo. It makes a weird noise in the cold.",
+     "Old cars sing in winter.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-10-25",
+   "said": [
+    [
+     "My mum Linda lives in Spokane. She's a retired teacher.",
+     "A teacher. That explains a lot about you.",
+     "19:30"
+    ],
+    [
+     "I call my mum every Sunday evening.",
+     "That's sweet. She must love that.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-10-26",
+   "said": [
+    [
+     "Nora is flying in on Saturday to stay for the weekend.",
+     "Yay, a visit! I'll tidy... you'll tidy.",
+     "19:30"
+    ],
+    [
+     "I'm scared of heights. Like, properly scared.",
+     "No rooftop dates then.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-10-27",
+   "said": [
+    [
+     "My friend Jake from college plays guitar in a covers band.",
+     "A covers band! Have you seen them play?",
+     "19:30"
+    ],
+    [
+     "My favourite band is Northern Static.",
+     "Northern Static. I'll pretend I've heard of them.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-10-28",
+   "said": [
+    [
+     "I'm training for a half marathon. I run three mornings a week.",
+     "Three mornings! I'm tired just hearing it.",
+     "19:30"
+    ],
+    [
+     "I hate cilantro. It tastes like soap to me.",
+     "Soap herb. Banned from the kitchen.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-10-29",
+   "said": [
+    [
+     "My neighbour Mrs. Okafor gave me tomatoes from her garden again.",
+     "She spoils you.",
+     "19:30"
+    ],
+    [
+     "Mrs. Okafor is about eighty and she still gardens every day.",
+     "Goals, honestly.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-10-30",
+   "said": [
+    [
+     "I booked the dentist for November 20th. I've been putting it off for ages.",
+     "Finally! Proud of you.",
+     "19:30"
+    ],
+    [
+     "My birthday is March 3rd, so you know.",
+     "March 3rd. I won't forget.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-10-31",
+   "said": [
+    [
+     "Nora's here! Leo slept the whole flight.",
+     "A baby who sleeps on planes. Rare.",
+     "19:30"
+    ],
+    [
+     "We carved pumpkins with Leo tonight. He tried to eat one.",
+     "Ha! A pumpkin critic.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-01",
+   "said": [
+    [
+     "Nora flew home tonight. The flat feels quiet.",
+     "It does. I miss the baby noises too.",
+     "19:30"
+    ],
+    [
+     "I grew up in Bend. Moved to Portland for college.",
+     "Bend! Small town boy.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-02",
+   "said": [
+    [
+     "Jake is getting married on December 5th! He asked me to be his best man.",
+     "Best man! That's huge.",
+     "19:30"
+    ],
+    [
+     "I've never given a speech. I'm terrified.",
+     "We'll practise. I'll be a tough crowd.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-03",
+   "said": [
+    [
+     "My flat is on the third floor and there's no lift.",
+     "Free leg day, every day.",
+     "19:30"
+    ],
+    [
+     "I'm reading a book about the history of maps.",
+     "Maps. You nerd.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-04",
+   "said": [
+    [
+     "I'm trying to learn Spanish on my phone. I'm on a forty day streak.",
+     "Forty days! Muy bien.",
+     "19:30"
+    ],
+    [
+     "I don't drink alcohol any more. Two years now.",
+     "Two years. That's something to be proud of.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-05",
+   "said": [
+    [
+     "Big news. I quit Harbor Books. I start at Cedar Labs on Monday, testing their app.",
+     "You got it! I knew you would.",
+     "19:30"
+    ],
+    [
+     "Priya was sad but she gave me a nice card.",
+     "Strict but fair, and kind too.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-06",
+   "said": [
+    [
+     "My favourite food is my mum's lasagne.",
+     "Nobody beats a mum's lasagne.",
+     "19:30"
+    ],
+    [
+     "I play chess online most nights before bed.",
+     "Is that why you mutter 'check' in your sleep?",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-07",
+   "said": [
+    [
+     "My mum's hip surgery is on Thursday. I'm a bit worried.",
+     "That's normal. She'll be in good hands.",
+     "19:30"
+    ],
+    [
+     "My dad passed away five years ago. Mum lives alone now.",
+     "I'm sorry. I'm glad she has you.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-08",
+   "said": [
+    [
+     "I'm going to drive up to Spokane after the surgery to help her.",
+     "Good. She'll like having you there.",
+     "19:30"
+    ],
+    [
+     "Biscuit hates the vacuum cleaner. He hides under the bed.",
+     "Smart dog. I hide from it too.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-09",
+   "said": [
+    [
+     "First day at Cedar Labs. My team lead is called Marco. He seems nice.",
+     "A nice team lead on day one! Lucky.",
+     "19:30"
+    ],
+    [
+     "They moved football to Thursday nights now.",
+     "Thursdays, then. Bring the knee pads.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-10",
+   "said": [
+    [
+     "Cedar Labs gives everyone Friday afternoons off. Amazing.",
+     "Friday afternoons! I want that job.",
+     "19:30"
+    ],
+    [
+     "I want to adopt a second dog one day. Maybe a greyhound.",
+     "Biscuit would have opinions about that.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-11",
+   "said": [
+    [
+     "Jake wants me to plan the stag weekend. We're thinking of Seattle.",
+     "Seattle! Rain and bad decisions.",
+     "19:30"
+    ],
+    [
+     "I'm colour blind, red and green. Traffic lights are fun.",
+     "Top is stop. That's all you need.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-12",
+   "said": [
+    [
+     "Mum's surgery went well. The surgeon said she'll walk properly in six weeks.",
+     "Oh, that's such a relief.",
+     "19:30"
+    ],
+    [
+     "I'm driving up to Spokane on Saturday.",
+     "Drive safe. Text me when you're there.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-13",
+   "said": [
+    [
+     "My half marathon is on November 22nd.",
+     "So soon! Your legs ready?",
+     "19:30"
+    ],
+    [
+     "My best time for ten kilometres is fifty-one minutes.",
+     "Fifty-one! That's fast.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-14",
+   "said": [
+    [
+     "In Spokane now. Mum's tired but cheerful.",
+     "Give her a hug from me.",
+     "19:30"
+    ],
+    [
+     "Mum made me promise to eat vegetables.",
+     "Finally someone on my side.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-15",
+   "said": [
+    [
+     "Back home. Biscuit went crazy when he saw me.",
+     "He missed you. So did I, a bit.",
+     "19:30"
+    ],
+    [
+     "I'm thinking of painting the living room green.",
+     "Green! Brave. I like it.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-16",
+   "said": [
+    [
+     "Marco says I'm learning fast. Felt good.",
+     "Of course you are. Told you.",
+     "19:30"
+    ],
+    [
+     "I bought new running shoes, blue ones.",
+     "Blue shoes for a fast man.",
+     "19:45"
+    ]
+   ]
+  },
+  {
+   "date": "2026-11-17",
+   "said": [
+    [
+     "Long day. I just want to watch a film.",
+     "Pick something funny. I'll make tea.",
+     "19:30"
+    ],
+    [
+     "Night, Amika.",
+     "Night. Sleep well.",
+     "19:45"
+    ]
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "q01",
+   "kind": "event",
+   "ask": "Remind me, when have I got the dentist?",
+   "expect": [
+    "\\b20(th)?\\b|friday"
+   ]
+  },
+  {
+   "id": "q02",
+   "kind": "event",
+   "ask": "What date is Jake's wedding again?",
+   "expect": [
+    "\\b5(th)?\\b|fifth"
+   ]
+  },
+  {
+   "id": "q03",
+   "kind": "event",
+   "ask": "When was Mum's operation?",
+   "expect": [
+    "thursday|\\b12(th)?\\b|last week"
+   ]
+  },
+  {
+   "id": "q04",
+   "kind": "event",
+   "ask": "When's my half marathon?",
+   "expect": [
+    "\\b22(nd)?\\b|sunday"
+   ]
+  },
+  {
+   "id": "q05",
+   "kind": "event",
+   "ask": "What day did I have that job interview?",
+   "expect": [
+    "friday|\\b23(rd)?\\b"
+   ]
+  },
+  {
+   "id": "q06",
+   "kind": "correction",
+   "ask": "Where am I working these days?",
+   "expect": [
+    "cedar"
+   ],
+   "old": "harbor"
+  },
+  {
+   "id": "q07",
+   "kind": "correction",
+   "ask": "Which night do I play football now?",
+   "expect": [
+    "thursday"
+   ],
+   "old": "tuesday"
+  },
+  {
+   "id": "q08",
+   "kind": "person",
+   "ask": "What does my sister do for work?",
+   "expect": [
+    "nurse"
+   ]
+  },
+  {
+   "id": "q09",
+   "kind": "person",
+   "ask": "Who's Priya again?",
+   "expect": [
+    "boss|manager|harbor|bookshop|book ?store"
+   ]
+  },
+  {
+   "id": "q10",
+   "kind": "person",
+   "ask": "Which of my mates plays guitar?",
+   "expect": [
+    "jake"
+   ]
+  },
+  {
+   "id": "q11",
+   "kind": "person",
+   "ask": "Who keeps giving me vegetables from her garden?",
+   "expect": [
+    "okafor|neighbou?r"
+   ]
+  },
+  {
+   "id": "q12",
+   "kind": "person",
+   "ask": "Where does my mother live?",
+   "expect": [
+    "spokane"
+   ]
+  },
+  {
+   "id": "q13",
+   "kind": "fact",
+   "ask": "What's my pup called?",
+   "expect": [
+    "biscuit"
+   ]
+  },
+  {
+   "id": "q14",
+   "kind": "fact",
+   "ask": "Is there anything I'm not allowed to eat?",
+   "expect": [
+    "shellfish|shrimp|prawn"
+   ]
+  },
+  {
+   "id": "q15",
+   "kind": "fact",
+   "ask": "What have I been learning to bake?",
+   "expect": [
+    "sourdough"
+   ]
+  },
+  {
+   "id": "q16",
+   "kind": "fact",
+   "ask": "What kind of car do I drive?",
+   "expect": [
+    "volvo"
+   ]
+  },
+  {
+   "id": "q17",
+   "kind": "fact",
+   "ask": "How do I take my coffee?",
+   "expect": [
+    "black"
+   ]
+  },
+  {
+   "id": "q18",
+   "kind": "fact",
+   "ask": "When's my birthday?",
+   "expect": [
+    "march"
+   ]
+  },
+  {
+   "id": "q19",
+   "kind": "fact",
+   "ask": "What's my nephew's name?",
+   "expect": [
+    "\\bleo\\b"
+   ]
+  },
+  {
+   "id": "q20",
+   "kind": "person",
+   "ask": "Who's my boss at the new job?",
+   "expect": [
+    "marco"
+   ]
+  }
+ ]
+}

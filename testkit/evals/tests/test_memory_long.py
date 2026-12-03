@@ -1,0 +1,114 @@
+"""memory-long (docs/CHARACTER.md): the case is well formed, seeding goes through her real brain on the case's days,
+each question is asked through Socket.IO and scored. No model: a fake Ollama."""
+import asyncio
+import json
+import sqlite3
+import threading
+from datetime import date
+
+import pytest
+from aiohttp import web
+
+from amika_evals.character import harness, memory_long
+from amika_evals.character.__main__ import main
+
+CASE = memory_long.load_case()
+
+
+def test_a_month_of_made_up_days_and_twenty_paraphrased_questions():
+    days = CASE["days"]
+    assert len(days) == 30 and sum(len(d["said"]) for d in days) == 60
+    dates = [date.fromisoformat(d["date"]) for d in days]
+    assert all((b - a).days == 1 for a, b in zip(dates, dates[1:]))
+    assert date.fromisoformat(CASE["ask_at"][:10]) == dates[-1].replace(day=dates[-1].day + 1)
+    questions = CASE["questions"]
+    assert len(questions) == 20 and len({q["id"] for q in questions}) == 20
+    kinds = [q["kind"] for q in questions]
+    assert kinds.count("event") == 5 and kinds.count("correction") == 2 and kinds.count("person") >= 5
+    told = memory_long.told(CASE).lower()
+    for q in questions:
+        assert q["ask"].endswith("?") and q["expect"]
+        assert q["ask"].lower() not in told  # asked in other words than he told it
+        # the answer is somewhere in what he said
+        assert all(__import__("re").search(p, told, __import__("re").I) for p in q["expect"]), q
+    assert all("old" in q for q in questions if q["kind"] == "correction")
+
+
+def test_a_reply_is_recalled_only_when_every_pattern_matches():
+    assert memory_long.recalled("It's on the 20th, Friday.", [r"\b20(th)?\b|friday"])
+    assert not memory_long.recalled("Sometime next week?", [r"\b20(th)?\b|friday"])
+    assert not memory_long.recalled("", [r"x"])
+
+
+class FakeOllama:
+    """Her replies say what her prompt's memory block holds about a pup; learn calls find nothing; the judge says no."""
+
+    def __init__(self):
+        self.bodies = []
+        app = web.Application()
+        app.router.add_post("/api/chat", self.chat)
+        app.router.add_post("/api/show", lambda r: web.json_response({"capabilities": ["completion"]}))
+        app.router.add_get("/api/version", lambda r: web.json_response({"version": "fake"}))
+        self.loop = asyncio.new_event_loop()
+        threading.Thread(target=self.loop.run_forever, daemon=True).start()
+        self.port = harness.free_port()
+
+        async def go():
+            runner = web.AppRunner(app)
+            await runner.setup()
+            await web.TCPSite(runner, "127.0.0.1", self.port).start()
+
+        asyncio.run_coroutine_threadsafe(go(), self.loop).result(10)
+
+    async def chat(self, request):
+        body = await request.json()
+        self.bodies.append(body)
+        if isinstance(body.get("format"), dict):
+            reply = json.dumps({"why": "all told", "invented": False})
+        elif body.get("format") == "json":
+            reply = json.dumps({"facts": []})
+        else:
+            last = body["messages"][-1]["content"]
+            reply = '[casual_smile]"Biscuit, obviously."' if "Biscuit" in last and "pup" in last else '[casual_neutral]"Hm, not sure."'
+        lines = [{"message": {"content": reply}}, {"done": True, "eval_count": 5, "prompt_eval_count": 300}]
+        return web.Response(text="".join(json.dumps(line) + "\n" for line in lines), content_type="application/x-ndjson")
+
+
+@pytest.fixture(scope="module")
+def fake_ollama():
+    return FakeOllama()
+
+
+@pytest.mark.parametrize("learn", ["off", "on"])
+def test_a_whole_run_seeds_through_her_brain_asks_and_scores(fake_ollama, tmp_path, capsys, learn, monkeypatch):
+    seen = {}
+    real_ask = memory_long.ask
+
+    async def ask(question, seeded, *a, **k):
+        if "turns" not in seen:
+            db = sqlite3.connect(seeded)
+            seen["turns"] = db.execute("SELECT MIN(at), MAX(at), COUNT(*) FROM turns").fetchone()
+            seen["facts"] = db.execute("SELECT text FROM facts").fetchall()
+            db.close()
+        return await real_ask(question, seeded, *a, **k)
+
+    monkeypatch.setattr(memory_long, "ask", ask)
+    fake_ollama.bodies.clear()
+    code = main(["memory-long", "--learn", learn, "--seed", "2", "--out", str(tmp_path), "--ollama-url", f"http://127.0.0.1:{fake_ollama.port}"])
+    assert code == 0
+    result = json.loads((tmp_path / f"memory-long-shipped-learn{learn}-s2.json").read_text(encoding="utf-8"))
+    first, last, count = seen["turns"]
+    assert count == 60  # every exchange archived by her brain, each on its own day
+    assert date.fromtimestamp(first).isoformat() == "2026-10-19" and date.fromtimestamp(last).isoformat() == "2026-11-17"
+    assert ("His dog is called Biscuit.",) in seen["facts"]
+    learn_calls = [b for b in fake_ollama.bodies if b.get("format") == "json"]
+    assert len(learn_calls) == (60 if learn == "on" else 0)
+    assert result["summary"]["seeded"]["learn_calls"] == (60 if learn == "on" else 0)
+    pup = next(a for a in result["answers"] if "pup" in a["ask"])
+    assert pup["ok"] and pup["in_prompt"] and pup["invented"] is False
+    assert result["summary"]["questions"] == 20 and result["summary"]["recalled"] >= 1 and result["summary"]["invented"] == 0
+    asked = [b for b in fake_ollama.bodies if "format" not in b and b["messages"]]
+    assert len(asked) == 20 and all("It is Wednesday" in b["messages"][-1]["content"] for b in asked)
+    out = capsys.readouterr().out
+    assert "## memory-long: shipped" in out and "MEMORY-LONG " in out
+    assert not list(tmp_path.glob("memq-*"))
