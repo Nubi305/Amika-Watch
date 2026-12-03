@@ -72,7 +72,8 @@ preference (`presence_enabled`, in `watchOnlyKeys`), synced to the Watch, not st
 ## Measured, and not
 
 - **Simulated, not measured on devices:** the latency lab (`AmikaSim --presence`, docs/PERF.md) with Intel-like
-  delays. See the numbers in the presence section of docs/PERF.md.
+  delays: her first sentence p50 8,119 ms without, the clip decided and opened in under 1 ms with (output
+  latency not modelled). Table in docs/PERF.md, "Presence".
 - **Not measured:** how soon a Watch or iPhone speaker actually sounds after `AVAudioPlayer.play()`; whether the
   nod reads as "I heard you"; real clips in her voice (none are on the PC yet: `PRESENCE_DIR` is empty until she
   records or `amika-studio lines` makes them); battery cost of the extra clip.
