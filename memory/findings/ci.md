@@ -74,4 +74,5 @@ Lead run 47019368397 (apple job, 20 failed) had OnboardingUITests failures not i
 Pushing af08741 to claude/v15-phone-ui-green cancelled the earlier dispatched run 47021615176 (on 522110e) before its apple job ran any test: that job was cancelled, not measured. The new run is 47031433364, dispatched after the push. A dispatched run still queued on a branch is replaced by the next push to it, so hold pushes until that run ends.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L480 agent","351b4f2f:L572 tool","351b4f2f:L589 tool","351b4f2f:L594 agent"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L480 agent","351b4f2f:L572 tool","351b4f2f:L589 tool","351b4f2f:L594 agent"],"by":["claude-code","person"]} -->

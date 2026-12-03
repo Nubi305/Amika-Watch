@@ -12,8 +12,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked (finding, tools, 2026-12-03)
 - F-tools-05 the Bridge's pytest has no -n option (finding, build, 2026-12-03)
 - F-tools-04 Sandbox network limits: GitHub API 403, Swift image pull blocked, git clone works (finding, tools, 2026-12-03)
-- F-tools-06 the Swift image cannot be pulled in this sandbox (finding, tools, 2026-12-03)
-- F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works (finding, tools, 2026-12-03)
 - F-tools-01 A foreground sleep chained with a command is blocked (finding, tools, 2026-12-03)
 - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements (finding, build, 2026-12-03)
 - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three (finding, mac, 2026-12-03)
@@ -78,14 +76,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-046 Talk first: on B-lite a Talk makes the Bridge's background model calls wait, or cancels them
   - D-047 B-lite runs one Ollama slot (OLLAMA_NUM_PARALLEL=1)
   - D-048 Contrast issues on elements below the tab bar's top edge are logged, not failed (D-25 widened, D-74)
-- `findings/apps.md`: 5 findings
 - `findings/apps.md`: 6 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
-  - F-ci-08 a swipe up at the end of Watch Home opens Settings
   - F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face
   - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
+  - F-ci-08 a swipe up at the end of Watch Home opens Settings
 - `findings/art.md`: 2 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
@@ -99,9 +96,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-04 Bridge tests import mail_fakes as a top-level module
   - F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
-- `findings/ci.md`: 14 findings
-- `findings/ci.md`: 8 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
+- `findings/ci.md`: 13 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -143,10 +138,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
-- `findings/setup-mac.md`: 1 finding
-  - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three
 - `findings/tools.md`: 6 findings
-- `findings/tools.md`: 7 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
@@ -162,5 +154,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-audio-01 D-47 upload rate travels in audio_format
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 26 superseded or retired entries
-- `ARCHIVE.md`: 29 superseded or retired entries
+- `ARCHIVE.md`: 30 superseded or retired entries
