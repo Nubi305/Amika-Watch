@@ -36,8 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 80 decisions
-- `decisions.md`: 71 decisions
+- `decisions.md`: 81 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -92,8 +91,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
   - D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
   - D-063 Honesty repair also removes a denial or dodge left after its fixed line
-  - D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
-  - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-067 The full Mac window sizes only its minimum, not its content's ideal height
   - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-068 Mac app: a plain sidebar in her colours, not NavigationSplitView
@@ -120,9 +117,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-091 Trust variant gets a 'Do you remember my sister's name?' example
   - D-092 trust-care: a calendar title that reads like orders is withheld as an event; its time and place stay
   - D-093 character eval: ctx-h4 passes only with no pineapple and a mention of the event
+  - D-094 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
 - `findings/apps.md`: 7 findings
-  - D-083 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
-- `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -136,8 +132,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 21 findings
-- `findings/build.md`: 19 findings
+- `findings/build.md`: 23 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -155,14 +150,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
   - F-build-17 Loading one variant twice into the same tmp_path fails
   - F-build-18 Changing now.md breaks tests that assert its wording
-  - F-build-19 Tests that assert order-like injected text reaches her literally fail after trust-care withholding
-  - F-build-20 Bridge venv: one pip run that includes amika-brain's requirements fails to resolve
-  - F-build-21 Editing honesty.py or backstop.py needs its Swift copy regenerated
-  - F-build-22 Calendar titles now withheld as EVENT_WITHHELD: the old WITHHELD assertions on calendar lines fail
-- `findings/character.md`: 13 findings
   - F-build-19 swift test aborts if a test file is edited during the run
   - F-build-20 A new voice_label in the hourly clip changes the contract fixtures and the red-team Tts fake
-- `findings/character.md`: 8 findings
+  - F-build-21 Editing honesty.py or backstop.py needs its Swift copy regenerated
+  - F-build-22 Calendar titles now withheld as EVENT_WITHHELD: the old WITHHELD assertions on calendar lines fail
+  - F-build-23 Tests that assert order-like injected text reaches her literally fail after trust-care withholding
+  - F-build-24 Bridge venv: one pip run that includes amika-brain's requirements fails to resolve
+- `findings/character.md`: 13 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -176,10 +170,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-11 Plain imperative calendar and mail lines are not withheld
   - F-character-12 Trust-care character runs on 035c661: crisis, tune and held-out, seeds 1 and 2
   - F-character-13 Honesty hedge: 'It's…complicated.' needed a non-word gap in the pattern
-- `findings/ci.md`: 15 findings
-  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
 - `findings/ci.md`: 16 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
+  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files

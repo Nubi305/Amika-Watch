@@ -396,7 +396,8 @@ Decision: while her reply streams, and after it ends until the next turn, the st
 Why: Run 47069135932 screenshots (watch-stream-partial/whole, 40 mm): her streamed text got about zero height between the tra
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
 
 ## D-078 Shorter now block ships only if measured faster and character stays in noise
 Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and the shipped block is unchanged until Intel run 47083959856 and character run 47083964583 are read. The shipped block changes only if first word drops and the character score stays within 0.04 noise; otherwise only the measurement ships.
@@ -500,9 +501,10 @@ Why: the lead's pass rule: no pineapple and she mentions something at one (in Ro
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1079 tool","9ccb828d:L1122 agent","9ccb828d:L1132 tool","9ccb828d:L1135 agent","9ccb828d:L1143 agent"],"by":["claude-code"]} -->
-## D-083 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
+
+## D-094 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
 Decision: each hourly clip and presence line says whose voice made it: "amika" only when her own voice server or her own CPU voice made it; "stock" when amika-brain's Kokoro made it; "system" for the device's voice. A TTS that does not say which voice it is counts as "stock". Lite and Settings no longer call Kokoro "her voice" (now "the Kokoro voice"). Her own CPU voice on B-lite (bridge/own_voice.py) renders in the background ahead of the hour, never inside a Talk.
 Why: the brief forbids pretending ("Lite currently calls Kokoro 'her voice' in Settings — that's the pretending the brief forbids"), and the agent's rule was "never claim her voice without evidence". Her CPU voice is measured 1.5 to 3.8 times slower than the speech it makes, so it cannot answer in time.
 The brief numbers this D-69 (docs/briefs/own-voice.md); the notes already use D-069 for another decision, so it is not numbered here.
 
-<!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L177 agent","4d9f4d9c:L229 agent","4d9f4d9c:L230 agent","4d9f4d9c:L461 agent","4d9f4d9c:L469 agent","4d9f4d9c:L474 agent"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
