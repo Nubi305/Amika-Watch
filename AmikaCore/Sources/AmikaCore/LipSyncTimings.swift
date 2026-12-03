@@ -24,6 +24,10 @@ public struct PhonemeTiming: Sendable, Equatable, Codable {
     public var phoneme: String
     public var start: TimeInterval
     public var end: TimeInterval
+    /// Punctuation follows it (a comma, a full stop): the mouth rests in the gap after it.
+    var pause = false
+
+    enum CodingKeys: String, CodingKey { case phoneme, start, end }
 
     public init(phoneme: String, start: TimeInterval, end: TimeInterval) {
         self.phoneme = phoneme
@@ -73,76 +77,145 @@ public enum Viseme: String, Sendable, CaseIterable {
 }
 
 extension MouthTrack {
-    /// The mouth leads the sound by this much.
+    /// The mouth leads the sound by this much when it opens or changes shape (lips move before the sound comes out);
+    /// it rests when the sound before a pause ends, and m/b/p closures lead by `closureLead` instead.
     public static let anticipation: TimeInterval = 0.030
-    /// A change cross-fades over two frames at 30 fps.
+    /// Openness moves to a new open shape over two frames at 30 fps; closing is at once (the players' MouthBlend
+    /// fades the drawn shape out over 40 ms).
     public static let crossfade: TimeInterval = 2.0 / 30
+    /// Lips meet this much before m/b/p sounds and part this much before it ends: half a 30 fps frame, so the frames
+    /// that hold a closure are centred on it (measured on recorded speech: LipSyncMeasureTests).
+    public static let closureLead: TimeInterval = 0.015
+    /// A gap between phonemes shorter than this, while the voice still sounds, keeps the mouth on the sound before
+    /// it (no snapping shut between every word).
+    public static let bridgedGap: TimeInterval = 0.12
+    /// Lips together (m, b, p) are shown at least this long, so a 30 fps player draws every closure.
+    public static let minimumLips: TimeInterval = 0.04
+
+    /// The timings as the mouth shows them: stress marks (ˈ ˌ) start the phoneme after them, a length mark (ː) lengthens
+    /// the one before, spaces and punctuation are gaps, and m/b/p last at least `minimumLips` where a gap or a
+    /// consonant gives the room.
+    static func spoken(_ timings: [PhonemeTiming]) -> [PhonemeTiming] {
+        var out: [PhonemeTiming] = []
+        var stressFrom: TimeInterval?
+        for timing in timings.filter({ $0.end > $0.start }).sorted(by: { $0.start < $1.start }) {
+            guard let c = timing.phoneme.first else { continue }
+            if c == "ˈ" || c == "ˌ" {
+                stressFrom = stressFrom ?? timing.start
+                continue
+            }
+            if c == "ː" {
+                if let last = out.indices.last, timing.start - out[last].end < 0.02 { out[last].end = max(out[last].end, timing.end) }
+                continue
+            }
+            guard c.isLetter else {
+                stressFrom = nil
+                if c != " ", let last = out.indices.last { out[last].pause = true }
+                continue
+            }
+            var t = timing
+            if let from = stressFrom { t.start = min(t.start, from) }
+            stressFrom = nil
+            if let last = out.indices.last, out[last].end > t.start { t.start = out[last].end }
+            if t.end > t.start { out.append(t) }
+        }
+        // A closure too short for a 30 fps frame is lengthened into the gap before it, then into a consonant after it;
+        // never into a vowel.
+        for i in out.indices where Viseme.of(out[i].phoneme) == .mbp && out[i].end - out[i].start < minimumLips {
+            let before = i > 0 ? out[i - 1].end : out[i].start - minimumLips
+            out[i].start = max(before, out[i].end - minimumLips)
+            if out[i].end - out[i].start < minimumLips, i + 1 < out.count, !Viseme.of(out[i + 1].phoneme).isVowel {
+                out[i].end = min(out[i + 1].end - 0.01, out[i].start + minimumLips)
+                out[i + 1].start = max(out[i + 1].start, out[i].end)
+            }
+        }
+        return out
+    }
 
     /// A finished track from phoneme timings. `loudness`, the audio analyser's track of the same audio, scales how wide
-    /// vowels open (its level, mapped like the analyser's gate to full); without it vowels open to a nominal 0.8.
+    /// vowels open (its level, mapped like the analyser's gate to full) and tells a pause that still sounds from
+    /// silence; without it vowels open to a nominal 0.8 and every gap shorter than `bridgedGap` is bridged.
     public init(timings: [PhonemeTiming], loudness: MouthTrack? = nil) {
         self.init()
-        let sorted = timings.filter { $0.end > $0.start }.sorted { $0.start < $1.start }
+        let sorted = Self.spoken(timings)
         guard let last = sorted.last else {
             finished = true
             return
         }
-        func viseme(at t: TimeInterval) -> (Viseme, start: TimeInterval) {
-            // The phoneme heard at t + anticipation is shown at t.
-            let heard = t + Self.anticipation
+        let levels = loudness?.keyframes ?? []
+        func levelDB(at t: TimeInterval) -> Double? {
+            guard !levels.isEmpty else { return nil }
+            var lo = 0, hi = levels.count - 1
+            while lo < hi {
+                let mid = (lo + hi + 1) / 2
+                if levels[mid].time <= t { lo = mid } else { hi = mid - 1 }
+            }
+            return levels[lo].levelDB
+        }
+        func level(at t: TimeInterval) -> Double {
+            guard let db = levelDB(at: t) else { return 0.8 }
+            return min(1, max(0.35, (db - LipSyncAnalyzer.gateDB) / (LipSyncAnalyzer.fullDB - LipSyncAnalyzer.gateDB)))
+        }
+        /// The phoneme sounding at `heard`, nil in a gap that is silence at `now` or follows punctuation.
+        func phoneme(at heard: TimeInterval, now: TimeInterval) -> Int? {
             var lo = 0, hi = sorted.count - 1, found: Int?
             while lo <= hi {
                 let mid = (lo + hi) / 2
                 if sorted[mid].start <= heard { found = mid; lo = mid + 1 } else { hi = mid - 1 }
             }
-            guard let index = found, heard < sorted[index].end else {
-                // In a gap: rest since the previous phoneme ended.
-                return (.rest, (found.map { sorted[$0].end } ?? 0) - Self.anticipation)
-            }
-            return (Viseme.of(sorted[index].phoneme), sorted[index].start - Self.anticipation)
+            guard let index = found else { return nil }
+            if heard < sorted[index].end { return index }
+            // In a gap: bridged if short and still sounding.
+            guard index + 1 < sorted.count else { return nil }
+            let gap = sorted[index + 1].start - sorted[index].end
+            guard gap < Self.bridgedGap, !sorted[index].pause else { return nil }
+            if let db = levelDB(at: min(heard, now)), db < LipSyncAnalyzer.gateDB { return nil }
+            return Viseme.of(sorted[index].phoneme) == .mbp ? nil : index
         }
-        let levels = loudness?.keyframes ?? []
-        func level(at t: TimeInterval) -> Double {
-            guard !levels.isEmpty else { return 0.8 }
-            let frames = levels
-            var lo = 0, hi = frames.count - 1
-            while lo < hi {
-                let mid = (lo + hi + 1) / 2
-                if frames[mid].time <= t { lo = mid } else { hi = mid - 1 }
-            }
-            let db = frames[lo].levelDB
-            let level = (db - LipSyncAnalyzer.gateDB) / (LipSyncAnalyzer.fullDB - LipSyncAnalyzer.gateDB)
-            return min(1, max(0.35, level))
-        }
-        func target(_ v: Viseme, at t: TimeInterval) -> MouthShape {
+        func target(_ index: Int?, at t: TimeInterval) -> (Viseme, MouthShape) {
+            guard let index else { return (.rest, .closed) }
+            let v = Viseme.of(sorted[index].phoneme)
             let drawn = v.drawn
-            let open = v.isVowel ? drawn.open * level(at: t + Self.anticipation) : drawn.open
-            return open <= 0 ? .closed : MouthShape(mouth: drawn.mouth, open: open)
+            let open = v.isVowel ? drawn.open * level(at: t) : drawn.open
+            return (v, open <= 0 ? .closed : MouthShape(mouth: drawn.mouth, open: open))
         }
         var out: [MouthKeyframe] = []
         let hop = LipSyncAnalyzer.hop
         var t = 0.0
-        var previous = MouthShape.closed
-        var current = MouthShape.closed
+        var fromOpen = 0.0
         var currentViseme = Viseme.rest
         var changedAt = -Double.infinity
         while t <= last.end + Self.crossfade + hop {
-            let (v, start) = viseme(at: t)
-            let wanted = target(v, at: t)
-            if v != currentViseme {
-                previous = current
-                currentViseme = v
-                changedAt = max(start, t - hop)
+            // Opening and changing lead the sound; the mouth closes when the sound ends.
+            var index = phoneme(at: t + Self.anticipation, now: t)
+            var heard = t + Self.anticipation
+            func shuts(_ i: Int?) -> Bool { i.map { Viseme.of(sorted[$0].phoneme) == .mbp } ?? true }
+            let now = phoneme(at: t, now: t)
+            if let soon = phoneme(at: t + Self.closureLead, now: t), Viseme.of(sorted[soon].phoneme) == .mbp {
+                // Lips meet half a frame ahead of the m, b or p and part half a frame before it ends.
+                index = soon
+                heard = t + Self.closureLead
+            } else if shuts(index), let now, !shuts(now) {
+                // The mouth rests when the sound before ends, not ahead of it.
+                index = now
+                heard = t
             }
-            current = wanted
-            // Openness blends from the old shape to the new over the cross-fade; the drawn mouth switches halfway.
-            let k = min(1, max(0, (t - changedAt) / Self.crossfade))
-            let open = previous.open + (wanted.open - previous.open) * k
-            let mouth = k < 0.5 && previous.mouth != .closed ? previous.mouth : wanted.mouth
-            let shape = open <= 0.001 ? MouthShape.closed
-                : MouthShape(mouth: mouth == .closed ? (previous.mouth == .closed ? .a : previous.mouth) : mouth, open: open)
-            if k >= 1 { previous = wanted }
-            out.append(MouthKeyframe(time: t, shape: shape, levelDB: levels.isEmpty ? 0 : level(at: t + Self.anticipation) * (LipSyncAnalyzer.fullDB - LipSyncAnalyzer.gateDB) + LipSyncAnalyzer.gateDB))
+            let (v, wanted) = target(index, at: heard)
+            if v != currentViseme {
+                currentViseme = v
+                changedAt = t
+                fromOpen = out.last?.shape.open ?? 0
+            }
+            let shape: MouthShape
+            if wanted.mouth == .closed {
+                shape = .closed
+            } else {
+                // Openness moves from the last drawn over the cross-fade; the shape itself changes at once.
+                let k = min(1, max(0, (t - changedAt) / Self.crossfade))
+                shape = MouthShape(mouth: wanted.mouth, open: max(0.05, fromOpen + (wanted.open - fromOpen) * k))
+            }
+            let db = levelDB(at: t) ?? 0
+            out.append(MouthKeyframe(time: t, shape: shape, levelDB: db))
             t += hop
         }
         keyframes = out

@@ -42,7 +42,7 @@ On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU 
 
 **Removed 2026-12-02:** deleted from decisions.md by hand
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L148 agent","e544daad:L149 tool","e544daad:L151 tool","e544daad:L191 agent","e544daad:L193 agent"],"by":["claude-code"]} -->
 
 ## F-mac-02 The user's iPhone and Watch are on 26.1
 User, 2026-12-02: iPhone on iOS 26.1, Watch on watchOS 26.1. Xcode 26.3 (the newest the user's Mac runs, D-61) ships the 26.2 SDKs and the apps require 26.0, so the versions allow an install; not measured on the devices. A later OS update on either device (26.4+, 27) may break installing from Xcode 26.3: not measured; the user was advised to keep automatic updates off until the apps are installed.
@@ -67,7 +67,7 @@ The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)). I
 
 **Superseded 2026-12-02:** F-mac-03 said reports show install and launch work from Xcode 26 on iOS 27. The device-day session read the sources on 2; replaced by F-mac-04
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 ## F-guards-01 Journal grounding still keeps recombined count facts
 At story-b a632117, grounded() dropped all 15 r2 sentences but kept about 49 of 152 invented sentences built by recombining the Bridge's own count facts (negation/number moved inside the digest fact, clauses from two facts chained, a quote attributed to Amika or continued); 16 of 30 true sentences were dropped. Source: docs/reviews/v15-story-r3.md.
@@ -124,7 +124,7 @@ Why: run 46977029603 ran past the job's limit inside the Measure step and wrote 
 
 **Removed 2026-12-03:** deleted from decisions.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2280 agent","984b05f9:L2286 agent","984b05f9:L2291 agent","984b05f9:L2372 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2280 agent","984b05f9:L2286 agent","984b05f9:L2291 agent","984b05f9:L2372 agent"],"by":["claude-code","person"]} -->
 
 ## D-042 Intel Mac: Ollama thread count is the physical core count, never the logical; the Bridge's B-lite calls send the same
 Decision: on an Intel Mac her brain sends num_thread = the physical core count (hardware physical_cores(): `sysctl -n hw.physicalcpu` on a Mac, distinct core ids in /proc/cpuinfo on Linux) in her warm-up load and in every chat. AMIKA_BRAIN_NUM_THREAD overrides it. On the Bridge's B-lite tier (MAC_TIER b-lite), calls to her model send the same count; OLLAMA_NUM_THREAD overrides it. Apple Silicon is unchanged (Ollama's own choice).
@@ -134,14 +134,14 @@ Not measured on the user's 6 physical cores.
 
 **Removed 2026-12-03:** deleted from decisions.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2947 agent","984b05f9:L2962 tool","984b05f9:L2974 agent","984b05f9:L2979 agent","984b05f9:L3006 agent","984b05f9:L3010 tool","984b05f9:L3013 agent","984b05f9:L3031 agent","984b05f9:L3042 agent","984b05f9:L3062 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2947 agent","984b05f9:L2962 tool","984b05f9:L2974 agent","984b05f9:L2979 agent","984b05f9:L3006 agent","984b05f9:L3010 tool","984b05f9:L3013 agent","984b05f9:L3031 agent","984b05f9:L3042 agent","984b05f9:L3062 agent"],"by":["claude-code","person"]} -->
 
 ## F-ci-10 test_no_unpinned_xcodegen_install expects 2 xcodegen installs; ci.yml has 3 since 191720c
 tests/test_ci_tooling.py asserts `.github/scripts/install_xcodegen.sh` appears 2 times in .github/workflows/ci.yml ("the apple job and the wc-pair job"). Since 191720c the lead's ci.yml has 3 uses (the apps split into two macOS jobs). The test fails with `assert 3 == 2` on the lead's own tip too, so it is not from the mac-brain branch. The lead is asked to update the count or the workflow.
 
 **Removed 2026-12-03:** deleted from findings/ci.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2988 tool","984b05f9:L2990 tool","984b05f9:L2992 agent","984b05f9:L2993 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
 
 ## F-features-01 Crisis backstop and guard gaps (review of 30a2801)
 The phrase backstop misses curly apostrophes and many explicit statements; a slow reply judgement switched guard screening off for 30 s; Lite replies (Mac asleep) had no screening; the medical-note change dropped the spec's 'not a medical professional' instruction to her. Pinned guard 8B Q4_K_M is 5.1 GB; its memory and speed on the user's Mac are not measured. Source: docs/reviews/v15-crisis.md. Answer: D-60.
@@ -159,7 +159,7 @@ Taking the lead's memory/ files in the merge of 5b9e5fa removed six Done lines f
 
 **Removed 2026-12-03:** deleted from findings/tools.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L1889 tool","984b05f9:L1903 tool","984b05f9:L1906 agent","984b05f9:L1933 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L937 tool","e544daad:L941 agent","e544daad:L945 tool","e544daad:L949 tool"],"by":["claude-code","person"]} -->
 
 ## F-tools-05 the Bridge's pytest has no -n option
 Running the Bridge suite with `-n` fails with: python -m pytest: error: unrecognized arguments: -n. Run it without -n: `python -m pytest tests -q -p no:cacheprovider` in amika-watch-bridge/, about 4 minutes.
@@ -176,20 +176,21 @@ The phrase backstop misses curly apostrophes and many explicit statements; a slo
 **Retired 2026-12-03:** merged into F-crisis-01
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["person"]} -->
 
 ## F-install-and-setup-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
 docs/INSTALL.md's tested path needs a Mac; AltStore/SideStore can't install a Watch app (altstoreio/AltStore#229); WatchBridge on Windows is an untested candidate. A CI-built app can't contain the private art (D-009). The user has a Mac laptop (F-setup-01, F-mac-01), so this is a fallback; CI counts as the Mac gate (D-010). Routed 2026-12-02: installer session builds an unsigned .ipa in .github/workflows/ipa.yml + Windows-first INSTALL.md; alive session serves the art pack from the Bridge (/art/manifest, /art/file) and the apps download it at runtime.
 
 **Retired 2026-12-03:** merged into F-install-01
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["person"]} -->
 
 ## F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1"
 Tried: her brain sent keep_alive "-1" as a JSON string. Ollama 0.40.19 answered HTTP 400 with `time: missing unit in duration "-1"` on every load (Intel run 47005251901). Her brain stayed in 'waiting' and the slot check could not start. Worked instead: wire_keep_alive in amika-brain/amika_brain/ollama.py sends a plain number of seconds as a JSON number (-1 as -1). The test fakes now refuse a unitless keep_alive string the same way: the autouse fixture in amika-watch-bridge/tests/conftest.py, FakeOllama in amika-watch-bridge/tests/mail_fakes.py, and the check in .github/scripts/test_ollama_keep_alive.py that fails if a workflow, shell script or JSON file writes one (402e5f0). Not measured on a Mac.
 
 **Retired 2026-12-03:** merged into D-043
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3093 agent","984b05f9:L3105 agent","984b05f9:L3111 agent","984b05f9:L3115 tool","984b05f9:L3328 agent","984b05f9:L3344 tool","984b05f9:L3383 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3093 agent","984b05f9:L3105 agent","984b05f9:L3111 agent","984b05f9:L3115 tool"],"by":["claude-code","person"]} -->
 
 ## F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
 Read from source at OpenAmika commit eaf2a641 (not run: needs Windows + NVIDIA). Ports are localhost-only with no auth; API_SERVER_KEY in the spec belongs to Hermes Agent, a helper OpenAmika calls. OpenAmika is single-user (one brain, one memory). Talk = Socket.IO to the brain on :5202, event message {text, turn_id, context, channel, voice}, then protect and speech_done (only speech_done archives the turn into memory). STT = POST :53000/api/v1/asr. TTS /api/tts_say is origin-guarded. Vision has no single-photo endpoint (stream via /ws/camera, read :8014/api/latest; default prompt is Chinese). Details: docs/OPENAMIKA_API.md.
@@ -211,3 +212,52 @@ bridge/sanitize.py looks_like_instructions (regex) missed 18 of 25 rewrites of a
 **Retired 2026-12-03:** merged into F-features-03
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## F-bridge-tests-01 Bridge pytest needs requirements-dev.txt after a merge
+Finding: after merging the lead, pytest collection failed with "ModuleNotFoundError: No module named 'segno'" (bridge/pairing.py), after earlier 'No module named cryptography' and 'numpy'. Fix: .venv/bin/pip install -q -r requirements-dev.txt; then 701 passed.
+
+**Retired 2026-12-03:** merged into F-tests-01
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L384 tool","a6386375:L387 tool","a6386375:L983 tool","a6386375:L986 tool"],"by":["claude-code"]} -->
+
+## F-merge-04 Merging the lead into claude/v15-design conflicts on the memory/ notes files
+Finding: git merge --no-edit FETCH_HEAD (unverified) of the lead (15685acc) into claude/v15-design stopped with 'Automatic merge failed; fix conflicts and then commit the result.' Conflicts were in memory/ARCHIVE.md, memory/STATE.md, memory/decisions.md, memory/findings/ci.md and memory/findings/tools.md. Resolved by taking the lead's version of each (git checkout --theirs), then committing; the merge commit is a4fbd4fd.
+
+**Removed 2026-12-03:** deleted from findings/merge.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2079 agent","a6386375:L2080 tool"],"by":["claude-code"]} -->
+
+## F-build-07 uv sync leaves the Bridge venv without pytest; uv pip install fills it
+Tried: `uv sync --locked --quiet` in amika-watch-bridge/ then `.venv/bin/python -m pytest`, which failed with `No module named pytest`. Worked: `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt`, after which tests/test_setup_mac_sh.py ran. The same venv had earlier failed with `ModuleNotFoundError: No module named 'cryptography'` (see F-tests-01).
+
+**Retired 2026-12-03:** merged into F-tests-01
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e4cc6b9c:L156 agent","e4cc6b9c:L159 tool","e4cc6b9c:L164 agent"],"by":["claude-code","person"]} -->
+
+## F-mac-08 Ollama reloads a loaded model when a request's runner options differ
+Read from Ollama's source (server/sched.go, reloadReason, from a clone in the scratchpad; not run on a Mac): a request that differs from the loaded runner's options (returned as 'runner options changed') makes Ollama reload the model. num_thread and num_ctx are part of those options, so every call to her model must send the same values as her brain does. The Bridge's B-lite calls now do. Measured on the Intel runner (run 47012242010, num_thread 4 on both sides): Ollama never reloaded her model during the slot check (Talks, mail sorting, journal). Not measured on a Mac.
+
+**Retired 2026-12-03:** merged into F-intel-keep-alive-01
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3006 agent","984b05f9:L3009 agent","984b05f9:L3010 tool"],"by":["claude-code","person"]} -->
+
+## F-tools-10 Research sandbox blocks some hosts for the iOS 27 install research
+The research subagent could not read borel.one, indiespark.org, faq.altstore.io, help.apple.com, testflight.apple.com or doronz88.github.io from this session; the gh API had no access to the pymobiledevice3 repo. Facts from those sites are search snippets only.
+
+**Removed 2026-12-03:** deleted from findings/tools.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2644 tool","a6386375:L2646 agent"],"by":["claude-code","person"]} -->
+
+## F-tools-11 shellcheck is not installed on this Linux PC; installing it was denied twice
+`shellcheck` is not on this PC (`shellcheck: command not found`). Installing it with pip (`pip download -q shellcheck-py`, and `pip install -q shellcheck-py` into a venv) was refused by the Claude Code auto mode classifier twice ("Permission for this action was denied"). Use CI (.github/workflows/ci.yml lines 327-331 run shellcheck on install.sh, uninstall.sh and resideload.sh) as the shellcheck check unless the user allows the install.
+
+**Removed 2026-12-03:** deleted from findings/tools.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["bc738fe8:L234 tool","bc738fe8:L237 agent","bc738fe8:L238 tool","bc738fe8:L241 agent","bc738fe8:L242 tool","bc738fe8:L244 agent","bc738fe8:L248 tool"],"by":["claude-code"]} -->
+
+## F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
+The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)); it has Apple's on-device model (D-70 in docs/DECISIONS.md). His Mac runs Xcode 26.3 at most (F-mac-01). Whether Xcode 26.3 can install onto iOS 27: not known, not measured (Apple's requirements table gives no upper device version; one report seen only as a search summary says Xcode 26.2 had no developer services for an iOS 27.2 beta phone; devicectl install fails when the developer disk image cannot be mounted). If refused: Sideloadly strips Watch apps on a free Apple ID and AltStore does not sign them, so the Watch app has no free route found yet; being checked: sign on the Mac, install with Apple Configurator, ideviceinstaller or pymobiledevice3. A paid Apple Developer account with TestFlight does not depend on the Mac (the user's decision). The Watch's OS version was not restated (26.1 was said earlier that day). Sources: docs/INSTALL.md once the device-day branch merges.
+
+**Superseded 2026-12-03:** Replaced by the install-ways finding from device-day-c (iOS 27 install routes after the ipa.yml run on Xcode 26.3).
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","claude-code"]} -->

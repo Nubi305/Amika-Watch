@@ -64,6 +64,17 @@ public struct AliveFrame: Sendable, Equatable {
     public var bobY: Double
     /// True when nothing moves: the player can stop its timeline.
     public var still: Bool
+    /// Her head on her shoulders (grouped art and the drawn face): a turn in degrees, clockwise on screen, about the
+    /// neck, then a shift in hundredths of the face's width (x right, y down). All 0 at rest.
+    public var headRoll: Double = 0
+    public var headX: Double = 0
+    public var headY: Double = 0
+    /// How far her chin is dropped, 0...1 (follows the mouth's openness).
+    public var jaw: Double = 0
+    /// The mouth shape being left while `mouthMix` < 1 (the players draw `mouth` over it at opacity `mouthMix`);
+    /// nil once settled.
+    public var mouthFrom: AliveMouth?
+    public var mouthMix: Double = 1
 }
 
 extension AliveFrame {
@@ -79,6 +90,9 @@ extension AliveFrame {
         old.bobY = bobY
         old.gazeX = gazeX
         old.gazeY = gazeY
+        old.headRoll = headRoll
+        old.headX = headX
+        old.headY = headY
         if !AliveDirector.eyesClosedFor(fromState) {
             old.eyes = eyes
             old.eyeOpenness = eyeOpenness
@@ -229,10 +243,19 @@ public struct AliveDirector: Sendable, Equatable {
     private var previous: PetState?
     private var changedAt: TimeInterval = -.infinity
     private let swayPhase: Double
+    private var head: HeadMotion
+    private var mouthBlend = MouthBlend()
+
+    /// The most her head turns, degrees: the art's (AliveManifest.headTurnLimit); the drawn face keeps HeadMotion's.
+    public var headTurnLimit: Double {
+        get { head.turnLimit }
+        set { head.turnLimit = newValue }
+    }
 
     public init(seed: UInt64 = UInt64.random(in: 0...UInt64.max), start: TimeInterval) {
         blinks = BlinkSchedule(seed: seed, start: start)
         gaze = GazeSchedule(seed: seed, start: start)
+        head = HeadMotion(seed: seed)
         var r = AliveRandom(seed: seed ^ 0x5A5A)
         swayPhase = r.uniform(0...(2 * .pi))
     }
@@ -278,7 +301,21 @@ public struct AliveDirector: Sendable, Equatable {
         return AliveFrame(state: state, fromState: nil, transition: 1, eyes: baseEyes(state),
                           eyeOpenness: eyesClosedFor(state) ? 0 : 1, gazeX: 0, gazeY: state == .thinking ? -0.6 : 0,
                           mouth: talking ? .a : baseMouth(state), mouthOpen: talking ? 0.4 : (baseMouth(state) == .o ? 0.25 : 0),
-                          brows: brows(state), blush: PetLook.of(state).blush, scale: 1, swayDegrees: 0, bobY: 0, still: true)
+                          brows: brows(state), blush: PetLook.of(state).blush, scale: 1, swayDegrees: 0, bobY: 0, still: true,
+                          jaw: talking ? 0.4 : (baseMouth(state) == .o ? 0.25 : 0))
+    }
+
+    /// How far the chin drops for a mouth: its openness for the speaking shapes, none for a smile or frown.
+    public static func jaw(_ mouth: AliveMouth, open: Double) -> Double {
+        switch mouth {
+        case .closed, .smile, .frown: 0
+        default: min(1, max(0, open))
+        }
+    }
+
+    /// Her head nods once, now (she has heard you). Ignored while she is a calm still.
+    public mutating func nod(at t: TimeInterval) {
+        head.nod(at: t, depth: 1)
     }
 
     /// The frame at time `t` (seconds, any monotonic clock). `speech` is LipSync's mouth for her voice right now, nil
@@ -292,11 +329,14 @@ public struct AliveDirector: Sendable, Equatable {
         }
         // V15_DESIGN 8: asleep in quiet hours she does not move; Reduce Motion / Always On / Low Power: calm stills.
         if conditions.calm || state == .sleeping {
+            head.rest()
+            mouthBlend = MouthBlend()
             var still = Self.still(state)
             if let speech, state == .talking, !conditions.reduceMotion, !conditions.luminanceReduced {
                 // Low Power keeps her mouth following her voice (it is what tells you she is speaking) but nothing else.
                 still.mouth = speech.mouth
                 still.mouthOpen = speech.open
+                still.jaw = Self.jaw(speech.mouth, open: speech.open)
                 still.still = false
             }
             return still
@@ -351,6 +391,18 @@ public struct AliveDirector: Sendable, Equatable {
             frame.mouth = flap > 0.5 ? .a : .closed
             frame.mouthOpen = 0.15 + 0.6 * flap
         }
+        frame.jaw = Self.jaw(frame.mouth, open: frame.mouthOpen)
+        let blended = mouthBlend.apply(frame.mouth, at: t)
+        frame.mouth = blended.mouth
+        frame.mouthFrom = blended.from
+        frame.mouthMix = blended.mix
+
+        // Her head on her shoulders (grouped art, the drawn face): idle drift, the state's lean, her gaze, her voice.
+        let pose = head.pose(at: t, state: state, gazeX: frame.gazeX, gazeY: frame.gazeY,
+                             speech: speech.map(\.open) ?? (state == .talking ? frame.mouthOpen : nil))
+        frame.headRoll = pose.roll
+        frame.headX = pose.x
+        frame.headY = pose.y
         return frame
     }
 
@@ -360,5 +412,217 @@ public struct AliveDirector: Sendable, Equatable {
         if conditions.lowPower { return speaking ? 1.0 / 15 : nil }
         if state == .sleeping { return nil }
         return speaking || state == .talking ? 1.0 / 30 : 1.0 / 20
+    }
+}
+
+/// The mouth's shape changes as the players draw them: a new open shape fades in over the old one (no pop) and is held
+/// at least `hold` before the next open shape replaces it (no flicker); opening from closed and closing never wait.
+/// Closing is at once, as lips snap shut: a fade would draw the open shape whole on the first closed frame at 30 fps
+/// (measured: m/b/p drawn closed fell from 86 % to 49 % with a 40 ms fade). The jaw still eases.
+public struct MouthBlend: Sendable, Equatable {
+    public static let hold: TimeInterval = 0.07
+    public static let fade: TimeInterval = 0.08
+
+    private var shown: AliveMouth?
+    private var from: AliveMouth?
+    private var changedAt: TimeInterval = -.infinity
+
+    public init() {}
+
+    public mutating func apply(_ wanted: AliveMouth, at t: TimeInterval) -> (mouth: AliveMouth, from: AliveMouth?, mix: Double) {
+        guard let current = shown, t >= changedAt else {
+            shown = wanted
+            from = nil
+            changedAt = t
+            return (wanted, nil, 1)
+        }
+        if wanted != current, wanted == .closed || current == .closed || t - changedAt >= Self.hold {
+            from = wanted == .closed ? nil : current
+            shown = wanted
+            changedAt = t
+        }
+        guard from != nil else { return (shown ?? wanted, nil, 1) }
+        let mix = min(1, max(0, (t - changedAt) / Self.fade))
+        return (shown ?? wanted, mix < 1 ? from : nil, mix)
+    }
+}
+
+/// Her head on her shoulders: where it is turned and shifted at each instant (AliveFrame.headRoll, headX, headY).
+/// - idle: a slow drift from seeded value noise (random at every lattice point, so it never repeats exactly);
+/// - listening: a tilt to her side and a little lean in; thinking: chin up, turned the other way; waiting: a tilt;
+/// - the head turns after her eyes (a spring, so it lags a glance and settles);
+/// - speaking: the head dips with her voice's emphasis and sways with its loudness, and gives a small settling nod
+///   at the end of a sentence;
+/// - `nod`: one nod (she has heard you).
+/// Every target is reached through a critically damped spring: she settles, never snaps. Calm stills: all zero.
+public struct HeadMotion: Sendable, Equatable {
+    /// Limits: degrees, and hundredths of the face's width.
+    public static let rollLimit = 8.0
+    public static let xLimit = 3.0
+    public static let yLimit = 2.5
+    /// A nod: the head dips this far (hundredths of the face's width) and is back in `nodTime`.
+    public static let nodDepth = 1.6
+    public static let nodTime: TimeInterval = 0.75
+    /// A sentence end: at least this much voice, then this much quiet.
+    public static let sentenceVoiced: TimeInterval = 0.8
+    public static let sentenceQuiet: TimeInterval = 0.25
+
+    /// A critically damped spring toward a moving target.
+    struct Spring: Sendable, Equatable {
+        var value = 0.0
+        var velocity = 0.0
+        let omega: Double
+
+        mutating func step(toward target: Double, dt: TimeInterval) {
+            let steps = max(1, Int((dt * 60).rounded(.up)))
+            let h = dt / Double(steps)
+            for _ in 0..<steps {
+                velocity += (omega * omega * (target - value) - 2 * omega * velocity) * h
+                value += velocity * h
+            }
+        }
+
+        mutating func snap(_ target: Double) {
+            value = target
+            velocity = 0
+        }
+    }
+
+    private let seed: UInt64
+    /// -1 or 1: the side she tilts to while listening.
+    private let side: Double
+    private var roll = Spring(omega: 5)
+    private var x = Spring(omega: 4.5)
+    private var y = Spring(omega: 7)
+    private var last: TimeInterval?
+    /// Just out of a calm still: ease from rest instead of snapping to the target.
+    private var fromRest = false
+    private var nodAt: TimeInterval = -.infinity
+    private var nodDepth = 0.0
+    private var slowVoice = 0.0
+    private var fastVoice = 0.0
+    private var voiced: TimeInterval = 0
+    private var quiet: TimeInterval = 0
+    /// The most her head turns, degrees (the art's head.max_turn_deg): the whole turn (listening tilt, sway, speech
+    /// and nod together) is scaled by turnLimit / rollLimit, so it keeps its character and never passes this.
+    public var turnLimit: Double = HeadMotion.rollLimit {
+        didSet { turnLimit = min(Self.rollLimit, max(0, turnLimit.isFinite ? turnLimit : Self.rollLimit)) }
+    }
+
+    public init(seed: UInt64) {
+        self.seed = seed
+        var r = AliveRandom(seed: seed ^ 0x4EAD)
+        side = r.unit() < 0.5 ? -1 : 1
+    }
+
+    /// Smooth value noise in [-1, 1]: a seeded random value at every integer, eased between them.
+    static func noise(_ u: Double, seed: UInt64) -> Double {
+        let i = floor(u)
+        let f = u - i
+        func at(_ k: Double) -> Double {
+            var r = AliveRandom(seed: seed &+ UInt64(bitPattern: Int64(k)) &* 0x9E37_79B9_7F4A_7C15)
+            return r.unit() * 2 - 1
+        }
+        let e = f * f * f * (f * (f * 6 - 15) + 10)
+        return at(i) + (at(i + 1) - at(i)) * e
+    }
+
+    /// Two octaves of noise: a slow wander and a quicker small one.
+    func drift(_ t: TimeInterval, _ channel: UInt64) -> Double {
+        0.7 * Self.noise(t / 3.7, seed: seed ^ (channel &* 0x51)) + 0.3 * Self.noise(t / 1.3, seed: seed ^ (channel &* 0x1F3))
+    }
+
+    /// Back to rest at once (a calm still); the next pose eases from there.
+    public mutating func rest() {
+        roll.snap(0)
+        x.snap(0)
+        y.snap(0)
+        last = nil
+        fromRest = true
+        nodAt = -.infinity
+        slowVoice = 0
+        fastVoice = 0
+        voiced = 0
+        quiet = 0
+    }
+
+    public mutating func nod(at t: TimeInterval, depth: Double) {
+        nodAt = t
+        nodDepth = depth
+    }
+
+    /// The dip of a nod `p` (0...1) of the way through: down and up, then a smaller second dip.
+    static func nodShape(_ p: Double) -> Double {
+        guard p >= 0, p < 1 else { return 0 }
+        if p < 0.55 { return pow(sin(.pi * p / 0.55), 2) }
+        return 0.3 * pow(sin(.pi * (p - 0.55) / 0.45), 2)
+    }
+
+    /// The head at `t`. `speech` is her voice's openness now (nil when she is not speaking).
+    public mutating func pose(at t: TimeInterval, state: PetState, gazeX: Double, gazeY: Double,
+                              speech: Double?) -> (roll: Double, x: Double, y: Double) {
+        let dt = last.map { t - $0 } ?? -1
+        last = t
+
+        // Her voice: a slow and a quick envelope; their difference is emphasis (a stressed syllable).
+        let open = speech ?? 0
+        if dt > 0, dt < 1 {
+            slowVoice += (open - slowVoice) * (1 - exp(-dt / 0.35))
+            fastVoice += (open - fastVoice) * (1 - exp(-dt / 0.06))
+            if open > 0.05 {
+                voiced += dt
+                quiet = 0
+            } else {
+                quiet += dt
+                if voiced >= Self.sentenceVoiced, quiet >= Self.sentenceQuiet {
+                    nod(at: t, depth: 0.45)   // the sentence has ended: a small settling nod
+                    voiced = 0
+                }
+                if quiet > 1.5 { voiced = 0 }
+            }
+        }
+        let emphasis = max(0, fastVoice - slowVoice)
+
+        // Where the state wants the head.
+        var calmness = 1.0
+        var tR = 0.0, tX = 0.0, tY = 0.0
+        switch state {
+        case .listening, .listeningForWakeWord:
+            tR = side * 5.5
+            tY = 0.6
+            calmness = 0.6
+        case .thinking:
+            tR = -side * 3
+            tY = -0.9
+        case .waitingForYou:
+            tR = side * 3.5
+        case .sad:
+            tY = 0.9
+            calmness = 0.6
+        case .happy:
+            calmness = 1.3
+        default:
+            break
+        }
+        tR += calmness * 2.2 * drift(t, 1) + 1.6 * slowVoice * drift(t, 4)
+        tX += calmness * 0.7 * drift(t, 2) + 1.1 * gazeX
+        tY += calmness * 0.45 * drift(t, 3) + 0.35 * gazeY + 0.6 * slowVoice + 2.2 * emphasis
+
+        if fromRest {
+            fromRest = false   // from rest: the springs start at zero and ease toward the target from the next frame
+        } else if dt > 0, dt < 1 {
+            roll.step(toward: tR, dt: dt)
+            x.step(toward: tX, dt: dt)
+            y.step(toward: tY, dt: dt)
+        } else {
+            // First frame, a long gap or the clock going back: nobody saw the way there.
+            roll.snap(tR)
+            x.snap(tX)
+            y.snap(tY)
+        }
+        let dip = Self.nodDepth * nodDepth * Self.nodShape((t - nodAt) / Self.nodTime)
+        func clamp(_ v: Double, _ limit: Double) -> Double { min(limit, max(-limit, v)) }
+        let turn = clamp((roll.value + 0.8 * dip * side) * turnLimit / Self.rollLimit, turnLimit)
+        return (turn, clamp(x.value, Self.xLimit), clamp(y.value + dip, Self.yLimit))
     }
 }

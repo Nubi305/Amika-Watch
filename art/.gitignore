@@ -17,6 +17,7 @@
 !MANIFEST.md
 !seethrough.py
 !test_seethrough.py
+!test_groups.py
 !requirements-seethrough.txt
 !proofpack.py
 !test_proofpack.py
