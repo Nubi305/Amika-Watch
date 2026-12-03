@@ -1,8 +1,8 @@
 ---
 title: State
 type: state
-through: "2026-12-02T23:11:46.347Z"
-newest: 2026-12-02
+through: "2026-12-03T00:01:58.305Z"
+newest: 2026-12-03
 ---
 # State
 
@@ -28,10 +28,10 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 
 ## Next
 - [ ] T-027 [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
-- [ ] T-021 Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
-- [ ] T-022 Read Intel run 46986686477 (one whole Talk through Bridge and brain)
-- [ ] T-023 Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
-- [ ] T-024 Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
+- [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
+- [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
+- [ ] T-023 [as of 2026-12-02] Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
+- [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 - [ ] T-029 Still open from earlier lists, not re-checked in this session: T-001 (commit and push M1 Bridge), T-002 (M2 Swift app code), T-005, T-006, T-008 (streaming), T-010 (SPEC_STATUS routing), T-011 (avatar), T-012 (round-3 reviews), T-013 (phone-wiring, onboarding, watch-screens, resilience). T-007 waits on the usage reset (Dec 5 01:00 UTC). T-003 and T-004 need the user.
 
 ## Still open, off the lists
@@ -67,6 +67,12 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - `amika-brain/tests/test_bridge_live.py`: written (L1491)
 
 ## Done (recent)
+- [x] (AmikaCore part): BrainChoice.swift compiled with Swift 6.2.4 and the full AmikaCore `swift test` passed: 1234 tests in 191 suites (L576). Commit 4bf4735.
+- [x] Merged the lead (origin/claude/epic-brown-wgr4lg at 0acc9c6) into claude/v15-phone-brain as a6795e7, and adopted the lead's Honesty and MedicalRule instead of a copy (D-029).
+- [x] Added POST /brain/probe in the Bridge and /api/build_f/probe in amika-brain, with tests (commit 4bf4735, local).
+- [x] Fixed two Swift test compile errors (immutable $0 in #expect, a missing quiet-hours name) and a 8.0/8.1 s string mismatch in BrainLab test (L569, L575).
+- [x] [as of 2026-12-02] phone-brain Python side: recall and filing in amika-brain, and Bridge /brain/recall, /brain/turns, /brain/screen, with tests (commit bed1ab1, local only).
+- [x] [as of 2026-12-02] Swift 6.2.4 toolchain installed on this PC from download.swift.org, signature checked; `swift --version` reports 6.2.4.
 - [x] T-028 CI and amika-brain are green on the review-fix head: CI run 46986692996 success on b67b7e6 (apple job skipped on this branch); amika-brain run 46987813464 success on 991b55b, including the honesty-swift job (6 Swift tests on the shared vectors).
 - [x] Intel run 46958678644 (on 5ebc293) finished with numbers and was reported to the lead (L1385). First run 46954968178 failed at pip install; fixed in 5ebc293.
 - [x] D-65 honesty rule built and pushed (3e51690 onward), with the Swift port in AmikaCore and the Lite hook left to phone-brain.
