@@ -101,3 +101,8 @@ Lead run 47172303568 (apple-watch job, 40 mm): the stall sampler caught a 34 s W
 Before the fix, the iPhone called AVSpeechSynthesisVoice(language: "en-US") on main at AmikaPhone/Services/StreamingRelay.swift:119 and AmikaPhone/Services/PhoneAlwaysListening.swift:186. Whether AVSpeechUtterance speak with a nil voice does the same lookup inside the synthesizer, and on which thread, is not documented by Apple: not measured.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1729 tool","e3d8b360:L1754 agent"],"by":["claude-code"]} -->
+
+## F-apps-19 DynamicType Pair case: Settings cannot be scrolled back up from the Lab link to Pair Bridge
+At the largest text size, scrolling Settings back up from the Lab link did not reach Pair Bridge. The comment in AmikaPhoneUITests/DynamicTypeUITests.swift says: 'Scrolling back up from the Lab link did not work: the drag toward the top starts at 16 % of the window'. The Pair case now relaunches the app so Settings opens at its top, and the drag start changed. Fixed in the working tree; not measured in CI.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2699 agent"],"by":["claude-code"]} -->

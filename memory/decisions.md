@@ -826,3 +826,9 @@ Why: the lead's cross-session request: the iPhone makes the same blocking call o
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1720 tool","e3d8b360:L1728 agent","e3d8b360:L1742 agent","e3d8b360:L1745 agent","e3d8b360:L1746 tool","e3d8b360:L1751 tool","e3d8b360:L1758 agent"],"by":["claude-code"]} -->
+
+## D-141 Thread reply chips wrap their text
+Decision: The thread's suggested-reply chip is a Label that wraps: lineLimit(nil) and fixedSize vertical, not a one-line button title (ThreadScreen in AmikaPhone/Views/DigestWiringViews.swift).
+Why: the wiring-thread audit found "Yes, 7 works." clipped at larger text sizes with the plain title (CI run 47172303568). Not measured: the change is not compiled or run in CI yet.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2676 tool","351b4f2f:L2716 agent"],"by":["claude-code"]} -->
