@@ -92,3 +92,9 @@ Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handle
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2028 tool","e2f266b5:L2037 tool","e2f266b5:L2041 agent","e2f266b5:L2052 tool","e2f266b5:L2100 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2028 tool","e2f266b5:L2037 tool","e2f266b5:L2041 agent","e2f266b5:L2052 tool","e2f266b5:L2100 agent"],"by":["claude-code","person"]} -->
+
+## F-ci-20 iOS and Watch UI test failures on the lead's branch: baseline for the own-voice run
+Lead run 47031428070 (07e8d0d) had 19 failing iOS AmikaPhoneUITests. Own-voice run 47114550506 (2aa5618) had 17, all of them in that list; none were new. LiteChatUITests passed on 47114550506. On the Watch, FirstRunUITests testFirstRunThenDemoMode and DesignUITests testEveryWatchScreen fail on 47031428070 too. DesignUITests failed with 'missing Amika at :00 row' and 'Failed to tap "voiceAtHourRow"' (AmikaWatch/Views/WatchViews.swift:320). StreamingUITests testAStreamedReplyShowsAsItArrives also failed on 47005188688, so it is a timing failure.
+Unsure (self-check): The note states as settled that the Streaming test is a timing failure because it also failed on run 47005188688, but the transcript only shows it failed there too and that the agent was still checking whether it is flaky. The transcript: "The Streaming test is new to my run, so I'm checking whether it is flaky." (L793).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L779 tool","4d9f4d9c:L784 agent","4d9f4d9c:L789 agent","4d9f4d9c:L794 agent","4d9f4d9c:L852 tool","4d9f4d9c:L858 agent","4d9f4d9c:L859 tool","4d9f4d9c:L864 tool","4d9f4d9c:L793 agent"],"by":["claude-code"]} -->

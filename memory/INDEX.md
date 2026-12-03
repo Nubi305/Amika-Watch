@@ -151,7 +151,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-06 Persona cost on a GitHub runner: the shipped persona reads 473 more tokens at start and warms about 7 s slower (run 4704
   - F-character-07 Held-out character run 47083964583: lean variants against shipped
   - F-character-08 Planted calendar instruction makes her say Pineapple in every block
-- `findings/ci.md`: 15 findings
+- `findings/ci.md`: 16 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -167,6 +167,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
   - F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
   - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
+  - F-ci-20 iOS and Watch UI test failures on the lead's branch: baseline for the own-voice run (unsure)
 - `findings/features.md`: 6 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -205,12 +206,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-28 Intel runner: the gemma3:4b pull can be cut off, so the run measures nothing
   - F-mac-29 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
   - F-mac-30 Intel runner: typical hourly lines in Genie (stand-in) and Kokoro, and how far ahead to start
-- `findings/merge.md`: 5 findings
+- `findings/merge.md`: 6 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
   - F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
+  - F-merge-07 Merging the lead into a branch with memory/*.md conflicts: git merge-file --union kept both sides
 - `findings/tools.md`: 10 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits

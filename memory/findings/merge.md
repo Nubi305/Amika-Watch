@@ -33,3 +33,8 @@ The merge was clean, but memory/decisions.md has 39 entries and lacks D-027, D-0
 Taking the lead's memory/STATE.md during the merge dropped 8 done lines from this branch's memory/STATE.md (e.g. the honesty and persona shipped lines). Restored from the pre-merge version and pushed as 4bd35d2 [skip ci]. After any memory/ merge, check the Done (recent) section.
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L766 agent","15d24ad3:L768 tool","15d24ad3:L772 agent","15d24ad3:L780 agent"],"by":["claude-code"]} -->
+
+## F-merge-07 Merging the lead into a branch with memory/*.md conflicts: git merge-file --union kept both sides
+Merging claude/epic-brown-wgr4lg (69c3898) into claude/v15-own-voice conflicted in six memory/*.md files (ARCHIVE.md, STATE.md, decisions.md, findings/build.md, findings/ci.md, findings/mac.md). The agent resolved each file with git merge-file --union of the base, ours and theirs, then committed (f7a121a). Result: two different findings both got id F-mac-26 (the arm64 runner without Metal, and the dropped now-block sections). The agent flagged it to the librarian tool.
+
+<!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L802 tool","4d9f4d9c:L805 tool","4d9f4d9c:L809 tool","4d9f4d9c:L815 agent","4d9f4d9c:L816 tool","4d9f4d9c:L820 agent","4d9f4d9c:L821 tool"],"by":["claude-code"]} -->
