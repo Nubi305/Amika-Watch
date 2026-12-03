@@ -886,3 +886,12 @@ Why: memory-long run 47211874158 (on 855159c): q03 "When was Mum's operation?" l
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1992 tool","c016366e:L1998 tool","c016366e:L2003 tool","c016366e:L2019 tool","c016366e:L2043 agent"],"by":["claude-code"]} -->
+
+## D-154 Recall: at equal fit his own words come before what was learned from them
+Decision: at equal fit, recall sorts his own words before facts the learn call drew from them (then newest first), so a learned job fact cannot push his 'My interview at Cedar Labs is on Friday.' out of the 140-token block.
+Why: memory-long run 47211860215, learn on, seed 2 (AMD EPYC 7763): q05 'What day did I have that job interview?' was answered 'October ninth' with the answer not in her prompt. Three learned 'job' facts tied with his interview line on score and came first by recency.
+Rejected: not stated.
+Why: the fix was checked with a regression test that fails without it and passes with it, and the full suite passes (640 tests).
+Why the question is asked ten days later (a smaller choice in the test): on the day of the question, `I quit Harbor Books today` is due and takes the one slot, so the test failed; moving the question to ten days later avoids that clash.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L2063 tool","c016366e:L2082 tool","c016366e:L2116 tool","c016366e:L2138 agent","c016366e:L2137 agent","c016366e:L2122 agent"],"by":["claude-code"]} -->

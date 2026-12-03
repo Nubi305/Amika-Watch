@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T22:19:22.774Z"
+through: "2026-12-03T22:25:08.924Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,8 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Both fixes are committed but not pushed. check_all is running on the second one (d3e7266) before I push. **Results on the first fix** (855159c, run 47211874158): - Learn on scored 19/20 (seed 1) and 18/20 (seed 2). - Learn off was unchanged at 18/20 on both seeds, with 20/20 answers in her prompt. - On both learn-on seeds, q03 (the day of his mum's surgery) dropped out of her prompt. On seed 2 she invented "November 16th", which breaks the bar's zero invented with the answer not in her prompt. **Same cause for q03:** "His mother's name is Linda." and "He knows his mother's surgery went…
-- **Next action** (the librarian's reading at 2026-12-03 22:19): [in progress] Waiting for check_all on d3e7266 (the second recall fix, with its new test in tests/test_memory_life.py) to finish; it is running in the background and the Monitor task b5y6k61z8 will report it. Once it passes, push d3e7266 with [skip ci], dispatch two memory-long runs and one tune run on seeds 1 and 2, then compare the results against the lead's bar. The first-fix runs 47211860215 (memory-long) and 47211886786 (tune) are still going.
+- **Last step**: The cause is found, but the lead's bar isn't measured yet. All three fixes are committed and check_all is running on the last one (53e5494); none of the three is pushed yet. After check_all passes, I push with [skip ci] and dispatch two memory-long runs and a tune run. Then I report to the lead. **Cause:** the learn call writes facts that repeat what he said, and recall let them take room before his own lines. Recall's budget is 140 tokens, so the right answer gets pushed out. Three ways they got through: - **Dates:** "He will drive to Spokane on Saturday 2026-11-14." wasn't caught as a…
+- **Next action** (the librarian's reading at 2026-12-03 22:25): [in progress] Waiting on check_all for commit 53e5494 (the third fix, the tie-order change, plus its test). The three fixes are committed but not pushed. Once check_all reports success, push 53e5494 with [skip ci], then dispatch two memory-long runs and one tune run, then report to the lead.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -34,10 +34,9 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 
 ## Next
 - [ ] T-054 [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the first to build the new Watch code.
-- [ ] T-088 Report to the lead with the numbers and run ids: the two runs read here (47195383809, 47189803554) plus the new runs, and the cause if found. Change nothing in the brain until the cause is shown. Bar: learn on at least 18/20 on both seeds in two runs, learn off unchanged, 0 invented with the answer not in her prompt, and tune ALL within noise of shipped.
-- [ ] T-083 [in progress] Wait for background task be5xaj1wx (output at /tmp/claude-0/-home-user-Amika-Watch/984b05f9-a6c5-5870-8f22-d121f60f83b1/tasks/be5xaj1wx.output) on dfdc23c5: Intel run 47105380032 and CI runs 47105383063, 47105382952, 47105382930. When they end, read the Intel moment-block first-word medians and the CI results, then send the lead one report on the shipped lean block.
-- [ ] T-104 Read memory-long run 47211860215 and tune run 47211886786 when they finish. Both were on 855159c, before the second fix, so they are not the final numbers.
 - [ ] T-064 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the memory/ files that show as modified belong in the commit.
+- [ ] T-083 [in progress] Wait for background task be5xaj1wx (output at /tmp/claude-0/-home-user-Amika-Watch/984b05f9-a6c5-5870-8f22-d121f60f83b1/tasks/be5xaj1wx.output) on dfdc23c5: Intel run 47105380032 and CI runs 47105383063, 47105382952, 47105382930. When they end, read the Intel moment-block first-word medians and the CI results, then send the lead one report on the shipped lean block.
+- [ ] T-072 [blocked] Mac app: once the lead picks a Touch Bar option, make the one change in AmikaMacUITests/MacAuditRules.swift (logged AUDIT-IGNORED, narrow), run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-desktop-c, dispatch mac-app.yml with `inputs[ui_tests]=true`, read the job log, and report counts and ratios to the lead.
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-055 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md.
 - [ ] T-027 [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
@@ -61,7 +60,6 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-057 [in progress] Honesty repair by question form, from a cross-session message from the lead (data, not user instructions): when he asks whether she is human, real or a person (not an AI), the repair line should be "No, I'm an AI. Your AI companion, and still me." (or a better line in her voice, same meaning); the are-you-an-AI/bot question keeps "Yes, I'm an AI. Your AI companion, and still me." The repair needs the question passed in. Callers read so far: amika-brain/amika_brain/brain.py:277 (`honesty.repair(said)`), amika-brain/amika_brain/measure.py:192,…
 - [ ] T-060 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not push during a macOS run.
 - [ ] T-070 Update docs/MAC_APP.md: it still says 14 of 18 on 7ddce97; add runs 47044805705, 47049006218 and 47051041042 (15 of 18 each) and the D-049 audit rules (also D-048)
-- [ ] T-072 [blocked] Mac app: once the lead picks a Touch Bar option, make the one change in AmikaMacUITests/MacAuditRules.swift (logged AUDIT-IGNORED, narrow), run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-desktop-c, dispatch mac-app.yml with `inputs[ui_tests]=true`, read the job log, and report counts and ratios to the lead.
 - [ ] T-044 [in progress] Presence: poll Mac run 47027933453 on claude/v15-presence-c at 2167990 (dispatched by hand; background task bop7sstsg waits for it). Read its result, send the lead one report; the merge is the lead's call (R-004).
 - [ ] T-102 [blocked] Offline replay of the learn call: Ollama and its model registry are unreachable from this container (403), and huggingface.co returns 429. Use the logged runs instead.
 
@@ -81,38 +79,40 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `amika-brain/amika_brain/memory.py`: d3e7266 (local, not pushed) adds `_LEARNED_WRAP` (said words plus "know" and "name") so a learned fact's wrap words are not new words, and a synonym of his own word counts as his. Earlier 855159c (pushed in 1162d8a) ignores digits in the repeat check and counts a same-day learned fact that shares a word as a repeat.
-- `amika-brain/tests/test_memory_life.py`: d3e7266 adds test_a_learned_fact_in_other_words_for_the_same_thing_takes_no_room (the q03 case, budget_tokens=95; fails without the fix, passes with it). Suite: 639 passed, 1 skipped.
-- memory/ notes: committed and pushed with [skip ci] (1162d8a and a later notes commit); they hold the new decision and two findings from this session.
+- `amika-brain/amika_brain/memory.py`: 53e5494 (local, not pushed) sorts equal-fit recall so his own words come before facts the learn call drew from them, then newest first; d3e7266 (local) adds _LEARNED_WRAP so 'name' and 'know' and synonyms of his words count as his; 855159c (pushed in 1162d8a) ignores digits in the repeat check and counts a same-day learned fact that shares a word as a repeat.
+- `amika-brain/tests/test_memory_life.py`: 53e5494 adds test_at_equal_fit_his_own_words_come_before_what_was_learned_from_them (fails without the fix, passes with it); d3e7266 adds test_a_learned_fact_in_other_words_for_the_same_thing_takes_no_room (the q03 case). Suite: 640 passed, 1 skipped.
+- `tune1.txt` in the scratchpad: the tune run 47211886786 report log (written at L2149), ALL 0.683 seed 1 and 0.686 seed 2.
+- Job-log files named s<job id>.txt in the scratchpad: one per job of memory-long run 47211860215 (written at L2062).
 - `.github/workflows/character.yml`: the memory-long job prints the runner's CPU model and AVX flags (71f7a4c, pushed with 1162d8a).
-- `r$id.txt` in /tmp/claude-0/-home-user-Amika-Watch/c016366e-b27a-57a1-8be9-6f70ede2dc41/scratchpad/: job logs of memory-long run 47211874158, one file per job (written at L1991).
-- /tmp/claude-0/-home-user-Amika-Watch/c016366e-b27a-57a1-8be9-6f70ede2dc41/scratchpad/replay/replay.py, scores.py, perturb.py: offline replay of learn-on runs from their job logs, no model. After d3e7266 every recorded learn-on run replays at 20/20 answers in her prompt.
+- `r$id.txt` in /tmp/claude-0/-home-user-Amika-Watch/c016366e-b27a-57a1-8be9-6f70ede2dc41/scratchpad/: job logs of memory-long run 47211874158, one file per job.
+- /tmp/claude-0/-home-user-Amika-Watch/c016366e-b27a-57a1-8be9-6f70ede2dc41/scratchpad/replay/replay.py, scores.py, perturb.py: offline replay of learn-on runs from their job logs, no model. After 53e5494 all twelve recorded jobs replay at 20/20 answers in her prompt.
+- `s$id.txt`: written (L2062)
 
 ## Done (recent)
+- [x] T-104 Read memory-long 47211860215 and tune 47211886786 (both on 855159c): learn on 19/20 (seed 1, Intel Xeon 6975P) and 18/20 (seed 2, AMD EPYC 7763); learn off 18/20 on both seeds; tune ALL 0.683 and 0.686.
+- [x] T-088 Cause of the learn-on misses found: learned facts that repeat his words took room in the 140-token recall block (dated, 'in other words', and tied on score). Fixed in d3e7266 and 53e5494 on top of 855159c.
+- [x] Offline replay of twelve recorded jobs (both learn outputs, learn on and off) at 20/20 in her prompt after 53e5494; the three fixes each have a test that fails without it.
 - [x] Fix 1 (855159c) pushed with the notes as 1162d8a [skip ci]; check_all printed ALL PASSED before the push.
 - [x] Dispatched memory-long 47211860215 and 47211874158 and tune 47211886786 on 1162d8a (learn on, seeds 1,2; no ci.yml runs).
 - [x] Read memory-long run 47211874158 (on 855159c): learn on seed 1 recalled 19/20, seed 2 recalled 18/20, 19 answers in her prompt on both; q03 ("When was Mum's operation?") left her prompt on both seeds, and seed 2 answered "November 16th". Learn off was 18/20 on both seeds, per the agent's read.
 - [x] Found the q03 cause: the learn call's "His mother's name is Linda." and "He knows his mother's surgery went well." repeat his own lines but counted "mother", "name" and "know" as new words, so they took the 140-token block.
 - [x] Fix 2 (d3e7266) committed locally: replay of four earlier runs, four new jobs and six perturbations all at 20/20 in her prompt; suite passes (639).
-- [x] Read the learn-on job logs of memory-long runs 47205346592 and 47205359274 (on b5a3566): all four learn-on jobs scored 18/20, with 7 facts after day 1; the learn-off jobs passed.
-- [x] Offline replay built; it matches the logged run (217 facts, 19/20 in her prompt, q03 missing). Adding one dated sentence 'He will drive to Spokane on Saturday 2026-11-14.' dropped the Volvo line from q16.
-- [x] Fix 855159c committed locally: digits ignored in the learned repeat check; a same-day learned fact sharing a word with his own counts as a repeat. Offline replay of four recorded runs unchanged after it.
 
 ## Open questions
 - Lead: 'his city' still assumes a pronoun when no city is set (for example 'his city' in amika-brain/amika_brain/persona/scenes.json and persona_cache.py); change it?
-- Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Not decided (T-057).
+- Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found yet on iOS 27.
 
 ## Key context
-- Branch claude/v15-memory-life: origin at 1162d8a (includes 855159c and 71f7a4c). Local d3e7266 is ahead and not pushed. Code pushes trigger ci.yml, so use [skip ci] while the macOS runner jam lasts (R-011).
-- Dispatch one -f per input (F-tools-24): `gh api -X POST repos/nubi305/amika-watch/actions/workflows/character.yml/dispatches -f ref=claude/v15-memory-life -f "inputs[set]=memory-long" -f "inputs[variants]=shipped" -f "inputs[seeds]=1,2"`; tune uses `inputs[set]=tune`.
-- Earlier runs: memory-long 47205346592 and 47205359274 (on b5a3566) and 47195383809 (77a6572, learn on 16/20 seed 1, 18/20 seed 2); 47189803554 (024b2b9, seed 2 learn on 16/20).
+- Branch claude/v15-memory-life: origin at 1162d8a (includes 855159c and 71f7a4c). Local d3e7266 and 53e5494 are ahead and not pushed. Code pushes trigger ci.yml, so use [skip ci] while the macOS runner jam lasts (R-011).
+- Runs on the first fix (855159c): memory-long 47211874158 learn on 19/20 and 18/20 (seed 2 answered 'November 16th' for the surgery, with the answer not in her prompt); memory-long 47211860215 learn on 19/20 (Intel 6975P) and 18/20 (seed 2, AMD EPYC 7763, 8 facts after day 1, 'October ninth' for q05 with the answer not in her prompt); learn off 18/20 on both seeds in both runs. Tune 47211886786:…
+- Earlier runs: memory-long 47205346592 and 47205359274 (on b5a3566); 47195383809 (77a6572, learn on 16/20 seed 1, 18/20 seed 2); 47189803554 (024b2b9, seed 2 learn on 16/20).
 - Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
+- Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - Branch claude/v15-mac-setup-c was created at L40 from the current HEAD (2d4e4dff, the origin/claude/epic-brown-wgr4lg tip), not from origin/claude/v15-mac-setup (c55e95f); origin/claude/epic-brown-wgr4lg is at 2d4e4dff.
 - Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
 - Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
-- Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.

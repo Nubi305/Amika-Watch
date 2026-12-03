@@ -18,3 +18,8 @@ A test in testkit/evals/tests/test_memory_long.py expected the 'NOT IN HER PROMP
 A test of recall for q03 ("When was Mum's operation?") at budget_tokens=70 kept the Thursday line out even with the fix, because that line is 23 tokens with its date and the 70-token budget was too small. budget_tokens=95 is needed for the test to fail without the fix and pass with it.
 
 <!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2033 tool","c016366e:L2038 tool"],"by":["claude-code"]} -->
+
+## F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
+Memory-long run 47211860215, learn on: the seed 2 job with 8 facts after day 1 ran on an AMD EPYC 7763 and recalled 18/20. The seed 1 job on an Intel Xeon 6975P recalled 19/20. The passing jobs the agent checked ran on Intel Xeon or other AMD EPYC runners. Not settled: one runner's output does not show the CPU causes the two learn outputs. character.yml now prints the CPU (71f7a4c).
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2063 tool","c016366e:L2073 agent"],"by":["claude-code"]} -->
