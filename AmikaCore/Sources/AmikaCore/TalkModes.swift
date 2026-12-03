@@ -355,34 +355,73 @@ public enum SpokenRequest: Sendable, Equatable {
 
 // MARK: - the hold area's touch (one finger-down to finger-up)
 
-/// Turns the hold area's drag events into talk inputs. One touch gives at most one `.pressDown`: a touch that turned
-/// into a scroll (or was refused, e.g. by the battery gate) stays spent until the finger is up, so it never restarts
-/// the mic. A cancelled gesture ends the touch like a release (SwiftUI skips onEnded on a cancel).
+/// Turns the hold area's drag events into talk inputs. The press starts only once the finger has stayed within
+/// `scrollSlop` for `pressDelay`: a scroll that begins on her face moves past the slop sooner and gives nothing at all
+/// (no mic, no Listening, no haptic). A finger lifted before the delay is a quick tap, as before the delay existed
+/// (`.pressDown` then `.release`, which TalkModeController throws away as shorter than `minimumHold`). One touch gives
+/// at most one `.pressDown`: a touch that turned into a scroll (or was refused, e.g. by the battery gate) stays spent
+/// until the finger is up. A cancelled gesture ends the touch like a release (SwiftUI skips onEnded on a cancel).
+/// Time is any monotonic seconds; the view passes it in, so this stays pure.
 public struct HoldTouch: Sendable, Equatable {
     /// Moving the finger further than this (points) means the user is scrolling, not talking.
     public static let scrollSlop: Double = 24
+    /// How long the finger must stay still before the mic opens. The same as TalkModeController.minimumHold, so a
+    /// touch the controller would throw away never opens the mic in the first place.
+    public static let pressDelay: TimeInterval = 0.15
+
+    /// How the last touch ended up (UI tests print it; nothing else reads it).
+    public enum Outcome: Sendable, Equatable {
+        case none
+        case held
+        /// Moved past the slop this long after touch-down, before any press: nothing was sent.
+        case scrolled(after: TimeInterval)
+        /// Lifted this long after touch-down, before the delay.
+        case tapped(after: TimeInterval)
+    }
 
     public private(set) var touching = false
+    public private(set) var pressed = false
     public private(set) var abandoned = false
+    public private(set) var downAt: TimeInterval = 0
+    public private(set) var lastOutcome: Outcome = .none
 
     public init() {}
 
-    /// The finger is down at `translation` from where it started.
-    public mutating func moved(dx: Double, dy: Double) -> TalkInput? {
+    /// The finger is down at `translation` from where it started, at time `now`.
+    public mutating func moved(dx: Double, dy: Double, at now: TimeInterval) -> TalkInput? {
         if !touching {
             touching = true
+            pressed = false
             abandoned = false
-            return .pressDown
+            downAt = now
+            return nil
         }
-        guard !abandoned, (dx * dx + dy * dy).squareRoot() > Self.scrollSlop else { return nil }
-        abandoned = true
-        return .pressCancelled
+        guard !abandoned else { return nil }
+        if (dx * dx + dy * dy).squareRoot() > Self.scrollSlop {
+            abandoned = true
+            if pressed { return .pressCancelled }
+            lastOutcome = .scrolled(after: now - downAt)
+            return nil
+        }
+        return tick(at: now)
+    }
+
+    /// Called by the view's timer `pressDelay` after touch-down (a still finger sends no drag changes).
+    public mutating func tick(at now: TimeInterval) -> TalkInput? {
+        // 1 ms of slack for timer and floating-point rounding.
+        guard touching, !pressed, !abandoned, now - downAt >= Self.pressDelay - 0.001 else { return nil }
+        pressed = true
+        lastOutcome = .held
+        return .pressDown
     }
 
     /// The finger is up, or the gesture was cancelled. A second call for the same touch does nothing.
-    public mutating func ended() -> TalkInput? {
-        guard touching else { return nil }
+    public mutating func ended(at now: TimeInterval) -> [TalkInput] {
+        guard touching else { return [] }
         touching = false
-        return abandoned ? nil : .release
+        if abandoned { return [] }
+        if pressed { return [.release] }
+        lastOutcome = .tapped(after: now - downAt)
+        return [.pressDown, .release]
     }
 }

@@ -519,4 +519,20 @@ struct WatchScreensTests {
         #expect(!ApprovalHold.slidAway(dx: 10, dy: 10))
         #expect(ApprovalHold.slidAway(dx: 25, dy: 25))
     }
+
+    /// With the mic denied, no start listens: not the first, not a later tap, not a tap after another failure.
+    @Test func aDeniedMicNeverListens() {
+        var talk = TalkMachine()
+        for t in 0..<4 {
+            _ = talk.handle(.tapTalk(reachable: true, micAllowed: false), now: Double(t))
+            #expect(talk.state == .failed(.micDenied))
+            #expect(talk.state.failureAction == .typeInstead)
+        }
+        // A scroll that began on her gives no input at all, so the denial stays showing, not Listening.
+        var touch = HoldTouch()
+        #expect(touch.moved(dx: 0, dy: 0, at: 0) == nil)
+        #expect(touch.moved(dx: 0, dy: -40, at: 0.08) == nil)
+        #expect(touch.ended(at: 0.1).isEmpty)
+        #expect(talk.state == .failed(.micDenied))
+    }
 }

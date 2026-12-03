@@ -8,9 +8,11 @@ import AmikaCore
 struct HoldToTalkArea<Content: View>: View {
     @Bindable var model: WatchViewModel
     @ViewBuilder var content: () -> Content
-    /// One touch, finger-down to finger-up (AmikaCore HoldTouch): at most one pressDown per touch, so a scroll or a
-    /// refused start never restarts the mic.
+    /// One touch, finger-down to finger-up (AmikaCore HoldTouch): the press starts only after the finger has stayed
+    /// still for HoldTouch.pressDelay, so a scroll that begins on her never opens the mic; at most one pressDown per touch.
     @State private var touch = HoldTouch()
+    /// Fires HoldTouch.tick once the delay is up: a finger held still sends no drag changes.
+    @State private var pressTimer: Task<Void, Never>?
     /// True while the finger is down. SwiftUI resets it when the gesture ends OR is cancelled (onEnded is skipped on a
     /// cancel, e.g. when the system takes the touch), so the touch also ends from its change, not only from onEnded.
     @GestureState private var touching = false
@@ -29,7 +31,11 @@ struct HoldToTalkArea<Content: View>: View {
         }
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
-        .gesture(holdGesture, including: mode == .holdToTalk ? .all : .none)
+        // Simultaneous, so a swipe that starts on her still scrolls Home: with `.gesture` the zero-distance drag took
+        // the touch from the ScrollView, and at 120 pt (spec 4.1) she fills the middle of a 40 mm screen, so Home
+        // could not be scrolled by finger (CI run 46986745974: home-top and home-bottom identical). HoldTouch waits
+        // HoldTouch.pressDelay before the press, and a finger past its slop by then gives nothing: a scroll is silent.
+        .simultaneousGesture(holdGesture, including: mode == .holdToTalk ? .all : .none)
         .onChange(of: touching) { _, down in
             if !down { endTouch() }
         }
@@ -46,14 +52,34 @@ struct HoldToTalkArea<Content: View>: View {
         DragGesture(minimumDistance: 0)
             .updating($touching) { _, state, _ in state = true }
             .onChanged { value in
-                if let input = touch.moved(dx: value.translation.width, dy: value.translation.height) { model.talkInput(input) }
+                let first = !touch.touching
+                if let input = touch.moved(dx: value.translation.width, dy: value.translation.height, at: Self.now()) {
+                    model.talkInput(input)
+                }
+                if first { startPressTimer() }
             }
             .onEnded { _ in endTouch() }
     }
 
-    private func endTouch() {
-        if let input = touch.ended() { model.talkInput(input) }  // nil the second time, or after a scroll
+    private func startPressTimer() {
+        pressTimer?.cancel()
+        pressTimer = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(HoldTouch.pressDelay))
+            guard !Task.isCancelled, let input = touch.tick(at: Self.now()) else { return }
+            model.talkInput(input)
+        }
     }
+
+    private func endTouch() {
+        pressTimer?.cancel()
+        pressTimer = nil
+        // Nothing the second time or after a scroll; a quick tap gives pressDown then release, as before the delay.
+        for input in touch.ended(at: Self.now()) { model.talkInput(input) }
+        model.uiTestRecordTouch(touch.lastOutcome)
+    }
+
+    /// Monotonic seconds, for HoldTouch only.
+    private static func now() -> TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     private func hint(_ mode: TalkMode) -> String {
         switch model.talk.state {

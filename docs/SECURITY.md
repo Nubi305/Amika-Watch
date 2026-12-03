@@ -106,7 +106,9 @@ brain (it is the user's own).
   B608 (SQL by f-string): table and column names are module constants, every value is a `?` parameter. B104 (bind
   0.0.0.0): by design for the LAN; LAN-only routes check the peer. B105 (hard-coded password): names such as
   `token_type`, `"api_key"` field names, not secrets. B101 (assert): type narrowing only, never a security check.
-  B110 (try/except/pass): best-effort cleanup. A new finding fails CI.
+  B110 (try/except/pass): best-effort cleanup. B404/B603 (subprocess) in `bridge/ollama_options.py`: one call,
+  `/usr/sbin/sysctl -n hw.physicalcpu` by absolute path with fixed arguments and no shell, marked `# nosec` there.
+  A new finding fails CI.
 - **pip-audit 2.10.1**, `pip-audit -r requirements.txt`: no known vulnerabilities after RT-06.
 
 ## Not measured

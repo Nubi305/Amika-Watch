@@ -767,6 +767,17 @@ private final class LabAudioBox: @unchecked Sendable {
 extension WatchViewModel {
     var isHolding: Bool { talkModes.isPressed }
 
+    /// UI tests only: a touch on the hold area that never pressed (a scroll, a quick tap), with how long it took, so
+    /// ScreensUITests can print what a scroll drag looks like in its own timing. A hold keeps the "held:" trace.
+    func uiTestRecordTouch(_ outcome: HoldTouch.Outcome) {
+        guard uiTestMode else { return }
+        switch outcome {
+        case .scrolled(let after): uiTestHoldTrace = "scrolled after \(Int(after * 1000)) ms: no input"
+        case .tapped(let after): uiTestHoldTrace = "tapped after \(Int(after * 1000)) ms"
+        case .none, .held: break
+        }
+    }
+
     /// Every way of talking goes through here: hold area, Talk button (tap, Double Tap, VoiceOver), App Intent, mic events.
     func talkInput(_ input: TalkInput) {
         talkModes.mode = settings.talkMode
@@ -1255,8 +1266,9 @@ extension WatchViewModel {
 
     /// The first Talk of a screens UI test finds the mic denied (to show the typed fallback); later ones do not.
     private func uiTestTakeMicDenied() -> Bool {
-        defer { uiTestMicDenied = false }
-        return uiTestMicDenied
+        // Denied for the whole screens test, like a real denial: every start is refused, not only the first (a
+        // press while swiping Home used up a one-time denial and the Talk tap then listened; CI run 46986745974).
+        uiTestMicDenied
     }
 
     /// The iPhone's part in a screens UI test: the first reply to a thread fails, the retry is sent; actions succeed.
