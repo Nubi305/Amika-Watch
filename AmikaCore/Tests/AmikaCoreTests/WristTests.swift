@@ -107,3 +107,17 @@ struct WristHourlyTests {
         #expect(!HourlyNotificationPlan.isGreetingHour(at(2026, 12, 2, 7), settings: noQuiet, calendar: cal))
     }
 }
+
+@Suite("Wrist part 2: the watch-face step")
+struct WristWatchFaceTests {
+    @Test func theStepAsksOnlyWhenAmikaIsNotOnTheFace() {
+        #expect(WatchFaceSetup.asks(watchPaired: true, watchAppInstalled: true, complicationEnabled: false))
+        #expect(!WatchFaceSetup.asks(watchPaired: true, watchAppInstalled: true, complicationEnabled: true))
+        #expect(!WatchFaceSetup.asks(watchPaired: false, watchAppInstalled: false, complicationEnabled: false))
+        #expect(!WatchFaceSetup.asks(watchPaired: true, watchAppInstalled: false, complicationEnabled: false))
+        // The why names both things she gets from the face: her hourly and her face on the wrist.
+        #expect(WatchFaceSetup.why.contains("hourly") && WatchFaceSetup.why.contains("face"))
+        #expect(WatchFaceSetup.steps.count == 3 && WatchFaceSetup.status(complicationEnabled: true) == WatchFaceSetup.done)
+        #expect(WatchFaceSetup.status(complicationEnabled: false) == nil)
+    }
+}
