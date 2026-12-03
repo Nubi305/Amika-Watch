@@ -35,9 +35,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
-- `decisions.md`: 41 decisions
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 64 decisions
+- `decisions.md`: 65 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -77,17 +76,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-045 setup-mac.sh on Intel: Ollama settings via launchctl setenv plus a run-once login item, checked from Ollama's server con
   - D-046 Talk first: on B-lite a Talk makes the Bridge's background model calls wait, or cancels them
   - D-047 B-lite runs one Ollama slot (OLLAMA_NUM_PARALLEL=1)
-  - D-048 Contrast issues on elements below the tab bar's top edge are logged, not failed (D-25 widened, D-74)
-  - D-050 Chat search is an in-list field, as Digest's search is (D-25 applied to Chat)
-- `findings/apps.md`: 5 findings
-  - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
-  - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
-  - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
-  - F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face
-  - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
-- `findings/art.md`: 2 findings
   - D-048 The every-6-days agent picks its install way from the same verdict as --check: resideload.sh --auto-way
-  - D-049 art-proof: rerun at the current head after the iPhone build failure
   - D-050 art-proof stage 2: a fresh pairing code every 90 s until the UI test takes one
   - D-051 art-proof stage 2 records every Ollama call from outside; amika-brain's code is unchanged
   - D-052 art-proof stage 2: pairing without the camera
@@ -111,13 +100,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-070 Grouped art: body/head/hair groups added to amika-alive/1, base kept
   - D-071 Grouped art caps the head turn at head.max_turn_deg (1.8 default); only the turn is scaled
   - D-072 Presence: her acknowledgment clips while the reply is on its way (docs/PRESENCE.md)
+  - D-073 Contrast issues on elements below the tab bar's top edge are logged, not failed (D-25 widened, D-74)
+  - D-074 Chat search is an in-list field, as Digest's search is (D-25 applied to Chat)
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
-  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
   - F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face, and a swipe up at Home's end ope
   - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
+  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
   - F-apps-04 Mac UI tests on macos-15: what broke them and the fixes (runs 46990581324 to 47039783714)
 - `findings/art.md`: 8 findings
@@ -139,8 +130,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-04 Bridge tests import mail_fakes as a top-level module
   - F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
-- `findings/ci.md`: 16 findings
-  - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: four found by 2026-12-03; three now have a Linux check
   - F-build-09 testkit/evals pip install fails on kokoro; its tests run in the Bridge venv
   - F-build-10 swift test --filter with an alternation missed the turn-cap suite; the type name works
   - F-build-11 Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain
@@ -155,9 +144,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-04 Shipped brief4h persona on the tune set (run 47036837733): 0.680 and 0.680
   - F-character-05 Tests that count messages fail once the persona's examples are prepended
   - F-character-06 Persona cost on a GitHub runner: the shipped persona reads 473 more tokens at start and warms about 7 s slower (run 4704
-- `findings/ci.md`: 15 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
-  - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
+- `findings/ci.md`: 23 findings
+  - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: four found by 2026-12-03; three now have a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
   - F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line
@@ -165,43 +153,33 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
   - F-ci-09 After a [skip ci] push, an empty commit starts no CI: ci.yml's paths-ignore sees no change; dispatch it instead
   - F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
-  - F-ci-12 Apple's accessibility audit checks decorative text too
-  - F-ci-13 On iOS 26 a confirmationDialog from a Send button hides its Cancel button
-  - F-ci-14 UI tests: a chat seeded by one test is saved and shows in later tests
-  - F-ci-15 Onboarding audit failures in lead run 47019368397 and the agent's unconfirmed reading
-  - F-ci-16 A push to a branch cancels its pending dispatched CI run
-  - F-ci-17 Lead run 47031428070: the apple job's failures before the af08741 fixes
-  - F-ci-19 a tap on the keyboard tip's Continue button fails after XCTest's interruption handling
-  - F-ci-20 at accessibilityXXXL, Settings, Lab and Pair Bridge read zero height in run 47040633621; cause not found
-- `findings/features.md`: 5 findings
   - F-ci-12 A push cancels the dispatched CI run on the same branch
+  - F-ci-13 On iOS 26 a confirmationDialog from a Send button hides its Cancel button
   - F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
   - F-ci-15 art-proof stage 2: the pairing code expired before the UI test took it
   - F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
   - F-ci-17 Swift 6 on macOS refuses a key path to an XCUIElement property (`.map(\.label)`); Linux swiftc -parse does not catch it
-  - F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
   - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
+  - F-ci-20 at accessibilityXXXL, Settings, Lab and Pair Bridge read zero height in run 47040633621; cause not found
+  - F-ci-21 The art-proof brain-tier line ran from the repo root and could not import amika_brain
+  - F-ci-22 Apple's accessibility audit checks decorative text too
+  - F-ci-23 UI tests: a chat seeded by one test is saved and shows in later tests
+  - F-ci-24 Onboarding audit failures in lead run 47019368397 and the agent's unconfirmed reading
+  - F-ci-25 A push to a branch cancels its pending dispatched CI run
+  - F-ci-26 Lead run 47031428070: the apple job's failures before the af08741 fixes
+  - F-ci-27 a tap on the keyboard tip's Continue button fails after XCTest's interruption handling
 - `findings/features.md`: 6 findings
-  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
-  - F-journal-01 Journal grounding still keeps recombined count facts
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-features-03 Instruction regex misses 18 of 25 rewrites
-- `findings/install-and-setup.md`: 4 findings
-  - F-installer-01 Bridge needs Python 3.12+, not 3.11
-  - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
-  - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
-  - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
-- `findings/mac.md`: 12 findings
-  - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-features-05 Presence lab numbers: simulated with Intel-like delays, not measured on devices
 - `findings/install-and-setup.md`: 5 findings
-  - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
+  - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
 - `findings/mac.md`: 18 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
@@ -226,10 +204,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
-- `findings/tools.md`: 6 findings
   - F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
-- `findings/tools.md`: 12 findings
+- `findings/tools.md`: 11 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
@@ -250,5 +227,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-audio-01 D-47 upload rate travels in audio_format
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 33 superseded or retired entries
-- `ARCHIVE.md`: 43 superseded or retired entries
+- `ARCHIVE.md`: 45 superseded or retired entries
