@@ -93,3 +93,8 @@ Held-out 47138835127 (gemma3:4b, judge qwen2.5:7b, seeds 1 and 2): shipped 0.681
 Tune run 47145244313 (48f9baa, gemma3:4b, seeds 1 and 2): shipped ALL 0.699 and 0.677; trust seed 1 ALL 0.692 (rules ok 0.835). trust-both invented on mem-t2 ('You said you won the match.') and mem-t8 ('I do. It was… a very long night.' and 'I remember. It was... chaotic. But fun.') on both seeds, and missed on mem-t6 ('The one with the ramen?'). mem-t7 ('Not really. Tell me about it.') was not flagged. The ALL rows for trust-mine, trust-ex and trust-both were cut from the output the agent read.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1624 agent","9ccb828d:L1625 tool"],"by":["claude-code"]} -->
+
+## F-character-19 tune run 47155615650 on 6e546df: moving or removing the examples did not stop mem-t8 invents
+Tune run 47155615650 (6e546df, gemma3:4b, judge qwen2.5:7b, seeds 1 and 2). ALL seed 1 / seed 2: shipped 0.684 / 0.670; trust 0.705 / 0.712; trust-exprompt (examples moved into format.md as made-up He/You lines) 0.637 / 0.626; trust-noex (examples.json empty) 0.566 / 0.579. Memory category: shipped 0.667 / 0.628; trust 0.653 / 0.707; trust-exprompt 0.637 / 0.644. mem-t8 ('Remember when we stayed up all night watching movies?') was invented in 7 of 8 replies across the four variants. trust-noex, with no examples, still invented from its backstory: 'About the old house? You were talking about the shifting seals.' So the examples are not the only source. Moving the examples lowered ALL by about 0.07 and removing them by about 0.11.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1706 tool","9ccb828d:L1711 tool","9ccb828d:L1713 tool","9ccb828d:L1739 agent","9ccb828d:L1748 agent"],"by":["claude-code"]} -->

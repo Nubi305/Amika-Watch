@@ -532,3 +532,8 @@ Decision: the tune run 47145244313 on 48f9baa (seeds 1 and 2) measures shipped, 
 Decision: two more trust variants: trust-noex (examples.json set to an empty list) and trust-exprompt (the same examples written as labelled prose saying none of them happened). Both carry the trust persona.md and the shipped now.md copy. Why: trust-both (both the backstory and the examples marked) still invented on mem-t2 and mem-t8 on both seeds of tune run 47145244313, so the examples are the next suspect. Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1624 agent","9ccb828d:L1625 tool","9ccb828d:L1630 agent","9ccb828d:L1633 tool"],"by":["claude-code"]} -->
+
+## D-100 test trust-recall, the moved examples plus one made-up 'remember when we...' exchange she answers with 'I don't h
+Decision: build trust-recall (trust-exprompt plus a made-up exchange in format.md: 'Remember when we got lost on the way to the beach?' answered 'I don't have that one. Tell me what happened?') and measure it on tune seeds 1 and 2 as run 47163731676 on e2150fc, next to shipped and trust-exprompt. Why: trust-exprompt and trust-noex still invented on mem-t8 in run 47155615650 (7 of 8 replies across the four variants invented), so wording alone did not stop the invents. Deferred: a code repair that replaces a made-up 'you said…' reply in brain.py (and possibly ollama._stable, mac-brain's file); the agent asked the lead who builds it rather than editing those files.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1685 agent","9ccb828d:L1690 agent","9ccb828d:L1727 agent","9ccb828d:L1736 agent","9ccb828d:L1739 agent"],"by":["claude-code"]} -->
