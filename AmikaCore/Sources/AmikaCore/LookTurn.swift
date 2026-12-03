@@ -65,6 +65,23 @@ public enum LookTiming {
     public static func isAnsweredAsTurn(_ answer: LookAnswer) -> Bool { answer.error == answeredAsTurnError }
 }
 
+/// Her first sound on a Look (docs/LOOK.md): once the iPhone has the photo, one of her own short clips ("Hmm.",
+/// "Okay.", docs/PRESENCE.md) on the device that will say her answer, so a slow look (an Intel Mac: about a minute) is
+/// not a silent one. The presence rules that still apply: the Presence switch, Voice, haptics only, quiet hours, and
+/// never the same clip twice running. Not "Mm." (a spoken turn's) or "Let me think." (she is looking, not thinking).
+public enum LookPresence {
+    public static let clips: [PresenceClipID] = [.hmm, .okay]
+
+    public static func choose(settings s: AmikaSettings, now: Date, calendar: Calendar, speaksHere: Bool,
+                              available: Set<PresenceClipID>, last: PresenceClipID?,
+                              pick: ((Int) -> Int)? = nil) -> PresenceClipID? {
+        guard s.presence, speaksHere, s.voice, !s.hapticsOnly, !s.quietHours.contains(now, calendar: calendar) else { return nil }
+        let allowed = clips.filter { available.contains($0) && $0 != last }
+        guard !allowed.isEmpty else { return nil }
+        return allowed[pick.map { min(max($0(allowed.count), 0), allowed.count - 1) } ?? 0]
+    }
+}
+
 /// Who says her Look answer: the same rule as a Talk's (D-57, `TalkVoice`). A Look asked on the Watch is spoken on the
 /// Watch, unless the Watch is on its charger; a Look asked on the iPhone is said on the iPhone. Never with Voice off or
 /// in quiet hours.

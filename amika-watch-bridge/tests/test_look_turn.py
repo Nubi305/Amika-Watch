@@ -196,3 +196,23 @@ def test_look_waits_vision_timeout_s_not_ten(settings, make_client, auth):
     assert quick.post("/look", json={"photo_base64": BRIGHT}, headers=auth).json()["error"] == "vision_failed"
     patient = make_client(settings=dataclasses.replace(settings, vision_timeout_s=3.0), describer=Eyes(delay_s=1.5))
     assert patient.post("/look", json={"photo_base64": BRIGHT}, headers=auth).json()["error"] == ""
+
+
+def test_look_eyes_describer_has_the_describer_look_even_when_she_could(oa, log_dir, wiped):  # noqa: F811
+    oa.brain.sees = True  # her model could see; on an Intel Mac a small vision model is far sooner (docs/PERF.md)
+    eyes = Eyes("a sign that says MEETING MOVED TO 3 PM")
+    with app_for(oa, log_dir, eyes, LOOK_EYES="describer") as client:
+        events = look(client)
+    assert events[0] == ("look", {"route": "describer"}) and names(events)[-1] == "done"
+    message = [data for event, data in oa.brain.events if event == "message"][-1]
+    assert "image" not in message and oa.brain.images == [] and eyes.seen
+    assert message["text"] == TOLD_WHAT_IS_THERE.format(description="a sign that says MEETING MOVED TO 3 PM")
+    assert all(len(b) == 0 for b in wiped)
+
+
+def test_look_eyes_is_her_or_describer(tmp_path):
+    base = {"BRIDGE_API_KEY": API_KEY, "BRIDGE_LOG_DIR": str(tmp_path)}
+    assert load_settings(base).look_eyes == "her"
+    assert load_settings({**base, "LOOK_EYES": "Describer"}).look_eyes == "describer"
+    with pytest.raises(Exception, match="LOOK_EYES"):
+        load_settings({**base, "LOOK_EYES": "gemma"})

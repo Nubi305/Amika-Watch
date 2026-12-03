@@ -1389,6 +1389,11 @@ extension WatchViewModel {
 extension WatchViewModel {
     /// The iPhone took the photo and she is looking: the Watch waits for the Bridge now, and says so honestly.
     private func lookStillLooking() {
+        if !lookPhoneLooking {  // her first sound, once: the device that says her answer (D-57)
+            let phoneSpeaks = LookVoice.phoneSpeaks(source: .watchButton, turnCharging: turnContext.charging, lastReport: nil,
+                                                    settings: settings, now: Date(), calendar: .current)
+            WatchPresence.shared.lookIsLooking(settings: settings, speaksHere: !phoneSpeaks)
+        }
         lookPhoneLooking = true
         lookStartedAt = Date().timeIntervalSince1970
         if look == .asking || look == .waitingForTap { look = .asking }

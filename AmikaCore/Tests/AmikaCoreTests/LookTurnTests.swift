@@ -67,4 +67,30 @@ struct LookTurnTests {
         #expect(body["photo_base64"] as? String == "AAAA" && body["session_id"] as? String == "s1")
         #expect(body["source"] as? String == "watch_button" && body["mode"] as? String == "single")
     }
+
+    @Test func herFirstSoundOnALookIsHerOwnClipUnderThePresenceRules() {
+        var settings = AmikaSettings()
+        settings.voice = true
+        settings.presence = true
+        let calendar = Calendar(identifier: .gregorian)
+        let noon = Date(timeIntervalSince1970: 1_764_590_400)
+        let all = Set(PresenceClipID.allCases)
+        func choose(_ s: AmikaSettings, here: Bool = true, available: Set<PresenceClipID> = all,
+                    last: PresenceClipID? = nil) -> PresenceClipID? {
+            LookPresence.choose(settings: s, now: noon, calendar: calendar, speaksHere: here, available: available, last: last)
+        }
+        #expect(choose(settings) == .hmm)  // "Hmm." or "Okay.": never "Mm." (a spoken turn's) or "Let me think."
+        #expect(choose(settings, last: .hmm) == .okay && choose(settings, last: .okay) == .hmm)
+        #expect(choose(settings, available: [.mm, .think]) == nil)  // only her own clips, made on the Bridge
+        #expect(choose(settings, here: false) == nil)  // the other device says her answer (D-57)
+        var off = settings
+        off.presence = false
+        #expect(choose(off) == nil)
+        off = settings
+        off.voice = false
+        #expect(choose(off) == nil)
+        off = settings
+        off.hapticsOnly = true
+        #expect(choose(off) == nil)
+    }
 }

@@ -439,3 +439,9 @@ Why: dropping the argument would ignore the user's crisis-card setting on a Look
 Rejected: dropping the argument.
 
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L783 agent","5104b33b:L784 agent","5104b33b:L790 tool"],"by":["claude-code"]} -->
+
+## D-085 Look on Intel: small free vision models are timed as her eyes
+Decision: amika-brain/tools/eyes_check.py times moondream, granite3.2-vision:2b, qwen2.5vl:3b and SmolVLM (if served) on the Intel runner, reporting disk, RAM, whether the sign is read, and her first sentence after the eyes. The table comes first; the build waits on it. gemma3:4b stays for Apple silicon or as a setting; the 120 s / 135 s timeouts stay as the safety net.
+Why: a cross-session message asked for this table. The eyes_check docstring records gemma3:4b taking 41-72 s to read any image on an Intel CPU (docs/PERF.md).
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L813 tool","5104b33b:L850 agent"],"by":["claude-code"]} -->

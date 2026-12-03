@@ -100,3 +100,13 @@ intel-mac.yml has its own concurrency group `intel-mac-${{ github.ref }}` (cance
 Swift coverage run 47116913829 (ff9193f) failed in StreamCareTests: theIPhonePutsTheCardOnTheStreamedLineAndHandsHisWordsToTheRelay counted `crisisCard: settings.crisisCard` in AmikaPhone/Models/PhoneModel.swift as 6 where it expected 4, after two Look calls were added. The test reads the source, so each new call site changes the count. Fixed by setting the expected count to 6 with a comment; local `swift test` passed 1391 tests in 219 suites.
 
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L768 tool","5104b33b:L771 agent","5104b33b:L784 agent","5104b33b:L790 tool"],"by":["claude-code"]} -->
+
+## F-ci-22 check_all.sh's Swift step can pass a failing swift test
+check_all.sh's Swift step greps the last 3 lines of output, so it can report pass when `swift test` fails. The lead's fix (a95a8e59) is on the lead's machine and pushes after the lead's macOS run. Until it lands, after check_all also run `swift test` from AmikaCore/ whenever Swift changed, and report its rc.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L920 agent"],"by":["claude-code"]} -->
+
+## F-ci-23 intel-look.yml also runs on a push to a Look branch
+intel-look.yml is on demand only and runs on the GitHub macos-15-intel runner. A workflow file off the default branch cannot be dispatched, so the workflow also runs on a push to a Look branch that changes its own tools. .github/scripts/test_intel_mac_workflow.py asserts this trigger.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L865 agent","5104b33b:L871 agent"],"by":["claude-code"]} -->

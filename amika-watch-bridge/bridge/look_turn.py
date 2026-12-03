@@ -9,7 +9,8 @@
    Talk's (bridge/streaming.py: the same events, chat history, voice per sentence; the apps route her voice and
    honour the charger rule as for a Talk). Too dark (spec 16.5): she is told, and says so in her words.
 3. When her model cannot see (her brain answers "cannot see", or says `sees: false`; OpenAmika on a PC; the mock),
-   the describer looks within VISION_TIMEOUT_S and she is told what it saw (TOLD_WHAT_IS_THERE).
+   or LOOK_EYES=describer (an Intel Mac: a small vision model reads the photo far sooner than her own model), the
+   describer looks within VISION_TIMEOUT_S and she is told what it saw (TOLD_WHAT_IS_THERE).
 4. VISION_TIMEOUT_S bounds the wait for her first sentence. Past LOOK_NOTICE_S without one, a `status` event says
    STILL_LOOKING (instead of "Amika is thinking..."); past VISION_TIMEOUT_S, an `error` event `look_timeout` with
    LOOK_TOO_SLOW as its fallback text. The Watch waits longer than VISION_TIMEOUT_S (AmikaCore LookTiming).
@@ -108,7 +109,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 image: Optional[str] = None
                 if brightness < DARK_THRESHOLD:
                     text, route = TOO_DARK_FOR_HER, "too_dark"
-                elif hasattr(client, "talk_stream") and await _sees() is not False:
+                elif settings.look_eyes == "her" and hasattr(client, "talk_stream") and await _sees() is not False:
                     text, route, image = SEE_FOR_YOURSELF, "her_eyes", base64.b64encode(photo).decode()
                 else:
                     text, route = await told(photo)
