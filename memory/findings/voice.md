@@ -39,9 +39,14 @@ Stand-in talk loop after the move: 7 of 7 (its own models, L500). Against amika-
 ## F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
 docs/PERF.md. Simulated with assumed delays (fake OpenAmika: brain 700 ms first sentence +450/sentence, TTS 120 ms + RTF 0.15, 3x2 s reply; WatchConnectivity 60 ms, 120 KB/s). /audio p50 3.6-4.6 s for 1-15 s utterances, 63-79% = waiting for whole reply + all TTS: misses spec 16.4's 2.5 s. Sentence-first lab prototype: 1.78/1.90/2.37/2.70 s (meets 2.5 s up to 10 s). Raw 48 KB/s mic PCM needs WatchConnectivity faster than that (not measured). Relay fixes D-20. CI job 'latency' gates p50 vs perf/budget.json (+10% +150 ms).
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 ## F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
 Read from source at OpenAmika commit eaf2a641 (not run: needs Windows + NVIDIA). Ports are localhost-only with no auth; API_SERVER_KEY in the spec belongs to Hermes Agent, a helper OpenAmika calls. OpenAmika is single-user (one brain, one memory). Talk = Socket.IO to the brain on :5202, event message {text, turn_id, context, channel, voice}, then protect and speech_done (only speech_done archives the turn into memory). STT = POST :53000/api/v1/asr. TTS /api/tts_say is origin-guarded. Vision has no single-photo endpoint (stream via /ws/camera, read :8014/api/latest; default prompt is Chinese). Details: docs/OPENAMIKA_API.md.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["person"]} -->
+
+## F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
+After his speech ends, the Watch waits 1.5 s of silence plus a 0.3 s tail (1.8 s minimum; VoiceCapture.swift, VoiceActivity.silenceToEnd = 1.5). The iPhone collects the whole clip and makes one POST /audio/stream; speech-to-text runs once on it with beam 1 (ears.py:42, PhoneModel.swift:387-402,996). Her brain releases segment 1 only when segment 2's tag starts; segments 2 and later wait for the whole reply (amika_brain/brain.py:285-306, persona.py:285-291). Kokoro makes one WAV per sentence with no streaming (openamika_protocol/voice.py:58-76, onnx_voice.py:90-101); each sentence waits for the ones before it. The iPhone holds back the last 9,600-B piece of each sentence until the next event arrives. A possible extra GET /api/voice_map runs when its 60 s cache has expired. bridge/streaming.py:299-307 logs first_audio_ms in done.timing, but no real streamed run with amika-brain and Kokoro is recorded; Server-Timing covers only /talk and /audio (openamika_link.py:15).
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5468 subagent","984b05f9:L5474 agent","984b05f9:L5476 tool","984b05f9:L5485 tool","984b05f9:L5490 tool","984b05f9:L5496 tool"],"by":["claude-code"]} -->
