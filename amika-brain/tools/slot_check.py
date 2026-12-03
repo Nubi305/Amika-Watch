@@ -375,7 +375,7 @@ def report(out: dict[str, Any], label: str) -> str:
         for r in out["talk_after_learn"]["rows"]:
             lines.append(f"| {r['round']} | {r['after']} | {n(r.get('learn_s'))} | {n(r['first_word_s'])} | {n(r['read_s'])} | {r['whole_s']} |")
         for kind, found in out["talk_after_learn"]["facts"].items():
-            lines.append(f"\nFacts found ({kind}): " + " / ".join("; ".join(f) or "none" for f in found))
+            lines.append(f"\nFacts found ({kind}): " + " / ".join("; ".join(x if isinstance(x, str) else str((x or {}).get("text", x)) for x in f) or "none" for f in found))
     for m in out.get("ps") or []:
         lines.append(f"\n/api/ps: {m.get('name')} size {round((m.get('size') or 0) / 2**20)} MiB, "
                      f"in GPU memory {round((m.get('size_vram') or 0) / 2**20)} MiB, context {n(m.get('context_length'))}, "

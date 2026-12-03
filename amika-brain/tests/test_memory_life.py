@@ -315,3 +315,22 @@ def test_a_name_he_states_fills_her_persona_and_survives_a_restart_but_not_delet
         store.close()
 
     asyncio.run(go())
+
+
+def test_the_intel_memory_check_embeds_every_fact_again_for_each_model(tmp_path, monkeypatch, capsys):
+    import json as _json
+    import sys as _sys
+
+    _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    import memory_check
+    from amika_brain.ollama import Ollama
+
+    sizes = {"a": 3, "b": 5}
+    monkeypatch.setattr(Ollama, "embed", lambda self, model, texts, keep_alive="30m": [[1.0] * sizes[model] for _ in texts])
+    monkeypatch.setattr(Ollama, "_json", lambda self, *a, **k: {"models": []})
+    monkeypatch.setattr(_sys, "argv", ["memory_check", "--embed", "a,b", "--facts", "60", "--json", str(tmp_path / "o.json")])
+    assert memory_check.main() == 0
+    rows = _json.loads((tmp_path / "o.json").read_text())["rows"]
+    assert [r["how"] for r in rows] == ["words only", "words and a", "words and b"]
+    assert rows[1]["embedded"] == rows[2]["embedded"] > 50  # the second model did not reuse the first one's vectors
+    assert all("error" not in r for r in rows)

@@ -77,6 +77,9 @@ def main() -> int:
         for model in [m.strip() for m in args.embed.split(",") if m.strip()]:
             row: dict = {"how": f"words and {model}"}
             try:
+                with store.lock:  # each model embeds every fact itself (another model's vectors don't compare)
+                    store.db.execute("UPDATE facts SET vec = NULL")
+                    store.db.commit()
                 store.embed = lambda texts, _m=model: ollama.embed(_m, texts)
                 started = time.perf_counter()
                 store.embed(["warm up"])
