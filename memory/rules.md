@@ -6,10 +6,10 @@ type: rules
 
 Standing instructions and preferences from the user. Follow them unless the user says otherwise. Retired rules move to ARCHIVE.md.
 
-## R-001 Free models only (model choice overridden by opus)
-Original: "No paid models, only free models." Model choice is overridden by R-007 (the user said "Use opus" [L404]) until the user changes it again.
+## R-001 Free models only
+"No paid models, only free models."
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","claude-code","person"]} -->
 
 ## R-002 Claim only what was checked
 "Don't claim anything you haven't checked. Say 'not measured' where you haven't measured."
