@@ -1,7 +1,6 @@
 ---
 title: State
 type: state
-through: "2026-12-03T12:25:18.967Z"
 newest: 2026-12-03
 ---
 # State
@@ -73,6 +72,20 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-012 Round 3 reviews running (workflow wsthn5cwa): alive 9bc6189, artpack b2d6101 (base 9bc6189), alive-art 55e45d9, installer f0e1001, lite, listening, lab, watch-interaction, pairing; then crisis and studio when they report
 - [ ] T-007 After the usage reset (Dec 5 01:00 UTC): re-review story (3144dae) and lite (3133679) whose reviewers died; alive pushes 96c9aa5+26e582f; perf (skip clock + D-47), voice (3 blocking), context, alive-art, watch-interaction, crisis, studio, bridge-ops, ci-guards report; heart B5 follow-up; talkloop name-memory failure on the lead
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
+
+## Tasks (the agent's own list)
+_Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
+- [in progress] #5 Get macOS CI green (xcodebuild iOS + watchOS + UI tests)
+- [in progress] #9 Alive Amika: blink/breath/sway preview from the locked look, then the full living set
+- [in progress] #10 Integrate session branches (review each, merge, CI green, ff main)
+- [in progress] #13 Mac install path: build/install with Xcode on the user's Mac; OpenAmika on Mac
+- [in progress] #15 Merge open branches as reviews pass (desktop, ci-guards, design, alive-art-b); fast-forward main on green
+- [in progress] #16 New wave: art-proof, seams, character, presence, motion (review and merge each)
+- [in progress] #17 Her real art: rebuild the private pack with the fixed exporter and show one preview
+- [done] #12 M7 handoff docs: README, PRIVACY, CHANGELOG, KNOWN_ISSUES
+- [done] #14 Start the app-screen pieces after design/pairing/redteam/perf merge
+- [done] #11 Launch dependent sessions after merges: streaming, alerts, installer, moments, red team
+- … 7 done earlier
 
 ## Files
 - `amika-brain/amika_brain/persona/now.md`: now the lean moment block (testkit's now-lean, copied at L5346); shipped in dfdc23c5 after the Intel and character numbers.

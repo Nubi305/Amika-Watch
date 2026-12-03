@@ -21,8 +21,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three (finding, mac, 2026-12-03)
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, install-and-setup, 2026-12-03)
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
-- F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side (finding, merge, 2026-12-03)
-- F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag (finding, merge, 2026-12-03)
+- F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
+- F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
 
 ## Every entry
 
@@ -126,8 +126,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
   - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
   - F-build-03 AmikaCore full swift test on this Linux PC
-  - F-build-04 Bridge tests import mail_fakes as a top-level module
   - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
+  - F-build-04 Bridge tests import mail_fakes as a top-level module
   - F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
   - F-build-09 testkit/evals pip install fails on kokoro; its tests run in the Bridge venv
@@ -165,8 +165,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
 - `findings/features.md`: 6 findings
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
-  - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
+  - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
   - F-features-03 Instruction regex misses 18 of 25 rewrites
   - F-features-05 Presence lab numbers: simulated with Intel-like delays, not measured on devices
@@ -206,8 +206,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
 - `findings/tools.md`: 10 findings
-  - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-01 A foreground sleep chained with a command is blocked
+  - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works
   - F-tools-06 the Swift image cannot be pulled in this sandbox
   - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
