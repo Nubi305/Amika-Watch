@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T02:57:41.011Z"
+through: "2026-12-03T04:26:04.424Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,8 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The Mac app run is still queued for a macOS runner. I'll read its results as soon as it finishes.
-- **Next action** (the librarian's reading at 2026-12-03 02:57): [in progress] Waiting on the Mac app run 47023810620 (UI tests on d6c9074, branch claude/v15-desktop-c) to finish; the background wait bykpbyg9v will notify. Next: read the run's conclusion and UI test results, then report to the lead and push any further fixes only after reading them.
+- **Last step**: Run 3 passed 13 of 18 Mac UI tests. I pushed fixes for the other five (65bd2a4; local checks all pass) and started Mac app run 47035176393. I'll read its results when it finishes.
+- **Next action** (the librarian's reading at 2026-12-03 04:26): [in progress] Waiting for Mac app run 47035176393 (pushed as 65bd2a4) to finish; the background waiter b8qbcsrit will notify when it completes. Done so far: fixes for the 5 failing Mac UI tests from run 47030663261 (13 of 18 passed), with local checks passing. Next: read the run's results with ci_summary.py and the job log, fix any remaining failures, and repeat until all 18 Mac UI tests pass.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -30,7 +30,6 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 
 ## Next
 - [ ] T-042 [in progress] Mac app run 47023810620 was dispatched on d6c9074 with UI tests and is queued for a macOS runner; background task bykpbyg9v waits for it to complete. When it ends, read its results with ci_summary.py --run 47023810620 (the form is `python3 .github/scripts/ci_summary.py --run 46990581324`), then report the run id and the per-test results to the lead, with what is not measured on the user's Mac.
-- [ ] T-043 If run 47023810620 still fails Mac UI tests: download the job log, read the failing lines and the screenshots, fix, run `.github/scripts/check_all.sh`, push claude/v15-desktop-c (R-003), and dispatch mac-app.yml again.
 - [ ] T-027 [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
 - [ ] T-033 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 - [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
@@ -58,42 +57,42 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `AmikaMac/MacDeskWindow.swift` and `AmikaMac/AmikaMacApp.swift`: the desk window floats above other apps' windows only while her full window is not key; the full window sizes only its minimum so it stays on the 1024x768 runner screen (d6c9074).
-- `AmikaMacUITests/AmikaMacUITests.swift`: text queries scoped to a window; the desk window is found by its content identifier, since the borderless panel is not in app.windows (d6c9074).
-- `.github/scripts/test_mac_app_workflow.py`: new guard test that every Shared/ type AmikaMac uses comes from a file listed in project.yml; the guard fails when LipSyncClock.swift is removed; 6 tests pass (d6c9074).
-- `.github/scripts/test_lint_plists.py`: PLIST_DIRS now includes AmikaMac, fixing 10 failures after the lead merge (d6c9074).
-- `docs/MAC_APP.md`: state line, desk-window behaviour and Not measured list updated for the first-run fixes (d6c9074).
-- `project.yml`: a temporary edit to test the guard was reverted; no net change.
-- Merge commit 56a7e77 on claude/v15-desktop-c: claude/v15-desktop merged in; memory/STATE.md conflict resolved by keeping our side.
+- `AmikaMac/AmikaMacApp.swift`: the full window's least size is fixed at 760x520 (it no longer takes its content's ideal size, which put the sidebar at y = -1045); the hosting view has the label 'Amika'; the crisis-card audit ignores the card's own elements (65bd2a4).
+- `AmikaMac/MacMainView.swift`: the full window's content is one named container (identifier amikaMainContent); detail texts are measured at least 520 points wide; the sidebar column is labelled (65bd2a4).
+- `AmikaMacUITests/AmikaMacUITests.swift`: text checks match a text's words as its value and a combined element's as its label, not every element's value; the window is constrained for the text queries (ad297db, 65bd2a4).
+- `AmikaMac/MacModel.swift`, `AmikaMac/MacDeskWindow.swift`, `docs/MAC_APP.md`, `.github/scripts/test_mac_app_workflow.py`, `.github/scripts/test_lint_plists.py`: earlier fixes on claude/v15-desktop-c (d6c9074), see done.
+- `memory/` notes: librarian commits 72890e1 (pushed [skip ci]) and c1484a5 on claude/v15-desktop-c.
 
 ## Done (recent)
+- [x] T-043 Run 47023810620 still failed Mac UI tests, so the fix cycle ran: job log read (mac2.log), fixes committed in ad297db, check_all.sh passed, pushed to claude/v15-desktop-c (72890e1..ad297db), and mac-app.yml dispatched as run 47030663261 (queued on ad297db). (L315, L318)
 - [x] T-044 Merged origin/claude/v15-desktop (dc969d4) into claude/v15-desktop-c (merge 56a7e77); the memory/STATE.md conflict kept our side.
-- [x] T-045 Read the first Mac app run 46990581324 (dc969d4, macos-15, Xcode 26.3): 1 passed, 17 failed. Causes: the desk panel floated over the full window's text field and Send button on the 1024x768 runner (screenshot), the full window grew past the top of that screen, and the desk covered Delete All.
 - [x] T-046 Fixed and pushed claude/v15-desktop-c at d6c9074. Local checks: `.github/scripts/check_all.sh` ALL PASSED in the full run (Bridge 2736 passed, 19 skipped; amika-brain 348 passed, 1 skipped; scripts 181 passed); the quick rerun also passed.
-- [x] T-047 Sent the lead a progress note (not the final report) on claude/v15-desktop-c at d6c9074; the Mac app run result is to follow.
+- [x] T-048 Mac app run 47023810620 (d6c9074) read: completed failure, 4 passed, 14 failed. Causes: text queries timed out ('Failed to get matching snapshots: Timed out while evaluating UI query.'), the sidebar was off-screen, and audits flagged elements with no description.
+- [x] Fixed and pushed ad297db (text queries no longer match every element's value; window and audit labels). Run 47030663261 read: completed failure, 13 of 18 passed. check_all.sh ALL PASSED on ad297db.
+- [x] Fixed and pushed 65bd2a4 (least window size fixed at 760x520; crisis-card audit scope; sidebar label). check_all.sh ALL PASSED on 65bd2a4. Run 47035176393 queued.
+- [x] T-047 Sent the lead a progress note (not the final report) on claude/v15-desktop-c at d6c9074.
+- [x] T-045 Read the first Mac app run 46990581324 (dc969d4, macos-15, Xcode 26.3): 1 passed, 17 failed. Causes: the desk panel floated over the full window's text field and Send button on the 1024x768 runner (screenshot), the full window grew past the top of that screen, and the desk covered Delete All.
 - [x] T-041 Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain (merge commit 3ababe6), ran the Bridge suite (2732 passed) and the amika-brain suite (348 passed), then pushed claude/v15-mac-brain; the Intel dispatch on 3ababe6 was queued after that. (L3156, L3160, L3163)
-- [x] keep_alive fix: Ollama 0.40.19 refused the string "-1" with HTTP 400 on every load; fixed in 8b26da9 (L3102, L3108, L3153).
-- [x] Test results at 8b26da9: Bridge pytest 2732 passed, 19 skipped (314 s); amika-brain 348 passed, 1 skipped (L3160).
-- [x] test_main keep_alive check moved to wire_keep_alive, so it passes on Linux runners that report the Intel tier (L3142).
 
 ## Open questions
 - Should Amika, asked sincerely whether she is an AI, admit it? D-065 now has her never deny it (built and pushed); the user confirms or changes that.
 
 ## Key context
+- Mac UI tests run on the GitHub macos-15 runner (1024x768 screen, Xcode 26.3), not the user's Mac. Run with `inputs[ui_tests]=true` by dispatching mac-app.yml on claude/v15-desktop-c.
 - Bridge tests: the system python3 has no fastapi (`ModuleNotFoundError: No module named 'fastapi'`); use the venv: `.venv/bin/python -m pytest tests/ -q -p no:cacheprovider` from amika-watch-bridge/. The 80% coverage gate is in .github/workflows/ci.yml:72.
+- Local checks: `.github/scripts/check_all.sh` (grep its log with grep -a). Last full results on 65bd2a4: 181 passed (scripts), 348 passed 1 skipped (amika-brain), 2736 passed 19 skipped (Bridge).
 - Intel runner (GitHub macos-15-intel), not the user's Mac: Intel Core i7-8700B 3.2 GHz, 4 logical CPUs, 14 GB, macOS 15.7.9, Python 3.12.10, Ollama 0.40.19 official build, all models on CPU. The user's Mac is a 6-core i7 with 16 GB.
 - The user's Mac: 15-inch 2019 MacBook Pro, Intel 6-core i7, 16 GB, macOS Sequoia 15.4, Xcode 26.3 at most. The user's iPhone 17 Pro Max runs iOS 27.2.1 (24B156).
 - Bridge turn limit is 10 s; TALK_TIMEOUT_S=20 is recommended for Intel (not applied).
-- Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
-- Background outputs: /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/bn4pcc3gp.output (swift + pytest), b50wr9r6d (CI 47008121945 watcher), bg9a7smck (phone-brain CI).
 - Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
 - Commands: `python -m amika_brain` (start), `python -m amika_brain --check`, `python -m amika_brain.measure --models gemma3:4b`. Tests: `cd .. && amika-watch-bridge/.venv/bin/python -m pytest amika-brain/tests -q -p no:cacheprovider`.
 - Bridge tests from amika-watch-bridge/: `python -m pytest tests/ -q -p no:cacheprovider --cov=bridge --cov=main --cov-fail-under=80` (80% gate; 95.64% before the merge). Bandit: `bandit -q -r bridge main.py -b bandit-baseline.json`.
-- Superseded run 46974643213 was cancelled by the 3e51690 dispatch. CI 46986692996 and amika-brain 46987813464 are the current green runs.
+- Superseded run 46974643213 was cancelled by the 3e51690 dispatch. CI 47023755965 and amika-brain 47023755835 (on d6c9074) are the latest green runs.
 - Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 
 ## Changed by the checks
+- 2026-12-03: "Superseded run 46974643213 was cancelled by the 3e51690 dispatch. CI 46986692996 and amika-brain 46987813464 are the current green runs." became "Superseded run 46974643213 was cancelled by the 3e51690 dispatch. CI 47023755965 and amika-brain 47023755835 (on d6c9074) are the latest green runs." (self-check, L284, L292: "CI success / amika-brain success")
 - 2026-12-03: "Lead: merge claude/v15-mac-brain (head e22191b) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L3163, L3164: "3ababe6 Merge branch 'claude/epic-brown-wgr4lg' of https://github.com/Nubi305/Amika-Watch into claude/v15-mac-brain")
 - 2026-12-03: "Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (incl…" became "Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (incl…" (self-check, L3163, L3164: "3ababe6 Merge branch 'claude/epic-brown-wgr4lg' of https://github.com/Nubi305/Amika-Watch into claude/v15-mac-brain")
 - 2026-12-03: "Branches: claude/v15-design pushed at 7897cfec; local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v…" became "Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (incl…" (self-check, L2308, L2322: "it's on the notes commit af0b2bb0, which has the same code")
