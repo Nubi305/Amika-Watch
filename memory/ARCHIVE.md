@@ -211,3 +211,17 @@ bridge/sanitize.py looks_like_instructions (regex) missed 18 of 25 rewrites of a
 **Retired 2026-12-03:** merged into F-features-03
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## F-tools-10 Research sandbox blocks some hosts for the iOS 27 install research
+The research subagent could not read borel.one, indiespark.org, faq.altstore.io, help.apple.com, testflight.apple.com or doronz88.github.io from this session; the gh API had no access to the pymobiledevice3 repo. Facts from those sites are search snippets only.
+
+**Removed 2026-12-03:** deleted from findings/tools.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["bc738fe8:L196 subagent"],"by":["claude-code"]} -->
+
+## F-tools-11 shellcheck is not installed on this Linux PC; installing it was denied twice
+`shellcheck` is not on this PC (`shellcheck: command not found`). Installing it with pip (`pip download -q shellcheck-py`, and `pip install -q shellcheck-py` into a venv) was refused by the Claude Code auto mode classifier twice ("Permission for this action was denied"). Use CI (.github/workflows/ci.yml lines 327-331 run shellcheck on install.sh, uninstall.sh and resideload.sh) as the shellcheck check unless the user allows the install.
+
+**Removed 2026-12-03:** deleted from findings/tools.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["bc738fe8:L234 tool","bc738fe8:L237 agent","bc738fe8:L238 tool","bc738fe8:L241 agent","bc738fe8:L242 tool","bc738fe8:L244 agent","bc738fe8:L248 tool"],"by":["claude-code"]} -->
