@@ -143,6 +143,7 @@ fi
 DEVICE=${AMIKA_DEVICE_ID:-}
 DEVICE_NAME=""
 DEVICE_OS=""
+DEVICE_STATE=""
 MANY=0
 if [ -z "$DEVICE" ] && command -v xcrun >/dev/null 2>&1 && [ "$OS" = Darwin ]; then
     list=$(mktemp)
@@ -155,13 +156,15 @@ for d in data.get("result", {}).get("devices", []):
     hw, conn, props = d.get("hardwareProperties", {}), d.get("connectionProperties", {}), d.get("deviceProperties", {})
     if hw.get("platform") != "iOS" or hw.get("deviceType", "iPhone") != "iPhone":
         continue
-    if conn.get("pairingState") != "paired" or conn.get("tunnelState") == "unavailable":
+    state = conn.get("pairingState")
+    # "unsupported": paired, but this Xcode cannot serve its iOS. Way 1b still installs to it (no devicectl needed).
+    if state not in ("paired", "unsupported") or (state == "paired" and conn.get("tunnelState") == "unavailable"):
         continue
     phones.append((hw.get("udid") or d.get("identifier", ""), props.get("name", "iPhone"),
-                   str(props.get("osVersionNumber") or "")))
+                   str(props.get("osVersionNumber") or ""), state))
 print(len(phones))
-for udid, name, version in phones:
-    print(udid + "\t" + name + "\t" + version)
+for udid, name, version, state in phones:
+    print(udid + "\t" + name + "\t" + version + "\t" + state)
 EOF
 ) || found=0
         count=$(printf '%s\n' "$found" | head -n 1)
@@ -169,6 +172,7 @@ EOF
             DEVICE=$(printf '%s\n' "$found" | sed -n 2p | cut -f1)
             DEVICE_NAME=$(printf '%s\n' "$found" | sed -n 2p | cut -f2)
             DEVICE_OS=$(printf '%s\n' "$found" | sed -n 2p | cut -f3)
+            DEVICE_STATE=$(printf '%s\n' "$found" | sed -n 2p | cut -f4)
         elif [ "${count:-0}" -gt 1 ] 2>/dev/null; then
             MANY=1
             problem "More than one iPhone is connected. Pick one: AMIKA_DEVICE_ID=<udid> ./resideload.sh"
@@ -176,6 +180,9 @@ EOF
         fi
     fi
     rm -f "$list"
+fi
+if [ "$DEVICE_STATE" = unsupported ]; then
+    say "iPhone   Xcode lists it as \"unsupported\" (this Xcode cannot serve its iOS): way 1b can still install"
 fi
 if [ -z "$DEVICE" ] && [ "$MANY" = 0 ] && [ "$OS" = Darwin ]; then
     problem "No iPhone found. Connect it by cable, unlock it, tap Trust, and turn on Developer Mode (Settings > Privacy & Security). Then run this again."
@@ -212,7 +219,10 @@ READY
         works) say "Verdict  $VERDICT_LINE." ;;
         no-services)
             say "Verdict  $VERDICT_LINE."
-            say "         Way 1 (Xcode installs) will likely be refused. Next: ./resideload.sh --way-1b (docs/INSTALL.md, way 1b)." ;;
+            say "         Way 1 (Xcode installs) will likely be refused. Next, in this order (docs/INSTALL.md, \"The order to try\"):"
+            say "         1. xcrun devicectl manage ddis update   (fetches the newest developer disk images this Xcode can use;"
+            say "            then ./resideload.sh --check again, and follow its new verdict)"
+            say "         2. still no developer services: ./resideload.sh --way-1b" ;;
         *) say "Verdict  ${VERDICT_LINE:-devicectl said nothing readable: not known whether way 1 works; try it}." ;;
     esac
 fi
@@ -305,8 +315,17 @@ sys.exit(0 if sys.argv[1] in plistlib.loads(sys.stdin.buffer.read()).get("Provis
             fi
         done
     fi
+    # pymobiledevice3: the command on PATH, else where `pip install --user` puts it (not on PATH), else the module.
+    pmd=""
     if command -v pymobiledevice3 >/dev/null 2>&1; then
-        run pymobiledevice3 apps install --udid "$DEVICE" "$IPA" || refused_1b "pymobiledevice3 apps install"
+        pmd=pymobiledevice3
+    else
+        for candidate in "$HOME"/Library/Python/*/bin/pymobiledevice3; do [ -x "$candidate" ] && pmd=$candidate; done
+    fi
+    if [ -n "$pmd" ]; then
+        run "$pmd" apps install --udid "$DEVICE" "$IPA" || refused_1b "pymobiledevice3 apps install"
+    elif python3 -c 'import importlib.util, sys; sys.exit(0 if importlib.util.find_spec("pymobiledevice3") else 1)' 2>/dev/null; then
+        run python3 -m pymobiledevice3 apps install --udid "$DEVICE" "$IPA" || refused_1b "pymobiledevice3 apps install"
     elif command -v ideviceinstaller >/dev/null 2>&1; then
         run ideviceinstaller -u "$DEVICE" -i "$IPA" || refused_1b "ideviceinstaller"
     else

@@ -470,3 +470,73 @@ def test_the_way_is_said_on_every_run(mac):
 def test_help_prints_the_whole_header_and_no_code(mac):
     out = run(mac, "--help").stdout
     assert "--auto-way" in out and "Settings and the Bridge key survive" in out and "set -eu" not in out
+
+
+# ------------------------------------------------------------------ install week: find and install (docs/briefs/install-week.md)
+def test_an_unsupported_iphone_still_gets_way_1b_to_its_udid(mac):
+    # (a) Xcode that cannot serve the iOS lists the phone as pairingState "unsupported" (tunnel often unavailable).
+    devices_with_versions(mac)
+    found = json.loads(mac["devices"].read_text())
+    found["result"]["devices"][0]["connectionProperties"] = {"pairingState": "unsupported", "tunnelState": "unavailable"}
+    mac["devices"].write_text(json.dumps(found))
+    with_profile_devices(mac, [UDID, WATCH])
+    fake(mac["bin"], "pymobiledevice3", f'echo "pymobiledevice3 $*" >> "{mac["log"]}"')
+    result = run(mac, "--way-1b")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "No iPhone found" not in result.stderr
+    assert 'Xcode lists it as "unsupported"' in result.stdout
+    assert f"pymobiledevice3 apps install --udid {UDID} {mac['root'] / 'build/Amika.ipa'}" in calls(mac)
+    check = run(mac, "--check").stdout
+    assert "Verdict  this Xcode has no developer services for this iOS" in check and "unsupported" in check
+    auto = run(mac, "--auto-way").stdout
+    assert "Way      1b (chosen: this Xcode has no developer services for this iOS)" in auto
+
+
+def test_an_unpaired_iphone_is_still_not_found(mac):
+    write_devices(mac["devices"], [phone(paired="unpaired")])
+    result = run(mac, "--way-1b")
+    assert result.returncode == 1 and "No iPhone found" in result.stderr
+
+
+def module_installer(mac):
+    """A pymobiledevice3 that is importable (pip install --user) but has no command on PATH."""
+    site = mac["log"].parent / "site"
+    (site / "pymobiledevice3").mkdir(parents=True)
+    (site / "pymobiledevice3/__init__.py").write_text("")
+    (site / "pymobiledevice3/__main__.py").write_text(
+        f"import sys\nopen({str(mac['log'])!r}, 'a').write('python3 -m pymobiledevice3 ' + ' '.join(sys.argv[1:]) + '\\n')\n")
+    return str(site)
+
+
+def test_the_installer_is_found_as_a_module_when_its_command_is_not_on_path(mac):
+    # (b) `pip install --user` puts the command in ~/Library/Python/3.x/bin, not on PATH; the module still imports.
+    devices_with_versions(mac)
+    ddi(mac, status=1, text=NOT_MOUNTED)
+    with_profile_devices(mac, [UDID, WATCH])
+    result = run(mac, "--way-1b", PYTHONPATH=module_installer(mac))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert f"python3 -m pymobiledevice3 apps install --udid {UDID} {mac['root'] / 'build/Amika.ipa'}" in calls(mac)
+    assert "Apple Configurator" not in result.stdout
+
+
+def test_the_installer_is_found_in_the_user_python_bin_folder(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=1, text=NOT_MOUNTED)
+    with_profile_devices(mac, [UDID, WATCH])
+    user_bin = mac["home"] / "Library/Python/3.9/bin"
+    user_bin.mkdir(parents=True)
+    fake(user_bin, "pymobiledevice3", f'echo "user-bin pymobiledevice3 $*" >> "{mac["log"]}"')
+    result = run(mac, "--way-1b")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert any(c.startswith(f"user-bin pymobiledevice3 apps install --udid {UDID}") for c in calls(mac))
+
+
+def test_check_names_the_ddis_update_step_before_way_1b(mac):
+    # (c) a new iOS may need only a newer developer disk image: `devicectl manage ddis update` is tried first.
+    devices_with_versions(mac)
+    ddi(mac, status=1, text=NOT_MOUNTED, preferred_text=NO_DDI_TEXT)
+    out = run(mac, "--check").stdout
+    assert "xcrun devicectl manage ddis update" in out
+    assert out.index("xcrun devicectl manage ddis update") < out.index("./resideload.sh --way-1b")
+    ddi(mac, status=0)
+    assert "ddis update" not in run(mac, "--check").stdout  # way 1 should work: no extra step

@@ -328,7 +328,8 @@ same verdict on its `Install way` line.
 | It says | Then |
 |---|---|
 | `Verdict  way 1 should work` | Way 1. |
-| `Verdict  this Xcode has no developer services for this iOS` | Skip to way 1b. |
+| `Verdict  this Xcode has no developer services for this iOS` | First `xcrun devicectl manage ddis update` (it fetches the newest developer disk images this Xcode can use; minutes, changes nothing on the iPhone), then `./resideload.sh --check` again. Still this verdict: way 1b. Whether Xcode 26.3 has any disk image that serves iOS 27.2.1: **not measured**. |
+| `iPhone   Xcode lists it as "unsupported"` | devicectl's word for an iPhone this Xcode cannot serve. Same as the row above: the ddis update, then way 1b, which installs to it anyway. |
 | `Verdict  not read whether ...` | Try way 1; its error decides. |
 | `Watch    not seen by Xcode: its watchOS version not read` | Unlock the Watch, keep it near, open Xcode > Window > Devices and Simulators once, run it again. |
 
@@ -354,7 +355,8 @@ AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.amika4821 ./resideload.sh --way
 It builds for "any iPhone" (`-destination generic/platform=iOS`: no run destination, so Xcode does not need to know
 iOS 27), signs with the same free team, packs `build/Amika.ipa` (the Watch app inside), checks that the signing
 profile lists your iPhone and your Watch, and installs it with **pymobiledevice3** (`python3 -m pip install --user
-pymobiledevice3`) or **ideviceinstaller** (`brew install ideviceinstaller`); with neither, it tells you to use
+pymobiledevice3`; it finds the command on your PATH, in `~/Library/Python/3.x/bin` where `--user` puts it, or else
+runs `python3 -m pymobiledevice3`) or **ideviceinstaller** (`brew install ideviceinstaller`); with neither, it tells you to use
 **Apple Configurator** (free, Mac App Store: select the iPhone > Add > Apps > Choose from my Mac > `build/Amika.ipa`).
 These talk to the iPhone's installer service, not to the developer disk image. What is known and what is not:
 
