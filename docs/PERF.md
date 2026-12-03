@@ -508,3 +508,42 @@ time a Watch speaker takes to sound after `AVAudioPlayer.play()` is **not modell
 
 The clip does not make her answer sooner: her first words still come after the same 8 s. It fills the silence.
 Real clips in her voice, the speaker's start latency and how it feels are for the device day.
+
+## Look on the Intel runner (docs/LOOK.md)
+
+**Not measured on his Mac.** These numbers are from the GitHub `macos-15-intel` runner, run 47113700359
+(`.github/workflows/intel-mac.yml`, step "Look", `amika-brain/tools/look_check.py --voice`). The model is gemma3:4b, with
+Ollama on the CPU and a 4096-token context. The test images are 3 made-up drawings: shapes, desk objects, and a sign
+that reads "MEETING / MOVED TO 3 PM". There are no people and no photos. Each image is sent as JPEG at quality 70.
+
+The two routes are measured differently:
+- **Before** is the describer, the Look today. Its first sound is its whole time, because the system voice reads the
+  sentence only once it is done.
+- **After** is her turn. Her brain sees the photo after her persona has been read. The time runs to her voice on the
+  first sentence.
+
+| first sound of a Look (s) | 1024 px | 768 px | 512 px |
+|---|---|---|---|
+| before: describer, whole answer | 65.3 (52.8–70.5) | 67.6 (47.6–71.5) | 54.0 (46.2–61.9), 2 images |
+| after: her turn, her voice on sentence 1 | 66.9 (65.3–78.6) | 66.9 (66.7–69.4) | 69.0 (66.8–71.2), 2 images |
+
+Each cell is the median of 3 images, with the range in brackets. Two cells in the 512 px column have only 2 images:
+- **Describer:** the "shapes" image at 512 px was the same image as the cold call, so it hit Ollama's cache (2.1 s).
+  It is left out.
+- **Her turn:** the "sign" at 512 px was not measured, because the step's budget ran out.
+
+What the run shows:
+- **Size makes no difference to the wait.** The number of prompt tokens is the same at every size: 346 for the
+  describer and 2667 for her turn, because gemma3 uses a fixed number of image tokens. Reading the image takes 41–72 s
+  at every size. A smaller image only cuts the upload: the sign goes from 33 KB at 1024 px to 12 KB at 512 px.
+- **Quality:** the describer read the sign right at every size. Her turn misread it at 1024 px ("origami kits") and read
+  it right at 768 px.
+- **Her own parts are quick:** her first sentence arrives 2.7–4.6 s after her first token, and her voice on it takes
+  another 1.7–3.3 s.
+- **On Intel, her voice comes about 2–5 s after the describer's whole answer, comparing medians.**
+
+The setting that follows: `VISION_TIMEOUT_INTEL=120` in setup-mac.sh, because the slowest first sentence measured was
+76.6 s. The Watch waits 135 s once the iPhone says "looking" (AmikaCore `LookTiming`).
+
+**Not measured:** Apple silicon, where the default `VISION_TIMEOUT_S=10` applies; a real iPhone photo; and the upload
+from the iPhone.

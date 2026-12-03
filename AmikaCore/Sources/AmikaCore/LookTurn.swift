@@ -23,7 +23,7 @@ public enum LookTiming {
     public static func bridgeTimeout(_ tier: Tier) -> TimeInterval {
         switch tier {
         case .fast: 10
-        case .intelMac: 60
+        case .intelMac: 120
         }
     }
 

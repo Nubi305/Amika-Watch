@@ -46,8 +46,8 @@ told what the describer saw), and her reply streams sentence by sentence in her 
 
 | Tier | Bridge `VISION_TIMEOUT_S` | Watch deadline after "looking" |
 |---|---|---|
-| Apple silicon / GPU (default, `.env.example`) | 10 s | 75 s |
-| Intel Mac (`setup-mac.sh`, `VISION_TIMEOUT_INTEL`) | 60 s | 75 s |
+| Apple silicon / GPU (default, `.env.example`) | 10 s (not measured) | 135 s |
+| Intel Mac (`setup-mac.sh`, `VISION_TIMEOUT_INTEL`) | 120 s | 135 s |
 
 `amika-watch-bridge/tests/test_look_timing.py` checks the Swift numbers against `.env.example` and `setup-mac.sh`,
 and that the Watch waits at least 5 s longer than the Bridge on every tier. The Intel value comes from the

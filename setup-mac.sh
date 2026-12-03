@@ -53,7 +53,7 @@ VOICE_URL="http://127.0.0.1:8002"
 BRIDGE_EXAMPLE_TRIAGE_MODEL="qwen2.5:7b"   # OLLAMA_MODEL in the Bridge's .env.example
 BRIDGE_EXAMPLE_VISION_MODEL="qwen2.5vl:7b" # VISION_MODEL in the Bridge's .env.example
 BRIDGE_EXAMPLE_TALK_TIMEOUT="10"           # TALK_TIMEOUT_S in the Bridge's .env.example (seconds the Bridge waits for her reply)
-VISION_TIMEOUT_INTEL="60"                  # Look on an Intel Mac (docs/LOOK.md): from the Intel runner's Look numbers, not measured on yours
+VISION_TIMEOUT_INTEL="120"                  # Look on an Intel Mac (docs/LOOK.md): from the Intel runner's Look numbers, not measured on yours
 BRIDGE_EXAMPLE_VISION_TIMEOUT="10"         # VISION_TIMEOUT_S in the Bridge's .env.example (seconds a Look may take there)
 TALK_TIMEOUT_INTEL="30"                    # on an Intel Mac: replies took 15.6-17.9 s on GitHub's 4-core Intel runner (run 47023882878), not measured on yours
 # Ollama's own server settings on an Intel Mac (docs/DECISIONS.md D-71, D-72): her model stays loaded, with her
