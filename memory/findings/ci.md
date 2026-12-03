@@ -240,6 +240,13 @@ Run 47076194160: DynamicTypeUITests left Settings' 'Appearance' and the Lab link
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1806 tool","351b4f2f:L1849 agent"],"by":["claude-code"]} -->
 
 ## F-ci-49 Cancelling an Intel run loses the cancelled job's log: HTTP 404 BlobNotFound
+Cancelling an Intel run loses the cancelled job's log: HTTP 404 BlobNotFound
 Tried: after Intel run 47178126725 (job 144509564572) finished its crisis step and was cancelled, gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified) returned `gh: HTTP 404` with `<Code>BlobNotFound</Code>` and `The specified blob does not exist.`; the run-level logs zip came back 22 bytes, empty. A retry loop over 20 tries in 10 minutes also got nothing. Not measured: the crisis step's numbers were lost. Worked instead: the crisis step writes its output to files and uploads them as an artifact (see the decision on the crisis-guard artifact).
+Again on Intel run 47185957325 (job 144537859232): cancelled after its crisis-guard artifact upload. A 12-try job log retry (L541) wrote only a 215-byte file, so the job log of a cancelled run is not a way to read its numbers. Check-run annotations stayed readable for that job.
 
-<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L439 agent","35baa18e:L445 tool","35baa18e:L447 tool","35baa18e:L450 agent","35baa18e:L453 agent","35baa18e:L458 agent","35baa18e:L478 tool","35baa18e:L481 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L445 tool","35baa18e:L447 tool","35baa18e:L450 agent","35baa18e:L453 agent","35baa18e:L458 agent","35baa18e:L478 tool","35baa18e:L481 agent","35baa18e:L541 agent","35baa18e:L571 tool","35baa18e:L573 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
+
+## F-ci-50 Check-run annotations of a cancelled job are readable from the sandbox
+When a cancelled job's log is empty, `gh api repos/nubi305/amika-watch/check-runs/$J/annotations` still works from this sandbox. For job 144537859232 (run 47185957325) it returned one annotation: level failure, text 'The run was canceled by @Nubi305.' Not measured: whether a crisis step's notice annotations show up on a real run.
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L544 agent","35baa18e:L545 tool"],"by":["claude-code"]} -->

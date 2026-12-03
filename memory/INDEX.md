@@ -161,7 +161,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-138 Crisis backstop: reminder, note, quote and message wording is screened as his own words
   - D-139 Crisis screening reads his last two turns together, in memory only
   - D-140 Intel crisis guard step is opt-in and never fails the run
-  - D-141 Crisis guard step saves its output as the crisis-guard artifact; cancel only after the upload
+  - D-142 Intel crisis step posts each guard's numbers as notice annotations
 - `findings/apps.md`: 17 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -235,7 +235,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-20 The judge flags right answers as invented; a rule check finds the unknown names
   - F-character-21 memory-long on the learn fix (run 47136231725, on 2a72be3)
   - F-character-22 memory-long on 5e0eb40 (run 47142328838); Intel 47136237398 lost its runner
-- `findings/ci.md`: 44 findings
+- `findings/ci.md`: 45 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -280,6 +280,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-47 Audit issues with no element (Settings, Debug, Mail Accounts, thread) name nothing in the log
   - F-ci-48 At accessibilityXXXL each scroll drag moved about a third of the screen; 36 drags did not reach Settings' end
   - F-ci-49 Cancelling an Intel run loses the cancelled job's log: HTTP 404 BlobNotFound
+  - F-ci-50 Check-run annotations of a cancelled job are readable from the sandbox
 - `findings/features.md`: 10 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -361,4 +362,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 72 superseded or retired entries
+- `ARCHIVE.md`: 73 superseded or retired entries

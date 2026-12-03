@@ -781,10 +781,11 @@ Why: the workflow header calls the Intel runner sparing (one macOS runner, night
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L181 tool","35baa18e:L265 agent","35baa18e:L275 agent"],"by":["claude-code"]} -->
 
-## D-141 Crisis guard step saves its output as the crisis-guard artifact; cancel only after the upload
-Decision: the crisis step in `.github/workflows/intel-mac.yml` tees its output to `$RUNNER_TEMP/crisis-guard.log` and writes `$RUNNER_TEMP/crisis-guard.json`; a step after it uploads both as the `crisis-guard` artifact. The Intel run is cancelled only after that upload has finished.
-Why: after the run was cancelled, the crisis step's log could not be fetched (`BlobNotFound`, HTTP 404), so the guard numbers were lost. In the agent's words: "The log is lost for good (cancelled job, empty blob)."
-Why: the crisis step's log was not recoverable even though the step had succeeded. GitHub never stored that job's log for the cancelled run 47178126725; 20 tries over 10 minutes all came back empty, so the agent switched to a file plus an uploaded artifact, which survives a cancelled run.
-Why: the Intel run is cancelled only after the `crisis-guard` artifact upload has finished, so that cancelling the run cannot lose the guard output a second time; the numbers are then read from the artifact.
+## D-142 Intel crisis step posts each guard's numbers as notice annotations
+Decision: the crisis step in .github/workflows/intel-mac.yml prints each guard's result as a GitHub `::notice` annotation after it writes crisis-guard.json (error results keep their error text; the labelled list is dropped). The numbers are read from the job's check-run annotations, not from the artifact.
+Why: the crisis-guard artifact of run 47185957325 could not be downloaded here (`Forbidden (agent proxy: no rule or network setting allows this host)`), and a cancelled job's log stays empty (F-ci-49).
+Rejected: downloading the artifact (blocked by the proxy); reading the job log after a cancel (empty).
+Not measured: the annotations were tested only on sample input (scratchpad rt.json); no real run has shown them yet. Local commit e9a010b, not pushed.
+Why: check-run annotations are readable from here, while the artifact storage host is blocked, so the annotations are the fallback if the job log stays empty.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L481 agent","35baa18e:L482 agent","35baa18e:L497 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L537 tool","35baa18e:L545 tool","35baa18e:L573 agent","35baa18e:L574 agent","35baa18e:L581 tool","35baa18e:L586 agent","35baa18e:L547 agent"],"by":["claude-code"]} -->
