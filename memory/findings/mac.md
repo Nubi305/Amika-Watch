@@ -66,3 +66,8 @@ Run 46999575919 (green, 00:00 to 00:40Z) on macos-15-intel, i7-8700B, 4 logical 
 Tried: her brain sent keep_alive "-1" as a JSON string. Ollama 0.40.19 answered HTTP 400 with `time: missing unit in duration "-1"` on every load (Intel run 47005251901). Her brain stayed in 'waiting' and the slot check could not start. Worked instead: wire_keep_alive in amika-brain/amika_brain/ollama.py sends a plain number of seconds as a JSON number (-1 as -1). Not measured on a Mac.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3093 agent","984b05f9:L3105 agent","984b05f9:L3111 agent","984b05f9:L3115 tool"],"by":["claude-code"]} -->
+
+## F-mac-12 Mac UI tests on macos-15: the first run 46990581324 failed 17 of 18; the borderless desk panel is not in app.windows
+Run 46990581324 (dc969d4, macos-15, Xcode 26.3, macOS 15.8.2, 1024x768 screen): 1 passed, 17 failed. Errors included `Failed to get matching snapshots: Timed out while evaluating UI query.` and `Element has no description`. The borderless panel was not listed among the windows, so app.windows["amikaDesk"] found nothing; the fix finds the desk by its content identifier. The full window grew past the top of the screen and the desk window covered Delete All. Not measured on a device.
+
+<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L53 tool","da8cfe4e:L63 tool","da8cfe4e:L145 agent","da8cfe4e:L163 agent","da8cfe4e:L176 tool"],"by":["claude-code"]} -->

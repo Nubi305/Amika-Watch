@@ -33,3 +33,8 @@ Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in
 `python -m pytest tests -q -p no:cacheprovider -n auto` and python -m pytest ... --lf (unverified) both fail with `python -m pytest: error: unrecognized arguments: -n` / `--lf`. Rerun a single failing test by its path instead. A full Bridge run takes about 251 s (2718 passed, 1 failed, 19 skipped at L1095).
 
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1084 tool","e2f266b5:L1092 tool","e2f266b5:L1095 tool"],"by":["claude-code"]} -->
+
+## F-build-06 A check log from check_all.sh reads as binary; grep needs -a, and one log file can hold two runs
+Writing `.github/scripts/check_all.sh` output to a log file makes grep print `binary file matches`; use grep -a. The log file held two runs, so one grep showed ALL PASSED and a FAILED line together. Rerun the quick set into a fresh log to be sure.
+
+<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L216 tool","da8cfe4e:L221 tool","da8cfe4e:L223 agent"],"by":["claude-code"]} -->

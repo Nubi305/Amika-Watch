@@ -206,3 +206,17 @@ Why: run 47005251901 passed its first-evening step while her brain stayed "waiti
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3124 agent","984b05f9:L3134 agent","984b05f9:L3153 agent"],"by":["claude-code"]} -->
+
+## D-045 The Mac desk window floats above other apps' windows only while her full window is not the active one
+Decision: MacDeskController (AmikaMac/MacDeskWindow.swift) drops the desk window's above-other-windows level while the full window is key, and restores it when that window resigns key or closes.
+Why: the first Mac UI run (46990581324) screenshot showed the desk window over the full window's text field and Send button on the 1024x768 runner.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L176 tool","da8cfe4e:L140 agent","da8cfe4e:L229 agent"],"by":["claude-code"]} -->
+
+## D-046 The full Mac window sizes only its minimum, not its content's ideal height
+Decision: the full window takes its size from its 920x640 content size, and its hosting controller sizes only the minimum, so the window does not grow past the top of a 1024x768 screen.
+Why: in the first run the window grew past the top of the 1024x768 runner screen, and UI queries timed out.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L229 agent","da8cfe4e:L73 tool"],"by":["claude-code"]} -->
