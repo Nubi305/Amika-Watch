@@ -394,3 +394,9 @@ Decision: OllamaMind.learn_with_persona defaults to False (amika-brain/amika_bra
 Why: Intel run 47055945729: persona-first made her first word after a learn call 7.4, 10.4 and 13.5 s over 3 rounds (6.6 to 7.6 s without it; 5.5 to 5.7 s after a plain Talk), because the slot was overwritten instead of cached, and it took facts from her persona instead of what the user said.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## D-075 Watch Talk: her streamed reply replaces the transcript bubble, at least 3 lines high
+Decision: while her reply streams, and after it ends until the next turn, the streamed text replaces the transcript bubble in the Watch TalkView (one text area), with a minimum height of 3 lines on the 40 mm Watch (more on larger ones); her face shrinks to make room but stays visible. A UI test on 40 mm and Ultra checks the text's frame is on screen and at least 3 lines high. Rejected: two flexible ScrollViews side by side (the stream lost); hiding her face. Assigned to watch-ui-green after its branch merges.
+Why: Run 47069135932 screenshots (watch-stream-partial/whole, 40 mm): her streamed text got about zero height between the tra
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
