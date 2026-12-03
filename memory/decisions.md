@@ -188,10 +188,12 @@ Why: the iPhone can answer a turn as Amika when it is the faster mind, so Auto r
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L972 agent","e544daad:L976 agent"],"by":["claude-code","person"]} -->
 
 ## D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
-Decision: Watch Home shows the time as one 28 pt line beside the date (watchHomeTime, not the 48 pt watchTime), and her whole face on the first screen on every Watch from 40 mm to Ultra. Her face is 120 pt where it fits and shrinks, not below 72 pt, to the measured height under the time (WatchHomeLayout.fittedAvatarSize), with 12 pt of stage kept for the glow and head turn.
-Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home's first screen on the smallest Watch.
+Decision: Watch Home shows the time as one 28 pt line beside the date (watchHomeTime, not the 48 pt watchTime), and her whole face on the first screen on every Watch from 40 mm to Ultra. Her face is 120 pt where it fits and shrinks, not below 72 pt, to the height the screen leaves under the time line (WatchHomeLayout.fittedAvatarSize), with 12 pt of stage kept for the glow and head turn. The height now comes from the screen's height (WKInterfaceDevice) less where the time line ends on screen, not from the scroll view's visible frame.
+Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home's first screen on the smallest Watch. Lead run 47019368397 then left her face at the 72 pt floor on both Watches: the scroll view's frame less its safe area gave 82 pt on the Ultra and 94 pt on the 40 mm.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
 ## D-043 keep_alive -1 goes to Ollama as a JSON number, not a string
 Decision: amika-brain/amika_brain/ollama.py wire_keep_alive sends a plain number of seconds as a JSON number (-1 stays -1); other values such as "30m" go as duration strings. The load and chat bodies use it. The Bridge's ollama_body in amika-watch-bridge/bridge/ollama_options.py converts every keep_alive, whichever caller passes it (402e5f0). The test fakes refuse a unitless keep_alive string: the autouse fixture in amika-watch-bridge/tests/conftest.py, FakeOllama in amika-watch-bridge/tests/mail_fakes.py, and .github/scripts/test_ollama_keep_alive.py, which fails if a workflow, shell script or JSON file writes one. Why: Ollama 0.40.19 answered HTTP 400 `time: missing unit in duration "-1"` on every load in Intel run 47005251901, so her brain never loaded. Workflows were left unchanged: none put keep_alive in a request; two set OLLAMA_KEEP_ALIVE, which Ollama reads separately and accepts -1.
@@ -218,6 +220,8 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
 
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
+
 ## D-047 B-lite runs one Ollama slot (OLLAMA_NUM_PARALLEL=1)
 Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Mac-setup was asked to add this and a test; not yet confirmed.
 Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s and mail sorting and journal read in 12.38 / 7.62 s, llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model, and the one-slot prompt cache restores her conversation in about 60 ms, so two slots cost 737 MB more for no gain shown.
@@ -227,13 +231,11 @@ Why: the Bridge's mail-sorting call does take her one slot, but Ollama keeps her
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1148 agent","e2f266b5:L1154 agent"],"by":["claude-code","person"]} -->
 
-## D-048 art-proof stage 2: pairing without the camera
-Decision: stage 2 adds a UI-test-only launch switch that hands the iPhone app the pairing link as if it had been scanned. The app's own pairing code (reading the link, /pair/verify, Keychain, Watch sync) runs for real. Built only after stage 1 is green.
-Why: a simulator has no camera to scan the pairing QR code.
+## D-048 The every-6-days agent picks its install way from the same verdict as --check: resideload.sh --auto-way
+Decision: the every-6-days agent (--install-agent, launchd) runs ./resideload.sh --auto-way. It takes way 1b only when the --check verdict is that this Xcode has no developer services for the iPhone's iOS; otherwise way 1. Its log says which way it used (a line Way 1b (chosen: ...) in docs/INSTALL.md).
+Why: the lead asked, quoted: "Make it take the same verdict --check prints: way 1 when Xcode has developer services for the phone, way 1b when it does not, and say in its log which it used."
 
-<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L623 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-02","evidence":[]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
 
 ## D-049 art-proof: rerun at the current head after the iPhone build failure
 Decision: cancel run 47010327710 (549b3ee, stage=both) and dispatch art-proof.yml at 06055dc with stage=both.
@@ -252,3 +254,13 @@ Decision: art-proof stage 2 runs Ollama on 11435 and ollama_tap.py on 11434, a p
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1739","e2f266b5:L1741 agent","e2f266b5:L1756 tool","e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1739","e2f266b5:L1741 agent","e2f266b5:L1756 tool","e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["agent"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1739","e2f266b5:L1741 agent","e2f266b5:L1756 tool","e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["agent"]} -->
+
+## D-052 art-proof stage 2: pairing without the camera
+Decision: stage 2 adds a UI-test-only launch switch that hands the iPhone app the pairing link as if it had been scanned. The app's own pairing code (reading the link, /pair/verify, Keychain, Watch sync) runs for real. Built only after stage 1 is green.
+Why: a simulator has no camera to scan the pairing QR code.
+
+<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L623 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-02","evidence":[]} -->

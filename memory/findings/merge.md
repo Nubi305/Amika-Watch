@@ -23,3 +23,6 @@ Streaming and crisis care each passed their own tests. Merged (2026-12-02), the 
 The merge was clean, but memory/decisions.md has 39 entries and lacks D-027, D-039, D-040, D-042 and D-048 to D-051. They remain in memory/.field.jsonl and memory/.librarian/librarian.db. The ids collide with the lead's D-043, D-046 and D-047, and each re-render keeps one side. Not re-added by hand; flagged with `node .context-librarian/cli.mjs flag`.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L2076 agent","e2f266b5:L2082 tool","e2f266b5:L2086 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L977 agent","3fb22bc2:L978 tool","3fb22bc2:L981 agent","3fb22bc2:L982 tool","3fb22bc2:L984 agent"],"by":["person","claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2076 agent","e2f266b5:L2082 tool","e2f266b5:L2086 agent"],"by":["claude-code","person"]} -->

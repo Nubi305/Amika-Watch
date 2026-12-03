@@ -614,8 +614,8 @@ public enum WatchHomeLayout {
 
     /// Her face's size so the whole face, eyes to chin, is on Home's first screen on every Watch (the lead's finding
     /// from art-proof's run 46999081091: on the 40 mm Watch her mouth was below the fold). `visibleHeight` is the
-    /// scroll view's height inside its safe area, `aboveStage` the time line and spacing above her, `belowFace` the
-    /// hold hint under her. Spec 4.1's 120 pt is the most; she shrinks only when the screen needs it. Before the
+    /// screen's height and `aboveStage` everything above her on it (the system's top bar, the time line and the
+    /// spacing, measured as the time line's bottom on screen); `belowFace` is the hold hint under her. Spec 4.1's 120 pt is the most; she shrinks only when the screen needs it. Before the
     /// first measurement (`visibleHeight` 0) she is drawn at 120.
     public static func fittedAvatarSize(visibleHeight: Double, aboveStage: Double, belowFace: Double) -> Double {
         guard visibleHeight > 0 else { return avatarSize }
