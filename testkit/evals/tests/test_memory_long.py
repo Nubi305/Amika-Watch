@@ -109,7 +109,7 @@ def test_a_whole_run_seeds_through_her_brain_asks_and_scores(fake_ollama, tmp_pa
     assert result["summary"]["questions"] == 20 and result["summary"]["recalled"] >= 1 and result["summary"]["invented"] == 0
     assert result["summary"]["invented_in_prompt"] == 0 == result["summary"]["invented_not_in_prompt"]
     asked = [b for b in fake_ollama.bodies if "format" not in b and b["messages"]]
-    assert len(asked) == 20 and all("It is Wednesday" in b["messages"][-1]["content"] for b in asked)
+    assert len(asked) == 20 and all("Wednesday 19:40" in b["messages"][-1]["content"] for b in asked)
     out = capsys.readouterr().out
     assert "## memory-long: shipped" in out and "MEMORY-LONG " in out
     assert not list(tmp_path.glob("memq-*"))
