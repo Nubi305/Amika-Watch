@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 45 decisions
+- `decisions.md`: 46 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -82,6 +82,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-051 art-proof stage 2 records every Ollama call from outside; amika-brain's code is unchanged
   - D-052 art-proof stage 2: pairing without the camera
   - D-053 Art-proof stage 2 is not rerun on the GitHub runner for now
+  - D-054 art-proof stage 2 logs Ollama's prompt cache and memory, to tell a dropped cache from a restart
 - `findings/apps.md`: 6 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
