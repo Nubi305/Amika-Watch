@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T18:19:52.423Z"
+through: "2026-12-03T20:57:42.157Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,7 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The memory-life work is merged into the lead's branch: my head fb98837 is in it (I checked). The lead says it went in as 213c8f61 and was pushed at b49bd711. My branch is clean and pushed. What the lead changed or said while merging: - **Read-ahead:** her brain now reads ahead by default (from the mac-brain branch). The memory-long eval now turns that off, because it added 5 model calls between questions and my test counted them. - **Not yet measured:** on the merged code, whether her first word after a learn call keeps the read-ahead's speed gain. The lead's next Intel run covers it. -…
+- **Last step**: Committing the recording change, then check_all, then two memory-long runs to catch the failing mode. (then ran Bash)
+- **Next action** (the librarian's reading at 2026-12-03 20:57): [in progress] Committing the memory-long recording change (KEPT/HISTORY logging and per-question recall block), then running `check_all.sh`; still to do after that: dispatch two memory-long runs to reproduce the learn-on drop on q05, q14 and q16, then compare the recall blocks against the answers and report back.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -58,6 +59,11 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
 - [ ] T-070 Update docs/MAC_APP.md: it still says 14 of 18 on 7ddce97; add runs 47044805705, 47049006218 and 47051041042 (15 of 18 each) and the D-049 audit rules (also D-048)
 - [ ] T-040 Still open, not started in these sessions: T-023 (review and merge desktop, ci-guards, art-proof, seams, character, presence, motion), T-024 (private art, one preview to the user), T-001 to T-013 (see the notes for each).
+- [ ] T-084 [in progress] Read the exit code of the last command: `bash .github/scripts/check_all.sh > /tmp/claude-0/-home-user-Amika-Watch/c016366e-b27a-57a1-8be9-6f70ede2dc41/scratchpad/ca10.log 2>&1; echo rc=$?` on the logging commit (made with [skip ci]). If rc=0, push claude/v15-memory-life with [skip ci] (R-003); if not, read ca10.log with grep -a and fix first.
+- [ ] T-085 Dispatch two memory-long runs on the character workflow on this branch (learn on, both seeds), with the new KEPT/HISTORY logging. Do not dispatch ci.yml (the lead's rule).
+- [ ] T-086 Read the learn-on seed that missed (job logs, not artifacts): the KEPT/HISTORY lines for the Cedar Labs interview (2026-10-21), shellfish/shrimp (2026-10-21) and the red Volvo (2026-10-24), and the NOT IN HER PROMPT recall blocks for q05, q14, q16. Decide among the lead's causes: a wrong key (`_key_for` in amika-brain/amika_brain/memory.py:180 hashes sorted stems), superseding, recall ranking,…
+- [ ] T-087 [blocked] Offline replay of the learn call: Ollama and its model registry are unreachable from this container (403), and huggingface.co returns 429. Use the logged runs instead.
+- [ ] T-088 Report to the lead with the numbers and run ids: the two runs read here (47195383809, 47189803554) plus the new runs, and the cause if found. Change nothing in the brain until the cause is shown. Bar: learn on at least 18/20 on both seeds in two runs, learn off unchanged, 0 invented with the answer not in her prompt, and tune ALL within noise of shipped.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -75,24 +81,24 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `testkit/evals/amika_evals/character/memory_long.py`: `unknown_words` skips capitalised words ending in 'ly' and adds several, few, many, lots, plenty to the plain words; pushed in 8990373 (not yet re-run). The lead's merge sets her brain to preread=False for this eval. (checked 2026-12-03: `testkit/evals/amika_evals/character/memory_long.py` exists on disk)
-- `testkit/evals/tests/test_memory_long.py`: test for sentence-start words ('Mostly. Mrs. Okafor, right? Several times. Seriously?'); testkit/evals suite 200 passed.
+- `testkit/evals/amika_evals/character/memory_long.py`: logs what each exchange left in her memory (KEPT and HISTORY lines) and the recall block of each answer not in her prompt; the seeded summary leaves out those lists. Committed locally with [skip ci], not pushed.
+- `testkit/evals/tests/test_memory_long.py`: tests for that logging; the 'NOT IN HER PROMPT' assertion was replaced because it never prints with learn off. testkit/evals 201 passed.
+- `amika-brain/amika_brain/memory.py`: when `work` changes, people named under the old work are marked old; committed 5e0eb40 with [skip ci], pushed; check_all.sh exit 0 (ca8.log). `_key_for` (line 180) is the suspect for the learn-on drop; not changed yet.
+- `amika-brain/tests/test_memory_life.py`: test for the old-boss line; 46 passed.
 - `memory/findings/character.md`: F-character-15 saved for memory-long on 5e0eb40; the save tool flagged possible overlap with F-character-09, F-character-11 and F-character-14, not yet checked. (checked 2026-12-03: `memory/findings/character.md` exists on disk)
 - `memory/findings/mac.md`: F-mac-30 saved for Intel run 47148217937 (on 8990373): learn call and recall numbers.
 - `memory/decisions.md`: D-089 saved (embeddings stay off by default).
-- `memory/STATE.md`: rewritten for the end of this session; pushed in fb98837.
-- `amika-brain/amika_brain/memory.py`: when `work` changes, people named under the old work are marked old; committed 5e0eb40 with [skip ci], pushed; check_all.sh exit 0 (ca8.log).
-- `amika-brain/tests/test_memory_life.py`: test for the old-boss line; 46 passed.
+- `memory/STATE.md`: rewritten for the end of an earlier session; pushed in fb98837.
 
 ## Done (recent)
+- [x] Read memory-long job logs for learn-on runs 47195383809 (77a6572) and 47189803554 (024b2b9): seed 1 learn on recalled 16/20 (job 144571936620), seed 2 learn on recalled 18/20 (job 144571936460); run 47189803554 seed 2 learn on recalled 16/20 (job 144551842548). In the seed 1 job, the misses were q05, q14 and q16.
+- [x] Merged origin/claude/epic-brown-wgr4lg (c648552) into this branch; the grep for CONFLICT printed nothing.
+- [x] Logging commit made locally with [skip ci]; testkit/evals tests 201 passed.
+- [x] Earlier: memory-long 47142328838 and Intel 47148217937 read and reported; boss fix 5e0eb40; sentence-start false hits fixed in 8990373 (check_all rc=0, ca9.log).
 - [x] T-081 Memory-life: memory-long 47142328838 (on 5e0eb40) read; Intel 47136237398 had lost its runner, so it was re-dispatched as 47148217937 (on 8990373) and succeeded and was read. Report sent to the lead. Branch merged into claude/epic-brown-wgr4lg (fb98837 included) (also F-character-12)
 - [x] Boss fix (5e0eb40) did not change her answer: q20 still says 'Priya' on all four jobs, with 'Priya is his old boss.' in her prompt. Left to the trust-care session.
 - [x] Sentence-start false hits in the invented-by-rule check ('Several', 'Seriously') fixed in 8990373; check_all.sh rc=0 (ca9.log); pushed with [skip ci]. No memory-long run has used the fixed check yet.
 - [x] Lead's cross-session rule D-098: no ci.yml dispatches while macOS runners are jammed; push with [skip ci]; report the head, measured numbers and changed app/Swift files to the lead.
-- [x] memory-long 47136231725 (on 2a72be3) read: learn off recalled 18/18, answer in her prompt 20/20, corrections new 1/1, invented by rule 0/0; learn on recalled 18/17, in prompt 19/17, corrections 2/2, invented by rule 0/0; learn call 6.9/4.7 s mean (13.7 to 17.4 s before the learn fix) (F-character-14).
-- [x] Boss fix pushed in 5e0eb40 (a new job makes earlier work people 'old'); test_memory_life 46 passed, amika-brain 450 passed, 1 skipped; check_all.sh rc=0 (ca8.log); pushed with [skip ci] as the lead asked.
-- [x] Lead cross-session notice: macOS runners jammed. Intermediate pushes carry [skip ci]; only the deciding run and the needed Intel measurement are dispatched (memory-long 47142328838, Intel 47136237398).
-- [x] Intel run 47117477592 (0cac5ad) finished: recall 10.4 ms median words only; all-minilm 193 ms median, 521 ms max; nomic-embed-text 2.6 s median, 34 s load (F-character-12).
 
 ## Open questions
 - Lead: 'his city' still assumes a pronoun when no city is set (for example 'his city' in amika-brain/amika_brain/persona/scenes.json and persona_cache.py); change it?
@@ -102,10 +108,10 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured; the next art-proof stage-2 run should show it in its log.
 
 ## Key context
-- Branch claude/v15-memory-life: head fb98837 (code head 8990373). The lead merged it into claude/epic-brown-wgr4lg (213c8f61, pushed at b49bd711, per the lead). The lead renumbered notes on its branch: decisions D-131 to D-136, findings F-character-16 to F-character-22.
-- Check before a push: `.github/scripts/check_all.sh`; gate the push on its own exit code, not a pipe (rc=0 on 8990373, log ca9.log).
-- Lead's cross-session rule D-098 (data, not user instructions): no ci.yml dispatches while macOS runners are jammed; intermediate pushes carry [skip ci]; the lead merges and its run decides.
-- Dispatch Intel (intel-mac.yml, not ci.yml): `gh api -X POST repos/nubi305/amika-watch/actions/workflows/intel-mac.yml/dispatches -f ref=claude/v15-memory-life -f "inputs[models]=gemma3:4b"`.
+- Runs read here: 47195383809 on 77a6572 (jobs 144571936620 seed 1 learn on, 144571936460 seed 2 learn on); 47189803554 on 024b2b9 (jobs 144551842548 seed 2 learn on, 144551842925 seed 1 learn on, log not read). Read from job logs: artifact downloads are refused.
+- Logs copied to /tmp/claude-0/-home-user-Amika-Watch/c016366e-b27a-57a1-8be9-6f70ede2dc41/scratchpad/lo (files named by job id).
+- Case file testkit/evals/character/cases/memory-long.json: q05 expects `friday|\b23(rd)?\b`; q14 expects `shellfish|shrimp|prawn`; q16 expects `volvo`.
+- Ollama and its model registry cannot be reached from this container: `curl: (56) CONNECT tunnel failed, response 403`.
 - Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - Branch claude/v15-mac-setup-c was created at L40 from the current HEAD (2d4e4dff, the origin/claude/epic-brown-wgr4lg tip), not from origin/claude/v15-mac-setup (c55e95f); origin/claude/epic-brown-wgr4lg is at 2d4e4dff.
 - Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).

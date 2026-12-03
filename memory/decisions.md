@@ -483,12 +483,25 @@ Why: Intel runs 47117477592 and 47148217937: words-only recall 10-14 ms median, 
 Decision: while macOS runners are jammed, no ci.yml dispatches. Intermediate pushes carry [skip ci]. When the work is done, send the lead the head, the measured numbers, and which app or Swift files changed (if any); the lead merges and its own run decides. Dispatches of other workflows (for example intel-mac.yml for a needed measurement) are still allowed.
 Why: the lead's cross-session message (D-098): macOS runners are jammed.
 Rejected: not stated.
+Why: the only pending dispatch is Intel run 47148217937 on `intel-mac.yml`, which is not `ci.yml`, so it is still allowed under the lead's rule. No app or Swift files changed, and head 8990373 was pushed with `[skip ci]` with check_all passing (exit code 0).
 
-<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1425 tool","c016366e:L1427 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L1425 tool","c016366e:L1427 agent"],"by":["claude-code"]} -->
 
 ## D-091 memory-long eval builds her brain with read-ahead off (preread=False)
 Decision: testkit/evals/amika_evals/character/memory_long.py builds her brain with preread=False, so the read-ahead's model calls do not land between his questions and are not counted.
 Why: the read-ahead (on by default since mac-brain) added 5 model calls between the questions, and the test counted them.
 Rejected: not stated. Not measured on the combined tree (read-ahead plus learn call on one Ollama slot).
+Why: the read-ahead has been on by default since the mac-brain work, so the eval has to turn it off explicitly.
+Why not yet confirmed: the read-ahead with preread off has not been measured on the combined tree (read-ahead plus learn call on one Ollama slot). Whether her first word after a learn call keeps the read-ahead's speed gain is left to the lead's next Intel run.
 
-<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1466 tool","c016366e:L1477 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L1466 tool","c016366e:L1477 agent"],"by":["claude-code"]} -->
+
+## D-092 Settle the learn-on drop from logs; add logging to memory-long before any memory-code change
+Decision: settle the learn-on drop from the runs' recorded answers and add the missing logging before changing any memory code. memory-long now logs each exchange's KEPT and HISTORY lines and the recall block of each answer not in her prompt (testkit/evals/amika_evals/character/memory_long.py); the seeded summary leaves those lists out.
+Why: the lead asked for the cause to be settled from the recorded answers and an offline replay before any change. The offline replay could not run: Ollama and its model registry are unreachable from this container ('curl: (56) CONNECT tunnel failed, response 403'), and huggingface.co returned 429.
+Rejected: an offline replay of the learn call (blocked as above).
+Why: the logs do not record the learn call's real output, so the agent tried an offline replay of the same model to settle the drop; that is the reason the replay was attempted before any logging change.
+Why the logging is added: the recall block is already in the result file but cannot be downloaded from the container, and nothing records what each exchange added to memory, so KEPT, HISTORY and the recall block are logged in memory-long.
+Why two memory-long runs follow the logging commit and check_all: they are meant to catch the failing mode with the new recording in place.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L1517 agent","c016366e:L1518 agent","c016366e:L1519 tool","c016366e:L1523 agent","c016366e:L1527 tool","c016366e:L1543 agent","c016366e:L1571 agent","c016366e:L1542 agent","c016366e:L1570 agent"],"by":["claude-code"]} -->

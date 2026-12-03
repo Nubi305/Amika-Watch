@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-18 Ollama and its model registry are unreachable from this container (finding, tools, 2026-12-03)
 - F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup (finding, tools, 2026-12-03)
 - F-tools-16 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code (finding, tools, 2026-12-03)
 - F-tools-14 save re-renders memory/STATE.md and can drop sections written by others (finding, tools, 2026-12-03)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three (finding, mac, 2026-12-03)
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, install-and-setup, 2026-12-03)
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
-- F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
 
 ## Every entry
 
@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 78 decisions
+- `decisions.md`: 79 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -115,6 +115,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-089 Embeddings stay off by default (recall by words on Intel)
   - D-090 Lead rule D-098: no ci.yml dispatches while macOS runners are jammed
   - D-091 memory-long eval builds her brain with read-ahead off (preread=False)
+  - D-092 Settle the learn-on drop from logs; add logging to memory-long before any memory-code change
 - `findings/apps.md`: 7 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -218,15 +219,17 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-27 keep_alive as a string in tools/slot_check.py broke the moment-block step
   - F-mac-28 Intel runner: the gemma3:4b pull can be cut off, so the run measures nothing
   - F-mac-30 Learn call and recall on the Intel runner with the new memory (run 47148217937, on 8990373)
-- `findings/memory-eval.md`: 1 finding
+- `findings/memory-eval.md`: 3 findings
   - F-memory-eval-01 Invented memory by rule: what the check counts
+  - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
+  - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off
 - `findings/merge.md`: 5 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
   - F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
-- `findings/tools.md`: 10 findings
+- `findings/tools.md`: 11 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works
@@ -237,6 +240,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-14 save re-renders memory/STATE.md and can drop sections written by others
   - F-tools-16 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code
   - F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup
+  - F-tools-18 Ollama and its model registry are unreachable from this container
 - `findings/voice.md`: 8 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
