@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T13:47:16.286Z"
+through: "2026-12-03T13:55:53.329Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: All three parts of the install-week brief are done and pushed to `claude/v15-install-week` (head `930f3c1`). `check_all.sh` exited 0 before the push. CI's shellcheck step on `resideload.sh` passed (run 47119180641, job install-lint). I didn't wait for that run's macOS jobs, since this task doesn't need them. The new tests use fake devicectl, xcodebuild and pymobiledevice3, and the two test files pass (71 tests). Nothing has run on the real Mac, iPhone or Watch yet. These stay **not measured** until your device session: - whether iOS 27.2.1 and watchOS 27 accept any of these install routes; -…
+- **Last step**: install-week done: claude/v15-install-week at fd2e6ee (code at 1863082); lead merged 930f3c1 and said the task is done. 1863082 (no-iPhone agent test + ci.yml log check) overlaps the lead's own ci.yml/REUSE fixes; lead told to take or drop it.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -21,14 +21,15 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 
 ## Waiting on
 - [ ] T-080 User: run `./resideload.sh --check` on the Mac against the iPhone 17 Pro Max (iOS 27.2.1) and its Watch, then `./resideload.sh --register-watch` and `./resideload.sh --install-agent`, and report which install route iOS 27.2.1 accepts. Waits on it: the install-week routes are not measured on the user's devices.
-- [ ] T-081 Lead: fix three leftovers outside claude/v15-install-week: the comment at .github/workflows/ci.yml line 524 (says the agent would first fire in 6 days), docs/REUSE.md line 239 (says every 6 days), and add build/ to .gitignore so build/Amika.ipa is not committed. Sent to the lead 2026-12-03.
+- [ ] T-081 Lead: fix three leftovers outside claude/v15-install-week: the comment at .github/workflows/ci.yml line 524 (says the agent would first fire in 6 days), docs/REUSE.md line 239 (says every 6 days), and add build/ to .gitignore so build/Amika.ipa is not committed.
 - [ ] T-063 Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-030 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 - [ ] T-052 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner (run 47012242010) gemma3:4b whole replies took 7.6 to 10.1 s against the Bridge's 10 s limit.
 - [ ] T-051 Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
+- [ ] T-084 Lead: take or drop commit 1863082 on claude/v15-install-week (head fd2e6ee); it adds a no-iPhone agent test and a ci.yml log check, and overlaps the lead's own ci.yml and REUSE fixes. The lead was told to take or drop it.
 
 ## Next
-- [ ] T-083 [blocked] Install-week on the user's devices: waits on the user's device session (see waiting_on). Nothing in it can be measured here.
+- [ ] T-083 [blocked] Install-week on the user's devices: waits on the user's device session (T-080). Nothing in it can be measured here.
 - [ ] T-079 [in progress, other session] Wait for background task be5xaj1wx (output at /tmp/claude-0/-home-user-Amika-Watch/984b05f9-a6c5-5870-8f22-d121f60f83b1/tasks/be5xaj1wx.output) on dfdc23c5: Intel run 47105380032 and CI runs 47105383063, 47105382952, 47105382930. When they end, read the Intel moment-block first-word medians and the CI results, then send the lead one report on the shipped lean…
 - [ ] T-064 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the…
 - [ ] T-060 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not…
@@ -57,18 +58,18 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - `tools/device_ready.py`: reads pairingState "unsupported" as the no-services verdict (9d911bd).
 - `amika-watch-bridge/tests/test_install_resideload.py`: fake-tool tests for find/install, Watch registration, the daily agent and --auto-way; with test_device_ready.py, 71 pass (fakes only, not measured on devices).
 - `amika-watch-bridge/tests/test_device_ready.py`: test that an unsupported iPhone gives no-services with iOS 27.2.1 (9d911bd).
-- `docs/INSTALL.md`: new section "The Watch: Developer Mode and registering it"; renewal now daily at 48 h, not every 6 days; ddis update step; pymobiledevice3 locations.
+- `docs/INSTALL.md`: section "The Watch: Developer Mode and registering it"; renewal now daily at 48 h, not every 6 days; ddis update step; pymobiledevice3 locations.
 - `docs/briefs/install-week.md`: the install-week brief this work followed (read only).
 
 ## Done (recent)
-- [x] install-week pushed: claude/v15-install-week at 930f3c1 (on 69c3898): 9d911bd find and install, c02c4eb the Watch, 930f3c1 renewal. check_all.sh exited 0 before the push; CI run 47119180641 job install-lint step shellcheck install.sh, uninstall.sh, resideload.sh: success. Each part reported to the lead.
-- [x] Lead notified (2026-12-03) of the ci.yml:524 comment, docs/REUSE.md:239 and the missing build/ in .gitignore; none of these files were changed here.
+- [x] Install-week finished: the lead merged 930f3c1 and said the task is done (commit fd2e6ee on claude/v15-install-week, code 1863082). Each part was reported to the lead.
 - [x] T-078 Shorter now block measured and shipped. Intel run 47093047196 (attempt 2, success): typical Watch Talk block shipped 295 tokens, first word median 10.29 s; now-lean 194 tokens, 7.48 s; now-lean-noday 161 tokens, 6.68 s, rejected because it said 'Almost seven' at 23:48 on both seeds. Character held-out run 47083964583: shipped 0.681 and 0.647; now-lean 0.680 and 0.668, within the 0.04 noise.
-- [x] now-lean shipped as amika-brain's persona/now.md in dfdc23c5, pushed to claude/v15-mac-brain after check_all.sh exited 0 (ALL PASSED). amika-brain 400 passed, 1 skipped; testkit evals 195 passed.
+- [x] now-lean shipped as amika-brain's persona/now.md in dfdc23c5 on claude/v15-mac-brain after check_all.sh ALL PASSED (amika-brain 400 passed, 1 skipped; testkit evals 195 passed).
+- [x] (part): character held-out run 47083964583 read: shipped 0.681/0.647, now-lean 0.680/0.668, now-lean-noday 0.691/0.667; context 0.671 / 0.642 / 0.537. now-lean-noday dropped.
+- [x] Lead notified 2026-12-03 of the ci.yml:524 comment, docs/REUSE.md:239 and the missing build/ in .gitignore; none of these files were changed here.
+- [x] install-week pushed: claude/v15-install-week at 930f3c1 (on 69c3898): 9d911bd find and install, c02c4eb the Watch, 930f3c1 renewal. check_all.sh exited 0 before the push; CI run 47119180641 job install-lint step shellcheck install.sh, uninstall.sh, resideload.sh: success. Each part reported to the lead.
 - [x] Intel run 47093047196 attempt 1 measured nothing: the gemma3:4b pull was cut off, so the runner said 'not pulled'. The failed job was re-run; attempt 2 measured. Not a code fault.
 - [x] Notes pushed only while no macOS run was in progress (R-010), at L5316 and in dfdc23c5.
-- [x] (part): character held-out run 47083964583 read: shipped 0.681/0.647, now-lean 0.680/0.668, now-lean-noday 0.691/0.667; context 0.671 / 0.642 / 0.537. now-lean-noday dropped.
-- [x] (part): Intel run 47083959856 (bb7ab01d) failed in its moment-block step on the keep_alive string; fixed in cdf329fe with the fake check; check_all.sh ALL PASSED before the push (L5280).
 
 ## Open questions
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? It is the user's decision; without it the Watch app has no free route found yet on iOS 27.
@@ -76,18 +77,18 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not yet decided.
 
 ## Key context
-- Install-week branch: claude/v15-install-week, head 930f3c1, based on 69c3898. Test command: cd amika-watch-bridge && .venv/bin/python -m pytest -q -p no:cacheprovider tests/test_install_resideload.py tests/test_device_ready.py
+- Install-week branch: claude/v15-install-week, head fd2e6ee (code 1863082, on 930f3c1, based on 69c3898). Test command: cd amika-watch-bridge && .venv/bin/python -m pytest -q -p no:cacheprovider tests/test_install_resideload.py tests/test_device_ready.py
+- Install-week nothing has run on the real Mac, iPhone or Watch. iOS 27.2.1 acceptance of each route, and watchOS 27 Watch registration, stay not measured until T-080.
 - Intel runner (GitHub macos-15-intel), not the user's Mac: run 46958678644 gave gemma3:4b load 16.6 s, first turn 112.4 s, later turns 7.7 to 11.6 s; all models on CPU.
-- Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
-- Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
-- Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
-- Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
+- Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge.
+- Branch claude/v15-art-proof at a56191f, pushed; holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f. Lead motion merge d801745 is in it.
 - Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
-- Branch claude/v15-mac-setup-c was created at L40 from the current HEAD (2d4e4dff, the origin/claude/epic-brown-wgr4lg tip), not from origin/claude/v15-mac-setup (c55e95f); origin/claude/epic-brown-wgr4lg is at 2d4e4dff.
+- Branch claude/v15-mac-setup-c was created from the current HEAD (2d4e4dff, the origin/claude/epic-brown-wgr4lg tip), not from origin/claude/v15-mac-setup (c55e95f).
+- Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
+- Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
-- shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 
 ## Changed by the checks
 - 2026-12-03: "Lead: merge claude/v15-mac-brain (head b5abfdee) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4301: "From the lead: merged b5abfdee (warm-up, flaky-test fix, learn with her persona prefix) into the lead and pushed (06a9143d)")
