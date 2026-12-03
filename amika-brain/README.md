@@ -357,6 +357,21 @@ With `python -m amika_brain.measure`. Each line is for the machine named in it, 
     these five calls with one slot (1.5 GB with two). Its limit is llama-server's default, 8192 MiB. How large it
     grows over a whole evening is **not measured**.
 
+- The same runner, run 47021183940 at 8ae0365 (2026-12-03): Talk first (the Bridge's `bridge/talk_first.py`). With
+  one slot, a Talk was sent 2 s into one of the Bridge's mail-sorting calls (its own body, its whole answer), once
+  without the gate and once with it. The Talk went to Ollama directly, not through the Bridge's `/talk`; the gate was
+  told it started, as its middleware is for `/talk`.
+
+  | Talk first | her first word (s) | her reply whole (s) | mail sorting done, from its start (s) | mail sorting cancelled |
+  |---|---|---|---|---|
+  | off | 9.52 | 11.45 | 13.45 | no |
+  | on | 3.73 | 5.13 | 14.78 | yes, then asked again and answered by the model |
+
+  Closing the request stopped the work in Ollama: llama-server logged `stop: cancel task` and gave her the slot.
+  Her first word came 5.8 s sooner; mail sorting finished 1.3 s later. One run each.
+  In that run's first evening she was ready at 62.9 s (load 6.0 s, persona 42.1 s): faster than run 47012242010
+  (172.5 s) on the same kind of runner; why is not known.
+
 ## Not measured
 
 Built and tested on Linux. On the user's own Mac, nothing has been run. On Apple Silicon nothing has been run at

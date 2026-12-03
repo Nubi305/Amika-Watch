@@ -110,37 +110,37 @@ Per the lead's CI rule (2026-12-02, macOS runners are the bottleneck): ipa.yml t
 ## D-023 setup-mac.sh: one command sets up Amika on the Mac (B-hybrid default, A only on request)
 setup-mac.sh (repo root, branch claude/v15-mac-setup, 2026-12-02) picks by chip/memory/macOS: Option A real OpenAmika only with --tier a on Apple Silicon 32 GB+ (macOS 14+); B-hybrid at 16 GB+ (her own voice via OpenAmika's setup_tts.py at eaf2a641, the user types yes to the license, never --accept-voice-license); B-lite under 16 GB, on macOS 13 or on Intel. Models follow amika-brain's hardware.py: <12 GB gemma3:4b, <20 GB qwen3:8b, else gemma3:12b; A gemma3:27b. Login items com.amika.bridge/.brain/.voice/.openamika/.awake; keep-awake is opt-in caffeinate -s (no pmset, no sudo). It never installs Ollama (prints the download steps). Bridge .env goes mock->live once. Tests: amika-watch-bridge/tests/test_setup_mac_sh.py (fakes on Linux). Rejected: making A the default at 32 GB (untested on macOS by its authors), pmset (needs sudo, changes system settings), installing Ollama with brew. Not measured: any run on a real Mac.
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 ## D-024 setup-mac.sh on an Intel Mac: gemma3:4b on the processor, Xcode 26.3 check, device versions
 On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU only there; speed not measured; mac-brain may measure a better pick). Its health check now has an Xcode line (macOS below 15.6: update first; Xcode 26.3 from Apple's developer downloads on Sequoia, the App Store only on Tahoe 26.2+) and one line per iPhone/Watch that Xcode sees, by model and OS version, never by name. A device newer than Xcode is 'check ... not measured'. If her brain's speech packages do not install (Intel: PyTorch), the brain is installed for typed chat and the script says so. resideload.sh prints the Xcode and iOS versions and a PROBLEM block when Xcode refuses a build or install. CI job setup-mac-intel runs the real script on macos-15-intel. Rejected: failing the whole setup when Xcode is missing (the Mac side works without it).
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 ## D-025 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
 2026-12-02, branch claude/v15-voice-b. (1) AmikaWatch/Info.plist keeps mindfulness, drops alarm: SmartAlarmPlan.inThisBuild=false, the chain never arms, Settings say 'Not in this build'; WatchSessionTypeTests ties plist and flag. Rejected: keeping alarm (breaks heart's breathing session), listing both (Apple: one type; behaviour not measured). Needs the lead's D-number; user may reverse. (2) B1: ListeningMachine .ownVoice(until)/.ownVoiceEnded, tail 3 s, cap 60 s; Watch and iPhone captures drop audio while her voice plays. (3) B2: VoiceHourLedger + VoiceLab.unaccounted record every Companion/smart-alarm hour as spoken, late (>10 s) or missed when the app next runs. (4) B3: SmartAlarmPlan.disarmReason re-checked on mute, settings, foreground, session start and :00. (5) AudioDisruptionPolicy named in the brief does not exist on the lead; SpeechRouteChange stays the one policy.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
 
 ## D-026 Our Story grounding v3: a sentence restates count facts in their own order or quotes the user whole
 bridge/journal.py grounded(): a kept sentence is only (1) count facts restated: the fact's words in the fact's order from its first word, whole, or stopped at the fact's own 'and N ...', or without a last 'in 1 conversation'; allowed differences are singular/plural, number words, 'her' for Amika, 'no' for 0, and the added words a/an/the/today/also/too/your; clauses need and/but/punctuation between them; after a you-clause the next may drop 'you'; (2) the user's quotes whole, in quotation marks, after 'you said|mentioned|told amika' / 'idea' / '... ideas:'; before the introduction only restated facts, after the quote only a separator and a clause that itself starts with 'you'. Rejected: in-order subsequence with skips (lets 'You asked Amika 2 times' through); be-forms as free words (passive flips roles). Limits: joining true clauses with 'but' or by order can suggest a link; a true quote can mislead. Price: nearly every free retelling is dropped; on the r3 review's listed true sentences 9 of 25 are kept. Real Ollama: not measured.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["person"]} -->
 
 ## D-028 amika-brain is route B as a program in amika-brain/ (claude/v15-mac-brain)
 Decision: amika-brain/ on branch claude/v15-mac-brain runs `python -m amika_brain`: OpenAmika's brain (:5202), speech gateway (:53000) and voice (:8002, or Kokoro) on 127.0.0.1 for the Bridge's live client, with a free local Ollama mind, a committed English persona distilled from OpenAmika's MIT texts (amika-brain/NOTICE), SQLite memory in Application Support, and Delete All that wipes it. Why: the user has a Mac laptop and no PC (F-setup-01), and OpenAmika's own persona route uses OpenRouter, which is paid (R-001). Rejected: generating the persona at install; SenseVoice; vision in the brain; OpenRouter. Not measured on a Mac.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent","e2f266b5:L590 agent","e2f266b5:L573 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L126 agent","e544daad:L257 agent","e544daad:L457 agent","e544daad:L464 agent","e544daad:L497 tool","e544daad:L516 tool","e544daad:L523 tool","e544daad:L576 tool"],"by":["claude-code","person"]} -->
 
 ## D-029 Intel Mac: amika-brain runs without PyTorch, Kokoro through ONNX Runtime
 Decision: on an Intel Mac amika-brain installs requirements-voice-intel.txt (no PyTorch): faster-whisper ears, and Kokoro-82M (af_heart) through ONNX Runtime `onnxruntime==1.23.2`. Why: PyTorch's last macOS x86_64 wheel is 2.2.2 (PyPI, checked 2026-12-02), and the kokoro package needs torch; onnxruntime 1.23.2 has a macOS 13+ build. Rejected: requirements-voice.txt (torch 2.15.0 has no Intel-Mac build). Tested on the Linux build machine (F-voice-04): Kokoro ran on ONNX Runtime 1.23.2 with no PyTorch installed, and whisper heard its speech back correctly. Her own GPT-SoVITS voice through ONNX was not tried.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L581 agent","e2f266b5:L582 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L411 tool","e544daad:L424 tool","e544daad:L453 agent","e544daad:L457 agent"],"by":["claude-code","person"]} -->
 
 ## D-030 Non-Apple-Silicon Macs get gemma3:4b with a 4096 window and no idle fact-finding
 Decision: any Mac that is not Apple Silicon uses gemma3:4b, a 4096-token window, and idle fact-finding off. Why: the agent's reading of Ollama's macOS docs is that x86 Macs run models on the CPU only. Speed on the user's 2019 Intel laptop is not measured. Intel runner result (run 46958678644, details in F-mac-04): gemma3:4b kept as the default, but its turns ran 7.7 to 11.6 s against the Bridge's 10 s talk limit. The agent recommended TALK_TIMEOUT_S=20 on an Intel Mac; the lead or mac-setup decides. The runner is not the user's Mac.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L623 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L888 agent","984b05f9:L935 agent","984b05f9:L1222 tool","984b05f9:L1385 agent"],"by":["claude-code","person"]} -->
 
 ## D-031 amika-brain tests run in their own Ubuntu workflow; the Intel job is a separate macOS workflow
 Decision: amika-brain's tests run in .github/workflows/amika-brain.yml (Ubuntu). The amika-brain step is removed from .github/workflows/ci.yml. The Intel job is .github/workflows/intel-mac.yml (macos-15-intel), nightly or on demand only, with no push trigger. Why: the lead's condition that this branch must not start the macOS app jobs (D-022: macOS runners are the bottleneck). Rejected: keeping the test step in ci.yml.
@@ -191,94 +191,38 @@ Why: the iPhone can answer a turn as Amika when it is the faster mind, so Auto r
 Decision: Watch Home shows the time as one 28 pt line beside the date (watchHomeTime, not the 48 pt watchTime), and her whole face on the first screen on every Watch from 40 mm to Ultra. Her face is 120 pt where it fits and shrinks, not below 72 pt, to the measured height under the time (WatchHomeLayout.fittedAvatarSize), with 12 pt of stage kept for the glow and head turn.
 Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home's first screen on the smallest Watch.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2156 agent","a6386375:L2167 agent","a6386375:L2171 agent","a6386375:L2188 agent","a6386375:L2213 agent"],"by":["claude-code"]} -->
 
 ## D-043 keep_alive -1 goes to Ollama as a JSON number, not a string
-Decision: amika-brain/amika_brain/ollama.py wire_keep_alive sends a plain number of seconds as a JSON number (-1 stays -1) and other values, such as "30m", as duration strings. The load and chat bodies use it.
-Why: Ollama 0.40.19 answered HTTP 400 `time: missing unit in duration "-1"` on every load in Intel run 47005251901, so her brain never loaded.
-Rejected: not stated.
+Decision: amika-brain/amika_brain/ollama.py wire_keep_alive sends a plain number of seconds as a JSON number (-1 stays -1); other values such as "30m" go as duration strings. The load and chat bodies use it. The Bridge's ollama_body in amika-watch-bridge/bridge/ollama_options.py converts every keep_alive, whichever caller passes it (402e5f0). The test fakes refuse a unitless keep_alive string: the autouse fixture in amika-watch-bridge/tests/conftest.py, FakeOllama in amika-watch-bridge/tests/mail_fakes.py, and .github/scripts/test_ollama_keep_alive.py, which fails if a workflow, shell script or JSON file writes one. Why: Ollama 0.40.19 answered HTTP 400 `time: missing unit in duration "-1"` on every load in Intel run 47005251901, so her brain never loaded. Workflows were left unchanged: none put keep_alive in a request; two set OLLAMA_KEEP_ALIVE, which Ollama reads separately and accepts -1.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1022 tool","e2f266b5:L1025 agent","e2f266b5:L1026 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3108 agent","984b05f9:L3111 agent","984b05f9:L3153 agent"],"by":["claude-code","person"]} -->
 
 ## D-044 The first-evening check fails the run when she never becomes ready
 Decision: tools/first_evening.py exits 1 when her brain never reaches ready during the first evening. The test test_she_never_becoming_ready_fails_the_run covers it.
 Why: run 47005251901 passed its first-evening step while her brain stayed "waiting" (see the keep_alive finding).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent","e2f266b5:L590 agent","e2f266b5:L573 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3124 agent","984b05f9:L3134 agent","984b05f9:L3153 agent"],"by":["claude-code"]} -->
 
 ## D-045 setup-mac.sh on Intel: Ollama settings via launchctl setenv plus a run-once login item, checked from Ollama's server con
 On an Intel Mac setup-mac.sh sets OLLAMA_KEEP_ALIVE=-1, OLLAMA_CONTEXT_LENGTH=4096, OLLAMA_NUM_PARALLEL=1 with launchctl setenv and installs com.amika.ollama-env (RunAtLoad, no KeepAlive) to set them at each login; the health line 'Ollama setup' reads the last msg="server config" line of ~/.ollama/logs/server.log (AMIKA_OLLAMA_LOG overrides): ok / waiting (quit and reopen Ollama) / set (not running or no log line) / missing (--check, not in the session). Keep-alive -1 is accepted as printed -1 or 2562047h... MAC_TIER=b-lite goes in the Bridge .env on Intel only (added when missing or empty; a chosen value stays). The 'Her brain' line reads /api/evo/health mind_state/warming_s/persona_read.seconds; the brain is kickstarted only when mind_state is 'waiting' with Ollama up and the model pulled, asked twice AMIKA_BRAIN_RECHECK (12) s apart. Rejected: a setup-managed 'ollama serve' login item (would fight the Ollama app for port 11434); .zshrc exports (never reach the app). Branch claude/v15-mac-setup-c.
 Why: The Ollama app is launched by launchd, so only the login session's environment reaches it; Ollama's own 'server config'
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1148 agent","e2f266b5:L1154 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L581 agent","e2f266b5:L582 agent"],"by":["claude-code","person"]} -->
+## D-046 Talk first: on B-lite a Talk makes the Bridge's background model calls wait, or cancels them
+Decision: on the B-lite tier (her model on the same Mac), the Bridge's mail sorting and journal do not start while a Talk is answered (bridge/talk_first.py, TalkFirstMiddleware). A Talk that starts during one closes that request so Ollama stops, and the call runs again after the Talk (mail sorting asks again about the same thread; the journal reruns). Look is never held or cancelled; the crisis guard is not held either (it runs inside the Talk). A Talk longer than mail sorting's 180 s refresh budget leaves its email unsorted until the next refresh. Nothing waits when Ollama is not on the Mac or the model is not hers.
+Why: the lead's request (2026-12-03) after the slot check on the Intel runner (run 47012242010) showed one slot makes a Talk wait behind a mail-sorting call of about 20 s.
+Rejected: not stated.
 
-## D-048 art-proof stage 2: pairing without the camera
-Decision: stage 2 adds a UI-test-only launch switch that hands the iPhone app the pairing link as if it had been scanned. The app's own pairing code (reading the link, /pair/verify, Keychain, Watch sync) runs for real. Built only after stage 1 is green.
-Why: a simulator has no camera to scan the pairing QR code.
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3464 tool","984b05f9:L3501 agent","984b05f9:L3529 agent","984b05f9:L3639 agent"],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L623 agent"],"by":["claude-code"]} -->
+## D-047 B-lite runs one Ollama slot (OLLAMA_NUM_PARALLEL=1)
+Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Mac-setup was asked to add this and a test; not yet confirmed.
+Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s and mail sorting and journal read in 12.38 / 7.62 s, llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model, and the one-slot prompt cache restores her conversation in about 60 ms, so two slots cost 737 MB more for no gain shown.
+Rejected: two slots (737 MB more memory, no gain in one run).
+Why: the Bridge's calls on her model do not make her re-read her persona (the check ran Talk, mail sorting, Talk, journal, Talk), so the fix is a server setting, not code, and no code change was needed.
+Why: the Bridge's mail-sorting call does take her one slot, but Ollama keeps her conversation in RAM, and her persona (65 s to read) was never read again.
 
-<!-- librarian {"since":"2026-12-02","evidence":[]} -->
-
-## D-049 art-proof: rerun at the current head after the iPhone build failure
-Decision: cancel run 47010327710 (549b3ee, stage=both) and dispatch art-proof.yml at 06055dc with stage=both.
-Why: the run stopped at the iPhone build (`'rolePlayTurns' is inaccessible due to 'internal' protection level`), the lead's fix 76682f6 was not in 549b3ee, and the run was still queued for Mac runners.
-
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1370 tool","e2f266b5:L1386 agent","e2f266b5:L1387 tool","e2f266b5:L1394 agent"],"by":["claude-code"]} -->
-
-## D-050 art-proof stage 2: a fresh pairing code every 90 s until the UI test takes one
-Decision: .github/workflows/art-proof.yml starts evening.py pair-refresh in the background, which makes a new pairing code every 90 s into /tmp/amika-evening until the UI test writes /tmp/amika-evening/stop. FirstEveningUITests reads the newest code. Why: the pairing code expires after 5 minutes, and in run 47012074203 the UI test started 7 minutes after the code was read, so the app reported it as used or expired.
-
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1699 agent","e2f266b5:L1566 tool","e2f266b5:L1584 tool"],"by":["claude-code"]} -->
-
-## D-051 art-proof stage 2 records every Ollama call from outside; amika-brain's code is unchanged
-Decision: art-proof stage 2 runs Ollama on 11435 and ollama_tap.py on 11434, a pass-through that writes one line per model call: caller, options sent (model, context size, threads, keep_alive) and Ollama's own timings (prompt tokens read, read seconds, load seconds, reply tokens, total). It never logs message text. Why: the lead asked for her brain's timing per Talk and the tier it picked; amika-brain/amika_brain/brain.py:325 calls mind.stream without stats, so the brain logs no per-Talk counts. Rejected: changing amika-brain's logging, which is another session's code.
-
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1739","e2f266b5:L1741 agent","e2f266b5:L1756 tool","e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1739","e2f266b5:L1741 agent","e2f266b5:L1756 tool","e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["agent"]} -->
-
-## D-027 art-proof: a made-up pack proves the path on simulators; the Watch takes it through a DEBUG switch
-Decision: art/proofpack.py draws a made-up amika-alive/1 pack in code (no private art, D-009). .github/workflows/art-proof.yml (by hand, macos-15) serves it from a real Bridge; the iPhone downloads it through its normal path; the Watch gets its files through -AmikaUITestArtPack <folder> (DEBUG and simulator only), through the same ArtPackReceiver code a transfer ends in.
-Why: WatchConnectivity between paired simulators is not reliable on CI (stated in the workflow header); D-009 keeps her private art out of CI.
-
-<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L135 agent","e2f266b5:L166 agent","e2f266b5:L246 agent","e2f266b5:L335 tool"],"by":["claude-code"]} -->
-
-## D-039 art-proof: the Watch half runs first, on its own Bridge
-Decision: .github/workflows/art-proof.yml runs the Watch half first, with its own Bridge serving the pack, before the iPhone build.
-Why: in run 46992292482 (ab229a1) the iPhone UI tests failed to compile, so the Bridge steps after that build were skipped and the Watch tests ran with no pack files. The no-pack test passed; the five pack tests failed only for lack of files. Running Watch first with its own Bridge means an iPhone build failure can't hide the Watch result.
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent","e2f266b5:L590 agent","e2f266b5:L573 agent"],"by":["person"]} -->
-
-## D-040 art-proof: each Bridge fully stops before the next; the no-pack phase must see a 404
-Decision: each Bridge is killed and its /health checked gone before the next Bridge starts on the same port. The no-pack phase counts as a pass only if the Bridge's index answers 404.
-Why: a Bridge still running from an earlier phase could serve the pack and fake the no-pack phase.
-Why `served` handles a missing log: the "what the Bridge saw" summary must not crash when a phase never ran, so it now reports that phase as not run.
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L581 agent","e2f266b5:L582 agent"],"by":["person"]} -->
-
-## D-042 art-proof stage 2: her first evening on the macOS runner, paired through the app with a DEBUG switch
-Decision: art-proof.yml gets a job first-evening. setup-mac.sh runs for real (Ollama with gemma3:4b, her brain, the Bridge). The pairing code from the Bridge's /pair.txt is decoded on the runner (decode_qr.swift) and handed to the iPhone app by -AmikaUITestPairingCode (DEBUG, simulator only). FirstEveningUITests then pairs through the app's own code and talks to her in Chat: a hello, 'Are you an AI?', and a made-up crisis sentence. evening.py checks her replies against the Bridge log. A workflow_dispatch input stage (both, art, evening) picks the jobs. Pushed 1f241cc; not yet run.
-Why: a simulator has no camera to scan the pairing QR code (D-030); the Bridge prints the same code as text on /pair.txt, so only the scan step is skipped.
-Why the stage input is added: so a dispatch can run one macOS runner or both.
-Why the Bridge's text code is trusted in place of a camera scan: a helper test checks that the QR drawn from the Bridge's own text matches the code segno made.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L889 agent","e2f266b5:L901 agent","e2f266b5:L912 agent","e2f266b5:L913 tool","e2f266b5:L933 agent","e2f266b5:L940 agent","e2f266b5:L944 agent","e2f266b5:L956 agent","e2f266b5:L939 agent","e2f266b5:L900 agent"],"by":["claude-code","person"]} -->
-
-## D-046 art-proof stage 2: a warming reply is counted apart from fallbacks
-Decision: the evening judge in .github/scripts/evening.py counts a talk_fallback log line with error_kind 'warming' separately from real fallbacks, because the deliberate early Talk is expected to be logged that way.
-Why: the Bridge logs the warming reply as talk_fallback with error_kind warming (L1022), so the judge would otherwise count the expected warming reply as a fallback (L1025).
-Why: the warming reply is expected and gets checked on its own by the judge, so it is kept apart from the real fallbacks in the count.
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
-
-## D-047 art-proof stage 2: a Talk before her model is ready, then wait for mind_state ready
-Decision: stage 2's evening.py warming sends one Talk before her model is ready and expects the reply "I'm still waking up" with error 'warming' within 3 s (if she is already ready it reports 'not measured'); evening.py ready waits for GET http://127.0.0.1:5202/api/evo/health mind_state 'ready' before the first Chat message.
-Why: the lead's readiness contract (D-036): a Talk while the model warms gets 'warming' at once, so readiness is checked before the Chat messages.
-
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1148 agent","e2f266b5:L1154 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1148 agent","e2f266b5:L1154 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"]} -->

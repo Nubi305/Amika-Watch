@@ -418,7 +418,7 @@ class LiveFeed:
                     else:
                         try:
                             calls += 1
-                            result = await self.llm.classify(thread, now)
+                            result = await self.llm.classify(thread, now, wait_s=max(0.0, self.llm_budget_s - (self.monotonic() - started)))
                         except TriageLLMDown as error:
                             down, result = error.code, fallback(OFFLINE)
                         if result.by == "llm":
@@ -564,7 +564,8 @@ def build_live_feed(ctx: AppContext, http_transport: httpx.AsyncBaseTransport | 
         "gmail": GmailSource(tokens, GoogleRefresher(s.gmail_client_id, s.gmail_client_secret, http_transport), **common),
         "outlook": OutlookSource(tokens, MicrosoftRefresher(s.outlook_client_id, s.outlook_tenant, http_transport), **common),
     }
-    llm = OllamaTriage(s.ollama_base_url, s.ollama_model, transport=ollama_transport, calls=OllamaCalls.from_settings(s))
+    llm = OllamaTriage(s.ollama_base_url, s.ollama_model, transport=ollama_transport, calls=OllamaCalls.from_settings(s),
+                       talk_first=ctx.state.get("talk_first"))
     feed_options.setdefault("known", ctx.state.get("known_senders"))
     return LiveFeed(sources, llm, ctx.state["digest_marks"], tokens, ctx.now, ctx.logger, revoke_transport=http_transport, **feed_options)
 

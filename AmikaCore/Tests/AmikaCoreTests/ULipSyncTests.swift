@@ -149,16 +149,42 @@ struct LipSyncTimingTests {
         #expect(t.shape(at: 1.6) == .closed)
     }
 
-    @Test func mouthLeadsTheSoundBy30msAndCrossFades() {
+    @Test func mouthLeadsTheSoundAndClosuresAreCentredOnTheirSound() {
         let t = MouthTrack(timings: Self.timings)
-        // The a heard from 0.28 s starts opening 30 ms earlier and is fully open one cross-fade after that.
-        let start = 0.28 - MouthTrack.anticipation
-        #expect(t.shape(at: start - 0.02) == .closed)
+        // After a pause the f heard from 1.00 s shows 30 ms earlier.
+        #expect(t.shape(at: 1.0 - MouthTrack.anticipation - 0.015) == .closed)
+        #expect(t.shape(at: 1.0 - MouthTrack.anticipation + 0.005).mouth == .i)
+        // The lips meet 15 ms before the m heard at 0.20 s, and part 15 ms before it ends (0.28 s).
+        #expect(t.shape(at: 0.20 - MouthTrack.closureLead + 0.005) == .closed)
+        let firstOpen = t.keyframes.first { $0.shape.open > 0 }!.time
+        #expect(abs(firstOpen - (0.28 - MouthTrack.closureLead)) <= LipSyncAnalyzer.hop + 1e-9, "first open at \(firstOpen)")
+        // The vowel then opens over the cross-fade.
+        let start = 0.28 - MouthTrack.closureLead
         let opening = t.shape(at: start + MouthTrack.crossfade / 2).open
         let open = t.shape(at: start + MouthTrack.crossfade + 0.01).open
         #expect(opening > 0.2 && opening < open, "\(opening) \(open)")
-        let firstOpen = t.keyframes.first { $0.shape.open > 0 }!.time
-        #expect(abs(firstOpen - start) <= LipSyncAnalyzer.hop + 1e-9, "first open at \(firstOpen)")
+        // The mouth rests when the sound before the pause ends (0.80 s), not ahead of it.
+        #expect(t.shape(at: 0.795).mouth == .a)
+        #expect(t.shape(at: 0.81) == .closed)
+    }
+
+    @Test func stressAndLengthMarksBelongToTheirVowelAndShortClosuresShow() {
+        let spoken = MouthTrack.spoken([
+            PhonemeTiming(phoneme: "m", start: 0.50, end: 0.52),
+            PhonemeTiming(phoneme: "ˈ", start: 0.52, end: 0.56),
+            PhonemeTiming(phoneme: "ɔ", start: 0.56, end: 0.62),
+            PhonemeTiming(phoneme: "ː", start: 0.62, end: 0.66),
+            PhonemeTiming(phoneme: ",", start: 0.66, end: 0.72),
+            PhonemeTiming(phoneme: "n", start: 0.72, end: 0.80),
+        ])
+        #expect(spoken.map(\.phoneme) == ["m", "ɔ", "n"])
+        #expect(spoken[1].start == 0.52 && spoken[1].end == 0.66, "the stressed vowel from its mark, long to its length")
+        #expect(abs(spoken[0].start - 0.48) < 1e-9 && spoken[0].end == 0.52, "the short m lengthened into the gap before")
+        #expect(spoken[1].pause && !spoken[0].pause)
+        // The track never shows the stress mark as a mouth of its own, and rests at the comma.
+        let t = MouthTrack(timings: spoken)
+        #expect(t.shape(at: 0.55).mouth == .o)
+        #expect(t.shape(at: 0.68) == .closed)
     }
 
     @Test func loudnessPicksHowWideVowelsOpen() {
