@@ -97,6 +97,9 @@ Checked 2026-12-02 (PyPI's file lists, Ollama's and GitHub's own pages); details
   sorting and journal calls between her Talks did not make her read her persona again with OLLAMA_NUM_PARALLEL 1:
   llama-server keeps her conversation in its prompt cache and restores it in about 60 ms. Two slots cost 737 MB more
   memory for no gain that one run can show, so B-lite uses one. Table: `amika-brain/README.md`, "Measured".
+- Run 47021183940: with Talk first (the Bridge holds back and cancels its own mail sorting and journal while a Talk
+  is answered), a Talk sent 2 s into mail sorting had her first word in 3.73 s, against 9.52 s without it. Mail
+  sorting was asked again and finished 1.3 s later than it would have.
 - Her own voice on an Intel Mac (D-63): Genie, her GPT-SoVITS model as ONNX on the CPU. amika-brain's `voice: auto`
   takes OpenAmika's voice server if it answers, else Genie if the studio has converted her voice
   (`FALLBACK_VOICE_DIR`, the studio's voice venv), else Kokoro, else text; it speaks through the studio's worker.
