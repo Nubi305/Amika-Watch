@@ -521,7 +521,7 @@ jobs:
           grep -q "No iPhone found" real.log
           ./resideload.sh 2> noteam.log || true
           grep -q "No team: set AMIKA_TEAM_ID" noteam.log
-          # the every-6-days agent: a real launchctl load (it would first fire in 6 days), plutil, then removed
+          # the daily agent: a real launchctl load (RunAtLoad fires it once here; with no iPhone it exits 1 before any build), plutil, then removed
           AGENT="$HOME/Library/LaunchAgents/com.amika.resideload.plist"
           AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.example ./resideload.sh --install-agent
           plutil -lint "$AGENT"

@@ -236,7 +236,7 @@ Researched 2026-12-02. Each area (voice loop, on-device ML, companion brain, ava
   - Build the IPA on the Mac with your own bundle prefix. Never publish it as a public CI artifact.
   - Check that the Watch app launches, the complication appears, and the App Group is shared (the pet shows in the complication).
   - If it passes, replace the AltStore section of docs/INSTALL.md.
-  - If it fails, a launchd agent runs resideload.sh on the Mac every 6 days.
+  - If it fails, a launchd agent runs resideload.sh on the Mac daily and at login, and re-signs once 48 h or less are left.
 - **Watch out:**
   - It is v0.1.8 and three weeks old.
   - Its README warns that a Watch App Group association may be skipped. Shared/PetStore.swift would then degrade without an error.
