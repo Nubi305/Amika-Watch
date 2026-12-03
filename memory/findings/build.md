@@ -36,7 +36,8 @@ Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in
 amika-watch-bridge/tests has no tests/__init__.py (`ls tests/__init__.py` reported no such file), and the other Bridge tests use the top-level from mail_fakes import ... (unverified). The autouse fixture added in amika-watch-bridge/tests/conftest.py first imported tests.mail_fakes; it was changed to the top-level import (402e5f0).
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3326 tool","984b05f9:L3328 agent"],"by":["claude-code","person"]} -->
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["61181598:L481 tool","61181598:L484 agent"],"by":["claude-code","person"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3326 tool","984b05f9:L3328 agent"],"by":["claude-code","person"]} -->
 
 ## F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
 `python -m pytest tests -q -p no:cacheprovider -n auto` and python -m pytest ... --lf (unverified) both fail with `python -m pytest: error: unrecognized arguments: -n` / `--lf`. Rerun a single failing test by its path instead. A full Bridge run takes about 251 s (2718 passed, 1 failed, 19 skipped at L1095).
@@ -62,7 +63,8 @@ tests/test_ollama_options.py test_no_module_posts_to_ollama_without_the_helper c
 pip install -r ../requirements.txt (unverified) from testkit/evals (with the Bridge venv) failed: `ERROR: No matching distribution found for kokoro==0.9.4`. The evals tests still ran in that venv: 180 passed, and 185 passed once the workflow test was added.
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"]} -->
-## F-build-09 swift test --filter with an alternation missed the turn-cap suite; the type name works
+
+## F-build-10 swift test --filter with an alternation missed the turn-cap suite; the type name works
 Running swift test with a filter of Head turn cap|AliveManifest ran only the AliveManifest suite, not the Head turn cap suite. Running the filter HeadTurnCapTests ran the 6 tests of that suite and passed. Use the type name as the filter for a single suite.
 
-<!-- librarian {"since":"2026-12-03","evidence":["61181598:L1625 tool","61181598:L1631 agent","61181598:L1635 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["61181598:L1625 tool","61181598:L1631 agent","61181598:L1635 tool"]} -->
