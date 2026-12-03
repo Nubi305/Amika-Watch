@@ -46,7 +46,9 @@ final class DynamicTypeUITests: XCTestCase {
     private func visit(contentSize: String?) -> [String: CGFloat] {
         let sizeName = contentSize == nil ? "default size" : "accessibilityXXXL"
         let app = XCUIApplication()
-        app.launchArguments = contentSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []
+        // Reset caches: a chat saved by an earlier test replaced "Say Hi to Amika" on Amika and Chat (CI run
+        // 47009983251, both sizes).
+        app.launchArguments = ["-AmikaUITestResetCaches"] + (contentSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
         addUIInterruptionMonitor(withDescription: "Camera permission") { alert in
             for label in ["Allow", "OK", "Don’t Allow", "Don't Allow"] where alert.buttons[label].exists {
                 alert.buttons[label].tap()
@@ -140,7 +142,10 @@ final class DynamicTypeUITests: XCTestCase {
             let f = element.frame
             return !f.isEmpty && window.contains(CGPoint(x: f.midX, y: f.midY))
         }
-        for _ in 0..<12 where !visible() { app.swipeUp() }
+        // Down the list first, then back up: Settings stays scrolled where the last screen left it (the Lab link
+        // is near the bottom, Pair Bridge near the top), and at accessibilityXXXL Settings is about 30 screens long.
+        for _ in 0..<36 where !visible() { app.swipeUp() }
+        for _ in 0..<36 where !visible() { app.swipeDown() }
         return visible()
     }
 

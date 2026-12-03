@@ -242,6 +242,9 @@ final class OnboardingUITests: XCTestCase {
         field.tap()
         field.typeText("DELETE")
         alert.buttons["Delete"].tap()
+        // The wipe waits for this iPhone's uploads (up to 20 s) before the outcome and its button show; tap()'s own
+        // 10 s wait then swiped past it (CI run 47009983251: "deleteAllForceButton is not reachable").
+        _ = app.buttons["deleteAllForceButton"].firstMatch.waitForExistence(timeout: 30)
         tap(app, "deleteAllForceButton")
         let warning = app.alerts["Delete anyway?"]
         XCTAssertTrue(warning.waitForExistence(timeout: 5))

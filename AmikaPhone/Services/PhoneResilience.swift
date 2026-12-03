@@ -46,8 +46,13 @@ final class PhoneResilience {
     func attach(_ model: PhoneModel) {
         self.model = model
         let connectivity = PhoneConnectivityManager.shared
-        watchLink = connectivity.linkStatus
-        connectivity.onLinkStatus = { [weak self] in self?.watchLink = $0 }
+        if !ProcessInfo.processInfo.arguments.contains("-AmikaUITestWatchLinkFailed") { watchLink = connectivity.linkStatus }
+        // -AmikaUITestWatchLinkFailed keeps its seeded failure: the simulator's real activation ("not paired")
+        // replaced it before the test read Debug (CI run 47009983251).
+        let keepSeededLink = ProcessInfo.processInfo.arguments.contains("-AmikaUITestWatchLinkFailed")
+        connectivity.onLinkStatus = { [weak self] status in
+            if !keepSeededLink { self?.watchLink = status }
+        }
         connectivity.onActivated = { [weak self] in
             // Spec 16.1: settings are pushed again once the session is up, so a Watch app installed or re-paired
             // later (or an application context lost with the old pairing) gets them without a settings change.

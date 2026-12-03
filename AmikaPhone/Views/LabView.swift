@@ -296,15 +296,19 @@ struct PhoneLabView: View {
                     .font(.footnote)
                 // Plain style: the default List button kept a fixed height, and the audit flagged its Dynamic Type.
                 Button { Task { await lab.sendReport() } } label: {
-                    Label("Send report to Bridge", systemImage: "paperplane")
-                        .fixedSize(horizontal: false, vertical: true)  // audit "Text clipped" without it
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: AmikaSpacing.s) {  // not a Label: the audit flagged its text "Text clipped" (run 47009983251)
+                        Image(systemName: "paperplane").accessibilityHidden(true)
+                        Text("Send report to Bridge").fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.plain)
                 ShareLink(item: report.markdown()) {
-                    Label("Export as markdown", systemImage: "square.and.arrow.up")
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: AmikaSpacing.s) {  // not a Label: the audit flagged its text "Text clipped" (run 47009983251)
+                        Image(systemName: "square.and.arrow.up").accessibilityHidden(true)
+                        Text("Export as markdown").fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.plain)
                 if !lab.status.isEmpty { Text(lab.status).font(.footnote) }

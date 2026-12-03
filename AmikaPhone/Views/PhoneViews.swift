@@ -157,7 +157,10 @@ struct ChatView: View {
             .searchable(text: $wiring.chatSearch, prompt: "Search conversation")
             .refreshable { await model.wiring.loadChatHistory(userAsked: true) }
             .task { await model.wiring.loadChatHistory() }
-            .safeAreaInset(edge: .bottom) { ChatComposer(model: model) }  // v1.5 streaming: status bar, queue, type or Talk
+            // v1.5 streaming: status bar, queue, type or Talk. A safe-area bar (iOS 26), not a plain inset: the scroll
+            // edge effect then reaches under the composer, so a bubble scrolled behind it is cut off instead of showing
+            // through it (the audit failed the last bubble's time there, CI run 47009983251).
+            .safeAreaBar(edge: .bottom) { ChatComposer(model: model) }
             .amikaScreenBackground()
             .demoModeBanner(model.isDemoMode)
             .navigationTitle("Chat")
@@ -381,19 +384,25 @@ struct CameraView: View {
 struct PhoneSettingsView: View {
     @Bindable var model: PhoneModel
     @AppStorage("amikaTheme") var theme = AmikaTheme.pink.rawValue
+    @Environment(\.amikaPalette) private var palette
 
     var body: some View {
         NavigationStack {
             Form {
                 SideloadExpiryWarning()  // spec 16.14: only in the last day before the install expires
                 Section("Bridge") {
-                    TextField("http://192.168.1.10:8000", text: $model.bridgeURL, axis: .vertical)
+                    // Placeholders in the palette's secondary text colour: the system placeholder grey has no
+                    // element of its own and is the likeliest "Contrast failed" with no element in Settings dark
+                    // (CI run 47009983251).
+                    TextField("http://192.168.1.10:8000", text: $model.bridgeURL,
+                              prompt: Text("http://192.168.1.10:8000").foregroundStyle(Color(palette.textSecondary)), axis: .vertical)
                         .lineLimit(1...3).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                         .onChange(of: model.bridgeURL) { _, url in
                             let oneLine = url.filter { !$0.isNewline }
                             if oneLine != url { model.bridgeURL = oneLine }
                         }
-                    SecureField("Bridge API key", text: $model.apiKey)
+                    SecureField("Bridge API key", text: $model.apiKey,
+                                prompt: Text("Bridge API key").foregroundStyle(Color(palette.textSecondary)))
                     Button("Save & Test Connection") {
                         model.saveConnection()
                         Task { await model.testConnection() }
@@ -404,7 +413,7 @@ struct PhoneSettingsView: View {
                     StatusRow(title: "OpenAmika", value: OpenAmikaStatus.text(model.openAmikaStatus))
                     ConnectionHelpRows(model: model)  // phone-wiring: clock, hints, "Bridge moved?"
                     if let warning = model.urlWarning {
-                        Text(warning).font(.footnote).foregroundStyle(.primary)
+                        Text(warning).font(.footnote).foregroundStyle(.amikaText)
                     }
                     PublicWiFiNote()  // resilience: this Wi-Fi is not home (spec 20.1 threat 7)
                     NavigationLink { PairingView(model: model) } label: { Text("Pair Bridge").font(.body) }
@@ -541,7 +550,7 @@ private struct DeleteAllSection: View {
                 }
             }
         } footer: {
-            Text(DeleteAll.confirmation).foregroundStyle(.primary)  // full contrast for the audit (D-25)
+            Text(DeleteAll.confirmation).foregroundStyle(.amikaText)  // full contrast for the audit (D-25)
         }
         .listRowBackground(Color(palette.surface))
         .alert("Delete All My Amika Data?", isPresented: $asking) {
@@ -584,7 +593,7 @@ private struct StatusRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-            Text(value).font(.subheadline).foregroundStyle(.primary)
+            Text(value).font(.subheadline).foregroundStyle(.amikaText)
         }
         .accessibilityElement(children: .combine)
     }

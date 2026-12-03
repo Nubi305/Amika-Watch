@@ -67,11 +67,11 @@ struct PairingView: View {
                     .accessibilityLabel("Camera viewfinder for the pairing code")
             }
         } header: {
-            Text("Scan the code").foregroundStyle(.primary)
+            Text("Scan the code").foregroundStyle(.amikaText)
         } footer: {
             // Full-contrast text: the grey default footer style only "nearly passes" the contrast audit at this size.
             Text("On your Mac, open http://localhost:8000/pair or run: python main.py --pair. Then point the camera at the code.")
-                .foregroundStyle(.primary)
+                .foregroundStyle(.amikaText)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("pairingInstructions")
         }
@@ -109,7 +109,7 @@ struct PairingView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         } header: {
-            Text("On this Wi-Fi").foregroundStyle(.primary)
+            Text("On this Wi-Fi").foregroundStyle(.amikaText)
         }
         .onAppear { browser.start() }
         .onDisappear { browser.stop() }

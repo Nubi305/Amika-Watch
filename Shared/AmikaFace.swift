@@ -305,6 +305,9 @@ struct AmikaDrawing: View {
                         .position(x: CGFloat(78 + 7 * i) * s, y: CGFloat(30 - 9 * i) * s)
                 }
             }
+            // Drawn decoration, not words: the face's own label already says she is asleep. As text, Apple's audit
+            // measured each "z" for contrast and Dynamic Type (CI run 47009983251, Home).
+            .accessibilityHidden(true)
         case .gear:
             Image(systemName: "gearshape.fill")
                 .font(.system(size: 20 * s, weight: .bold))

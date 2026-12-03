@@ -14,7 +14,7 @@ struct WiringStatusRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-            Text(value).font(.subheadline).foregroundStyle(.primary)
+            Text(value).font(.subheadline).foregroundStyle(.amikaText)
         }
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
@@ -28,10 +28,10 @@ struct ConnectionHelpRows: View {
     var body: some View {
         let wiring = model.wiring
         if let warning = wiring.clockWarning {
-            Text(warning).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("clockWarning")
+            Text(warning).font(.footnote).foregroundStyle(.amikaText).accessibilityIdentifier("clockWarning")
         }
         ForEach(wiring.trouble.hints, id: \.self) { hint in
-            Text(hint).font(.footnote).foregroundStyle(.primary)
+            Text(hint).font(.footnote).foregroundStyle(.amikaText)
         }
         if let moved = wiring.movedPrompt {
             NavigationLink { PairingView(model: model) } label: { Text(moved).font(.body) }
@@ -65,7 +65,7 @@ struct QuietHoursScreen: View {
                 DatePicker("End", selection: end, displayedComponents: .hourAndMinute)
                     .accessibilityIdentifier("quietHoursEnd")
             } footer: {
-                Text(model.settings.quietHours.note).foregroundStyle(.primary).accessibilityIdentifier("quietHoursNote")
+                Text(model.settings.quietHours.note).foregroundStyle(.amikaText).accessibilityIdentifier("quietHoursNote")
             }
         }
         .onChange(of: model.settings) { model.pushSettings() }
@@ -117,11 +117,11 @@ struct MailAccountsScreen: View {
                 } header: {
                     Text(MutedSenders.title)
                 } footer: {
-                    Text(MutedSenders.note).foregroundStyle(.primary)
+                    Text(MutedSenders.note).foregroundStyle(.amikaText)
                 }
             }
             if !note.isEmpty {
-                Section { Text(note).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("mailAccountsNote") }
+                Section { Text(note).font(.footnote).foregroundStyle(.amikaText).accessibilityIdentifier("mailAccountsNote") }
             }
         }
         .refreshable { await model.wiring.refreshMailSources() }
@@ -181,12 +181,12 @@ struct DebugScreen: View {
                 ShareLink("Share Report", item: report)
                     .accessibilityIdentifier("shareReportButton")
                 if copied {
-                    Text(DebugReport.copied).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("reportCopied")
+                    Text(DebugReport.copied).font(.footnote).foregroundStyle(.amikaText).accessibilityIdentifier("reportCopied")
                 }
             } header: {
                 Text("Report Bug")
             } footer: {
-                Text(DebugReport.note).foregroundStyle(.primary)
+                Text(DebugReport.note).foregroundStyle(.amikaText)
             }
         }
         .refreshable { await model.wiring.loadDebug() }
@@ -232,12 +232,12 @@ struct FeedbackScreen: View {
                     .disabled(sending || FeedbackForm.request(said: said, shouldSay: shouldSay) == nil)
                     .accessibilityIdentifier("sendFeedbackButton")
                 if !status.isEmpty {
-                    Text(status).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("feedbackStatus")
+                    Text(status).font(.footnote).foregroundStyle(.amikaText).accessibilityIdentifier("feedbackStatus")
                 }
             } header: {
                 Text("Send Feedback")
             } footer: {
-                Text(FeedbackForm.intro).foregroundStyle(.primary)
+                Text(FeedbackForm.intro).foregroundStyle(.amikaText)
             }
             if ExportData.isAvailable(model.wiring.debug) {
                 Section {
@@ -249,10 +249,10 @@ struct FeedbackScreen: View {
                             .accessibilityIdentifier("exportShareLink")
                     }
                     if !exportNote.isEmpty {
-                        Text(exportNote).font(.footnote).foregroundStyle(.primary)
+                        Text(exportNote).font(.footnote).foregroundStyle(.amikaText)
                     }
                 } footer: {
-                    Text(ExportData.note).foregroundStyle(.primary)
+                    Text(ExportData.note).foregroundStyle(.amikaText)
                 }
             }
         }

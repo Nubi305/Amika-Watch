@@ -74,12 +74,12 @@ struct StatusChip: View {
     var body: some View {
         let solid = palette.solidChips && tone != .neutral && tone != .accent
         let fill = solid ? toneColor : toneColor.over(palette.surface, alpha: palette.chipTintAlpha)
-        Label {
-            Text(label)
-        } icon: {
-            Image(systemName: symbol)
+        // An HStack, not a Label: inside a List row (the Digest rows) Apple's audit flagged the Label's text
+        // "NEEDS REPLY" as "Text clipped" (CI run 47009983251); the text wraps here instead of truncating.
+        HStack(spacing: AmikaSpacing.xxs) {
+            Image(systemName: symbol).accessibilityHidden(true)
+            Text(label).fixedSize(horizontal: false, vertical: true)
         }
-        .labelStyle(.titleAndIcon)
         .amikaFont(AmikaType.chip)
         .foregroundStyle(Color(solid ? palette.onAccent : toneColor))
         .padding(.horizontal, AmikaSpacing.s)

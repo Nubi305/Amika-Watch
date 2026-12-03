@@ -52,8 +52,10 @@ final class DesignUITests: XCTestCase {
     func testThemePickerOffersThreeThemes() {
         let app = launch(scheme: "light")
         app.tabBars.buttons["Settings"].tap()
-        let picker = app.buttons["themePicker"].firstMatch
-        for _ in 0..<6 where !picker.exists { app.swipeUp() }
+        // Appearance sits below a dozen sections now (Day context, Her mind, Lite, Moments): 6 swipes stopped short
+        // of it (CI run 47009983251). Any element type: a menu Picker in a Form is not always a button.
+        let picker = app.descendants(matching: .any)["themePicker"].firstMatch
+        for _ in 0..<24 where !(picker.exists && picker.isHittable) { app.swipeUp() }
         XCTAssertTrue(picker.waitForExistence(timeout: 5), "no Theme picker")
         picker.tap()
         for title in ["Amika Pink", "Dark", "Light"] {

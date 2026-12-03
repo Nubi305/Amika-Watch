@@ -22,6 +22,9 @@ final class CrisisUITests: XCTestCase {
         // The card is judged here, by the shared rules (AuditRules.swift: only D-46 and D-25 are skipped, and logged;
         // CI run 46941263767 failed on D-46 alone). The rest of the Chat screen belongs to the design audit
         // (DesignUITests), so its issues are printed but not counted.
+        // Settled first, as every other audit: auditing as soon as the card appeared measured her reply and the
+        // card's title mid-transition, "Contrast failed" (CI run 47009983251).
+        AuditRules.settle(app)
         let cardFrame = card.frame
         let tabBar = AuditRules.tabBarFrame(app)
         try app.performAccessibilityAudit { issue in

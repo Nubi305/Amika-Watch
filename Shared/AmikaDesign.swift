@@ -39,6 +39,17 @@ extension Palette {
     var colors: AmikaColors { AmikaColors(palette: self) }
 }
 
+/// The palette's primary text colour as a ShapeStyle: `.foregroundStyle(.amikaText)`. Not `.primary`, which is
+/// hierarchical: in a Form footer or header it is the first level of the footer's own grey, and Apple's audit measured
+/// those footers as "Contrast nearly passed" on the blush background (CI run 47009983251, Quiet Hours note).
+struct AmikaTextStyle: ShapeStyle {
+    func resolve(in environment: EnvironmentValues) -> Color { Color(environment.amikaPalette.text) }
+}
+
+extension ShapeStyle where Self == AmikaTextStyle {
+    static var amikaText: AmikaTextStyle { AmikaTextStyle() }
+}
+
 // MARK: Themes (steal list #38)
 
 /// The iPhone's chosen theme, stored in UserDefaults (`amikaTheme`: pink, dark, light). UI tests pass
@@ -82,8 +93,13 @@ private struct ScreenBackground: ViewModifier {
         content
             .scrollContentBackground(.hidden)
             // A hard edge under the floating tab bar: text scrolled behind it stays legible (the audit measured
-            // rows half under the glass bar as failing contrast).
-            .scrollEdgeEffectStyle(.hard, for: .bottom)
+            // rows half under the glass bar as failing contrast). The top too: the soft edge under the navigation
+            // bar faded the text just below it (Chat's crisis card title and her reply, CI run 47009983251).
+            .scrollEdgeEffectStyle(.hard, for: .all)
+            // Section headers in the label colour, larger: the default grey header on the blush background measured
+            // "Contrast nearly passed" (Debug "Status", Pair "On this Wi-Fi", the thread's sender; CI run
+            // 47009983251). Settings had this already and its headers passed.
+            .headerProminence(.increased)
             .background(Color(palette.background).ignoresSafeArea())
     }
 }
