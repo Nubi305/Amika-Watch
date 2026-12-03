@@ -60,7 +60,7 @@ final class DesignUITests: XCTestCase {
         XCTAssertTrue(face.waitForExistence(timeout: 10), "Home: her face's frame probe is missing", file: file, line: line)
         let screen = app.windows.firstMatch.frame
         let frame = face.frame
-        print("WATCH-FACE screen=\(screen) face=\(frame) inside=\(screen.contains(frame))")
+        print("WATCH-FACE screen=\(screen) face=\(frame) inside=\(screen.contains(frame)) sizing='\(face.value as? String ?? "")'")
         XCTAssertFalse(frame.isEmpty, "Home: her face's frame is empty", file: file, line: line)
         XCTAssertTrue(screen.contains(frame),
                       "Home: her face \(frame) is not wholly on the first screen \(screen)", file: file, line: line)
@@ -86,7 +86,10 @@ final class DesignUITests: XCTestCase {
         // Swipe up on Home opens Settings when Home is already at its end (HomeRoutes, spec 19.2), which a taller
         // Watch can be from the start: only scroll when the bottom row isn't on screen yet.
         let settingsButton = app.buttons["Settings"].firstMatch
-        if !(settingsButton.exists && settingsButton.isHittable) { app.swipeUp() }
+        // The crown, not a swipe: a swipe from mid-screen lands on her face, where hold-to-talk takes the touch.
+        for _ in 0..<6 where !(settingsButton.exists && settingsButton.isHittable) {
+            XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)
+        }
         shot("home-bottom")
 
         let digest = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Digest'")).firstMatch
