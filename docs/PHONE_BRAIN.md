@@ -16,6 +16,12 @@ Settings > **Her mind**: **Auto** (default), **Mac**, **iPhone**.
 1. A turn that needs the Mac always goes to the Mac, whatever the setting: a Look, mail and messages, approvals,
    anything her tools do (`MacNeed.of`, a word rule broad on purpose: in doubt the Mac, which can do all the iPhone
    can). A spoken turn is heard on the iPhone first (`LiteListener`, on device) so the rule can read it.
+   **The Mac is away** and the turn needs it ("check my mail"): no mind here can do it, so she says so with a fixed,
+   true line in her voice ("I can't reach your Mac right now, so I can't check your messages. Ask me again when it's
+   back.", one per need, `MacAway`), never a model's answer, which could make one up. It goes out like any reply of
+   hers here (voice, "on iPhone", the crisis card and the medical note on his words) and promises nothing, because
+   nothing keeps the request for later. This is on the iPhone's path (Auto, iPhone). With the setting on **Mac**,
+   such a turn goes to Lite Amika as before; Lite's instructions tell its model to say it will do it once the Mac is back.
 2. Apple's model not available on this iPhone: the Mac.
 3. **Mac**: the Mac. **iPhone**: the iPhone.
 4. **Auto**: the iPhone when the Mac is already known to be away (Lite's switch is in lite before this turn; the

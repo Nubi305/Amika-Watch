@@ -205,3 +205,11 @@ Decision: amika-brain.measure runs with --budget 900 on the Intel workflow; a ro
 Why: run 46977029603 ran past the job's limit inside the Measure step and wrote no table (F-mac-07).
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2280 agent","984b05f9:L2286 agent","984b05f9:L2291 agent","984b05f9:L2372 agent"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["e544daad:L836 agent","e544daad:L869 agent"],"by":["claude-code"]} -->
+
+## D-038 Her mind on the iPhone: Auto, Mac or iPhone, chosen in Settings
+Decision: Settings > Her mind offers Auto, Mac and iPhone. A turn that needs the Mac (a Look, mail, approvals, her tools) always goes to the Mac. On Auto the iPhone answers when the Mac is away, or when the Mac's recent replies took more than 3 seconds to start; with fewer than 3 timed Mac turns, the Mac answers. The Bridge times the Mac in the background at most every 30 minutes, skipping while a Talk runs or she is answering. If the iPhone fails before she has said anything, the same turn goes to the Mac.
+Why: not stated.
+Why: the iPhone can answer a turn as Amika when it is the faster mind, so Auto routes turns to whichever mind is faster.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L972 agent","e544daad:L976 agent"],"by":["claude-code"]} -->

@@ -75,3 +75,4 @@ The amika-brain honesty-swift job (Swift 6.2 on Ubuntu) failed on run 4699955818
 **Retired 2026-12-03:** merged into F-ci-02
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2352 tool","984b05f9:L2356 agent","984b05f9:L2359 agent","984b05f9:L2363 agent","984b05f9:L2368 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->

@@ -887,3 +887,36 @@ extension BridgeClient {
         do { return try JSONDecoder().decode(type, from: response.body) } catch { throw BridgeError.invalidResponse }
     }
 }
+
+// MARK: - The Mac is away and the turn needs it
+
+/// A turn the word rule gives the Mac (MacNeed) while the Mac cannot be reached: no mind here can do it, so she says
+/// so, in her voice, with a fixed line. No model is asked, so nothing can be made up ("you have two new emails").
+/// The line promises nothing: nothing here keeps the request for later. (The lead's design point on D-70.)
+public enum MacAway {
+    public static func line(for need: MacNeed) -> String {
+        let cannot: String
+        switch need {
+        case .look: cannot = "I can't look"
+        case .mail: cannot = "I can't check your messages"
+        case .approvals: cannot = "I can't see or answer approvals"
+        case .tools: cannot = "I can't do that"
+        }
+        return "I can't reach your Mac right now, so \(cannot). Ask me again when it's back."
+    }
+
+    /// The line to say instead of any model, or nil when this turn is not one of those.
+    public static func answer(_ choice: BrainChoice, macAway: Bool) -> String? {
+        guard macAway, case .needsMac(let need) = choice.reason else { return nil }
+        return line(for: need)
+    }
+
+    /// The fixed line as the one snapshot of a reply, for PhoneBrainTurn.run: the same sentences, voice, label, care
+    /// (the crisis card and the medical note on his words) and Stop as any reply of hers on this path.
+    public static func reply(_ line: String) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { go in
+            go.yield(line)
+            go.finish()
+        }
+    }
+}

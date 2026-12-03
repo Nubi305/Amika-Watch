@@ -23,6 +23,21 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-intel-keep-alive-01 Bridge Ollama calls on her model can undo keep_alive -1 (D-71) (finding, mac, 2026-12-03)
 - F-installer-01 Bridge needs Python 3.12+, not 3.11 (finding, install, 2026-12-03)
 - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art (finding, install, 2026-12-03)
+- F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md (finding, tools, 2026-12-03)
+- F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
+- F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-03)
+- F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-03)
+- F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, guards, 2026-12-03)
+- F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most (finding, mac, 2026-12-03)
+- F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, apple-platform, 2026-12-03)
+- F-journal-01 Journal grounding still keeps recombined count facts (finding, guards, 2026-12-03)
+- F-installer-01 Bridge needs Python 3.12+, not 3.11 (finding, install, 2026-12-03)
+- F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art (finding, install, 2026-12-03)
+- F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign (finding, apple-platform, 2026-12-03)
+- F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps (finding, proactive, 2026-12-03)
+- F-demo-01 The thread screen's reply path skipped the Demo Mode check (finding, demo, 2026-12-03)
+- F-crisis-01 Crisis backstop and guard gaps (review of 30a2801) (finding, guards, 2026-12-03)
+- F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes (finding, ci, 2026-12-03)
 
 ## Every entry
 
@@ -36,6 +51,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
 - `decisions.md`: 35 decisions
+- `decisions.md`: 33 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -71,6 +87,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-038 Intel Mac: her model stays loaded (keep_alive -1)
   - D-039 D-72 (lead): one helper for every Bridge Ollama call; on B-lite her model keeps keep_alive -1 and num_ctx 4096
   - D-040 Intel measuring: each model capped at 900 s, thread rows last
+  - D-038 Her mind on the iPhone: Auto, Mac or iPhone, chosen in Settings
 - `findings/apple-platform.md`: 2 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -92,6 +109,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
   - F-ci-08 Xcode 26.3 and Swift 6.2 refuse shapes no Linux check sees: each one found now has a Linux check
   - F-ci-09 intel-mac runs on one branch cancel each other
+- `findings/demo.md`: 1 finding
+  - F-demo-01 The thread screen's reply path skipped the Demo Mode check
+- `findings/guards.md`: 3 findings
+  - F-mail-01 Instruction regex misses 18 of 25 rewrites
+  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
+  - F-journal-01 Journal grounding still keeps recombined count facts
 - `findings/install.md`: 2 findings
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
@@ -111,6 +134,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-journal-01 Journal grounding still keeps recombined count facts
   - F-mail-01 Instruction regex misses 18 of 25 rewrites
 - `findings/setup.md`: 2 findings
+- `findings/setup.md`: 3 findings
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
 - `findings/tools.md`: 8 findings
@@ -124,6 +148,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-05 the Bridge's pytest has no -n option
 - `findings/voice.md`: 8 findings
   - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
+- `findings/tools.md`: 4 findings
+  - F-tools-01 A foreground sleep chained with a command is blocked
+  - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
+  - F-git-01 The session stop hook refuses to end a turn with unpushed commits
+  - F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md
+- `findings/voice.md`: 7 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
@@ -131,4 +161,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
-- `ARCHIVE.md`: 9 superseded or retired entries
+- `ARCHIVE.md`: 8 superseded or retired entries
