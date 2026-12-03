@@ -64,12 +64,6 @@ The user's iPhone 17 Pro Max runs iOS 27.2.1; the Intel Mac's newest Xcode is 26
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3677 tool","984b05f9:L3681 tool","984b05f9:L3683 agent","984b05f9:L3719 agent"],"by":["claude-code","person"]} -->
 
-## F-mac-14 Not confirmed: a non-Talk call from her brain between Talks may evict her persona cache
-Seen in run 47033987450, on the B-lite tier with learn on: a call from her brain that was not a Talk ran between Talks on Ollama's one slot. The next Talk read about 1870 prompt tokens again (85 s) instead of reusing the cached persona. A later Talk with the cache whole read 1922 tokens in 7.8 s. Which call it was is not confirmed. Not measured on a Mac with Metal.
-Mac-brain's reading (their session, not measured by us): her brain stops background fact-finding when a Talk arrives, so the call that ran 171 s before was likely the Talk cancelling it, not a fault. Their Intel runs could not reproduce a cache loss: after a call in between, her conversation came back from the cache in 16 to 61 ms. They suspect this runner (7 GiB, no Metal) or an Ollama restart when the simulator booted. Their decision: learn stays on for the 8 GB Apple Silicon tier until a log shows the cache was dropped.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"],"by":["claude-code","person"]} -->
-
 ## F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three
 macos-15-intel, workflow_dispatch on claude/v15-mac-setup-c. launchctl getenv after setup-mac.sh: OLLAMA_KEEP_ALIVE -1, OLLAMA_CONTEXT_LENGTH 4096, OLLAMA_NUM_PARALLEL 1. Ollama started by brew services (launchd) logged server config OLLAMA_CONTEXT_LENGTH:4096 OLLAMA_KEEP_ALIVE:2562047h47m16.854775807s OLLAMA_NUM_PARALLEL:1; setup's 'Ollama setup' line read ok. /api/ps: gemma3:4b expires_at 2319, context_length 4096. setup-mac.sh's health line then said 'warming reading her persona, 93 s so far'; no restart was needed (no 'started again' line). Ready 109 s after setup finished; persona_read seconds 203.9 (load 104.2, read 99.3, 1748 tokens, 56.8 ms/token). Talks with TALK_TIMEOUT_S=20: 17.9 s, 15.6 s, 16.4 s, all HTTP 200, fallback False, sound 3.4/4.5/3.4 s. Not measured: the Ollama Mac app (only brew services), the user's Mac. The Talks sit 2 to 4 s under the 20 s limit on this 4-core runner.
 
@@ -89,12 +83,7 @@ Worked: commit 81fe0d3 in amika-brain/amika_brain/ollama.py: OllamaSlow no longe
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3884 agent","984b05f9:L3837 agent","984b05f9:L3838 agent"],"by":["claude-code"]} -->
 
 ## F-mac-17 A Talk cancels her idle learn call; the 171 s drop on the Apple Silicon runner did not reproduce on Intel
-Art-proof run 47033987450 (Apple Silicon runner, no Metal, iPhone simulator booting, 7 GiB memory, Ollama stopped answering once): a learn call was dropped after 171 s; the next Talk read about 1870 tokens (85 s).
-Reading the code: a Talk cancels learn by design (`_drop_unprotected` stops learning, sets the stop event and cancels the task), so the drop is likely that.
-Not reproduced on the Intel runner: her conversation came back from the cache in 52 to 61 ms after a Bridge call (run 47012242010) and in 16 to 35 ms after a cancelled call (run 47021183940); measure's fact-finding check gave a first word in 9.4 s.
-Open: art-proof was asked for Ollama's debug log next run. If the cache was dropped without a restart, idle fact-finding goes off for 8 GB Macs. Not measured on an 8 GB Mac with Metal.
-
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3761 agent","984b05f9:L3772 agent","984b05f9:L3778 agent"],"by":["claude-code"]} -->
+Art-proof run 47033987450 (Apple Silicon runner, no Metal, iPhone simulator booting, 7 GiB memory, Ollama stopped answering once): a learn call was dropped after 171 s; the next Talk read about 1870 prompt tokens again (85 s), while a later Talk with the cache whole read 1922 tokens in 7.8 s. Which call it was is not confirmed. Reading the code: a Talk cancels learn by design (`_drop_unprotected` stops learning, sets the stop event and cancels the task), so the drop is likely that. The mac-brain session reads it the same way (not a fault), and its Intel runs could not reproduce a cache loss: her conversation came back from the cache in 16 to 61 ms after a call in between. Not reproduced on the Intel runner: 52 to 61 ms after a Bridge call (run 47012242010), 16 to 35 ms after a cancelled call (run 47021183940). Their decision: learn stays on for the 8 GB Apple Silicon tier until a log shows the cache was dropped. Open: art-proof was asked for Ollama's debug log next run; if the cache was dropped without a restart, idle fact-finding goes off for 8 GB Macs. Not measured on an 8 GB Mac with Metal.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3761 agent","984b05f9:L3772 agent","984b05f9:L3778 agent"],"by":["claude-code","person"]} -->
 

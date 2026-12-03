@@ -347,3 +347,27 @@ Tried: `uv sync --locked --quiet` in amika-watch-bridge/ then `.venv/bin/python 
 **Retired 2026-12-03:** merged into F-tests-01
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e4cc6b9c:L156 agent","e4cc6b9c:L159 tool","e4cc6b9c:L164 agent"],"by":["claude-code","person"]} -->
+
+## F-apps-03 a swipe up at the end of Watch Home opens Settings
+Finding: on the Watch, a swipe up while Home is already at its bottom opens Settings (HomeRoutes; WatchSwipe.homeRoute .up with atBottom). A UI test that swipes past Home's end can therefore land in Settings and fail to find the Settings row. Seen by reading the code during the run 46986745974 analysis; not reproduced on a device or in CI.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2036 agent","a6386375:L2037 agent"],"by":["claude-code","person"]} -->
+
+**Retired 2026-12-03:** merged into F-apps-01
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+
+## F-mac-14 Not confirmed: a non-Talk call from her brain between Talks may evict her persona cache
+Seen in run 47033987450, on the B-lite tier with learn on: a call from her brain that was not a Talk ran between Talks on Ollama's one slot. The next Talk read about 1870 prompt tokens again (85 s) instead of reusing the cached persona. A later Talk with the cache whole read 1922 tokens in 7.8 s. Which call it was is not confirmed. Not measured on a Mac with Metal.
+Mac-brain's reading (their session, not measured by us): her brain stops background fact-finding when a Talk arrives, so the call that ran 171 s before was likely the Talk cancelling it, not a fault. Their Intel runs could not reproduce a cache loss: after a call in between, her conversation came back from the cache in 16 to 61 ms. They suspect this runner (7 GiB, no Metal) or an Ollama restart when the simulator booted. Their decision: learn stays on for the 8 GB Apple Silicon tier until a log shows the cache was dropped.
+
+**Retired 2026-12-03:** merged into F-mac-17
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"],"by":["claude-code","person"]} -->
+
+## F-tools-12 Flaky: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (test_ollama.py:217)
+In check_all's full run on claude/v15-character-c (2026-12-03), amika-brain pytest failed twice in about 7 runs, once at test_ollama.py:217: after host.stop(url), mind.ready did not turn false within _until's 5 s. Alone it passed 8 of 8, and the full amika-brain suite passed 4 of 4 by itself. keep_warm and this test are mac-brain's; the character branch did not change keep_warm (warm() now sends the persona's examples after her character). Not fixed here; reported to the lead. Third failure on 2026-12-03 at the gated check on d68ead8's attempt: FAILED: amika-brain pytest, the same test at test_ollama.py:217; the gate stopped the push; a rerun of check_all passed (ALL PASSED, rc=0). Alone it passed 8 of 8 again.
+
+**Retired 2026-12-03:** merged into F-build-10
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
