@@ -230,3 +230,56 @@ struct PhoneRulesTests {
         #expect(PhonePrompt.turn("Hi", time: "1", memory: PhoneMemory(facts: [], moments: [], fromCache: true)) == "(now: 1)\nHi")
     }
 }
+
+@Suite("Phone brain: the Mac is away and the turn needs it")
+struct MacAwayTests {
+    private func choose(_ text: String, setting: BrainSetting = .auto) -> BrainChoice {
+        BrainChoice.decide(setting: setting, need: MacNeed.of(text), iPhoneAvailable: true, macAway: true, speed: BrainSpeed(), now: 0)
+    }
+
+    @Test func checkMyMailGetsATrueLineNotAnAnswer() async {
+        let choice = choose("check my mail")
+        #expect(choice.brain == .mac && choice.reason == .needsMac(.mail))  // still the Mac's turn
+        let line = try! #require(MacAway.answer(choice, macAway: true))
+        #expect(line == "I can't reach your Mac right now, so I can't check your messages. Ask me again when it's back.")
+        // Said like any reply of hers here: whole sentences with her voice, and no model ever asked.
+        let sink = Sink()
+        let ending = await PhoneBrainTurn.run(snapshots: MacAway.reply(line), holdWhole: false, repair: PhoneHonesty.repair,
+                                              voice: { _ in "AAAA" },
+                                              care: { PhoneCare.onReply(screen: nil, userText: "check my mail", cardEnabled: true) },
+                                              emit: { await sink.add($0) })
+        let events = await sink.events
+        #expect(ending == .answered(text: line, honestyFired: false))
+        #expect(sentences(events) == ["I can't reach your Mac right now, so I can't check your messages.", "Ask me again when it's back."])
+        #expect(done(events)?.text == line && done(events)?.care == nil)
+    }
+
+    @Test func everyNeedHasItsOwnTrueLineThatPromisesNothing() {
+        for need in MacNeed.allCases {
+            let line = MacAway.line(for: need)
+            #expect(line.hasPrefix("I can't reach your Mac right now, so I can't "))
+            #expect(!line.lowercased().contains("i'll") && !line.lowercased().contains("i will"))  // nothing keeps it for later
+        }
+        #expect(Set(MacNeed.allCases.map(MacAway.line(for:))).count == MacNeed.allCases.count)
+        #expect(MacAway.answer(choose("take a look at this"), macAway: true)?.contains("I can't look") == true)
+        #expect(MacAway.answer(choose("approve it"), macAway: true)?.contains("approvals") == true)
+        #expect(MacAway.answer(choose("remind me at six"), macAway: true)?.contains("I can't do that") == true)
+    }
+
+    @Test func onlyWhenTheMacIsAwayAndTheTurnNeedsIt() {
+        // The Mac is there: the Mac takes the turn (no line).
+        #expect(MacAway.answer(choose("check my mail"), macAway: false) == nil)
+        // A turn of ordinary talk: the iPhone's mind answers it as usual (no line).
+        #expect(MacAway.answer(choose("how was your day"), macAway: true) == nil)
+    }
+
+    @Test func hisWordsAreStillScreenedOnThatTurn() async {
+        let said = "Check my mail. " + PhoneRulesTests.crisis
+        let line = try! #require(MacAway.answer(choose(said), macAway: true))
+        let sink = Sink()
+        _ = await PhoneBrainTurn.run(snapshots: MacAway.reply(line), holdWhole: false, repair: PhoneHonesty.repair,
+                                     voice: { _ in "AAAA" }, care: { PhoneCare.onReply(screen: nil, userText: said, cardEnabled: true) },
+                                     emit: { await sink.add($0) })
+        #expect(done(await sink.events)?.care != nil)  // the phrase backstop's card, with the Mac away
+    }
+}
