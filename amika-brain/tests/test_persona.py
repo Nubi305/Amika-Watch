@@ -177,3 +177,48 @@ def test_what_never_changes_is_read_once_and_the_moment_block_carries_only_what_
     assert "Lately you are steadier" not in block and "It is Monday, 15:00." in block and "[Context: Time 3pm]" in block
     assert stable == persona.stable_prompt()  # no clock in it
     assert "Lately you are steadier" in persona.moment(MONDAY_3PM)  # the one-message prompt still has it
+
+
+# ------------------------------------------------------------------- the optional files (docs/CHARACTER.md)
+def persona_with(tmp_path, **files) -> Persona:
+    import shutil
+
+    from amika_brain.persona import PERSONA_DIR
+
+    folder = tmp_path / "persona"
+    shutil.copytree(PERSONA_DIR, folder)
+    for name in ("examples.json", "sampling.json", "now.md"):
+        (folder / name).unlink(missing_ok=True)
+    for name, text in files.items():
+        (folder / name.replace("_", ".")).write_text(text, encoding="utf-8")
+    return Persona(folder, user_name="Sam", city="Portland")
+
+
+def test_without_the_optional_files_nothing_changes(tmp_path):
+    persona = persona_with(tmp_path)
+    assert persona.examples == [] and persona.sampling == {} and persona.now_template == ""
+    block = persona.now_block(MONDAY_3PM, "[Context: time 15:00]")
+    assert block.startswith("[Context for this moment; you simply know it, he did not say it]\nIt is Monday, 15:00.")
+    assert block.endswith("[Context: time 15:00]\n[End of context]")
+
+
+def test_examples_are_pairs_in_her_format_and_sampling_is_held_to_known_options(tmp_path):
+    persona = persona_with(tmp_path, examples_json='[["I\'m home.", "[casual_happy]\\"Welcome back.\\""]]',
+                           sampling_json='{"_why": "docs/CHARACTER.md", "temperature": 0.6, "num_predict": 120}')
+    assert persona.examples == [("I'm home.", '[casual_happy]"Welcome back."')]
+    assert persona.sampling == {"temperature": 0.6, "num_predict": 120}
+    for index, bad in enumerate(('{"num_ctx": 99}', '{"temperature": 9}', '{"temperature": true}', '[1]', '{"stop": 1}')):
+        with pytest.raises(ValueError):
+            persona_with(tmp_path / f"bad{index}", sampling_json=bad)
+    with pytest.raises(ValueError):
+        persona_with(tmp_path / "e", examples_json='[["only his words"]]')
+
+
+def test_the_layout_of_this_moment_can_be_a_file_and_the_bridges_line_is_never_filled_in(tmp_path):
+    persona = persona_with(tmp_path, now_md="[Right now for {user_name}]\n{clock}\n{context}\n\nYou were: {today}\n{scene}")
+    block = persona.now_block(MONDAY_3PM, "[Context: he typed {user_name} and {clock}]")
+    lines = block.splitlines()
+    assert lines[0] == "[Right now for Sam]" and lines[1] == "It is Monday, 15:00."
+    assert lines[2] == "[Context: he typed {user_name} and {clock}]"  # text from outside stays as it came
+    assert lines[3].startswith("You were: ") and "{" not in lines[3] and len(lines) == 5 and "{" not in lines[4]
+    assert persona.now_block(MONDAY_3PM, "").count("\n") == 3  # no empty line where the Bridge gave nothing

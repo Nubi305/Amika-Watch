@@ -51,6 +51,12 @@ class Persona:
         for needed in ("periods", "today", "scene", "mood"):
             if needed not in self.scenes:
                 raise ValueError(f"persona/scenes.json has no {needed!r}")
+        # Optional files (persona/README.md): exchanges that show the model how she answers, the sampling she was
+        # tuned with, and the layout of what she knows at this moment. Without them nothing changes.
+        self.examples = _examples(self.folder / "examples.json")
+        self.sampling = _sampling(self.folder / "sampling.json")
+        now = self.folder / "now.md"
+        self.now_template = now.read_text(encoding="utf-8").strip() if now.is_file() else ""
 
     def _fill(self, text: str, user_name: Optional[str] = None) -> str:
         name = _plain_name(user_name or "") or self.user_name
@@ -91,6 +97,16 @@ class Persona:
     def now_block(self, now: datetime, context: str = "", user_name: Optional[str] = None) -> str:
         """What changes from turn to turn: the time, where she is, the Bridge's context line, what she remembers.
         It goes in front of his newest message, after everything the model has already read."""
+        if self.now_template:
+            key = f"{'weekend' if now.weekday() >= 5 else 'weekday'}/{self.period(now)}"
+            options = self.scenes["today"][key]
+            filled = self._fill(self.now_template, user_name)
+            for name, value in (("{clock}", f"It is {now.strftime('%A')}, {now.strftime('%H:%M')}."),
+                                ("{today}", self._fill(options[now.toordinal() % len(options)], user_name)),
+                                ("{scene}", self._fill(self.scenes["scene"][key], user_name))):
+                filled = filled.replace(name, value)
+            # the Bridge's line last and never through _fill: it carries text from outside
+            return "\n".join(line for line in filled.replace("{context}", context.strip()).splitlines() if line.strip())
         parts = ["[Context for this moment; you simply know it, he did not say it]", self.moment(now, mood=False)]
         if context.strip():
             parts.append(context.strip())
@@ -106,6 +122,41 @@ class Persona:
         return {"ok": True, "persona_name": "Amika", "user_name": self.user_name, "story": story,
                 "about": {"communication_style": "You speak briefly, in the language he uses; you tease, you ask things back, "
                                                  "and you never talk like an assistant."}}
+
+
+SAMPLING_KEYS = {"temperature": (0.0, 2.0), "top_p": (0.05, 1.0), "top_k": (1, 200), "min_p": (0.0, 0.5),
+                 "repeat_penalty": (0.8, 1.5), "repeat_last_n": (0, 512), "num_predict": (40, 400)}
+
+
+def _examples(path: Path) -> list[tuple[str, str]]:
+    """persona/examples.json: [[what he says, her reply in her format], ...]. They go to the model as earlier turns of
+    the conversation, after her character and before the real history; she does not remember them as things he said."""
+    if not path.is_file():
+        return []
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(rows, list) or not all(isinstance(r, list) and len(r) == 2 and all(isinstance(x, str) and x.strip() for x in r)
+                                             for r in rows):
+        raise ValueError("persona/examples.json must be a list of [his words, her reply] pairs")
+    return [(he.strip(), she.strip()) for he, she in rows]
+
+
+def _sampling(path: Path) -> dict:
+    """persona/sampling.json: Ollama options for her replies (SAMPLING_KEYS, each inside its range), tuned together
+    with the persona text beside it (docs/CHARACTER.md)."""
+    if not path.is_file():
+        return {}
+    loaded = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(loaded, dict):
+        raise ValueError("persona/sampling.json must be an object")
+    out = {}
+    for key, value in loaded.items():
+        if key.startswith("_"):
+            continue
+        low, high = SAMPLING_KEYS.get(key, (None, None))
+        if low is None or isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
+            raise ValueError(f"persona/sampling.json: {key!r} is not an option she can be given, or is out of range")
+        out[key] = value
+    return out
 
 
 def _plain_name(name: str) -> str:
