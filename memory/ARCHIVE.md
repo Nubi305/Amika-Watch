@@ -42,7 +42,7 @@ On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU 
 
 **Removed 2026-12-02:** deleted from decisions.md by hand
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L148 agent","e544daad:L149 tool","e544daad:L151 tool","e544daad:L191 agent","e544daad:L193 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L709 tool","a6386375:L712 tool","a6386375:L716 agent","a6386375:L748 agent"],"by":["claude-code"]} -->
 
 ## F-mac-02 The user's iPhone and Watch are on 26.1
 User, 2026-12-02: iPhone on iOS 26.1, Watch on watchOS 26.1. Xcode 26.3 (the newest the user's Mac runs, D-61) ships the 26.2 SDKs and the apps require 26.0, so the versions allow an install; not measured on the devices. A later OS update on either device (26.4+, 27) may break installing from Xcode 26.3: not measured; the user was advised to keep automatic updates off until the apps are installed.
@@ -60,7 +60,7 @@ Run 46954968178 (macos-15-intel) failed at the pip install step: the install lin
 
 **Retired 2026-12-02:** Obsolete: the double httpx pin was fixed in 5ebc293 and the failed run is old
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L1017 tool","984b05f9:L1020 agent","984b05f9:L1021 tool","984b05f9:L1026 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L797 tool","a6386375:L809 agent"],"by":["agent"]} -->
 
 ## F-mac-03 The user's iPhone is an iPhone 17 Pro Max on iOS 27 (he wrote 27.2.1, 24B156)
 The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)). It has Apple's on-device model (Foundation Models), so Lite Amika can run and the iPhone can be her fast mind (docs/DECISIONS.md D-70). The Mac runs Xcode 26.3 at most (F-mac-01), and Apple does not support Xcode 26 against iOS 27 devices: web search on 2026-12-02 found reports that install and launch work and debugging does not; not measured. The Watch was said to be on watchOS 26.1 earlier the same day; not restated.
@@ -85,7 +85,7 @@ At story-b a632117, grounded() dropped all 15 r2 sentences but kept about 49 of 
 
 **Retired 2026-12-03:** merged into F-tests-01
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2455 tool","984b05f9:L2459 tool","984b05f9:L2467 agent","984b05f9:L2488 tool","984b05f9:L2491 agent","984b05f9:L2742 tool","984b05f9:L2779 agent","984b05f9:L2780 tool","984b05f9:L2802 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
 
 ## F-a11y-01 iPhone audit flags Dynamic Type on Home, Camera and Settings; cause not found
 Finding: XCUIApplication.performAccessibilityAudit flags Dynamic Type on the iPhone Home 'Watch not connected' chip, Camera 'Look Now', 'Amika hasn't looked yet', the 'Log' heading and 'No photos taken', and Settings Voice contrast and the Plain-HTTP warning. Audit text: 'User will not be able to change the font size of th'. The flagged text uses system text styles; grep finds no dynamicTypeSize, minimumScaleFactor or lineLimit(1) in AmikaPhone or Shared. The Watch audit passes on 40mm-class and Ultra. Bisect round 1 (run 46856037649, commit a45e9a2): turning off each design modifier, one at a time and all together, left the same elements flagged, and a default Button 'Look Now' was still flagged as clipped, so the design modifiers are not the cause. Not tested: pet animation and skeleton shimmer off, and a plain SwiftUI screen (those runs were cancelled or replaced). Cause still not found. The audits now ignore only the Dynamic Type 'partially unsupported' issue (see the audit-scope decision).
@@ -114,7 +114,7 @@ Why amika-brain's warm-up load now sends num_ctx: her brain's own load call sent
 
 **Removed 2026-12-03:** deleted from decisions.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2668 agent","984b05f9:L2764 agent","984b05f9:L2812 agent","984b05f9:L2821 agent","984b05f9:L2797 tool","984b05f9:L2763 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2064 tool","a6386375:L2067 agent","a6386375:L2105 agent"],"by":["agent"]} -->
 
 ## D-040 Intel measuring: each model capped at 900 s, thread rows last
 Decision: amika-brain.measure runs with --budget 900 on the Intel workflow; a row over its budget is stopped and reported, and the other rows still run. The 6-thread row runs last.
@@ -124,7 +124,7 @@ Why: run 46977029603 ran past the job's limit inside the Measure step and wrote 
 
 **Removed 2026-12-03:** deleted from decisions.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2280 agent","984b05f9:L2286 agent","984b05f9:L2291 agent","984b05f9:L2372 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2111 agent"],"by":["claude-code","person"]} -->
 
 ## D-042 Intel Mac: Ollama thread count is the physical core count, never the logical; the Bridge's B-lite calls send the same
 Decision: on an Intel Mac her brain sends num_thread = the physical core count (hardware physical_cores(): `sysctl -n hw.physicalcpu` on a Mac, distinct core ids in /proc/cpuinfo on Linux) in her warm-up load and in every chat. AMIKA_BRAIN_NUM_THREAD overrides it. On the Bridge's B-lite tier (MAC_TIER b-lite), calls to her model send the same count; OLLAMA_NUM_THREAD overrides it. Apple Silicon is unchanged (Ollama's own choice).
@@ -134,14 +134,14 @@ Not measured on the user's 6 physical cores.
 
 **Removed 2026-12-03:** deleted from decisions.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2947 agent","984b05f9:L2962 tool","984b05f9:L2974 agent","984b05f9:L2979 agent","984b05f9:L3006 agent","984b05f9:L3010 tool","984b05f9:L3013 agent","984b05f9:L3031 agent","984b05f9:L3042 agent","984b05f9:L3062 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2524 agent","a6386375:L2471 tool"],"by":["claude-code","person"]} -->
 
 ## F-ci-10 test_no_unpinned_xcodegen_install expects 2 xcodegen installs; ci.yml has 3 since 191720c
 tests/test_ci_tooling.py asserts `.github/scripts/install_xcodegen.sh` appears 2 times in .github/workflows/ci.yml ("the apple job and the wc-pair job"). Since 191720c the lead's ci.yml has 3 uses (the apps split into two macOS jobs). The test fails with `assert 3 == 2` on the lead's own tip too, so it is not from the mac-brain branch. The lead is asked to update the count or the workflow.
 
 **Removed 2026-12-03:** deleted from findings/ci.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2333 tool","a6386375:L2347 agent"],"by":["claude-code"]} -->
 
 ## F-features-01 Crisis backstop and guard gaps (review of 30a2801)
 The phrase backstop misses curly apostrophes and many explicit statements; a slow reply judgement switched guard screening off for 30 s; Lite replies (Mac asleep) had no screening; the medical-note change dropped the spec's 'not a medical professional' instruction to her. Pinned guard 8B Q4_K_M is 5.1 GB; its memory and speed on the user's Mac are not measured. Source: docs/reviews/v15-crisis.md. Answer: D-60.
@@ -159,7 +159,7 @@ Taking the lead's memory/ files in the merge of 5b9e5fa removed six Done lines f
 
 **Removed 2026-12-03:** deleted from findings/tools.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L937 tool","e544daad:L941 agent","e544daad:L945 tool","e544daad:L949 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L1920 tool","a6386375:L1922 agent","a6386375:L1880 agent"],"by":["claude-code","person"]} -->
 
 ## F-tools-05 the Bridge's pytest has no -n option
 Running the Bridge suite with `-n` fails with: python -m pytest: error: unrecognized arguments: -n. Run it without -n: `python -m pytest tests -q -p no:cacheprovider` in amika-watch-bridge/, about 4 minutes.
@@ -211,3 +211,45 @@ bridge/sanitize.py looks_like_instructions (regex) missed 18 of 25 rewrites of a
 **Retired 2026-12-03:** merged into F-features-03
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## F-bridge-tests-01 Bridge pytest needs requirements-dev.txt after a merge
+Finding: after merging the lead, pytest collection failed with "ModuleNotFoundError: No module named 'segno'" (bridge/pairing.py), after earlier 'No module named cryptography' and 'numpy'. Fix: .venv/bin/pip install -q -r requirements-dev.txt; then 701 passed.
+
+**Retired 2026-12-03:** merged into F-tests-01
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L384 tool","a6386375:L387 tool","a6386375:L983 tool","a6386375:L986 tool"],"by":["claude-code"]} -->
+
+## F-merge-04 Merging the lead into claude/v15-design conflicts on the memory/ notes files
+Finding: git merge --no-edit FETCH_HEAD (unverified) of the lead (15685acc) into claude/v15-design stopped with 'Automatic merge failed; fix conflicts and then commit the result.' Conflicts were in memory/ARCHIVE.md, memory/STATE.md, memory/decisions.md, memory/findings/ci.md and memory/findings/tools.md. Resolved by taking the lead's version of each (git checkout --theirs), then committing; the merge commit is a4fbd4fd.
+
+**Removed 2026-12-03:** deleted from findings/merge.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2079 agent","a6386375:L2080 tool"],"by":["claude-code"]} -->
+
+## F-build-07 uv sync leaves the Bridge venv without pytest; uv pip install fills it
+Tried: `uv sync --locked --quiet` in amika-watch-bridge/ then `.venv/bin/python -m pytest`, which failed with `No module named pytest`. Worked: `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt`, after which tests/test_setup_mac_sh.py ran. The same venv had earlier failed with `ModuleNotFoundError: No module named 'cryptography'` (see F-tests-01).
+
+**Retired 2026-12-03:** merged into F-tests-01
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e4cc6b9c:L156 agent","e4cc6b9c:L159 tool","e4cc6b9c:L164 agent"],"by":["claude-code"]} -->
+
+## F-ci-08 a swipe up at the end of Watch Home opens Settings
+Finding: on the Watch, a swipe up while Home is already at its bottom opens Settings (HomeRoutes; WatchSwipe.homeRoute .up with atBottom). A UI test that swipes past Home's end can therefore land in Settings and fail to find the Settings row. Seen by reading the code during the run 46986745974 analysis; not reproduced on a device or in CI.
+
+**Retired 2026-12-03:** merged into F-apps-01
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2036 agent","a6386375:L2037 agent"],"by":["claude-code"]} -->
+
+## F-mac-08 Ollama reloads a loaded model when a request's runner options differ
+Read from Ollama's source (server/sched.go, reloadReason, from a clone in the scratchpad; not run on a Mac): a request that differs from the loaded runner's options (returned as 'runner options changed') makes Ollama reload the model. num_thread and num_ctx are part of those options, so every call to her model must send the same values as her brain does. The Bridge's B-lite calls now do. Measured on the Intel runner (run 47012242010, num_thread 4 on both sides): Ollama never reloaded her model during the slot check (Talks, mail sorting, journal). Not measured on a Mac.
+
+**Retired 2026-12-03:** merged into F-intel-keep-alive-01
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3006 agent","984b05f9:L3009 agent","984b05f9:L3010 tool"],"by":["claude-code","person"]} -->
+
+## F-tools-10 A foreground swift test under timeout 115 is killed; run it in the background
+Tried: `/opt/swift/usr/bin/swift test --package-path AmikaCore` piped to grep in the foreground under `timeout 115` ended with `Exit code 143` and `Terminated`, with no test result. What worked: the same command, run with run_in_background, then read from its output file.
+
+**Retired 2026-12-03:** merged into F-build-03
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2644 tool","a6386375:L2646 agent"],"by":["claude-code"]} -->

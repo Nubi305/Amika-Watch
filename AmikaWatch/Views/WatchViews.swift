@@ -1,5 +1,6 @@
 // NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Verify with xcodebuild on a Mac.
 import SwiftUI
+import WatchKit
 import AmikaCore
 
 private let pink = Color(red: 1, green: 0x6F / 255, blue: 0xAE / 255)  // spec 19.1 #FF6FAE
@@ -9,15 +10,21 @@ private let pink = Color(red: 1, green: 0x6F / 255, blue: 0xAE / 255)  // spec 1
 /// Screen 1: Amika home (spec 4.1).
 struct AmikaHomeView: View {
     @Bindable var model: WatchViewModel
-    /// Her whole face on Home's first screen (WatchHomeLayout.fittedAvatarSize): the scroll view's visible height and
-    /// the time line's height, measured; the hold hint's room, scaled with its text.
-    @State private var visibleHeight: Double = 0
+    /// Her whole face on Home's first screen (WatchHomeLayout.fittedAvatarSize): the screen's height, and where the
+    /// time line ends on it (its top as first laid out, with Home at the top, plus its height now, which follows
+    /// Dynamic Type); the hold hint's room, scaled with its text. Lead runs 47008121945 and 47019368397: the scroll
+    /// view's geometry (container less insets, then frame less safe area) gave 82 pt on the Ultra's 257 pt screen and
+    /// her face fell to the 72 pt floor, so no safe-area reading is used: the time line's place on screen already
+    /// includes the system's top bar. Only its first top is kept, so a pull-down at the top doesn't shrink her.
+    @State private var timeTop: Double = 0
     @State private var timeHeight: Double = 0
+    private let screenHeight = Double(WKInterfaceDevice.current().screenBounds.height)
     @ScaledMetric(relativeTo: .footnote) private var hintRoom: CGFloat = 20
     private let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
 
     var body: some View {
-        let face = WatchHomeLayout.fittedAvatarSize(visibleHeight: visibleHeight, aboveStage: timeHeight + AmikaSpacing.s,
+        let face = WatchHomeLayout.fittedAvatarSize(visibleHeight: timeHeight > 0 ? screenHeight : 0,
+                                                    aboveStage: timeTop + timeHeight + AmikaSpacing.s,
                                                     belowFace: Double(hintRoom))
         NavigationStack {
             ScrollView {
@@ -30,7 +37,10 @@ struct AmikaHomeView: View {
                         }
                         .accessibilityElement(children: .combine)
                     }
-                    .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { timeHeight = $0 }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                        if timeTop == 0, frame.minY > 0 { timeTop = Double(frame.minY) }
+                        timeHeight = Double(frame.height)
+                    }
                     // v1.5 #26: hold Amika to talk, let go to send (or tap, per the Talk mode setting). The hold area
                     // wraps design's stage; the Talk screen opens from "Tap to Talk" below.
                     HoldToTalkArea(model: model) {
@@ -49,7 +59,7 @@ struct AmikaHomeView: View {
                                 .allowsHitTesting(false)
                                 .accessibilityElement()
                                 .accessibilityLabel("Amika's face")
-                                .accessibilityValue("face \(Int(face)) visible \(Int(visibleHeight)) time \(Int(timeHeight)) hint \(Int(hintRoom))")
+                                .accessibilityValue("face \(Int(face)) screen \(Int(screenHeight)) timeTop \(Int(timeTop)) time \(Int(timeHeight)) hint \(Int(hintRoom))")
                                 .accessibilityAddTraits(.isImage)
                                 .accessibilityIdentifier("homeFaceFrame")
                         }
@@ -78,13 +88,6 @@ struct AmikaHomeView: View {
                 }
                 .padding(.horizontal, AmikaSpacing.watchPadding)
             }
-            // The height the first screen shows under the system's top bar: her face is sized to fit in it.
-            // CI run 47008121945: the scroll geometry's container size less its content insets came out far too small
-            // (her face fell to the 72 pt floor even on the Ultra), so this reads the scroll view's own frame less its
-            // safe area (the top bar), as SwiftUI lays it out.
-            .onGeometryChange(for: Double.self) { proxy in
-                Double(proxy.size.height - proxy.safeAreaInsets.top - proxy.safeAreaInsets.bottom)
-            } action: { visibleHeight = $0 }
             .modifier(HomeRoutes(model: model))  // swipe left = Digest, swipe up = Settings, "Open Digest" (spec 19.2)
             .overlay { ApprovalOverlay() }  // v1.5: the approval card is the primary Watch UI (ApprovalCard.swift)
         }
