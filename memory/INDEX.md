@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 46 decisions
+- `decisions.md`: 48 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -83,6 +83,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-052 art-proof stage 2: pairing without the camera
   - D-053 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
   - D-054 Honesty repair also removes a denial or dodge left after its fixed line
+  - D-055 Honesty repair: the fixed line follows the form of his question
+  - D-056 Honesty repair also drops agreeing sentences after the fixed line
 - `findings/apps.md`: 5 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
